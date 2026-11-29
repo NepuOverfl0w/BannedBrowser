@@ -36,6 +36,16 @@ pub fn bom_sniff(bytes: &[u8]) -> Option<&'static Encoding> {
 
 /// Determine the encoding of an HTML byte stream (HTML §13.2.3.2).
 pub fn sniff_html_encoding(bytes: &[u8], transport_charset: Option<&str>) -> (&'static Encoding, Confidence) {
+    sniff_html_encoding_with_parent(bytes, transport_charset, None)
+}
+
+/// HTML §13.2.3.2: after explicit declarations, a same-origin parent's
+/// ASCII-compatible encoding precedes optional detection and the locale default.
+pub fn sniff_html_encoding_with_parent(
+    bytes: &[u8],
+    transport_charset: Option<&str>,
+    parent: Option<&'static Encoding>,
+) -> (&'static Encoding, Confidence) {
     if let Some(e) = bom_sniff(bytes) {
         return (e, Confidence::Certain);
     }
@@ -44,6 +54,9 @@ pub fn sniff_html_encoding(bytes: &[u8], transport_charset: Option<&str>) -> (&'
     }
     if let Some(e) = prescan(&bytes[..bytes.len().min(1024)]) {
         return (e, Confidence::Tentative);
+    }
+    if let Some(parent) = parent.filter(|encoding| encoding.is_ascii_compatible()) {
+        return (parent, Confidence::Tentative);
     }
     // Heuristic: if the document is valid UTF-8 with non-ASCII content, use it
     // (what Firefox's detector would conclude for such input).
@@ -72,7 +85,15 @@ pub fn decode(bytes: &[u8], enc: &'static Encoding) -> String {
 
 /// Sniff and decode an HTML document in one step.
 pub fn decode_html(bytes: &[u8], transport_charset: Option<&str>) -> (String, &'static Encoding) {
-    let (enc, _) = sniff_html_encoding(bytes, transport_charset);
+    decode_html_with_parent(bytes, transport_charset, None)
+}
+
+pub fn decode_html_with_parent(
+    bytes: &[u8],
+    transport_charset: Option<&str>,
+    parent: Option<&'static Encoding>,
+) -> (String, &'static Encoding) {
+    let (enc, _) = sniff_html_encoding_with_parent(bytes, transport_charset, parent);
     (decode(bytes, enc), enc)
 }
 
@@ -276,6 +297,20 @@ pub fn extract_charset_from_meta(content: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inherited_encoding_follows_explicit_declarations_and_precedes_detection() {
+        let parent = Some(encoding_rs::SHIFT_JIS);
+        assert_eq!(
+            sniff_html_encoding_with_parent(b"<meta charset=unknown>", None, parent).0,
+            encoding_rs::SHIFT_JIS
+        );
+        assert_eq!(sniff_html_encoding_with_parent(b"<meta charset=utf-8>", None, parent).0, UTF_8);
+        assert_eq!(sniff_html_encoding_with_parent(b"", Some("utf-8"), parent).0, UTF_8);
+        assert_eq!(sniff_html_encoding_with_parent(b"\xef\xbb\xbf", Some("shift_jis"), parent).0, UTF_8);
+        assert_eq!(sniff_html_encoding_with_parent(b"", None, Some(UTF_16LE)).0, WINDOWS_1252);
+        assert_eq!(decode_html_with_parent(&[0x82, 0xa0], None, parent).0, "あ");
+    }
 
     #[test]
     fn labels_reject_non_ascii_whitespace() {

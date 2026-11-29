@@ -47,6 +47,21 @@ fn html_hyperlinks_use_document_encoding_but_the_url_api_uses_utf8() {
 }
 
 #[test]
+fn invalid_hyperlink_protocol_is_a_colon_and_href_stays_raw() {
+    assert!(eval(
+        r#"
+        ['a','area'].every(function(tag) {
+            var a=document.createElement(tag);
+            if(a.protocol!==':' || a.href!=='')return false;
+            a.href='http://[invalid';
+            return a.protocol===':' && a.href==='http://[invalid' &&
+                   a.host==='' && a.pathname==='' && a.search==='';
+        })
+    "#
+    ));
+}
+
+#[test]
 fn labels_strip_only_ascii_whitespace() {
     assert!(eval(
         r#"

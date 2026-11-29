@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Run the pinned, unmodified wptserve for the in-process Web API test runner.
+
+Only the test transport is loopback HTTP. The runner supplies each request's
+logical URL, so the original WPT fixture sees its requested origin and scheme.
+This bridge does not claim to test TLS, browser CORS policy or network timing.
+stdin EOF shuts down both the HTTP server and WPT's shared stash process.
+"""
+import logging
+from pathlib import Path
+import sys
+from urllib.parse import urlsplit
+
+
+def main():
+    root = Path(sys.argv[1]).resolve()
+    sys.path.insert(0, str(root / "tools" / "wptserve"))
+    from wptserve.config import ConfigBuilder
+    from wptserve.server import Http1WebTestRequestHandler, WebTestHttpd
+    from wptserve.stash import StashServer
+
+    class Handler(Http1WebTestRequestHandler):
+        def finish_handling_h1(self, request_line_is_valid):
+            logical = self.headers.get("X-BB-WPT-URL")
+            if logical:
+                parts = urlsplit(logical)
+                if parts.scheme not in ("http", "https"):
+                    self.send_error(400, "Invalid logical WPT URL")
+                    return
+                self.path = logical
+                self.scheme = parts.scheme
+                del self.headers["X-BB-WPT-URL"]
+            super().finish_handling_h1(request_line_is_valid)
+
+    logger = logging.getLogger("wptserve")
+    logger.addHandler(logging.StreamHandler(sys.stderr))
+    logger.setLevel(logging.ERROR)
+    with ConfigBuilder(
+        logger,
+        browser_host="web-platform.test",
+        alternate_hosts={"alt": "not-web-platform.test"},
+        subdomains={"www", "www1", "www2", "天気の良い日", "élève"},
+        check_subdomains=False,
+        doc_root=str(root),
+    ) as config:
+        # Fixtures generate logical test URLs, not the bridge's ephemeral address.
+        data = config.as_dict()
+        data["ports"] = {"http": [80, 8000], "https": [443, 8443],
+                         "ws": [8888], "wss": [8889]}
+        with StashServer():
+            server = WebTestHttpd(
+                host="127.0.0.1", port=0, handler_cls=Handler,
+                doc_root=str(root), config=data,
+            )
+            server.start()
+            try:
+                print(server.port, flush=True)
+                sys.stdin.buffer.read()
+            finally:
+                server.stop()
+
+
+if __name__ == "__main__":
+    main()

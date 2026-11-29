@@ -601,8 +601,12 @@ fn hyperlink_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     };
     let (_, _, url, href) = hyperlink_url(vm, &c)?;
     let Some(u) = url else {
-        // No URL: href is the attribute as is, origin and the parts are empty.
-        return Ok(js(if part == "href" { href.as_deref().unwrap_or("") } else { "" }));
+        // HTML §4.6.4: without a URL, href is the attribute and protocol is ":".
+        return Ok(js(match part.as_str() {
+            "href" => href.as_deref().unwrap_or(""),
+            "protocol" => ":",
+            _ => "",
+        }));
     };
     let s = match part.as_str() {
         "href" => u.href(),

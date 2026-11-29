@@ -39,7 +39,12 @@ impl NodeRef {
 /// What the embedder (the browser's page, or a test runner) provides.
 pub trait Embedder {
     /// Decode a fetched HTML document using the embedder's transport/BOM/meta sniffing.
-    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
+    fn decode_html(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        _parent_encoding: Option<&'static encoding_rs::Encoding>,
+    ) -> (String, &'static encoding_rs::Encoding) {
         crate::frames::decode(bytes, content_type)
     }
     /// Optional concrete embedder access, to reconnect platform-owned per-window state.

@@ -1,2 +1,4 @@
 # Python packages for the test servers (tests/server/). h2: the HTTP/2 test server.
 h2==4.1.0
+# The pinned WPT fixture server imports its WebSocket transport support.
+pywebsocket3==4.0.2

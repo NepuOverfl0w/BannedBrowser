@@ -29,6 +29,15 @@ the banned list on every CI run.
 Planned (already allowed by the project rules, not yet used): `rfd`, `accesskit`,
 `accesskit_winit`, `keyring`, `once_cell`.
 
+## Test-server dependencies (not linked into the browser)
+
+`tests/server/requirements.txt` pins Python `h2` for the HTTP/2 test server and
+`pywebsocket3` for the pinned WPT server's transport imports. The latter brings
+Python `six`. The unmodified BSD-licensed `wptserve` source is fetched from the
+same pinned WPT revision as the fixtures into `third_party/wpt/tools/wptserve/`.
+It executes test fixtures, headers and response pipes only; no server code is
+used to implement the browser's web platform or network client.
+
 ## v0.2 decisions (maintainer, 2026-11-21)
 
 Not added yet. Each crate gets a row in the table above, with its exact use, when

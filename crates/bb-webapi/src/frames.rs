@@ -41,7 +41,7 @@ pub const CROSS_ORIGIN_LOCATION: u32 = 0xffff_0004;
 
 /// Frames nest at most this deep, and a page has at most this many windows.
 const MAX_DEPTH: u32 = 8;
-const MAX_WINDOWS: usize = 128;
+const MAX_WINDOWS: usize = 1024;
 
 /// An origin with identity for opaque ones (HTML §7.1.1: an opaque origin is only same
 /// origin with itself).
@@ -620,8 +620,13 @@ struct FrameEmbedder {
 }
 
 impl Embedder for FrameEmbedder {
-    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
-        self.page.decode_html(bytes, content_type)
+    fn decode_html(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        parent_encoding: Option<&'static encoding_rs::Encoding>,
+    ) -> (String, &'static encoding_rs::Encoding) {
+        self.page.decode_html(bytes, content_type, parent_encoding)
     }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         self.page.fetch_script(url)
@@ -695,7 +700,18 @@ fn create_host(
         let f = parent.frames.borrow();
         (f.family.clone(), f.depth + 1)
     };
-    if depth > MAX_DEPTH || family.borrow().iter().filter(|w| w.strong_count() > 0).count() >= MAX_WINDOWS {
+    // A navigation replaces the active window of an existing navigable, so its
+    // outgoing host is not an additional child navigable against the page limit.
+    let windows = family
+        .borrow()
+        .iter()
+        .filter_map(Weak::upgrade)
+        .filter(|host| {
+            let state = host.frames.borrow();
+            !state.destroyed && !Rc::ptr_eq(&state.nav, &nav)
+        })
+        .count();
+    if depth > MAX_DEPTH || windows >= MAX_WINDOWS {
         log::debug!("frame not created: too many or too deeply nested frames");
         return None;
     }
@@ -934,7 +950,9 @@ pub fn install(
             }
             child.ready_state.set(ReadyState::Interactive);
         } else {
-            let (html, encoding) = child.embedder.decode_html(&body, &content_type);
+            let parent_encoding =
+                if same_origin(h, &child) { with_doc_quiet(h, |doc| doc.encoding) } else { None };
+            let (html, encoding) = child.embedder.decode_html(&body, &content_type, parent_encoding);
             child.docs.borrow_mut()[0].encoding = encoding;
             let html = if content_type.starts_with("text/html") || content_type.is_empty() {
                 html
@@ -963,9 +981,12 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
 fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, FrameOrigin) {
     let html = "text/html".to_string();
     match target {
-        NavTarget::Srcdoc(s) => {
-            (Url::parse("about:srcdoc").expect("about:srcdoc parses"), html, s.into_bytes(), origin(h))
-        }
+        NavTarget::Srcdoc(s) => (
+            Url::parse("about:srcdoc").expect("about:srcdoc parses"),
+            "text/html;charset=UTF-8".into(),
+            s.into_bytes(),
+            origin(h),
+        ),
         NavTarget::Url(u) if u.scheme() == "about" => (u, html, Vec::new(), origin(h)),
         NavTarget::Url(u) if u.scheme() == "javascript" => {
             // javascript: URLs in frames aren't run yet; the frame shows an empty document.

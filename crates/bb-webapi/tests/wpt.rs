@@ -15,6 +15,9 @@ use std::sync::Mutex;
 use bb_url::Url;
 use bb_webapi::{Embedder, Window};
 
+#[path = "support/wpt_server.rs"]
+mod wpt_server;
+
 /// The directories run (and counted).
 const DIRS: &[&str] = &[
     "dom/nodes",
@@ -68,12 +71,17 @@ struct TestEmbedder {
 }
 
 impl Embedder for TestEmbedder {
-    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
+    fn decode_html(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        parent_encoding: Option<&'static encoding_rs::Encoding>,
+    ) -> (String, &'static encoding_rs::Encoding) {
         let charset = content_type.split(';').skip(1).find_map(|part| {
             let (name, value) = part.trim().split_once('=')?;
             name.trim().eq_ignore_ascii_case("charset").then(|| value.trim().trim_matches('"'))
         });
-        bb_net::encoding::decode_html(bytes, charset)
+        bb_net::encoding::decode_html_with_parent(bytes, charset, parent_encoding)
     }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         let path = url.pathname();
@@ -89,9 +97,18 @@ impl Embedder for TestEmbedder {
             let (_, body) = bb_net::data_url::process(url).ok_or("bad data: URL")?;
             return Ok(String::from_utf8_lossy(&body).into_owned());
         }
-        let file = root().join(path.trim_start_matches('/'));
-        let src = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        Ok(if wants_sub(url) { substitute(&src, url) } else { src })
+        let mut source = url.clone();
+        source.set_pathname(&path);
+        let response = serve(bb_webapi::net::HttpRequest {
+            method: "GET".into(),
+            url: source,
+            headers: Vec::new(),
+            body: None,
+        });
+        if !(200..300).contains(&response.status) {
+            return Err(format!("script {url}: HTTP {}", response.status));
+        }
+        Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         Ok(serve(req))
@@ -131,8 +148,7 @@ impl bb_webapi::worker::WorkerNet for FileNet {
     }
 }
 
-/// Requests are answered from the checkout (as wptserve would serve the files), with the
-/// wrapper wptserve generates for an `.any.js` test's dedicated-worker variant.
+/// Requests use the pinned WPT server, apart from our generated worker wrappers and data:.
 fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
     if req.url.scheme() == "data" {
         let (status, ct, body) = match bb_net::data_url::process(&req.url) {
@@ -159,6 +175,14 @@ fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
                 path.strip_suffix(&format!(".any.{suffix}.js"))
                     .map(|base| worker_wrapper(&format!("{base}.any.js"), scope))
             });
+    if generated.is_none() {
+        let original = req.url.clone();
+        let mut req = req;
+        req.url.set_pathname(&path);
+        let mut response = wpt_server::fetch(req).expect("serve WPT fixture");
+        response.url = original;
+        return response;
+    }
     let file = root().join(path.trim_start_matches('/'));
     let (status, status_text, body) = match generated {
         Some(Some(src)) => (200, "OK", src.into_bytes()),
@@ -420,7 +444,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         .map_or("text/html", |(_, value)| value.as_str());
     let emb = Rc::new(TestEmbedder { clock: Rc::new(Cell::new(0.0)), start: std::time::Instant::now() });
     let (src, encoding) = if file_rel.ends_with(".html") {
-        emb.decode_html(&bytes, content_type)
+        emb.decode_html(&bytes, content_type, None)
     } else {
         (bb_net::encoding::decode(&bytes, encoding_rs::UTF_8), encoding_rs::UTF_8)
     };
@@ -433,6 +457,27 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     let scheme =
         if file_rel.contains(".https.") || scope == Some("serviceworker") { "https" } else { "http" };
     let url = Url::parse(&format!("{scheme}://web-platform.test/{page_rel}{variant}")).expect("test URL");
+    // Top-level substituted HTML and response pipes must use the fixture server
+    // too, rather than parsing the unprocessed source from disk.
+    let (src, encoding) = if file_rel.ends_with(".html") {
+        let response = serve(bb_webapi::net::HttpRequest {
+            method: "GET".into(),
+            url: url.clone(),
+            headers: Vec::new(),
+            body: None,
+        });
+        if !(200..300).contains(&response.status) {
+            return (0, 1, vec![format!("{rel}: test document HTTP {}", response.status)]);
+        }
+        let content_type = response
+            .headers
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+            .map_or("text/html", |(_, value)| value.as_str());
+        emb.decode_html(&response.body, content_type, None)
+    } else {
+        (src, encoding)
+    };
     let clock = emb.clock.clone();
     let mut w = Window::new(url, emb.clone());
     w.host.docs.borrow_mut()[0].encoding = encoding;
@@ -454,8 +499,13 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
                 break;
             }
         }
-        // Workers run in real time: while they live, wait for them rather than skip ahead.
-        if w.has_live_workers() && real_start.elapsed() < std::time::Duration::from_secs(20) {
+        // Workers and real fixture-server requests run in real time: don't advance
+        // virtual timers past work which is waiting on another thread or process.
+        let network_pending =
+            bb_webapi::frames::family(&w.host).iter().any(|host| !host.pending.borrow().is_empty());
+        if (w.has_live_workers() || network_pending)
+            && real_start.elapsed() < std::time::Duration::from_secs(20)
+        {
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
         }
@@ -653,6 +703,7 @@ fn wpt() {
         root().join("resources/testharness.js").is_file(),
         "third_party/wpt/resources missing: run scripts/fetch-spec-tests.sh"
     );
+    let _server = wpt_server::Server::start(&root());
     let mut files = Vec::new();
     for d in DIRS {
         collect(&root().join(d), d, &mut files);
