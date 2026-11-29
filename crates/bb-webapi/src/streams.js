@@ -1,7 +1,7 @@
 "use strict";
 // The Streams Standard (https://streams.spec.whatwg.org/) in JavaScript, run once per realm
 // on first use (see streams.rs). Section numbers are the standard's.
-(function (global) {
+(function (global, hostFulfillInternal) {
   const Promise = global.Promise;
   const TypeError = global.TypeError;
   const RangeError = global.RangeError;
@@ -2929,7 +2929,13 @@
             call(taSet, out, [parts[i], at]);
             at += call(taByteLength, parts[i], []);
           }
-          p.resolve(out);
+          // Fetch "fully read" passes internal bytes to successSteps, not an
+          // author-observable thenable. Fulfill the internal promise directly;
+          // resolving with this Uint8Array would consult Object.prototype.then.
+          if (!p.settled) {
+            p.settled = true;
+            hostFulfillInternal(p.promise, out);
+          }
         },
         error: (e) => p.reject(e),
       });

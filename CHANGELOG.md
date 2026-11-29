@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Internal stream byte completions cannot be intercepted through a poisoned
+  `Object.prototype.then`; normal JavaScript thenable resolution is preserved.
 - Response construction and `Response.json()` share validation, preserve supplied
   status text/content type and reject bodies for null-body statuses.
 - Fetch text/JSON body decoding no longer switches to UTF-16 on a BOM; only the

@@ -100,6 +100,13 @@ impl Vm {
         self.settle(p, reason, false);
     }
 
+    /// ECMA-262 §27.2.1.4 FulfillPromise for host-internal completions. Unlike a
+    /// JavaScript resolving function, this does not read or assimilate `then`.
+    /// Use resolving functions when the specification requires promise resolution.
+    pub fn fulfill_promise(&mut self, p: ObjRef, value: Value) {
+        self.settle(p, value, true);
+    }
+
     /// FulfillPromise / RejectPromise + TriggerPromiseReactions (§27.2.1.4, .7, .8).
     fn settle(&mut self, p: ObjRef, v: Value, fulfill: bool) {
         let Some(d) = self.promise_data(p) else { return };

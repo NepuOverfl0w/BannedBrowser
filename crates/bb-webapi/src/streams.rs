@@ -84,7 +84,17 @@ pub fn install(vm: &mut Vm) -> JsResult<ObjRef> {
     }
     let f = vm.run_script_at(SOURCE, Some("bb:streams.js"))?;
     let g = vm.realm.global;
-    let exports = vm.call(&f, Value::Undefined, vec![Value::Object(g)])?;
+    // Host-internal byte completion is not JS thenable resolution. Keep this
+    // capability in the implementation closure, never on the public global.
+    let fulfill = realm::native(vm, "", 2, |vm, call| {
+        let Value::Object(promise) = call.arg(0) else { return vm.type_error("not a promise") };
+        if !vm.is_promise(&Value::Object(promise)) {
+            return vm.type_error("not a promise");
+        }
+        vm.fulfill_promise(promise, call.arg(1));
+        Ok(Value::Undefined)
+    });
+    let exports = vm.call(&f, Value::Undefined, vec![Value::Object(g), Value::Object(fulfill)])?;
     let Value::Object(exports) = exports else { return vm.type_error("streams didn't install") };
     h.misc.borrow_mut().insert("streams", exports);
     let classes = vm.get(exports, &PropKey::lit("classes"))?;

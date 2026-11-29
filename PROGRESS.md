@@ -433,6 +433,26 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace clippy, Headers, Fetch filtering and realm regressions
   pass. No full workspace/conformance pass is claimed for this change.
 
+### Internal stream byte completion (2026-11-29)
+
+* Fetch's internal fully-read byte completion uses ECMA-262 FulfillPromise
+  directly, not a JavaScript resolving function which reads `then` from the
+  internal Uint8Array. The capability stays in the streams implementation's
+  closure, never on the public global. Ordinary JavaScript promise resolution
+  and thenable assimilation are unchanged.
+* New regressions pass **3/3**: poisoned prototype getters are not read for
+  internal byte results (including a foreign receiver), while author promises
+  still assimilate inherited thenables. Pinned poisoned-then response WPT is
+  **18/19**; only its ServiceWorker harness is missing.
+* Broader response WPT reaches **724/753**, **73/100 files**, and still fails.
+  The `streams/` filter (also selecting encoding streams) is **4530/4784**,
+  **223/341 files**, still failing. Multipart and ServiceWorker gaps remain;
+  neither selected run is a conformance pass.
+* Formatting, workspace/Windows clippy, dependency checks and portable macOS
+  checks pass. Engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
+  and workspace doctests pass. A new full workspace run includes response
+  initialization and internal stream completion; its final result is pending.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
