@@ -25,6 +25,9 @@ pub struct HostObj {
     pub slots: Vec<Value>,
     /// The realm it was made in.
     pub realm: u32,
+    /// Opaque native state, destroyed with the platform object. It must not contain
+    /// untraced references to GC objects; managed values belong in `slots` instead.
+    pub native: Option<Box<dyn std::any::Any>>,
 }
 
 /// Exotic internal methods of legacy platform objects. Each returns `None` to let the
@@ -64,7 +67,14 @@ impl Vm {
     pub fn new_host_object(&mut self, proto: Option<ObjRef>, class: u32, id: u64, exotic: bool) -> ObjRef {
         self.heap.alloc(Object::new(
             proto,
-            Kind::Host(Box::new(HostObj { class, id, exotic, slots: Vec::new(), realm: self.cur_realm })),
+            Kind::Host(Box::new(HostObj {
+                class,
+                id,
+                exotic,
+                slots: Vec::new(),
+                realm: self.cur_realm,
+                native: None,
+            })),
         ))
     }
 
@@ -138,5 +148,29 @@ impl Vm {
             Kind::Host(h) => Some(h),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    #[test]
+    fn native_state_is_dropped_when_its_host_object_is_collected() {
+        struct State(Rc<Cell<bool>>);
+        impl Drop for State {
+            fn drop(&mut self) {
+                self.0.set(true);
+            }
+        }
+        let mut vm = Vm::new();
+        let dropped = Rc::new(Cell::new(false));
+        let object = vm.new_host_object(None, 0, 0, false);
+        vm.host_obj_mut(object).unwrap().native = Some(Box::new(State(dropped.clone())));
+        assert!(!dropped.get());
+        vm.collect_garbage();
+        assert!(dropped.get());
     }
 }
