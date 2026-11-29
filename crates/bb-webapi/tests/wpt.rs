@@ -68,6 +68,13 @@ struct TestEmbedder {
 }
 
 impl Embedder for TestEmbedder {
+    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
+        let charset = content_type.split(';').skip(1).find_map(|part| {
+            let (name, value) = part.trim().split_once('=')?;
+            name.trim().eq_ignore_ascii_case("charset").then(|| value.trim().trim_matches('"'))
+        });
+        bb_net::encoding::decode_html(bytes, charset)
+    }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         let path = url.pathname();
         if path == "/resources/testharnessreport.js" {
@@ -145,7 +152,13 @@ fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
     if path == "/resources/WebIDLParser.js" {
         path = "/resources/webidl2/lib/webidl2.js".to_string();
     }
-    let generated = path.strip_suffix(".any.worker.js").map(|base| worker_wrapper(&format!("{base}.any.js")));
+    let generated =
+        [("worker", "dedicatedworker"), ("sharedworker", "sharedworker"), ("serviceworker", "serviceworker")]
+            .into_iter()
+            .find_map(|(suffix, scope)| {
+                path.strip_suffix(&format!(".any.{suffix}.js"))
+                    .map(|base| worker_wrapper(&format!("{base}.any.js"), scope))
+            });
     let file = root().join(path.trim_start_matches('/'));
     let (status, status_text, body) = match generated {
         Some(Some(src)) => (200, "OK", src.into_bytes()),
@@ -169,13 +182,31 @@ fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
         Some("txt") => "text/plain",
         _ => "application/octet-stream",
     };
-    bb_webapi::net::HttpResponse {
-        url: req.url,
-        status,
-        status_text: status_text.to_string(),
-        headers: vec![("content-type".into(), ct.into())],
-        body,
+    let mut headers = vec![("content-type".into(), ct.into())];
+    for (name, value) in fixture_headers(&file) {
+        headers.retain(|(key, _): &(String, String)| !key.eq_ignore_ascii_case(&name));
+        headers.push((name, substitute(&value, &req.url)));
     }
+    bb_webapi::net::HttpResponse { url: req.url, status, status_text: status_text.to_string(), headers, body }
+}
+
+/// wptserve's response-header sidecars: ancestor __dir__.headers, then FILE.headers.
+fn fixture_headers(file: &Path) -> Vec<(String, String)> {
+    let root = root();
+    let mut dirs: Vec<_> =
+        file.parent().into_iter().flat_map(Path::ancestors).take_while(|p| p.starts_with(&root)).collect();
+    dirs.reverse();
+    let mut files: Vec<_> = dirs.into_iter().map(|dir| dir.join("__dir__.headers")).collect();
+    files.push(PathBuf::from(format!("{}.headers", file.display())));
+    let mut headers = Vec::new();
+    for file in files {
+        let Ok(src) = std::fs::read_to_string(file) else { continue };
+        for line in src.lines() {
+            let Some((name, value)) = line.split_once(':') else { continue };
+            headers.push((name.trim().to_string(), value.trim().to_string()));
+        }
+    }
+    headers
 }
 
 /// The query's (name, value) pairs, form-decoded.
@@ -250,12 +281,16 @@ fn substitute(src: &str, url: &Url) -> String {
 
 /// The `.any.worker.js` wptserve makes for `.any.js` test `rel` (URL path): testharness,
 /// the META scripts, the test, done().
-fn worker_wrapper(rel: &str) -> Option<String> {
+fn worker_wrapper(rel: &str, scope: &str) -> Option<String> {
     let src = std::fs::read_to_string(root().join(rel.trim_start_matches('/'))).ok()?;
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    let mut out = String::from(
-        "self.GLOBAL = { isWindow: () => false, isWorker: () => true, isShadowRealm: () => false };\n\
+    let mut out = format!(
+        "self.GLOBAL = {{ isWindow: () => false, isWorker: () => true, isShadowRealm: () => false,\
+         isDedicatedWorker: () => {}, isSharedWorker: () => {}, isServiceWorker: () => {} }};\n\
          importScripts(\"/resources/testharness.js\");\n",
+        scope == "dedicatedworker",
+        scope == "sharedworker",
+        scope == "serviceworker"
     );
     for s in meta_scripts(&src) {
         out.push_str(&format!("importScripts(\"{s}\");\n"));
@@ -293,6 +328,13 @@ fn any_in_worker(src: &str) -> bool {
         || g.iter().flat_map(|l| l.split(',')).any(|x| matches!(x.trim(), "dedicatedworker" | "worker"))
 }
 
+fn any_in_worker_scope(src: &str, scope: &str) -> bool {
+    meta(src, "global=")
+        .iter()
+        .flat_map(|line| line.split(','))
+        .any(|global| global.trim() == scope || global.trim() == "worker")
+}
+
 fn any_in_window(src: &str) -> bool {
     let g = meta(src, "global=");
     g.is_empty() || g.iter().flat_map(|l| l.split(',')).any(|x| x.trim() == "window")
@@ -306,6 +348,10 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
     }
     let worker_script = if let Some(base) = rel.strip_suffix(".any.js#worker") {
         Some(format!("{}.any.worker.js", base.rsplit('/').next().unwrap_or(base)))
+    } else if let Some(base) = rel.strip_suffix(".any.js#sharedworker") {
+        Some(format!("{}.any.sharedworker.js", base.rsplit('/').next().unwrap_or(base)))
+    } else if let Some(base) = rel.strip_suffix(".any.js#serviceworker") {
+        Some(format!("{}.any.serviceworker.js", base.rsplit('/').next().unwrap_or(base)))
     } else if rel.ends_with(".worker.js") {
         Some(rel.rsplit('/').next().unwrap_or(rel).to_string())
     } else {
@@ -315,10 +361,18 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
         // The worker gets the variant's query (its fragment is the page's).
         let query = variant.split('#').next().unwrap_or("");
         let w = format!("{w}{query}");
+        let worker = if rel.ends_with("#sharedworker") {
+            format!("new SharedWorker(\"{w}\")")
+        } else if rel.ends_with("#serviceworker") {
+            format!("(await navigator.serviceWorker.register(\"{w}\")).installing")
+        } else {
+            format!("new Worker(\"{w}\")")
+        };
         return format!(
             "<!doctype html>\n<meta charset=utf-8>\n<script src=\"/resources/testharness.js\"></script>\n\
              <script src=\"/resources/testharnessreport.js\"></script>\n<div id=log></div>\n\
-             <script>fetch_tests_from_worker(new Worker(\"{w}\"));</script>\n"
+              <script>(async function() {{ await fetch_tests_from_worker({worker}); }})().catch(function(e) {{\
+              queueMicrotask(function() {{ throw e; }}); }});</script>\n"
         );
     }
     let mut extra = String::new();
@@ -335,7 +389,8 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
     }
     let name = rel.rsplit('/').next().unwrap_or(rel);
     let global = if rel.ends_with(".any.js") {
-        "<script>self.GLOBAL = { isWindow: () => true, isWorker: () => false, isShadowRealm: () => false };</script>\n"
+        "<script>self.GLOBAL = { isWindow: () => true, isWorker: () => false, isShadowRealm: () => false, \
+         isDedicatedWorker: () => false, isSharedWorker: () => false, isServiceWorker: () => false };</script>\n"
     } else {
         ""
     };
@@ -347,25 +402,46 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
 
 /// Run one test file: (subtests passed, subtests, harness error).
 fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
-    let worker = rel.ends_with(".any.js#worker") || (rel.contains(".any.js") && rel.ends_with("#worker"));
-    let base_rel = if worker { rel.strip_suffix("#worker").unwrap_or(rel) } else { rel };
+    let scope = ["worker", "sharedworker", "serviceworker"]
+        .into_iter()
+        .find(|scope| rel.contains(".any.js") && rel.ends_with(&format!("#{scope}")));
+    let worker = scope.is_some();
+    let base_rel = scope.map_or(rel, |scope| rel.strip_suffix(&format!("#{scope}")).unwrap_or(rel));
     // The variant: a query and/or fragment after the file name.
     let split = base_rel.find(['?', '#']).unwrap_or(base_rel.len());
     let (file_rel, variant) = base_rel.split_at(split);
     let file = root().join(file_rel);
-    let Ok(src) = std::fs::read_to_string(&file) else { return (0, 1, vec![format!("{rel}: unreadable")]) };
+    let Ok(bytes) = std::fs::read(&file) else { return (0, 1, vec![format!("{rel}: unreadable")]) };
+    let headers = fixture_headers(&file);
+    let content_type = headers
+        .iter()
+        .rev()
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+        .map_or("text/html", |(_, value)| value.as_str());
+    let emb = Rc::new(TestEmbedder { clock: Rc::new(Cell::new(0.0)), start: std::time::Instant::now() });
+    let (src, encoding) = if file_rel.ends_with(".html") {
+        emb.decode_html(&bytes, content_type)
+    } else {
+        (bb_net::encoding::decode(&bytes, encoding_rs::UTF_8), encoding_rs::UTF_8)
+    };
     let page_rel = match file_rel.strip_suffix(".any.js") {
-        Some(b) if worker => format!("{b}.any.worker.html"),
+        Some(b) if worker => format!("{b}.any.{}.html", scope.unwrap_or("worker")),
         _ => {
             file_rel.strip_suffix(".js").map(|r| format!("{r}.html")).unwrap_or_else(|| file_rel.to_string())
         }
     };
-    let url = Url::parse(&format!("http://web-platform.test/{page_rel}{variant}")).expect("test URL");
-    let clock = Rc::new(Cell::new(0.0));
-    let emb = Rc::new(TestEmbedder { clock: clock.clone(), start: std::time::Instant::now() });
+    let scheme =
+        if file_rel.contains(".https.") || scope == Some("serviceworker") { "https" } else { "http" };
+    let url = Url::parse(&format!("{scheme}://web-platform.test/{page_rel}{variant}")).expect("test URL");
+    let clock = emb.clock.clone();
     let mut w = Window::new(url, emb.clone());
-    let page_rel = if worker { format!("{file_rel}#worker") } else { file_rel.to_string() };
+    w.host.docs.borrow_mut()[0].encoding = encoding;
+    let page_rel =
+        if worker { format!("{file_rel}#{}", scope.unwrap_or("worker")) } else { file_rel.to_string() };
     w.load_html(&page_for(&page_rel, variant, &src));
+    // HTML §13.2.7: the parent's load waits for its child navigables, including their
+    // scripts and byte decoding. Match the real engine's initial-load lifecycle.
+    w.settle_frames();
     w.fire_load();
     let mut results = None;
     let real_start = std::time::Instant::now();
@@ -438,7 +514,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     let mut fails = Vec::new();
     if std::env::var("WPT_VERBOSE").is_ok() {
         for l in w.take_console().into_iter().take(10) {
-            fails.push(format!("{rel}:   console: {l}"));
+            eprintln!("{rel}:   console: {l}");
         }
     }
     let status = w.vm.run_script("self.__wpt_parsed.status + ' ' + self.__wpt_parsed.message");
@@ -465,6 +541,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         }
     }
     if n == 0 {
+        fails.push(format!("{rel}: no subtest results"));
         return (0, 1, fails);
     }
     (passed, n, fails)
@@ -481,6 +558,22 @@ fn is_reftest(p: &Path) -> bool {
         && !s.contains("testharness.js")
 }
 
+/// WPT testharness tests include the harness script. Plain HTML fixture documents
+/// (for example the legacy-encoding character tables loaded into iframes) are
+/// resources, not standalone test cases; run them through their owning test.
+fn is_testharness_html(src: &str) -> bool {
+    if !src.contains("testharness.js") {
+        return false;
+    }
+    let doc = bb_html::parse_document(src);
+    doc.elements_by_tag("script").into_iter().any(|node| {
+        doc.attr(node, "src").is_some_and(|src| {
+            let path = src.split(['?', '#']).next().unwrap_or(src);
+            path == "testharness.js" || path.ends_with("/testharness.js")
+        })
+    })
+}
+
 fn collect(dir: &Path, rel: &str, out: &mut Vec<String>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
@@ -488,15 +581,7 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<String>) {
         let p = e.path();
         let r = format!("{rel}/{name}");
         if p.is_dir() {
-            // Not run yet: pages in legacy encodings (the runner reads pages as UTF-8) and
-            // streams (no ReadableStream yet).
-            let skipped = name.starts_with("legacy-mb-") || (rel == "encoding" && name == "streams");
-            if !skipped
-                && !matches!(
-                    name.as_str(),
-                    "resources" | "support" | "crashtests" | "tools" | "non-automated"
-                )
-            {
+            if !matches!(name.as_str(), "resources" | "support" | "crashtests" | "tools" | "non-automated") {
                 collect(&p, &r, out);
             }
         } else if (name.ends_with(".html")
@@ -504,12 +589,18 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<String>) {
             || name.ends_with(".any.js")
             || name.ends_with(".worker.js"))
             && !name.contains("-manual")
-            && !name.contains(".https.")
-            && !name.contains(".sub.")
             && !name.contains("-ref.")
             && !name.contains("-expected.")
         {
-            let src = std::fs::read_to_string(&p).unwrap_or_default();
+            let src = std::fs::read(&p)
+                .map(|bytes| {
+                    if name.ends_with(".html") {
+                        bb_net::encoding::decode_html(&bytes, None).0
+                    } else {
+                        bb_net::encoding::decode(&bytes, encoding_rs::UTF_8)
+                    }
+                })
+                .unwrap_or_default();
             if name.ends_with(".any.js") {
                 for v in variants(&r, &src) {
                     if any_in_window(&src) {
@@ -518,9 +609,14 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<String>) {
                     if any_in_worker(&src) {
                         out.push(format!("{r}{v}#worker"));
                     }
+                    for scope in ["sharedworker", "serviceworker"] {
+                        if any_in_worker_scope(&src, scope) {
+                            out.push(format!("{r}{v}#{scope}"));
+                        }
+                    }
                 }
-            } else if name.ends_with(".html") && is_reftest(&p) {
-                // Reftests compare renderings; this runner only runs testharness tests.
+            } else if name.ends_with(".html") && (is_reftest(&p) || !is_testharness_html(&src)) {
+                // Reftests and support documents aren't standalone testharness cases.
             } else {
                 out.extend(variants(&r, &src).into_iter().map(|v| format!("{r}{v}")));
             }
@@ -535,21 +631,14 @@ fn variants(rel: &str, src: &str) -> Vec<String> {
     let mut out = if rel.ends_with(".js") {
         meta(src, "variant=")
     } else {
-        let mut v = Vec::new();
-        let mut rest = src;
-        while let Some(i) = rest.find("<meta name=\"variant\"") {
-            rest = &rest[i..];
-            let end = rest.find('>').unwrap_or(rest.len());
-            let tag = &rest[..end];
-            if let Some(c) = tag.find("content=\"") {
-                let c = &tag[c + 9..];
-                if let Some(q) = c.find('"') {
-                    v.push(c[..q].to_string());
-                }
-            }
-            rest = &rest[end..];
-        }
-        v
+        let doc = bb_html::parse_document(src);
+        doc.elements_by_tag("meta")
+            .into_iter()
+            .filter_map(|node| {
+                doc.attr(node, "name").filter(|name| name.eq_ignore_ascii_case("variant"))?;
+                doc.attr(node, "content").map(str::to_string)
+            })
+            .collect()
     };
     out.retain(|v| v.is_empty() || v.starts_with('?') || v.starts_with('#'));
     if out.is_empty() {
@@ -560,10 +649,10 @@ fn variants(rel: &str, src: &str) -> Vec<String> {
 
 #[test]
 fn wpt() {
-    if !root().join("resources/testharness.js").is_file() {
-        eprintln!("third_party/wpt/resources missing: run scripts/fetch-spec-tests.sh");
-        return;
-    }
+    assert!(
+        root().join("resources/testharness.js").is_file(),
+        "third_party/wpt/resources missing: run scripts/fetch-spec-tests.sh"
+    );
     let mut files = Vec::new();
     for d in DIRS {
         collect(&root().join(d), d, &mut files);
@@ -572,17 +661,20 @@ fn wpt() {
     if let Ok(f) = std::env::var("WPT_FILTER") {
         files.retain(|x| x.contains(&f));
     }
+    assert!(!files.is_empty(), "no WPT test files matched");
     let next = AtomicUsize::new(0);
     let totals = Mutex::new((0usize, 0usize, 0usize, Vec::<String>::new(), Vec::<String>::new()));
     let per_dir = Mutex::new(std::collections::BTreeMap::<String, (usize, usize)>::new());
     // Panics are counted (and fail the run); WPT_VERBOSE shows them.
+    let original_hook = std::panic::take_hook();
     if std::env::var("WPT_VERBOSE").is_err() {
         std::panic::set_hook(Box::new(|_| {}));
     }
     let threads = std::env::var("WPT_THREADS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8));
+        .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8))
+        .max(1);
     std::thread::scope(|s| {
         for _ in 0..threads {
             std::thread::Builder::new()
@@ -601,7 +693,7 @@ fn wpt() {
                         Ok((p, n, fails)) => {
                             t.0 += p;
                             t.1 += n;
-                            if p == n {
+                            if p == n && fails.is_empty() {
                                 t.2 += 1;
                             }
                             t.3.extend(fails);
@@ -619,13 +711,71 @@ fn wpt() {
                 .expect("thread");
         }
     });
+    std::panic::set_hook(original_hook);
     let (passed, total, files_ok, mut fails, panics) = totals.into_inner().unwrap();
     println!("WPT: {passed}/{total} subtests pass; {files_ok}/{} files fully", files.len());
     for (d, (p, n)) in per_dir.into_inner().unwrap() {
         println!("  {d}: {p}/{n}");
     }
+    fails.extend(panics.iter().map(|rel| format!("{rel}: panicked")));
     fails.sort();
-    let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/wpt-failures.txt");
-    let _ = std::fs::write(&out, fails.join("\n"));
+    let out = std::env::var_os("WPT_FAILURES")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/wpt-failures.txt"));
+    std::fs::write(&out, fails.join("\n")).expect("write WPT failures");
     assert!(panics.is_empty(), "panicked on: {panics:?}");
+    assert!(
+        total > 0 && passed == total && fails.is_empty() && files_ok == files.len(),
+        "WPT is not conformant: {passed}/{total} subtests and {files_ok}/{} files pass; see {}",
+        files.len(),
+        out.display()
+    );
+}
+
+#[test]
+fn discovery_includes_secure_substituted_legacy_and_stream_tests() {
+    let dir = std::env::temp_dir().join(format!("bb-wpt-discovery-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("legacy-mb-test")).unwrap();
+    std::fs::create_dir_all(dir.join("streams")).unwrap();
+    for file in [
+        "plain.html",
+        "secure.https.html",
+        "replaced.sub.html",
+        "legacy-mb-test/legacy.html",
+        "streams/stream.any.js",
+    ] {
+        let src = if file.ends_with(".html") {
+            "<!doctype html><script src='/resources/testharness.js'></script>"
+        } else {
+            ""
+        };
+        std::fs::write(dir.join(file), src).unwrap();
+    }
+    std::fs::write(dir.join("fixture.html"), "<p>fixture only</p>").unwrap();
+    std::fs::write(dir.join("all-workers.any.js"), "// META: global=worker\n").unwrap();
+    let mut files = Vec::new();
+    collect(&dir, "encoding", &mut files);
+    assert!(files.contains(&"encoding/plain.html".into()));
+    assert!(files.contains(&"encoding/secure.https.html".into()));
+    assert!(files.contains(&"encoding/replaced.sub.html".into()));
+    assert!(files.contains(&"encoding/legacy-mb-test/legacy.html".into()));
+    assert!(files.contains(&"encoding/streams/stream.any.js".into()));
+    assert!(files.contains(&"encoding/streams/stream.any.js#worker".into()));
+    assert!(!files.contains(&"encoding/fixture.html".into()));
+    for scope in ["worker", "sharedworker", "serviceworker"] {
+        assert!(files.contains(&format!("encoding/all-workers.any.js#{scope}")));
+    }
+    assert!(!files.contains(&"encoding/all-workers.any.js".into()));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn html_metadata_and_support_documents_are_discovered_by_markup() {
+    assert_eq!(
+        variants("case.html", "<META content='?a&amp;b' NAME=variant><meta name=variant content='#two'>"),
+        vec!["?a&b", "#two"]
+    );
+    assert!(is_testharness_html("<script src='/resources/testharness.js?x=1'></script>"));
+    assert!(!is_testharness_html("<p>testharness.js</p>"));
+    assert!(!is_testharness_html("<!-- <script src='/resources/testharness.js'></script> -->"));
 }

@@ -20,10 +20,21 @@ cancellation, and that the shell scrolls for normal script focus but not for
 
 ## Interpreting conformance results
 
-The Web API WPT runner reports partial implementation totals even when the Rust
-test itself succeeds. Read the subtest counts and `target/wpt-failures.txt`;
-that exit status alone is not proof of full conformance. Engine input tests use
-the real input/layout paths independently of WPT's unfinished test-driver support.
+The Web API WPT runner **fails** on failed subtests, harness errors, panics,
+missing fixtures or an empty selection. A fully passing file must have passing
+subtests and no harness errors. The old successful exits with partial totals
+were not conformance passes.
+
+Secure/substituted HTML, legacy-encoded documents and encoding streams are
+included. HTML support documents without a testharness script are resources,
+not standalone tests; their owning tests load them normally. Document decoding
+preserves transport/BOM/meta encoding, and response-header sidecars are served.
+Explicit `global=worker` metadata also runs shared- and service-worker variants;
+missing ServiceWorker support is reported as failure, not silently excluded.
+
+Set `WPT_FAILURES=/path/to/failures.txt` for concurrent selections so they do not
+overwrite `target/wpt-failures.txt`. Engine input tests use the real input/layout
+paths independently of WPT's unfinished test-driver support.
 
 ## Writing a reftest
 

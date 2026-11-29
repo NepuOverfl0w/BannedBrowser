@@ -9,6 +9,20 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- WebAssembly.Memory's 32-bit fixed-length allocation and growth, shared backing
+  stores, old-buffer snapshots and non-shared detach protection. This is **not**
+  WebAssembly module compilation/execution, memory64, resizable memory buffers
+  or complete WebAssembly API support.
+- Encoding fixes: persistent streaming TextDecoder state/BOM handling, fatal
+  recovery, ASCII-only label whitespace, correctly branded/shared/detached
+  encodeInto destinations and detached BufferSource copies. Documents retain
+  their original encoding for scripts, frames and legacy hyperlink queries.
+- The Web API WPT runner now fails incomplete runs instead of merely printing
+  partial totals. Secure/substituted/legacy/stream tests and explicitly requested
+  worker scopes are discovered; missing ServiceWorker support remains a failure.
+- Shadow-host focus flags are cleared after a focused descendant moves or is
+  removed. Delegating-host focus/blur no longer mistakes slotted light children
+  for shadow descendants.
 - Frame clicks, keyboard/text input and form events now run in the child window's
   realm, with cancellation before default actions. Frames answer computed-style,
   geometry and hit-test queries with their own live viewport and layout.

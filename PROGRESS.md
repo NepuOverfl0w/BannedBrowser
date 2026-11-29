@@ -3,8 +3,8 @@
 _Last updated: 2026-11-29. Milestones A–D are done; E remains in progress._
 
 v0.2 development is shared; every contributor follows `AGENTS.md`.
-Status below reflects the
-commits through `e98db80` and the frame input/layout and focus follow-up.
+Status below distinguishes the recorded baselines through `e98db80`, the frame
+input/layout follow-up and the ongoing encoding/conformance work.
 The previous detailed log is preserved in
 [docs/PROGRESS-2026-11-26.md](docs/PROGRESS-2026-11-26.md), including the v0.1
 release checklist, site checks, historical measurements and maintainer decisions.
@@ -108,9 +108,73 @@ The remaining conformance and API gaps include:
 
 No API list or successful Rust test-runner exit should be read as a claim that
 all of WPT passes. The actual subtest totals and remaining failures matter.
-The full run still has **21,137 subtests that do not pass**, including **41/113**
-in `shadow-dom/focus`. Under `AGENTS.md` hard rules 9–10, milestone E is
+The previous discovery's full run had **21,137 subtests that did not pass**.
+Discovery has since expanded, so that old denominator is not a current total.
+Under `AGENTS.md` hard rules 9–10, milestone E is
 **unfinished**; a successful runner exit is not an exception to the 100% bar.
+
+### Encoding and strict-conformance follow-up (2026-11-29, in progress)
+
+* TextDecoder retains native decoder state across streamed chunks, including
+  split BOMs and ISO-2022-JP shift state, and resets after fatal errors. Native
+  state is owned by the platform object and destroyed with its GC lifetime.
+* Encoding labels strip only ASCII whitespace; TextEncoder.encodeInto checks the
+  actual Uint8Array brand, accepts shared memory and treats detached output as
+  zero capacity. WebIDL BufferSource copies from detached/out-of-bounds views
+  are empty. TextDecoderStream rejects undefined chunks.
+* Document.characterSet/charset/inputEncoding expose the original byte-stream
+  encoding. Both top-level and frame scripts see it before parsing executes
+  them; frame decoding delegates transport/BOM/meta sniffing to the embedder.
+* The URL parser accepts a legacy encoding override for special-URL queries,
+  including stateful encoders and percent-escaped numeric references for
+  unmappable scalars. HTML hyperlink/reflected URL parsing uses document encoding;
+  the JavaScript URL API, paths/fragments and ws/wss queries remain UTF-8.
+* WebAssembly.Memory implements 32-bit fixed-length allocation/growth, shared
+  backing bytes, old-buffer length snapshots and detach/transfer protection.
+  Its backing bytes and buffer are real, not a WPT helper replacement.
+  **Still missing:** module compilation/execution, memory64, resizable-memory
+  buffers and structured cloning of shared Memory objects.
+* Focus fixup records the old shadow-host chain so removal/movement clears every
+  old focus flag. Delegating-host focus/blur distinguishes shadow descendants
+  from assigned light children.
+* WPT now fails on any failed subtest/harness/panic, missing fixtures or empty
+  selection. Discovery includes secure/substituted/legacy/stream cases and the
+  requested worker scopes; support documents are loaded by their owning tests.
+  ServiceWorker is missing and its selected variants fail rather than disappear.
+  Separate `WPT_FAILURES` paths keep concurrent diagnostic reports intact.
+* Targeted Rust regressions pass: encoding Web APIs **10/10**, engine document
+  encoding **2/2**, query encoding **4/4**, Memory **8/8**, focus **2/2** and native
+  state GC lifetime. URL vectors/setters still pass. Selected EUC-JP decode and
+  hyperlink slices each pass **1000/1000** subtests; encodeInto passes **333/334**
+  across four scopes, with the remaining harness failure in ServiceWorker.
+  Fatal streaming WPT passes **16/16**; UTF-8 decoder streams pass **36/37**
+  (the ServiceWorker harness is still missing). Focus-filtered WPT is **80/200**,
+  including **77/113** in shadow-dom/focus, up from 72/113.
+* The expanded encoding run, started **before** the legacy-query override and
+  response-header changes, finished at **384698/602639 subtests**, **490/1343
+  files**. This much larger denominator includes the legacy tables and worker
+  scopes; it is not comparable to the old encoding total or a current-state
+  conformance pass. The full workspace rerun includes the later changes.
+* Range-insertNode remains **0/1840**: initial frame setup/cross-realm node
+  handling still prevents the reference document from being constructed.
+  Settling initial frames alone did not resolve it; no tests were altered.
+* Reftests pass **52/52**; the headless focus-visible PNG was inspected (green).
+  Formatting, workspace clippy and dependency guard/self-test pass. The initial
+  full workspace attempt timed out after 15 minutes in WPT; a longer rerun is in
+  progress, not a workspace pass. Full macOS cross-check still fails in ring's C
+  build without an Apple cross toolchain/SDK. Windows clippy and the changed
+  portable crates' macOS checks (bb-dom/bb-js/bb-url/bb-webapi) pass.
+  `cargo test -p bb-js` passes, including the full agreed test262 parse/execution
+  runners and all eight Memory regressions.
+
+### Historical whatismybrowser.com check
+
+The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
+(2026-11-24): a headless run with `--script-wait` reported rendering, JavaScript,
+cookies and screen/window detection, with conflicting browser identification.
+That note does not record the tested binary's exact build SHA. It is historical
+smoke-test evidence, **not current v0.2 acceptance**; release acceptance must be
+rerun and record its build, commands and artifacts.
 
 ## Verification
 
@@ -126,7 +190,7 @@ Baseline conformance measurements through `e98db80`, kept for comparison:
 | test262 parse and execution | 48803/48803 each in the agreed scope |
 | Web API WPT | 105535/126687 subtests; **not 100%** |
 
-Current follow-up verification:
+Earlier frame/focus verification (before the strict WPT failure gate):
 
 * Frame/focus integration tests: **18/18**; existing script **31/31**, form
   **24/24** and frame **7/7** integration tests pass.
@@ -143,6 +207,8 @@ Current follow-up verification:
   The initial HTTP/2 run lacked Python `h2`; the documented dependency was
   installed in an isolated temporary environment and the full workspace rerun
   passed, without skipping any tests.
+  This historical Rust-runner success accepted partial WPT totals; it is not a
+  pass under the strict gate added above.
 * Windows clippy passed. Full macOS cross-check is blocked by `ring`'s C build
   without a macOS cross toolchain/SDK; the affected non-network crates
   (`bb-dom`, `bb-css`, `bb-style`, `bb-js`, `bb-webapi`) check for macOS.
