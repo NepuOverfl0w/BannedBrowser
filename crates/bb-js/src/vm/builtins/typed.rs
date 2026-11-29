@@ -27,9 +27,13 @@ fn buffer_of(vm: &mut Vm, v: &Value, shared: bool) -> JsResult<ObjRef> {
 
 fn buf_data(vm: &Vm, b: ObjRef) -> (Option<usize>, Option<usize>) {
     match &vm.heap.obj(b).kind {
-        Kind::ArrayBuffer(d) => {
-            (d.bytes.as_ref().map(|x| x.len()).or(d.block.as_ref().map(|b| b.len())), d.max)
-        }
+        Kind::ArrayBuffer(d) => (
+            d.bytes
+                .as_ref()
+                .map(|x| x.len())
+                .or(d.block.as_ref().map(|b| d.wasm_len.unwrap_or_else(|| b.len()))),
+            d.max,
+        ),
         _ => (None, None),
     }
 }
@@ -55,7 +59,10 @@ pub(super) fn allocate_buffer(
     }
     let (bytes, block) = if shared {
         let cap = max.map(|m| m as usize).unwrap_or(len as usize);
-        (None, Some(super::super::typed::SharedBlock::new(len as usize, cap)))
+        let Ok(block) = super::super::typed::SharedBlock::new(len as usize, cap) else {
+            return vm.range_error("Array buffer allocation failed");
+        };
+        (None, Some(block))
     } else {
         (Some(vec![0; len as usize]), None)
     };
@@ -67,6 +74,7 @@ pub(super) fn allocate_buffer(
             max: max.map(|m| m as usize),
             shared,
             immutable: false,
+            wasm_len: None,
         })),
     )))
 }

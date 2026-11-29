@@ -141,6 +141,7 @@ realm_objects!(
     object_ctor,
     function_ctor,
     array_ctor,
+    wasm_memory_proto,
 );
 
 impl Realm {

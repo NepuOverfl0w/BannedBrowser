@@ -51,7 +51,7 @@ pub enum SerObj {
     },
     /// An ArrayBuffer in the transfer list: index into [`Serialized::transferred`].
     Transferred(u32),
-    Shared(Arc<SharedBlock>, Option<usize>),
+    Shared(Arc<SharedBlock>, Option<usize>, Option<usize>),
     /// A typed array (`kind`) or a DataView (`None`).
     View {
         kind: Option<TaKind>,
@@ -134,8 +134,7 @@ impl Vm {
             if transfer[..i].contains(&t) {
                 return self.clone_error("an object is in the transfer list twice");
             }
-            let buffer =
-                matches!(&self.heap.obj(t).kind, Kind::ArrayBuffer(b) if !b.shared && b.bytes.is_some());
+            let buffer = matches!(&self.heap.obj(t).kind, Kind::ArrayBuffer(b) if !b.shared && !b.immutable && b.wasm_len.is_none() && b.bytes.is_some());
             if buffer {
                 st.transfer.push(t);
                 continue;
@@ -250,7 +249,7 @@ impl Vm {
                 };
                 if b.shared {
                     match &b.block {
-                        Some(blk) => SerObj::Shared(blk.clone(), b.max),
+                        Some(blk) => SerObj::Shared(blk.clone(), b.max, b.wasm_len),
                         None => return self.clone_error("a SharedArrayBuffer without memory"),
                     }
                 } else {
@@ -265,12 +264,13 @@ impl Vm {
                 let oob = match kind {
                     Some(_) => self.ta_view(o).is_none(),
                     None => {
-                        let total = match &self.heap.obj(buf).kind {
-                            Kind::ArrayBuffer(b) => {
-                                b.bytes.as_ref().map(Vec::len).or_else(|| b.block.as_ref().map(|x| x.len()))
-                            }
-                            _ => None,
-                        };
+                        let total =
+                            match &self.heap.obj(buf).kind {
+                                Kind::ArrayBuffer(b) => b.bytes.as_ref().map(Vec::len).or_else(|| {
+                                    b.block.as_ref().map(|x| b.wasm_len.unwrap_or_else(|| x.len()))
+                                }),
+                                _ => None,
+                            };
                         total.is_none_or(|t| offset > t || length.is_some_and(|l| offset + l > t))
                     }
                 };
@@ -421,7 +421,13 @@ impl Vm {
                 };
                 self.alloc_buffer(Some(bytes), None, max)
             }
-            SerObj::Shared(blk, max) => self.alloc_buffer(None, Some(blk.clone()), *max),
+            SerObj::Shared(blk, max, length) => {
+                let buffer = self.alloc_buffer(None, Some(blk.clone()), *max);
+                if let Kind::ArrayBuffer(data) = &mut self.heap.obj_mut(buffer).kind {
+                    data.wasm_len = *length;
+                }
+                buffer
+            }
             SerObj::View { .. }
             | SerObj::Map(_)
             | SerObj::Set(_)
@@ -549,7 +555,7 @@ impl Vm {
     ) -> ObjRef {
         let shared = block.is_some();
         let p = if shared { self.realm.shared_array_buffer_proto } else { self.realm.array_buffer_proto };
-        let b = Buffer { bytes, block, max, shared, immutable: false };
+        let b = Buffer { bytes, block, max, shared, immutable: false, wasm_len: None };
         self.heap.alloc(Object::new(Some(p), Kind::ArrayBuffer(Box::new(b))))
     }
 }

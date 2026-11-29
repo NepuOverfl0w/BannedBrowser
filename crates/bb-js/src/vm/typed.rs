@@ -21,6 +21,9 @@ pub struct Buffer {
     pub shared: bool,
     /// An immutable ArrayBuffer (immutable-arraybuffer proposal): its bytes never change.
     pub immutable: bool,
+    /// A WebAssembly memory's fixed-length buffer snapshot and detach key.
+    /// Shared memory may grow behind an older buffer without growing that buffer's length.
+    pub wasm_len: Option<usize>,
 }
 
 /// A Shared Data Block (§6.2.9): bytes several agents read and write at once. Plain
@@ -47,9 +50,15 @@ pub struct Signal {
 
 impl SharedBlock {
     /// A block of `len` zero bytes that can grow to `cap`.
-    pub fn new(len: usize, cap: usize) -> Arc<SharedBlock> {
-        let data: Box<[AtomicU8]> = (0..cap.max(len)).map(|_| AtomicU8::new(0)).collect();
-        Arc::new(SharedBlock { data, len: AtomicUsize::new(len), waiters: Mutex::new(Vec::new()) })
+    pub fn new(len: usize, cap: usize) -> Result<Arc<SharedBlock>, std::collections::TryReserveError> {
+        let mut data = Vec::new();
+        data.try_reserve_exact(cap.max(len))?;
+        data.resize_with(cap.max(len), || AtomicU8::new(0));
+        Ok(Arc::new(SharedBlock {
+            data: data.into_boxed_slice(),
+            len: AtomicUsize::new(len),
+            waiters: Mutex::new(Vec::new()),
+        }))
     }
 
     pub fn len(&self) -> usize {
@@ -61,7 +70,8 @@ impl SharedBlock {
     }
 
     pub fn read(&self, at: usize, out: &mut [u8]) -> bool {
-        let Some(src) = self.data.get(at..at + out.len()) else { return false };
+        let Some(end) = at.checked_add(out.len()).filter(|&end| end <= self.len()) else { return false };
+        let Some(src) = self.data.get(at..end) else { return false };
         for (o, b) in out.iter_mut().zip(src) {
             *o = b.load(Ordering::Relaxed);
         }
@@ -69,7 +79,8 @@ impl SharedBlock {
     }
 
     pub fn write(&self, at: usize, data: &[u8]) -> bool {
-        let Some(dst) = self.data.get(at..at + data.len()) else { return false };
+        let Some(end) = at.checked_add(data.len()).filter(|&end| end <= self.len()) else { return false };
+        let Some(dst) = self.data.get(at..end) else { return false };
         for (b, &v) in dst.iter().zip(data) {
             b.store(v, Ordering::Relaxed);
         }
@@ -304,7 +315,7 @@ impl Vm {
         match &self.heap.obj(b).kind {
             Kind::ArrayBuffer(d) => match (&d.bytes, &d.block) {
                 (Some(v), _) => Some(v.len()),
-                (None, Some(s)) => Some(s.len()),
+                (None, Some(s)) => Some(d.wasm_len.unwrap_or_else(|| s.len())),
                 _ => None,
             },
             _ => None,
@@ -313,6 +324,9 @@ impl Vm {
 
     /// Copy `n` bytes from `at` (`None` when detached or out of range).
     pub fn buffer_read(&self, b: ObjRef, at: usize, n: usize) -> Option<Vec<u8>> {
+        if at.checked_add(n)? > self.buffer_len(b)? {
+            return None;
+        }
         match &self.heap.obj(b).kind {
             Kind::ArrayBuffer(d) => match (&d.bytes, &d.block) {
                 (Some(v), _) => v.get(at..at + n).map(<[u8]>::to_vec),
@@ -328,6 +342,9 @@ impl Vm {
 
     /// Write bytes at `at`; false when detached or out of range.
     pub fn buffer_write(&mut self, b: ObjRef, at: usize, data: &[u8]) -> bool {
+        if at.checked_add(data.len()).is_none_or(|end| self.buffer_len(b).is_none_or(|len| end > len)) {
+            return false;
+        }
         match &mut self.heap.obj_mut(b).kind {
             Kind::ArrayBuffer(d) => match (&mut d.bytes, &d.block) {
                 (Some(v), _) => match v.get_mut(at..at + data.len()) {
@@ -358,7 +375,8 @@ impl Vm {
     /// A SharedArrayBuffer of this realm over an existing block (another agent's).
     pub fn new_shared_array_buffer(&mut self, block: Arc<SharedBlock>, max: Option<usize>) -> Value {
         let proto = self.realm.shared_array_buffer_proto;
-        let buf = Buffer { bytes: None, block: Some(block), max, shared: true, immutable: false };
+        let buf =
+            Buffer { bytes: None, block: Some(block), max, shared: true, immutable: false, wasm_len: None };
         Value::Object(self.heap.alloc(Object::new(Some(proto), Kind::ArrayBuffer(Box::new(buf)))))
     }
 
@@ -410,42 +428,50 @@ impl Vm {
     /// A new ArrayBuffer of the current realm holding `bytes`.
     pub fn new_array_buffer(&mut self, bytes: Vec<u8>) -> ObjRef {
         let proto = self.realm.array_buffer_proto;
-        let buf = Buffer { bytes: Some(bytes), block: None, max: None, shared: false, immutable: false };
+        let buf = Buffer {
+            bytes: Some(bytes),
+            block: None,
+            max: None,
+            shared: false,
+            immutable: false,
+            wasm_len: None,
+        };
         self.heap.alloc(Object::new(Some(proto), Kind::ArrayBuffer(Box::new(buf))))
     }
 
     /// The bytes a BufferSource (an ArrayBuffer, a typed array or a DataView) views (WebIDL
-    /// "get a copy of the bytes held by the buffer source"); None for anything else.
+    /// "get a copy of the bytes held by the buffer source"); detached/out-of-bounds
+    /// sources hold no accessible bytes. None for anything else.
     pub fn buffer_source_bytes(&self, v: &Value) -> Option<Vec<u8>> {
         let Value::Object(o) = v else { return None };
         let (buf, off, len) = match &self.heap.obj(*o).kind {
             Kind::ArrayBuffer(_) => {
-                let n = self.buffer_byte_len(*o)?;
+                let n = self.buffer_byte_len(*o).unwrap_or(0);
                 (*o, 0, n)
             }
             Kind::TypedArray(t) => {
-                let n = self.ta_length(*o)? * t.kind.size();
+                let n = self.ta_length(*o).unwrap_or(0) * t.kind.size();
                 (t.buffer, t.offset, n)
             }
             Kind::DataView(d) => {
-                let total = self.buffer_byte_len(d.buffer)?;
+                let Some(total) = self.buffer_byte_len(d.buffer) else { return Some(Vec::new()) };
                 let n = d.length.unwrap_or(total.saturating_sub(d.offset));
+                if d.offset.checked_add(n).is_none_or(|end| end > total) {
+                    return Some(Vec::new());
+                }
                 (d.buffer, d.offset, n)
             }
             _ => return None,
         };
-        self.buffer_read(buf, off, len)
+        if len == 0 {
+            Some(Vec::new())
+        } else {
+            self.buffer_read(buf, off, len)
+        }
     }
 
     fn buffer_byte_len(&self, b: ObjRef) -> Option<usize> {
-        match &self.heap.obj(b).kind {
-            Kind::ArrayBuffer(d) => match (&d.bytes, &d.block) {
-                (Some(v), _) => Some(v.len()),
-                (None, Some(blk)) => Some(blk.len()),
-                _ => None,
-            },
-            _ => None,
-        }
+        self.buffer_len(b)
     }
 
     pub fn buffer_bytes(&self, b: ObjRef) -> Option<&Vec<u8>> {
@@ -483,7 +509,7 @@ impl Vm {
     /// DetachArrayBuffer (§25.1.3.5), for hosts and `transfer`.
     pub fn detach_array_buffer(&mut self, b: ObjRef) -> JsResult<()> {
         match &mut self.heap.obj_mut(b).kind {
-            Kind::ArrayBuffer(d) if !d.shared && !d.immutable => {
+            Kind::ArrayBuffer(d) if !d.shared && !d.immutable && d.wasm_len.is_none() => {
                 d.bytes = None;
                 Ok(())
             }

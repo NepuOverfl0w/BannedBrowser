@@ -523,6 +523,7 @@ pub enum Kind {
     ArrayBuffer(Box<super::typed::Buffer>),
     TypedArray(Box<super::typed::TypedArray>),
     DataView(Box<super::typed::DataView>),
+    WasmMemory(Box<super::builtins::wasm_memory::Memory>),
     Map(Box<OrderedMap>),
     Set(Box<OrderedMap>),
     /// Weak collections hold their entries strongly: unobservable except as memory (the
@@ -1055,6 +1056,7 @@ fn trace_object(o: &Object, os: &mut Vec<ObjRef>, es: &mut Vec<EnvRef>) {
         Kind::IterHelper(h) => h.trace(os),
         Kind::RegExpStringIter(r) => os.push(r.matcher),
         Kind::DataView(d) => os.push(d.buffer),
+        Kind::WasmMemory(m) => os.push(m.buffer),
         Kind::Proxy(p) => {
             os.extend(p.target);
             os.extend(p.handler);

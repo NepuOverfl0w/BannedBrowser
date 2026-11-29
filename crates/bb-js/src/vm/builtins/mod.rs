@@ -14,6 +14,7 @@ pub(super) mod regexp;
 pub(crate) mod typed;
 pub(super) use object::{from_property_descriptor, to_property_descriptor};
 mod string;
+pub(crate) mod wasm_memory;
 
 use super::heap::*;
 use super::realm::{self, accessor, constant, method, method_sym, value};
@@ -73,6 +74,7 @@ pub(super) fn install(vm: &mut Vm) {
     date::install(vm);
     iterator::install(vm);
     typed::install(vm);
+    wasm_memory::install(vm);
     base64::install(vm);
     install_global(vm);
     selfhost::install(vm);
