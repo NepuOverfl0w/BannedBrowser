@@ -185,6 +185,8 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             allowed_origin: None,
             redirect: crate::net::RedirectMode::Follow,
             cache: crate::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),

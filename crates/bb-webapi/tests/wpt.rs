@@ -108,6 +108,8 @@ impl Embedder for TestEmbedder {
             allowed_origin: None,
             redirect: bb_webapi::net::RedirectMode::Follow,
             cache: bb_webapi::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         });
         if !(200..300).contains(&response.status) {
             return Err(format!("script {url}: HTTP {}", response.status));
@@ -137,6 +139,8 @@ impl Embedder for TestEmbedder {
             allowed_origin: None,
             redirect: bb_webapi::net::RedirectMode::Follow,
             cache: bb_webapi::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         };
         let r = serve(req);
         if r.status != 200 {
@@ -477,6 +481,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             allowed_origin: None,
             redirect: bb_webapi::net::RedirectMode::Follow,
             cache: bb_webapi::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         });
         if !(200..300).contains(&response.status) {
             return (0, 1, vec![format!("{rel}: test document HTTP {}", response.status)]);

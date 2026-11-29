@@ -79,6 +79,8 @@ pub struct HttpRequest {
     pub allowed_origin: Option<bb_url::Origin>,
     pub redirect: RedirectMode,
     pub cache: CacheMode,
+    pub referrer: Option<Url>,
+    pub referrer_policy: String,
 }
 
 /// Its response (after redirects when following is enabled).
@@ -1246,6 +1248,8 @@ const Q_CACHE: usize = 10;
 /// Fetch body's source is null for an author-supplied ReadableStream, but not
 /// for byte-backed bodies whose stream was exposed or proxied later.
 const Q_SOURCELESS: usize = 11;
+const Q_REFERRER: usize = 12;
+const Q_REFERRER_POLICY: usize = 13;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1267,60 +1271,105 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
     None
 }
 
+fn client_referrer(h: &Host) -> Option<Url> {
+    if matches!(crate::frames::origin(h), crate::frames::FrameOrigin::Opaque(_)) {
+        return None;
+    }
+    let url = h.url.borrow().clone();
+    // Referrer Policy §8.3: srcdoc uses its containing document's URL.
+    if url.scheme() == "about" && url.pathname() == "srcdoc" {
+        return crate::frames::parent_of(h).and_then(|(parent, _)| client_referrer(&parent));
+    }
+    matches!(url.scheme(), "http" | "https").then_some(url)
+}
+
+fn request_referrer(h: &Host, value: &str) -> Option<Url> {
+    match value {
+        "" => None,
+        "about:client" => client_referrer(h),
+        value => Url::parse(value).ok(),
+    }
+}
+
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
     let input_request = slot_object(vm, &c.arg(0), C::Request);
-    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0, cache0, sourceless0) =
-        match input_request {
-            Some(r) => {
-                let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
-                let u = rstr(vm, &slot(vm, r, Q_URL))?;
-                let hl = match slot(vm, r, Q_HEADERS) {
-                    Value::Object(ho) => header_list(vm, ho)?,
-                    _ => Vec::new(),
-                };
-                (
-                    m,
-                    u,
-                    hl,
-                    slot(vm, r, Q_BODY),
-                    slot(vm, r, Q_SIGNAL),
-                    slot(vm, r, Q_MODE),
-                    slot(vm, r, Q_BLOB),
-                    slot(vm, r, Q_CREDENTIALS),
-                    slot(vm, r, Q_REDIRECT),
-                    slot(vm, r, Q_CACHE),
-                    slot(vm, r, Q_SOURCELESS),
-                )
+    let (
+        method,
+        url,
+        headers0,
+        body0,
+        signal0,
+        mode0,
+        blob,
+        credentials0,
+        redirect0,
+        cache0,
+        sourceless0,
+        referrer0,
+        referrer_policy0,
+    ) = match input_request {
+        Some(r) => {
+            let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
+            let u = rstr(vm, &slot(vm, r, Q_URL))?;
+            let hl = match slot(vm, r, Q_HEADERS) {
+                Value::Object(ho) => header_list(vm, ho)?,
+                _ => Vec::new(),
+            };
+            (
+                m,
+                u,
+                hl,
+                slot(vm, r, Q_BODY),
+                slot(vm, r, Q_SIGNAL),
+                slot(vm, r, Q_MODE),
+                slot(vm, r, Q_BLOB),
+                slot(vm, r, Q_CREDENTIALS),
+                slot(vm, r, Q_REDIRECT),
+                slot(vm, r, Q_CACHE),
+                slot(vm, r, Q_SOURCELESS),
+                slot(vm, r, Q_REFERRER),
+                slot(vm, r, Q_REFERRER_POLICY),
+            )
+        }
+        _ => {
+            let s = rstr(vm, &c.arg(0))?;
+            let base = base_url(&h, 0);
+            let Ok(u) = Url::parse_with_base(&s, Some(&base)) else {
+                return vm.type_error(&format!("'{s}' is not a valid URL"));
+            };
+            if !u.username().is_empty() || !u.password().is_empty() {
+                return vm.type_error("a request URL can't include credentials");
             }
-            _ => {
-                let s = rstr(vm, &c.arg(0))?;
-                let base = base_url(&h, 0);
-                let Ok(u) = Url::parse_with_base(&s, Some(&base)) else {
-                    return vm.type_error(&format!("'{s}' is not a valid URL"));
-                };
-                if !u.username().is_empty() || !u.password().is_empty() {
-                    return vm.type_error("a request URL can't include credentials");
-                }
-                let blob = crate::blob::resolve_url(&h, &u);
-                (
-                    "GET".to_string(),
-                    u.href(),
-                    Vec::new(),
-                    Value::Null,
-                    Value::Undefined,
-                    js("cors"),
-                    blob,
-                    js("same-origin"),
-                    js("follow"),
-                    js("default"),
-                    Value::Bool(false),
-                )
-            }
-        };
+            let blob = crate::blob::resolve_url(&h, &u);
+            (
+                "GET".to_string(),
+                u.href(),
+                Vec::new(),
+                Value::Null,
+                Value::Undefined,
+                js("cors"),
+                blob,
+                js("same-origin"),
+                js("follow"),
+                js("default"),
+                Value::Bool(false),
+                js("about:client"),
+                js(""),
+            )
+        }
+    };
     let init = c.arg(1);
-    let cache = match dict_get(vm, &init, "cache")? {
+    let init_nonempty = std::cell::Cell::new(false);
+    let member = |vm: &mut Vm, name: &'static str| -> R {
+        let value = dict_get(vm, &init, name)?;
+        if !value.is_undefined() {
+            init_nonempty.set(true);
+        }
+        Ok(value)
+    };
+    let cache = match member(vm, "cache")? {
         Value::Undefined => rstr(vm, &cache0)?,
         value => rstr(vm, &value)?,
     };
@@ -1330,14 +1379,14 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     ) {
         return vm.type_error("invalid request cache mode");
     }
-    let credentials = match dict_get(vm, &init, "credentials")? {
+    let credentials = match member(vm, "credentials")? {
         Value::Undefined => rstr(vm, &credentials0)?,
         value => rstr(vm, &value)?,
     };
     if !matches!(credentials.as_str(), "omit" | "same-origin" | "include") {
         return vm.type_error("invalid request credentials mode");
     }
-    let mode = match dict_get(vm, &init, "mode")? {
+    let mode = match member(vm, "mode")? {
         Value::Undefined => rstr(vm, &mode0)?,
         value => rstr(vm, &value)?,
     };
@@ -1349,7 +1398,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if cache == "only-if-cached" && mode != "same-origin" {
         return vm.type_error("only-if-cached requires same-origin mode");
     }
-    let redirect = match dict_get(vm, &init, "redirect")? {
+    let redirect = match member(vm, "redirect")? {
         Value::Undefined => rstr(vm, &redirect0)?,
         value => rstr(vm, &value)?,
     };
@@ -1357,7 +1406,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("invalid request redirect mode");
     }
     let mut method = method;
-    let method_init = dict_get(vm, &init, "method")?;
+    let method_init = member(vm, "method")?;
     if !method_init.is_undefined() {
         // WebIDL ByteString conversion applies to primitive values as well as
         // strings/objects; undefined alone means the member is absent.
@@ -1381,7 +1430,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let guard = if mode == "no-cors" { "request-no-cors" } else { "request" };
     let headers = new_headers(vm, &h, &[], guard);
-    let hi = dict_get(vm, &init, "headers")?;
+    let hi = member(vm, "headers")?;
     if hi.is_undefined() {
         for (name, value) in headers0 {
             headers_append(vm, headers, &name, &value)?;
@@ -1391,7 +1440,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let mut body = body0;
     let mut sourceless = matches!(sourceless0, Value::Bool(true));
-    let bi = dict_get(vm, &init, "body")?;
+    let bi = member(vm, "body")?;
     // Fetch §5.4 Request constructor: an inherited input body counts too. A
     // null init.body does not erase it, and failure must leave it undisturbed.
     if matches!(method.as_str(), "GET" | "HEAD") && (!body.is_nullish() || !bi.is_nullish()) {
@@ -1399,7 +1448,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     // Fetch §5.4 Request constructor steps 36–37: a ReadableStream body stays a stream, and
     // needs `duplex: "half"`.
-    let duplex = dict_get(vm, &init, "duplex")?;
+    let duplex = member(vm, "duplex")?;
     let duplex = if duplex.is_undefined() {
         None
     } else {
@@ -1434,10 +1483,49 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if mode == "no-cors" && sourceless {
         return vm.type_error("a stream body requires cors or same-origin mode");
     }
-    let signal = match dict_get(vm, &init, "signal")? {
+    let signal = match member(vm, "signal")? {
         Value::Undefined => signal0,
         s => s,
     };
+    let referrer_init = match member(vm, "referrer")? {
+        Value::Undefined => None,
+        value => Some(rstr(vm, &value)?),
+    };
+    let policy_init = match member(vm, "referrerPolicy")? {
+        Value::Undefined => None,
+        value => Some(rstr(vm, &value)?),
+    };
+    let mut referrer = if init_nonempty.get() { "about:client".to_string() } else { rstr(vm, &referrer0)? };
+    let referrer_policy =
+        policy_init.unwrap_or(if init_nonempty.get() { String::new() } else { rstr(vm, &referrer_policy0)? });
+    if !matches!(
+        referrer_policy.as_str(),
+        "" | "no-referrer"
+            | "no-referrer-when-downgrade"
+            | "same-origin"
+            | "origin"
+            | "strict-origin"
+            | "origin-when-cross-origin"
+            | "strict-origin-when-cross-origin"
+            | "unsafe-url"
+    ) {
+        return vm.type_error("invalid request referrer policy");
+    }
+    // Fetch §5.4: explicit foreign referrers become "client", not permission
+    // to forge another origin's Referer. The transport strips URL credentials.
+    if let Some(value) = referrer_init {
+        if value.is_empty() {
+            referrer.clear();
+        } else {
+            let parsed = Url::parse_with_base(&value, Some(&base_url(&h, 0)))
+                .map_err(|_| vm.error(bb_js::vm::ErrorKind::Type, "invalid request referrer"))?;
+            if let crate::frames::FrameOrigin::Tuple(origin) = crate::frames::origin(&h) {
+                if origin.same_origin(&parsed.origin()) {
+                    referrer = parsed.href();
+                }
+            }
+        }
+    }
     let proto = proto_from(vm, nt)?;
     if bi.is_nullish() && !body.is_nullish() {
         if let Some(input) = input_request {
@@ -1475,6 +1563,8 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             js(&redirect),
             js(&cache),
             Value::Bool(sourceless),
+            js(&referrer),
+            js(&referrer_policy),
         ],
     );
     Ok(Value::Object(o))
@@ -1490,6 +1580,8 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         ("credentials", Q_CREDENTIALS),
         ("redirect", Q_REDIRECT),
         ("cache", Q_CACHE),
+        ("referrer", Q_REFERRER),
+        ("referrerPolicy", Q_REFERRER_POLICY),
     ] {
         attr_with(
             vm,
@@ -1525,13 +1617,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    for (name, v) in [
-        ("referrer", "about:client"),
-        ("referrerPolicy", ""),
-        ("integrity", ""),
-        ("destination", ""),
-        ("duplex", "half"),
-    ] {
+    for (name, v) in [("integrity", ""), ("destination", ""), ("duplex", "half")] {
         attr_with(
             vm,
             proto,
@@ -1551,7 +1637,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_SOURCELESS).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_REFERRER_POLICY).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1659,6 +1745,8 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             slot(vm, r, Q_CREDENTIALS),
             slot(vm, r, Q_REDIRECT),
             slot(vm, r, Q_CACHE),
+            slot(vm, r, Q_REFERRER),
+            slot(vm, r, Q_REFERRER_POLICY),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1674,6 +1762,8 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
     };
     let redirect = redirect_mode(&rstr(vm, &slot(vm, r, Q_REDIRECT))?);
     let cache = cache_mode(&rstr(vm, &slot(vm, r, Q_CACHE))?);
+    let referrer = request_referrer(&h, &rstr(vm, &slot(vm, r, Q_REFERRER))?);
+    let referrer_policy = rstr(vm, &slot(vm, r, Q_REFERRER_POLICY))?;
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1689,7 +1779,18 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
     start(
         vm,
         &h,
-        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect, cache },
+        HttpRequest {
+            method,
+            url,
+            headers,
+            body,
+            credentials,
+            allowed_origin,
+            redirect,
+            cache,
+            referrer,
+            referrer_policy,
+        },
         pending,
         slot(vm, r, Q_BLOB),
     );
@@ -1719,6 +1820,8 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
     let body = Some(typed_bytes(vm, &c.arg(0)));
     let redirect = redirect_mode(&rstr(vm, &get(9))?);
     let cache = cache_mode(&rstr(vm, &get(10))?);
+    let referrer = request_referrer(&h, &rstr(vm, &get(11))?);
+    let referrer_policy = rstr(vm, &get(12))?;
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1734,7 +1837,18 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
     start(
         vm,
         &h,
-        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect, cache },
+        HttpRequest {
+            method,
+            url,
+            headers,
+            body,
+            credentials,
+            allowed_origin,
+            redirect,
+            cache,
+            referrer,
+            referrer_policy,
+        },
         pending,
         get(7),
     );
@@ -2320,6 +2434,8 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     allowed_origin: None,
                     redirect: RedirectMode::Follow,
                     cache: CacheMode::Default,
+                    referrer: client_referrer(&h),
+                    referrer_policy: String::new(),
                 },
                 x.is_async,
             )

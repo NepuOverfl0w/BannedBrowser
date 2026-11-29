@@ -170,6 +170,10 @@ fn http(
     r.body = req.body;
     r.allowed_origin = req.allowed_origin;
     r.follow_redirects = req.redirect == bb_webapi::net::RedirectMode::Follow;
+    r.referrer = Some(bb_net::referrer::Referrer {
+        source: req.referrer,
+        policy: bb_net::referrer::Policy::parse(&req.referrer_policy).unwrap_or_default(),
+    });
     match req.credentials {
         bb_webapi::net::Credentials::Omit => r.credentials = false,
         bb_webapi::net::Credentials::Include => r.credentials = true,

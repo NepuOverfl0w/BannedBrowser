@@ -97,6 +97,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             from urllib.parse import parse_qs
             q = parse_qs(query, keep_blank_values=True)
             cookies = [("Set-Cookie", v) for v in q.get("c", [])]
+            cookies += [("Referrer-Policy", v) for v in q.get("rp", [])]
             if "to" in q:
                 self.send_response(302)
                 for k, v in cookies:
@@ -170,11 +171,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body = f"<!DOCTYPE html><title>{t}</title><p>{t}</p>".encode()
             return self.send_body(body, "text/html; charset=utf-8")
         if path == "/echo":
+            from urllib.parse import parse_qs
+            q = parse_qs(query, keep_blank_values=True)
             body = self.req_body
             out = {"method": self.command, "path": self.path,
                    "headers": {k.lower(): v for k, v in self.headers.items()},
                    "body": body.decode("utf-8", "replace")}
-            return self.send_body(json.dumps(out).encode(), "application/json")
+            cors = [("Access-Control-Allow-Origin", q["cors"][0]),
+                    ("Access-Control-Allow-Credentials", "true")] if "cors" in q else []
+            return self.send_body(json.dumps(out).encode(), "application/json", headers=cors)
         if path.startswith("/charset/"):
             cs = path.rsplit("/", 1)[1]
             body = "<p>caf\u00e9 na\u00efve \u65e5\u672c\u8a9e</p>".encode(cs, "replace")

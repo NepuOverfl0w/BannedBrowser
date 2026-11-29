@@ -904,6 +904,37 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   Packaging/release jobs were skipped. That snapshot predates cache/method/body
   fixes; current CI and a fresh full workspace/GUI snapshot are running.
 
+### Fetch referrer policy is enforced on transport hops (2026-11-29)
+
+* Request.referrer/referrerPolicy validate, normalize and persist through
+  copies/clones and foreign access. Buffered/streamed Fetch and XHR convey
+  referrer state to transport; client referrers use the document URL, with
+  srcdoc resolving through its containing document and opaque origins suppressed.
+* bb-net sanitizes username/password/fragments, reduces overlong URLs, and
+  implements the eight policy states with same-origin and potentially-trustworthy
+  downgrade checks. Redirect Referrer-Policy headers select their last recognized
+  token; stripped paths or suppressed referrers cannot be restored later.
+* Four algorithm/robustness tests and five Web API regressions pass. The real
+  page/HTTP/HTTPS test performs 23 checks for policies, header sanitization,
+  implicit/explicit/empty referrers, clones, redirects and streamed uploads.
+  HTTP integration passes **44/44**, HTTP/2 **9/9**, and the full bb-net suite passes.
+* Request WPT reaches **1219/1396**, **40/97 files**, still failing. Seven
+  referrer serialization assertions now expose the harness's use of logical
+  primary port 80: pinned tests construct expected URLs containing :80 while
+  standard URL serialization removes it. The browser must not retain default
+  ports to satisfy those expectations; fixture origin/config alignment remains
+  to fix without modifying upstream tests.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependencies,
+  existing Fetch/body/realm/worker/fixture regressions, engine scripts **31/31**,
+  frame focus **18/18**, reftests **54/54** and doctests pass. The completed
+  preceding request-body-proxy workspace run failed WPT at **695382/709434**,
+  **3059/5310 files**, leaving **14052 non-passing subtests**; its Linux GUI
+  smoke passed **12/12**. No current full conformance pass is claimed.
+* Document/meta/CSP policy-container delivery, frame/worker script referrers,
+  complete RequestInit dictionary conversion (including reset semantics for
+  still-unimplemented members), integrity and CORS/preflight remain gaps.
+  Explicit referrer transport policy is not full Fetch/security conformance.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

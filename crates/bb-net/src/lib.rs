@@ -20,6 +20,7 @@ mod http;
 pub mod mime;
 mod proxy;
 pub mod psl;
+pub mod referrer;
 pub mod storage;
 mod tls;
 
@@ -129,6 +130,8 @@ pub struct Request {
     pub cookie_context: cookies::CookieContext,
     /// How this request uses the HTTP cache.
     pub cache_mode: cache::CacheMode,
+    /// Managed referrer state, recomputed/reduced before each redirect hop.
+    pub referrer: Option<referrer::Referrer>,
 }
 
 impl std::fmt::Debug for Request {
@@ -153,6 +156,7 @@ impl Request {
             allowed_origin: None,
             cookie_context: cookies::CookieContext::default(),
             cache_mode: cache::CacheMode::Default,
+            referrer: None,
         }
     }
 
@@ -481,6 +485,14 @@ impl Client {
                 return Err(NetError::new(NetErrorKind::Blocked, "request blocked: restricted port"));
             }
             let http = matches!(req.url.scheme(), "http" | "https");
+            if let Some(referrer) = &mut req.referrer {
+                req.headers.remove("referer");
+                if http {
+                    if let Some(value) = referrer.for_hop(&req.url) {
+                        req.headers.set("Referer", &value);
+                    }
+                }
+            }
             if req.credentials_origin.as_ref().is_some_and(|origin| !origin.same_origin(&req.url.origin())) {
                 credentials_tainted = true;
             }
@@ -516,6 +528,9 @@ impl Client {
                 resp.url_list = url_list;
                 return Ok(resp);
             };
+            if let Some(referrer) = &mut req.referrer {
+                referrer.redirect_policy(&resp.headers);
+            }
             // Fetch §2.2.6 "location URL": UTF-8 decode the field's bytes before
             // parsing. Headers themselves retain their isomorphic byte strings.
             let location_bytes = headers::encode_value(loc)

@@ -437,6 +437,86 @@ fn http_redirects_never_fetch_local_or_non_http_schemes() {
     }
 }
 
+fn referrer_echo(
+    c: &Client,
+    source: Option<Url>,
+    policy: bb_net::referrer::Policy,
+    target: Url,
+) -> Option<String> {
+    let mut request = Request::get(target);
+    request.headers.set("Referer", "must-not-carry-a-stale-header");
+    request.referrer = Some(bb_net::referrer::Referrer { source, policy });
+    let response = c.fetch(request).unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+    value["headers"]["referer"].as_str().map(str::to_string)
+}
+
+#[test]
+fn referrer_policies_and_sanitization_reach_real_http_and_https_requests() {
+    use bb_net::referrer::Policy as P;
+    let c = client();
+    let mut source = url("/private?q=secret#fragment");
+    source.set_username("user");
+    source.set_password("password");
+    let full = url("/private?q=secret").href();
+    let origin = url("/").href();
+    let cross = Url::parse(&format!("https://127.0.0.1:{}/echo", server().https_port)).unwrap();
+    for (policy, same, other) in [
+        (P::NoReferrer, None, None),
+        (P::NoReferrerWhenDowngrade, Some(&full), Some(&full)),
+        (P::SameOrigin, Some(&full), None),
+        (P::Origin, Some(&origin), Some(&origin)),
+        (P::StrictOrigin, Some(&origin), Some(&origin)),
+        (P::OriginWhenCrossOrigin, Some(&full), Some(&origin)),
+        (P::StrictOriginWhenCrossOrigin, Some(&full), Some(&origin)),
+        (P::UnsafeUrl, Some(&full), Some(&full)),
+    ] {
+        assert_eq!(referrer_echo(&c, Some(source.clone()), policy, url("/echo")).as_ref(), same);
+        assert_eq!(referrer_echo(&c, Some(source.clone()), policy, cross.clone()).as_ref(), other);
+    }
+    assert_eq!(referrer_echo(&c, None, P::UnsafeUrl, url("/echo")), None);
+}
+
+#[test]
+fn redirect_referrer_reduction_is_permanent_even_when_returning_to_the_source_origin() {
+    let c = client();
+    let source = url("/private?q=secret");
+    let target = Url::parse(&format!(
+        "https://127.0.0.1:{}/set-cookie?to={}",
+        server().https_port,
+        url("/echo").href()
+    ))
+    .unwrap();
+    assert_eq!(
+        referrer_echo(&c, Some(source), bb_net::referrer::Policy::default(), target).as_deref(),
+        Some(url("/").href().as_str())
+    );
+}
+
+#[test]
+fn redirect_policy_headers_select_the_last_recognized_value() {
+    let c = client();
+    let mut target = set_cookie_url(&[], Some("/echo"));
+    target.set_search(&format!("{}&rp=no-referrer&rp=origin,unknown", target.search()));
+    assert_eq!(
+        referrer_echo(&c, Some(url("/private?q=secret")), bb_net::referrer::Policy::UnsafeUrl, target),
+        Some(url("/").href())
+    );
+}
+
+#[test]
+fn redirect_policy_changes_cannot_resurrect_a_suppressed_referrer() {
+    let c = client();
+    let mut second = set_cookie_url(&[], Some("/echo"));
+    second.set_search(&format!("{}&rp=unsafe-url", second.search()));
+    let mut first = set_cookie_url(&[], Some(&second.href()));
+    first.set_search(&format!("{}&rp=no-referrer", first.search()));
+    assert_eq!(
+        referrer_echo(&c, Some(url("/private?q=secret")), bb_net::referrer::Policy::UnsafeUrl, first),
+        None
+    );
+}
+
 #[test]
 fn same_site_cookies_on_cross_site_subresources() {
     let c = client();

@@ -58,6 +58,10 @@ Fetch also carries its cache mode separately from headers. The engine selects
 the bb-net cache policy; cache-only misses stop before any network fallback,
 including on redirect hops. HEAD can read a stored GET's metadata without
 returning its representation bytes.
+Script requests also carry a referrer URL and policy, not an author-controlled
+Referer header. bb-net sanitizes/reduces the referrer before every hop and applies
+redirect policy headers without restoring information stripped at prior hops.
+Policy-container delivery from documents/meta/CSP is still unfinished.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling

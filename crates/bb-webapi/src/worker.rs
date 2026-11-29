@@ -454,6 +454,8 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             allowed_origin: None,
             redirect: crate::net::RedirectMode::Follow,
             cache: crate::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -716,6 +718,8 @@ impl WorkerEmbedder {
             allowed_origin: allowed_origin.clone(),
             redirect: crate::net::RedirectMode::Follow,
             cache: crate::net::CacheMode::Default,
+            referrer: None,
+            referrer_policy: String::new(),
         };
         let response = self.fetch_sync(request)?;
         if !(200..300).contains(&response.status) {
