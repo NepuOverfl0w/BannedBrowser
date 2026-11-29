@@ -2805,6 +2805,9 @@
       this.#decoder = decoder;
       this.#ts = new TransformStream({
         transform(chunk, controller) {
+          // Encoding §7.5 "decode and enqueue a chunk": the chunk is a required
+          // AllowSharedBufferSource, unlike TextDecoder.decode's optional input.
+          if (chunk === undefined) throw new TypeError("the chunk must be a BufferSource");
           const s = decoder.decode(chunk, { stream: true });
           if (s) controller.enqueue(s);
         },

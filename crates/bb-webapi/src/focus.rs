@@ -124,7 +124,10 @@ fn blur(vm: &mut Vm, c: NativeCall) -> R {
         let delegating =
             d.shadow_root(n.id).and_then(|r| d.shadow_info(r)).is_some_and(|i| i.delegates_focus);
         let ours = f == Some(n.id)
-            || (delegating && f.is_some_and(|f| d.is_shadow_including_inclusive_ancestor(n.id, f)));
+            || (delegating
+                && d.shadow_root(n.id).is_some_and(|root| {
+                    f.is_some_and(|f| d.is_shadow_including_inclusive_ancestor(root, f))
+                }));
         (f, ours)
     })?;
     if !ours {

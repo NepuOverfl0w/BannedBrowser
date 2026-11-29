@@ -593,7 +593,15 @@ impl Page {
         let fetched = fetch_document(client, url, frame_top, post);
         let fetch_ms = started.elapsed().as_millis();
         let mut page = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            Page::from_html(client, &fetched.html, &fetched.url, config, fetched.status, fetched.secure)
+            Page::from_html_encoding(
+                client,
+                &fetched.html,
+                &fetched.url,
+                config,
+                fetched.status,
+                fetched.secure,
+                fetched.encoding,
+            )
         })) {
             Ok(p) => p,
             Err(panic) => {
@@ -622,6 +630,19 @@ impl Page {
         status: u16,
         secure: bool,
     ) -> Page {
+        Self::from_html_encoding(client, html, url, config, status, secure, encoding_rs::UTF_8)
+    }
+
+    /// Parse decoded HTML while retaining its original encoding for scripts and forms.
+    pub(crate) fn from_html_encoding(
+        client: &Client,
+        html: &str,
+        url: &Url,
+        config: PageConfig,
+        status: u16,
+        secure: bool,
+        encoding: &'static encoding_rs::Encoding,
+    ) -> Page {
         let stats = LoadStats::default();
         let t0 = Instant::now();
         // With scripting on, the parser runs the page's scripts as it goes (bb-webapi).
@@ -637,6 +658,7 @@ impl Page {
                 layout_ctx.clone(),
             ));
             let mut w = bb_webapi::Window::new(url.clone(), emb);
+            w.host.docs.borrow_mut()[0].encoding = encoding;
             w.load_html(html);
             // The page's load waits for its frames' documents (and their scripts).
             w.settle_frames();
@@ -648,6 +670,7 @@ impl Page {
             bb_html::parse_document_with_shadow_roots(html)
         };
         doc.url = url.href();
+        doc.encoding = encoding;
         Self::assemble(
             client, doc, url, config, status, secure, window, None, layout_ctx, stats, t0, scripting,
         )
@@ -786,6 +809,7 @@ impl Page {
         stats.subresources_ms = t1.elapsed().as_millis();
         let title = doc.title();
         let favicon_url = favicon(&doc, &base);
+        let encoding = doc.encoding;
         let mut page = Page {
             canvas_images: HashMap::new(),
             canvas_gen: u64::MAX,
@@ -816,7 +840,7 @@ impl Page {
             find_query: String::new(),
             find_matches: Vec::new(),
             find_active: None,
-            encoding: encoding_rs::UTF_8,
+            encoding,
             focus: interact::FocusState { window_focus: true, ..Default::default() },
             focus_scroll: None,
             validation_report: None,

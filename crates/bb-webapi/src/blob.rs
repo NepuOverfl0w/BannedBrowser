@@ -460,7 +460,7 @@ fn package(vm: &mut Vm, bytes: Vec<u8>, ty: &str, kind: ReadKind, label: Option<
                 k.trim().eq_ignore_ascii_case("charset").then(|| v.trim().trim_matches('"').to_string())
             });
             let enc = label
-                .and_then(|l| encoding_rs::Encoding::for_label(l.trim().as_bytes()))
+                .and_then(|l| encoding_rs::Encoding::for_label(l.as_bytes()))
                 .or_else(|| charset.and_then(|c| encoding_rs::Encoding::for_label(c.as_bytes())))
                 .unwrap_or(encoding_rs::UTF_8);
             let (t, _, _) = enc.decode(&bytes);

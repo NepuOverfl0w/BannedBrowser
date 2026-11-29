@@ -17,7 +17,8 @@ pub enum Confidence {
 
 /// Look up an encoding by WHATWG label.
 pub fn encoding_for_label(label: &str) -> Option<&'static Encoding> {
-    Encoding::for_label(label.trim().as_bytes())
+    // Encoding §4.2 "get an encoding": for_label strips exactly ASCII whitespace.
+    Encoding::for_label(label.as_bytes())
 }
 
 /// BOM sniffing (Encoding §6 "BOM sniff").
@@ -275,6 +276,15 @@ pub fn extract_charset_from_meta(content: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn labels_reject_non_ascii_whitespace() {
+        for whitespace in ['\u{b}', '\u{85}', '\u{a0}', '\u{1680}', '\u{2000}', '\u{2028}', '\u{feff}'] {
+            assert_eq!(encoding_for_label(&format!("{whitespace}utf-8")), None);
+            assert_eq!(encoding_for_label(&format!("utf-8{whitespace}")), None);
+        }
+        assert_eq!(encoding_for_label("\t\n\x0c\r UTF-8 "), Some(UTF_8));
+    }
 
     #[test]
     fn prescan_meta_charset() {

@@ -250,6 +250,8 @@ impl Node {
 /// A document: the node arena plus document-level state.
 #[derive(Clone, Debug)]
 pub struct Document {
+    /// HTML's document encoding, including the original byte-stream encoding after decoding.
+    pub encoding: &'static encoding_rs::Encoding,
     nodes: Vec<Node>,
     pub quirks_mode: QuirksMode,
     /// The document's URL (string form; the engine owns the parsed `Url`).
@@ -270,6 +272,8 @@ pub struct Document {
     custom_is: std::collections::HashMap<NodeId, String>,
     /// The focused element (see `focus.rs`).
     focused: Option<NodeId>,
+    /// The flagged focus chain before any subsequent tree mutation.
+    focus_path: Vec<NodeId>,
     keyboard_focus: bool,
     focus_visible: bool,
 }
@@ -286,6 +290,7 @@ impl Document {
 
     pub fn new() -> Self {
         Document {
+            encoding: encoding_rs::UTF_8,
             nodes: vec![Node::new(NodeData::Document)],
             quirks_mode: QuirksMode::NoQuirks,
             url: "about:blank".to_string(),
@@ -297,6 +302,7 @@ impl Document {
             custom_states: Default::default(),
             custom_is: Default::default(),
             focused: None,
+            focus_path: Vec::new(),
             keyboard_focus: true,
             focus_visible: false,
         }

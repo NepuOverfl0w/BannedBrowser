@@ -87,7 +87,8 @@ fn reflect_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             None => js(""),
             Some(s) => {
                 let base = base_url(&h, n.doc);
-                match bb_url::Url::parse_with_base(&s, Some(&base)) {
+                let encoding = with_doc(vm, &h, n.doc, |d| d.encoding)?;
+                match bb_url::Url::parse_with_base_and_encoding(&s, Some(&base), encoding) {
                     Ok(u) => js(&u.href()),
                     Err(_) => js(&s),
                 }
@@ -584,9 +585,12 @@ fn hyperlink_url(
     c: &NativeCall,
 ) -> JsResult<(std::rc::Rc<Host>, NodeRef, Option<bb_url::Url>, Option<String>)> {
     let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
-    let href = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "href").map(str::to_string))?;
+    let (href, encoding) =
+        with_doc(vm, &h, n.doc, |d| (d.attr(n.id, "href").map(str::to_string), d.encoding))?;
     let base = base_url(&h, n.doc);
-    let url = href.as_deref().and_then(|v| bb_url::Url::parse_with_base(v, Some(&base)).ok());
+    let url = href
+        .as_deref()
+        .and_then(|v| bb_url::Url::parse_with_base_and_encoding(v, Some(&base), encoding).ok());
     Ok((h, n, url, href))
 }
 
@@ -638,7 +642,10 @@ fn hyperlink_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         "hostname" => u.set_hostname(&v),
         "port" => u.set_port(&v),
         "pathname" => u.set_pathname(&v),
-        "search" => u.set_search(&v),
+        "search" => {
+            let encoding = with_doc(vm, &h, n.doc, |d| d.encoding)?;
+            u.set_search_with_encoding(&v, encoding);
+        }
         "hash" => u.set_hash(&v),
         _ => return Ok(Value::Undefined),
     }

@@ -2039,10 +2039,19 @@ pub fn setup_text_encoder(vm: &mut Vm, proto: ObjRef) {
         let Value::Object(dest) = c.arg(1) else {
             return vm.type_error("the destination must be a Uint8Array");
         };
-        let cap = vm.ta_length(dest).unwrap_or(0);
-        let Some((buf, off)) = vm.ta_buffer(dest) else {
-            return vm.type_error("the destination must be a Uint8Array");
+        // Encoding §7.4 encodeInto / WebIDL Uint8Array: check the concrete brand.
+        // Detached/out-of-bounds Uint8Array views have zero capacity, not a different
+        // brand. Shared memory is permitted.
+        let (buf, off) = match &vm.heap.obj(dest).kind {
+            bb_js::vm::heap::Kind::TypedArray(view) if view.kind == TaKind::Uint8 => {
+                (view.buffer, view.offset)
+            }
+            _ => return vm.type_error("the destination must be a Uint8Array"),
         };
+        let cap = vm.ta_length(dest).unwrap_or(0);
+        if vm.is_immutable(buf) {
+            return vm.type_error("the destination must be writable");
+        }
         let (mut read, mut written) = (0usize, 0usize);
         let mut out = Vec::new();
         for ch in s.chars() {
@@ -2055,16 +2064,29 @@ pub fn setup_text_encoder(vm: &mut Vm, proto: ObjRef) {
             written += n;
             read += ch.len_utf16();
         }
-        if let Some(bytes) = vm.buffer_bytes_mut(buf) {
-            if let Some(dst) = bytes.get_mut(off..off + out.len()) {
-                dst.copy_from_slice(&out);
-            }
+        if !out.is_empty() && !vm.buffer_write(buf, off, &out) {
+            return vm.type_error("the destination is no longer writable");
         }
         let r = vm.new_object();
         realm::value(vm, r, "read", Value::Number(read as f64));
         realm::value(vm, r, "written", Value::Number(written as f64));
         Ok(Value::Object(r))
     });
+}
+
+/// Encoding §7.2: the decoder and its BOM/state-machine state survive calls whose
+/// `stream` option is true, and start afresh after a call with stream=false.
+struct TextDecoderState {
+    decoder: encoding_rs::Decoder,
+    streaming: bool,
+}
+
+fn decoder_for(enc: &'static encoding_rs::Encoding, ignore_bom: bool) -> encoding_rs::Decoder {
+    if ignore_bom {
+        enc.new_decoder_without_bom_handling()
+    } else {
+        enc.new_decoder_with_bom_removal()
+    }
 }
 
 pub fn text_decoder_ctor(vm: &mut Vm, c: NativeCall) -> R {
@@ -2077,7 +2099,10 @@ pub fn text_decoder_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let fatal = vm.to_boolean(&fatal);
     let ignore_bom = dict_get(vm, &c.arg(1), "ignoreBOM")?;
     let ignore_bom = vm.to_boolean(&ignore_bom);
-    let Some(enc) = encoding_rs::Encoding::for_label(label.trim().as_bytes()) else {
+    // Encoding §4.2 "get an encoding": only ASCII whitespace is stripped.
+    // for_label implements that algorithm; Rust's str::trim would also accept
+    // invalid labels surrounded by NBSP, vertical tabs and other Unicode spaces.
+    let Some(enc) = encoding_rs::Encoding::for_label(label.as_bytes()) else {
         return vm.range_error(&format!("'{label}' is not a supported encoding"));
     };
     if enc == encoding_rs::REPLACEMENT {
@@ -2086,13 +2111,13 @@ pub fn text_decoder_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let h = host(vm)?;
     let proto = proto_from(vm, nt)?;
     let name = enc.name().to_ascii_lowercase();
-    Ok(Value::Object(new_obj(
-        vm,
-        &h,
-        C::TextDecoder,
-        proto,
-        vec![js(&name), Value::Bool(fatal), Value::Bool(ignore_bom), Value::Undefined],
-    )))
+    let o =
+        new_obj(vm, &h, C::TextDecoder, proto, vec![js(&name), Value::Bool(fatal), Value::Bool(ignore_bom)]);
+    if let Some(object) = vm.host_obj_mut(o) {
+        object.native =
+            Some(Box::new(TextDecoderState { decoder: decoder_for(enc, ignore_bom), streaming: false }));
+    }
+    Ok(Value::Object(o))
 }
 
 pub fn setup_text_decoder(vm: &mut Vm, proto: ObjRef) {
@@ -2127,40 +2152,34 @@ pub fn setup_text_decoder(vm: &mut Vm, proto: ObjRef) {
         let name = rstr(vm, &slot(vm, o, 0))?;
         let fatal = matches!(slot(vm, o, 1), Value::Bool(true));
         let ignore_bom = matches!(slot(vm, o, 2), Value::Bool(true));
-        // Bytes held back from a streaming call.
-        let mut all = match slot(vm, o, 3) {
-            Value::Object(b) => vm.buffer_bytes(b).cloned().unwrap_or_default(),
-            _ => Vec::new(),
-        };
-        all.extend(bytes);
         let enc = encoding_rs::Encoding::for_label(name.as_bytes()).unwrap_or(encoding_rs::UTF_8);
-        let mut dec = if ignore_bom {
-            enc.new_decoder_without_bom_handling()
-        } else {
-            enc.new_decoder_with_bom_removal()
+        let Some(state) = vm
+            .host_obj_mut(o)
+            .and_then(|object| object.native.as_mut())
+            .and_then(|state| state.downcast_mut::<TextDecoderState>())
+        else {
+            return vm.type_error("Illegal TextDecoder invocation");
         };
-        let mut out = String::with_capacity(all.len() + 4);
-        let cap = dec.max_utf8_buffer_length(all.len()).unwrap_or(all.len() * 3 + 16);
-        out.reserve(cap);
+        if !state.streaming {
+            state.decoder = decoder_for(enc, ignore_bom);
+        }
+        state.streaming = stream;
+        let Some(cap) = state.decoder.max_utf8_buffer_length(bytes.len()) else {
+            return vm.range_error("the decoded string is too large");
+        };
+        let mut out = String::with_capacity(cap);
         if fatal {
-            let (r, read) = dec.decode_to_string_without_replacement(&all, &mut out, !stream);
+            let (r, _) = state.decoder.decode_to_string_without_replacement(&bytes, &mut out, !stream);
             if let encoding_rs::DecoderResult::Malformed(..) = r {
-                set_slot(vm, o, 3, Value::Undefined);
+                // Encoding §7.2 decode: a fatal error discards the rest of the input
+                // and resets do-not-flush, including BOM state, for the next call.
+                state.streaming = false;
                 return vm.type_error("the data is not valid");
             }
-            let rest = all[read..].to_vec();
-            let held =
-                if rest.is_empty() { Value::Undefined } else { Value::Object(vm.new_array_buffer(rest)) };
-            set_slot(vm, o, 3, held);
         } else {
-            let (_, read, _) = dec.decode_to_string(&all, &mut out, !stream);
-            let rest = all[read..].to_vec();
-            let held = if rest.is_empty() || !stream {
-                Value::Undefined
-            } else {
-                Value::Object(vm.new_array_buffer(rest))
-            };
-            set_slot(vm, o, 3, held);
+            // max_utf8_buffer_length reserves enough for this entire chunk, including
+            // replacement characters and any bytes buffered by the previous call.
+            let _ = state.decoder.decode_to_string(&bytes, &mut out, !stream);
         }
         Ok(js(&out))
     });

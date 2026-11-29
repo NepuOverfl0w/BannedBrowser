@@ -229,6 +229,13 @@ impl bb_webapi::worker::WorkerNet for WorkerNet {
 }
 
 impl bb_webapi::Embedder for PageEmbedder {
+    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
+        let charset = content_type.split(';').skip(1).find_map(|part| {
+            let (name, value) = part.trim().split_once('=')?;
+            name.trim().eq_ignore_ascii_case("charset").then(|| value.trim().trim_matches('"'))
+        });
+        bb_net::encoding::decode_html(bytes, charset)
+    }
     fn scroll_offset(&self) -> (f64, f64) {
         self.scroll.get()
     }

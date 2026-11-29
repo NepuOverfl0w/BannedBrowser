@@ -1116,8 +1116,9 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
             proto,
             name,
             |vm, c| {
-                doc_this(vm, &c)?;
-                Ok(js("UTF-8"))
+                let (h, n) = doc_this(vm, &c)?;
+                let name = with_doc(vm, &h, n.doc, |doc| doc.encoding.name())?;
+                Ok(js(name))
             },
             None,
         );

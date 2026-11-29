@@ -27,11 +27,11 @@ impl Document {
         if self.focused == n {
             return;
         }
-        if let Some(old) = self.focused {
-            for x in self.focus_chain(old) {
-                self.set_flag(x, NodeFlags::FOCUS, false);
-                self.set_flag(x, NodeFlags::FOCUS_VISIBLE, false);
-            }
+        // HTML §6.6.4 focus fixup: a removed focused node no longer has its old
+        // shadow hosts as ancestors. Clear the chain recorded before removal.
+        for x in std::mem::take(&mut self.focus_path) {
+            self.set_flag(x, NodeFlags::FOCUS, false);
+            self.set_flag(x, NodeFlags::FOCUS_VISIBLE, false);
         }
         self.focused = n;
         self.focus_visible = n.is_some_and(|n| {
@@ -41,7 +41,8 @@ impl Document {
                 || self.attr(n, "contenteditable").is_some_and(|v| v != "false")
         });
         if let Some(new) = n {
-            for x in self.focus_chain(new) {
+            self.focus_path = self.focus_chain(new);
+            for x in self.focus_path.clone() {
                 self.set_flag(x, NodeFlags::FOCUS, true);
                 self.set_flag(x, NodeFlags::FOCUS_VISIBLE, self.focus_visible);
             }
@@ -143,7 +144,7 @@ impl Document {
         if let Some(root) = self.shadow_root(n) {
             if self.shadow_info(root).is_some_and(|i| i.delegates_focus) {
                 // Focus already inside: nothing changes.
-                if self.focused.is_some_and(|f| f != n && self.is_shadow_including_inclusive_ancestor(n, f)) {
+                if self.focused.is_some_and(|f| self.is_shadow_including_inclusive_ancestor(root, f)) {
                     return None;
                 }
                 return self.focus_delegate(n);

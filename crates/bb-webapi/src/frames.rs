@@ -620,6 +620,9 @@ struct FrameEmbedder {
 }
 
 impl Embedder for FrameEmbedder {
+    fn decode_html(&self, bytes: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
+        self.page.decode_html(bytes, content_type)
+    }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         self.page.fetch_script(url)
     }
@@ -931,7 +934,8 @@ pub fn install(
             }
             child.ready_state.set(ReadyState::Interactive);
         } else {
-            let html = decode(&body, &content_type);
+            let (html, encoding) = child.embedder.decode_html(&body, &content_type);
+            child.docs.borrow_mut()[0].encoding = encoding;
             let html = if content_type.starts_with("text/html") || content_type.is_empty() {
                 html
             } else if content_type.starts_with("text/") {
@@ -1017,9 +1021,9 @@ fn data_url(u: &Url) -> Option<(String, Vec<u8>)> {
 }
 
 /// Decode a document's bytes: the BOM, else the Content-Type charset, else UTF-8.
-fn decode(body: &[u8], content_type: &str) -> String {
+pub(crate) fn decode(body: &[u8], content_type: &str) -> (String, &'static encoding_rs::Encoding) {
     if let Some((enc, _)) = encoding_rs::Encoding::for_bom(body) {
-        return enc.decode_with_bom_removal(body).0.into_owned();
+        return (enc.decode_with_bom_removal(body).0.into_owned(), enc);
     }
     let label = content_type.split(';').skip(1).find_map(|p| {
         let (k, v) = p.split_once('=')?;
@@ -1027,7 +1031,7 @@ fn decode(body: &[u8], content_type: &str) -> String {
     });
     let enc =
         label.and_then(|l| encoding_rs::Encoding::for_label(l.as_bytes())).unwrap_or(encoding_rs::UTF_8);
-    enc.decode_without_bom_handling(body).0.into_owned()
+    (enc.decode_without_bom_handling(body).0.into_owned(), enc)
 }
 
 fn escape(s: &str) -> String {
