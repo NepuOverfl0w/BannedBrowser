@@ -215,7 +215,7 @@ fn this_coll(vm: &mut Vm, c: &NativeCall, iface: C) -> JsResult<(std::rc::Rc<Hos
 }
 
 /// Make @@iterator, forEach, entries, keys and values Array.prototype's (WebIDL §3.7.9.1).
-fn array_iterable(vm: &mut Vm, proto: ObjRef, with_methods: bool) {
+pub(crate) fn array_iterable(vm: &mut Vm, proto: ObjRef, with_methods: bool) {
     let ap = vm.realm.array_proto;
     let values = vm.heap.obj(ap).props.get(&PropKey::lit("values")).and_then(|p| match &p.slot {
         Slot::Data(v) => Some(v.clone()),
@@ -475,7 +475,7 @@ impl Exotic {
     /// (indexed items, named items, named enumerable) for object `o` of `class`.
     fn indexed_len(&self, h: &Host, class: C, kind: &CollKind) -> usize {
         match class {
-            C::NodeList | C::HTMLCollection => items(h, kind).len(),
+            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => items(h, kind).len(),
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
                 _ => 0,
@@ -495,7 +495,7 @@ impl Exotic {
         i: usize,
     ) -> JsResult<Option<Value>> {
         Ok(match class {
-            C::NodeList | C::HTMLCollection => match items(h, kind).get(i) {
+            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => match items(h, kind).get(i) {
                 Some(n) => Some(wrap(vm, h, *n)?),
                 None => None,
             },
@@ -512,7 +512,7 @@ impl Exotic {
     /// The supported property names and their values.
     fn names(&self, vm: &mut Vm, h: &Host, class: C, kind: &CollKind) -> JsResult<Vec<(String, Value)>> {
         Ok(match class {
-            C::HTMLCollection => {
+            C::HTMLCollection | C::HTMLSelectElement => {
                 let list = items(h, kind);
                 let mut out = Vec::new();
                 for (name, n) in collection_names(h, &list) {
@@ -533,6 +533,9 @@ impl Exotic {
 fn setup(vm: &mut Vm, class: u32, id: u64) -> JsResult<Option<(std::rc::Rc<Host>, C, CollKind)>> {
     let Some(c) = class::from_u32(class) else { return Ok(None) };
     let h = host(vm)?;
+    if c == C::HTMLSelectElement {
+        return Ok(Some((h, c, CollKind::Options(NodeRef::unpack(id)))));
+    }
     if c == C::Storage {
         // Storage's payload is its area (0 local, 1 session), not a collection.
         return Ok(Some((h, c, CollKind::Static(Vec::new()))));
@@ -576,7 +579,9 @@ impl HostExotic for Exotic {
         }
         if let PropKey::Index(i) = k {
             if c != C::DOMStringMap {
-                return Ok(self.indexed_get(vm, &h, c, &kind, *i as usize)?.map(index_desc));
+                return Ok(self
+                    .indexed_get(vm, &h, c, &kind, *i as usize)?
+                    .map(|value| PropDesc::data(value, c == C::HTMLSelectElement, true, true)));
             }
         }
         if matches!(k, PropKey::Sym(_)) {
@@ -653,6 +658,21 @@ impl HostExotic for Exotic {
         if c == C::DOMStringMap {
             return crate::html::dataset_define(vm, &h, &kind, k, d);
         }
+        if c == C::HTMLSelectElement {
+            if let PropKey::Index(index) = k {
+                if !d.is_data() {
+                    return Ok(Some(false));
+                }
+                crate::forms::set_select_index(
+                    vm,
+                    &h,
+                    NodeRef::unpack(id),
+                    *index,
+                    &d.value.clone().unwrap_or_default(),
+                )?;
+                return Ok(Some(true));
+            }
+        }
         if matches!(k, PropKey::Index(_)) {
             // No indexed setters: indices can't be defined (WebIDL §3.9.3 step 1).
             return Ok(Some(false));
@@ -719,6 +739,12 @@ impl HostExotic for Exotic {
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });
         }
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(None) };
+        if c == C::HTMLSelectElement {
+            if let PropKey::Index(index) = k {
+                crate::forms::set_select_index(vm, &h, NodeRef::unpack(id), *index, v)?;
+                return Ok(Some(true));
+            }
+        }
         if c == C::Storage {
             if matches!(k, PropKey::Sym(_)) {
                 return Ok(None);

@@ -507,8 +507,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   copies and methods have WebIDL descriptors.
 * New regressions pass **4/4**, pinned worker WPT **10/10**. Formatting,
   workspace/Windows clippy, portable macOS checks, dependency checks, reftests
-  **53/53** and workspace doctests pass. A full workspace run now includes the
-  multipart, Blob conversion and synchronous reader changes; it is pending.
+  **53/53** and workspace doctests pass. The full workspace run with multipart,
+  Blob conversion and synchronous reader changes failed WPT at **695275/709434**,
+  **3038/5310 files**, leaving **14159 non-passing subtests**.
   File API as a whole and milestone E remain unfinished.
 
 ### Incremental Blob text streams (2026-11-29)
@@ -526,7 +527,7 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   the formerly missing FileReaderSync harness now executes its ten tests.
 * Formatting, workspace/Windows clippy, portable macOS checks and dependency
   checks pass; engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
-  and prior poisoned-then/encoding regressions pass. The pending full workspace
+  and prior poisoned-then/encoding regressions pass. The completed full workspace
   snapshot predates textStream; no full pass is claimed.
 
 ### Resolved Blob URL lifetimes (2026-11-29)
@@ -545,7 +546,7 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   resolved entries, not the entire Blob URL storage/lifecycle model.
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
   Fetch/realm/file regressions, engine scripts **31/31**, frame focus **18/18**,
-  reftests **53/53** and workspace doctests pass. The pending full workspace
+  reftests **53/53** and workspace doctests pass. The completed full workspace
   snapshot predates textStream and this change; no release is ready.
 
 ### Multipart filename preservation (2026-11-29)
@@ -558,6 +559,24 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   dependency checks and reftests **53/53** pass. File API file WPT improves to
   **250/314**, **15/22 files**, still failing primarily on DataTransfer-dependent
   upload cases. No tests or expected results were changed.
+
+### Indexed DOM iteration and select properties (2026-11-29)
+
+* NamedNodeMap and HTMLSelectElement have WebIDL's implicit Array values
+  iterator. Select indexed/named properties read actual live options; indexed
+  assignment/definition replaces, pads or removes options through DOM algorithms.
+  Indexed keys/descriptors follow the live list. Cycles are checked before padding.
+* Generating over 100,000 padding options in one assignment is bounded by a
+  QuotaExceededError resource ceiling. Select.length's setter and a distinct
+  HTMLOptionsCollection remain incomplete; this is not complete select conformance.
+* New regressions pass **7/7**. Pinned Blob DOM-constructor WPT passes **4/4**.
+  Broader File API WPT reaches **1442/1595**, **84/113 files**, still failing;
+  the Blob subgroup is **628/630**, with both remaining ServiceWorker harnesses
+  missing. Constraint WPT is **914/921**, **24/29 files**, still failing.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  engine scripts **31/31**, frame focus **18/18**, reftests **53/53** and
+  workspace doctests pass. The full snapshot above predates the later file,
+  URL-lifetime, filename and indexed-property changes; release remains blocked.
 
 ### Historical whatismybrowser.com check
 

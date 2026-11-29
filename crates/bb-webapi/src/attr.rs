@@ -409,6 +409,8 @@ fn map_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
 }
 
 pub fn setup_named_node_map(vm: &mut Vm, proto: ObjRef) {
+    // WebIDL §3.7.11: interfaces with indexed getters get Array's values iterator.
+    crate::collections::array_iterable(vm, proto, false);
     attr(
         vm,
         proto,

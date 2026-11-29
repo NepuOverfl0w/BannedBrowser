@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- NamedNodeMap/select implicit indexed iteration and live select indexed/named
+  properties, including option replacement, padding and removal.
 - Multipart encoding preserves filenames' original line breaks while escaping
   them; field names and text values retain their required CRLF normalization.
 - Request/XHR retain resolved Blob URL entries across revocation and cloning;

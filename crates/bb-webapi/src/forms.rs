@@ -144,7 +144,65 @@ pub fn setup_textarea(vm: &mut Vm, proto: ObjRef) {
     );
 }
 
+/// HTML §4.10.13: the select element's indexed setter. Tree algorithms preserve
+/// observers, live ranges and option selectedness when replacing/moving options.
+pub(crate) fn set_select_index(
+    vm: &mut Vm,
+    h: &Host,
+    select: NodeRef,
+    index: u32,
+    value: &Value,
+) -> JsResult<()> {
+    let options = with_doc(vm, h, select.doc, |document| document.list_of_options(select.id))?;
+    let current = options.get(index as usize).copied().map(|id| select.with(id));
+    if value.is_nullish() {
+        if let Some(current) = current {
+            crate::tree::remove(vm, h, current, false)?;
+        }
+        return Ok(());
+    }
+    if !matches!(vm.host_data(value), Some((class, _)) if class == C::HTMLOptionElement as u32) {
+        return vm.type_error("the indexed value must be an option or null");
+    }
+    let Some(option) = node_of(vm, value) else {
+        return vm.type_error("the indexed value must be an option");
+    };
+    if option.doc == select.doc
+        && with_doc(vm, h, select.doc, |document| {
+            crate::tree::is_inclusive_ancestor(document, option.id, select.id)
+        })?
+    {
+        return crate::exception::throw(vm, "HierarchyRequestError", "the option contains the select");
+    }
+    if current == Some(option) {
+        return Ok(());
+    }
+    if let Some(current) = current {
+        let parent = with_doc(vm, h, select.doc, |document| document.parent(current.id))?
+            .map(|id| select.with(id))
+            .unwrap_or(select);
+        crate::tree::replace(vm, h, current, option, parent)?;
+        return Ok(());
+    }
+    // Bound generated padding to prevent hostile assignments from allocating
+    // billions of DOM nodes. This is a resource ceiling, not a
+    // different index conversion; ordinary indices still use WebIDL unsigned long.
+    if (index as usize).saturating_sub(options.len()) > 100_000 {
+        return crate::exception::throw(vm, "QuotaExceededError", "too many generated select options");
+    }
+    for _ in options.len()..index as usize {
+        let empty = with_doc_mut(vm, h, select.doc, |document| {
+            document.create_element(bb_dom::Namespace::Html, "option", Vec::new())
+        })?;
+        crate::tree::pre_insert(vm, h, select.with(empty), select, None)?;
+    }
+    crate::tree::pre_insert(vm, h, option, select, None)?;
+    Ok(())
+}
+
 pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
+    // WebIDL §3.7.11: implicit iteration uses the live indexed properties.
+    crate::collections::array_iterable(vm, proto, false);
     setup_validation(vm, proto);
     // §4.10.7 add(element, before): an option or optgroup goes in before `before` (an
     // element, or the index of an option), or at the end.

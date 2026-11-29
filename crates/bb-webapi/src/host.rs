@@ -659,7 +659,7 @@ pub fn wrap(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
         };
     }
     let proto = h.proto(c);
-    let o = vm.new_host_object(Some(proto), c as u32, n.pack(), false);
+    let o = vm.new_host_object(Some(proto), c as u32, n.pack(), c == C::HTMLSelectElement);
     h.wrappers.borrow_mut().insert(n.pack(), o);
     Ok(Value::Object(o))
 }
