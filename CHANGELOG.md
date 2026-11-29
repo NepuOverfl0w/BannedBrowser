@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Genuine slot-backed Fetch objects accept borrowed methods across iframe realms;
+  byte results and clones use the receiver's relevant realm. DOM adoption and
+  detached-realm lifetime remain unfinished.
 - Live Range boundaries can use Attr nodes as separate zero-length roots,
   preserving attribute identity through mutations and same-host adoption.
   StaticRange continues to reject Attr containers as specified.

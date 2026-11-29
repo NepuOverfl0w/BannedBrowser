@@ -375,8 +375,30 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   remains unresolved; no foreign nodes were copied to bypass that blocker.
 * Formatting, workspace/Windows clippy, dependency checks and portable macOS
   checks pass. Engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
-  and move/fragment regressions pass. A new full workspace run with the Attr
-  changes is pending; no workspace or conformance pass is claimed.
+  and move/fragment regressions pass. The full workspace run with the Attr
+  changes later failed WPT at **695164/709425 subtests**, **3014/5310 files**,
+  leaving **14261 non-passing subtests**; Cargo stopped at WPT.
+
+### Slot-backed Fetch objects across realms (2026-11-29, partial)
+
+* Headers, Request and Response brand checks accept genuine objects of another
+  realm in the same VM. Their traced slots are read directly; realm-local DOM
+  payload lookup is unchanged. Prototype impostors and Proxy wrappers still
+  fail interface branding.
+* Borrowed Body arrayBuffer/bytes methods allocate results in the receiver's
+  relevant realm. Request/Response clones use that realm too. Stream bodies
+  owned by the receiver are read/teed through its helpers, without silently
+  treating an unreadable body as empty; consume promises keep the method realm.
+* New realm regressions pass **6/6**, including iframe object methods, byte
+  allocations, stream consumption/cloning and branding rejection. The two
+  pinned response ArrayBuffer/bytes realm WPT files each pass **1/1**. The broader
+  response selection is still failing at **689/753**, **62/100 files**.
+* This does not resolve foreign DOM arenas/adoption, detached-realm lifetime,
+  cross-realm AbortSignal listeners, or arbitrary third-realm stream ownership.
+  Those remain gaps rather than being hidden by a global host-data relaxation.
+* Formatting, workspace/Windows clippy and portable macOS checks pass. Engine
+  scripts **31/31**, Headers and Fetch filtering regressions pass. No new full
+  workspace pass is claimed.
 
 ### Historical whatismybrowser.com check
 

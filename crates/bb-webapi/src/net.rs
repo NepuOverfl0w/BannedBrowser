@@ -70,10 +70,33 @@ fn set_slot(vm: &mut Vm, o: ObjRef, i: usize, v: Value) {
 }
 
 fn obj_of(vm: &mut Vm, v: &Value, iface: C) -> JsResult<ObjRef> {
+    // WebIDL §3.7.6: interface branding is independent of realm. These objects
+    // carry all their state in traced object slots; no realm-local payload id
+    // is interpreted using the caller's Host. Other interfaces still need the
+    // owning host (notably AbortSignal's listeners).
+    if matches!(iface, C::Headers | C::Request | C::Response) {
+        return match slot_object(vm, v, iface) {
+            Some(object) => Ok(object),
+            None => vm.type_error(&format!("Illegal invocation: not a {}", crate::class::name(iface))),
+        };
+    }
     this_of(vm, v, iface)?;
     match v {
         Value::Object(o) => Ok(*o),
         _ => vm.type_error("Illegal invocation"),
+    }
+}
+
+fn slot_object(vm: &Vm, value: &Value, iface: C) -> Option<ObjRef> {
+    let Value::Object(object) = value else { return None };
+    vm.host_obj(*object).filter(|host| crate::class::implements(host.class, iface)).map(|_| *object)
+}
+
+fn in_receiver_realm(vm: &mut Vm, object: ObjRef, operation: impl FnOnce(&mut Vm) -> R) -> R {
+    let Some(realm) = vm.host_realm(object) else { return vm.type_error("not a platform object") };
+    match vm.try_in_realm(realm, operation) {
+        Some(result) => result,
+        None => vm.type_error("the receiver's realm is gone"),
     }
 }
 
@@ -749,7 +772,10 @@ fn consume(vm: &mut Vm, o: ObjRef, body_slot: usize, used_slot: usize) -> JsResu
         set_slot(vm, o, used_slot, Value::Bool(true));
     }
     Ok(match b {
-        Value::Object(buf) => vm.buffer_bytes(buf).cloned().unwrap_or_default(),
+        Value::Object(buf) => match vm.buffer_bytes(buf).cloned() {
+            Some(bytes) => bytes,
+            None => return vm.type_error("the body is not readable in this realm"),
+        },
         _ => Vec::new(),
     })
 }
@@ -769,12 +795,18 @@ fn body_method(vm: &mut Vm, c: NativeCall, kind: u8) -> R {
         Err(e) => return settled(vm, |_| Err(e)),
     };
     let body = slot(vm, o, bs);
-    if crate::streams::is_stream(vm, &body)? {
-        if matches!(slot(vm, o, us), Value::Bool(true)) || crate::streams::unusable(vm, &body)? {
+    let is_stream = in_receiver_realm(vm, o, |vm| crate::streams::is_stream(vm, &body).map(Value::Bool))?;
+    if matches!(is_stream, Value::Bool(true)) {
+        let unusable = in_receiver_realm(vm, o, |vm| crate::streams::unusable(vm, &body).map(Value::Bool))?;
+        if matches!(slot(vm, o, us), Value::Bool(true)) || matches!(unusable, Value::Bool(true)) {
             return settled(vm, |vm| vm.type_error("the body has already been read"));
         }
         set_slot(vm, o, us, Value::Bool(true));
-        let all = crate::streams::read_all(vm, &body)?;
+        let all = in_receiver_realm(vm, o, |vm| crate::streams::read_all(vm, &body))?;
+        // The promise belongs to the method's realm; explicit byte-result
+        // allocations below belong to the receiver's realm (Fetch §5.3).
+        let promise = vm.new_promise(None);
+        let (resolve, reject) = vm.create_resolving_functions(promise);
         let k = realm::native_with(
             vm,
             "",
@@ -787,14 +819,19 @@ fn body_method(vm: &mut Vm, c: NativeCall, kind: u8) -> R {
                 };
                 let Some(Value::Object(o)) = s.get(1).cloned() else { return vm.type_error("no body") };
                 let bytes = typed_bytes(vm, &c.arg(0));
-                convert_body(vm, kind, o, bytes)
+                let (callback, value) = match convert_body(vm, kind, o, bytes) {
+                    Ok(value) => (s.get(2).cloned().unwrap_or_default(), value),
+                    Err(error) => (s.get(3).cloned().unwrap_or_default(), error),
+                };
+                vm.call(&callback, Value::Undefined, vec![value])
             },
             false,
-            vec![Value::Number(kind as f64), Value::Object(o)],
+            vec![Value::Number(kind as f64), Value::Object(o), resolve, reject.clone()],
         );
         let Value::Object(p) = all else { return vm.type_error("reading the body failed") };
         let then = vm.get(p, &PropKey::lit("then"))?;
-        return vm.call(&then, all, vec![Value::Object(k)]);
+        vm.call(&then, all, vec![Value::Object(k), reject])?;
+        return Ok(Value::Object(promise));
     }
     settled(vm, |vm| {
         let bytes = consume(vm, o, bs, us)?;
@@ -813,7 +850,9 @@ fn convert_body(vm: &mut Vm, kind: u8, o: ObjRef, bytes: Vec<u8>) -> R {
     match kind {
         0 => Ok(js(&body_text(&bytes))),
         1 => json_parse(vm, &body_text(&bytes)),
-        2 => Ok(Value::Object(vm.new_array_buffer(bytes))),
+        // Fetch §5.3: ArrayBuffer/Uint8Array results use the receiver's relevant
+        // realm, not the realm of a borrowed Body method.
+        2 => in_receiver_realm(vm, o, |vm| Ok(Value::Object(vm.new_array_buffer(bytes)))),
         3 => {
             let ty = content_type(vm, o)?.map(|t| t.to_ascii_lowercase()).unwrap_or_default();
             let h = host(vm)?;
@@ -824,7 +863,7 @@ fn convert_body(vm: &mut Vm, kind: u8, o: ObjRef, bytes: Vec<u8>) -> R {
             let h = host(vm)?;
             crate::blob::parse_form_body(vm, &h, &bytes, &ty)
         }
-        _ => uint8_array(vm, bytes),
+        _ => in_receiver_realm(vm, o, |vm| uint8_array(vm, bytes)),
     }
 }
 
@@ -916,7 +955,11 @@ fn setup_body(vm: &mut Vm, proto: ObjRef, iface: C, body_slot: usize, used_slot:
             }
             // A body that is a stream is used once it was read from (Fetch §5.1 bodyUsed).
             let body = slot(vm, o, b);
-            Ok(Value::Bool(crate::streams::is_stream(vm, &body)? && crate::streams::disturbed(vm, &body)?))
+            in_receiver_realm(vm, o, |vm| {
+                Ok(Value::Bool(
+                    crate::streams::is_stream(vm, &body)? && crate::streams::disturbed(vm, &body)?,
+                ))
+            })
         },
         None,
         data.clone(),
@@ -928,23 +971,25 @@ fn setup_body(vm: &mut Vm, proto: ObjRef, iface: C, body_slot: usize, used_slot:
         |vm, c| {
             // Fetch §5.1 body: the body's stream; a body held as bytes becomes one now.
             let (o, b, u) = info(vm, &c)?;
-            let body = slot(vm, o, b);
-            if body.is_nullish() || crate::streams::is_stream(vm, &body)? {
-                return Ok(body);
-            }
-            let Value::Object(buf) = body else { return Ok(Value::Null) };
-            if matches!(slot(vm, o, u), Value::Bool(true)) {
-                // Consumed: its stream was read to the end, and stays locked.
-                let f = crate::streams::helper(vm, "consumedStream")?;
-                let stream = vm.call(&f, Value::Undefined, Vec::new())?;
+            in_receiver_realm(vm, o, |vm| {
+                let body = slot(vm, o, b);
+                if body.is_nullish() || crate::streams::is_stream(vm, &body)? {
+                    return Ok(body);
+                }
+                let Value::Object(buf) = body else { return Ok(Value::Null) };
+                if matches!(slot(vm, o, u), Value::Bool(true)) {
+                    // Consumed: its stream was read to the end, and stays locked.
+                    let f = crate::streams::helper(vm, "consumedStream")?;
+                    let stream = vm.call(&f, Value::Undefined, Vec::new())?;
+                    set_slot(vm, o, b, stream.clone());
+                    return Ok(stream);
+                }
+                let bytes = vm.buffer_bytes(buf).cloned().unwrap_or_default();
+                let stream =
+                    crate::streams::from_chunks(vm, if bytes.is_empty() { Vec::new() } else { vec![bytes] })?;
                 set_slot(vm, o, b, stream.clone());
-                return Ok(stream);
-            }
-            let bytes = vm.buffer_bytes(buf).cloned().unwrap_or_default();
-            let stream =
-                crate::streams::from_chunks(vm, if bytes.is_empty() { Vec::new() } else { vec![bytes] })?;
-            set_slot(vm, o, b, stream.clone());
-            Ok(stream)
+                Ok(stream)
+            })
         },
         None,
         data,
@@ -993,26 +1038,28 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         if matches!(slot(vm, o, R_USED), Value::Bool(true)) {
             return vm.type_error("the body has already been read");
         }
-        let h = host(vm)?;
-        let mut slots: Vec<Value> = (0..8).map(|i| slot(vm, o, i)).collect();
-        if let Value::Object(hd) = slots[R_HEADERS].clone() {
-            let l = header_list(vm, hd)?;
-            let g = guard_of(vm, hd)?;
-            slots[R_HEADERS] = Value::Object(new_headers(vm, &h, &l, &g));
-        }
-        let body = slots[R_BODY].clone();
-        if crate::streams::is_stream(vm, &body)? {
-            if crate::streams::unusable(vm, &body)? {
-                return vm.type_error("the body stream is locked or disturbed");
+        in_receiver_realm(vm, o, |vm| {
+            let h = host(vm)?;
+            let mut slots: Vec<Value> = (0..8).map(|i| slot(vm, o, i)).collect();
+            if let Value::Object(hd) = slots[R_HEADERS].clone() {
+                let l = header_list(vm, hd)?;
+                let g = guard_of(vm, hd)?;
+                slots[R_HEADERS] = Value::Object(new_headers(vm, &h, &l, &g));
             }
-            let (mine, theirs) = crate::streams::tee_body(vm, &body)?;
-            set_slot(vm, o, R_BODY, mine);
-            slots[R_BODY] = theirs;
-        } else if let Value::Object(b) = body {
-            let bytes = vm.buffer_bytes(b).cloned().unwrap_or_default();
-            slots[R_BODY] = Value::Object(vm.new_array_buffer(bytes));
-        }
-        Ok(Value::Object(new_obj(vm, &h, C::Response, None, slots)))
+            let body = slots[R_BODY].clone();
+            if crate::streams::is_stream(vm, &body)? {
+                if crate::streams::unusable(vm, &body)? {
+                    return vm.type_error("the body stream is locked or disturbed");
+                }
+                let (mine, theirs) = crate::streams::tee_body(vm, &body)?;
+                set_slot(vm, o, R_BODY, mine);
+                slots[R_BODY] = theirs;
+            } else if let Value::Object(b) = body {
+                let bytes = vm.buffer_bytes(b).cloned().unwrap_or_default();
+                slots[R_BODY] = Value::Object(vm.new_array_buffer(bytes));
+            }
+            Ok(Value::Object(new_obj(vm, &h, C::Response, None, slots)))
+        })
     });
     op(vm, ctor, "error", 0, |vm, _| {
         let h = host(vm)?;
@@ -1115,9 +1162,8 @@ const Q_MODE: usize = 6;
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0) = match vm.host_data(&c.arg(0)) {
-        Some((cl, _)) if cl == C::Request as u32 => {
-            let Value::Object(r) = c.arg(0) else { return vm.type_error("bad request") };
+    let (method, url, headers0, body0, signal0, mode0) = match slot_object(vm, &c.arg(0), C::Request) {
+        Some(r) => {
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
             let u = rstr(vm, &slot(vm, r, Q_URL))?;
             let hl = match slot(vm, r, Q_HEADERS) {
@@ -1294,26 +1340,28 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
     }
     op(vm, proto, "clone", 0, |vm, c| {
         let o = obj_of(vm, &c.this, C::Request)?;
-        let h = host(vm)?;
         if matches!(slot(vm, o, Q_USED), Value::Bool(true)) {
             return vm.type_error("the body has already been read");
         }
-        let mut slots: Vec<Value> = (0..7).map(|i| slot(vm, o, i)).collect();
-        if let Value::Object(hd) = slots[Q_HEADERS].clone() {
-            let l = header_list(vm, hd)?;
-            let guard = guard_of(vm, hd)?;
-            slots[Q_HEADERS] = Value::Object(new_headers(vm, &h, &l, &guard));
-        }
-        let body = slots[Q_BODY].clone();
-        if crate::streams::is_stream(vm, &body)? {
-            if crate::streams::unusable(vm, &body)? {
-                return vm.type_error("the body stream is locked or disturbed");
+        in_receiver_realm(vm, o, |vm| {
+            let h = host(vm)?;
+            let mut slots: Vec<Value> = (0..7).map(|i| slot(vm, o, i)).collect();
+            if let Value::Object(hd) = slots[Q_HEADERS].clone() {
+                let l = header_list(vm, hd)?;
+                let guard = guard_of(vm, hd)?;
+                slots[Q_HEADERS] = Value::Object(new_headers(vm, &h, &l, &guard));
             }
-            let (mine, theirs) = crate::streams::tee_body(vm, &body)?;
-            set_slot(vm, o, Q_BODY, mine);
-            slots[Q_BODY] = theirs;
-        }
-        Ok(Value::Object(new_obj(vm, &h, C::Request, None, slots)))
+            let body = slots[Q_BODY].clone();
+            if crate::streams::is_stream(vm, &body)? {
+                if crate::streams::unusable(vm, &body)? {
+                    return vm.type_error("the body stream is locked or disturbed");
+                }
+                let (mine, theirs) = crate::streams::tee_body(vm, &body)?;
+                set_slot(vm, o, Q_BODY, mine);
+                slots[Q_BODY] = theirs;
+            }
+            Ok(Value::Object(new_obj(vm, &h, C::Request, None, slots)))
+        })
     });
 }
 
