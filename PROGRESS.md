@@ -450,8 +450,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   neither selected run is a conformance pass.
 * Formatting, workspace/Windows clippy, dependency checks and portable macOS
   checks pass. Engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
-  and workspace doctests pass. A new full workspace run includes response
-  initialization and internal stream completion; its final result is pending.
+  and workspace doctests pass. The full workspace run including response
+  initialization/internal stream completion failed WPT at **695201/709425**,
+  **3027/5310 files**, leaving **14224 non-passing subtests**.
 
 ### Multipart framing and form byte decoding (2026-11-29)
 
@@ -471,8 +472,29 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   delimiter serialization is retained, not special-cased.
 * XHR FormData WPT remains **118/121**, **24/27 files**. Formatting, workspace/
   Windows clippy, dependency checks, portable macOS checks, URL suites and
-  reftests **53/53** pass. The preceding full workspace run is still pending;
-  there is no full conformance pass or release.
+  reftests **53/53** pass. The preceding full workspace run failed as recorded
+  above; there is no full conformance pass or release.
+
+### Blob/File conversion and UTF-8 decoding (2026-11-29)
+
+* Blob.text uses UTF-8-only decoding, ignoring UTF-16 BOMs and charset labels;
+  FileReader retains its distinct BOM/legacy encoding behavior.
+* Blob/File sequence conversion converts each string before pulling the next
+  item, closes iterators on element-conversion errors, and runs before later
+  arguments. Buffer bytes copy after option conversion and do not remain shared.
+  Foreign Blob bytes are read from object-owned traced slots, not host-local IDs.
+* Blob.slice applies [Clamp] ties-to-even rounding; File.lastModified uses signed
+  64-bit modulo conversion, not a saturating cast. File requires a sequence even
+  when its first argument is explicitly undefined.
+* New encoding regressions pass **3/3**, conversion regressions **7/7**. Pinned
+  Blob text WPT passes **32/32**. Broader File API WPT improves from **1326/1586**,
+  **67/113 files**, to **1350/1586**, **73/113 files**, and still fails.
+  FileReaderSync, Blob.textStream, DataTransfer, detached-realm lifetime and
+  blob-URL navigation/partitioning remain gaps.
+* Formatting, workspace/Windows clippy, dependency checks, portable macOS checks,
+  previous Fetch/Headers/form regressions and workspace doctests pass. The full
+  workspace measurement above predates multipart/Blob changes; no current full
+  pass or release is claimed.
 
 ### Historical whatismybrowser.com check
 

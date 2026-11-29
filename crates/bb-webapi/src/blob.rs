@@ -5,7 +5,7 @@
 //! it); a FormData keeps its entry list in its slots as (name, value) pairs, values being
 //! strings or File objects.
 
-use bb_js::vm::heap::{NativeCall, ObjRef};
+use bb_js::vm::heap::{Kind, NativeCall, ObjRef};
 use bb_js::vm::typed::TaKind;
 use bb_js::vm::{realm, PropKey};
 use bb_js::{JsResult, Value, Vm};
@@ -64,11 +64,13 @@ pub fn new_blob(
 
 /// A Blob's contents: (bytes, type, file name if it is a File).
 pub fn blob_data(vm: &Vm, v: &Value) -> Option<(Vec<u8>, String, Option<String>)> {
-    let (c, _) = vm.host_data(v)?;
+    let Value::Object(o) = v else { return None };
+    // Blob data is entirely object-owned, traced slots, not a realm-local host
+    // payload ID. Foreign Blobs can be read without consulting the active host.
+    let c = vm.host_obj(*o)?.class;
     if !crate::class::implements(c, C::Blob) {
         return None;
     }
-    let Value::Object(o) = v else { return None };
     let bytes = match slot(vm, *o, B_BYTES) {
         Value::Object(b) => vm.buffer_bytes(b).cloned().unwrap_or_default(),
         _ => Vec::new(),
@@ -122,34 +124,85 @@ fn property_bag(vm: &mut Vm, d: &Value, file: bool) -> JsResult<(bool, String, O
     Ok((native, ty, modified))
 }
 
-/// WebIDL `long long` conversion.
+/// WebIDL §2.13.4 `long long`: truncate, reduce modulo 2^64, then interpret
+/// the result as signed. Rust's saturating float cast alone is not this rule.
 fn long_long(vm: &mut Vm, v: &Value) -> JsResult<i64> {
     let n = vm.to_number(v)?;
-    Ok(if n.is_finite() { n.trunc() as i64 } else { 0 })
+    if !n.is_finite() {
+        return Ok(0);
+    }
+    let reduced = n.trunc() % 18446744073709551616.0;
+    let signed = if reduced >= 9223372036854775808.0 {
+        reduced - 18446744073709551616.0
+    } else if reduced < -9223372036854775808.0 {
+        reduced + 18446744073709551616.0
+    } else {
+        reduced
+    };
+    Ok(signed as i64)
 }
 
-/// File API §3.1.1 "process blob parts".
-fn blob_parts(vm: &mut Vm, parts: &Value, native: bool) -> JsResult<Vec<u8>> {
+/// WebIDL §2.13.4 [Clamp] uses round-to-nearest with ties to even.
+fn clamp_long_long(vm: &mut Vm, value: &Value) -> JsResult<i64> {
+    let number = vm.to_number(value)?;
+    Ok(if number.is_nan() { 0 } else { number.round_ties_even() as i64 })
+}
+
+enum BlobPart {
+    Bytes(Value),
+    Text(String),
+}
+
+/// WebIDL sequence<BlobPart> conversion is incremental: an element's USVString
+/// conversion runs before requesting the next element, and before later args.
+fn convert_blob_parts(vm: &mut Vm, parts: &Value) -> JsResult<Vec<BlobPart>> {
     if matches!(parts, Value::Undefined) {
         return Ok(Vec::new());
     }
     let Value::Object(o) = parts else { return vm.type_error("the blob parts must be a sequence") };
     let key = PropKey::Sym(vm.realm.sym_iterator.clone());
     let f = vm.get(*o, &key)?;
-    let items = crate::url::iter_values(vm, parts, &f)?;
-    let mut out = Vec::new();
-    for item in items {
-        if let Some((b, _, _)) = blob_data(vm, &item) {
-            out.extend(b);
-        } else if let Some(b) = vm.buffer_source_bytes(&item) {
-            out.extend(b);
+    let iterator = vm.get_iterator_from_method(parts, &f)?;
+    let mut items = Vec::new();
+    while let Some(item) = vm.iter_step(iterator)? {
+        let bytes = matches!(&item, Value::Object(object) if
+            matches!(vm.heap.obj(*object).kind, Kind::ArrayBuffer(_) | Kind::TypedArray(_) | Kind::DataView(_)) ||
+            vm.host_obj(*object).is_some_and(|object| crate::class::implements(object.class, C::Blob)));
+        if bytes {
+            items.push(BlobPart::Bytes(item));
         } else {
-            let s = rstr(vm, &item)?;
-            let s = if native { convert_line_endings(&s) } else { s };
-            out.extend(s.into_bytes());
+            match rstr(vm, &item) {
+                Ok(text) => items.push(BlobPart::Text(text)),
+                Err(error) => {
+                    let _ = vm.iterator_close(iterator);
+                    return Err(error);
+                }
+            }
         }
     }
-    Ok(out)
+    Ok(items)
+}
+
+/// File API §3.1.1 "process blob parts": buffer bytes are copied only after
+/// argument conversion, so option getters may still modify the source bytes.
+fn blob_parts(vm: &Vm, items: Vec<BlobPart>, native: bool) -> Vec<u8> {
+    let mut out = Vec::new();
+    for item in items {
+        match item {
+            BlobPart::Bytes(value) => {
+                if let Some((bytes, _, _)) = blob_data(vm, &value) {
+                    out.extend(bytes);
+                } else if let Some(bytes) = vm.buffer_source_bytes(&value) {
+                    out.extend(bytes);
+                }
+            }
+            BlobPart::Text(text) => {
+                let text = if native { convert_line_endings(&text) } else { text };
+                out.extend(text.into_bytes());
+            }
+        }
+    }
+    out
 }
 
 /// File API §3.1.1 "convert line endings to native".
@@ -189,9 +242,9 @@ fn proto_of(vm: &mut Vm, nt: ObjRef) -> JsResult<Option<ObjRef>> {
 
 pub fn blob_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Blob requires 'new'") };
-    let parts = c.arg(0);
+    let parts = convert_blob_parts(vm, &c.arg(0))?;
     let (native, ty, _) = property_bag(vm, &c.arg(1), false)?;
-    let bytes = blob_parts(vm, &parts, native)?;
+    let bytes = blob_parts(vm, parts, native);
     let h = host(vm)?;
     let proto = proto_of(vm, nt)?;
     Ok(Value::Object(new_blob(vm, &h, bytes, &ty, None, proto)))
@@ -202,10 +255,15 @@ pub fn file_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if c.args.len() < 2 {
         return vm.type_error("File needs its bits and a name");
     }
-    let parts = c.arg(0);
+    // File's sequence argument is required; unlike Blob, undefined is not an
+    // omitted optional sequence.
+    if c.arg(0).is_undefined() {
+        return vm.type_error("the file bits must be a sequence");
+    }
+    let parts = convert_blob_parts(vm, &c.arg(0))?;
     let name = rstr(vm, &c.arg(1))?;
     let (native, ty, modified) = property_bag(vm, &c.arg(2), true)?;
-    let bytes = blob_parts(vm, &parts, native)?;
+    let bytes = blob_parts(vm, parts, native);
     let h = host(vm)?;
     let modified = modified.unwrap_or_else(now_ms);
     let proto = proto_of(vm, nt)?;
@@ -213,7 +271,6 @@ pub fn file_ctor(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 fn this_blob(vm: &mut Vm, c: &NativeCall) -> JsResult<(Vec<u8>, String)> {
-    this_of(vm, &c.this, C::Blob)?;
     match blob_data(vm, &c.this) {
         Some((b, t, _)) => Ok((b, t)),
         None => vm.type_error("Illegal invocation"),
@@ -245,11 +302,11 @@ pub fn setup_blob(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "slice", 0, |vm, c| {
         let start = match c.arg(0) {
             Value::Undefined => 0,
-            v => long_long(vm, &v)?,
+            v => clamp_long_long(vm, &v)?,
         };
         let end = match c.arg(1) {
             Value::Undefined => None,
-            v => Some(long_long(vm, &v)?),
+            v => Some(clamp_long_long(vm, &v)?),
         };
         let ty = match c.arg(2) {
             Value::Undefined => String::new(),
@@ -273,7 +330,10 @@ pub fn setup_blob(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "text", 0, |vm, c| {
         settled(vm, |vm| {
             let (b, _) = this_blob(vm, &c)?;
-            let (t, _, _) = encoding_rs::UTF_8.decode(&b);
+            // File API §3.3.3 / Encoding "UTF-8 decode": strip only one UTF-8
+            // BOM, never switch to UTF-16 even if the bytes carry its BOM.
+            let b = b.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&b);
+            let (t, _) = encoding_rs::UTF_8.decode_without_bom_handling(b);
             Ok(js(&t))
         })
     });

@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Blob/File constructors convert arguments in WebIDL order; Blob text stays
+  UTF-8-only, slice bounds round ties to even, and file timestamps wrap as signed
+  64-bit integers.
 - Multipart form parsing handles padded delimiter lines, quoted parameters and
   binary content without losing field BOMs; URL-encoded forms decode bytes in
   the specified order.
