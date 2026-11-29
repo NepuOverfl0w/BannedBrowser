@@ -168,7 +168,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Frames: `<frameset>`, `<iframe>` (src/srcdoc), link targets, per-frame scrolling, frame navigations in history | ✅ |
 | SVG | 📋 |
 | JavaScript engine | ✅ our own `bb-js`: all of test262 (`language`, `built-ins`, `annexB`) |
-| Web APIs for scripts | 🚧 the DOM (MutationObserver, Range, TreeWalker, Selection), events, timers, `document.write`, fetch/XHR, URL, TextEncoder, localStorage/sessionStorage, `document.cookie`, DOMParser/XMLSerializer, Blob/File/FileReader/FormData, dedicated and module workers, module imports, MessageChannel, BroadcastChannel, Canvas 2D, DOMMatrix and the other geometry interfaces, form events, custom elements (with ElementInternals and form-associated custom elements), streams (byte streams and BYOB readers too), iframes with their own windows (same-origin access, cross-origin wrappers, `postMessage`), `document.open`, Shadow DOM (shadow roots, slots, declarative shadow DOM, event retargeting, scoped styles) |
+| Web APIs for scripts | 🚧 DOM, events, timers, fetch/XHR, storage, XML, files, dedicated/shared/module workers, import maps, messaging, Canvas 2D, geometry, custom elements/ElementInternals, streams/BYOB, Shadow DOM and scoped styles. Frames have their own script realms, input and layout queries. Focus supports preventScroll, autofocus, shadow/slot Tab order and focus-visible. See [PROGRESS.md](PROGRESS.md) for the remaining gaps; this is not full Web API conformance. |
 
 </details>
 
@@ -189,12 +189,13 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | WPT IDNA (IdnaTestV2 + toascii) | **2762 / 2762 (100 %)** |
 | html5lib tokenizer | **7046 / 7046 (100 %)** |
 | WPT tree construction | **1959 / 1959 (100 %)**, + 14 / 14 `#script-on` |
-| Reftests | **50 / 50** |
+| Reftests | **52 / 52** |
+| Engine frame input/layout and focus regressions | **18 / 18** |
 | test262 parse phase (`language`, `built-ins`, `annexB`) | **48803 / 48803 (100 %)** |
 | test262 execution | **48803 / 48803 (100 %)** |
 | Unicode NormalizationTest (UAX #15) | **all lines + every other code point** |
 | Public Suffix List tests | **78 / 78 (100 %)** |
-| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `workers/`, `webmessaging/`, `html/canvas/element/`, `import-maps/`, …) | **105535 / 126687 subtests** (in progress) |
+| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `workers/`, `webmessaging/`, `html/canvas/element/`, `import-maps/`, …) | **105550 / 126687 subtests** (2026-11-29; in progress) |
 
 ## 🏗 Architecture
 

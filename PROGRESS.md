@@ -1,234 +1,201 @@
 # BannedBrowser — progress log
 
-_Last updated: 2026-11-24 (milestones A–D done, E in progress)._
+_Last updated: 2026-11-29. Milestones A–D are done; E remains in progress._
 
-## Status at a glance
+v0.2 is co-developed by Claude and GPT. Every contributor follows `AGENTS.md`;
+`CLAUDE.md` additionally describes its cloud environment. Status below reflects the
+commits through `e98db80` and the frame input/layout and focus follow-up.
+The previous detailed log is preserved in
+[docs/PROGRESS-2026-11-26.md](docs/PROGRESS-2026-11-26.md), including the v0.1
+release checklist, site checks, historical measurements and maintainer decisions.
 
-| Milestone | Status | Notes |
-|---|---|---|
-| M0 Scaffold | ✅ done | workspace, check-deps, CI workflow, docs, headless PNG, window under Xvfb + Fluxbox |
-| M1 URL + networking | ✅ done | 904/904 WPT urltestdata; HTTP/1.1 + TLS + proxies + codings + redirects; cookies (RFC 6265bis) with the Public Suffix List |
-| M2 HTML | ✅ done | tokenizer 100 % (html5lib-tests), tree construction 100 % (WPT); processing instructions; lone surrogates in the tokenizer; `<selectedcontent>` |
-| M3 CSS + style | 🚧 mostly | parser, selectors, cascade, var(), calc(), media, UA sheet, presentational hints; see gaps |
-| M4 Layout I | 🚧 mostly | block/inline/floats/tables/flex(basic)/positioned/replaced; see gaps |
-| M5 Paint | 🚧 mostly | AA rasterizer, borders, gradients, shadows, clips, opacity, glyph cache; 50 reftests |
-| M6 GUI shell core | 🚧 started | tabs, toolbar, URL bar, overlay scrollbar, find bar, frames, links, multiple + private windows, test-state hook, ≡ and context menus, About window, certificate error page, frame history |
-| M7 Layout II, M9 browser features | 📋 planned | milestones F and J |
-| M8 Network + storage | ✅ done | cookies, forms, profile (SQLite), HTTP cache, HTTP/2 (milestone C) |
-| M10 JavaScript | 🚧 engine done, Web APIs in progress | `bb-js`: all of test262 (milestone D); `bb-webapi`: DOM, events, fetch/XHR, storage, workers, Canvas 2D (milestone E) |
-| M11 DevTools etc. | 📋 planned | milestone L |
-| **v0.1 "Hello, Old Web"** | ✅ released 2026-11-21 ([v0.1.0](https://github.com/NepuOverfl0w/BannedBrowser/releases/tag/v0.1.0)) | example.com, theoldnet.com, 5 archived sites, snapshots, CI green on 3 OSes, packages; see checklist |
+## Status
 
-## Test numbers
-
-| Suite | Result |
+| Milestone | Status |
 |---|---|
-| WPT `url/resources/urltestdata.json` | **904 / 904 (100.0 %)** |
-| html5lib tokenizer (HEAD) | **7046 / 7046 (100 %)**, nothing skipped (incl. the 4 lone-surrogate cases) |
-| WPT `url/resources/IdnaTestV2.json` + `toascii.json` (UTS #46 domain to ASCII; `cargo test -p bb-url --test idna`) | **2675 / 2675** and **87 / 87** |
-| Public Suffix List `tests/test_psl.txt` (HEAD) against the list the build embedded | **78 / 78 (100 %)** |
-| test262 parse phase (`language`, `built-ins`, `annexB`, pinned `ebf6ae6`): parses exactly when it should | **48803/48803 (100 %)**, no panics |
-| test262 execution (same tests, run in our interpreter; sloppy + strict variants) | **48803/48803 (100 %)**, no panics, floor at 100 %. Unicode NormalizationTest.txt (UAX #15) passes too. |
-| HPACK, RFC 7541 Appendix C examples (C.1 integers, C.3/C.4 requests, C.6 responses with eviction) | **all pass**, plus Huffman round trips and malformed-block tests |
-| HTTP/2 against the Python `h2` server (`tests/server/h2server.py`) | **8 / 8** integration tests: headers, POST bodies past the peer's window, a 20 MB download past ours, 20 requests multiplexed under a 5-stream limit, redirects/cookies/gzip, trailers, CONTINUATION, PING, REFUSED_STREAM and GOAWAY retries, a malformed content-length |
-| Tree construction, WPT `html/syntax/parsing/resources` (pinned `9986bb3`, 2026-11-21) | **1959 / 1959 (100 %)**, plus the 14 `#script-on` cases with scripts running (**14 / 14**, in bb-webapi's `tree_script_on` test) |
-| WPT testharness.js tests in bb-webapi (`dom/`, `domparsing/`, `FileAPI/`, `xhr/formdata/`, `workers/`, structured clone, `webmessaging/`, `html/canvas/element/`, `url/`, `encoding/`, `fetch/api/` headers, request, response and body, `css/geometry/`, `custom-elements/`, `streams/`, `shadow-dom/`, `import-maps/`; window and worker variants) | **105535 / 126687 subtests** (in progress; per-area numbers under milestone E below) |
-| Reftests (`tests/reftests`) | **50 / 50** |
-| Snapshot regressions (`tests/pages/snapshots`) | 12 pages (example.com ×2, theoldnet ×2, myip.wtf, 5 archived sites, retro, frames), rendered with the bundled `tests/fonts/` only, so they run on every OS |
-| `cargo test --workspace` | 337 tests, 0 failures |
-| GUI tests (`scripts/gui-smoke.sh`), Linux + Windows + macOS with real OS input | `basic.sh` (open, link click, back, wheel scroll, scrollbar track click + thumb drag, URL bar, new/close/reopen tab, resize, maximize, new window, private window), `frames.sh` (frameset render, wheel scrolls the frame under the pointer, targeted link loads into the named frame), `find.sh` (incremental find, stepping, scroll to match, not found, close), `menus.sh` (≡ menu, link/tab/page/URL-bar context menus, keyboard and mouse, Esc and click-outside) and `certerror.sh` (certificate error page: Go Back, a web page's forged accept link does nothing, Advanced… toggles, Accept the Risk and Continue loads the site), `about.sh` (About window from the ≡ menu, update check result, Tab/Enter opens a link in a tab, Esc closes) and `about-offline.sh` (a failed check says so and offers the releases page), `cookies.sh` (cookies shared across tabs, not sent from a private window) and `forms.sh` (type into a field, Tab to a checkbox and Space, arrow keys and the drop-down of a select, GET submission with a button; a two-line textarea POSTed) `profile.sh` (quit and restart: a persistent cookie and the window size are restored, a session cookie isn't) and `cache.sh` (a fresh page comes from the cache, Reload asks again, Ctrl+Shift+R bypasses, Back uses the cached copy) pass; each test gets a fresh profile |
-| `scripts/check-deps.sh` | OK — 174 crates, none banned |
-| Cross targets | `cargo clippy --target x86_64-pc-windows-gnu -D warnings` ✅ and Windows release `.exe` builds; `cargo check --target aarch64-apple-darwin` ✅ for every crate except those linking `ring` (see gaps) |
+| v0.1.0 “Hello, Old Web” | Released 2026-11-21 |
+| A: test bar | Done: URL/tokenizer/tree-construction floors at 100%; bundled snapshot fonts; cross-platform GUI tests |
+| B: maintainer requests | Done: certificate error page, About window, frame session history |
+| C: network and storage | Done: cookies/PSL, interactive forms, SQLite profile, HTTP cache, HTTP/2 |
+| D: JavaScript core | Done against the agreed test262 scope; optimization/JIT work remains |
+| E: Web APIs | In progress; implementation breadth is not full WPT conformance |
+| E2–M | Planned in the order below |
 
-### Failing / excluded spec cases
-* **Tokenizer:** none (7046 / 7046). Processing instructions (HTML §13.2.5.72–76) and lone surrogates are implemented.
-* **Tree construction:** none (1959 / 1959). `select` is a default-scope boundary (current spec), and option selectedness plus `<selectedcontent>` mirroring are DOM state in `bb-dom` (`select.rs`), driven by the insertion/removing/attribute-change steps and the parser's "children parsed" step.
+## Milestone E: implemented
 
-## Real sites checked (headless + GUI, 2026-11-21)
+* **DOM and events:** Node/Document/Element/CharacterData/Attr, collections,
+  innerHTML/outerHTML, reflected HTML attributes, capture/bubbling/handlers,
+  trusted input, timers, animation frames and microtasks. MutationObserver, live
+  Range/StaticRange, traversal and the script side of Selection are implemented.
+* **Page scripting:** parser-blocking and inserted scripts, `document.write`,
+  `document.open`/`close`, script-inserted images, DOM-triggered restyle/layout,
+  module imports and module workers. Import maps merge imports/scopes, resolve
+  prefixes and blocked entries, and back `import.meta.resolve`.
+* **Networking and data:** fetch/XHR, AbortController/Signal, URL setters and
+  URLSearchParams, TextEncoder/Decoder, Blob/File/FileReader/FormData, blob URLs,
+  OS-backed crypto randomness, DOMParser/XMLSerializer and XHR XML documents.
+* **Storage and workers:** persistent per-origin localStorage, sessionStorage,
+  document.cookie, dedicated workers, structured clone/transfer, postMessage,
+  MessageChannel/MessagePort and BroadcastChannel. SharedWorker landed in
+  `e98db80`: process-wide sharing by origin, URL and name, connection ports,
+  classic/module scripts, lifetime tied to connected windows or `close()`.
+* **Canvas and streams:** software Canvas 2D/Path2D/ImageData/ImageBitmap,
+  PNG export, Geometry Interfaces/DOMMatrix; readable/writable/transform streams,
+  readable byte streams/BYOB, encoding streams and streamed request bodies.
+* **Components and forms:** custom elements, parser-time construction
+  (`2ac6377`), reactions, `:defined`, ElementInternals and form-associated custom
+  elements; constraint validation, input/change/reset/submit events; details
+  toggle events and exclusive name groups.
+* **Shadow DOM:** open/closed and declarative roots, named/manual slots,
+  slotchange, shadow-including connectedness, event retargeting/composed paths,
+  flat-tree layout and scoped `:host`/`::slotted()` styles.
+* **Frames:** separate realms and host state in the page's shared VM,
+  same-origin window/document access and cross-origin wrappers, postMessage,
+  frame navigation and removal. The engine lends parent/sibling/child documents
+  to their hosts while scripts run.
 
-| Site | Result |
+### Frame input, frame layout and focus follow-up (2026-11-29)
+
+* Click, keyboard and text events reach the innermost frame's realm as trusted
+  events. Cancellation suppresses the native default action. Native focus,
+  editing, checkbox/select changes and form reset/submission use that same VM.
+* Each frame has an engine embedder and its own layout context, viewport,
+  resources, cookie/storage context and inherited base URL for srcdoc/about:blank.
+  Computed styles, geometry and elementFromPoint use the child document.
+  Queries also flush parent layout when the iframe was resized in the same task.
+* Scrolled-frame client rectangles, mouse coordinates, hit testing and
+  scrollY/pageYOffset reflect the actual child viewport.
+* Scripted focus updates the ancestor frame-container focus chain; leaving a
+  frame blurs its focused descendants. The native editor follows script focus.
+* `focus({preventScroll})` controls focus-reveal requests. Without it, focus is
+  revealed through enclosing frame viewports and the shell; with it, those
+  viewports do not move.
+* Autofocus handles initial and dynamically inserted candidates, shadow trees
+  and frames, skipping disabled/non-rendered/inert candidates and not stealing
+  existing focus or overriding a fragment navigation.
+* Tab/Shift+Tab flatten tabindex-ordered shadow-host and slot scopes, including
+  closed roots, assigned/fallback slot content and child frames. Positive
+  tabindex values sort within their scope; negative host scopes are skipped.
+* `:focus-visible` is distinct from `:focus`: keyboard input, pointer input,
+  text controls, script-inherited indication and the `focusVisible` option drive
+  both selector matching and the native focus ring.
+* Regressions: `crates/bb-engine/tests/frame_focus.rs`, plus the
+  `focus-visible` and `frame-layout-query` reftest pairs. No dependencies added.
+
+### E is not complete
+
+The remaining conformance and API gaps include:
+
+* DOM strings still use UTF-8; lone surrogates are lost when inserted into the DOM.
+* WindowProxy identity across navigation, document.domain, iframe sandboxing,
+  javascript: frame URLs and cross-frame node adoption are unfinished.
+* Range geometry, Attr range boundaries, streaming HTML insertion, Sanitizer,
+  adoptedStyleSheets/CSSOM stylesheet APIs and scoped custom-element registries.
+* Element overflow scrolling/scrollIntoView, exact offsetParent/inline
+  getClientRects and range geometry are still incomplete. Focus reveal currently
+  handles document/frame viewports, not arbitrary overflow-scroll containers.
+  Dialog/popover autofocus scopes and CSS reading-flow focus ordering remain.
+* Transferable streams, OffscreenCanvas, canvas filters/layers and blob URLs in
+  images/frames; WebGL/WebGPU belong to G.
+* Storage events, file pickers, module integrity/CSP, general cross-origin request
+  enforcement and script-submission target handling are incomplete.
+* SharedWorker extendedLifetime, data: worker opaque origins and its performance
+  time origin remain. Some WPT server/test-driver facilities are not emulated.
+
+No API list or successful Rust test-runner exit should be read as a claim that
+all of WPT passes. The actual subtest totals and remaining failures matter.
+
+## Verification
+
+Baseline conformance measurements through `e98db80`, kept for comparison:
+
+| Suite | Last recorded result |
 |---|---|
-| https://example.com | ✅ matches Firefox for the static HTML: `light-dark()` background in both schemes, 26em column, 25vh padding, system-ui 16px/1.6. The extra translations and "Learn more" link are inserted by its script, which runs in our engine since milestone E (checked 2026-11-24: Arabic RTL, CJK, French, Russian, Spanish all appear); the SVG icon isn't drawn (no SVG yet). |
-| http(s)://theoldnet.com/ | ✅ GIFs, `<font>` sizes/colors, `<center>`, bordered/nested tables with cellspacing/cellpadding, link colors, favicon. Its forms work (2026-11-22): "Search Archives" returns results (`/find?query=geocities`), and the year drop-down + Go submits `/get?url=…&year=1999&scripts=false&decode=false` (which redirects to web.archive.org, blocked in the dev sandbox). Full page (6889 px) in ~0.8 s. |
-| http://theoldnet.com/lite | ✅ |
-| https://www.whatismybrowser.com (2026-11-24) | ✅ renders; its scripts detect JavaScript, cookies, third-party cookies, screen and window size. It reads our User-Agent as "Netscape Navigator 5 on Linux" (no Gecko/Firefox token) while its other checks say Firefox. |
-| https://myip.wtf and https://myip.wtf/headers | ✅ (HTTPS through the sandbox's CONNECT proxy; `/headers` shows exactly what we send: `Accept`, `Accept-Encoding: gzip, deflate, br`, `Accept-Language`, keep-alive, `User-Agent: Mozilla/5.0 (X11; Linux x86_64) BannedBrowser/0.1.0-dev`) |
-| Archived sites via theoldnet `/get?...` | ✅ checked on GitHub runners (the dev sandbox can't reach web.archive.org): CI workflow "Archived sites" renders them live with our real UA (theoldnet redirects modern browsers to web.archive.org) and snapshots them with images. 9 of 12 candidates rendered live; 3 failed on web.archive.org timeouts / "Temporarily Offline". Kept as regression snapshots: **GeoCities Area51 fan page (1999), GeoCities home (Oct 1996), Netscape home (Oct 1996), WinZip home (1996), Microsoft IE download page (1996)**. Missing images are genuine archive 404s (geocities 2, netscape 1, microsoft-ie 1). Found and fixed a line-breaking bug on netscape.com (a word split across `<font>` elements overflowed its cell). |
+| WPT URL | 904/904 |
+| WPT IDNA: IdnaTestV2 + toascii | 2675/2675 + 87/87 |
+| html5lib tokenizer | 7046/7046; no exclusions |
+| WPT tree construction | 1959/1959, plus 14/14 script-on |
+| Public Suffix List vectors | 78/78 |
+| test262 parse and execution | 48803/48803 each in the agreed scope |
+| Web API WPT | 105535/126687 subtests; **not 100%** |
 
-## v0.1 checklist
+Current follow-up verification:
 
-- [x] HTTP + HTTPS, redirects, gzip/deflate/br, chunked, charset + legacy encodings (BOM → header → meta prescan → fallback)
-- [x] Quirks mode: table font-size quirk, line-height quirk for image-only lines
-- [x] Full HTML parser
-- [x] Presentational hints: bgcolor/text/link/vlink, font face/size/color, center, align/valign, width/height, border/cellpadding/cellspacing, hspace/vspace, hr attributes, background, nowrap, list types
-- [x] CSS for example.com (`max-width` + `margin:auto`, `light-dark()`, `color-scheme`, system font families)
-- [x] Floats and clear
-- [x] HTML tables (auto + fixed, colspan/rowspan, spacing/padding, borders, % widths, nested)
-- [x] Images: GIF (first frame shown; all frames decoded), JPEG, PNG, WebP, BMP, ICO; alt text when broken; sized placeholders
-- [x] Image maps (`<map>/<area>` rect/circle/poly) clickable
-- [x] Frames: real `<frameset>`/`<frame>` layout (rows/cols list-of-dimensions, nested framesets, borders, `frameborder`/`border`), `<iframe src|srcdoc>`, link `target` (`_self/_parent/_top/_blank`/named frames, `<base target>`), per-frame wheel/keyboard scrolling with a scroll indicator, `scrolling="no"`, container `marginwidth/marginheight`, depth limit 4 / 32 frames per page
-- [x] GUI: window, tab strip, back/forward/reload/home, URL bar, wheel/keyboard scrolling, link hover cursor + status, click to navigate, title in tab + window, favicon, loading indicator, error pages, light/dark
-- [x] GUI: overlay scrollbar (hover-widen, thumb drag, track paging, auto-hide)
-- [x] GUI: find bar (Ctrl+F / Ctrl+G / F3, Enter / Shift+Enter, Esc; case-insensitive, matches across elements, highlights, "n of m", scrolls to the match)
-- [x] GUI: ≡ app menu and context menus (page, link, image, tab, URL bar) with keyboard navigation. Done on `main` after the 0.1.0 release, so it ships with v0.2
-- [x] Robustness: unknown tags, broken markup, missing images, `<script>` ignored, `<noscript>` shown
-- [x] Local snapshots + regression tests (example.com, theoldnet.com + lite, myip.wtf)
-- [x] 5 archived sites via theoldnet (GeoCities Area51, GeoCities home, Netscape, WinZip, Microsoft IE; live renders + offline snapshots)
-- [x] CI green on all three OSes (build, clippy, tests, reftests, snapshots; GUI tests on Linux; since v0.2 work also on Windows and macOS)
-- [x] Release artifacts built in CI on all three OSes: Linux `.tar.gz` (3.9 MB, binary + .desktop + icons), Windows `.zip` (2.9 MB), macOS `.app` zip (2.9 MB); stripped `dist` profile. Unsigned/not notarized.
-- [x] README with real screenshots
+* Frame/focus integration tests: **18/18**; existing script **31/31**, form
+  **24/24** and frame **7/7** integration tests pass.
+* Reftests: **52/52** (50 existing + 2 new); frame-query headless PNG inspected.
+* Focus-filtered Web API WPT: **75/200**, including `shadow-dom/focus`
+  **72/113**. Navigation tests still need the test driver's native keys/layout;
+  the engine integration tests exercise real engine input separately.
+* Full Web API WPT rerun: **105550/126687 subtests**, **2109/3749 files**
+  fully passing (2026-11-29). This is 15 more passing subtests than the previous
+  recorded run; the suite is still incomplete.
+* Workspace clippy, formatting and dependency guard/self-test pass.
+* `cargo test --workspace`: **360 Rust tests pass, 0 failures, 0 ignored**
+  (including suite runners and doctests), with all spec fixtures fetched.
+  The initial HTTP/2 run lacked Python `h2`; the documented dependency was
+  installed in an isolated temporary environment and the full workspace rerun
+  passed, without skipping any tests.
+* Windows clippy passed. Full macOS cross-check is blocked by `ring`'s C build
+  without a macOS cross toolchain/SDK; the affected non-network crates
+  (`bb-dom`, `bb-css`, `bb-style`, `bb-js`, `bb-webapi`) check for macOS.
+* All **12/12 Linux GUI smoke tests** pass. The new `frame-focus.sh` covers
+  initial autofocus, frame typing/key cancellation and the shell's preventScroll
+  behavior with real OS input.
+* Both new reftest pages were rendered on unmodified `e98db80` as well: red
+  failure squares there, green squares with the fixes. Both PNG pairs inspected.
 
-## Known gaps and bugs (honest list)
+## Other known gaps
 
-* **JavaScript (bb-js):** objects have no hidden classes yet (property lookups on new objects and prototype chains are the slow paths; the JIT is E2). Weak collections hold their entries strongly and FinalizationRegistry never calls back (allowed, but leaks). Temporal has the ISO calendar only: the other calendars need CLDR data and belong with Intl (not started). Time zones come from IANA tzdata 2026e, embedded at build time, so a newer release needs `scripts/gen-tzdata.py` and a rebuild. In that release CST6CDT, EST5EDT, MST7MDT and PST8PDT are full zones again, not links, so two intl402 tests from older data fail (`ZonedDateTime/links.js`). The local zone is the system's: `TZ`, else `/etc/localtime` or `/etc/timezone` on Unix, else Windows' own ICU (`icu.dll`, Windows 10 1903 and later; older Windows runs in UTC). A zone change while the browser runs isn't picked up until restart.
-* **Layout:** no `position: fixed` relative to the viewport (treated like absolute at scroll 0); `sticky` = relative; CSS Grid treated as block; inline-block baseline uses the first line (CSS says last); block-in-inline approximated (no inline splitting); `border-collapse: collapse` uses zero spacing without conflict resolution (borders double up); table captions sit inside the table border; no `vertical-align` for inline children of different fonts beyond the basics; `<textarea>` content does not wrap; flex lacks baseline alignment and `align-content`.
-* **DOM strings:** UTF-8 `String`s. The tokenizer keeps lone surrogates (WTF-8), but the tree builder replaces them with U+FFFD when inserting into the DOM, and so do the bindings when a script stores a string with a lone surrogate in the DOM. Switching DOM text and attributes to `bb_str::Wtf8Buf` is still open (milestone E).
-* **Text:** bidi reordering is per text piece (no full UAX #9 incl. atomics); punctuation at RTL line ends can land on the wrong side; no small-caps; no `@font-face` loading yet (rules are parsed, fonts not fetched); no hinting.
-* **Paint:** SVG is not rendered (space reserved, nothing drawn); no `transform` beyond `translate()`; background-origin/clip ignored; GIF animation not played.
-* **Style:** no CSS counters, no `@layer` ordering (flattened), `:has()` sibling forms unsupported, nesting rules ignored, `lab()/lch()/oklch()/color-mix()` unsupported.
-* **Certificate exceptions:** a site whose certificate you accepted shows the normal secure icon in the address bar (no distinct "exception" indicator yet). Exceptions last for the session only (no permanent overrides).
-* **`<details>`:** toggles with the mouse and with Space/Enter on its focused summary; scripts get the `toggle` event (ToggleEvent), and details with the same `name` are exclusive.
-* **Forms:** work (typing, checkboxes, radios, drop-downs, buttons, GET/POST submission, Tab navigation; see CHANGELOG). Constraint validation (HTML §4.10.21): `required`, `type=email`/`url`, `pattern` (bb-js's RegExp engine with the `v` flag), `maxlength`/`minlength` after a user edit, `min`/`max`/`step` for number, range and the date and time types, and custom errors; a submission with an invalid control (unless `novalidate`/`formnovalidate`) focuses it and shows its message in a bubble under it; `:valid`, `:invalid`, `:in-range`, `:out-of-range`. Not yet: file uploads (a file input submits an empty file; no file picker), date/time/number/range/color pickers (edited as plain text, values sanitized), `<select size>`/`multiple` list boxes (shown as drop-downs), scrolling in long drop-downs (they're clamped to the window; arrow keys on the closed select reach every option), textarea line wrapping, mouse drag-selection and double-click word selection in page fields, a text-field context menu, IME preedit display in page fields, caret blinking, an "insecure form" warning for https→http POSTs, a confirmation before Back/Reload re-sends a POST, POSTs in frame history (a frame's form POST is restored as a GET), autofill and saved passwords (J), form events inside frames (top-level documents get `input`, `change`, `reset` and `submit`).
-* **Cookies:** RFC 6265bis cookies with the Public Suffix List, SameSite (unset = Lax), Secure/HttpOnly, `__Secure-`/`__Host-` prefixes, eviction limits; private windows have their own jar, cleared when the last one closes. Persistent cookies are saved in the profile (C3); session cookies are never written. Scripts read and set them with `document.cookie` (E). Not yet: a cookie manager / "clear cookies" UI (J), partitioned/third-party cookie isolation, and cross-site link clicks are treated as same-site top-level navigations (the navigation's initiator isn't passed yet, so Strict cookies go along). A build made offline (`BB_PSL_OFFLINE=1`) has no list until the browser's first successful download; until then `Domain` attributes naming a parent domain are ignored (host-only cookies) and each host is its own site.
-* **Profile:** one profile only (no profile manager); a second browser started on a profile that is in use runs without saving (it doesn't hand its URLs to the running one, as Firefox does); prefs hold only the window size so far (settings UI is J); no "clear recent history".
-* **Network:** HTTP cache done (C4); not yet: storing several `Vary` variants of one URL (the latest wins), `stale-while-revalidate` / `stale-if-error`, `Range` requests and partial content, a "clear cache" UI (J); HTTP/2 done (C5), not yet: stream priorities (ignored, as RFC 9113 allows), connection coalescing across origins (§9.1.1), `h2c`, an HTTP/2 PING keep-alive for idle connections; `HTTP_PROXY` absolute-form only for plain http.
-* **Frames:** frame navigations are in session history (each history entry stores its frames' URLs; Back/Forward reload only the frames that differ), but frame scroll positions aren't restored; no frame resizing by dragging borders (`noresize` is the only behaviour); iframes are opaque (child canvas background is always painted); `<object data=…html>` isn't a nested document; keyboard focus doesn't move into frames (keys scroll the largest frame of a frameset).
-* **Find:** top-level document only (not inside frames); RTL runs highlight approximately; the counter is per tab but isn't refreshed when switching tabs with the bar open.
-* **GUI:** menus are drawn inside the window (can't extend past its edges); the About window is opened from the ≡ menu only: macOS's app menu "About" item still shows the system's standard panel (replacing it needs AppKit calls; possible now that `unsafe` is allowed, planned), and "About BannedBrowser" sits directly in the ≡ menu because menus have no submenus (no Help submenu) yet; no bookmarks; no session restore; screenshots of overlapping windows in GUI tests can be stale.
-* **macOS cross-check:** `ring`'s build script needs the macOS SDK headers to compile its C/asm, which the Linux VM doesn't have; the macOS CI job covers it. Two attempts (clang + generic headers) failed; not retried further.
-* **Packages:** not code-signed or notarized (macOS Gatekeeper / Windows SmartScreen will warn); no Windows icon resource embedded in the `.exe` yet.
-* **Environment:** `web.archive.org` blocked by the dev sandbox's egress policy (archived-site checks run on GitHub runners); theoldnet.com serves "Hello World" to non-browser user agents (our UA is fine).
+* **JS:** no hidden classes or JIT; weak collections retain entries strongly and
+  FinalizationRegistry never calls back. Temporal is ISO-calendar-only; time-zone
+  data is embedded IANA tzdata 2026e, and local-zone changes need a restart.
+* **Layout/style/text:** Grid, fixed/sticky, complete flex/table/inline behavior,
+  transforms, full bidi, font-face loading, counters, layer/nesting ordering and
+  modern color functions remain for F. Textareas do not wrap yet.
+* **Paint:** SVG, animation, filters and GPU rendering remain for G.
+* **Forms:** file and specialized input pickers, select list boxes, long popup
+  scrolling, drag selection, IME preedit, caret blinking, resend/insecure-form
+  warnings and saved passwords are unfinished.
+* **Frames/find:** frame scroll restoration, border resizing, transparent iframe
+  canvases and object HTML documents; find-in-page is top-level only.
+* **Network:** several Vary variants, stale-while-revalidate/stale-if-error, Range,
+  cache/cookie management UI, cookie partitioning, navigation initiator context,
+  HTTP/2 origin coalescing/h2c/keep-alive and HTTP/3 remain.
+* **Browser/profile:** bookmarks/history/download/settings/session UI, profile
+  manager, handing URLs to an existing process, permanent certificate exceptions
+  and an exception-specific secure indicator remain. About/menu placement on
+  macOS and native submenu support are unfinished.
+* **Release/platform:** unsigned packages, no Windows executable icon resource;
+  archived-site network access and macOS SDK limitations depend on the environment.
 
-## Next steps: the v0.2 milestone order (agreed with the maintainer, 2026-11-21)
+## v0.2 scope and milestone order
 
-Each milestone ends with CI green on all three OSes, no excluded or failing tests, PROGRESS.md
-and CHANGELOG `[Unreleased]` updated, pushed to `main`.
+v0.2 covers M3–M11 in full and is verified against whatismybrowser.com, plus
+HTTP/2 and HTTP/3, video playback, GPU acceleration, WebGPU and WebGL 1+2, and
+WebExtensions parity for uBlock Origin, Privacy Badger, SponsorBlock on YouTube
+and SteamDB on the Steam store. No borrowed browser engines/web-spec crates.
 
-| # | Milestone | Contents |
-|---|---|---|
-| **A** | Test bar | Tokenizer input as code points (4 lone-surrogate cases); `<?…>` processing instructions (28); tree construction from current WPT incl. `<selectedcontent>` and `<font><select>`; floors to 100 %; bundled test fonts so snapshots run on every OS; GUI tests on Windows and macOS with real OS input. (`#script-on` lands in E.) |
-| **B** | Maintainer requests | Certificate error page (readable reasons, DER-pinned exceptions, session token, `<details>`/`<summary>`); About window with an honest update check; frame navigations in session history. |
-| **C** | M8 network + storage | Cookies, HTTP cache, profile storage (rusqlite), forms; HTTP/2 (HPACK, RFC 9113, ALPN). |
-| **D** | M10a JS core | Parser, bytecode, interpreter, GC, built-ins, RegExp, Promise/async, modules; test262 `language`/`built-ins`/`annexB` in CI. |
-| **E** | M10b Web APIs | DOM bindings, events + event loop, timers, fetch/XHR, storage, workers, `document.write`, Canvas 2D; `#script-on` cases; first whatismybrowser.com check. |
-| **E2** | JIT | `bb-js-jit`; every suite passes with and without it. |
-| **F** | M3/M4/M7 CSS + layout | Every gap above, grid, transforms, sticky/fixed, `@font-face` + WOFF/WOFF2, full bidi, counters, `@layer`, nesting, color functions; WPT CSS subset; ≥150 reftests. |
-| **G** | M5 paint + GPU | SVG, CSS animations/transitions, GIF/APNG animation, filters; wgpu compositing/raster in `bb-gpu` (software renderer stays the reference); **full WebGPU and WebGL 1 + 2** for web content (needs E's JS bindings). |
-| **H** | HTTP/3 | Our QUIC (RFC 9000/9001/9002), QPACK, HTTP/3 framing; `Alt-Svc`. |
-| **I** | Media | MP4/WebM demuxers, Opus/AAC, our VP9, cpal output, `<video>`/`<audio>`, MSE, `bb-media-os` hardware decode. No DRM. |
-| **J** | M9 browser features | Bookmarks, history, downloads, settings, Reader View, passwords, session restore, pinned tabs, tab dragging, sidebars. |
-| **K** | WebExtensions | MV2/MV3, content/background scripts, `browser.*`, blocking `webRequest`, DNR, `.xpi`, add-ons page; uBlock Origin, Privacy Badger, SponsorBlock, SteamDB. |
-| **L** | M11 | DevTools, incremental style/layout, accessibility (accesskit), Windows `.exe` icon. |
-| **M** | Release | Fix the known gaps left by A–L (agreed 2026-11-22: v0.2's milestones first, then the gaps, then the release), whatismybrowser.com acceptance, 100 % everywhere, `[release]` commit. |
+| Next | Contents |
+|---|---|
+| E | Finish Web API breadth and conformance gaps above |
+| E2 | Our JIT in bb-js-jit; suites pass with and without it |
+| F | CSS/layout/text gaps, Grid/transforms/fixed/sticky, fonts/full bidi, ≥150 reftests |
+| G | SVG/animation/filters and wgpu rendering; full WebGPU and WebGL 1+2 |
+| H | Our QUIC, HTTP/3/QPACK and Alt-Svc; no quinn/quiche/h3 |
+| I | Our MP4/WebM demuxing/codecs, cpal output, video/audio/MSE and OS hardware decode |
+| J | Bookmarks/history/downloads/settings/Reader/passwords/session/browser features |
+| K | MV2/MV3 WebExtensions and the acceptance extensions above |
+| L | DevTools, incremental layout, accessibility and platform finishing |
+| M | Resolve remaining A–L gaps, acceptance checks, 100% everywhere, release |
 
-**Done:** milestone A (session 2), except the 14 `#script-on` tree cases, which need JS and land in E.
-CI is green on all three OSes with every suite at 100 % and the GUI tests on each.
+Maintainer decisions remain in force:
 
-**Done:** milestone B (session 2): certificate error page, About window, frame navigations in
-session history. Remaining placement gaps (macOS app-menu About, no Help submenu) are listed under
-"Known gaps".
-
-**Done:** milestone C (M8 network + storage): C1 cookies with the Public Suffix List (kept current: downloaded at build time, at first start and then daily); C2 interactive forms and keyboard focus (theoldnet's search and archive forms work); C3 profile storage (`bb-profile`, SQLite: persistent cookies, window size); C4 HTTP cache (RFC 9111); C5 HTTP/2 (our own framing, HPACK, flow control; ALPN `h2`). **Milestone C is done** (CI run 72 green on all three OSes).
-
-**Done:** milestone D (JS core): the lexer, parser and RegExp syntax with all early errors (**test262 parse phase 100 %**); the interpreter (`bb-js/src/vm`): values, a mark-sweep heap, the essential internal methods, an AST → bytecode compiler with spec declaration instantiation, the VM (calls, exceptions, `finally` on every exit, fuel and depth limits); classes, generators, async functions, async generators and `for await`, Promise and the job queue, Proxy, BigInt (own arbitrary-precision arithmetic), our own RegExp engine (backtracking matcher with a step budget, Unicode 17 property tables); built-ins Object, Function, errors, Array, String, Number, Boolean, Symbol, Math, Reflect, JSON, Date, Map/Set/Weak*, ArrayBuffer/SharedArrayBuffer/DataView/typed arrays, Atomics (one agent), Iterator helpers; modules with `import()` and `import.meta`; explicit resource management (`using`, `await using`, DisposableStack, AsyncDisposableStack, SuppressedError); realms (`$262.createRealm`); built-ins written in JavaScript (`selfhost.js`) for the async ones (Array.fromAsync, disposeAsync); the ES2026 additions and stage-3 proposals test262 covers (Error.isError, Math.sumPrecise, Uint8Array base64/hex, JSON parse source text and rawJSON, iterator chunks/windows/includes/join/zip, Promise.allKeyed). mapped `arguments`; `import defer`; `$262.agent` threads with Atomics.wait/waitAsync/notify over shared memory; ShadowRealm; immutable ArrayBuffers; `Error.prototype.stack`; Temporal (all of `built-ins/Temporal`, written in JavaScript in `temporal.js`; ISO calendar, UTC and offset time zones); Annex B's [[IsHTMLDDA]] (for `document.all`) and the legacy RegExp statics (`RegExp.$1`, `lastMatch`, …); proper tail calls; decorators with auto-accessors, `addInitializer` and `Symbol.metadata`; JSON, text and bytes modules (`with { type }`); source-phase imports; module evaluation as the spec's cyclic-module algorithm (async siblings run concurrently); Unicode normalization (NFC/NFD/NFKC/NFKD); lone surrogates in eval'd source text. **test262 execution 100 %: milestone D's bar is met.** Temporal time zones from the IANA database (tzdata 2026e, embedded; transitions, gaps and overlaps, `getTimeZoneTransition`), and Date's local time from the same data. Known limits: Temporal has the ISO calendar only (CLDR calendars belong with Intl); the interpreter is a plain bytecode loop: identifiers resolved to slots, inline caches for named properties, dense array elements and rope strings made it 3–14× faster on micro benchmarks, but objects have no hidden classes yet (the JIT in E2 comes after them).
-
-**Now:** milestone E (Web APIs). Steps: E-a DOM core bindings; E-b events and the event loop; E-c scripts in pages, `document.write`, `#script-on` (done); E-d fetch/XHR, URL and encoding APIs; E-e storage, workers, Canvas 2D and the first whatismybrowser.com check. **Pages run scripts:** each page has a `bb-webapi` Window; the parser runs scripts as it goes (`document.write` included), `<noscript>` is hidden, DOM changes restyle and relayout the page (new stylesheets are collected again), timers and animation frames run from the tab's event loop, scripts and images that scripts insert are loaded (`new Image()`, `Option`, `Audio` too), clicks and keys reach listeners as trusted events before the default action (which a listener can cancel), and `location` assignments navigate. `bb-webapi` has Node, Document, Element, CharacterData, Attr, the collections, HTML element interfaces with reflected attributes, innerHTML/outerHTML, events with handlers and timers. Networking from scripts: `fetch()` with Headers, Request and Response (text/json/arrayBuffer/bytes), XMLHttpRequest (async and sync, progress events, response types), AbortController/AbortSignal (also for listeners), with requests on background threads through the page's client (cookies, cache); URL and URLSearchParams (bb-url now has the URL setters with the parser's state override: all 284 WPT setter cases pass); TextEncoder/TextDecoder over encoding_rs; the document base URL (`<base href>`). Its WPT runner (`cargo test -p bb-webapi --test wpt`) runs `dom/` (nodes, collections, events, lists, abort, ranges, traversal), `domparsing/`, `FileAPI/`, `xhr/formdata/`, `workers/`, `html/webappapis/structured-clone/`, `webmessaging/`, `html/canvas/element/` (`.any.js` tests also in a dedicated worker), `url/`, `encoding/` and `fetch/api/headers/`, `fetch/api/request/`, `fetch/api/response/`, `fetch/api/body/`, `css/geometry/`, `custom-elements/`, `streams/`, `shadow-dom/` and `import-maps/`: 105535/126687 subtests pass so far (`dom/nodes` 11126/13568, which runs its iframe tests since frames work; ranges 40181/40274 outside `tentative/`, traversal 1600/1610, MutationObserver 160/163, FileReader 52/52, FormData 118/121, structured clone 266/294, `webmessaging/` 216/270, canvas 1313/3365, `css/geometry/` 1551/1575 with its idlharness tests, `workers/constructors/Worker` 102/107; most of `domparsing/` tests newer APIs we don't have yet: streaming HTML insertion, the Sanitizer, `setHTMLUnsafe`). Not run yet: `encoding/legacy-mb-*` (pages in legacy encodings; the runner reads pages as UTF-8) and `encoding/streams` (no streams). Scripts can style and measure: `element.style` (CSSStyleDeclaration over the style attribute), `getComputedStyle`, `getBoundingClientRect`, `offset*`/`client*` sizes and `elementFromPoint`, answered from a fresh style and layout pass when the document changed. Storage: `localStorage` (per origin, shared by the tabs of a window's client, saved in the profile's `local_storage` table; private windows keep theirs in memory) and `sessionStorage` (per tab), with indexed property access, and `document.cookie` (the page's non-HttpOnly cookies; setting one goes through the same jar as HTTP cookies). DOM breadth: MutationObserver (records from every mutation algorithm, the parser's insertions included, with transient observers for removed subtrees), Range and StaticRange (live ranges kept valid through insert, remove, replace data, splitText and normalize; extract/clone/delete/insert/surround contents, createContextualFragment), NodeIterator and TreeWalker with NodeFilter, the Selection API's script side (`getSelection()`), and named access on the Window (`window.someId`). XML: the new `bb-xml` crate parses XML 1.0 with namespaces (internal DTD subset entities, attribute defaults and types; no external entities) and serializes per DOM Parsing; scripts get DOMParser (HTML and XML), XMLSerializer, CDATA sections, XML documents' innerHTML/outerHTML (XML fragment parsing and serialization), and XMLHttpRequest's `responseXML` and `responseType = "document"`. Files and forms: Blob and File (with `slice`, `text`, `arrayBuffer`, `bytes`), FileReader (all four read methods, its events in their own tasks, abort), FormData (from a form, with the `formdata` event; live iteration), blob URLs (`URL.createObjectURL` for fetch and XHR), Blob and FormData request bodies (multipart), `Response`/`Request` `blob()` and `formData()`, XHR `responseType = "blob"`, and `crypto.getRandomValues`/`randomUUID` from the OS generator. Every event listener call from a task is followed by a microtask checkpoint (HTML's "clean up after running script"). Workers: dedicated workers (`new Worker`, classic scripts from same-origin, `data:` and `blob:` URLs) run on their own threads with their own VM and a DedicatedWorkerGlobalScope (timers, fetch and XHR through the page's client, `importScripts`, `close`, WorkerLocation, WorkerNavigator, Blob/File/FileReader, crypto); messages cross as structured clones (bb-js `structured_serialize`/`structured_deserialize`: primitives, wrappers, Date, RegExp, ArrayBuffers (transferable) and views, SharedArrayBuffer memory, Map, Set, errors with cause, arrays, objects, Blob, File, DOMException); uncaught worker errors reach the Worker's `onerror`; `terminate()` interrupts a running script; a worker's message wakes the tab's event loop. `structuredClone()` and `window.postMessage` work too. At most 64 worker threads run at once. Shared workers (HTML §10.2.6.4): `new SharedWorker(url, name or {name, type, credentials})` finds the process's worker for the same constructor origin, URL and name (a process-wide shared worker manager) or starts one on its own thread with a SharedWorkerGlobalScope (`name`, `onconnect`, `close()`, `importScripts`, module workers too); each connection makes an entangled MessagePort pair, `worker.port` outside and the inside port in the worker's `connect` MessageEvent (`ports[0]` and `source`). A worker of another type or credentials mode, or a script that can't be fetched, gives the SharedWorker an `error` event. A shared worker runs while a window that connected to it lives, or until it calls `close()`. WPT `workers/` 842/1156 (`constructors/SharedWorker` 38/38; `structured-clone/` now also in shared workers). A dedicated Worker whose script is cross-origin now gets an `error` event instead of a SecurityError from the constructor (the current spec). Not yet: `extendedLifetime`, data: URL workers' opaque origin, a shared worker's `performance` time origin. MessageChannel and MessagePort (ports are channel pairs: transferable to workers, with `MessageEvent.ports`; a port's queue starts with `start()` or `onmessage`), and BroadcastChannel (by origin and name across the process's windows and workers). Canvas 2D: `<canvas>` with CanvasRenderingContext2D drawing into bb-paint's new `canvas2d` model (transforms, paths with arcs and round rects, a stroker with joins, caps and dashes, nonzero and even-odd fills, clips, linear, two-circle radial and conic gradients, patterns, all compositing operators and blend modes, shadows, `drawImage` from canvases, images and ImageBitmaps, `getImageData`/`putImageData`, text through bb-text's outlines with `measureText`), Path2D (also from SVG path data), ImageData, `createImageBitmap`, `toDataURL`/`toBlob` (PNG); the page paints canvas bitmaps as replaced elements. Frames: every iframe and frame of a scripted page gets its own window at once (an about:blank document while its `src` or `srcdoc` loads in a task), in its own realm of the page's one VM with its own host state; the page's load waits for its frames; the engine renders each frame's document from its window and lends the documents back while scripts run. Windows reach each other through `contentWindow`, `parent`, `top`, `frames[i]`/`window[i]`, frames by name and `frameElement`: a same-origin window is its global object, another origin's is a cross-origin wrapper made in the accessing realm (HTML §7.2.1.3 CrossOriginProperties: `postMessage`, `location` assignment, `closed`, `length`, `parent`, `top`, `frames`, child frames by index; anything else throws a SecurityError), and `postMessage` gives `MessageEvent.source`. A frame that isn't same origin with the page gets no cookies through `document.cookie` and keeps localStorage in memory. A removed frame's realm is dropped: its functions throw a TypeError instead of running (bb-js refuses to run code of a dropped realm, so it can never fall back to the page's realm). `document.open`/`close` (and `document.write` with no parser, unless an external script is running) replace the document with a script-created parser's. Not yet: WindowProxy identity across a frame's navigations (`contentWindow` becomes the new document's global), `document.domain`, sandboxing, `javascript:` URLs in frames, frames' layout queries from scripts (`getComputedStyle` and geometry inside frames are empty), clicks and keys inside frames reaching their scripts, moving nodes between frames' documents (another window's nodes are foreign objects), and a partial tag at the end of `document.write` text (the script-created parser stops there). Missing so far: Attr nodes as range boundary points, range geometry (`getClientRects`), transferable streams, OffscreenCanvas, canvas filters and layers, WebGL (milestone G), file inputs choosing files, blob URLs in `<img>`/`<iframe>`, a module script's MIME type check, the `storage` event, and form events inside frames. Modules: module scripts in pages and workers import other modules (static and dynamic `import`), fetched like classic scripts. Specifiers resolve by HTML §8.1.5: import maps (`<script type=importmap>`, §8.1.5.3: `imports`, `scopes` and `integrity` parsed, sorted and normalized; several maps merge, and a later map can't change a resolution already made, from the window's resolved module set) map bare and URL-like specifiers, exact and by `/`-ending prefix, with blocked (null) entries and backtracking checks; `import.meta.resolve()`; `HTMLScriptElement.supports()`. `import()` resolves at once and loads in a later task, and a parser-inserted module script fetches its graph when it is prepared (so its imports resolve before import maps after it), running when parsing ends. Each inline module script is its own module, with the document's base URL as `import.meta.url` (two inline modules on one page used to share a module record, so the second never ran). Workers' import maps are empty. WPT `import-maps/` 308/329 (data-driven resolution 239/239; the rest need Subresource Integrity, which the `integrity` map would feed, CSP, or slow responses that the synchronous loader can't reproduce). Not yet: external import maps (`src` fires `error`, as the spec says), module integrity checks. Module workers (`new Worker(url, {type: 'module'})`) run their script as a module, and `importScripts` throws in them (`workers/modules` 43/210; most of the rest are SharedWorker, CSP and cross-origin cases the runner can't serve). A script element whose `src` is set while connected, before it ran, runs. Form events: the browser fires `input` and `change` when the user toggles a checkbox or radio or picks an option, `change` when a text field whose value changed loses focus, a cancelable `reset`, and a cancelable SubmitEvent (with `submitter`) before submitting; `form.submit()` submits without one and `requestSubmit()` with one (the tab navigates; a script submission's `target` isn't followed yet). Clicks scripts dispatch (`element.click()`, a dispatched click MouseEvent) have DOM §2.9's activation behavior: checkboxes toggle and radios check before the listeners run and are put back if the click is canceled, then `input` and `change` fire; submit and reset buttons submit or reset their form; links navigate the window (only `_self` targets: other targets and fragment-only navigation with `hashchange` aren't done); labels click their control; summaries toggle their details. A submit button's own name and value aren't in a script-clicked submission yet. Geometry Interfaces: DOMPoint(ReadOnly), DOMRect's `fromRect`, DOMQuad, DOMMatrix(ReadOnly) with every operation, the CSS transform-list parser (absolute lengths, angles, `calc()`; relative lengths need layout and throw), `WebKitCSSMatrix`, structured clone of all of them, canvas `getTransform`/`setTransform`/`addPath`/pattern `setTransform` with DOMMatrix2DInit validation; DOMRectList is a real platform object (`css/geometry/` 1551/1575: the rest need layout in the runner). whatismybrowser.com, first check (2026-11-24, headless): the page renders, its scripts detect JavaScript, cookies and third-party cookies (with `--script-wait`), and the screen and window size; it reads our User-Agent (`Mozilla/5.0 (X11; Linux x86_64) BannedBrowser/…`, no Gecko or Firefox token) as "Netscape Navigator 5 on Linux" and says the browser looks like Firefox, a conflict it warns about. Streams (the Streams Standard), written in JavaScript after the standard's abstract operations (`streams.js`) and installed in a realm the first time a script touches one of the classes: ReadableStream (default controller and reader, `tee`, `pipeTo`/`pipeThrough` with AbortSignal, async iteration, `ReadableStream.from`), WritableStream with its writer and controller, TransformStream, the queuing strategies, TextEncoderStream and TextDecoderStream; readable byte streams (`type: 'bytes'`: ReadableByteStreamController with `byobRequest` and `autoAllocateChunkSize`, ReadableStreamBYOBReader with `min`, ReadableStreamBYOBRequest, the byte stream tee), `Response.body` and `Blob.stream()` as byte streams, ReadableStream bodies for `new Response()` and `new Request()` (with `duplex: 'half'`; `fetch()` reads such a body to its end, then sends it), and `clone()` teeing a body stream. WPT `streams/`: writable 382/382, piping 458/460, readable byte streams 488/496 (the rest need WebAssembly memory), transform 260/267, readable 689/726 (the rest are streams from other frames' realms and `type: 'owning'`). WPT `fetch/api/`: response 481/521, request 433/866 (most of the rest need a server: bad ports, the HTTP cache), body 54/74. Custom elements (HTML §4.13): `customElements` (`define`, `get`, `getName`, `whenDefined`, `upgrade`), autonomous and customized built-in elements (`extends`, `is`), the [HTMLConstructor] steps of every HTML element interface, upgrades (of elements already in the document when a definition arrives, of parsed, inserted and cloned elements), and the connected, disconnected, adopted and attributeChanged callbacks through a stack of element queues (`custom-elements/` 831/1094 of its own tests, `parser/` 43/44; 3559/4690 with `reactions/`, `registries/`, `form-associated/` and `state/`), and `:defined` (from the states the host records in the document). The parser constructs a defined custom element as it reads its start tag (HTML §13.2.6.1 "will execute script"): a microtask checkpoint, the constructor with no attributes, parent or children (`document.write`, `open` and `close` throw meanwhile: the throw-on-dynamic-markup-insertion counter), then the token's attributes (attributeChanged reactions), the insertion and connectedCallback, before the parser reads on; a constructor that throws or returns an unsuitable element is reported and leaves an HTMLUnknownElement in the "failed" state (`createElement` too). Elements keep their `is` value, which serialization writes when there is no `is` attribute. Not yet: scoped registries, and some reflected attributes and setters the reaction tests use (`anchor.text`, `document.title` …). Focus (HTML §6.6): bb-dom keeps the focused element and its `:focus` flag (on the shadow hosts it is inside too), `:focus-within` follows it; `focus()` (with shadow hosts' `delegatesFocus` delegates) and `blur()` from scripts, `document.activeElement` and `ShadowRoot.activeElement` retargeted to their trees, the focus update steps' `blur`, `focusout`, `focus` and `focusin` FocusEvents (also for the user's clicks and Tab, which now go through the DOM), a removed focused element leaving focus on the viewport, and the browser's focus (caret, editor) following focus changes scripts make. Not yet: `focus({preventScroll})`/scrolling into view, `autofocus`, sequential navigation order by `tabindex` inside shadow trees, `:focus-visible` (it matches like `:focus`). Constraint validation from scripts (HTML §4.10.21.3): `willValidate`, `validity` (ValidityState), `validationMessage`, `checkValidity`, `reportValidity` (no reporting UI from scripts yet: the bubble is for blocked submissions) and `setCustomValidity` on inputs, selects, textareas, buttons, fieldsets, outputs and objects, `form.checkValidity`/`reportValidity`, and the `invalid` events of a submission's interactive validation (a canceled one isn't reported); `select.add`, `remove(index)`, `item`, `namedItem`. WPT `html/semantics/forms/constraints/` 914/923. ElementInternals (HTML §4.13.7): `attachInternals()` (an autonomous custom element being constructed or defined, once, unless `disabledFeatures` has `internals`), the internals' `shadowRoot`, the ARIA properties (strings and element references), `states` (CustomStateSet, matched by CSS `:state()`), and form-associated custom elements (`static formAssociated = true`): `setFormValue` (string, File or FormData; submitted with the form and in `new FormData(form)`), `form`, `setValidity`/`validity`/`validationMessage`/`willValidate`/`checkValidity`/`reportValidity` (both fire `invalid`; there is no validation UI yet), `labels`; such elements are listed in `form.elements` and `fieldset.elements`, labelable, disabled by `disabled` or a disabled fieldset (`:disabled` too), and get formAssociatedCallback, formDisabledCallback and formResetCallback (formStateRestoreCallback never: nothing restores form state yet). WPT `custom-elements/form-associated/` 61/136 (most of the rest submit forms into frames, need focus, or `:valid`/`:invalid`, which need constraint validation of the built-in controls, still to do), `state/` 8/26 (the rest read `getComputedStyle`). Also `document.forms`/`images`/`embeds`/`plugins`/`links`/`anchors`/`scripts`/`applets`, `fieldset.elements`/`type`/`form`, and `label.control`/`form`. Shadow DOM (DOM §4.2.2, §4.8; CSS Scoping): `attachShadow` (open and closed, `delegatesFocus`, `slotAssignment`, `clonable`, `serializable`; a definition's `disabledFeatures: ['shadow']` is honoured), ShadowRoot (`host`, `mode`, `innerHTML`, `getHTML`, `setHTMLUnsafe`, `getElementById`, `onslotchange`), slots with named and manual assignment (`assignedNodes`/`assignedElements` with `flatten`, `assign()`, `assignedSlot`), `slotchange` events from the mutation observer microtask, shadow-including connectedness (scripts, frames and custom element callbacks in shadow trees), `getRootNode({composed})`, clonable shadow roots in `cloneNode`/`importNode`, and declarative shadow DOM (`<template shadowrootmode>` in page loads, `setHTMLUnsafe` and `Document.parseHTMLUnsafe`; not innerHTML or DOMParser), serialized back by `getHTML({serializableShadowRoots, shadowRoots})`. Events follow DOM §2.9's path through shadow trees: listeners see a target and `relatedTarget` retargeted to their tree, non-composed events stop at the shadow root, `composedPath()` hides closed trees, and `window.event` is the current event (undefined inside shadow trees). Pages render the flat tree: a host shows its shadow tree, slots show their assigned nodes or fallback content, a shadow tree's `<style>` and `<link>` sheets style only that tree, its host through `:host`/`:host()`/`:host-context()` and its slotted elements through `::slotted()`. WPT `shadow-dom/` 9063/9547 (declarative 7732/7738, focus 56/113); most of the rest are sequential focus navigation and clicks through the test driver, layout queries the runner can't answer, `adoptedStyleSheets` and CSSOM `styleSheets`, ElementInternals, and events between frames' realms. `<details>` (HTML §4.11.1): the `toggle` event (a ToggleEvent with `oldState`/`newState`, queued when `open` changes, coalesced while queued; also for parsed `open` attributes and the browser's own summary toggles, which now go through the DOM), and exclusive accordions (details with the same `name` in a tree: opening one closes the others, inserting an open one into a group with an open member closes it); WPT `the-details-element/` 35/51 (most of the rest are find-in-page, keyboard focus and layout cases). Also new: FocusEvent's `relatedTarget`, `initUIEvent`/`initMouseEvent`/`initKeyboardEvent`, and template's `shadowRoot*` reflections. Next: the DOM breadth items above.
-
-## v0.2 scope (agreed with the maintainer)
-
-v0.2 will be developed by Claude. `AGENTS.md` holds the rules every coding agent
-follows; Claude also reads `CLAUDE.md` for notes about its cloud VM.
-
-v0.2 = M3–M11 in full, verified against https://www.whatismybrowser.com, plus:
-
-* **HTTP/2** — our own framing, HPACK (RFC 7541), stream multiplexing and flow
-  control (RFC 9113), negotiated via ALPN `h2` in rustls. `h2`/`hyper` stay banned.
-* **HTTP/3** — our own QUIC transport (RFC 9000/9001/9002) on top of rustls'
-  QUIC TLS API, QPACK (RFC 9204) and HTTP/3 framing (RFC 9114), discovered via
-  `Alt-Svc`. `quinn`/`quiche`/`h3` stay banned.
-* **Firefox extension parity** — WebExtensions: `manifest.json` (MV2 + MV3),
-  content scripts, background scripts/service workers, `browser.*`/`chrome.*`
-  APIs (tabs, storage, runtime messaging, webRequest, contextMenus, …) on our
-  own JS engine (M10), `.xpi` installation, an add-ons manager page.
-  **Acceptance extensions:** uBlock Origin, Privacy Badger, SponsorBlock
-  (on youtube.com) and SteamDB (on store.steampowered.com). These imply a
-  modern JS engine and DOM good enough for YouTube and the Steam store,
-  `declarativeNetRequest`/blocking `webRequest`, cosmetic filtering via
-  injected stylesheets, and extension options/popup pages.
-* **Video playback** — `<video>`/`<audio>`, Media Source Extensions (YouTube
-  needs MSE), MP4/WebM demuxers of our own; codecs (H.264, VP9, AV1, AAC,
-  Opus) and audio output.
-* **Hardware acceleration** — GPU compositing/rasterization and hardware
-  video decode.
-
-* **No excluded test cases** (maintainer, 2026-11-21). Every suite runs in full on every OS. Today's exclusions, each to be removed:
-  - ~~**html5lib tokenizer, 4 lone-surrogate cases skipped.**~~ Done (session 2): the tokenizer takes WTF-8 input (`bb-str`) and keeps lone surrogates in its tokens; all 4 run and pass. Still open for E: the DOM stores UTF-8, so the tree builder replaces lone surrogates with U+FFFD on insertion; DOM strings must become WTF-8 for JS and `document.write`.
-  - ~~**Tree construction is pinned to html5lib-tests `224991e~1`.**~~ Done (session 2): the suite now comes from WPT (`html/syntax/parsing/resources`, pinned to a WPT commit for reproducibility). That brought in processing instructions (now implemented), `#description` records, the new frameset-ok reset when `<body>` is inserted implicitly, and "parsing template contents" for the form element pointer (both fixed).
-  - ~~**Snapshot regressions are skipped when the font set differs.**~~ Done (session 2): the test renders with only the bundled fonts in `tests/fonts/` (Liberation 2.1.5, Inter 4.0, Noto Naskh Arabic unmodified; Noto Sans SC and Noto Sans subsets; all OFL 1.1), ~7 MB. Two approvals changed after viewing: `retro` ("Comic Sans MS, Arial" now falls to Arial instead of the system's DejaVu alias) and `example.com-postjs` (Arabic now in Noto Naskh Arabic).
-  - ~~**GUI tests run only on Linux.**~~ Done (session 2): all four GUI tests run in CI on Linux,
-    Windows and macOS with real OS input: xdotool (Linux), `tests/gui/drivers/Driver.cs`
-    (Windows, `SendInput`, built with the .NET Framework's `csc`) and
-    `tests/gui/drivers/macos.swift` (macOS, `CGEvent` + Accessibility, built with `swiftc`).
-    GitHub's macOS runners do grant Accessibility. macOS lessons: pressing the green button
-    means full screen (zoom is Option-click), and hovering it opens a tiling popover that takes
-    the keyboard, so tests keep the pointer inside the page.
-* **All tests pass** (maintainer, 2026-11-21). v0.2 ships only with 100 % of every suite passing.
-  - The pass-rate floors (URL 95 %, tokenizer 98 %, tree 90 %) become 100 %.
-  - Known failures to fix:
-    - ~~**html5lib tokenizer, 28 cases:** `<?…>` processing instructions.~~ Done (session 2); the tokenizer floor is 100 %.
-    - ~~**Tree construction, 5 cases:** 4 × `<selectedcontent>` mirroring, plus `<font><select><option>`.~~ Done (session 2); the tree-construction floor is 100 %.
-    - Plus whatever `#script-on` reveals once it runs (milestone E).
-* **About window** (requested by the maintainer), inspired by Firefox's "About" dialog but with original branding only. **Done (session 2)** in `crates/bannedbrowser/src/about.rs`, except the two menu placements noted under "Known gaps" (macOS app menu, Help submenu). The check reports "up to date" only after a successful answer, "development build" for `-dev` versions, and "Couldn't check for updates" plus the releases page on any failure; `BB_UPDATE_URL` points it at a local fixture in the GUI tests.
-  - A small, non-resizable window, opened from ≡ menu → Help → About BannedBrowser (on macOS, the app menu).
-  - BannedBrowser logo and wordmark, the version and architecture (e.g. "0.2.0 (64-bit)"), and the release name.
-  - Update status: checks the GitHub Releases API on open. Shows "BannedBrowser is up to date" or links to the newer release; nothing is installed automatically.
-    - The repository is public since 2026-11-21, so the anonymous `releases/latest` API works. When the check fails (offline, rate-limited, any non-200), it must say "Couldn't check for updates" with a link to the releases page. It must never claim "up to date" without a successful answer.
-  - Links: what's new (release notes), `about:bannedbrowser` (credits and name origin), license (MIT OR Apache-2.0), source code.
-  - The unofficial fan-project / not-affiliated note.
-  - Drawn with `bb-ui` like the rest of the chrome, light and dark theme, HiDPI, keyboard accessible (Esc closes).
-* **Certificate error page** (requested by the maintainer). **Done (session 2)**, as specified below: `bb-net` records the failing certificate and a readable reason with a code (`CERT_EXPIRED`, `CERT_UNKNOWN_ISSUER`, `CERT_WRONG_NAME`, …); `resources/pages/certerror.html` has Go Back and an `<details>` "Advanced…"; `bb-action:` links are handled by the tab worker, and accepting needs the session token and a top-level page that is that certificate's error page; the exception pins host + DER. Tested by `bb-net` integration tests, engine tests, two reftests and the GUI test `tests/gui/certerror.sh` on all three OSes.
-  - Two buttons: **Go Back** (recommended; goes home if there is no history) and **Advanced…**.
-  - Advanced reveals the warning, the readable reason and an error code, plus **Accept the Risk and Continue**.
-  - The reason must be human-readable, e.g. "the certificate expired on 2026-07-01", instead of today's raw `ExpiredContext { time: UnixTime(…) }`.
-  - Planned design: accepting adds an in-memory exception through `bb-net`'s existing `ExceptionVerifier` / `TlsContext::add_exception`.
-  - It should pin the exact certificate (host + DER bytes, like Firefox's overrides), not just the host as today.
-  - The accept action needs a per-session secret token, so web pages can't link their way past a certificate error.
-  - This needs either `:target`/`<details>` support or M10 JS for the Advanced toggle.
-
-**GPU and `unsafe` decisions (maintainer, 2026-11-22, session 2):**
-* `unsafe` is allowed in every crate (AGENTS.md hard rule 3; it replaced a short-lived
-  "platform crates only" rule the same day). Each `unsafe` block carries a `// SAFETY:`
-  comment, enforced by clippy. Features that were blocked only by the old rule are now in
-  scope: the macOS app-menu "About BannedBrowser" item opening our About window (AppKit),
-  GPU access (`bb-gpu`), the JIT (`bb-js-jit`), OS hardware video decoding (`bb-media-os`).
-* v0.2 includes **full WebGPU** (on wgpu) and **full WebGL 1 and 2** for web content (our own
-  WebGL implementation on top of `bb-gpu`; GLSL ES shaders translated with wgpu's `naga`).
-  Which conformance suites gate them (WebGPU CTS, Khronos WebGL conformance) and how is
-  decided when milestone G starts.
-
-**JavaScript and media decisions (maintainer, 2026-11-21, session 2):**
-* **JIT allowed.** `bb-js` gets a JIT in a separate crate, `crates/bb-js-jit`. The bytecode
-  interpreter is the reference. test262 and every other suite must pass both with and without the JIT.
-* **test262 scope:** `test/language`, `test/built-ins` and `test/annexB` must pass 100 %.
-  `test/intl402` (the Intl API) and `test/staging` (proposals still in draft) are **out of
-  scope for v0.2** and not run. This is a stated scope limit, not an exclusion inside a suite.
-* **No DRM in v0.2.** Encrypted Media Extensions need a closed, licensed CDM, so protected
-  playback is out of scope. A site that requests it gets a clear "protected content isn't
-  supported" message. Normal YouTube playback is unaffected.
-
-**Dependency decisions for v0.2 (decided by the maintainer 2026-11-21; details in
-DEPENDENCIES.md):** GPU = `wgpu` (may also back WebGPU for content); video = OS
-hardware decoders in `bb-media-os` plus our own VP9 fallback; audio = `cpal` for output, all codecs
-ours. The original options, for the record:
-1. *GPU backend.* `wgpu` implements the WebGPU standard, so it falls under the
-   "no web-standard crates" rule; raw API bindings (`ash`/`metal`/`windows`)
-   need `unsafe`, which the workspace forbids. Options: a narrowly scoped,
-   documented `unsafe` exception confined to a `bb-gpu` platform crate, or an
-   explicit allowance for `wgpu` as platform glue. (Superseded 2026-11-22: `unsafe` is
-   allowed everywhere.)
-2. *Codecs and audio output.* Video codecs are not web standards, but writing
-   H.264/VP9/AV1 decoders from scratch is a multi-month project each.
-   Options: our own decoders (start with VP9 or AV1 for YouTube), OS decoders
-   via platform APIs (Media Foundation / VideoToolbox / VA-API: again `unsafe`
-   FFI), or an allowed codec crate. Audio output needs a platform crate such as
-   `cpal` (not on the allowed list yet).
+* No excluded cases within an agreed suite and no loosened/skipped tests.
+* test262 scope is language/built-ins/annexB; intl402/staging are outside v0.2.
+* wgpu/naga are the explicit GPU/WebGPU exception; painting and WebGL are ours.
+  cpal is device output only; bb-media-os holds OS media FFI; VP9 fallback is ours.
+* Unsafe is allowed where needed, behind small safe APIs with SAFETY comments and
+  workspace lints. OS-specific code has cfg gates and portable fallbacks.
+* No DRM. Protected playback must report that it is unsupported.
+* Every milestone ends with honest docs and CI green on Linux, Windows and macOS.

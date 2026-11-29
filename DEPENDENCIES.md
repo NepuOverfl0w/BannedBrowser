@@ -36,7 +36,7 @@ it is first used.
 
 | Area | Decision | Boundaries |
 |---|---|---|
-| GPU / hardware acceleration | **`wgpu`** (+ its `naga`) as platform glue for GPU compositing and rasterization. It may also back the **WebGPU** API exposed to web content. | Our `unsafe` stays in `bb-gpu`, each block with a `// SAFETY:` comment. All painting is our own shaders and display-list code. The CPU rasterizer stays as the fallback and as the reference for reftests. |
+| GPU / hardware acceleration | **`wgpu`** (+ its `naga`) as platform glue for GPU compositing and rasterization. It may also back the **WebGPU** API exposed to web content. | GPU FFI stays behind small safe APIs in `bb-gpu`; every unsafe block needs a `// SAFETY:` comment. Unsafe is permitted in other crates where needed too (2026-11-22 decision). All painting is our own shaders and display-list code; the CPU rasterizer remains the reference/fallback. |
 | Video decoding | **OS hardware decoders**: Media Foundation (Windows), VideoToolbox (macOS), VA-API (Linux), in the new crate `bb-media-os`, plus **our own pure-Rust VP9 software decoder** as the fallback. | `bb-media-os` uses `unsafe` for the FFI (allowed in every crate since 2026-11-22, AGENTS.md hard rule 3): FFI only, every block documented with `// SAFETY:`. The bindings it uses (e.g. `windows`, `objc2-*`, a VA-API binding) are to be justified here when added. MP4/WebM demuxing and Media Source Extensions are ours. |
 | Audio | **`cpal`** for audio device output (WASAPI / CoreAudio / ALSA). | Opus, AAC, MP3 and Vorbis decoders, resampling, and the Web Audio graph are ours. |
 

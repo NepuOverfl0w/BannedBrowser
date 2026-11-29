@@ -9,6 +9,12 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Frame clicks, keyboard/text input and form events now run in the child window's
+  realm, with cancellation before default actions. Frames answer computed-style,
+  geometry and hit-test queries with their own live viewport and layout.
+- Focus follows frame-container chains; `preventScroll`, autofocus, scoped
+  shadow/slot Tab order and distinct `:focus-visible` indication are implemented.
+  Scrolled-frame rectangles and input coordinates are viewport-relative.
 - **International domain names follow UTS #46**: bb-url maps hosts with Unicode's IDNA
   mapping table (generated from Unicode 18 data), with CheckBidi and CheckJoiners; all of WPT's
   IdnaTestV2 and toascii cases pass (ASCII hosts are only lowercased, as the URL Standard's
@@ -62,7 +68,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   page; clicks and keys reach page listeners first and can be canceled. Measured with WPT's
   `dom/`, `domparsing/`, `FileAPI/`, `xhr/formdata/`, `url/`, `encoding/` and `fetch/api/headers/` tests
   and `workers/`, `webmessaging/`, structured clone, `custom-elements/`, `streams/`,
-  `shadow-dom/` and `import-maps/` (105535/126687 subtests so far).
+   `shadow-dom/` and `import-maps/` (105550/126687 subtests in the 2026-11-29 measurement;
+   still incomplete).
 - **JavaScript engine (milestone D):** `bb-js` has a lexer and a parser
   for the whole ES2025 grammar (plus stage-3 import phases and `using`) with its early errors,
   measured against test262, and an interpreter: bytecode compiler, stack VM, garbage
