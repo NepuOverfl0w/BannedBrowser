@@ -744,6 +744,27 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   It predates redirect modes and this optimization. No full pass or release
   acceptance is claimed.
 
+### Legacy collection assignment uses the correct descriptor (2026-11-29)
+
+* WebIDL legacy [[Set]] now ignores virtual named properties when resolving
+  inherited assignments. An ordinary object with an HTMLCollection,
+  NamedNodeMap, Storage or DOMStringMap prototype can create its own named
+  property without modifying the underlying collection.
+* The VM has a separate host descriptor hook for assignment; ordinary reads
+  still expose supported names. Indexed restrictions, stored own descriptors,
+  inherited setters, owning-realm dispatch and cross-origin Window security
+  checks remain active. Non-legacy exotics retain their existing descriptors.
+* Collection WPT now passes **60/60 subtests**, **12/12 files**. Six native
+  regressions pass, including foreign collections and direct/inherited
+  cross-origin assignments. The relevant new regressions and pinned WPT failed
+  before the fix. No fixture, expectation or timeout was changed.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  indexed iteration **7/7**, NodeList access **4/4**, frame lifecycle **2/2**,
+  Fetch security **4/4**, engine scripts **31/31**, frame focus **18/18**,
+  reftests **54/54** and workspace doctests pass. Linux GUI smoke for the prior
+  NodeList snapshot passes **12/12**. A fresh full workspace run is pending;
+  milestone E and release acceptance remain blocked.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

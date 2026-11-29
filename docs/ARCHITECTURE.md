@@ -75,6 +75,14 @@ bb-dom. HTML moving steps see the final tree, never a detached intermediate
 state; bb-webapi updates ranges, iterators, slots, observers and custom-element
 move reactions without running frame teardown or script insertion steps.
 
+## Legacy platform objects
+
+The VM's host-exotic descriptor hook distinguishes ordinary reads from legacy
+platform-object assignment. WebIDL's assignment path ignores virtual named
+properties but retains indexed and stored own descriptors. Hooks run in the
+platform object's owning realm, including when that object is a prototype of
+an ordinary receiver in another realm.
+
 ## Threads
 
 ```

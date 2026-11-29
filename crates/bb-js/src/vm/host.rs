@@ -36,6 +36,19 @@ pub trait HostExotic {
     /// LegacyPlatformObjectGetOwnProperty (§3.9.1) for a key the host supports.
     fn get_own(&self, vm: &mut Vm, o: ObjRef, class: u32, id: u64, k: &PropKey)
         -> JsResult<Option<PropDesc>>;
+    /// The descriptor used while walking [[Set]]'s prototype chain. WebIDL
+    /// §3.9.2 passes ignoreNamedProps=true, unlike ordinary [[GetOwnProperty]].
+    /// Other platform exotics retain their normal descriptors by default.
+    fn get_own_for_set(
+        &self,
+        vm: &mut Vm,
+        o: ObjRef,
+        class: u32,
+        id: u64,
+        k: &PropKey,
+    ) -> JsResult<Option<PropDesc>> {
+        self.get_own(vm, o, class, id, k)
+    }
     /// The supported indexed then named property keys (§3.9.6 [[OwnPropertyKeys]]).
     fn own_keys(&self, vm: &mut Vm, o: ObjRef, class: u32, id: u64) -> JsResult<Vec<PropKey>>;
     /// [[DefineOwnProperty]] (§3.9.3) for a supported key.

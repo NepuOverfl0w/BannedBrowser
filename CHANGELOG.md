@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Assignments through legacy collection prototypes create ordinary receiver
+  properties without being blocked by virtual named elements.
 - `Request.redirect` controls real transport following; manual redirects return
   opaque-redirect responses and error mode rejects without following.
 - Same-origin Fetch blocks disallowed redirect hops before transport. HTTP

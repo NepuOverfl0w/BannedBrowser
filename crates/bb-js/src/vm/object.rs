@@ -543,7 +543,16 @@ impl Vm {
                     None => return Ok(true),
                 }
             }
-            match self.get_own_property(cur, &k)? {
+            // WebIDL §3.9.2: legacy [[Set]] asks for a descriptor with
+            // virtual named properties ignored. Indexed and real own
+            // descriptors still constrain writes, including inherited ones.
+            let descriptor = if let Some((host, class, id, realm)) = self.host_exotic_of(cur) {
+                self.in_realm(realm, |vm| host.get_own_for_set(vm, cur, class, id, &k))?
+                    .or_else(|| self.heap.obj(cur).props.get(&k).map(PropDesc::from_prop))
+            } else {
+                self.get_own_property(cur, &k)?
+            };
+            match descriptor {
                 Some(d) => break d,
                 None => match self.get_prototype_of(cur)? {
                     Some(p) => cur = p,

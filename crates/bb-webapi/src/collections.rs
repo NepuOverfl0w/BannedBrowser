@@ -574,6 +574,28 @@ fn setup(vm: &mut Vm, class: u32, id: u64) -> JsResult<Option<(std::rc::Rc<Host>
 }
 
 impl HostExotic for Exotic {
+    fn get_own_for_set(
+        &self,
+        vm: &mut Vm,
+        o: ObjRef,
+        class: u32,
+        id: u64,
+        k: &PropKey,
+    ) -> JsResult<Option<PropDesc>> {
+        // WebIDL §3.9.2 LegacyPlatformObjectGetOwnProperty(O, P, true):
+        // ignore named properties, even for a different receiver. The VM
+        // subsequently checks stored own descriptors and the prototype chain.
+        let named_only = class == C::DOMStringMap as u32 || class == C::Storage as u32;
+        let named_and_indexed = matches!(
+            class::from_u32(class),
+            Some(C::HTMLCollection | C::HTMLSelectElement | C::NamedNodeMap)
+        );
+        if named_only || (named_and_indexed && !matches!(k, PropKey::Index(_))) {
+            return Ok(None);
+        }
+        self.get_own(vm, o, class, id, k)
+    }
+
     fn get_own(
         &self,
         vm: &mut Vm,
