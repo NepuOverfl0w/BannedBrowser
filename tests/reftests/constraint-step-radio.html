@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="match" href="constraint-step-radio-ref.html">
+<style>
+  body { margin: 0 }
+  input { display: none }
+  .result { width: 80px; height: 40px; background: red }
+  input[type=number]:invalid + .result { background: green }
+  input[type=radio]:valid + .result { background: green }
+</style>
+<input type=number min=0 step=3e-15 value=17><div class=result></div>
+<input type=radio required><div class=result></div>

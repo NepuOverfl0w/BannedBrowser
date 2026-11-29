@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Boolean matching avoids revisiting equivalent regular-expression paths during
+  pattern validation; nested regular patterns can finish without exhausting the
+  backtracking budget. Capture-producing matching remains unchanged.
 - Step validation retains tiny-step precision and decimal bases; unnamed radio
   buttons no longer acquire a required-group constraint.
 - NamedNodeMap/select implicit indexed iteration and live select indexed/named

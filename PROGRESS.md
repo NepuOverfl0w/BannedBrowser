@@ -591,7 +591,32 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   still failing on input-driver facilities and expensive pattern matching.
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency checks
   and reftests **53/53** pass. The preceding indexed/file snapshot passed Linux
-  GUI smoke **12/12**; its full workspace run is pending and predates this change.
+  GUI smoke **12/12**. Its full workspace run failed WPT at **695329/709434**,
+  **3041/5310 files**, leaving **14105 non-passing subtests**, and predates this
+  change.
+
+### Regular-pattern acceptance and visual validation regression (2026-11-29)
+
+* Boolean regex matching memoizes equivalent instruction/input/register/flag
+  states when captures cannot affect acceptance. Nested regular repetitions
+  no longer enumerate exponentially many equivalent partitions. Capture-producing
+  matching is unchanged; lookarounds/backreferences retain the ordinary matcher.
+* Cache memory and the existing work budget stay bounded. Hitting a limit never
+  fabricates acceptance/rejection. Patterns using the ordinary fallback can
+  still exceed the budget; that remaining HTML pattern-validation gap is explicit.
+* Regex tests pass **5/5**, including randomized agreement with capture matching
+  and the unchanged catastrophic-backtracking termination test. A new Web API
+  regression verifies both valid and invalid nested-pattern inputs. Pinned
+  infinite-backtracking WPT passes **1/1**; broader constraints reach **917/921**,
+  **27/29 files**, still failing on input-driver/execCommand facilities.
+* Added a real rendering regression for tiny-step and unnamed-radio :valid/
+  :invalid styling. Inspected the old executable's red PNG, rebuilt, and inspected
+  its green PNG; reftests pass **54/54**.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  engine scripts **31/31**, frame focus **18/18** and workspace doctests pass.
+  The full bb-js suite passes, including test262 parse/execution and robustness.
+  The latest completed workspace snapshot above predates these constraint/
+  pattern changes. No full workspace pass or release is claimed.
 
 ### Historical whatismybrowser.com check
 

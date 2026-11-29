@@ -630,11 +630,9 @@ fn pattern_matches(pattern: &str, value: &str) -> Option<bool> {
     let re = bb_js::vm::regex::Regex::new(&body.encode_utf16().collect::<Vec<u16>>(), flags);
     let text: Vec<u16> = value.encode_utf16().collect();
     let mut budget = 10_000_000u64;
-    match re.match_at(&text, 0, &mut budget) {
-        Ok(m) => Some(m.is_some()),
-        // A pattern that backtracks past the budget doesn't constrain.
-        Err(_) => None,
-    }
+    // TODO(HTML §4.10.5.3.6): non-regular patterns (backreferences/lookarounds)
+    // can still exceed the work budget and need a non-exponential fallback.
+    re.test_at(&text, 0, &mut budget).ok()
 }
 
 /// Give bb-dom the checks it can't do itself (patterns, absolute URLs).

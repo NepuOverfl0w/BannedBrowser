@@ -10,7 +10,7 @@ pub mod unicode;
 
 use unicode::{simple_fold, upper_canon};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Flags {
     pub ignore_case: bool,
     pub multiline: bool,
@@ -1116,6 +1116,7 @@ impl Regex {
             regs: vec![0; self.regs],
             budget,
             flags: self.flags,
+            memoize: false,
         };
         if let Some(end) = m.run(0, start, false)? {
             m.caps[0] = Some(start);
@@ -1130,6 +1131,27 @@ impl Regex {
             return Ok(Some(out));
         }
         Ok(None)
+    }
+
+    /// ECMA-262 §22.2.2 matcher acceptance when captures are not observed.
+    /// Without lookarounds/backreferences, captures do not affect acceptance.
+    /// Equivalent instruction/input/register states can then be explored once,
+    /// retaining depth-first priority without enumerating every partition of a
+    /// nested repetition. Non-regular instructions use the normal matcher.
+    pub fn test_at(&self, text: &[u16], start: usize, budget: &mut u64) -> Result<bool, Exhausted> {
+        if self.prog.iter().any(|instruction| matches!(instruction, Inst::BackRef(_) | Inst::Look { .. })) {
+            return self.match_at(text, start, budget).map(|result| result.is_some());
+        }
+        let mut matcher = Matcher {
+            re: self,
+            text,
+            caps: vec![None; 2 * (self.groups + 1)],
+            regs: vec![0; self.regs],
+            budget,
+            flags: self.flags,
+            memoize: true,
+        };
+        matcher.run(0, start, false).map(|end| end.is_some())
     }
 }
 
@@ -1150,6 +1172,7 @@ struct Matcher<'a> {
     regs: Vec<usize>,
     budget: &'a mut u64,
     flags: Flags,
+    memoize: bool,
 }
 
 fn is_line_terminator(c: u32) -> bool {
@@ -1252,207 +1275,231 @@ impl Matcher<'_> {
         let (mut pc, mut pos) = (pc0, pos0);
         let back = back0;
         let mut dir_back = back;
+        let mut seen = std::collections::HashSet::new();
         loop {
             if *self.budget == 0 {
                 return Err(Exhausted);
             }
             *self.budget -= 1;
-            let ok = match &self.re.prog[pc] {
-                Inst::Match | Inst::LookEnd => return Ok(Some(pos)),
-                Inst::Char(c) => match self.read(pos, dir_back) {
-                    Some((x, w))
-                        if x == *c || (self.flags.ignore_case && self.canon(x) == self.canon(*c)) =>
-                    {
-                        pos = if dir_back { pos - w } else { pos + w };
-                        pc += 1;
-                        true
-                    }
-                    _ => false,
-                },
-                Inst::Any => match self.read(pos, dir_back) {
-                    Some((x, w)) if self.flags.dot_all || !is_line_terminator(x) => {
-                        pos = if dir_back { pos - w } else { pos + w };
-                        pc += 1;
-                        true
-                    }
-                    _ => false,
-                },
-                Inst::Set(i, neg) => match self.read(pos, dir_back) {
-                    Some((x, w)) if self.set_has(*i, x) != *neg => {
-                        pos = if dir_back { pos - w } else { pos + w };
-                        pc += 1;
-                        true
-                    }
-                    _ => false,
-                },
-                Inst::Start => {
-                    let ok =
-                        pos == 0 || (self.flags.multiline && is_line_terminator(self.text[pos - 1] as u32));
-                    pc += 1;
-                    ok
-                }
-                Inst::End => {
-                    let ok = pos == self.text.len()
-                        || (self.flags.multiline && is_line_terminator(self.text[pos] as u32));
-                    pc += 1;
-                    ok
-                }
-                Inst::WordB(want) => {
-                    let a = self.is_word(pos, true);
-                    let b = self.is_word(pos, false);
-                    pc += 1;
-                    (a != b) == *want
-                }
-                Inst::Split(a, b) => {
-                    stack.push(Undo::Choice(*b, pos));
-                    pc = *a;
+            // Only acceptance is memoized, and only in a regular program.
+            // Counts/empty-progress registers and modified flags are part of
+            // the state; discarding them would change bounded/nullable loops.
+            // Bound cache storage; reaching this ceiling falls back to ordinary
+            // budgeted search, never to a fabricated match/non-match result.
+            let revisit = if self.memoize
+                && matches!(
+                    self.re.prog[pc],
+                    Inst::Loop { .. } | Inst::Star { .. } | Inst::Split(..) | Inst::End
+                ) {
+                let key = (pc, pos, self.regs.clone(), self.flags);
+                if seen.contains(&key) {
                     true
-                }
-                Inst::Jmp(a) => {
-                    pc = *a;
-                    true
-                }
-                Inst::Save(slot) => {
-                    stack.push(Undo::Cap(*slot, self.caps[*slot]));
-                    self.caps[*slot] = Some(pos);
-                    pc += 1;
-                    true
-                }
-                Inst::ClearCaps(first, n) => {
-                    for g in *first..*first + *n {
-                        for s in [2 * g, 2 * g + 1] {
-                            if s < self.caps.len() && self.caps[s].is_some() {
-                                stack.push(Undo::Cap(s, self.caps[s]));
-                                self.caps[s] = None;
-                            }
-                        }
+                } else {
+                    if seen.len().saturating_mul(self.regs.len().saturating_add(8)) < 1_000_000 {
+                        seen.insert(key);
                     }
-                    pc += 1;
-                    true
+                    false
                 }
-                Inst::BackRef(groups) => {
-                    // The group that participated (duplicate names: at most one did).
-                    let span = groups.iter().find_map(|&g| {
-                        match (
-                            self.caps.get(2 * g).copied().flatten(),
-                            self.caps.get(2 * g + 1).copied().flatten(),
-                        ) {
-                            (Some(a), Some(b)) => Some((a.min(b), a.max(b))),
-                            _ => None,
-                        }
-                    });
-                    match span {
-                        None => {
+            } else {
+                false
+            };
+            let ok = !revisit
+                && match &self.re.prog[pc] {
+                    Inst::Match | Inst::LookEnd => return Ok(Some(pos)),
+                    Inst::Char(c) => match self.read(pos, dir_back) {
+                        Some((x, w))
+                            if x == *c || (self.flags.ignore_case && self.canon(x) == self.canon(*c)) =>
+                        {
+                            pos = if dir_back { pos - w } else { pos + w };
                             pc += 1;
                             true
                         }
-                        Some((a, b)) => {
-                            let len = b - a;
-                            let ok = if dir_back {
-                                pos >= len && self.eq_units(a, pos - len, len)
-                            } else {
-                                pos + len <= self.text.len() && self.eq_units(a, pos, len)
-                            };
-                            if ok {
-                                pos = if dir_back { pos - len } else { pos + len };
-                                pc += 1;
+                        _ => false,
+                    },
+                    Inst::Any => match self.read(pos, dir_back) {
+                        Some((x, w)) if self.flags.dot_all || !is_line_terminator(x) => {
+                            pos = if dir_back { pos - w } else { pos + w };
+                            pc += 1;
+                            true
+                        }
+                        _ => false,
+                    },
+                    Inst::Set(i, neg) => match self.read(pos, dir_back) {
+                        Some((x, w)) if self.set_has(*i, x) != *neg => {
+                            pos = if dir_back { pos - w } else { pos + w };
+                            pc += 1;
+                            true
+                        }
+                        _ => false,
+                    },
+                    Inst::Start => {
+                        let ok = pos == 0
+                            || (self.flags.multiline && is_line_terminator(self.text[pos - 1] as u32));
+                        pc += 1;
+                        ok
+                    }
+                    Inst::End => {
+                        let ok = pos == self.text.len()
+                            || (self.flags.multiline && is_line_terminator(self.text[pos] as u32));
+                        pc += 1;
+                        ok
+                    }
+                    Inst::WordB(want) => {
+                        let a = self.is_word(pos, true);
+                        let b = self.is_word(pos, false);
+                        pc += 1;
+                        (a != b) == *want
+                    }
+                    Inst::Split(a, b) => {
+                        stack.push(Undo::Choice(*b, pos));
+                        pc = *a;
+                        true
+                    }
+                    Inst::Jmp(a) => {
+                        pc = *a;
+                        true
+                    }
+                    Inst::Save(slot) => {
+                        stack.push(Undo::Cap(*slot, self.caps[*slot]));
+                        self.caps[*slot] = Some(pos);
+                        pc += 1;
+                        true
+                    }
+                    Inst::ClearCaps(first, n) => {
+                        for g in *first..*first + *n {
+                            for s in [2 * g, 2 * g + 1] {
+                                if s < self.caps.len() && self.caps[s].is_some() {
+                                    stack.push(Undo::Cap(s, self.caps[s]));
+                                    self.caps[s] = None;
+                                }
                             }
-                            ok
+                        }
+                        pc += 1;
+                        true
+                    }
+                    Inst::BackRef(groups) => {
+                        // The group that participated (duplicate names: at most one did).
+                        let span = groups.iter().find_map(|&g| {
+                            match (
+                                self.caps.get(2 * g).copied().flatten(),
+                                self.caps.get(2 * g + 1).copied().flatten(),
+                            ) {
+                                (Some(a), Some(b)) => Some((a.min(b), a.max(b))),
+                                _ => None,
+                            }
+                        });
+                        match span {
+                            None => {
+                                pc += 1;
+                                true
+                            }
+                            Some((a, b)) => {
+                                let len = b - a;
+                                let ok = if dir_back {
+                                    pos >= len && self.eq_units(a, pos - len, len)
+                                } else {
+                                    pos + len <= self.text.len() && self.eq_units(a, pos, len)
+                                };
+                                if ok {
+                                    pos = if dir_back { pos - len } else { pos + len };
+                                    pc += 1;
+                                }
+                                ok
+                            }
                         }
                     }
-                }
-                Inst::Look { ahead, negate, next } => {
-                    let (ahead, negate, next) = (*ahead, *negate, *next);
-                    let saved = self.caps.clone();
-                    let saved_flags = self.flags;
-                    let r = self.run(pc + 1, pos, !ahead)?;
-                    self.flags = saved_flags;
-                    match (r.is_some(), negate) {
-                        (true, false) => {
-                            stack.push(Undo::AllCaps(saved));
-                            pc = next;
-                            true
+                    Inst::Look { ahead, negate, next } => {
+                        let (ahead, negate, next) = (*ahead, *negate, *next);
+                        let saved = self.caps.clone();
+                        let saved_flags = self.flags;
+                        let r = self.run(pc + 1, pos, !ahead)?;
+                        self.flags = saved_flags;
+                        match (r.is_some(), negate) {
+                            (true, false) => {
+                                stack.push(Undo::AllCaps(saved));
+                                pc = next;
+                                true
+                            }
+                            (false, true) => {
+                                self.caps = saved;
+                                pc = next;
+                                true
+                            }
+                            _ => {
+                                self.caps = saved;
+                                false
+                            }
                         }
-                        (false, true) => {
-                            self.caps = saved;
-                            pc = next;
-                            true
+                    }
+                    Inst::CountInit(r) => {
+                        stack.push(Undo::Reg(*r, self.regs[*r]));
+                        self.regs[*r] = 0;
+                        pc += 1;
+                        true
+                    }
+                    Inst::Loop { r, min, max, greedy, body, exit } => {
+                        let n = self.regs[*r];
+                        if (n as u64) < *min as u64 {
+                            pc = *body;
+                        } else if max.is_some_and(|m| n as u64 >= m as u64) {
+                            pc = *exit;
+                        } else if *greedy {
+                            stack.push(Undo::Choice(*exit, pos));
+                            pc = *body;
+                        } else {
+                            stack.push(Undo::Choice(*body, pos));
+                            pc = *exit;
                         }
-                        _ => {
-                            self.caps = saved;
+                        true
+                    }
+                    Inst::PosSave(r) => {
+                        stack.push(Undo::Reg(*r, self.regs[*r]));
+                        self.regs[*r] = pos;
+                        pc += 1;
+                        true
+                    }
+                    Inst::LoopEnd { r, min, head } => {
+                        let n = self.regs[*r];
+                        // An iteration past the minimum that consumed nothing fails (§22.2.2.3.1).
+                        if (n as u64) >= *min as u64 && self.regs[*r + 1] == pos {
                             false
+                        } else {
+                            stack.push(Undo::Reg(*r, n));
+                            self.regs[*r] = n + 1;
+                            pc = *head;
+                            true
                         }
                     }
-                }
-                Inst::CountInit(r) => {
-                    stack.push(Undo::Reg(*r, self.regs[*r]));
-                    self.regs[*r] = 0;
-                    pc += 1;
-                    true
-                }
-                Inst::Loop { r, min, max, greedy, body, exit } => {
-                    let n = self.regs[*r];
-                    if (n as u64) < *min as u64 {
-                        pc = *body;
-                    } else if max.is_some_and(|m| n as u64 >= m as u64) {
-                        pc = *exit;
-                    } else if *greedy {
-                        stack.push(Undo::Choice(*exit, pos));
-                        pc = *body;
-                    } else {
-                        stack.push(Undo::Choice(*body, pos));
-                        pc = *exit;
-                    }
-                    true
-                }
-                Inst::PosSave(r) => {
-                    stack.push(Undo::Reg(*r, self.regs[*r]));
-                    self.regs[*r] = pos;
-                    pc += 1;
-                    true
-                }
-                Inst::LoopEnd { r, min, head } => {
-                    let n = self.regs[*r];
-                    // An iteration past the minimum that consumed nothing fails (§22.2.2.3.1).
-                    if (n as u64) >= *min as u64 && self.regs[*r + 1] == pos {
-                        false
-                    } else {
-                        stack.push(Undo::Reg(*r, n));
-                        self.regs[*r] = n + 1;
-                        pc = *head;
+                    Inst::SetFlags(f) => {
+                        stack.push(Undo::Flags(self.flags));
+                        self.flags = *f;
+                        dir_back = back;
+                        pc += 1;
                         true
                     }
-                }
-                Inst::SetFlags(f) => {
-                    stack.push(Undo::Flags(self.flags));
-                    self.flags = *f;
-                    dir_back = back;
-                    pc += 1;
-                    true
-                }
-                Inst::Star { min, max, greedy } => {
-                    let (min, max, greedy) = (*min, *max, *greedy);
-                    let start = pos;
-                    let limit = if greedy { max.unwrap_or(u32::MAX) } else { min };
-                    let mut n = 0u32;
-                    while n < limit {
-                        let Some(w) = self.item_at(pc + 1, pos) else { break };
-                        if *self.budget == 0 {
-                            return Err(Exhausted);
+                    Inst::Star { min, max, greedy } => {
+                        let (min, max, greedy) = (*min, *max, *greedy);
+                        let start = pos;
+                        let limit = if greedy { max.unwrap_or(u32::MAX) } else { min };
+                        let mut n = 0u32;
+                        while n < limit {
+                            let Some(w) = self.item_at(pc + 1, pos) else { break };
+                            if *self.budget == 0 {
+                                return Err(Exhausted);
+                            }
+                            *self.budget -= 1;
+                            pos += w;
+                            n += 1;
                         }
-                        *self.budget -= 1;
-                        pos += w;
-                        n += 1;
+                        if n < min {
+                            false
+                        } else {
+                            stack.push(Undo::Star(pc, start, pos, n));
+                            pc += 2;
+                            true
+                        }
                     }
-                    if n < min {
-                        false
-                    } else {
-                        stack.push(Undo::Star(pc, start, pos, n));
-                        pc += 2;
-                        true
-                    }
-                }
-            };
+                };
             if ok {
                 continue;
             }
@@ -1578,5 +1625,81 @@ mod tests {
         let t: Vec<u16> = "a".repeat(40).encode_utf16().collect();
         let mut budget = 100_000;
         assert!(re.match_at(&t, 0, &mut budget).is_err());
+    }
+
+    #[test]
+    fn boolean_matching_does_not_enumerate_nested_repeat_partitions() {
+        let flags = Flags { unicode: true, sets: true, ..Default::default() };
+        for (pattern, text) in [
+            ("^(?:(\\d+)*$)$", "12345678901234567890123456789123456789z"),
+            ("^(?:(a*)*b)$", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            ("^(?:(a|aa)+b)$", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        ] {
+            let regex = Regex::new(&pattern.encode_utf16().collect::<Vec<_>>(), flags);
+            let text: Vec<u16> = text.encode_utf16().collect();
+            let mut budget = 100_000;
+            assert!(!regex.test_at(&text, 0, &mut budget).unwrap(), "{pattern}");
+            assert!(budget > 0);
+        }
+    }
+
+    #[test]
+    fn boolean_matching_agrees_with_capture_matching_for_nullable_and_bounded_loops() {
+        let patterns = [
+            "(a|ab)*b",
+            "(a?)*b",
+            "(a?){2,4}a",
+            "(a*){2,3}b",
+            "(a|b){1,3}a",
+            "(?i:a)*B",
+            "(a+?)*b",
+            "(a|aa)*?b",
+            "(a)\\1",
+            "(?=a)a",
+            "(?!b)a",
+            "(a*)*",
+        ];
+        let flags = Flags { unicode: true, ..Default::default() };
+        for pattern in patterns {
+            let pattern = format!("^(?:{pattern})$");
+            let regex = Regex::new(&pattern.encode_utf16().collect::<Vec<_>>(), flags);
+            for text in ["", "a", "b", "aa", "aaa", "aaaa", "ab", "aab", "baab", "aB", "AB", "z"] {
+                let text: Vec<u16> = text.encode_utf16().collect();
+                let captured = regex.match_at(&text, 0, &mut 100_000).unwrap().is_some();
+                let boolean = regex.test_at(&text, 0, &mut 100_000).unwrap();
+                assert_eq!(boolean, captured, "{pattern}, {text:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn boolean_matching_agrees_on_random_subjects_without_changing_capture_results() {
+        let patterns = [
+            "(a|ab)*b",
+            "(a?){1,4}a",
+            "((a|b)+?){2,3}",
+            "(a*)*b",
+            "(a|aa|b){1,4}?",
+            "(a(b|a)?)+",
+            "((a|b)?)*",
+            "(a{0,2}b?){0,3}",
+        ];
+        let mut seed = 0x33a9_29d1u64;
+        for pattern in patterns {
+            let pattern = format!("^(?:{pattern})$");
+            let regex = Regex::new(&pattern.encode_utf16().collect::<Vec<_>>(), Flags::default());
+            for _ in 0..300 {
+                let mut text = Vec::new();
+                for _ in 0..(seed % 9) {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    text.push(b'a' as u16 + ((seed >> 32) % 3) as u16);
+                }
+                seed = seed.wrapping_add(1);
+                let before = regex.match_at(&text, 0, &mut 1_000_000).unwrap();
+                assert_eq!(regex.test_at(&text, 0, &mut 1_000_000).unwrap(), before.is_some());
+                let after = regex.match_at(&text, 0, &mut 1_000_000).unwrap();
+                assert_eq!(before, after);
+            }
+        }
     }
 }
