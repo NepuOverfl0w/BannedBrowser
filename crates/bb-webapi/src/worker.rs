@@ -419,6 +419,9 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let href = rstr(vm, &c.arg(0))?;
     let opts = c.arg(1);
+    // WebIDL dictionary conversion visits members in lexicographic order,
+    // including credentials even when a classic worker will not use it.
+    let credentials = worker_credentials(vm, &opts)?;
     let name = match dict_get(vm, &opts, "name")? {
         Value::Undefined => String::new(),
         v => rstr(vm, &v)?,
@@ -438,7 +441,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     // The script must be same origin (data: and blob: URLs too, the latter by their creator):
     // fetching it fails otherwise, with an error event (HTML §10.2.4 step 12).
-    let own = h.url.borrow().origin();
+    let own = creator_origin(&h);
     let same = url.scheme() == "data" || url.scheme() == "blob" || url.origin().same_origin(&own);
     // A blob URL's script is read now (its store is this thread's).
     let source = if url.scheme() == "blob" {
@@ -479,6 +482,8 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         source,
         name,
         module,
+        credentials: crate::net::credentials_for(&h, if module { &credentials } else { "same-origin" }),
+        creator_origin: own,
         net,
         ua,
         origin_ms,
@@ -509,6 +514,25 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         link.send(FromWorker::LoadFailed(why.into()));
     }
     Ok(Value::Object(o))
+}
+
+pub(crate) fn worker_credentials(vm: &mut Vm, options: &Value) -> JsResult<String> {
+    let credentials = match dict_get(vm, options, "credentials")? {
+        Value::Undefined => "same-origin".to_string(),
+        value => rstr(vm, &value)?,
+    };
+    if matches!(credentials.as_str(), "omit" | "same-origin" | "include") {
+        Ok(credentials)
+    } else {
+        vm.type_error("invalid worker credentials mode")
+    }
+}
+
+pub(crate) fn creator_origin(h: &Host) -> bb_url::Origin {
+    match crate::frames::origin(h) {
+        crate::frames::FrameOrigin::Tuple(origin) => origin,
+        crate::frames::FrameOrigin::Opaque(_) => bb_url::Origin::Opaque,
+    }
 }
 
 fn worker_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, usize)> {
@@ -630,6 +654,8 @@ struct WorkerStart {
     source: Option<Result<String, String>>,
     name: String,
     module: bool,
+    credentials: crate::net::Credentials,
+    creator_origin: bb_url::Origin,
     net: Option<Arc<dyn WorkerNet>>,
     ua: String,
     origin_ms: f64,
@@ -648,6 +674,7 @@ pub(crate) struct WorkerEmbedder {
     ua: String,
     wake: Waker,
     origin: bb_url::Origin,
+    script_credentials: crate::net::Credentials,
 }
 
 impl WorkerEmbedder {
@@ -657,27 +684,58 @@ impl WorkerEmbedder {
         ua: String,
         wake: Waker,
         origin: bb_url::Origin,
+        script_credentials: crate::net::Credentials,
     ) -> Self {
-        WorkerEmbedder { net, start: Instant::now(), origin_ms, ua, wake, origin }
+        WorkerEmbedder { net, start: Instant::now(), origin_ms, ua, wake, origin, script_credentials }
+    }
+
+    /// HTML §8.1.4.2: both classic and module worker entry scripts use
+    /// same-origin mode, unlike imported scripts. Keep the creator's origin
+    /// across redirects instead of silently treating a destination as client.
+    pub(crate) fn fetch_worker_script(
+        &self,
+        url: &Url,
+        credentials: crate::net::Credentials,
+    ) -> Result<String, String> {
+        self.script_request(url, credentials, Some(self.origin.clone()))
+    }
+
+    fn script_request(
+        &self,
+        url: &Url,
+        credentials: crate::net::Credentials,
+        allowed_origin: Option<bb_url::Origin>,
+    ) -> Result<String, String> {
+        let request = HttpRequest {
+            method: "GET".into(),
+            url: url.clone(),
+            headers: Vec::new(),
+            body: None,
+            credentials,
+            allowed_origin: allowed_origin.clone(),
+            redirect: crate::net::RedirectMode::Follow,
+        };
+        let response = self.fetch_sync(request)?;
+        if !(200..300).contains(&response.status) {
+            return Err(format!("HTTP {}", response.status));
+        }
+        // Embedders must enforce this before every hop; also reject a
+        // disallowed final URL before any source can execute.
+        if url.scheme() != "data"
+            && allowed_origin.is_some_and(|origin| !origin.same_origin(&response.url.origin()))
+        {
+            return Err("cross-origin worker entry script".into());
+        }
+        Ok(String::from_utf8_lossy(&response.body).into_owned())
     }
 }
 
 impl Embedder for WorkerEmbedder {
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
-        let req = HttpRequest {
-            method: "GET".into(),
-            url: url.clone(),
-            headers: Vec::new(),
-            body: None,
-            credentials: crate::net::Credentials::SameOrigin(self.origin.clone()),
-            allowed_origin: None,
-            redirect: crate::net::RedirectMode::Follow,
-        };
-        let r = self.fetch_sync(req)?;
-        if !(200..300).contains(&r.status) {
-            return Err(format!("HTTP {}", r.status));
-        }
-        Ok(String::from_utf8_lossy(&r.body).into_owned())
+        // HTML §8.1.4.2: module descendants inherit the graph's credentials
+        // option. Classic importScripts uses a new request's same-origin
+        // credentials default, not WorkerOptions.credentials.
+        self.script_request(url, self.script_credentials.clone(), None)
     }
     fn now_ms(&self) -> f64 {
         self.start.elapsed().as_secs_f64() * 1000.0
@@ -709,14 +767,17 @@ fn run_worker(s: WorkerStart) {
             let _ = tx.send(ToWorker::Wake);
         }
     });
-    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.url.origin()));
+    let script_credentials =
+        if s.module { s.credentials.clone() } else { crate::net::Credentials::SameOrigin(s.url.origin()) };
+    let emb =
+        Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials));
     let mut w = crate::Window::new_worker(s.url.clone(), emb.clone(), &s.name);
     w.vm.interrupt = Some(s.interrupt.clone());
     w.host.workers.borrow_mut().link = Some(s.link.clone());
     // HTML §10.2.4 "run a worker" step 12: fetch the script.
     let src = match s.source {
         Some(r) => r,
-        None => emb.fetch_script(&s.url),
+        None => emb.fetch_worker_script(&s.url, s.credentials),
     };
     let src = match src {
         Ok(t) => t,

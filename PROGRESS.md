@@ -765,6 +765,36 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   NodeList snapshot passes **12/12**. A fresh full workspace run is pending;
   milestone E and release acceptance remain blocked.
 
+### Worker script credentials and entry-origin restrictions (2026-11-29)
+
+* Dedicated/shared module workers pass WorkerOptions.credentials to entry
+  requests and static/dynamic module imports. Both constructors validate the
+  credentials enum before reading name/type; classic workers validate but ignore
+  that option, retaining same-origin credentials for entry/importScripts.
+* Worker entry requests now restrict every transport hop to the creator's
+  origin, including inherited about:blank origins. A defensive final-origin
+  check also prevents executing a disallowed response from an embedder that
+  did not enforce the transport policy. Imports do not inherit this entry-only
+  restriction; full module CORS enforcement remains unfinished.
+* Six native regressions pass for both worker kinds, all three credential
+  modes, static/dynamic imports, invalid options, inherited origins and rejected
+  final entry origins. The real engine HTTP/HTTPS regression exercises twelve
+  worker/credential combinations and four blocked entry redirects. Server-side
+  script responses expose the Cookie header actually received; omitted module
+  requests send no cookie, and blocked redirects cannot set destination cookies.
+* Constructor WPT remains **140/145**, **31/34 files** (SharedWorker **38/38**,
+  Worker **102/107**). Outstanding failures include worker error filenames,
+  offline/online handlers, EventSource and WebSocket; no cases were excluded.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependencies,
+  HTTP **34/34**, HTTP/2 **9/9**, engine scripts **31/31**, frame focus **18/18**,
+  reftests **54/54**, doctests and previous Fetch/realm/Blob regressions pass.
+  The full bb-js suite, including agreed test262 parse/execution and robustness,
+  passed after the legacy-assignment VM change. The pending workspace snapshot
+  predates these worker changes, so no new full pass is claimed.
+* Script MIME checking, final redirect URL/base propagation, data-worker origin
+  handling, CSP/integrity and complete SharedWorker options/lifetimes remain
+  gaps. Credential propagation alone is not full worker security/conformance.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

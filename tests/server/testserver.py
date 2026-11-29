@@ -112,6 +112,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             esc = c.replace("&", "&amp;").replace("<", "&lt;")
             body = f"<!DOCTYPE html><title>{esc}</title><p>{esc}</p>".encode()
             return self.send_body(body, "text/html; charset=utf-8")
+        if path == "/cookie-script":
+            # Executable source with the actual Cookie header as a JS value,
+            # for worker/module transport tests (not a browser mock).
+            from urllib.parse import parse_qs
+            q = parse_qs(query, keep_blank_values=True)
+            value = json.dumps(self.headers.get("Cookie"))
+            declaration = "export const receivedCookies=" if "module" in q else "globalThis.receivedCookies="
+            source = declaration + value + ";\n" + q.get("source", [""])[0]
+            return self.send_body(source.encode(), "text/javascript; charset=utf-8",
+                                  headers=[("Cache-Control", "no-store")])
         if path == "/cache":
             # A cacheable response for the HTTP cache tests. Query: id (counter), cc
             # (Cache-Control), etag, lm (Last-Modified, seconds ago), expires (seconds from now),

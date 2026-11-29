@@ -50,6 +50,10 @@ independent of the still-incomplete browser CORS/preflight enforcement.
 Explicit same-origin Fetch also supplies an allowed origin, checked before each
 network hop. HTTP redirects are restricted to HTTP(S), independently of that
 origin policy, so a web response cannot redirect the client into local files.
+Worker entry requests use the creator's origin for that transport restriction.
+Module workers retain their chosen credentials through static/dynamic imports;
+classic worker entry/importScripts requests retain same-origin credentials
+independently of WorkerOptions.credentials.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling

@@ -87,6 +87,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let opts = c.arg(1);
     let (name, module, credentials) = match &opts {
         Value::Undefined | Value::Null | Value::Object(_) => {
+            let credentials = crate::worker::worker_credentials(vm, &opts)?;
             let name = match dict_get(vm, &opts, "name")? {
                 Value::Undefined => String::new(),
                 v => rstr(vm, &v)?,
@@ -97,13 +98,6 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     "classic" => false,
                     "module" => true,
                     other => return vm.type_error(&format!("'{other}' is not a WorkerType")),
-                },
-            };
-            let credentials = match dict_get(vm, &opts, "credentials")? {
-                Value::Undefined => "same-origin".to_string(),
-                v => match rstr(vm, &v)?.as_str() {
-                    c @ ("omit" | "same-origin" | "include") => c.to_string(),
-                    other => return vm.type_error(&format!("'{other}' is not a RequestCredentials")),
                 },
             };
             (name, module, credentials)
@@ -136,7 +130,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let never = || Arc::new(AtomicBool::new(true));
     // The script must be same origin (data: and blob: URLs too, the latter by their creator):
     // fetching it fails otherwise.
-    let own = h.url.borrow().origin();
+    let own = crate::worker::creator_origin(&h);
     if !(url.scheme() == "data" || url.scheme() == "blob" || url.origin().same_origin(&own)) {
         h.workers.borrow_mut().shared.push(handle(never()));
         error(&h);
@@ -206,6 +200,8 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         source,
         name: name.clone(),
         module,
+        credentials: crate::net::credentials_for(&h, if module { &credentials } else { "same-origin" }),
+        creator_origin: own,
         net: h.embedder.worker_net(),
         ua: h.embedder.user_agent(),
         origin_ms: h.embedder.time_origin_ms() + h.embedder.now_ms(),
@@ -305,6 +301,8 @@ struct SharedStart {
     source: Option<Result<String, String>>,
     name: String,
     module: bool,
+    credentials: crate::net::Credentials,
+    creator_origin: bb_url::Origin,
     net: Option<Arc<dyn WorkerNet>>,
     ua: String,
     origin_ms: f64,
@@ -341,13 +339,16 @@ fn run_shared(s: SharedStart) {
             let _ = tx.send(ToShared::Wake);
         }
     });
-    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.url.origin()));
+    let script_credentials =
+        if s.module { s.credentials.clone() } else { crate::net::Credentials::SameOrigin(s.url.origin()) };
+    let emb =
+        Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials));
     let mut w = crate::Window::new_shared_worker(s.url.clone(), emb.clone(), &s.name);
     let mut links: Vec<WorkerLink> = vec![s.first.link.clone()];
     // HTML §10.2.4 "run a worker" step 12: fetch the script.
     let src = match s.source {
         Some(r) => r,
-        None => emb.fetch_script(&s.url),
+        None => emb.fetch_worker_script(&s.url, s.credentials),
     };
     let src = match src {
         Ok(t) => t,

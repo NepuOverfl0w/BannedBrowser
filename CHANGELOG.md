@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Module workers honor credential options throughout their import graph;
+  dedicated/shared entry scripts enforce the creator's origin across redirects.
 - Assignments through legacy collection prototypes create ordinary receiver
   properties without being blocked by virtual named elements.
 - `Request.redirect` controls real transport following; manual redirects return

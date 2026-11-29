@@ -51,7 +51,7 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
     });
     let url = Url::parse(&format!("http://127.0.0.1:{port}/page")).unwrap();
     let html = r#"
-        <!doctype html><p id=out>pending</p><p id=policy>pending</p><p id=redirects>pending</p><script>
+        <!doctype html><p id=out>pending</p><p id=policy>pending</p><p id=redirects>pending</p><p id=workers>pending</p><script>
         document.cookie='seed=1; Path=/';
         (async function(){
           var omitted=await (await fetch('/echo',{credentials:'omit'})).json();
@@ -79,6 +79,35 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
           catch(error){redirectError=error instanceof TypeError}
           var afterModes=await (await fetch('/echo')).json();
           document.getElementById('redirects').textContent=String(filtered)+':'+String(redirectError)+':'+afterModes.headers.cookie;
+          function workerResult(url, shared, type, credentials){
+            return new Promise(function(resolve){
+              var worker=new (shared?SharedWorker:Worker)(url,{type,credentials,name:credentials});
+              var target=shared?worker.port:worker;
+              target.onmessage=function(event){resolve(event.data)};
+              worker.onerror=function(){resolve('error')};
+            });
+          }
+          var workerChecks=[];
+          for(var shared of [false,true]){
+            for(var type of ['classic','module']){
+              for(var credentials of ['omit','same-origin','include']){
+                var setup=type==='module'?
+                  'import {receivedCookies as importedCookies} from "/cookie-script?module=1";':
+                  'var entryCookies=receivedCookies;importScripts("/cookie-script");';
+                var answer=type==='module'?'[receivedCookies,importedCookies]':'[entryCookies,receivedCookies]';
+                var source=setup+(shared?
+                  'onconnect=function(event){event.ports[0].postMessage('+answer+');close()};':
+                  'postMessage('+answer+');close();');
+                var url='/cookie-script?'+(type==='module'?'module=1&':'')+'source='+encodeURIComponent(source);
+                var actual=await workerResult(url,shared,type,credentials);
+                var expected=type==='module' && credentials==='omit'?null:'seed=1';
+                workerChecks.push(Array.isArray(actual) && actual[0]===expected && actual[1]===expected);
+              }
+              workerChecks.push((await workerResult(redirectURL,shared,type,'include'))==='error');
+            }
+          }
+          var afterWorkers=await (await fetch('/echo')).json();
+          document.getElementById('workers').textContent=String(workerChecks.every(Boolean))+':'+afterWorkers.headers.cookie;
         })().catch(function(error){document.getElementById('out').textContent=String(error)});
         </script>
     "#.replace("CROSS_URL", &format!("https://127.0.0.1:{https_port}"));
@@ -93,8 +122,12 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
     let output = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("out").unwrap());
     let policy = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("policy").unwrap());
     let redirects = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("redirects").unwrap());
+    let workers = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("workers").unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
-    while (output(&page) == "pending" || policy(&page) == "pending" || redirects(&page) == "pending")
+    while (output(&page) == "pending"
+        || policy(&page) == "pending"
+        || redirects(&page) == "pending"
+        || workers(&page) == "pending")
         && Instant::now() < deadline
     {
         std::thread::sleep(Duration::from_millis(5));
@@ -103,4 +136,5 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
     assert_eq!(output(&page), r#"[null,"seed=1","seed=1","seed=1"]"#);
     assert_eq!(policy(&page), "true:seed=1");
     assert_eq!(redirects(&page), "true:true:seed=1");
+    assert_eq!(workers(&page), "true:seed=1");
 }
