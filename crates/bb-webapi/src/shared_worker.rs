@@ -187,6 +187,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             url: url.clone(),
             headers: Vec::new(),
             body: None,
+            credentials: crate::net::credentials_for(&h, "same-origin"),
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -338,7 +339,7 @@ fn run_shared(s: SharedStart) {
             let _ = tx.send(ToShared::Wake);
         }
     });
-    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake));
+    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.url.origin()));
     let mut w = crate::Window::new_shared_worker(s.url.clone(), emb.clone(), &s.name);
     let mut links: Vec<WorkerLink> = vec![s.first.link.clone()];
     // HTML §10.2.4 "run a worker" step 12: fetch the script.

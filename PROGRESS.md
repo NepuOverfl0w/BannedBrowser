@@ -644,8 +644,39 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * File API WPT is **1443/1595**, **85/113 files**, still failing. Formatting,
   workspace/Windows clippy, portable macOS checks, dependency checks and reftests
   **54/54** pass. Linux GUI smoke for the preceding form-validation snapshot
-  passes **12/12**. The full workspace run was started before this launcher fix;
-  no newer completed full conformance measurement or release is claimed.
+  passes **12/12**. The follow-up full workspace run failed WPT at
+  **695344/709434**, **3051/5310 files**, leaving **14090 non-passing subtests**.
+  It started before the launcher fix but loaded the updated launcher at WPT
+  startup (File API URL **75/95**); its native snapshot includes the preceding
+  form-validation changes. No full pass or release is claimed.
+
+### Fetch/XHR cookie credentials across redirects (2026-11-29)
+
+* Request.credentials validates and persists omit/same-origin/include through
+  construction, cloning and cross-realm access. Fetch passes it through buffered
+  and streamed uploads; XHR.withCredentials selects include rather than the
+  default same-origin policy.
+* Embedder transport carries the initiating origin into bb-net. Cookie sending/
+  storage is decided at every redirect hop. Omit removes carried Cookie headers;
+  same-origin becomes permanently tainted after leaving the initiating origin,
+  even if redirected back. Include preserves ordinary cross-origin cookie policy.
+* Worker script transport retains its initiating origin. Module worker options'
+  credentials selection, RequestInit's full dictionary conversion ordering,
+  authentication caches/client certificates, CORS/preflight and broader redirect/
+  response taint enforcement remain unfinished; this is cookie credential plumbing.
+  The WPT fixture bridge still deliberately does not supply real credential/TLS
+  acceptance testing; actual transport is tested independently.
+* New Web API regressions pass **5/5**; a real page/HTTP-server test passes through
+  the engine embedder. HTTP integration passes **31/31** (four new credential
+  tests), HTTP/2 **9/9**. Selected Request WPT is **1177/1396**, **37/97 files**,
+  still failing. Existing Fetch/realm/Blob URL regressions pass.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  engine scripts **31/31**, frame focus **18/18**, reftests **54/54** and workspace
+  doctests pass. No current full workspace or release pass is claimed.
+* Origin-serialization investigation: document.domain relaxation cannot safely
+  be added while same-origin cross-frame references are raw Window objects.
+  Dynamic WindowProxy access checks/identity and origin-domain/PSL checks must
+  land together; cached references must not bypass a later origin-domain change.
 
 ### Historical whatismybrowser.com check
 

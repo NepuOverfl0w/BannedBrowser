@@ -21,6 +21,15 @@ use crate::idl::{attr, attr_with, callee_slots, constant, op};
 
 type R = JsResult<Value>;
 
+/// Cookie/authentication policy for the embedder's transport. SameOrigin carries
+/// the initiating origin, not the initial request URL's origin, across redirects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Credentials {
+    Omit,
+    SameOrigin(bb_url::Origin),
+    Include,
+}
+
 /// An HTTP request scripts make.
 #[derive(Clone, Debug)]
 pub struct HttpRequest {
@@ -28,6 +37,7 @@ pub struct HttpRequest {
     pub url: Url,
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
+    pub credentials: Credentials,
 }
 
 /// Its response (after redirects).
@@ -1187,34 +1197,72 @@ const Q_SIGNAL: usize = 5;
 const Q_MODE: usize = 6;
 /// The URL record's resolved blob URL entry, kept alive through traced slots.
 const Q_BLOB: usize = 7;
+const Q_CREDENTIALS: usize = 8;
+
+pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
+    match mode {
+        "include" => Credentials::Include,
+        "same-origin" => match crate::frames::origin(h) {
+            crate::frames::FrameOrigin::Tuple(origin) => Credentials::SameOrigin(origin),
+            crate::frames::FrameOrigin::Opaque(_) => Credentials::Omit,
+        },
+        _ => Credentials::Omit,
+    }
+}
 
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0, blob) = match slot_object(vm, &c.arg(0), C::Request) {
-        Some(r) => {
-            let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
-            let u = rstr(vm, &slot(vm, r, Q_URL))?;
-            let hl = match slot(vm, r, Q_HEADERS) {
-                Value::Object(ho) => header_list(vm, ho)?,
-                _ => Vec::new(),
-            };
-            (m, u, hl, slot(vm, r, Q_BODY), slot(vm, r, Q_SIGNAL), slot(vm, r, Q_MODE), slot(vm, r, Q_BLOB))
-        }
-        _ => {
-            let s = rstr(vm, &c.arg(0))?;
-            let base = base_url(&h, 0);
-            let Ok(u) = Url::parse_with_base(&s, Some(&base)) else {
-                return vm.type_error(&format!("'{s}' is not a valid URL"));
-            };
-            if !u.username().is_empty() || !u.password().is_empty() {
-                return vm.type_error("a request URL can't include credentials");
+    let (method, url, headers0, body0, signal0, mode0, blob, credentials0) =
+        match slot_object(vm, &c.arg(0), C::Request) {
+            Some(r) => {
+                let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
+                let u = rstr(vm, &slot(vm, r, Q_URL))?;
+                let hl = match slot(vm, r, Q_HEADERS) {
+                    Value::Object(ho) => header_list(vm, ho)?,
+                    _ => Vec::new(),
+                };
+                (
+                    m,
+                    u,
+                    hl,
+                    slot(vm, r, Q_BODY),
+                    slot(vm, r, Q_SIGNAL),
+                    slot(vm, r, Q_MODE),
+                    slot(vm, r, Q_BLOB),
+                    slot(vm, r, Q_CREDENTIALS),
+                )
             }
-            let blob = crate::blob::resolve_url(&h, &u);
-            ("GET".to_string(), u.href(), Vec::new(), Value::Null, Value::Undefined, js("cors"), blob)
-        }
-    };
+            _ => {
+                let s = rstr(vm, &c.arg(0))?;
+                let base = base_url(&h, 0);
+                let Ok(u) = Url::parse_with_base(&s, Some(&base)) else {
+                    return vm.type_error(&format!("'{s}' is not a valid URL"));
+                };
+                if !u.username().is_empty() || !u.password().is_empty() {
+                    return vm.type_error("a request URL can't include credentials");
+                }
+                let blob = crate::blob::resolve_url(&h, &u);
+                (
+                    "GET".to_string(),
+                    u.href(),
+                    Vec::new(),
+                    Value::Null,
+                    Value::Undefined,
+                    js("cors"),
+                    blob,
+                    js("same-origin"),
+                )
+            }
+        };
     let init = c.arg(1);
+    let credentials = match dict_get(vm, &init, "credentials")? {
+        Value::Undefined => rstr(vm, &credentials0)?,
+        value => rstr(vm, &value)?,
+    };
+    if !matches!(credentials.as_str(), "omit" | "same-origin" | "include") {
+        return vm.type_error("invalid request credentials mode");
+    }
     let mode = match dict_get(vm, &init, "mode")? {
         Value::Undefined => rstr(vm, &mode0)?,
         value => rstr(vm, &value)?,
@@ -1313,6 +1361,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             signal,
             js(&mode),
             blob,
+            js(&credentials),
         ],
     );
     Ok(Value::Object(o))
@@ -1320,7 +1369,13 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
 
 pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
     setup_body(vm, proto, C::Request, Q_BODY, Q_USED);
-    for (name, i) in [("method", Q_METHOD), ("url", Q_URL), ("headers", Q_HEADERS), ("mode", Q_MODE)] {
+    for (name, i) in [
+        ("method", Q_METHOD),
+        ("url", Q_URL),
+        ("headers", Q_HEADERS),
+        ("mode", Q_MODE),
+        ("credentials", Q_CREDENTIALS),
+    ] {
         attr_with(
             vm,
             proto,
@@ -1356,7 +1411,6 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     for (name, v) in [
-        ("credentials", "same-origin"),
         ("cache", "default"),
         ("redirect", "follow"),
         ("referrer", "about:client"),
@@ -1384,7 +1438,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_BLOB).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_CREDENTIALS).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1489,6 +1543,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             signal,
             js(&mode),
             slot(vm, r, Q_BLOB),
+            slot(vm, r, Q_CREDENTIALS),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1511,7 +1566,8 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         origin,
         head: method == "HEAD",
     };
-    start(vm, &h, HttpRequest { method, url, headers, body }, pending, slot(vm, r, Q_BLOB));
+    let credentials = credentials_for(&h, &rstr(vm, &slot(vm, r, Q_CREDENTIALS))?);
+    start(vm, &h, HttpRequest { method, url, headers, body, credentials }, pending, slot(vm, r, Q_BLOB));
     Ok(Value::Object(p))
 }
 
@@ -1545,7 +1601,8 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         origin: crate::frames::origin(&h),
         head: method == "HEAD",
     };
-    start(vm, &h, HttpRequest { method, url, headers, body }, pending, get(7));
+    let credentials = credentials_for(&h, &rstr(vm, &get(8))?);
+    start(vm, &h, HttpRequest { method, url, headers, body, credentials }, pending, get(7));
     Ok(Value::Undefined)
 }
 
@@ -2102,7 +2159,11 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                 }
             }
             let Some(url) = x.url.clone() else { return Ok(Value::Undefined) };
-            (HttpRequest { method: x.method.clone(), url, headers, body: body.map(|b| b.0) }, x.is_async)
+            let credentials = credentials_for(&h, if x.with_credentials { "include" } else { "same-origin" });
+            (
+                HttpRequest { method: x.method.clone(), url, headers, body: body.map(|b| b.0), credentials },
+                x.is_async,
+            )
         };
         let (req, is_async) = req;
         if !is_async {

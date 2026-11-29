@@ -442,7 +442,13 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let same = url.scheme() == "data" || url.scheme() == "blob" || url.origin().same_origin(&own);
     // A blob URL's script is read now (its store is this thread's).
     let source = if url.scheme() == "blob" {
-        let req = HttpRequest { method: "GET".into(), url: url.clone(), headers: Vec::new(), body: None };
+        let req = HttpRequest {
+            method: "GET".into(),
+            url: url.clone(),
+            headers: Vec::new(),
+            body: None,
+            credentials: crate::net::credentials_for(&h, "same-origin"),
+        };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
             Some(Err(e)) => Some(Err(e)),
@@ -639,17 +645,30 @@ pub(crate) struct WorkerEmbedder {
     origin_ms: f64,
     ua: String,
     wake: Waker,
+    origin: bb_url::Origin,
 }
 
 impl WorkerEmbedder {
-    pub(crate) fn new(net: Option<Arc<dyn WorkerNet>>, origin_ms: f64, ua: String, wake: Waker) -> Self {
-        WorkerEmbedder { net, start: Instant::now(), origin_ms, ua, wake }
+    pub(crate) fn new(
+        net: Option<Arc<dyn WorkerNet>>,
+        origin_ms: f64,
+        ua: String,
+        wake: Waker,
+        origin: bb_url::Origin,
+    ) -> Self {
+        WorkerEmbedder { net, start: Instant::now(), origin_ms, ua, wake, origin }
     }
 }
 
 impl Embedder for WorkerEmbedder {
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
-        let req = HttpRequest { method: "GET".into(), url: url.clone(), headers: Vec::new(), body: None };
+        let req = HttpRequest {
+            method: "GET".into(),
+            url: url.clone(),
+            headers: Vec::new(),
+            body: None,
+            credentials: crate::net::Credentials::SameOrigin(self.origin.clone()),
+        };
         let r = self.fetch_sync(req)?;
         if !(200..300).contains(&r.status) {
             return Err(format!("HTTP {}", r.status));
@@ -686,7 +705,7 @@ fn run_worker(s: WorkerStart) {
             let _ = tx.send(ToWorker::Wake);
         }
     });
-    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake));
+    let emb = Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.url.origin()));
     let mut w = crate::Window::new_worker(s.url.clone(), emb.clone(), &s.name);
     w.vm.interrupt = Some(s.interrupt.clone());
     w.host.workers.borrow_mut().link = Some(s.link.clone());

@@ -168,6 +168,14 @@ fn http(
         r.headers.append(k, v);
     }
     r.body = req.body;
+    match req.credentials {
+        bb_webapi::net::Credentials::Omit => r.credentials = false,
+        bb_webapi::net::Credentials::Include => r.credentials = true,
+        bb_webapi::net::Credentials::SameOrigin(origin) => {
+            r.credentials = true;
+            r.credentials_origin = Some(origin);
+        }
+    }
     r.timeout = Duration::from_secs(60);
     r.cache_mode = crate::cache_mode();
     r.cookie_context = crate::subresource_context(page_url);

@@ -321,6 +321,71 @@ fn cookies_round_trip_through_a_real_server() {
 }
 
 #[test]
+fn credentials_omit_neither_sends_nor_stores_cookie_headers() {
+    let c = client();
+    c.fetch(Request::get(set_cookie_url(&["seed=1; Path=/"], None))).unwrap();
+    let mut request = Request::get(set_cookie_url(&["blocked=2; Path=/"], Some("/echo")));
+    request.credentials = false;
+    request.headers.set("Cookie", "manually-carried=secret");
+    let response = c.fetch(request).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+    assert!(body["headers"]["cookie"].is_null());
+    assert_eq!(echo_cookie(&c, None).as_deref(), Some("seed=1"));
+}
+
+#[test]
+fn same_origin_credentials_apply_to_the_client_origin_not_the_destination() {
+    let c = client();
+    c.fetch(Request::get(set_cookie_url(&["seed=1; Path=/"], None))).unwrap();
+    let destination = Url::parse(&format!("https://127.0.0.1:{}/echo", server().https_port)).unwrap();
+    let mut request = Request::get(destination);
+    request.credentials_origin = Some(url("/").origin());
+    let response = c.fetch(request).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+    assert!(body["headers"]["cookie"].is_null());
+}
+
+#[test]
+fn same_origin_credentials_remain_omitted_after_redirecting_away_and_back() {
+    let c = client();
+    c.fetch(Request::get(set_cookie_url(&["seed=1; Path=/"], None))).unwrap();
+    let returned = set_cookie_url(&["returned=3; Path=/"], Some("/echo"));
+    let cross = set_cookie_url(&["cross=2; Path=/"], Some(&returned.href()));
+    let cross = Url::parse(&format!(
+        "https://127.0.0.1:{}{}{}",
+        server().https_port,
+        cross.pathname(),
+        cross.search()
+    ))
+    .unwrap();
+    let mut request = Request::get(set_cookie_url(&["initial=4; Path=/"], Some(&cross.href())));
+    request.credentials_origin = Some(url("/").origin());
+    let response = c.fetch(request).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+    assert!(body["headers"]["cookie"].is_null(), "a returned redirect must remain tainted");
+    assert_eq!(echo_cookie(&c, None).as_deref(), Some("seed=1; initial=4"));
+}
+
+#[test]
+fn include_credentials_still_send_and_store_cookies_across_origin_redirects() {
+    let c = client();
+    c.fetch(Request::get(set_cookie_url(&["seed=1; Path=/"], None))).unwrap();
+    let cross = set_cookie_url(&["cross=2; Path=/"], Some("/echo"));
+    let cross = Url::parse(&format!(
+        "https://127.0.0.1:{}{}{}",
+        server().https_port,
+        cross.pathname(),
+        cross.search()
+    ))
+    .unwrap();
+    let request = Request::get(set_cookie_url(&[], Some(&cross.href())));
+    let response = c.fetch(request).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+    assert_eq!(body["headers"]["cookie"].as_str(), Some("seed=1; cross=2"));
+    assert_eq!(echo_cookie(&c, None).as_deref(), Some("seed=1; cross=2"));
+}
+
+#[test]
 fn same_site_cookies_on_cross_site_subresources() {
     let c = client();
     c.fetch(Request::get(set_cookie_url(&["lax=1; Path=/; SameSite=Lax"], None))).unwrap();

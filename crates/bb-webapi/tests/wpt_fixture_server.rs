@@ -18,6 +18,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
             url: Url::parse(&format!("https://web-platform.test{path}")).unwrap(),
             headers: vec![],
             body: None,
+            credentials: bb_webapi::net::Credentials::Omit,
         })
         .unwrap()
     };
@@ -56,6 +57,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
                 url: Url::parse(&format!("{scheme}://web-platform.test:{port}{path}")).unwrap(),
                 headers: vec![],
                 body: None,
+                credentials: bb_webapi::net::Credentials::Omit,
             })
             .unwrap();
             assert_eq!(response.status, 200, "{scheme} {path}: {}", String::from_utf8_lossy(&response.body));

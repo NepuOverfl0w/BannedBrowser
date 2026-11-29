@@ -42,6 +42,12 @@ so the next frame restyles and relays it out.
 
 ## Frame input and synchronous layout
 
+Script HTTP requests carry a credentials policy separately from their URL.
+The engine passes the initiating origin to bb-net for same-origin credentials;
+the client recomputes Cookie sending/Set-Cookie storage at every redirect hop
+and does not restore same-origin credentials after a cross-origin hop. This is
+independent of the still-incomplete browser CORS/preflight enforcement.
+
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling
 documents stay with their hosts; that child reclaims its document for native

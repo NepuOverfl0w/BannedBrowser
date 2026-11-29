@@ -117,6 +117,9 @@ pub struct Request {
     pub progress: Option<ProgressFn>,
     /// Send and store cookies (`false` for requests that must not carry them).
     pub credentials: bool,
+    /// Restrict credentials to this origin, permanently omitting them after a
+    /// cross-origin redirect. None means the boolean alone controls credentials.
+    pub credentials_origin: Option<bb_url::Origin>,
     /// Who asked for this request, for SameSite cookie rules (and the cache partition).
     pub cookie_context: cookies::CookieContext,
     /// How this request uses the HTTP cache.
@@ -141,6 +144,7 @@ impl Request {
             cancel: CancelToken::new(),
             progress: None,
             credentials: true,
+            credentials_origin: None,
             cookie_context: cookies::CookieContext::default(),
             cache_mode: cache::CacheMode::Default,
         }
@@ -415,6 +419,7 @@ impl Client {
         let deadline = std::time::Instant::now() + req.timeout;
         let mut req = req;
         let mut url_list = vec![req.url.clone()];
+        let mut credentials_tainted = false;
         for _ in 0..=MAX_REDIRECTS {
             if req.cancel.is_cancelled() {
                 return Err(NetError::new(NetErrorKind::Cancelled, "cancelled"));
@@ -428,17 +433,27 @@ impl Client {
                 return Err(NetError::new(NetErrorKind::Blocked, "request blocked: restricted port"));
             }
             let http = matches!(req.url.scheme(), "http" | "https");
+            if req.credentials_origin.as_ref().is_some_and(|origin| !origin.same_origin(&req.url.origin())) {
+                credentials_tainted = true;
+            }
+            // Fetch §4.5: same-origin credentials require basic response
+            // tainting; returning from a cross-origin hop cannot make it basic.
+            let credentials = req.credentials && !credentials_tainted;
             let mut ctx = req.cookie_context.clone();
             ctx.method = req.method.clone();
-            if http && req.credentials {
+            if http && credentials {
                 // RFC 6265bis §5.8.3: the Cookie header for this hop.
                 match self.cookies.cookie_header(&req.url, &ctx) {
                     Some(c) => req.headers.set("Cookie", &c),
                     None => req.headers.remove("cookie"),
                 }
             }
+            if !credentials {
+                // Do not carry a Cookie header selected for a preceding hop.
+                req.headers.remove("cookie");
+            }
             let mut resp = self.fetch_one(&req, deadline)?;
-            if http && req.credentials {
+            if http && credentials {
                 // Every response in a redirect chain may set cookies (§5.7).
                 for h in resp.headers.get_all("set-cookie") {
                     self.cookies.store(&req.url, h, &ctx);
