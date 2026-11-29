@@ -51,7 +51,7 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
     });
     let url = Url::parse(&format!("http://127.0.0.1:{port}/page")).unwrap();
     let html = r#"
-        <!doctype html><p id=out>pending</p><p id=policy>pending</p><script>
+        <!doctype html><p id=out>pending</p><p id=policy>pending</p><p id=redirects>pending</p><script>
         document.cookie='seed=1; Path=/';
         (async function(){
           var omitted=await (await fetch('/echo',{credentials:'omit'})).json();
@@ -68,6 +68,17 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
           } catch(error) { rejected=error instanceof TypeError; }
           var afterCross=await (await fetch('/echo')).json();
           document.getElementById('policy').textContent=String(rejected)+':'+afterCross.headers.cookie;
+          var redirectURL='/set-cookie?to='+encodeURIComponent(cross);
+          var manual=await fetch(redirectURL,{redirect:'manual',credentials:'include'});
+          var filtered=manual.type==='opaqueredirect' && manual.status===0 && manual.statusText==='' &&
+            manual.url===new URL(redirectURL,location.href).href && manual.body===null &&
+            !manual.redirected && manual.headers.get('location')===null &&
+            Array.from(manual.headers).length===0 && (await manual.text())==='';
+          var redirectError=false;
+          try{await fetch(redirectURL,{redirect:'error',credentials:'include'})}
+          catch(error){redirectError=error instanceof TypeError}
+          var afterModes=await (await fetch('/echo')).json();
+          document.getElementById('redirects').textContent=String(filtered)+':'+String(redirectError)+':'+afterModes.headers.cookie;
         })().catch(function(error){document.getElementById('out').textContent=String(error)});
         </script>
     "#.replace("CROSS_URL", &format!("https://127.0.0.1:{https_port}"));
@@ -81,11 +92,15 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
     );
     let output = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("out").unwrap());
     let policy = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("policy").unwrap());
+    let redirects = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("redirects").unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
-    while (output(&page) == "pending" || policy(&page) == "pending") && Instant::now() < deadline {
+    while (output(&page) == "pending" || policy(&page) == "pending" || redirects(&page) == "pending")
+        && Instant::now() < deadline
+    {
         std::thread::sleep(Duration::from_millis(5));
         page.run_scripts();
     }
     assert_eq!(output(&page), r#"[null,"seed=1","seed=1","seed=1"]"#);
     assert_eq!(policy(&page), "true:seed=1");
+    assert_eq!(redirects(&page), "true:true:seed=1");
 }

@@ -30,6 +30,21 @@ pub enum Credentials {
     Include,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RedirectMode {
+    Follow,
+    Error,
+    Manual,
+}
+
+fn redirect_mode(mode: &str) -> RedirectMode {
+    match mode {
+        "error" => RedirectMode::Error,
+        "manual" => RedirectMode::Manual,
+        _ => RedirectMode::Follow,
+    }
+}
+
 /// An HTTP request scripts make.
 #[derive(Clone, Debug)]
 pub struct HttpRequest {
@@ -40,9 +55,10 @@ pub struct HttpRequest {
     pub credentials: Credentials,
     /// The transport must reject an initial or redirected URL outside this origin.
     pub allowed_origin: Option<bb_url::Origin>,
+    pub redirect: RedirectMode,
 }
 
-/// Its response (after redirects).
+/// Its response (after redirects when following is enabled).
 #[derive(Clone, Debug)]
 pub struct HttpResponse {
     pub url: Url,
@@ -63,6 +79,7 @@ pub enum Pending {
         url: Box<Url>,
         origin: crate::frames::FrameOrigin,
         head: bool,
+        redirect: RedirectMode,
     },
     /// An XMLHttpRequest object.
     Xhr(ObjRef),
@@ -755,9 +772,10 @@ fn new_response(
     ty: &str,
     redirected: bool,
 ) -> ObjRef {
-    // Fetch §2.2.6 "filtered response": opaque responses expose none of the
-    // internal status, URL, headers or body. Basic responses hide cookie headers.
-    let opaque = ty == "opaque";
+    // Fetch §2.2.6 "filtered response": opaque/opaque-redirect responses hide
+    // status, headers and body; only opaque also hides the URL list. Basic
+    // responses hide cookie headers.
+    let opaque = matches!(ty, "opaque" | "opaqueredirect");
     let list = if opaque {
         vec![]
     } else {
@@ -775,7 +793,7 @@ fn new_response(
     } else {
         Value::Object(vm.new_array_buffer(resp.body.clone()))
     };
-    let url = if opaque { String::new() } else { resp.url.href_without_fragment() };
+    let url = if ty == "opaque" { String::new() } else { resp.url.href_without_fragment() };
     new_obj(
         vm,
         h,
@@ -1200,6 +1218,7 @@ const Q_MODE: usize = 6;
 /// The URL record's resolved blob URL entry, kept alive through traced slots.
 const Q_BLOB: usize = 7;
 const Q_CREDENTIALS: usize = 8;
+const Q_REDIRECT: usize = 9;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1224,7 +1243,7 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0, blob, credentials0) =
+    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0) =
         match slot_object(vm, &c.arg(0), C::Request) {
             Some(r) => {
                 let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
@@ -1242,6 +1261,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     slot(vm, r, Q_MODE),
                     slot(vm, r, Q_BLOB),
                     slot(vm, r, Q_CREDENTIALS),
+                    slot(vm, r, Q_REDIRECT),
                 )
             }
             _ => {
@@ -1263,6 +1283,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     js("cors"),
                     blob,
                     js("same-origin"),
+                    js("follow"),
                 )
             }
         };
@@ -1280,6 +1301,13 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     if !matches!(mode.as_str(), "cors" | "no-cors" | "same-origin") {
         return vm.type_error("invalid request mode");
+    }
+    let redirect = match dict_get(vm, &init, "redirect")? {
+        Value::Undefined => rstr(vm, &redirect0)?,
+        value => rstr(vm, &value)?,
+    };
+    if !matches!(redirect.as_str(), "follow" | "error" | "manual") {
+        return vm.type_error("invalid request redirect mode");
     }
     let mut method = method;
     if let v @ (Value::String(_) | Value::Object(_)) = dict_get(vm, &init, "method")? {
@@ -1373,6 +1401,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             js(&mode),
             blob,
             js(&credentials),
+            js(&redirect),
         ],
     );
     Ok(Value::Object(o))
@@ -1386,6 +1415,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         ("headers", Q_HEADERS),
         ("mode", Q_MODE),
         ("credentials", Q_CREDENTIALS),
+        ("redirect", Q_REDIRECT),
     ] {
         attr_with(
             vm,
@@ -1423,7 +1453,6 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
     );
     for (name, v) in [
         ("cache", "default"),
-        ("redirect", "follow"),
         ("referrer", "about:client"),
         ("referrerPolicy", ""),
         ("integrity", ""),
@@ -1449,7 +1478,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_CREDENTIALS).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_REDIRECT).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1555,6 +1584,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             js(&mode),
             slot(vm, r, Q_BLOB),
             slot(vm, r, Q_CREDENTIALS),
+            slot(vm, r, Q_REDIRECT),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1568,6 +1598,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         Value::Object(b) => vm.buffer_bytes(b).cloned(),
         _ => None,
     };
+    let redirect = redirect_mode(&rstr(vm, &slot(vm, r, Q_REDIRECT))?);
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1576,13 +1607,14 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         url: Box::new(url.clone()),
         origin,
         head: method == "HEAD",
+        redirect,
     };
     let credentials = credentials_for(&h, &rstr(vm, &slot(vm, r, Q_CREDENTIALS))?);
     let allowed_origin = allowed_origin_for(&h, &rstr(vm, &slot(vm, r, Q_MODE))?);
     start(
         vm,
         &h,
-        HttpRequest { method, url, headers, body, credentials, allowed_origin },
+        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect },
         pending,
         slot(vm, r, Q_BLOB),
     );
@@ -1610,6 +1642,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         _ => Vec::new(),
     };
     let body = Some(typed_bytes(vm, &c.arg(0)));
+    let redirect = redirect_mode(&rstr(vm, &get(9))?);
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1618,10 +1651,17 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         url: Box::new(url.clone()),
         origin: crate::frames::origin(&h),
         head: method == "HEAD",
+        redirect,
     };
     let credentials = credentials_for(&h, &rstr(vm, &get(8))?);
     let allowed_origin = allowed_origin_for(&h, &rstr(vm, &get(6))?);
-    start(vm, &h, HttpRequest { method, url, headers, body, credentials, allowed_origin }, pending, get(7));
+    start(
+        vm,
+        &h,
+        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect },
+        pending,
+        get(7),
+    );
     Ok(Value::Undefined)
 }
 
@@ -1629,7 +1669,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
 pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse, String>) -> JsResult<()> {
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
-        Pending::Fetch { resolve, reject, signal, mode, url, origin, head } => {
+        Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect } => {
             if let Value::Object(s) = signal {
                 if signal_aborted(vm, s) {
                     return Ok(());
@@ -1637,6 +1677,16 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             }
             match result {
                 Ok(resp) => {
+                    // Fetch https://fetch.spec.whatwg.org/#http-fetch:
+                    // error/manual stop before following and do not expose the
+                    // internal redirect status/headers/body in manual mode.
+                    let is_redirect = matches!(resp.status, 301 | 302 | 303 | 307 | 308);
+                    if is_redirect && redirect == RedirectMode::Error {
+                        let error =
+                            vm.error(bb_js::vm::ErrorKind::Type, "redirect forbidden by redirect mode");
+                        vm.call(&reject, Value::Undefined, vec![error])?;
+                        return Ok(());
+                    }
                     let cross_origin = |url: &Url| {
                         url.scheme() != "data" && !origin.same(&crate::frames::FrameOrigin::of_url(url))
                     };
@@ -1645,6 +1695,11 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                         let error =
                             vm.error(bb_js::vm::ErrorKind::Type, "cross-origin response in same-origin mode");
                         vm.call(&reject, Value::Undefined, vec![error])?;
+                        return Ok(());
+                    }
+                    if is_redirect && redirect == RedirectMode::Manual {
+                        let response = new_response(vm, h, None, &resp, "opaqueredirect", false);
+                        vm.call(&resolve, Value::Undefined, vec![Value::Object(response)])?;
                         return Ok(());
                     }
                     let opaque = mode == "no-cors" && cross && url.scheme() != "data";
@@ -2187,6 +2242,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     body: body.map(|b| b.0),
                     credentials,
                     allowed_origin: None,
+                    redirect: RedirectMode::Follow,
                 },
                 x.is_async,
             )

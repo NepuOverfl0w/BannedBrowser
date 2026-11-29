@@ -695,8 +695,32 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
   fixture transport, prior Fetch/realm tests, engine scripts **31/31**, frame
   focus **18/18** and reftests **54/54** pass. Linux GUI smoke for the preceding
-  credentials snapshot passed **12/12**. Its full workspace run remains pending
-  and predates this follow-up; no full conformance pass or release is claimed.
+  credentials snapshot passed **12/12**. Its completed full workspace run failed
+  WPT at **695349/709434**, **3047/5310 files**, leaving **14085 non-passing
+  subtests**, and predates this follow-up. Five additional harness timeouts
+  (four static-NodeList tampering files and an encoding iframe file) explain
+  the lower fully-passing-file total despite more passing assertions; they
+  remain failures and are being investigated, not ignored.
+
+### Request redirect modes and opaque-redirect filtering (2026-11-29)
+
+* Request.redirect validates/persists follow/error/manual through copies, clones
+  and foreign-realm access. Buffered/streamed Fetch requests pass it to transport;
+  the engine stops automatic following for error/manual.
+* Error mode rejects redirect statuses with TypeError. Manual mode returns a
+  genuine opaque-redirect filtered response: zero status, empty status text/
+  headers, null body and immutable headers, retaining the request URL. Cloning/
+  empty body consumption preserves filtering and does not expose internal bytes.
+* New Web API regressions pass **5/5**. The real engine HTTP/HTTPS regression
+  verifies that manual/error modes never contact a cookie-setting redirect
+  destination. Existing credential/mode/realm regressions pass. Request WPT
+  reaches **1182/1396**, **37/97 files**, still failing.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  engine scripts **31/31**, frame focus **18/18**, reftests **54/54** and workspace
+  doctests pass. Linux GUI smoke for the preceding redirect-origin snapshot
+  passed **12/12**; that full workspace run remains pending. CORS/preflight,
+  cache/referrer options, intermediate response taint and ServiceWorker remain
+  gaps; this is not complete Fetch support or release acceptance.
 
 ### Historical whatismybrowser.com check
 

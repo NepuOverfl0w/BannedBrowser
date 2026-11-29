@@ -20,6 +20,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
             body: None,
             credentials: bb_webapi::net::Credentials::Omit,
             allowed_origin: None,
+            redirect: bb_webapi::net::RedirectMode::Follow,
         })
         .unwrap()
     };
@@ -60,6 +61,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
                 body: None,
                 credentials: bb_webapi::net::Credentials::Omit,
                 allowed_origin: None,
+                redirect: bb_webapi::net::RedirectMode::Follow,
             })
             .unwrap();
             assert_eq!(response.status, 200, "{scheme} {path}: {}", String::from_utf8_lossy(&response.body));
