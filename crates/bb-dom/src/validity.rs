@@ -273,7 +273,8 @@ impl Document {
             InputType::Checkbox => required && !self.checkedness(el),
             InputType::Radio => {
                 let group = self.radio_group(el);
-                group.iter().any(|&r| self.attr(r, "required").is_some())
+                self.attr(el, "name").is_some_and(|name| !name.is_empty())
+                    && group.iter().any(|&r| self.attr(r, "required").is_some())
                     && !group.iter().any(|&r| self.checkedness(r))
             }
             InputType::File => required,
@@ -337,7 +338,9 @@ impl Document {
             let step = match self.attr(el, "step") {
                 Some(s) if s.trim().eq_ignore_ascii_case("any") => None,
                 Some(s) => match s.trim().parse::<f64>() {
-                    Ok(x) if x > 0.0 && crate::forms::is_valid_float(s.trim()) => Some(x * scale),
+                    Ok(x) if x.is_finite() && x > 0.0 && crate::forms::is_valid_float(s.trim()) => {
+                        Some(x * scale)
+                    }
                     _ => Some(def_step * scale),
                 },
                 None => Some(def_step * scale),
@@ -345,8 +348,7 @@ impl Document {
             if let Some(step) = step {
                 let base =
                     min.or_else(|| self.attr(el, "value").and_then(|x| to_number(ty, x))).unwrap_or(def_base);
-                let q = (n - base) / step;
-                v.step_mismatch = (q - q.round()).abs() > 1e-9 * q.abs().max(1.0);
+                v.step_mismatch = crate::step::mismatch(n, base, step);
             }
         }
         v
@@ -508,5 +510,34 @@ mod tests {
         assert_eq!(d.validation_message(a), "nope");
         let ro = input(&mut d, &[("readonly", ""), ("required", "")]);
         assert!(!d.is_validation_candidate(ro));
+    }
+
+    #[test]
+    fn unnamed_radios_have_no_group_required_constraint() {
+        let mut document = Document::new();
+        let unnamed = input(&mut document, &[("type", "radio"), ("required", "")]);
+        let empty = input(&mut document, &[("type", "radio"), ("required", ""), ("name", "")]);
+        let required = input(&mut document, &[("type", "radio"), ("required", ""), ("name", "group")]);
+        let other = input(&mut document, &[("type", "radio"), ("name", "group")]);
+        assert!(!document.validity(unnamed).value_missing);
+        assert!(!document.validity(empty).value_missing);
+        assert!(document.validity(required).value_missing);
+        assert!(document.validity(other).value_missing);
+        document.set_checkedness(other, true);
+        assert!(!document.validity(required).value_missing);
+    }
+
+    #[test]
+    fn step_constraints_use_the_base_and_reject_nonfinite_attributes() {
+        let mut document = Document::new();
+        let tiny =
+            input(&mut document, &[("type", "number"), ("step", "3e-15"), ("min", "0"), ("value", "17")]);
+        assert!(document.validity(tiny).step_mismatch);
+        let decimal =
+            input(&mut document, &[("type", "number"), ("step", "0.1"), ("min", "0.1"), ("value", "0.3")]);
+        assert!(!document.validity(decimal).step_mismatch);
+        let invalid =
+            input(&mut document, &[("type", "number"), ("step", "1e999"), ("min", "0"), ("value", "0.5")]);
+        assert!(document.validity(invalid).step_mismatch);
     }
 }

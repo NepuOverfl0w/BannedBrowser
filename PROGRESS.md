@@ -578,6 +578,21 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   workspace doctests pass. The full snapshot above predates the later file,
   URL-lifetime, filename and indexed-property changes; release remains blocked.
 
+### Step precision and unnamed radios (2026-11-29)
+
+* Step mismatch tests decimal divisibility at a shared scale, using finite
+  numbers' shortest decimal representations rather than a huge rounded quotient.
+  Tiny steps no longer hide mismatches; decimal bases such as 0.1 avoid binary
+  subtraction noise. Non-finite step attributes use the default step.
+* Required radio-group validation applies only to non-empty names; unnamed
+  radios do not accidentally become singleton required groups.
+* New numeric/DOM regressions and randomized finite-number robustness tests pass;
+  DOM units **19/19**. Constraint WPT improves to **916/921**, **26/29 files**,
+  still failing on input-driver facilities and expensive pattern matching.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks
+  and reftests **53/53** pass. The preceding indexed/file snapshot passed Linux
+  GUI smoke **12/12**; its full workspace run is pending and predates this change.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Step validation retains tiny-step precision and decimal bases; unnamed radio
+  buttons no longer acquire a required-group constraint.
 - NamedNodeMap/select implicit indexed iteration and live select indexed/named
   properties, including option replacement, padding and removal.
 - Multipart encoding preserves filenames' original line breaks while escaping
