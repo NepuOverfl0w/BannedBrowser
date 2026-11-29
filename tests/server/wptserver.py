@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 def main():
     root = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(root / "tools" / "wptserve"))
-    from wptserve.config import ConfigBuilder
+    from wptserve.config import Config, ConfigBuilder
     from wptserve.server import Http1WebTestRequestHandler, WebTestHttpd
     from wptserve.stash import StashServer
 
@@ -32,7 +32,7 @@ def main():
                 del self.headers["X-BB-WPT-URL"]
             super().finish_handling_h1(request_line_is_valid)
 
-    logger = logging.getLogger("wptserve")
+    logger = logging.getLogger()
     logger.addHandler(logging.StreamHandler(sys.stderr))
     logger.setLevel(logging.ERROR)
     with ConfigBuilder(
@@ -44,13 +44,17 @@ def main():
         doc_root=str(root),
     ) as config:
         # Fixtures generate logical test URLs, not the bridge's ephemeral address.
-        data = config.as_dict()
+        data = dict(config)
         data["ports"] = {"http": [80, 8000], "https": [443, 8443],
-                         "ws": [8888], "wss": [8889]}
+                         "https-public": [443], "ws": [8888], "wss": [8889]}
+        # Handlers use both mapping and attribute access (e.g. all_domains and
+        # logging). Passing a plain dict breaks substitutions and even error
+        # reporting, leaving the client waiting for a response.
+        config = Config(data)
         with StashServer():
             server = WebTestHttpd(
                 host="127.0.0.1", port=0, handler_cls=Handler,
-                doc_root=str(root), config=data,
+                doc_root=str(root), config=config,
             )
             server.start()
             try:

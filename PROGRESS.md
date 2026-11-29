@@ -214,8 +214,22 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   **12/12**. The first workspace attempt found that the old connection-refused
   test used restricted port 9; it now releases an ephemeral port and retains its
   transport-error assertion. HTTP integration **27/27** and port-security **2/2**
-  pass. Full workspace and final fixture-server WPT reruns are still running,
-  not claimed as passes.
+  pass. Those full workspace/final fixture-server reruns were stopped after a
+  launcher defect was found (below); they have no final conformance totals.
+
+### Fixture configuration correction (2026-11-29)
+
+* The upstream fixture server requires its `Config` object, including attribute
+  access. Passing a plain dictionary broke domain substitutions and error
+  reporting, causing silent request timeouts. The launcher now preserves that
+  object and supplies the HTTPS-public logical port used by common fixtures.
+  Upstream sources and WPT expectations are unchanged.
+* `wpt_fixture_server` passes **1/1**, exercising actual domain/port
+  substitutions, Python redirects, response pipes, missing resources and error
+  responses. It runs as a normal workspace integration test.
+* The two full runs started with the faulty launcher were terminated rather
+  than reported as passes. A corrected-server run is needed for current totals.
+  CI for `27cb85e` was still in progress at this follow-up's check.
 
 ### Historical whatismybrowser.com check
 
