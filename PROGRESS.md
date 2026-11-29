@@ -935,6 +935,25 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   still-unimplemented members), integrity and CORS/preflight remain gaps.
   Explicit referrer transport policy is not full Fetch/security conformance.
 
+### WPT primary origins match configured non-default ports (2026-11-29)
+
+* Test page origins and wptserve now agree on HTTP 8000/HTTPS 8443, with alternate
+  ports 8001/8444. Pinned fixtures concatenate their configured primary ports
+  into expected URLs; using default 80/443 made correct browser serialization
+  look wrong. No browser URL behavior or pinned fixture/expectation was changed.
+* The fixture regression checks primary configuration against serialized origins
+  and retains default 80/443 plus primary/alternate location-port substitution
+  coverage. Request WPT reaches **1222/1396**, **40/97 files**. All seven previous
+  referrer serialization failures are gone; four of those tests now reach later
+  unimplemented integrity assertions rather than becoming full file passes.
+* File API URL WPT remains **75/95**, **7/15 files**, with no changed failure
+  messages. Single-byte iframe encoding passes **168/168**, **1/1 files**.
+  Formatting, workspace/Windows clippy, portable macOS checks, fixture transport
+  and dependency checks pass.
+* A fresh full workspace and Linux GUI snapshot containing referrer policy and
+  aligned primary ports is running. All remaining harness failures and missing
+  APIs still count against release readiness; no release was created.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

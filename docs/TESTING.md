@@ -54,6 +54,12 @@ executable, for example one in a virtual environment. The test clock waits for
 real requests rather than advancing virtual timers past in-flight work.
 The bridge restores logical default ports 80/443 for upstream
 `location[port]` substitutions; explicit alternate ports remain unchanged.
+Primary test pages now use `http://web-platform.test:8000/` and
+`https://web-platform.test:8443/`, matching upstream fixture configuration.
+Alternate ports are 8001/8444. Non-default primary ports are important: some
+pinned fixtures concatenate explicit configured ports into expected URL strings,
+whereas the URL Standard correctly removes explicit default 80/443 ports.
+The fixture regression still tests default-port restoration independently.
 
 Failed CI runs upload WPT and test262 failure reports alongside reftest and GUI
 output in the platform's `test-output` artifact.

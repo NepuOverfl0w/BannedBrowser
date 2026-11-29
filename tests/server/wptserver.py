@@ -56,8 +56,8 @@ def main():
     ) as config:
         # Fixtures generate logical test URLs, not the bridge's ephemeral address.
         data = dict(config)
-        data["ports"] = {"http": [80, 8000], "https": [443, 8443],
-                         "https-public": [443], "ws": [8888], "wss": [8889]}
+        data["ports"] = {"http": [8000, 8001], "https": [8443, 8444],
+                         "https-public": [8443], "ws": [8888], "wss": [8889]}
         # Handlers use both mapping and attribute access (e.g. all_domains and
         # logging). Passing a plain dict breaks substitutions and even error
         # reporting, leaving the client waiting for a response.

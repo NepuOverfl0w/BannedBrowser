@@ -1,5 +1,6 @@
 //! WPT testharness.js tests run in bb-webapi (third_party/wpt, fetched by
-//! scripts/fetch-spec-tests.sh): each test page loads at http://web-platform.test/<path>,
+//! scripts/fetch-spec-tests.sh): pages load at http://web-platform.test:8000/<path>
+//! (secure variants use https://web-platform.test:8443/),
 //! its scripts come from the checkout, and our testharnessreport.js collects the results.
 //! A virtual clock jumps to the next timer, so timeouts cost nothing.
 //!
@@ -466,9 +467,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             file_rel.strip_suffix(".js").map(|r| format!("{r}.html")).unwrap_or_else(|| file_rel.to_string())
         }
     };
-    let scheme =
-        if file_rel.contains(".https.") || scope == Some("serviceworker") { "https" } else { "http" };
-    let url = Url::parse(&format!("{scheme}://web-platform.test/{page_rel}{variant}")).expect("test URL");
+    let origin = wpt_server::origin(file_rel.contains(".https.") || scope == Some("serviceworker"));
+    let url = Url::parse(&format!("{origin}/{page_rel}{variant}")).expect("test URL");
     // Top-level substituted HTML and response pipes must use the fixture server
     // too, rather than parsing the unprocessed source from disk.
     let (src, encoding) = if file_rel.ends_with(".html") {

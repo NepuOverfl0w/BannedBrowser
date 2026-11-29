@@ -30,7 +30,15 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
     let response = get("/common/get-host-info.sub.js");
     assert_eq!(response.status, 200);
     let script = String::from_utf8(response.body).unwrap();
-    assert!(script.contains("var HTTPS_PUBLIC_PORT = '443'"));
+    assert!(script.contains("var HTTP_PORT = '8000'"));
+    assert!(script.contains("var HTTPS_PORT = '8443'"));
+    assert!(script.contains("var HTTPS_PUBLIC_PORT = '8443'"));
+    for (secure, port) in [(false, 8000), (true, 8443)] {
+        let origin = Url::parse(wpt_server::origin(secure)).unwrap();
+        assert_eq!(origin.port(), Some(port));
+        assert!(script.contains(&format!("var {}_PORT = '{port}'", if secure { "HTTPS" } else { "HTTP" })));
+        assert_eq!(origin.origin().serialize(), wpt_server::origin(secure));
+    }
     assert!(script.contains("var ORIGINAL_HOST = 'web-platform.test'"));
     assert!(script.contains("var OTHER_HOST = 'www2.web-platform.test'"));
     assert!(script.contains("'www2.not-web-platform.test'"));
@@ -52,7 +60,9 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
     assert_eq!(get("/common/missing-bb-fixture").status, 404);
     // Default logical ports must remain visible to upstream location[port]
     // substitutions, although the browser URL serializer omits them.
-    for (scheme, port) in [("http", 80), ("https", 443), ("http", 8000), ("https", 8443)] {
+    for (scheme, port) in
+        [("http", 80), ("https", 443), ("http", 8000), ("https", 8443), ("http", 8001), ("https", 8444)]
+    {
         for path in [
             "/FileAPI/url/multi-global-origin-serialization.sub.html",
             "/FileAPI/url/unicode-origin.sub.html",

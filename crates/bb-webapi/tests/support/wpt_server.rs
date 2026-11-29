@@ -10,6 +10,16 @@ use bb_webapi::net::{HttpRequest, HttpResponse};
 
 static TRANSPORT: OnceLock<Transport> = OnceLock::new();
 
+/// Match wptserve's primary ports. Pinned fixtures concatenate explicit ports
+/// into expected URLs, so default 80/443 would conflict with URL serialization.
+pub fn origin(secure: bool) -> &'static str {
+    if secure {
+        "https://web-platform.test:8443"
+    } else {
+        "http://web-platform.test:8000"
+    }
+}
+
 struct Transport {
     port: u16,
     client: bb_net::Client,

@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WPT primary origins use configured non-default ports, avoiding default-port
+  expectation mismatches without changing browser URL serialization.
 - Fetch referrer policies sanitize and constrain real HTTP headers at every
   redirect hop, including origin reduction, downgrade checks and suppression.
 - Request body copies use real stream proxies with backpressure, cancellation,
