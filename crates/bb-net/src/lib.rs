@@ -419,6 +419,11 @@ impl Client {
             if req.cancel.is_cancelled() {
                 return Err(NetError::new(NetErrorKind::Cancelled, "cancelled"));
             }
+            // Fetch §2.9 / §4.1: reject bad ports before any transport, including
+            // each redirect hop (a proxy does not bypass this restriction).
+            if bb_url::port::is_bad_port(&req.url) {
+                return Err(NetError::new(NetErrorKind::Blocked, "request blocked: restricted port"));
+            }
             let http = matches!(req.url.scheme(), "http" | "https");
             let mut ctx = req.cookie_context.clone();
             ctx.method = req.method.clone();

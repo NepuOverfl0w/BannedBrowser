@@ -250,8 +250,13 @@ fn data_file_and_about() {
 
 #[test]
 fn connection_refused() {
-    // Port 9 (discard) is almost certainly closed on 127.0.0.1.
-    let e = client().fetch(Request::get(Url::parse("http://127.0.0.1:9/").unwrap())).unwrap_err();
+    // Use an unbound ephemeral port: port 9 is blocked by Fetch before connecting,
+    // so it cannot exercise the transport's connection-refused error any more.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let e =
+        client().fetch(Request::get(Url::parse(&format!("http://127.0.0.1:{port}/")).unwrap())).unwrap_err();
     assert!(matches!(e.kind, NetErrorKind::Connect | NetErrorKind::Timeout), "{e:?}");
 }
 

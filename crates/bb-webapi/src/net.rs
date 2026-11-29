@@ -104,11 +104,11 @@ fn normalize(v: &str) -> String {
 }
 
 fn valid_value(v: &str) -> bool {
-    !v.contains(['\0', '\n', '\r'])
+    v.chars().all(|c| (c as u32) <= 0xff && !matches!(c, '\0' | '\n' | '\r'))
 }
 
 /// Fetch §2.2.2 forbidden request-header names (their changes are ignored).
-fn forbidden(n: &str) -> bool {
+fn forbidden(n: &str, value: &str) -> bool {
     matches!(
         n,
         "accept-charset"
@@ -134,6 +134,63 @@ fn forbidden(n: &str) -> bool {
             | "via"
     ) || n.starts_with("proxy-")
         || n.starts_with("sec-")
+        || (matches!(n, "x-http-method" | "x-http-method-override" | "x-method-override")
+            && has_forbidden_method(value))
+}
+
+/// Fetch §2.2.2 "getting, decoding, and splitting": commas in quoted strings
+/// are not list separators. An override header is forbidden if any list item
+/// is a forbidden method, ASCII case-insensitively.
+fn has_forbidden_method(value: &str) -> bool {
+    let forbidden = |part: &str| {
+        let part = part.trim_matches([' ', '\t', '\r', '\n']);
+        ["CONNECT", "TRACE", "TRACK"].iter().any(|method| part.eq_ignore_ascii_case(method))
+    };
+    let (mut start, mut quoted, mut escaped) = (0, false, false);
+    for (index, ch) in value.char_indices() {
+        if escaped {
+            escaped = false;
+        } else if quoted && ch == '\\' {
+            escaped = true;
+        } else if ch == '"' {
+            quoted = !quoted;
+        } else if ch == ',' && !quoted {
+            if forbidden(&value[start..index]) {
+                return true;
+            }
+            start = index + 1;
+        }
+    }
+    forbidden(&value[start..])
+}
+
+#[cfg(test)]
+mod header_tests {
+    use super::{has_forbidden_method, normalize, valid_value};
+
+    #[test]
+    fn header_list_scanning_survives_random_unicode_and_unbalanced_quotes() {
+        let mut seed = 0x7a51_934fu64;
+        for _ in 0..4000 {
+            let mut value = String::new();
+            for _ in 0..(seed as usize % 128) {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let ch = match seed % 7 {
+                    0 => ',',
+                    1 => '"',
+                    2 => '\\',
+                    3 => '\t',
+                    _ => char::from_u32((seed >> 32) as u32 % 0x110000).unwrap_or('\u{fffd}'),
+                };
+                value.push(ch);
+            }
+            let _ = has_forbidden_method(&value);
+            let _ = valid_value(&normalize(&value));
+            let quoted = format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""));
+            assert!(!has_forbidden_method(&quoted));
+            seed = seed.wrapping_add(1);
+        }
+    }
 }
 
 /// A Headers object's list: (lowercased name, value) in insertion order.
@@ -196,7 +253,7 @@ fn headers_append(vm: &mut Vm, o: ObjRef, name: &str, value: &str) -> JsResult<(
     let n = name.to_ascii_lowercase();
     match guard_of(vm, o)?.as_str() {
         "immutable" => return vm.type_error("these headers can't be changed"),
-        "request" if forbidden(&n) => return Ok(()),
+        "request" if forbidden(&n, &value) => return Ok(()),
         "response" if n == "set-cookie" || n == "set-cookie2" => return Ok(()),
         _ => {}
     }
@@ -287,7 +344,7 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
         let o = obj_of(vm, &c.this, C::Headers)?;
         match guard_of(vm, o)?.as_str() {
             "immutable" => return vm.type_error("these headers can't be changed"),
-            "request" if forbidden(&n) => return Ok(Value::Undefined),
+            "request" if forbidden(&n, "") => return Ok(Value::Undefined),
             _ => {}
         }
         let mut l = header_list(vm, o)?;
@@ -323,7 +380,7 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
         let o = obj_of(vm, &c.this, C::Headers)?;
         match guard_of(vm, o)?.as_str() {
             "immutable" => return vm.type_error("these headers can't be changed"),
-            "request" if forbidden(&n) => return Ok(Value::Undefined),
+            "request" if forbidden(&n, &v) => return Ok(Value::Undefined),
             _ => {}
         }
         let mut l = header_list(vm, o)?;
@@ -653,6 +710,9 @@ fn content_type(vm: &mut Vm, o: ObjRef) -> JsResult<Option<String>> {
 
 /// Do a request now, blocking: blob URLs from the blob URL store, others by the embedder.
 pub fn fetch_now(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+    if bb_url::port::is_bad_port(&req.url) {
+        return Err("request blocked: restricted port".into());
+    }
     match crate::blob::blob_fetch(vm, h, &req) {
         Some(r) => r,
         None => h.embedder.fetch_sync(req),
@@ -1097,7 +1157,10 @@ fn start(vm: &mut Vm, h: &Host, req: HttpRequest, pending: Pending) {
     h.next_fetch.set(id + 1);
     h.pending.borrow_mut().insert(id, pending);
     // Blob URLs are answered from the blob URL store in a task; others go to the embedder.
-    if req.url.scheme() == "blob" || !h.embedder.start_fetch(id, req.clone()) {
+    if req.url.scheme() == "blob"
+        || bb_url::port::is_bad_port(&req.url)
+        || !h.embedder.start_fetch(id, req.clone())
+    {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
     }
     let _ = vm;
@@ -1132,6 +1195,11 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         vm.call(&reject, Value::Undefined, vec![e])?;
         return Ok(Value::Object(p));
     };
+    if bb_url::port::is_bad_port(&url) {
+        let error = vm.error(bb_js::vm::ErrorKind::Type, "request blocked: restricted port");
+        vm.call(&reject, Value::Undefined, vec![error])?;
+        return Ok(Value::Object(p));
+    }
     let headers = match slot(vm, r, Q_HEADERS) {
         Value::Object(ho) => header_list(vm, ho)?,
         _ => Vec::new(),
@@ -1597,10 +1665,18 @@ fn xhr_complete(vm: &mut Vm, h: &Rc<Host>, o: ObjRef, result: Result<HttpRespons
         }
         Err(msg) => {
             log::debug!("XMLHttpRequest failed: {msg}");
+            let mut is_async = true;
             if let Some(x) = h.xhrs.borrow_mut().get_mut(id) {
                 x.error = true;
                 x.send_flag = false;
                 x.response = None;
+                x.state = 4;
+                is_async = x.is_async;
+            }
+            // XHR §3.5 "request error steps": synchronous failures throw before
+            // dispatching readystatechange/error/loadend.
+            if !is_async {
+                return throw(vm, "NetworkError", "the synchronous request failed");
             }
             set_ready_state(vm, h, o, id, 4)?;
             fire_progress(vm, h, Value::Object(o), "error", 0, None)?;
@@ -1680,7 +1756,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             return throw(vm, "SyntaxError", "invalid header");
         }
         let n = n.to_ascii_lowercase();
-        if forbidden(&n) {
+        if forbidden(&n, &v) {
             return Ok(Value::Undefined);
         }
         if let Some(x) = h.xhrs.borrow_mut().get_mut(id) {
