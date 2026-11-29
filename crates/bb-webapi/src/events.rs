@@ -1322,6 +1322,12 @@ pub fn setup_window_handlers(vm: &mut Vm, proto: ObjRef) {
     }
 }
 
+/// HTML §8.1.8.2: body/frameset implement WindowEventHandlers too. The shared
+/// getter/setter routes these attributes to their document's Window.
+pub fn setup_body_handlers(vm: &mut Vm, proto: ObjRef) {
+    setup_named_handlers(vm, proto, WINDOW_HANDLERS);
+}
+
 /// The object a handler named `name` on `this` belongs to.
 fn handler_target(vm: &mut Vm, h: &Host, this: &Value, name: &str) -> JsResult<ObjRef> {
     let t = target_of(vm, h, this)?;
@@ -1377,7 +1383,9 @@ pub fn set_handler_value(_vm: &mut Vm, h: &Host, t: ObjRef, name: &str, v: Value
 /// the first time (HTML §8.1.8.1 "activate an event handler").
 fn set_handler(h: &Host, t: ObjRef, name: &str, v: Value) {
     h.handlers.borrow_mut().insert((t, name.to_string()), v);
-    let ty = name.trim_start_matches("on").to_string();
+    // HTML §8.1.8.1: remove the single handler-attribute "on" prefix.
+    // Repeated trimming would turn ononline into the wrong event type "line".
+    let ty = name.strip_prefix("on").unwrap_or(name).to_string();
     let mut ls = h.listeners.borrow_mut();
     let list = ls.entry(t).or_default();
     if !list.iter().any(|l| l.handler && l.ty == ty) {

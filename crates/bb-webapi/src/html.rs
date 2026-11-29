@@ -694,6 +694,9 @@ fn setup_hyperlink_utils(vm: &mut Vm, proto: ObjRef) {
 
 pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
     use Reflect::*;
+    if matches!(c, C::HTMLBodyElement | C::HTMLFrameSetElement) {
+        crate::events::setup_body_handlers(vm, proto);
+    }
     let s = |vm: &mut Vm, names: &[&str]| {
         for n in names {
             reflect(vm, proto, n, &n.to_ascii_lowercase(), Str);

@@ -838,7 +838,7 @@ pub fn setup_worker_global(vm: &mut Vm, g: ObjRef) {
         }
         Ok(Value::Undefined)
     });
-    crate::events::setup_named_handlers(vm, g, &["onmessage", "onmessageerror", "onerror"]);
+    crate::events::setup_named_handlers(vm, g, &["onmessage", "onmessageerror"]);
     setup_global_common(vm, g);
 }
 
@@ -850,6 +850,20 @@ pub fn setup_shared_worker_global(vm: &mut Vm, g: ObjRef) {
 
 /// WorkerGlobalScope's members (HTML §10.2.1.1, §10.3).
 fn setup_global_common(vm: &mut Vm, g: ObjRef) {
+    // HTML §10.2.1.1: WorkerGlobalScope's common event handler attributes,
+    // shared by dedicated and shared workers, are real event listeners.
+    crate::events::setup_named_handlers(
+        vm,
+        g,
+        &[
+            "onerror",
+            "onlanguagechange",
+            "onoffline",
+            "ononline",
+            "onrejectionhandled",
+            "onunhandledrejection",
+        ],
+    );
     attr(
         vm,
         g,

@@ -795,6 +795,27 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   handling, CSP/integrity and complete SharedWorker options/lifetimes remain
   gaps. Credential propagation alone is not full worker security/conformance.
 
+### Worker and reflected Window event handlers (2026-11-29)
+
+* Dedicated/shared workers expose common WorkerGlobalScope handlers for
+  languagechange, offline/online and promise-rejection events through the real
+  listener mechanism. Assigning, replacing and clearing handlers affects dispatch.
+* Handler registration removes one "on" prefix, not repeated prefixes, fixing
+  ononline listening for "line" rather than "online". Body/frameset now expose
+  WindowEventHandlers through their Window, including parsed handler attributes.
+* Four native regressions pass across worker/window/body/frameset scopes.
+  Constructor WPT reaches **142/145**, **32/34 files**: Worker **104/107** and
+  SharedWorker **38/38**. Error-source propagation, EventSource and WebSocket
+  still fail; handlers do not imply OS online-status monitoring is implemented.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  engine transport/scripts/focus, previous collection/security tests, reftests
+  **54/54** and workspace doctests pass.
+* The completed workspace snapshot containing redirect modes, optimized
+  NodeLists and legacy assignment (before worker credential/handler follow-ups)
+  failed WPT at **695355/709434**, **3053/5310 files**, leaving **14079 non-passing
+  subtests**. All static-NodeList tampering files pass in this full run too.
+  No full workspace pass or release acceptance is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
