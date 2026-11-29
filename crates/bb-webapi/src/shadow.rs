@@ -387,8 +387,10 @@ fn get_html(vm: &mut Vm, c: NativeCall) -> R {
 /// HTML §8.4.1 "unsafely set HTML": parse with declarative shadow roots allowed, then
 /// replace all of `target`'s children.
 fn set_html_unsafe(vm: &mut Vm, h: &Host, target: NodeRef, context: NodeRef, html: &str) -> JsResult<()> {
-    let frag = crate::html::parse_fragment_shadow(vm, h, target.doc, context, html)?;
-    crate::tree::replace_all(vm, h, Some(frag), target)
+    crate::ce::with_reactions(vm, h, |vm| {
+        let frag = crate::html::parse_fragment_shadow(vm, h, target.doc, context, html)?;
+        crate::tree::replace_all(vm, h, Some(frag), target)
+    })
 }
 
 fn element_set_html_unsafe(vm: &mut Vm, c: NativeCall) -> R {
@@ -505,9 +507,11 @@ pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let v = rstr_null_empty(vm, &c.arg(0))?;
             let (h, n, i) = root_this(vm, &c)?;
-            let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v)?;
-            crate::tree::replace_all(vm, &h, Some(frag), n)?;
-            Ok(Value::Undefined)
+            crate::ce::with_reactions(vm, &h, |vm| {
+                let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v)?;
+                crate::tree::replace_all(vm, &h, Some(frag), n)?;
+                Ok(Value::Undefined)
+            })
         }),
     );
     op(vm, proto, "getHTML", 0, get_html);

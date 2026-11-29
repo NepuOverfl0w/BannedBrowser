@@ -256,6 +256,29 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   no full workspace pass is claimed. The full macOS cross-build still needs
   the Apple SDK/toolchain for ring.
 
+### Fragment custom-element upgrades (2026-11-29)
+
+* HTML fragment parsing now enqueues upgrades for defined custom elements in
+  disconnected destinations too. innerHTML/outerHTML/insertAdjacentHTML,
+  ShadowRoot.innerHTML, setHTMLUnsafe and Range.createContextualFragment keep
+  those upgrades in an API reaction scope until DOM replacement is complete.
+  Insertion does not enqueue an already-pending upgrade in an inner scope.
+  Nested template contents remain inert.
+* Fragment regressions pass **7/7**, including final parent/attribute/sibling
+  visibility, customized built-ins, internals attachment, single construction,
+  callback order and continued upgrades after a constructor throws. Four of the
+  initial five regressions failed before the implementation change.
+* Form-associated custom-element move WPT now passes **4/4**. Broader move WPT
+  improves to **115/187 subtests**, **25/65 files**, but still fails. The complete
+  selected custom-element group is **3562/4679**, **83/201 files**; DOM parsing is
+  **359/2539**, **28/91 files**. Scoped registries, cross-frame ownership,
+  stylesheet/streaming APIs and other reported failures remain unfinished.
+* Formatting, workspace clippy, dependency checks, Windows clippy and changed
+  portable macOS checks pass. Reftests **53/53**, engine scripts **31/31**, frame
+  focus **18/18** and workspace doctests pass. The full workspace run started
+  before these fragment changes and a new complete fragment-state WPT run are
+  still in progress; these selected results are not a workspace pass.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

@@ -385,7 +385,12 @@ fn parse_fragment_scripts(
     }
     // The parser appended their attributes: details elements' steps run.
     crate::details::parsed(vm, h, doc, before);
-    Ok(NodeRef { doc, id: frag })
+    let fragment = NodeRef { doc, id: frag };
+    let template = with_doc(vm, h, context.doc, |document| document.is_html(context.id, "template"))?;
+    if !template {
+        crate::ce::fragment_parsed(vm, h, fragment)?;
+    }
+    Ok(fragment)
 }
 
 /// Range.createContextualFragment (HTML "DOM parsing and serialization APIs"): parse
@@ -408,16 +413,20 @@ pub fn create_contextual_fragment(vm: &mut Vm, h: &Host, node: NodeRef, markup: 
         Some(e) if !is_html_root => node.with(e),
         _ => node.with(with_doc_mut(vm, h, node.doc, |d| d.create_html_element("body"))?),
     };
-    parse_fragment_scripts(vm, h, node.doc, context, markup, true, false)
+    crate::ce::with_reactions(vm, h, |vm| {
+        parse_fragment_scripts(vm, h, node.doc, context, markup, true, false)
+    })
 }
 
 pub fn inner_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let v = rstr_null_empty(vm, &c.arg(0))?;
     let (h, n) = this_node(vm, &c.this, C::Node)?;
-    let frag = parse_fragment_into(vm, &h, n.doc, n, &v)?;
-    let target = with_doc(vm, &h, n.doc, |d| d.template_of(n.id))?.map_or(n, |t| n.with(t));
-    tree::replace_all(vm, &h, Some(frag), target)?;
-    Ok(Value::Undefined)
+    crate::ce::with_reactions(vm, &h, |vm| {
+        let frag = parse_fragment_into(vm, &h, n.doc, n, &v)?;
+        let target = with_doc(vm, &h, n.doc, |d| d.template_of(n.id))?.map_or(n, |t| n.with(t));
+        tree::replace_all(vm, &h, Some(frag), target)?;
+        Ok(Value::Undefined)
+    })
 }
 
 pub fn outer_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
@@ -438,9 +447,11 @@ pub fn outer_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     } else {
         n.with(parent)
     };
-    let frag = parse_fragment_into(vm, &h, n.doc, context, &v)?;
-    tree::replace(vm, &h, n, frag, n.with(parent))?;
-    Ok(Value::Undefined)
+    crate::ce::with_reactions(vm, &h, |vm| {
+        let frag = parse_fragment_into(vm, &h, n.doc, context, &v)?;
+        tree::replace(vm, &h, n, frag, n.with(parent))?;
+        Ok(Value::Undefined)
+    })
 }
 
 pub fn insert_adjacent_html(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
@@ -468,9 +479,11 @@ pub fn insert_adjacent_html(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             )
         }
     };
-    let frag = parse_fragment_into(vm, &h, n.doc, context, &markup)?;
-    crate::dom::insert_adjacent(vm, &h, n, &w, frag)?;
-    Ok(Value::Undefined)
+    crate::ce::with_reactions(vm, &h, |vm| {
+        let frag = parse_fragment_into(vm, &h, n.doc, context, &markup)?;
+        crate::dom::insert_adjacent(vm, &h, n, &w, frag)?;
+        Ok(Value::Undefined)
+    })
 }
 
 // ---- dataset ----

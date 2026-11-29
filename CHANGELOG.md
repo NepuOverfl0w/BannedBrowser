@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Defined custom elements upgrade in disconnected HTML fragments, with reactions
+  scoped around the parsing API's DOM work; nested template contents stay inert.
 - State-preserving `moveBefore` for ParentNode: preserves frame documents, focus
   and element state, updates ranges/observers and invokes custom elements'
   `connectedMoveCallback` (or the disconnected/connected fallback pair).

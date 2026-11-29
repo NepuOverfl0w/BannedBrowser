@@ -266,6 +266,19 @@ pub fn leave(vm: &mut Vm, h: &Host) {
     invoke(vm, h, q);
 }
 
+/// WebIDL [CEReactions]: keep parser upgrades on the API call's element queue
+/// until its DOM work is complete, including when the operation throws.
+pub fn with_reactions<T>(
+    vm: &mut Vm,
+    h: &Host,
+    operation: impl FnOnce(&mut Vm) -> JsResult<T>,
+) -> JsResult<T> {
+    enter(h);
+    let result = operation(vm);
+    leave(vm, h);
+    result
+}
+
 /// Invoke the reactions of the backup element queue (outside any scope).
 pub fn flush(vm: &mut Vm, h: &Host) {
     let q = std::mem::take(&mut h.ce.borrow_mut().backup);
@@ -305,6 +318,17 @@ fn try_upgrade(h: &Host, d: &bb_dom::Document, n: NodeRef) {
     ensure(h, d, n);
     let st = state(h, n);
     if st != Some(State::Undefined) {
+        return;
+    }
+    // A fragment parser may already have enqueued this upgrade in the outer
+    // API's reaction scope. Insertion must not enqueue it into an inner scope
+    // and run its constructor before the outer operation finishes.
+    if h.ce
+        .borrow()
+        .elems
+        .get(&n.pack())
+        .is_some_and(|element| element.queue.iter().any(|reaction| matches!(reaction, Reaction::Upgrade(_))))
+    {
         return;
     }
     let is = h.ce.borrow().elems.get(&n.pack()).and_then(|x| x.is.clone());
@@ -616,6 +640,22 @@ pub fn parsed(vm: &mut Vm, h: &Host, before: usize) {
         }
     });
     leave(vm, h);
+}
+
+/// HTML §13.2.6.1 / §13.4: fragment parsing uses asynchronous custom-element
+/// creation, enqueuing upgrades even for disconnected elements. Template
+/// contents are not shadow-including descendants and remain inert.
+pub fn fragment_parsed(vm: &mut Vm, h: &Host, fragment: NodeRef) -> JsResult<()> {
+    if h.ce.borrow().defs.is_empty() {
+        return Ok(());
+    }
+    with_doc(vm, h, fragment.doc, |document| {
+        for id in document.shadow_including_descendants(fragment.id) {
+            if document.element(id).is_some() {
+                try_upgrade(h, document, fragment.with(id));
+            }
+        }
+    })
 }
 
 // ---- document.createElement (DOM §4.9 "create an element", synchronous custom elements) ----
