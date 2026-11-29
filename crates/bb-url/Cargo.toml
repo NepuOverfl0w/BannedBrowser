@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+encoding_rs.workspace = true
 unicode-bidi.workspace = true
 unicode-normalization.workspace = true
 

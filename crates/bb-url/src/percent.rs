@@ -81,6 +81,45 @@ pub fn utf8_percent_encode(s: &str, set: EncodeSet) -> String {
     out
 }
 
+/// URL §1.3 "percent-encode after encoding": keep the encoder's state across the
+/// entire query. Unencodable scalars become percent-escaped decimal references,
+/// distinct from literal reference-shaped query text.
+pub fn percent_encode_after_encoding(
+    s: &str,
+    encoding: &'static encoding_rs::Encoding,
+    set: EncodeSet,
+    out: &mut String,
+) {
+    if encoding == encoding_rs::UTF_8 {
+        out.push_str(&utf8_percent_encode(s, set));
+        return;
+    }
+    let mut encoder = encoding.new_encoder();
+    let mut remaining = s;
+    let mut bytes = [0u8; 1024];
+    loop {
+        let (result, read, written) =
+            encoder.encode_from_utf8_without_replacement(remaining, &mut bytes, true);
+        remaining = &remaining[read..];
+        for &byte in &bytes[..written] {
+            if set.contains(byte) {
+                push_percent_byte(byte, out);
+            } else {
+                out.push(byte as char);
+            }
+        }
+        match result {
+            encoding_rs::EncoderResult::InputEmpty => break,
+            encoding_rs::EncoderResult::OutputFull => {}
+            encoding_rs::EncoderResult::Unmappable(c) => {
+                out.push_str("%26%23");
+                out.push_str(&(c as u32).to_string());
+                out.push_str("%3B");
+            }
+        }
+    }
+}
+
 /// Form-urlencode `s` (spaces become `+`).
 pub fn form_encode_into(s: &str, out: &mut String) {
     for &b in s.as_bytes() {

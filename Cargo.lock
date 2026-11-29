@@ -347,6 +347,7 @@ dependencies = [
 name = "bb-url"
 version = "0.2.0-dev"
 dependencies = [
+ "encoding_rs",
  "proptest",
  "serde_json",
  "unicode-bidi",

@@ -15,7 +15,7 @@ the banned list on every CI run.
 | `png`, `zune-jpeg` (+ its `zune-core` option types), `gif`, `image-webp` | bb-image, bb-paint (PNG output) | Image codecs. BMP and ICO decoders are our own. |
 | `rustls` (ring, no default features), `webpki-roots` | bb-net | TLS 1.2/1.3 and the Mozilla root store. `rustls-pki-types` comes with rustls (PEM parsing for extra CAs). |
 | `flate2`, `brotli-decompressor` | bb-net | `gzip`/`deflate`/`br` content codings. |
-| `encoding_rs` | bb-net, bb-dom, bb-engine, bb-webapi | WHATWG Encoding Standard decoders and encoders (windows-1252, Shift_JIS, …): page decoding, form submission, TextDecoder/TextEncoder. |
+| `encoding_rs` | bb-net, bb-dom, bb-engine, bb-webapi, bb-url | Allowed character-encoding tables/codecs (windows-1252, Shift_JIS, …): page decoding, form submission, TextDecoder/TextEncoder and the URL parser's legacy query-encoding override. URL parsing and percent-encoding remain ours. |
 | `arboard` | shell | Clipboard. |
 | `getrandom` | bb-webapi | The operating system's secure random generator (platform glue, already in the tree through `ring`): `crypto.getRandomValues`/`randomUUID`, blob URL UUIDs, multipart boundaries. |
 | `dirs` | shell | Platform cache and data directories (the Public Suffix List cache, the profile). |

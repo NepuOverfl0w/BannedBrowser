@@ -196,10 +196,21 @@ impl Url {
 
     /// The URL Standard's "URL parser" (§4.4) without encoding override.
     pub fn parse_with_base(input: &str, base: Option<&Url>) -> Result<Url, ParseError> {
+        Self::parse_with_base_and_encoding(input, base, encoding_rs::UTF_8)
+    }
+
+    /// URL §4.4's encoding override, used by HTML's document-relative URL parsing.
+    /// Only a special URL's query can use the legacy encoding; ws/wss always use UTF-8.
+    pub fn parse_with_base_and_encoding(
+        input: &str,
+        base: Option<&Url>,
+        encoding: &'static encoding_rs::Encoding,
+    ) -> Result<Url, ParseError> {
         // Strip leading/trailing C0 control or space, remove ASCII tab/newline.
         let trimmed = input.trim_matches(|c: char| c <= ' ');
         let chars: Vec<char> = trimmed.chars().filter(|&c| c != '\t' && c != '\n' && c != '\r').collect();
         let mut p = Parser::new(&chars, base);
+        p.encoding = encoding.output_encoding();
         p.run()?;
         Ok(p.url)
     }
@@ -449,8 +460,18 @@ impl Url {
     /// The basic URL parser with a state override over this URL (URL §4.4), as the
     /// setters use it: the URL changes only if parsing succeeds.
     fn parse_override(&mut self, input: &str, state: State) -> bool {
+        self.parse_override_encoding(input, state, encoding_rs::UTF_8)
+    }
+
+    fn parse_override_encoding(
+        &mut self,
+        input: &str,
+        state: State,
+        encoding: &'static encoding_rs::Encoding,
+    ) -> bool {
         let chars: Vec<char> = input.chars().filter(|&c| c != '\t' && c != '\n' && c != '\r').collect();
         let mut p = Parser::new(&chars, None);
+        p.encoding = encoding.output_encoding();
         p.url = self.clone();
         p.over = Some(state);
         // Changes made before a failure stay (the parser works on the URL in place).
@@ -519,6 +540,11 @@ impl Url {
     }
 
     pub fn set_search(&mut self, v: &str) {
+        self.set_search_with_encoding(v, encoding_rs::UTF_8);
+    }
+
+    /// HTML §4.6.4's hyperlink search setter uses the node document's encoding.
+    pub fn set_search_with_encoding(&mut self, v: &str, encoding: &'static encoding_rs::Encoding) {
         if v.is_empty() {
             self.query = None;
             self.strip_trailing_spaces_from_opaque_path();
@@ -526,7 +552,7 @@ impl Url {
         }
         let v = v.strip_prefix('?').unwrap_or(v);
         self.query = Some(String::new());
-        self.parse_override(v, State::Query);
+        self.parse_override_encoding(v, State::Query, encoding);
     }
 
     pub fn set_hash(&mut self, v: &str) {
@@ -580,6 +606,7 @@ impl std::str::FromStr for Url {
 }
 
 struct Parser<'a> {
+    encoding: &'static encoding_rs::Encoding,
     input: &'a [char],
     base: Option<&'a Url>,
     url: Url,
@@ -594,6 +621,7 @@ struct Parser<'a> {
 impl<'a> Parser<'a> {
     fn new(input: &'a [char], base: Option<&'a Url>) -> Self {
         Parser {
+            encoding: encoding_rs::UTF_8,
             input,
             base,
             url: Url {
@@ -619,7 +647,7 @@ impl<'a> Parser<'a> {
         self.input.get(start..).unwrap_or(&[])
     }
 
-    // URL §4.4 basic URL parser (UTF-8 encoding), with the setters' state override.
+    // URL §4.4 basic URL parser, with encoding and the setters' state overrides.
     fn run(&mut self) -> Result<(), ParseError> {
         let mut state = self.over.unwrap_or(State::SchemeStart);
         let over = self.over.is_some();
@@ -1065,9 +1093,12 @@ impl<'a> Parser<'a> {
                         let set = if special { EncodeSet::SpecialQuery } else { EncodeSet::Query };
                         let buf = std::mem::take(&mut self.buffer);
                         let q = self.url.query.get_or_insert_with(String::new);
-                        for ch in buf.chars() {
-                            utf8_percent_encode_char(ch, set, q);
-                        }
+                        let encoding = if special && !matches!(self.url.scheme.as_str(), "ws" | "wss") {
+                            self.encoding
+                        } else {
+                            encoding_rs::UTF_8
+                        };
+                        percent::percent_encode_after_encoding(&buf, encoding, set, q);
                         if c == Some('#') {
                             self.url.fragment = Some(String::new());
                             state = State::Fragment;
