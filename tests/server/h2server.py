@@ -5,6 +5,7 @@ TLS with ALPN "h2" only, the test certificates, one thread per connection. Endpo
 
   /hello                  "Hello, HTTP/2!"
   /echo                   JSON: method, path, headers, body
+  /header-bytes           Hex of X-Raw's octets, with raw response/trailer fields
   /big?n=BYTES            n bytes of a repeating pattern (flow control: sent as windows allow)
   /slow?ms=N              answers after N ms with the connection's id (concurrency)
   /conn-id                the id of the connection serving the request
@@ -42,7 +43,7 @@ def headers_dict(hs):
     out = {}
     for k, v in hs:
         k = k.decode() if isinstance(k, bytes) else k
-        v = v.decode() if isinstance(v, bytes) else v
+        v = v.decode("latin-1") if isinstance(v, bytes) else v
         out.setdefault(k, []).append(v)
     return out
 
@@ -52,7 +53,7 @@ class Conn:
         self.ident = ident
         self.sock = sock
         self.root = root
-        cfg = h2.config.H2Configuration(client_side=False, header_encoding="utf-8")
+        cfg = h2.config.H2Configuration(client_side=False, header_encoding="latin-1")
         self.h2 = h2.connection.H2Connection(config=cfg)
         self.streams = {}
         self.pending = {}  # stream id -> (remaining body bytes, trailers)
@@ -164,6 +165,10 @@ class Conn:
                    "headers": {k: ", ".join(v) for k, v in h.items()},
                    "body": req["body"].decode("utf-8", "replace")}
             return self.reply(sid, 200, json.dumps(out).encode(), [("content-type", "application/json")])
+        if path == "/header-bytes":
+            body = h.get("x-raw", [""])[0].encode("latin-1").hex().encode("ascii")
+            return self.reply(sid, 200, body, [(b"x-raw", b"\xa0\x80\xe9\xff\xa0")],
+                              trailers=[(b"x-raw-trailer", b"\xff")])
         if path == "/big":
             n = int(one("n", "1000"))
             pattern = bytes(range(256))

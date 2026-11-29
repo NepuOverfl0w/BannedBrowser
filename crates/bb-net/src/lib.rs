@@ -419,6 +419,9 @@ impl Client {
             if req.cancel.is_cancelled() {
                 return Err(NetError::new(NetErrorKind::Cancelled, "cancelled"));
             }
+            if !req.headers.valid_request() {
+                return Err(NetError::new(NetErrorKind::Protocol, "invalid request header bytes"));
+            }
             // Fetch §2.9 / §4.1: reject bad ports before any transport, including
             // each redirect hop (a proxy does not bypass this restriction).
             if bb_url::port::is_bad_port(&req.url) {
@@ -450,7 +453,12 @@ impl Client {
                 resp.url_list = url_list;
                 return Ok(resp);
             };
-            let next = req.url.join(loc.trim()).map_err(|e| {
+            // Fetch §2.2.6 "location URL": UTF-8 decode the field's bytes before
+            // parsing. Headers themselves retain their isomorphic byte strings.
+            let location_bytes = headers::encode_value(loc)
+                .ok_or_else(|| NetError::new(NetErrorKind::Protocol, "non-byte redirect location"))?;
+            let location = String::from_utf8_lossy(&location_bytes);
+            let next = req.url.join(location.trim_matches([' ', '\t'])).map_err(|e| {
                 NetError::new(NetErrorKind::Protocol, format!("bad redirect location {loc:?}: {e}"))
             })?;
             // Fetch §4.4 HTTP-redirect fetch, steps 11–13.

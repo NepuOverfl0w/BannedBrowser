@@ -315,8 +315,17 @@ impl Connection {
         let fail = |error: NetError, retry: bool| Failure { error, retry };
         // Open a stream once the peer allows another. Ids must go out in increasing order, so
         // the id is taken and its HEADERS sent while holding the socket.
-        let refs: Vec<(&str, &str)> = fields.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-        let block = hpack::encode(&refs);
+        let fields = fields
+            .iter()
+            .map(|(name, value)| {
+                let value = crate::headers::encode_value(value)
+                    .ok_or_else(|| fail(conn_err("non-byte request header value"), false))?;
+                Ok((name.as_bytes().to_vec(), value))
+            })
+            .collect::<Result<Vec<_>, Failure>>()?;
+        let refs: Vec<(&[u8], &[u8])> =
+            fields.iter().map(|(name, value)| (name.as_slice(), value.as_slice())).collect();
+        let block = hpack::encode_bytes(&refs);
         let end = req.body.as_ref().is_none_or(|b| b.is_empty());
         let id = loop {
             let mut s = self.lock();
@@ -756,7 +765,7 @@ impl State {
             let mut malformed = None;
             for (n, v) in fields {
                 let name = String::from_utf8_lossy(&n).into_owned();
-                let value = String::from_utf8_lossy(&v).into_owned();
+                let value = crate::headers::decode_value(&v);
                 if name.bytes().any(|b| b.is_ascii_uppercase()) {
                     malformed = Some("uppercase header name");
                 } else if let Some(pseudo) = name.strip_prefix(':') {
@@ -800,7 +809,7 @@ impl State {
             for (n, v) in fields {
                 let name = String::from_utf8_lossy(&n).into_owned();
                 if !name.starts_with(':') {
-                    st.headers.append(&name, &String::from_utf8_lossy(&v));
+                    st.headers.append(&name, &crate::headers::decode_value(&v));
                 }
             }
         }

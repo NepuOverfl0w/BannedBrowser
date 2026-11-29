@@ -1,4 +1,17 @@
 //! A case-insensitive, order-preserving header list.
+//! Field values use isomorphic byte strings (one U+0000–U+00FF scalar per byte),
+//! not UTF-8 text. HTTP serialization/HPACK preserve these octets.
+
+/// Fetch §2.2.2 / Infra §4.6 "isomorphic decode".
+pub(crate) fn decode_value(bytes: &[u8]) -> String {
+    bytes.iter().map(|&byte| char::from(byte)).collect()
+}
+
+/// Infra §4.6 "isomorphic encode": reject non-byte scalars instead of truncating
+/// or double-encoding them as UTF-8.
+pub(crate) fn encode_value(value: &str) -> Option<Vec<u8>> {
+    value.chars().map(|ch| u8::try_from(ch as u32).ok()).collect()
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Headers {
@@ -6,6 +19,16 @@ pub struct Headers {
 }
 
 impl Headers {
+    /// RFC 9110 §5: request fields must not inject a line or contain non-byte
+    /// Unicode. Validate before opening a connection (and on every redirect).
+    pub(crate) fn valid_request(&self) -> bool {
+        self.list.iter().all(|(name, value)| {
+            !name.is_empty()
+                && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte))
+                && value.chars().all(|ch| ch as u32 <= 255 && !matches!(ch, '\0' | '\r' | '\n'))
+        })
+    }
+
     pub fn new() -> Self {
         Self::default()
     }

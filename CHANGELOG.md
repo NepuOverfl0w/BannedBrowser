@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- HTTP/1 and HTTP/2 preserve raw header-value octets in both directions, including
+  HTTP/2 trailers; invalid request fields fail before transport. Redirect
+  Location values decode their raw UTF-8 bytes before URL parsing.
 - Live Headers iteration/forEach and WebIDL iterator branding; HeadersInit honors
   custom iterators and observable ByteString/record conversion order.
 - Request mode validation/preservation, no-CORS request-header guards and opaque

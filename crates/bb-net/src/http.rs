@@ -258,7 +258,7 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
             None => return Ok(None),
         };
     }
-    let status_line = String::from_utf8_lossy(&line).into_owned();
+    let status_line = crate::headers::decode_value(&line);
     if !status_line.starts_with("HTTP/") {
         return Err(NetError::new(NetErrorKind::Protocol, "HTTP/0.9-style response"));
     }
@@ -268,7 +268,7 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
         .next()
         .and_then(|s| s.trim().parse().ok())
         .ok_or_else(|| NetError::new(NetErrorKind::Protocol, format!("bad status line {status_line:?}")))?;
-    let reason = parts.next().unwrap_or("").trim().to_string();
+    let reason = parts.next().unwrap_or("").trim_matches([' ', '\t']).to_string();
     let mut headers = Headers::new();
     let mut size = 0;
     while let Some(l) = r.read_line(MAX_HEAD)? {
@@ -279,19 +279,19 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
         if size > MAX_HEAD {
             return Err(NetError::new(NetErrorKind::Protocol, "response headers too large"));
         }
-        let text = String::from_utf8_lossy(&l).into_owned();
+        let text = crate::headers::decode_value(&l);
         // obs-fold: continuation line appends to the previous header.
         if text.starts_with(' ') || text.starts_with('\t') {
             if let Some((k, v)) = headers.iter().last().map(|(k, v)| (k.to_string(), v.to_string())) {
                 headers.remove(&k);
-                headers.append(&k, &format!("{v} {}", text.trim()));
+                headers.append(&k, &format!("{v} {}", text.trim_matches([' ', '\t'])));
             }
             continue;
         }
         if let Some((k, v)) = text.split_once(':') {
             let k = k.trim();
             if !k.is_empty() && !k.contains(' ') {
-                headers.append(k, v.trim());
+                headers.append(k, v.trim_matches([' ', '\t']));
             }
         }
     }
@@ -481,47 +481,50 @@ impl AuthorityName for bb_url::Host {
     }
 }
 
-fn build_request(client: &Client, req: &Request, absolute_form: bool) -> Vec<u8> {
+/// RFC 9110 §5 / RFC 9112 §2.1: serialize field-value octets without UTF-8 encoding.
+fn build_request(client: &Client, req: &Request, absolute_form: bool) -> NetResult<Vec<u8>> {
     let url = &req.url;
     let target = if absolute_form { url.href_without_fragment() } else { url.request_target() };
-    let mut s = format!("{} {} HTTP/1.1\r\n", req.method, target);
-    let mut push = |k: &str, v: &str| {
-        s.push_str(k);
-        s.push_str(": ");
-        s.push_str(v);
-        s.push_str("\r\n");
+    let mut bytes = format!("{} {} HTTP/1.1\r\n", req.method, target).into_bytes();
+    let mut push = |k: &str, v: &str| -> NetResult<()> {
+        let value = crate::headers::encode_value(v)
+            .ok_or_else(|| NetError::new(NetErrorKind::Protocol, "non-byte request header value"))?;
+        bytes.extend_from_slice(k.as_bytes());
+        bytes.extend_from_slice(b": ");
+        bytes.extend_from_slice(&value);
+        bytes.extend_from_slice(b"\r\n");
+        Ok(())
     };
-    push("Host", &url.host_with_port());
+    push("Host", &url.host_with_port())?;
     if !req.headers.contains("user-agent") {
-        push("User-Agent", client.config.user_agent());
+        push("User-Agent", client.config.user_agent())?;
     }
     for (k, v) in DEFAULT_HEADERS {
         if !req.headers.contains(k) {
-            push(k, v);
+            push(k, v)?;
         }
     }
     if client.config.do_not_track {
-        push("DNT", "1");
-        push("Sec-GPC", "1");
+        push("DNT", "1")?;
+        push("Sec-GPC", "1")?;
     }
     for (k, v) in req.headers.iter() {
         if k.eq_ignore_ascii_case("host") || k.eq_ignore_ascii_case("content-length") {
             continue;
         }
-        push(k, v);
+        push(k, v)?;
     }
     if let Some(b) = &req.body {
-        push("Content-Length", &b.len().to_string());
+        push("Content-Length", &b.len().to_string())?;
     } else if req.method == "POST" || req.method == "PUT" {
-        push("Content-Length", "0");
+        push("Content-Length", "0")?;
     }
-    push("Connection", "keep-alive");
-    s.push_str("\r\n");
-    let mut bytes = s.into_bytes();
+    push("Connection", "keep-alive")?;
+    bytes.extend_from_slice(b"\r\n");
     if let Some(b) = &req.body {
         bytes.extend_from_slice(b);
     }
-    bytes
+    Ok(bytes)
 }
 
 /// Request headers sent when the request doesn't set them (besides `User-Agent`).
@@ -705,7 +708,7 @@ fn exchange(
     key: &str,
 ) -> Result<Response, (NetError, bool)> {
     let secure = matches!(stream, Stream::Tls(_));
-    let bytes = build_request(client, req, absolute_form);
+    let bytes = build_request(client, req, absolute_form).map_err(|error| (error, false))?;
     stream.write_all(&bytes).and_then(|_| stream.flush()).map_err(|e| (io_err(e), false))?;
     let _ = stream.tcp().set_read_timeout(Some(POLL));
     let mut r = Reader { stream: &mut stream, buf: Vec::new(), pos: 0, deadline, req, total: 0 };

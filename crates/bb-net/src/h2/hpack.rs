@@ -267,23 +267,32 @@ impl Decoder {
 /// Header names whose values are never put in any table (§7.1.3).
 const SENSITIVE: &[&str] = &["authorization", "proxy-authorization", "cookie", "set-cookie"];
 
-/// Encode a header list (names already lowercase).
+/// Encode UTF-8 string fields (names already lowercase). HTTP callers use
+/// [`encode_bytes`] for their field-value octets instead.
 pub fn encode(fields: &[(&str, &str)]) -> Vec<u8> {
+    let fields: Vec<(&[u8], &[u8])> =
+        fields.iter().map(|(name, value)| (name.as_bytes(), value.as_bytes())).collect();
+    encode_bytes(&fields)
+}
+
+/// RFC 7541 §5.2: HPACK strings are octet sequences, not UTF-8 text.
+/// Callers provide already encoded fields (and lowercase ASCII names).
+pub fn encode_bytes(fields: &[(&[u8], &[u8])]) -> Vec<u8> {
     let mut out = Vec::new();
     for &(name, value) in fields {
-        if let Some(i) = STATIC.iter().position(|&(n, v)| n == name && v == value) {
+        if let Some(i) = STATIC.iter().position(|&(n, v)| n.as_bytes() == name && v.as_bytes() == value) {
             encode_int(&mut out, (i + 1) as u64, 7, 0x80);
             continue;
         }
-        let flags = if SENSITIVE.contains(&name) { 0x10 } else { 0x00 };
-        match STATIC.iter().position(|&(n, _)| n == name) {
+        let flags = if SENSITIVE.iter().any(|field| field.as_bytes() == name) { 0x10 } else { 0x00 };
+        match STATIC.iter().position(|&(n, _)| n.as_bytes() == name) {
             Some(i) => encode_int(&mut out, (i + 1) as u64, 4, flags),
             None => {
                 encode_int(&mut out, 0, 4, flags);
-                encode_string(&mut out, name.as_bytes());
+                encode_string(&mut out, name);
             }
         }
-        encode_string(&mut out, value.as_bytes());
+        encode_string(&mut out, value);
     }
     out
 }

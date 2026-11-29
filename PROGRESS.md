@@ -228,7 +228,7 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   substitutions, Python redirects, response pipes, missing resources and error
   responses. It runs as a normal workspace integration test.
 * The two full runs started with the faulty launcher were terminated rather
-  than reported as passes. A corrected-server run is needed for current totals.
+  than reported as passes. Corrected-server measurements are recorded below.
   CI for `27cb85e` was still in progress at this follow-up's check.
 
 ### State-preserving DOM moves (2026-11-29, partial conformance)
@@ -252,8 +252,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Reftests pass **53/53**. The new focus-chain reftest rendered red with the
   pre-change binary and green with the changed binary; both PNGs were inspected.
   Formatting, workspace clippy, dependency checks, Windows clippy and portable
-  macOS checks pass. A corrected-server full workspace run is in progress;
-  no full workspace pass is claimed. The full macOS cross-build still needs
+  macOS checks pass. The corrected-server full workspace run later failed WPT
+  (see the completed measurements below); no full workspace pass is claimed.
+  The full macOS cross-build still needs
   the Apple SDK/toolchain for ring.
 
 ### Fragment custom-element upgrades (2026-11-29)
@@ -276,8 +277,8 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace clippy, dependency checks, Windows clippy and changed
   portable macOS checks pass. Reftests **53/53**, engine scripts **31/31**, frame
   focus **18/18** and workspace doctests pass. The full workspace run started
-  before these fragment changes and a new complete fragment-state WPT run are
-  still in progress; these selected results are not a workspace pass.
+  before these fragment changes and a complete fragment-state WPT run both
+  later failed (measurements below); these selected results are not a workspace pass.
 
 ### Fetch modes and filtered responses (2026-11-29, partial)
 
@@ -301,7 +302,7 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   fail at **1172/1396**, **749/804**, **687/753** respectively.
 * Formatting, workspace/Windows clippy, dependency checks and changed portable
   macOS checks pass. Engine scripts **31/31**, frame focus **18/18** and the DOM
-  move/fragment regressions pass. Earlier full runs are still pending and do not
+  move/fragment regressions pass. The completed earlier full runs below do not
   include this Fetch change.
 
 ### Live Headers iteration and conversion (2026-11-29)
@@ -322,6 +323,36 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace/Windows clippy, dependency checks and changed portable
   macOS checks pass; Fetch filtering/security regressions still pass. Full
   conformance and workspace success remain unestablished.
+
+### HTTP field octets and completed full-run measurements (2026-11-29)
+
+* HTTP/1 request serialization, HTTP/1 response parsing and HTTP/2 request/
+  response/trailer handling preserve isomorphic field-value bytes instead of
+  implicitly UTF-8 encoding or lossily decoding them. HPACK has an explicit
+  byte-sequence encoder. Non-byte/injected request fields fail before opening a
+  socket. Location field bytes are separately UTF-8 decoded before URL parsing.
+* Byte-level regressions pass **4/4**, HTTP integration **27/27**, HTTP/2
+  integration **9/9**, including independent-server request/response/trailer
+  octet checks. The selected Headers WPT group now reaches **791/804**, **39/52
+  files**; all **13** remaining failures are missing ServiceWorker harnesses.
+  No variants were excluded.
+* The full workspace run started at the atomic-move snapshot finished and
+  **failed** WPT at **694976/709425 subtests**, **2986/5310 files**, leaving
+  **14449 non-passing subtests**. No preceding Rust test binary failed; Cargo
+  stopped at WPT and did not finish later tests/doctests.
+* The separate full fragment-state WPT run also **failed** at **694927/709344**,
+  **2986/5310 files** (**14417 non-passing**). It predates the Fetch/Headers and
+  wire-byte follow-ups. Differing executed subtest totals are not evidence of a
+  directly comparable improvement; neither run meets the release gate.
+* Formatting, workspace/Windows clippy and dependency checks pass; portable
+  macOS checks pass. The full macOS check was retried and still fails in ring
+  without the Apple C toolchain/SDK. Reftests **53/53** and workspace doctests
+  pass. A new full workspace run includes all changes through the wire-byte
+  fix; GUI smoke is also running. Neither is claimed as a pass yet.
+* Next release blockers remain cross-frame DOM ownership/adoption and Range
+  setup, ServiceWorker, CORS/credentials/redirect-chain enforcement, the other
+  reported Web API failures, then the unfinished E2–M milestones. CI for the
+  Fetch-mode commit was still running on all three platforms at the last check.
 
 ### Historical whatismybrowser.com check
 

@@ -94,6 +94,17 @@ fn hello_over_h2() {
 }
 
 #[test]
+fn header_values_preserve_octets_in_both_directions_and_trailers() {
+    let mut request = Request::get(url("/header-bytes"));
+    request.headers.append("X-Raw", "caf\u{c3}\u{a9}\u{ff}");
+    let response = client().fetch(request).unwrap();
+    assert_eq!(response.version, "HTTP/2");
+    assert_eq!(response.body, b"636166c3a9ff");
+    assert_eq!(response.headers.get("x-raw"), Some("\u{a0}\u{80}\u{e9}\u{ff}\u{a0}"));
+    assert_eq!(response.headers.get("x-raw-trailer"), Some("\u{ff}"));
+}
+
+#[test]
 fn request_headers_and_post_bodies() {
     let c = client();
     let mut req = Request::get(url("/echo?a=1&b=%20"));
