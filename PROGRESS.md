@@ -529,6 +529,25 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   and prior poisoned-then/encoding regressions pass. The pending full workspace
   snapshot predates textStream; no full pass is claimed.
 
+### Resolved Blob URL lifetimes (2026-11-29)
+
+* Request construction and XHR.open retain the parsed URL's Blob in traced
+  object slots. Request copies/clones retain it too, including foreign-realm
+  copies. Fetch captures its scheme response before returning, then completes
+  asynchronously; later revocation does not invalidate an already-resolved URL.
+* Fragment-bearing fetches resolve the registered entry, but fragment/query/path
+  variations cannot revoke it. New parses after revocation still fail.
+* New regressions pass **6/6**, with explicit GC between request setup and task
+  completion. Pinned Blob URL Fetch/XHR WPT passes **60/60**, **4/4 files**.
+  Broader File API WPT improves to **1434/1595**, **81/113 files**, still failing.
+* The URL store is still host-local: same-origin cross-global lookup/revocation,
+  worker/frame lifetime and partitioning/navigation gaps remain. This fixes
+  resolved entries, not the entire Blob URL storage/lifecycle model.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  Fetch/realm/file regressions, engine scripts **31/31**, frame focus **18/18**,
+  reftests **53/53** and workspace doctests pass. The pending full workspace
+  snapshot predates textStream and this change; no release is ready.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

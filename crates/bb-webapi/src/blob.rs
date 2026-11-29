@@ -1094,15 +1094,46 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
         let h = host(vm)?;
         if let Ok(u) = bb_url::Url::parse(&url) {
             if u.scheme() == "blob" {
-                let mut key = u.href();
-                if let Some(i) = key.find('#') {
-                    key.truncate(i);
-                }
-                h.blob_urls.borrow_mut().remove(&key);
+                // File API §8.4.2: revocation requires the registered string,
+                // unlike URL resolution which ignores fragments.
+                h.blob_urls.borrow_mut().remove(&u.href());
             }
         }
         Ok(Value::Undefined)
     });
+}
+
+/// URL §4.5 blob URL entry resolution: resolve when parsing the request URL,
+/// not later when a queued task happens to fetch it.
+pub(crate) fn resolve_url(h: &Host, url: &bb_url::Url) -> Value {
+    if url.scheme() != "blob" {
+        return Value::Null;
+    }
+    h.blob_urls.borrow().get(&url.href_without_fragment()).cloned().unwrap_or(Value::Null)
+}
+
+/// Fetch §4.3 blob scheme fetch with the URL's already-resolved blob URL entry.
+pub(crate) fn blob_response(
+    vm: &Vm,
+    request: &crate::net::HttpRequest,
+    blob: &Value,
+) -> Result<crate::net::HttpResponse, String> {
+    if request.method != "GET" {
+        return Err("a blob URL can only be fetched with GET".into());
+    }
+    let Some((bytes, content_type, _)) = blob_data(vm, blob) else {
+        return Err("the blob URL isn't registered".into());
+    };
+    Ok(crate::net::HttpResponse {
+        url: request.url.clone(),
+        status: 200,
+        status_text: "OK".into(),
+        headers: vec![
+            ("content-length".into(), bytes.len().to_string()),
+            ("content-type".into(), content_type),
+        ],
+        body: bytes,
+    })
 }
 
 /// Fetch "scheme fetch" for `blob:` URLs: the stored blob as a 200 response, or a
@@ -1115,24 +1146,7 @@ pub fn blob_fetch(
     if req.url.scheme() != "blob" {
         return None;
     }
-    let mut key = req.url.href();
-    if let Some(i) = key.find('#') {
-        key.truncate(i);
-    }
-    if req.method != "GET" {
-        return Some(Err("a blob URL can only be fetched with GET".into()));
-    }
-    let blob = h.blob_urls.borrow().get(&key).cloned();
-    let Some((bytes, ty, _)) = blob.and_then(|b| blob_data(vm, &b)) else {
-        return Some(Err("the blob URL isn't registered".into()));
-    };
-    Some(Ok(crate::net::HttpResponse {
-        url: req.url.clone(),
-        status: 200,
-        status_text: "OK".into(),
-        headers: vec![("content-length".into(), bytes.len().to_string()), ("content-type".into(), ty)],
-        body: bytes,
-    }))
+    Some(blob_response(vm, req, &resolve_url(h, &req.url)))
 }
 
 // ---- crypto (Web Crypto §10) ----

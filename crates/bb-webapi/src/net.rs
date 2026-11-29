@@ -1185,11 +1185,13 @@ const Q_BODY: usize = 3;
 const Q_USED: usize = 4;
 const Q_SIGNAL: usize = 5;
 const Q_MODE: usize = 6;
+/// The URL record's resolved blob URL entry, kept alive through traced slots.
+const Q_BLOB: usize = 7;
 
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0) = match slot_object(vm, &c.arg(0), C::Request) {
+    let (method, url, headers0, body0, signal0, mode0, blob) = match slot_object(vm, &c.arg(0), C::Request) {
         Some(r) => {
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
             let u = rstr(vm, &slot(vm, r, Q_URL))?;
@@ -1197,7 +1199,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Value::Object(ho) => header_list(vm, ho)?,
                 _ => Vec::new(),
             };
-            (m, u, hl, slot(vm, r, Q_BODY), slot(vm, r, Q_SIGNAL), slot(vm, r, Q_MODE))
+            (m, u, hl, slot(vm, r, Q_BODY), slot(vm, r, Q_SIGNAL), slot(vm, r, Q_MODE), slot(vm, r, Q_BLOB))
         }
         _ => {
             let s = rstr(vm, &c.arg(0))?;
@@ -1208,7 +1210,8 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             if !u.username().is_empty() || !u.password().is_empty() {
                 return vm.type_error("a request URL can't include credentials");
             }
-            ("GET".to_string(), u.href(), Vec::new(), Value::Null, Value::Undefined, js("cors"))
+            let blob = crate::blob::resolve_url(&h, &u);
+            ("GET".to_string(), u.href(), Vec::new(), Value::Null, Value::Undefined, js("cors"), blob)
         }
     };
     let init = c.arg(1);
@@ -1301,7 +1304,16 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         &h,
         C::Request,
         proto,
-        vec![js(&method), js(&url), Value::Object(headers), body, Value::Bool(false), signal, js(&mode)],
+        vec![
+            js(&method),
+            js(&url),
+            Value::Object(headers),
+            body,
+            Value::Bool(false),
+            signal,
+            js(&mode),
+            blob,
+        ],
     );
     Ok(Value::Object(o))
 }
@@ -1372,7 +1384,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..7).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_BLOB).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1395,18 +1407,18 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
 // ---- fetch() (Fetch §5.6) ----
 
 /// Start a request; its completion is handled by `complete`.
-fn start(vm: &mut Vm, h: &Host, req: HttpRequest, pending: Pending) {
+fn start(vm: &mut Vm, h: &Host, req: HttpRequest, pending: Pending, blob: Value) {
     let id = h.next_fetch.get();
     h.next_fetch.set(id + 1);
     h.pending.borrow_mut().insert(id, pending);
-    // Blob URLs are answered from the blob URL store in a task; others go to the embedder.
-    if req.url.scheme() == "blob"
-        || bb_url::port::is_bad_port(&req.url)
-        || !h.embedder.start_fetch(id, req.clone())
-    {
+    // Capture the already-resolved entry before returning to script; revocation
+    // must not invalidate a Request/XHR URL record that already owns the Blob.
+    if req.url.scheme() == "blob" {
+        let result = crate::blob::blob_response(vm, &req, &blob);
+        h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(result)));
+    } else if bb_url::port::is_bad_port(&req.url) || !h.embedder.start_fetch(id, req.clone()) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
     }
-    let _ = vm;
 }
 
 pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
@@ -1468,8 +1480,16 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         }
         let all = crate::streams::read_all(vm, &body_v)?;
         let headers_v = slot(vm, r, Q_HEADERS);
-        let state =
-            vec![js(&method), js(&url_s), headers_v, resolve.clone(), reject.clone(), signal, js(&mode)];
+        let state = vec![
+            js(&method),
+            js(&url_s),
+            headers_v,
+            resolve.clone(),
+            reject.clone(),
+            signal,
+            js(&mode),
+            slot(vm, r, Q_BLOB),
+        ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
         if let Value::Object(all) = all {
@@ -1491,7 +1511,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         origin,
         head: method == "HEAD",
     };
-    start(vm, &h, HttpRequest { method, url, headers, body }, pending);
+    start(vm, &h, HttpRequest { method, url, headers, body }, pending, slot(vm, r, Q_BLOB));
     Ok(Value::Object(p))
 }
 
@@ -1525,7 +1545,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         origin: crate::frames::origin(&h),
         head: method == "HEAD",
     };
-    start(vm, &h, HttpRequest { method, url, headers, body }, pending);
+    start(vm, &h, HttpRequest { method, url, headers, body }, pending, get(7));
     Ok(Value::Undefined)
 }
 
@@ -1780,6 +1800,9 @@ pub fn setup_abort_signal(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
 
 // ---- XMLHttpRequest (XHR Standard) ----
 
+// Slot 0 is the upload EventTarget; slot 1 keeps the parsed URL's Blob alive.
+const X_BLOB: usize = 1;
+
 /// The state of one XMLHttpRequest (by its object's payload).
 #[derive(Default)]
 pub struct XhrState {
@@ -2022,6 +2045,8 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         let Ok(u) = Url::parse_with_base(&url, Some(&base)) else {
             return throw(vm, "SyntaxError", &format!("'{url}' is not a valid URL"));
         };
+        // XHR §3.5.1 open(): parsing captures the URL's blob URL entry.
+        set_slot(vm, o, X_BLOB, crate::blob::resolve_url(&h, &u));
         if let Some(x) = h.xhrs.borrow_mut().get_mut(id) {
             x.method = method;
             x.url = Some(u);
@@ -2081,12 +2106,16 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         };
         let (req, is_async) = req;
         if !is_async {
-            let r = fetch_now(vm, &h, req);
+            let r = if req.url.scheme() == "blob" {
+                crate::blob::blob_response(vm, &req, &slot(vm, o, X_BLOB))
+            } else {
+                fetch_now(vm, &h, req)
+            };
             xhr_complete(vm, &h, o, r)?;
             return Ok(Value::Undefined);
         }
         fire_progress(vm, &h, Value::Object(o), "loadstart", 0, Some(0))?;
-        start(vm, &h, req, Pending::Xhr(o));
+        start(vm, &h, req, Pending::Xhr(o), slot(vm, o, X_BLOB));
         Ok(Value::Undefined)
     });
     op(vm, proto, "abort", 0, |vm, c| {

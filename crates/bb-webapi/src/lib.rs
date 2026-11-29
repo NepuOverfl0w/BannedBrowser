@@ -512,6 +512,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 let r = net::fetch_now(vm, h, *req);
                 net::complete(vm, h, id, r)
             }
+            host::Task::FetchResult(id, result) => net::complete(vm, h, id, *result),
             host::Task::Read(t) => blob::run_read_task(vm, h, *t),
             host::Task::Message(t, s, origin, from) => {
                 worker::deliver_window_message(vm, h, t, *s, &origin, from)

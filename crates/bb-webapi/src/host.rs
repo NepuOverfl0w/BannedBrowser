@@ -187,6 +187,8 @@ pub enum Task {
     Event(Value, String, bool, bool),
     /// A request the embedder can only do synchronously: do it now (`fetch_sync`).
     Fetch(u64, Box<crate::net::HttpRequest>),
+    /// A scheme fetch whose resolved URL entry was captured before queuing.
+    FetchResult(u64, Box<Result<crate::net::HttpResponse, String>>),
     /// Fetch and run a script element a script inserted (HTML §4.12.1.1: such external
     /// scripts are async).
     Script(NodeRef),
@@ -512,7 +514,11 @@ impl Host {
                     out.push(r.reader);
                     out.push(r.blob);
                 }
-                Task::Fetch(..) | Task::Script(..) | Task::Navigate(..) | Task::Toggle(..) => {}
+                Task::Fetch(..)
+                | Task::FetchResult(..)
+                | Task::Script(..)
+                | Task::Navigate(..)
+                | Task::Toggle(..) => {}
             }
         }
         for (_, f) in self.frame_callbacks.borrow().iter() {
