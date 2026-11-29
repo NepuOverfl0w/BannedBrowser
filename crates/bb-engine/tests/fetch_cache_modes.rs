@@ -73,6 +73,10 @@ fn page_fetch_modes_control_cache_reads_writes_revalidation_and_network_fallback
           catch(error){rejected=error instanceof TypeError}
           values.push(rejected);
           values.push(await (await fetch(missing)).text());
+          var upload=new Request('/echo',{method:'POST',body:'transferred bytes',cache:'no-store',mode:'no-cors'});
+          var copied=new Request(upload);
+          var echo=await (await fetch(copied)).json();
+          values.push(echo.body,upload.bodyUsed,copied.bodyUsed);
           document.getElementById('out').textContent=JSON.stringify(values);
         })().catch(function(error){document.getElementById('out').textContent=String(error)});
         </script>
@@ -90,6 +94,6 @@ fn page_fetch_modes_control_cache_reads_writes_revalidation_and_network_fallback
     }
     assert_eq!(
         output(&page),
-        r#"["hits=1","hits=1","hits=2","hits=1","hits=3","hits=3","hits=4","hits=4","hits=4","hits=1","hits=1","hits=1","hits=1","2",true,"hits=1"]"#
+        r#"["hits=1","hits=1","hits=2","hits=1","hits=3","hits=3","hits=4","hits=4","hits=4","hits=1","hits=1","hits=1","hits=1","2",true,"hits=1","transferred bytes",true,true]"#
     );
 }

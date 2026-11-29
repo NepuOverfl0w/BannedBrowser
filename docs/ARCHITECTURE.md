@@ -85,6 +85,13 @@ move reactions without running frame teardown or script insertion steps.
 
 ## Legacy platform objects
 
+Request body copies use private stream-reader capabilities between live realms,
+then pipe through an identity transform in the constructor's realm. The source
+stays the same object but becomes locked/disturbed. Host stream helpers locate
+the realm owning the stream's actual private slots rather than trusting its
+prototype or using the caller's slot map. Detached-realm lifetime is still a
+separate unfinished foundation.
+
 The VM's host-exotic descriptor hook distinguishes ordinary reads from legacy
 platform-object assignment. WebIDL's assignment path ignores virtual named
 properties but retains indexed and stored own descriptors. Hooks run in the

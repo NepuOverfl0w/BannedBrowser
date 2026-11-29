@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Request body copies use real stream proxies with backpressure, cancellation,
+  error propagation and live cross-realm ownership rather than reusing streams.
 - Request method conversion handles primitives, and GET/HEAD reject inherited
   bodies without consuming the source request on failure.
 - `Request.cache` selects actual HTTP cache policy, including cache-only misses

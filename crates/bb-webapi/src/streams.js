@@ -2987,5 +2987,67 @@
     const s = RS.get(stream);
     return s !== undefined && s.disturbed;
   }
-  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, ArrayBuffer: ArrayBuffer_, internal };
+  // Fetch §5.4 Request constructor / Streams §9 "create a proxy": these private
+  // reader capabilities can cross realms without sharing their WeakMap slots.
+  // No author-visible stream methods/prototypes are consulted.
+  function bodyProxySource(stream) {
+    const source = slot(RS, stream, "ReadableStream");
+    if (source.disturbed || isReadableStreamLocked(source)) throw new TypeError("the body is unusable");
+    const reader = RSDR.get(acquireReadableStreamDefaultReader(source));
+    source.disturbed = true;
+    const release = () => {
+      if (reader.stream !== undefined) readableStreamDefaultReaderRelease(reader);
+    };
+    return {
+      read(chunk, close, error) {
+        readableStreamDefaultReaderRead(reader, {
+          chunk,
+          close() { release(); close(); },
+          error(reason) { release(); error(reason); },
+        });
+      },
+      cancel(reason) {
+        return then(readableStreamCancel(source, reason),
+          () => { release(); },
+          (error) => { release(); throw error; });
+      },
+    };
+  }
+  function proxyBody(source) {
+    let stream;
+    stream = createReadableStream(
+      () => undefined,
+      () => {
+        const pull = newPromise();
+        source.read(
+          (chunk) => {
+            if (stream.state === "readable") readableStreamDefaultControllerEnqueue(stream.controller, chunk);
+            pull.resolve(undefined);
+          },
+          () => {
+            if (stream.state === "readable") readableStreamDefaultControllerClose(stream.controller);
+            pull.resolve(undefined);
+          },
+          (error) => {
+            if (stream.state === "readable") readableStreamDefaultControllerError(stream.controller, error);
+            pull.resolve(undefined);
+          }
+        );
+        return pull.promise;
+      },
+      (reason) => source.cancel(reason),
+      0
+    );
+    // Streams §9 ReadableStreamCreateProxy: pipe through an identity transform.
+    // The private forwarding stream above bridges source-realm read requests;
+    // the identity transform supplies the specified bounded writable queue.
+    const identity = initializeTransformStream(
+      Object.create(TransformStream.prototype), resolved(undefined), 1, () => 1, 0, () => 1
+    );
+    setUpTransformStreamDefaultControllerFromTransformer(identity, Object.create(null));
+    ignore(readableStreamPipeTo(stream, identity.writable, false, false, false, undefined));
+    return identity.readable.object;
+  }
+  const isStream = (value) => RS.has(value);
+  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
 });

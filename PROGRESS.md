@@ -866,6 +866,38 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   Cache-snapshot Linux GUI smoke passed **12/12**; its workspace run is pending.
   No full pass or release acceptance is claimed.
 
+### Request bodies use real stream proxies across live realms (2026-11-29)
+
+* Successful construction from a Request creates a new body stream through a
+  private identity transform, locking/disturbing the original stream without
+  replacing its identity. Backpressure bounds prefetch; chunks, errors and
+  cancellation traverse private reader capabilities, including pending reads.
+  A replacement body does not consume the input, and unusable inputs reject.
+* ReadableStream branding checks actual private slots, not prototype inheritance.
+  Host helpers find the owning live realm's slots, allowing a third realm's
+  stream to proxy into the Request constructor's realm. Byte-backed bodies keep
+  their non-null source classification when exposed/proxied; they do not become
+  forbidden no-cors streaming uploads merely because their stream was read.
+* Nine native regressions pass for source identity/actual bytes, replacement,
+  backpressure, cancellation during pending reads, errors, three realms, GC,
+  patched public stream APIs/impostors and byte-source no-cors copying.
+  The real engine/server test receives the bytes after multiple no-cors Request
+  copies and verifies the source requests really become disturbed.
+* Disturbed-request WPT passes all **27/27** assertions in window/dedicated/
+  shared-worker scopes; its ServiceWorker harness still fails (**27/28** overall,
+  **3/4 files**). Request WPT reaches **1204/1396**, **40/97 files**, still failing.
+  Streams/encoding-stream selections remain **4530/4784**, **223/341 files**;
+  no new failure messages versus the preceding completed snapshot.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependencies,
+  previous Fetch/realm/Blob/poisoned-then regressions, engine transport/scripts/
+  focus, reftests **54/54** and doctests pass. Detached-realm lifetime, transferable
+  streams, complete RequestInit conversion ordering, CORS and ServiceWorker
+  remain gaps; this is not full Fetch/Streams conformance.
+* The completed cache workspace snapshot (before method/body follow-ups) failed
+  WPT at **695377/709434**, **3056/5310 files**, leaving **14057 non-passing
+  subtests**. Its Linux GUI smoke passed **12/12**. No current full workspace or
+  release pass is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

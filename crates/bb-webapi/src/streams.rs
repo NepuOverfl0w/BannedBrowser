@@ -186,43 +186,65 @@ pub fn text_from_chunks(vm: &mut Vm, chunks: Vec<Vec<u8>>) -> R {
     vm.call(&function, Value::Undefined, vec![Value::Object(chunks), Value::Object(decode)])
 }
 
-/// Whether `v` is a ReadableStream of this realm (without installing streams).
-pub fn is_stream(vm: &mut Vm, v: &Value) -> JsResult<bool> {
+/// A private helper from the realm owning this stream's actual internal slots.
+/// Prototype inheritance alone does not establish a Streams interface brand.
+fn stream_helper(vm: &mut Vm, stream: &Value, name: &str) -> JsResult<Option<Value>> {
     let h = host(vm)?;
-    let installed = h.misc.borrow().get("streams").copied();
-    let (Some(exports), Value::Object(o)) = (installed, v) else { return Ok(false) };
-    let classes = vm.get(exports, &PropKey::lit("classes"))?;
-    let Value::Object(classes) = classes else { return Ok(false) };
-    let ctor = vm.get(classes, &PropKey::lit("ReadableStream"))?;
-    let Value::Object(ctor) = ctor else { return Ok(false) };
-    let proto = vm.get(ctor, &PropKey::lit("prototype"))?;
-    let mut p = vm.heap.obj(*o).proto;
-    while let Some(x) = p {
-        if bb_js::vm::value::same_value(&Value::Object(x), &proto) {
-            return Ok(true);
-        }
-        p = vm.heap.obj(x).proto;
+    if !matches!(stream, Value::Object(_)) {
+        return Ok(None);
     }
-    Ok(false)
+    let local = h.misc.borrow().get("streams").copied();
+    let mut exports = Vec::new();
+    if let Some(local) = local {
+        exports.push(local);
+    }
+    for owner in crate::frames::family(&h) {
+        if let Some(other) = owner.misc.borrow().get("streams").copied() {
+            if Some(other) != local {
+                exports.push(other);
+            }
+        }
+    }
+    for exports in exports {
+        let check = vm.get(exports, &PropKey::lit("isStream"))?;
+        let branded = vm.call(&check, Value::Undefined, vec![stream.clone()])?;
+        if vm.to_boolean(&branded) {
+            return vm.get(exports, &PropKey::named(name)).map(Some);
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `v` is a genuine ReadableStream in any live realm of this page
+/// (without installing streams in realms that have not used them).
+pub fn is_stream(vm: &mut Vm, v: &Value) -> JsResult<bool> {
+    Ok(stream_helper(vm, v, "isStream")?.is_some())
+}
+
+fn required_stream_helper(vm: &mut Vm, stream: &Value, name: &str) -> JsResult<Value> {
+    match stream_helper(vm, stream, name)? {
+        Some(helper) => Ok(helper),
+        None => vm.type_error("not a ReadableStream"),
+    }
 }
 
 /// Whether a stream is locked or disturbed (a body that can no longer be read).
 pub fn unusable(vm: &mut Vm, stream: &Value) -> JsResult<bool> {
-    let f = helper(vm, "unusable")?;
+    let f = required_stream_helper(vm, stream, "unusable")?;
     let r = vm.call(&f, Value::Undefined, vec![stream.clone()])?;
     Ok(vm.to_boolean(&r))
 }
 
 /// Whether a stream was read from (or canceled).
 pub fn disturbed(vm: &mut Vm, stream: &Value) -> JsResult<bool> {
-    let f = helper(vm, "disturbed")?;
+    let f = required_stream_helper(vm, stream, "disturbed")?;
     let r = vm.call(&f, Value::Undefined, vec![stream.clone()])?;
     Ok(vm.to_boolean(&r))
 }
 
 /// Fetch §5.1 "clone a body": the stream teed, as (this body's new stream, the clone's).
 pub fn tee_body(vm: &mut Vm, stream: &Value) -> JsResult<(Value, Value)> {
-    let f = helper(vm, "teeBody")?;
+    let f = required_stream_helper(vm, stream, "teeBody")?;
     let pair = vm.call(&f, Value::Undefined, vec![stream.clone()])?;
     let Value::Object(pair) = pair else { return vm.type_error("tee failed") };
     Ok((vm.get(pair, &PropKey::Index(0))?, vm.get(pair, &PropKey::Index(1))?))
@@ -230,6 +252,16 @@ pub fn tee_body(vm: &mut Vm, stream: &Value) -> JsResult<(Value, Value)> {
 
 /// A promise of the whole stream as one Uint8Array.
 pub fn read_all(vm: &mut Vm, stream: &Value) -> R {
-    let f = helper(vm, "readAll")?;
+    let f = required_stream_helper(vm, stream, "readAll")?;
     vm.call(&f, Value::Undefined, vec![stream.clone()])
+}
+
+/// Fetch §5.4 / Streams "create a proxy": lock/disturb the source while a new
+/// stream in the current realm forwards its chunks, errors and cancellation.
+pub fn proxy_body(vm: &mut Vm, stream: &Value) -> R {
+    let make_source = required_stream_helper(vm, stream, "bodyProxySource")?;
+    // Install the destination helpers before acquiring ownership of the source.
+    let proxy = helper(vm, "proxyBody")?;
+    let source = vm.call(&make_source, Value::Undefined, vec![stream.clone()])?;
+    vm.call(&proxy, Value::Undefined, vec![source])
 }

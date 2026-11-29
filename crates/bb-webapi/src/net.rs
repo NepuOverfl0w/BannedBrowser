@@ -1243,6 +1243,9 @@ const Q_BLOB: usize = 7;
 const Q_CREDENTIALS: usize = 8;
 const Q_REDIRECT: usize = 9;
 const Q_CACHE: usize = 10;
+/// Fetch body's source is null for an author-supplied ReadableStream, but not
+/// for byte-backed bodies whose stream was exposed or proxied later.
+const Q_SOURCELESS: usize = 11;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1267,8 +1270,9 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0, cache0) =
-        match slot_object(vm, &c.arg(0), C::Request) {
+    let input_request = slot_object(vm, &c.arg(0), C::Request);
+    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0, cache0, sourceless0) =
+        match input_request {
             Some(r) => {
                 let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
                 let u = rstr(vm, &slot(vm, r, Q_URL))?;
@@ -1287,6 +1291,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     slot(vm, r, Q_CREDENTIALS),
                     slot(vm, r, Q_REDIRECT),
                     slot(vm, r, Q_CACHE),
+                    slot(vm, r, Q_SOURCELESS),
                 )
             }
             _ => {
@@ -1310,6 +1315,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     js("same-origin"),
                     js("follow"),
                     js("default"),
+                    Value::Bool(false),
                 )
             }
         };
@@ -1384,6 +1390,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         fill_headers(vm, headers, &hi)?;
     }
     let mut body = body0;
+    let mut sourceless = matches!(sourceless0, Value::Bool(true));
     let bi = dict_get(vm, &init, "body")?;
     // Fetch §5.4 Request constructor: an inherited input body counts too. A
     // null init.body does not erase it, and failure must leave it undisturbed.
@@ -1401,7 +1408,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             d => return vm.type_error(&format!("'{d}' is not a valid RequestDuplex")),
         }
     };
-    if crate::streams::is_stream(vm, &body)? && bi.is_undefined() && crate::streams::unusable(vm, &body)? {
+    if crate::streams::is_stream(vm, &body)? && bi.is_nullish() && crate::streams::unusable(vm, &body)? {
         return vm.type_error("the request's body stream is locked or disturbed");
     }
     if crate::streams::is_stream(vm, &bi)? {
@@ -1412,9 +1419,11 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             return vm.type_error("a request with a stream body needs duplex: 'half'");
         }
         body = bi.clone();
+        sourceless = true;
     } else if !bi.is_undefined() {
         if let Some((b, ct)) = extract_body(vm, &bi)? {
             body = Value::Object(vm.new_array_buffer(b));
+            sourceless = false;
             if let Some(ct) = ct {
                 if !header_list(vm, headers)?.iter().any(|x| x.0 == "content-type") {
                     headers_append(vm, headers, "content-type", &ct)?;
@@ -1422,7 +1431,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             }
         }
     }
-    if mode == "no-cors" && crate::streams::is_stream(vm, &body)? {
+    if mode == "no-cors" && sourceless {
         return vm.type_error("a stream body requires cors or same-origin mode");
     }
     let signal = match dict_get(vm, &init, "signal")? {
@@ -1430,6 +1439,24 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         s => s,
     };
     let proto = proto_from(vm, nt)?;
+    if bi.is_nullish() && !body.is_nullish() {
+        if let Some(input) = input_request {
+            if matches!(slot(vm, input, Q_USED), Value::Bool(true)) {
+                return vm.type_error("the input request body has already been consumed");
+            }
+            let source = if crate::streams::is_stream(vm, &body)? {
+                body
+            } else {
+                let Value::Object(buffer) = body else { return vm.type_error("invalid input body") };
+                let bytes = vm.buffer_bytes(buffer).cloned().unwrap_or_default();
+                in_receiver_realm(vm, input, |vm| {
+                    crate::streams::from_chunks(vm, if bytes.is_empty() { vec![] } else { vec![bytes] })
+                })?
+            };
+            body = crate::streams::proxy_body(vm, &source)?;
+            set_slot(vm, input, Q_BODY, source);
+        }
+    }
     let o = new_obj(
         vm,
         &h,
@@ -1447,6 +1474,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             js(&credentials),
             js(&redirect),
             js(&cache),
+            Value::Bool(sourceless),
         ],
     );
     Ok(Value::Object(o))
@@ -1523,7 +1551,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_CACHE).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_SOURCELESS).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
