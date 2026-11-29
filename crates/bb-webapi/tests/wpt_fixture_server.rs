@@ -44,6 +44,26 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
         .iter()
         .any(|(key, value)| key.eq_ignore_ascii_case("location") && value == "/common/blank.html"));
     assert_eq!(get("/common/missing-bb-fixture").status, 404);
+    // Default logical ports must remain visible to upstream location[port]
+    // substitutions, although the browser URL serializer omits them.
+    for (scheme, port) in [("http", 80), ("https", 443), ("http", 8000), ("https", 8443)] {
+        for path in [
+            "/FileAPI/url/multi-global-origin-serialization.sub.html",
+            "/FileAPI/url/unicode-origin.sub.html",
+        ] {
+            let response = wpt_server::fetch(HttpRequest {
+                method: "GET".into(),
+                url: Url::parse(&format!("{scheme}://web-platform.test:{port}{path}")).unwrap(),
+                headers: vec![],
+                body: None,
+            })
+            .unwrap();
+            assert_eq!(response.status, 200, "{scheme} {path}: {}", String::from_utf8_lossy(&response.body));
+            let document = String::from_utf8(response.body).unwrap();
+            assert!(!document.contains("{{"));
+            assert!(document.contains(&format!(":{port}/FileAPI/")), "{document}");
+        }
+    }
     // A template error must yield an actual 500 response, not a silent timeout.
     assert_eq!(get("/common/blank.html?pipe=unknownpipe").status, 500);
 }

@@ -630,6 +630,23 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   and reftests **54/54** pass. The completed full snapshot above predates this
   safety fix; milestone E and release acceptance remain unfinished.
 
+### Logical fixture ports (2026-11-29)
+
+* The upstream fixture bridge restores logical default ports 80/443 in the
+  request URL used by upstream substitutions; browser URL serialization had
+  omitted them, making location[port] resolve to None and return HTTP 500.
+  Explicit alternate ports are preserved and malformed logical URLs return 400.
+* Extended bridge regressions fail before the fix and pass afterward for HTTP/
+  HTTPS default and alternate ports, while Python/pipe/error checks still pass.
+  Both affected pinned File API documents now serve unmodified with HTTP 200.
+  Unicode-origin WPT passes; multi-global origin serialization now reaches the
+  actual unfinished document.domain/access-control implementation.
+* File API WPT is **1443/1595**, **85/113 files**, still failing. Formatting,
+  workspace/Windows clippy, portable macOS checks, dependency checks and reftests
+  **54/54** pass. Linux GUI smoke for the preceding form-validation snapshot
+  passes **12/12**. The full workspace run was started before this launcher fix;
+  no newer completed full conformance measurement or release is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

@@ -52,6 +52,8 @@ test or proof of browser CORS enforcement. Closing the runner's server guard
 shuts down the HTTP server and its stash subprocess. `PYTHON` selects a Python
 executable, for example one in a virtual environment. The test clock waits for
 real requests rather than advancing virtual timers past in-flight work.
+The bridge restores logical default ports 80/443 for upstream
+`location[port]` substitutions; explicit alternate ports remain unchanged.
 
 Failed CI runs upload WPT and test262 failure reports alongside reftest and GUI
 output in the platform's `test-output` artifact.

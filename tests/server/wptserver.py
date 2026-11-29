@@ -23,11 +23,22 @@ def main():
         def finish_handling_h1(self, request_line_is_valid):
             logical = self.headers.get("X-BB-WPT-URL")
             if logical:
-                parts = urlsplit(logical)
-                if parts.scheme not in ("http", "https"):
+                try:
+                    parts = urlsplit(logical)
+                    port = parts.port
+                except ValueError:
                     self.send_error(400, "Invalid logical WPT URL")
                     return
-                self.path = logical
+                if parts.scheme not in ("http", "https") or not parts.hostname:
+                    self.send_error(400, "Invalid logical WPT URL")
+                    return
+                # Upstream substitutions read request.url_parts.port directly.
+                # Browser URL serialization omits default ports; the bridge's
+                # ephemeral physical port must not replace the logical 80/443.
+                if port is None:
+                    port = 443 if parts.scheme == "https" else 80
+                    parts = parts._replace(netloc=f"{parts.netloc}:{port}")
+                self.path = parts.geturl()
                 self.scheme = parts.scheme
                 del self.headers["X-BB-WPT-URL"]
             super().finish_handling_h1(request_line_is_valid)

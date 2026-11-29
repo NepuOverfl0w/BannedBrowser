@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- WPT fixture transport restores logical default ports for upstream substitutions,
+  avoiding fixture HTTP 500s without changing pinned tests.
 - Large date-input years cannot overflow validation's day/month/millisecond
   arithmetic.
 - Boolean matching avoids revisiting equivalent regular-expression paths during
