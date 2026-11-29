@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Same-origin Fetch blocks disallowed redirect hops before transport. HTTP
+  redirects cannot enter local files or other non-HTTP(S) schemes.
 - Fetch/XHR cookie credentials reach transport, with omit/same-origin/include
   policy enforced across redirects and Request copies/clones.
 - WPT fixture transport restores logical default ports for upstream substitutions,

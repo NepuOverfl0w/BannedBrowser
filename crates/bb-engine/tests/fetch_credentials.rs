@@ -44,12 +44,14 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
             https_port = value.parse::<u16>().unwrap();
         }
     }
-    let client = Client::new(ClientConfig { no_proxy_env: true, ..Default::default() });
+    let client = Client::new(ClientConfig {
+        no_proxy_env: true,
+        extra_ca_files: vec![repo.join("tests/certs/ca.pem")],
+        ..Default::default()
+    });
     let url = Url::parse(&format!("http://127.0.0.1:{port}/page")).unwrap();
-    let mut page = Page::from_html(
-        &client,
-        r#"
-        <!doctype html><p id=out>pending</p><script>
+    let html = r#"
+        <!doctype html><p id=out>pending</p><p id=policy>pending</p><script>
         document.cookie='seed=1; Path=/';
         (async function(){
           var omitted=await (await fetch('/echo',{credentials:'omit'})).json();
@@ -59,19 +61,31 @@ fn script_credentials_control_cookie_sending_and_storage_through_the_embedder() 
           var after=await (await fetch('/echo')).json();
           document.getElementById('out').textContent=JSON.stringify([
             omitted.headers.cookie||null,normal.headers.cookie,included.headers.cookie,after.headers.cookie]);
+          var rejected=false;
+          try {
+            var cross='CROSS_URL/set-cookie?c='+encodeURIComponent('must-not-be-stored=1; Path=/; SameSite=None; Secure');
+            await fetch('/set-cookie?to='+encodeURIComponent(cross),{mode:'same-origin',credentials:'include'});
+          } catch(error) { rejected=error instanceof TypeError; }
+          var afterCross=await (await fetch('/echo')).json();
+          document.getElementById('policy').textContent=String(rejected)+':'+afterCross.headers.cookie;
         })().catch(function(error){document.getElementById('out').textContent=String(error)});
         </script>
-    "#,
+    "#.replace("CROSS_URL", &format!("https://127.0.0.1:{https_port}"));
+    let mut page = Page::from_html(
+        &client,
+        &html,
         &url,
         PageConfig { viewport: (800.0, 600.0), ..Default::default() },
         200,
         false,
     );
     let output = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("out").unwrap());
+    let policy = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("policy").unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
-    while output(&page) == "pending" && Instant::now() < deadline {
+    while (output(&page) == "pending" || policy(&page) == "pending") && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(5));
         page.run_scripts();
     }
     assert_eq!(output(&page), r#"[null,"seed=1","seed=1","seed=1"]"#);
+    assert_eq!(policy(&page), "true:seed=1");
 }

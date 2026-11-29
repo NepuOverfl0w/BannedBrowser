@@ -141,3 +141,29 @@ fn credentials_survive_foreign_request_construction_and_borrowed_getters() {
     assert_eq!(network.requests.borrow().len(), 1);
     assert_eq!(network.requests.borrow()[0].credentials, Credentials::Omit);
 }
+
+#[test]
+fn buffered_and_streamed_same_origin_fetches_convey_transport_origin_restrictions() {
+    let (mut window, network) = window();
+    window
+        .vm
+        .run_script(
+            r#"
+        fetch('/same',{mode:'same-origin',credentials:'include'});
+        fetch('/cors',{mode:'cors'});
+        var body=new ReadableStream({start(controller){
+          controller.enqueue(new Uint8Array([1]));controller.close();
+        }});
+        fetch('/upload',{method:'POST',body,duplex:'half',mode:'same-origin'});
+    "#,
+        )
+        .unwrap();
+    window.vm.run_jobs();
+    window.run_tasks();
+    let requests = network.requests.borrow();
+    assert_eq!(requests.len(), 3);
+    let origin = Url::parse("https://example.test/").unwrap().origin();
+    assert_eq!(requests[0].allowed_origin, Some(origin.clone()));
+    assert_eq!(requests[1].allowed_origin, None);
+    assert_eq!(requests[2].allowed_origin, Some(origin));
+}

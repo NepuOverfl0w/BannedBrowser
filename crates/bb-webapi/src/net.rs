@@ -38,6 +38,8 @@ pub struct HttpRequest {
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
     pub credentials: Credentials,
+    /// The transport must reject an initial or redirected URL outside this origin.
+    pub allowed_origin: Option<bb_url::Origin>,
 }
 
 /// Its response (after redirects).
@@ -1210,6 +1212,15 @@ pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     }
 }
 
+fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
+    if mode == "same-origin" {
+        if let crate::frames::FrameOrigin::Tuple(origin) = crate::frames::origin(h) {
+            return Some(origin);
+        }
+    }
+    None
+}
+
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
@@ -1567,7 +1578,14 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         head: method == "HEAD",
     };
     let credentials = credentials_for(&h, &rstr(vm, &slot(vm, r, Q_CREDENTIALS))?);
-    start(vm, &h, HttpRequest { method, url, headers, body, credentials }, pending, slot(vm, r, Q_BLOB));
+    let allowed_origin = allowed_origin_for(&h, &rstr(vm, &slot(vm, r, Q_MODE))?);
+    start(
+        vm,
+        &h,
+        HttpRequest { method, url, headers, body, credentials, allowed_origin },
+        pending,
+        slot(vm, r, Q_BLOB),
+    );
     Ok(Value::Object(p))
 }
 
@@ -1602,7 +1620,8 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         head: method == "HEAD",
     };
     let credentials = credentials_for(&h, &rstr(vm, &get(8))?);
-    start(vm, &h, HttpRequest { method, url, headers, body, credentials }, pending, get(7));
+    let allowed_origin = allowed_origin_for(&h, &rstr(vm, &get(6))?);
+    start(vm, &h, HttpRequest { method, url, headers, body, credentials, allowed_origin }, pending, get(7));
     Ok(Value::Undefined)
 }
 
@@ -2161,7 +2180,14 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             let Some(url) = x.url.clone() else { return Ok(Value::Undefined) };
             let credentials = credentials_for(&h, if x.with_credentials { "include" } else { "same-origin" });
             (
-                HttpRequest { method: x.method.clone(), url, headers, body: body.map(|b| b.0), credentials },
+                HttpRequest {
+                    method: x.method.clone(),
+                    url,
+                    headers,
+                    body: body.map(|b| b.0),
+                    credentials,
+                    allowed_origin: None,
+                },
                 x.is_async,
             )
         };

@@ -168,6 +168,7 @@ fn http(
         r.headers.append(k, v);
     }
     r.body = req.body;
+    r.allowed_origin = req.allowed_origin;
     match req.credentials {
         bb_webapi::net::Credentials::Omit => r.credentials = false,
         bb_webapi::net::Credentials::Include => r.credentials = true,

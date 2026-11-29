@@ -1004,6 +1004,7 @@ fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, Fram
                 headers: Vec::new(),
                 body: None,
                 credentials: crate::net::Credentials::Include,
+                allowed_origin: None,
             };
             match crate::net::fetch_now(vm, h, req) {
                 Ok(r) => {

@@ -678,6 +678,26 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   Dynamic WindowProxy access checks/identity and origin-domain/PSL checks must
   land together; cached references must not bypass a later origin-domain change.
 
+### Reject disallowed redirect targets before transport (2026-11-29)
+
+* Explicit same-origin Fetch requests carry an allowed origin to bb-net, which
+  checks every hop before transport/cache access. Buffered/streamed requests
+  preserve it through the embedder. A cross-origin redirect is rejected before
+  its response can send/store cookies, not merely filtered after completion.
+* HTTP redirects cannot switch into file/data/about/FTP or other non-HTTP(S)
+  schemes. Initial data URLs retain Fetch's exemption; initial data/file/about
+  loads still pass their existing native tests.
+* Added real HTTP regressions for initial/cross-redirect origin blocking,
+  allowed same-origin redirects, data URL exceptions and non-HTTP scheme targets.
+  HTTP integration passes **34/34**, HTTP/2 **9/9**. Web API credential/mode
+  regressions pass **6/6**. The real engine HTTP/HTTPS regression verifies that a
+  rejected redirect cannot set a cross-origin SameSite=None/Secure cookie.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  fixture transport, prior Fetch/realm tests, engine scripts **31/31**, frame
+  focus **18/18** and reftests **54/54** pass. Linux GUI smoke for the preceding
+  credentials snapshot passed **12/12**. Its full workspace run remains pending
+  and predates this follow-up; no full conformance pass or release is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

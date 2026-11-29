@@ -386,6 +386,58 @@ fn include_credentials_still_send_and_store_cookies_across_origin_redirects() {
 }
 
 #[test]
+fn same_origin_mode_blocks_redirects_before_the_cross_origin_response_can_set_cookies() {
+    let c = client();
+    let cross = set_cookie_url(&["must-not-be-stored=1; Path=/"], None);
+    let cross = Url::parse(&format!(
+        "https://127.0.0.1:{}{}{}",
+        server().https_port,
+        cross.pathname(),
+        cross.search()
+    ))
+    .unwrap();
+    let mut request = Request::get(set_cookie_url(&[], Some(&cross.href())));
+    request.allowed_origin = Some(url("/").origin());
+    let error = c.fetch(request).unwrap_err();
+    assert_eq!(error.kind, NetErrorKind::Blocked);
+    assert_eq!(echo_cookie(&c, None), None);
+
+    let mut initial_cross = Request::get(cross);
+    initial_cross.allowed_origin = Some(url("/").origin());
+    assert_eq!(c.fetch(initial_cross).unwrap_err().kind, NetErrorKind::Blocked);
+
+    let mut allowed = Request::get(set_cookie_url(&["allowed=1; Path=/"], Some("/echo")));
+    allowed.allowed_origin = Some(url("/").origin());
+    assert_eq!(c.fetch(allowed).unwrap().status, 200);
+    assert_eq!(echo_cookie(&c, None).as_deref(), Some("allowed=1"));
+}
+
+#[test]
+fn same_origin_mode_allows_initial_data_urls_but_not_redirects_to_them() {
+    let c = client();
+    let mut initial = Request::get(Url::parse("data:text/plain,initial").unwrap());
+    initial.allowed_origin = Some(url("/").origin());
+    assert_eq!(c.fetch(initial).unwrap().body, b"initial");
+    let mut redirect = Request::get(set_cookie_url(&[], Some("data:text/plain,redirected")));
+    redirect.allowed_origin = Some(url("/").origin());
+    assert_eq!(c.fetch(redirect).unwrap_err().kind, NetErrorKind::Blocked);
+}
+
+#[test]
+fn http_redirects_never_fetch_local_or_non_http_schemes() {
+    let c = client();
+    for target in [
+        "data:text/plain,redirected",
+        "file:///must-not-be-read",
+        "about:blank",
+        "ftp://example.test/resource",
+    ] {
+        let request = Request::get(set_cookie_url(&[], Some(target)));
+        assert_eq!(c.fetch(request).unwrap_err().kind, NetErrorKind::Blocked, "{target}");
+    }
+}
+
+#[test]
 fn same_site_cookies_on_cross_site_subresources() {
     let c = client();
     c.fetch(Request::get(set_cookie_url(&["lax=1; Path=/; SameSite=Lax"], None))).unwrap();

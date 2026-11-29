@@ -47,6 +47,9 @@ The engine passes the initiating origin to bb-net for same-origin credentials;
 the client recomputes Cookie sending/Set-Cookie storage at every redirect hop
 and does not restore same-origin credentials after a cross-origin hop. This is
 independent of the still-incomplete browser CORS/preflight enforcement.
+Explicit same-origin Fetch also supplies an allowed origin, checked before each
+network hop. HTTP redirects are restricted to HTTP(S), independently of that
+origin policy, so a web response cannot redirect the client into local files.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling

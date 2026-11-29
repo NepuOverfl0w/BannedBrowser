@@ -120,6 +120,9 @@ pub struct Request {
     /// Restrict credentials to this origin, permanently omitting them after a
     /// cross-origin redirect. None means the boolean alone controls credentials.
     pub credentials_origin: Option<bb_url::Origin>,
+    /// Fetch same-origin mode: reject before transport to any other origin,
+    /// including intermediate redirects.
+    pub allowed_origin: Option<bb_url::Origin>,
     /// Who asked for this request, for SameSite cookie rules (and the cache partition).
     pub cookie_context: cookies::CookieContext,
     /// How this request uses the HTTP cache.
@@ -145,6 +148,7 @@ impl Request {
             progress: None,
             credentials: true,
             credentials_origin: None,
+            allowed_origin: None,
             cookie_context: cookies::CookieContext::default(),
             cache_mode: cache::CacheMode::Default,
         }
@@ -424,6 +428,13 @@ impl Client {
             if req.cancel.is_cancelled() {
                 return Err(NetError::new(NetErrorKind::Cancelled, "cancelled"));
             }
+            // Fetch §4.1 permits an initial data: URL without an origin check;
+            // it does not give a cross-origin redirect the same exemption.
+            if !(url_list.len() == 1 && req.url.scheme() == "data")
+                && req.allowed_origin.as_ref().is_some_and(|origin| !origin.same_origin(&req.url.origin()))
+            {
+                return Err(NetError::new(NetErrorKind::Blocked, "cross-origin request in same-origin mode"));
+            }
             if !req.headers.valid_request() {
                 return Err(NetError::new(NetErrorKind::Protocol, "invalid request header bytes"));
             }
@@ -476,6 +487,12 @@ impl Client {
             let next = req.url.join(location.trim_matches([' ', '\t'])).map_err(|e| {
                 NetError::new(NetErrorKind::Protocol, format!("bad redirect location {loc:?}: {e}"))
             })?;
+            // Fetch https://fetch.spec.whatwg.org/#http-redirect-fetch:
+            // an HTTP redirect cannot switch to a non-HTTP(S) scheme. In
+            // particular, a web response must never redirect into local files.
+            if !matches!(next.scheme(), "http" | "https") {
+                return Err(NetError::new(NetErrorKind::Blocked, "non-HTTP redirect target"));
+            }
             // Fetch §4.4 HTTP-redirect fetch, steps 11–13.
             if (matches!(resp.status, 301 | 302) && req.method == "POST")
                 || (resp.status == 303 && req.method != "GET" && req.method != "HEAD")

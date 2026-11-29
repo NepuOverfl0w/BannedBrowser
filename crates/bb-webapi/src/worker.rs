@@ -448,6 +448,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             headers: Vec::new(),
             body: None,
             credentials: crate::net::credentials_for(&h, "same-origin"),
+            allowed_origin: None,
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -668,6 +669,7 @@ impl Embedder for WorkerEmbedder {
             headers: Vec::new(),
             body: None,
             credentials: crate::net::Credentials::SameOrigin(self.origin.clone()),
+            allowed_origin: None,
         };
         let r = self.fetch_sync(req)?;
         if !(200..300).contains(&r.status) {
