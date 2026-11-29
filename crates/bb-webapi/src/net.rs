@@ -337,9 +337,14 @@ fn headers_append(vm: &mut Vm, o: ObjRef, name: &str, value: &str) -> JsResult<(
 
 /// Fill Headers from a HeadersInit (sequence of pairs, record, or Headers).
 fn fill_headers(vm: &mut Vm, o: ObjRef, init: &Value) -> JsResult<()> {
+    let entries = convert_headers_init(vm, init)?;
+    fill_header_entries(vm, o, entries)
+}
+
+fn convert_headers_init(vm: &mut Vm, init: &Value) -> JsResult<Vec<Vec<String>>> {
     let Value::Object(io) = init else {
         if init.is_undefined() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         return vm.type_error("headers must be an object");
     };
@@ -391,6 +396,10 @@ fn fill_headers(vm: &mut Vm, o: ObjRef, init: &Value) -> JsResult<()> {
             entries.push(vec![name, byte_string(vm, &v)?]);
         }
     }
+    Ok(entries)
+}
+
+fn fill_header_entries(vm: &mut Vm, o: ObjRef, entries: Vec<Vec<String>>) -> JsResult<()> {
     for entry in entries {
         let [name, value] = entry.as_slice() else {
             return vm.type_error("each header must be a [name, value] pair");
@@ -398,6 +407,79 @@ fn fill_headers(vm: &mut Vm, o: ObjRef, init: &Value) -> JsResult<()> {
         headers_append(vm, o, name, value)?;
     }
     Ok(())
+}
+
+struct ResponseInit {
+    headers: Vec<Vec<String>>,
+    status: u16,
+    status_text: String,
+}
+
+/// WebIDL ResponseInit conversion: dictionary members are read/converted in
+/// lexicographic order before the Fetch initialization algorithm runs.
+fn response_init(vm: &mut Vm, value: &Value) -> JsResult<ResponseInit> {
+    if !value.is_nullish() && !matches!(value, Value::Object(_)) {
+        return vm.type_error("ResponseInit must be a dictionary");
+    }
+    let headers = dict_get(vm, value, "headers")?;
+    let headers = convert_headers_init(vm, &headers)?;
+    let status = match dict_get(vm, value, "status")? {
+        Value::Undefined => 200,
+        status => vm.to_uint32(&status)? as u16,
+    };
+    let status_text = match dict_get(vm, value, "statusText")? {
+        Value::Undefined => String::new(),
+        text => byte_string(vm, &text)?,
+    };
+    Ok(ResponseInit { headers, status, status_text })
+}
+
+/// Fetch §5.5 "initialize a response", shared by the constructor and json().
+fn initialize_response(
+    vm: &mut Vm,
+    h: &Host,
+    proto: Option<ObjRef>,
+    init: ResponseInit,
+    body: Value,
+    content_type: Option<&str>,
+) -> R {
+    if !(200..=599).contains(&init.status) {
+        return vm.range_error("the status must be in 200–599");
+    }
+    // RFC 9112 §4: reason-phrase = *( HTAB / SP / VCHAR / obs-text ).
+    if init
+        .status_text
+        .chars()
+        .any(|ch| ch != '\t' && !((' '..='\u{7e}').contains(&ch) || ('\u{80}'..='\u{ff}').contains(&ch)))
+    {
+        return vm.type_error("invalid response status text");
+    }
+    let headers = new_headers(vm, h, &[], "response");
+    fill_header_entries(vm, headers, init.headers)?;
+    if !body.is_nullish() && matches!(init.status, 101 | 103 | 204 | 205 | 304) {
+        return vm.type_error("this status can't have a body");
+    }
+    if let Some(content_type) = content_type {
+        if !header_list(vm, headers)?.iter().any(|(name, _)| name == "content-type") {
+            headers_append(vm, headers, "content-type", content_type)?;
+        }
+    }
+    Ok(Value::Object(new_obj(
+        vm,
+        h,
+        C::Response,
+        proto,
+        vec![
+            Value::Number(init.status as f64),
+            js(&init.status_text),
+            Value::Object(headers),
+            js(""),
+            body,
+            Value::Bool(false),
+            js("default"),
+            Value::Bool(false),
+        ],
+    )))
 }
 
 /// WebIDL §3.2.5 ByteString (header syntax validation happens later).
@@ -703,63 +785,19 @@ fn new_response(
 pub fn response_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Response requires 'new'") };
     // A ReadableStream body stays a stream (Fetch §5.2 "extract a body" step 3).
-    let stream_body = if crate::streams::is_stream(vm, &c.arg(0))? {
-        if crate::streams::unusable(vm, &c.arg(0))? {
-            return vm.type_error("the body stream is locked or disturbed");
-        }
-        Some(c.arg(0))
-    } else {
-        None
-    };
+    let stream_body = if crate::streams::is_stream(vm, &c.arg(0))? { Some(c.arg(0)) } else { None };
     let body = if stream_body.is_some() { None } else { extract_body(vm, &c.arg(0))? };
-    let init = c.arg(1);
-    let status = match dict_get(vm, &init, "status")? {
-        Value::Undefined => 200,
-        v => vm.to_uint32(&v)? as u16,
-    };
-    if !(200..=599).contains(&status) {
-        return vm.range_error("the status must be in 200–599");
+    let init = response_init(vm, &c.arg(1))?;
+    if stream_body.is_some() && crate::streams::unusable(vm, &c.arg(0))? {
+        return vm.type_error("the body stream is locked or disturbed");
     }
-    let status_text = match dict_get(vm, &init, "statusText")? {
-        Value::Undefined => String::new(),
-        v => rstr(vm, &v)?,
-    };
     let h = host(vm)?;
     let proto = proto_from(vm, nt)?;
-    let headers = new_headers(vm, &h, &[], "response");
-    let hi = dict_get(vm, &init, "headers")?;
-    fill_headers(vm, headers, &hi)?;
     let (bytes, ct) = match body {
-        Some((b, ct)) => {
-            if matches!(status, 101 | 103 | 204 | 205 | 304) {
-                return vm.type_error("this status can't have a body");
-            }
-            (Value::Object(vm.new_array_buffer(b)), ct)
-        }
+        Some((b, ct)) => (Value::Object(vm.new_array_buffer(b)), ct),
         None => (stream_body.unwrap_or(Value::Null), None),
     };
-    if let Some(ct) = ct {
-        if !header_list(vm, headers)?.iter().any(|x| x.0 == "content-type") {
-            headers_append(vm, headers, "content-type", &ct)?;
-        }
-    }
-    let o = new_obj(
-        vm,
-        &h,
-        C::Response,
-        proto,
-        vec![
-            Value::Number(status as f64),
-            js(&status_text),
-            Value::Object(headers),
-            js(""),
-            bytes,
-            Value::Bool(false),
-            js("default"),
-            Value::Bool(false),
-        ],
-    );
-    Ok(Value::Object(o))
+    initialize_response(vm, &h, proto, init, bytes, ct.as_deref())
 }
 
 /// Consume a body (Fetch §5.1 "consume body"): its bytes, or TypeError if already used.
@@ -1092,6 +1130,7 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         )))
     });
     op(vm, ctor, "json", 1, |vm, c| {
+        let init = response_init(vm, &c.arg(1))?;
         let g = vm.realm.global;
         let json = vm.get(g, &PropKey::lit("JSON"))?;
         let Value::Object(j) = json else { return vm.type_error("no JSON") };
@@ -1102,30 +1141,8 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         }
         let s = rstr(vm, &s)?;
         let h = host(vm)?;
-        let headers = new_headers(vm, &h, &[("content-type".into(), "application/json".into())], "response");
-        let hi = dict_get(vm, &c.arg(1), "headers")?;
-        fill_headers(vm, headers, &hi)?;
-        let status = match dict_get(vm, &c.arg(1), "status")? {
-            Value::Undefined => 200.0,
-            v => vm.to_uint32(&v)? as f64,
-        };
         let body = Value::Object(vm.new_array_buffer(s.into_bytes()));
-        Ok(Value::Object(new_obj(
-            vm,
-            &h,
-            C::Response,
-            None,
-            vec![
-                Value::Number(status),
-                js(""),
-                Value::Object(headers),
-                js(""),
-                body,
-                Value::Bool(false),
-                js("default"),
-                Value::Bool(false),
-            ],
-        )))
+        initialize_response(vm, &h, None, init, body, Some("application/json"))
     });
     op(vm, ctor, "redirect", 1, |vm, c| {
         let u = rstr(vm, &c.arg(0))?;

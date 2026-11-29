@@ -412,9 +412,26 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   pass. Pinned response JSON WPT passes **4/4**. The broader response group
   improves to **691/753**, **64/100 files**, but still fails.
 * Formatting, workspace/Windows clippy, dependency checks, portable macOS checks,
-  reftests **53/53** and workspace doctests pass. A full workspace rerun includes
-  the realm and UTF-8 body changes and is pending; no overall pass is claimed.
+  reftests **53/53** and workspace doctests pass. The full workspace rerun with
+  the realm/UTF-8 changes failed WPT at **695169/709425**, **3018/5310 files**,
+  leaving **14256 non-passing subtests**; no overall pass is claimed.
   CI for the preceding Fetch-realm commit was still running at the last check.
+
+### Shared Response initialization (2026-11-29)
+
+* Response construction and Response.json share Fetch's initialization algorithm:
+  status range/reason-phrase checks, response header guards, null-body status
+  checks (including streams), and a default Content-Type only when absent.
+  Response.json preserves supplied statusText and Content-Type.
+* ResponseInit members convert in WebIDL dictionary order before initialization
+  and JSON serialization. HeadersInit conversion is separate from header syntax
+  validation, so observable getters/errors run in the proper phase.
+* New regressions pass **6/6**, including invalid reason phrases/non-byte status
+  text, null-body statuses and dictionary/serialization ordering. The broader
+  response WPT group improves to **712/753**, **70/100 files**, but still fails.
+  ServiceWorker, multipart parsing and poisoned-then stream reading remain gaps.
+* Formatting, workspace clippy, Headers, Fetch filtering and realm regressions
+  pass. No full workspace/conformance pass is claimed for this change.
 
 ### Historical whatismybrowser.com check
 
