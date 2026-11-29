@@ -82,7 +82,7 @@ fn check_point(vm: &mut Vm, h: &Host, n: NodeRef, offset: u32) -> JsResult<()> {
 
 /// Make a new live range for the selection.
 fn set_new_range(vm: &mut Vm, h: &Host, start: Bp, end: Bp, direction: Direction) -> JsResult<()> {
-    let v = range::new_range(vm, h, RangeData { start, end, live: true }, None)?;
+    let v = range::new_range(vm, h, RangeData { start, end, live: true, attr_root: None }, None)?;
     let Value::Object(o) = v else { return Ok(()) };
     let id = vm.host_data(&v).map_or(0, |(_, id)| id as usize);
     let mut s = h.selection.borrow_mut();
@@ -195,7 +195,7 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
         let Value::Object(o) = c.arg(0) else { return Ok(Value::Undefined) };
         let Some(r) = range::get(&h, id as usize) else { return Ok(Value::Undefined) };
         // Steps 1–2: a range in another tree, or a selection that already has one, is ignored.
-        if !in_document(vm, &h, r.start.node)? || current(&h).is_some() {
+        if r.attr_root.is_some() || !in_document(vm, &h, r.start.node)? || current(&h).is_some() {
             return Ok(Value::Undefined);
         }
         let mut s = h.selection.borrow_mut();
@@ -254,6 +254,10 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
         };
         check_point(vm, &h, n, offset)?;
         let focus = Bp { node: n, offset };
+        if current(&h).is_some_and(|(_, _, range)| range.attr_root.is_some()) {
+            set_new_range(vm, &h, focus, focus, Direction::Forwards)?;
+            return Ok(Value::Undefined);
+        }
         let order = with_doc(vm, &h, 0, |d| range::position(d, anchor, focus))?;
         let (s, e, dir) = match order {
             Ordering::Greater => (focus, anchor, Direction::Backwards),
@@ -309,7 +313,7 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
         let n = arg_node(vm, &c.arg(0), "the node")?;
         let partial = vm.to_boolean(&c.arg(1));
         let Some((_, _, r)) = current(&h) else { return Ok(Value::Bool(false)) };
-        if !in_document(vm, &h, n)? {
+        if r.attr_root.is_some() || !in_document(vm, &h, n)? {
             return Ok(Value::Bool(false));
         }
         let b = with_doc(vm, &h, 0, |d| {
@@ -342,6 +346,11 @@ fn point_attr(vm: &mut Vm, c: &NativeCall, focus: bool, offset: bool) -> R {
     if offset {
         Ok(Value::Number(p.offset as f64))
     } else {
+        if let Some((_, _, range)) = current(&h) {
+            if let Some(attr) = range.attr_root {
+                return Ok(Value::Object(crate::attr::attr_object(vm, &h, attr)));
+            }
+        }
         wrap(vm, &h, p.node)
     }
 }
@@ -351,6 +360,16 @@ fn collapse_to(vm: &mut Vm, c: &NativeCall, start: bool) -> R {
     let Some((_, _, r)) = current(&h) else {
         return throw(vm, "InvalidStateError", "the selection is empty");
     };
+    if r.attr_root.is_some() {
+        let value = range::new_range(vm, &h, r, None)?;
+        if let Value::Object(object) = value {
+            let id = vm.host_data(&value).map_or(0, |(_, id)| id as usize);
+            let mut selection = h.selection.borrow_mut();
+            selection.range = Some((object, id));
+            selection.direction = Direction::Forwards;
+        }
+        return Ok(Value::Undefined);
+    }
     let p = if start { r.start } else { r.end };
     set_new_range(vm, &h, p, p, Direction::Forwards)?;
     Ok(Value::Undefined)

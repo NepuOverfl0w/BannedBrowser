@@ -32,6 +32,11 @@ pub struct RangeData {
     pub start: Bp,
     pub end: Bp,
     pub live: bool,
+    /// Attr nodes live in Host::attrs, not a document's child-node arena.
+    /// An Attr-rooted live range necessarily has both offsets zero and the same
+    /// Attr at both ends. `start`/`end` then carry only its initial document;
+    /// tree algorithms never use those placeholders as boundary containers.
+    pub attr_root: Option<u64>,
 }
 
 // ---- tree helpers ----
@@ -129,14 +134,16 @@ impl RangeData {
 
     /// DOM §5.5 contained.
     fn contains(&self, d: &Document, n: NodeRef) -> bool {
-        same_root(d, n, self.start.node)
+        self.attr_root.is_none()
+            && same_root(d, n, self.start.node)
             && position(d, Bp { node: n, offset: 0 }, self.start) == Ordering::Greater
             && position(d, Bp { node: n, offset: node_len(d, n.id) }, self.end) == Ordering::Less
     }
 
     /// DOM §5.5 partially contained.
     fn partially_contains(&self, d: &Document, n: NodeRef) -> bool {
-        n.doc == self.start.node.doc
+        self.attr_root.is_none()
+            && n.doc == self.start.node.doc
             && (incl_ancestor(d, n.id, self.start.node.id) != incl_ancestor(d, n.id, self.end.node.id))
     }
 }
@@ -145,7 +152,7 @@ impl RangeData {
 
 fn each_bp(h: &Host, mut f: impl FnMut(&mut Bp)) {
     let Ok(mut ranges) = h.ranges.try_borrow_mut() else { return };
-    for r in ranges.iter_mut().filter(|r| r.live) {
+    for r in ranges.iter_mut().filter(|r| r.live && r.attr_root.is_none()) {
         f(&mut r.start);
         f(&mut r.end);
     }
@@ -225,6 +232,9 @@ pub fn remap(h: &Host, pairs: &[(u64, u64)]) {
     let map: std::collections::HashMap<u64, u64> = pairs.iter().copied().collect();
     let Ok(mut ranges) = h.ranges.try_borrow_mut() else { return };
     for r in ranges.iter_mut() {
+        if r.attr_root.is_some() {
+            continue;
+        }
         for bp in [&mut r.start, &mut r.end] {
             if let Some(n) = map.get(&bp.node.pack()) {
                 bp.node = NodeRef::unpack(*n);
@@ -275,16 +285,57 @@ pub fn range_ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     let doc = NodeRef { doc: 0, id: Document::ROOT };
     let bp = Bp { node: doc, offset: 0 };
-    new_range(vm, &h, RangeData { start: bp, end: bp, live: true }, proto)
+    new_range(vm, &h, RangeData { start: bp, end: bp, live: true, attr_root: None }, proto)
 }
 
-/// A container argument: a Node that is not an Attr (attribute nodes have no place in the
-/// node arenas; they can't be boundary points here).
+/// A child-tree container, for operations which require a parent. Attr has none.
 fn container(vm: &mut Vm, v: &Value) -> JsResult<NodeRef> {
     if crate::attr::is_attr(vm, v) {
-        return throw(vm, "InvalidNodeTypeError", "an attribute can't be a boundary point here");
+        return throw(vm, "InvalidNodeTypeError", "an attribute has no parent");
     }
     arg_node(vm, v, "the node")
+}
+
+/// A genuine Attr identity in this host, independent of its owner element.
+fn attribute(vm: &Vm, value: &Value) -> Option<u64> {
+    vm.host_data(value).filter(|(class, _)| crate::class::implements(*class, C::Attr)).map(|(_, id)| id)
+}
+
+/// DOM §5.5: switching to an Attr root collapses both boundaries at offset zero.
+fn set_attribute(
+    vm: &mut Vm,
+    h: &Host,
+    id: usize,
+    range: &mut RangeData,
+    attr: u64,
+    offset: u32,
+) -> JsResult<()> {
+    if offset != 0 {
+        return throw(vm, "IndexSizeError", "an Attr's node length is zero");
+    }
+    let Some(doc) = h.attrs.borrow().get(attr as usize).map(|record| record.doc) else {
+        return vm.type_error("a stale attribute");
+    };
+    let point = Bp { node: NodeRef { doc, id: Document::ROOT }, offset: 0 };
+    range.start = point;
+    range.end = point;
+    range.attr_root = Some(attr);
+    store(h, id, *range);
+    Ok(())
+}
+
+fn range_document(h: &Host, range: &RangeData) -> u32 {
+    range
+        .attr_root
+        .and_then(|id| h.attrs.borrow().get(id as usize).map(|record| record.doc))
+        .unwrap_or(range.start.node.doc)
+}
+
+fn boundary_object(vm: &mut Vm, h: &Host, range: &RangeData, start: bool) -> R {
+    match range.attr_root {
+        Some(id) => Ok(Value::Object(crate::attr::attr_object(vm, h, id))),
+        None => wrap(vm, h, if start { range.start.node } else { range.end.node }),
+    }
 }
 
 pub fn static_range_ctor(vm: &mut Vm, c: NativeCall) -> R {
@@ -335,8 +386,12 @@ pub fn static_range_ctor(vm: &mut Vm, c: NativeCall) -> R {
         Value::Object(p) => Some(p),
         _ => None,
     };
-    let data =
-        RangeData { start: Bp { node: s, offset: start_o }, end: Bp { node: e, offset: end_o }, live: false };
+    let data = RangeData {
+        start: Bp { node: s, offset: start_o },
+        end: Bp { node: e, offset: end_o },
+        live: false,
+        attr_root: None,
+    };
     new_range(vm, &h, data, proto)
 }
 
@@ -347,7 +402,7 @@ pub fn setup_abstract_range(vm: &mut Vm, proto: ObjRef) {
         "startContainer",
         |vm, c| {
             let (h, _, r) = range_this(vm, &c.this, C::AbstractRange)?;
-            wrap(vm, &h, r.start.node)
+            boundary_object(vm, &h, &r, true)
         },
         None,
     );
@@ -367,7 +422,7 @@ pub fn setup_abstract_range(vm: &mut Vm, proto: ObjRef) {
         "endContainer",
         |vm, c| {
             let (h, _, r) = range_this(vm, &c.this, C::AbstractRange)?;
-            wrap(vm, &h, r.end.node)
+            boundary_object(vm, &h, &r, false)
         },
         None,
     );
@@ -396,9 +451,14 @@ pub fn setup_abstract_range(vm: &mut Vm, proto: ObjRef) {
 /// DOM §5.5 "set the start or end".
 fn set_boundary(vm: &mut Vm, c: &NativeCall, start: bool) -> R {
     let (h, id, mut r) = range_this(vm, &c.this, C::Range)?;
-    let node = container(vm, &c.arg(0))?;
+    let attr = attribute(vm, &c.arg(0));
+    let node = if attr.is_none() { Some(container(vm, &c.arg(0))?) } else { None };
     let offset = to_ulong(vm, &c.arg(1))?;
-    set_bp(vm, &h, id, &mut r, node, offset, start)?;
+    if let Some(attr) = attr {
+        set_attribute(vm, &h, id, &mut r, attr, offset)?;
+    } else if let Some(node) = node {
+        set_bp(vm, &h, id, &mut r, node, offset, start)?;
+    }
     Ok(Value::Undefined)
 }
 
@@ -421,6 +481,12 @@ fn set_bp(
         return throw(vm, "IndexSizeError", "the offset is past the node's length");
     }
     let bp = Bp { node, offset };
+    if r.attr_root.take().is_some() {
+        r.start = bp;
+        r.end = bp;
+        store(h, id, *r);
+        return Ok(());
+    }
     with_doc(vm, h, node.doc, |d| {
         if start {
             if !same_root(d, r.start.node, node) || position(d, bp, r.end) == Ordering::Greater {
@@ -453,6 +519,7 @@ fn select(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
     let p = with_doc(vm, h, node.doc, |d| d.parent(node.id).map(|p| (p, index(d, node.id))))?;
     let Some((p, i)) = p else { return throw(vm, "InvalidNodeTypeError", "the node has no parent") };
     let Some(mut r) = get(h, id) else { return Ok(()) };
+    r.attr_root = None;
     r.start = Bp { node: node.with(p), offset: i };
     r.end = Bp { node: node.with(p), offset: i + 1 };
     store(h, id, r);
@@ -539,7 +606,7 @@ fn plan(vm: &mut Vm, h: &Host, r: &RangeData) -> JsResult<Plan> {
 /// DOM §5.5 "extract" the range `r` (and collapse range `id`, when given, to where it was).
 fn extract(vm: &mut Vm, h: &Host, r: RangeData, id: Option<usize>) -> JsResult<NodeRef> {
     let (s, e) = (r.start, r.end);
-    let frag = new_fragment(vm, h, s.node.doc)?;
+    let frag = new_fragment(vm, h, range_document(h, &r))?;
     if r.collapsed() {
         return Ok(frag);
     }
@@ -566,7 +633,8 @@ fn extract(vm: &mut Vm, h: &Host, r: RangeData, id: Option<usize>) -> JsResult<N
             let clone = crate::dom::clone_node(vm, h, first, false)?;
             crate::tree::append(vm, h, clone, frag)?;
             let len = with_doc(vm, h, first.doc, |d| node_len(d, first.id))?;
-            let sub = RangeData { start: s, end: Bp { node: first, offset: len }, live: false };
+            let sub =
+                RangeData { start: s, end: Bp { node: first, offset: len }, live: false, attr_root: None };
             let subfrag = extract(vm, h, sub, None)?;
             crate::tree::append(vm, h, subfrag, clone)?;
         }
@@ -583,7 +651,7 @@ fn extract(vm: &mut Vm, h: &Host, r: RangeData, id: Option<usize>) -> JsResult<N
         } else {
             let clone = crate::dom::clone_node(vm, h, last, false)?;
             crate::tree::append(vm, h, clone, frag)?;
-            let sub = RangeData { start: Bp { node: last, offset: 0 }, end: e, live: false };
+            let sub = RangeData { start: Bp { node: last, offset: 0 }, end: e, live: false, attr_root: None };
             let subfrag = extract(vm, h, sub, None)?;
             crate::tree::append(vm, h, subfrag, clone)?;
         }
@@ -601,7 +669,7 @@ fn extract(vm: &mut Vm, h: &Host, r: RangeData, id: Option<usize>) -> JsResult<N
 /// DOM §5.5 "clone the contents" of the range `r`.
 fn clone_contents(vm: &mut Vm, h: &Host, r: RangeData) -> JsResult<NodeRef> {
     let (s, e) = (r.start, r.end);
-    let frag = new_fragment(vm, h, s.node.doc)?;
+    let frag = new_fragment(vm, h, range_document(h, &r))?;
     if r.collapsed() {
         return Ok(frag);
     }
@@ -625,7 +693,8 @@ fn clone_contents(vm: &mut Vm, h: &Host, r: RangeData) -> JsResult<NodeRef> {
             let clone = crate::dom::clone_node(vm, h, first, false)?;
             crate::tree::append(vm, h, clone, frag)?;
             let len = with_doc(vm, h, first.doc, |d| node_len(d, first.id))?;
-            let sub = RangeData { start: s, end: Bp { node: first, offset: len }, live: false };
+            let sub =
+                RangeData { start: s, end: Bp { node: first, offset: len }, live: false, attr_root: None };
             let subfrag = clone_contents(vm, h, sub)?;
             crate::tree::append(vm, h, subfrag, clone)?;
         }
@@ -642,7 +711,7 @@ fn clone_contents(vm: &mut Vm, h: &Host, r: RangeData) -> JsResult<NodeRef> {
         } else {
             let clone = crate::dom::clone_node(vm, h, last, false)?;
             crate::tree::append(vm, h, clone, frag)?;
-            let sub = RangeData { start: Bp { node: last, offset: 0 }, end: e, live: false };
+            let sub = RangeData { start: Bp { node: last, offset: 0 }, end: e, live: false, attr_root: None };
             let subfrag = clone_contents(vm, h, sub)?;
             crate::tree::append(vm, h, subfrag, clone)?;
         }
@@ -653,6 +722,9 @@ fn clone_contents(vm: &mut Vm, h: &Host, r: RangeData) -> JsResult<NodeRef> {
 /// DOM §5.5 "insert" `node` into range `id`.
 fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
     let Some(r) = get(h, id) else { return Ok(()) };
+    if r.attr_root.is_some() {
+        return throw(vm, "HierarchyRequestError", "an Attr cannot contain child nodes");
+    }
     let s = r.start;
     let (bad, is_text) = with_doc(vm, h, s.node.doc, |d| {
         let data = &d.node(s.node.id).data;
@@ -715,7 +787,7 @@ fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
 
 fn node_arg_and_root(vm: &mut Vm, h: &Host, r: &RangeData, v: &Value) -> JsResult<(NodeRef, bool)> {
     let n = container(vm, v)?;
-    let same = with_doc(vm, h, n.doc, |d| same_root(d, n, r.start.node))?;
+    let same = r.attr_root.is_none() && with_doc(vm, h, n.doc, |d| same_root(d, n, r.start.node))?;
     Ok((n, same))
 }
 
@@ -747,6 +819,9 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         "commonAncestorContainer",
         |vm, c| {
             let (h, _, r) = range_this(vm, &c.this, C::Range)?;
+            if let Some(id) = r.attr_root {
+                return Ok(Value::Object(crate::attr::attr_object(vm, &h, id)));
+            }
             let n = with_doc(vm, &h, r.start.node.doc, |d| {
                 let mut cur = r.start.node.id;
                 while !incl_ancestor(d, cur, r.end.node.id) {
@@ -785,6 +860,10 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "selectNodeContents", 1, |vm, c| {
         let (h, id, mut r) = range_this(vm, &c.this, C::Range)?;
+        if let Some(attr) = attribute(vm, &c.arg(0)) {
+            set_attribute(vm, &h, id, &mut r, attr, 0)?;
+            return Ok(Value::Undefined);
+        }
         let n = container(vm, &c.arg(0))?;
         let (doctype, len) = with_doc(vm, &h, n.doc, |d| {
             (matches!(d.node(n.id).data, NodeData::Doctype { .. }), node_len(d, n.id))
@@ -794,6 +873,7 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         }
         r.start = Bp { node: n, offset: 0 };
         r.end = Bp { node: n, offset: len };
+        r.attr_root = None;
         store(&h, id, r);
         Ok(Value::Undefined)
     });
@@ -805,6 +885,13 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             return throw(vm, "NotSupportedError", "unknown comparison");
         }
         let Some(src) = get(&h, oid as usize) else { return vm.type_error("a stale range") };
+        if r.attr_root.is_some() || src.attr_root.is_some() {
+            return if r.attr_root == src.attr_root {
+                Ok(Value::Number(0.0))
+            } else {
+                throw(vm, "WrongDocumentError", "the ranges are in different trees")
+            };
+        }
         let same = with_doc(vm, &h, r.start.node.doc, |d| same_root(d, r.start.node, src.start.node))?;
         if !same {
             return throw(vm, "WrongDocumentError", "the ranges are in different trees");
@@ -835,35 +922,49 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "insertNode", 1, |vm, c| {
         let (h, id, _) = range_this(vm, &c.this, C::Range)?;
+        if attribute(vm, &c.arg(0)).is_some() {
+            return throw(vm, "HierarchyRequestError", "an Attr cannot be inserted as a child");
+        }
         let n = arg_node(vm, &c.arg(0), "the node")?;
         insert(vm, &h, id, n)?;
         Ok(Value::Undefined)
     });
     op(vm, proto, "surroundContents", 1, |vm, c| {
         let (h, id, r) = range_this(vm, &c.this, C::Range)?;
-        let np = arg_node(vm, &c.arg(0), "the new parent")?;
+        let attr = attribute(vm, &c.arg(0));
+        let np = if attr.is_some() { None } else { Some(arg_node(vm, &c.arg(0), "the new parent")?) };
         // Step 1: a partially contained non-Text node.
-        let bad = with_doc(vm, &h, r.start.node.doc, |d| {
-            let mut nodes: Vec<NodeId> =
-                std::iter::once(r.start.node.id).chain(d.ancestors(r.start.node.id)).collect();
-            nodes.extend(std::iter::once(r.end.node.id).chain(d.ancestors(r.end.node.id)));
-            nodes.into_iter().any(|x| {
-                !matches!(d.node(x).data, NodeData::Text(_)) && r.partially_contains(d, r.start.node.with(x))
-            })
-        })?;
+        let bad = r.attr_root.is_none()
+            && with_doc(vm, &h, r.start.node.doc, |d| {
+                let mut nodes: Vec<NodeId> =
+                    std::iter::once(r.start.node.id).chain(d.ancestors(r.start.node.id)).collect();
+                nodes.extend(std::iter::once(r.end.node.id).chain(d.ancestors(r.end.node.id)));
+                nodes.into_iter().any(|x| {
+                    !matches!(d.node(x).data, NodeData::Text(_))
+                        && r.partially_contains(d, r.start.node.with(x))
+                })
+            })?;
         if bad {
             return throw(vm, "InvalidStateError", "the range partially contains a non-Text node");
         }
-        let kind = with_doc(vm, &h, np.doc, |d| {
-            matches!(
-                d.node(np.id).data,
-                NodeData::Document | NodeData::Doctype { .. } | NodeData::DocumentFragment
-            )
-        })?;
+        let kind = match np {
+            Some(np) => with_doc(vm, &h, np.doc, |d| {
+                matches!(
+                    d.node(np.id).data,
+                    NodeData::Document | NodeData::Doctype { .. } | NodeData::DocumentFragment
+                )
+            })?,
+            None => false,
+        };
         if kind {
             return throw(vm, "InvalidNodeTypeError", "that node can't surround the range");
         }
         let frag = extract(vm, &h, r, Some(id))?;
+        // The insertion failure is after extraction/replacing newParent's
+        // children (DOM §5.5 surroundContents steps 3–5), not an early check.
+        let Some(np) = np else {
+            return throw(vm, "HierarchyRequestError", "an Attr cannot be inserted as a child");
+        };
         let has_kids = with_doc(vm, &h, np.doc, |d| d.first_child(np.id).is_some())?;
         if has_kids {
             crate::tree::replace_all(vm, &h, None, np)?;
@@ -883,6 +984,16 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "isPointInRange", 2, |vm, c| {
         let (h, _, r) = range_this(vm, &c.this, C::Range)?;
+        if let Some(attr) = attribute(vm, &c.arg(0)) {
+            let offset = to_ulong(vm, &c.arg(1))?;
+            if r.attr_root != Some(attr) {
+                return Ok(Value::Bool(false));
+            }
+            if offset != 0 {
+                return throw(vm, "IndexSizeError", "an Attr's node length is zero");
+            }
+            return Ok(Value::Bool(true));
+        }
         let (n, same) = node_arg_and_root(vm, &h, &r, &c.arg(0))?;
         let offset = to_ulong(vm, &c.arg(1))?;
         if !same {
@@ -897,6 +1008,16 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "comparePoint", 2, |vm, c| {
         let (h, _, r) = range_this(vm, &c.this, C::Range)?;
+        if let Some(attr) = attribute(vm, &c.arg(0)) {
+            let offset = to_ulong(vm, &c.arg(1))?;
+            if r.attr_root != Some(attr) {
+                return throw(vm, "WrongDocumentError", "the nodes are in different trees");
+            }
+            if offset != 0 {
+                return throw(vm, "IndexSizeError", "an Attr's node length is zero");
+            }
+            return Ok(Value::Number(0.0));
+        }
         let (n, same) = node_arg_and_root(vm, &h, &r, &c.arg(0))?;
         let offset = to_ulong(vm, &c.arg(1))?;
         if !same {
@@ -917,6 +1038,9 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "intersectsNode", 1, |vm, c| {
         let (h, _, r) = range_this(vm, &c.this, C::Range)?;
+        if let Some(attr) = attribute(vm, &c.arg(0)) {
+            return Ok(Value::Bool(r.attr_root == Some(attr)));
+        }
         let (n, same) = node_arg_and_root(vm, &h, &r, &c.arg(0))?;
         if !same {
             return Ok(Value::Bool(false));
@@ -943,7 +1067,12 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         }
         let markup = crate::host::rstr(vm, &c.arg(0))?;
         let (h, _, r) = range_this(vm, &c.this, C::Range)?;
-        let f = crate::html::create_contextual_fragment(vm, &h, r.start.node, &markup)?;
+        let context = if r.attr_root.is_some() {
+            NodeRef { doc: range_document(&h, &r), id: Document::ROOT }
+        } else {
+            r.start.node
+        };
+        let f = crate::html::create_contextual_fragment(vm, &h, context, &markup)?;
         wrap(vm, &h, f)
     });
 }
@@ -1004,6 +1133,9 @@ pub fn delete_contents(vm: &mut Vm, h: &Host, id: usize, r: RangeData) -> JsResu
 
 /// DOM §5.5 the stringification behavior.
 pub fn stringify(d: &Document, r: &RangeData) -> String {
+    if r.attr_root.is_some() {
+        return String::new();
+    }
     let (s, e) = (r.start, r.end);
     let is_text = |id: NodeId| matches!(d.node(id).data, NodeData::Text(_));
     if s.node == e.node && is_text(s.node.id) {
@@ -1029,6 +1161,6 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "createRange", 0, |vm, c| {
         let (h, n) = crate::host::this_node(vm, &c.this, C::Document)?;
         let bp = Bp { node: n, offset: 0 };
-        new_range(vm, &h, RangeData { start: bp, end: bp, live: true }, None)
+        new_range(vm, &h, RangeData { start: bp, end: bp, live: true, attr_root: None }, None)
     });
 }

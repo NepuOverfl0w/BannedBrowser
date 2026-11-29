@@ -101,7 +101,7 @@ pub fn attr_node(vm: &mut Vm, h: &Host, n: NodeRef, a: &Attribute) -> JsResult<V
     Ok(Value::Object(attr_object(vm, h, id)))
 }
 
-fn attr_object(vm: &mut Vm, h: &Host, id: u64) -> ObjRef {
+pub(crate) fn attr_object(vm: &mut Vm, h: &Host, id: u64) -> ObjRef {
     // Attr objects are cached like node wrappers (keyed apart from nodes by the top bit).
     let wk = (1u64 << 63) | id;
     if let Some(o) = h.wrappers.borrow().get(&wk) {

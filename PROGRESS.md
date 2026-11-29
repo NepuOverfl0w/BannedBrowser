@@ -93,7 +93,7 @@ The remaining conformance and API gaps include:
 * DOM strings still use UTF-8; lone surrogates are lost when inserted into the DOM.
 * WindowProxy identity across navigation, document.domain, iframe sandboxing,
   javascript: frame URLs and cross-frame node adoption are unfinished.
-* Range geometry, Attr range boundaries, streaming HTML insertion, Sanitizer,
+* Range geometry, streaming HTML insertion, Sanitizer,
   adoptedStyleSheets/CSSOM stylesheet APIs and scoped custom-element registries.
 * Element overflow scrolling/scrollIntoView, exact offsetParent/inline
   getClientRects and range geometry are still incomplete. Focus reveal currently
@@ -348,13 +348,35 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   macOS checks pass. The full macOS check was retried and still fails in ring
   without the Apple C toolchain/SDK. Reftests **53/53** and workspace doctests
   pass. Linux GUI smoke passes **12/12**; the freshly rendered move focus-chain
-  PNG was inspected (green). A new full workspace run includes all changes
-  through the wire-byte fix and remains pending; it is not claimed as a pass.
+  PNG was inspected (green). The full workspace run through the wire-byte fix
+  later failed at **695143/709425 subtests**, **3013/5310 files**, leaving
+  **14282 non-passing subtests**. Cargo again stopped at WPT; this is not a
+  workspace pass or a release-acceptance result.
 * Next release blockers remain cross-frame DOM ownership/adoption and Range
   setup, ServiceWorker, CORS/credentials/redirect-chain enforcement, the other
   reported Web API failures, then the unfinished E2–M milestones. CI for the
   wire-byte commit `bb9f1cc` is running:
   https://github.com/NepuOverfl0w/BannedBrowser/actions/runs/46291872759.
+
+### Attr-rooted live Ranges (2026-11-29)
+
+* Live Ranges retain actual Attr identity as a separate zero-length root, not
+  the owning element or an arena copy. Setters, root/offset checks, comparisons,
+  cloning, stringification and empty content operations work with those roots.
+  StaticRange still rejects Attr containers as required by DOM §5.4.
+* Child-tree mutations do not rewrite Attr boundaries. Attribute attachment,
+  value changes and same-host adoption preserve identity; newly returned
+  fragments use the attribute's current owner document. Insertion errors and
+  surroundContents extraction/replacement side effects follow algorithm order.
+  Selection getters/extension/collapse handle a range changed to an Attr root.
+* Targeted WPT passes **26/26** and Rust regressions **6/6**. The broader Range
+  selection remains **40323/44214 subtests**, **41/69 files**, including
+  **0/189** tentative geometry tests. Cross-frame adoption/Range-insertNode setup
+  remains unresolved; no foreign nodes were copied to bypass that blocker.
+* Formatting, workspace/Windows clippy, dependency checks and portable macOS
+  checks pass. Engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
+  and move/fragment regressions pass. A new full workspace run with the Attr
+  changes is pending; no workspace or conformance pass is claimed.
 
 ### Historical whatismybrowser.com check
 

@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Live Range boundaries can use Attr nodes as separate zero-length roots,
+  preserving attribute identity through mutations and same-host adoption.
+  StaticRange continues to reject Attr containers as specified.
 - HTTP/1 and HTTP/2 preserve raw header-value octets in both directions, including
   HTTP/2 trailers; invalid request fields fail before transport. Redirect
   Location values decode their raw UTF-8 bytes before URL parsing.
