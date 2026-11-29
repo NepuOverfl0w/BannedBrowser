@@ -794,6 +794,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLButtonElement => {
             s(vm, &["name", "value", "formAction", "formEnctype", "formMethod", "formTarget"]);
             reflect(vm, proto, "disabled", "disabled", Bool);
+            reflect(vm, proto, "formNoValidate", "formnovalidate", Bool);
             crate::forms::setup_button(vm, proto);
         }
         C::HTMLSelectElement => {
@@ -825,7 +826,8 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "label", "label", Str);
         }
         C::HTMLFormElement => {
-            s(vm, &["acceptCharset", "name", "rel", "target", "autocomplete"]);
+            reflect(vm, proto, "acceptCharset", "accept-charset", Str);
+            s(vm, &["name", "rel", "target", "autocomplete"]);
             reflect(vm, proto, "action", "action", Url);
             reflect(vm, proto, "noValidate", "novalidate", Bool);
             crate::forms::setup_form(vm, proto);

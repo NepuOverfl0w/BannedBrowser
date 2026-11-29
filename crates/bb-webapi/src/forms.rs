@@ -39,6 +39,15 @@ fn value_set(vm: &mut Vm, c: NativeCall) -> R {
     {
         return crate::exception::throw(vm, "InvalidStateError", "a file input value can only be cleared");
     }
+    let reflects = with_doc(vm, &h, n.doc, |document| {
+        document.is_html(n.id, "input")
+            && document.input_type(n.id) != bb_dom::InputType::File
+            && !document.input_type(n.id).value_mode_is_value()
+    })?;
+    if reflects {
+        crate::mutation::set_or_remove(vm, &h, n, "value", Some(&v))?;
+        return Ok(Value::Undefined);
+    }
     with_doc_mut(vm, &h, n.doc, |d| {
         d.set_control_value(n.id, &v);
         // Not a user edit: maxlength/minlength don't apply to it (§4.10.5.3.3).
@@ -578,7 +587,7 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
     // submits unless it is canceled (HTML §4.10.18.4). The embedder does the submission.
     op(vm, proto, "submit", 0, |vm, c| {
         let (h, n) = el(vm, &c, C::HTMLFormElement)?;
-        h.pending_submit.set(Some(n));
+        submit(vm, &h, n, None)?;
         Ok(Value::Undefined)
     });
     op(vm, proto, "requestSubmit", 0, |vm, c| {
@@ -589,10 +598,11 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
                 let Some(s) = node_of(vm, &v) else {
                     return vm.type_error("the submitter must be an element");
                 };
-                let ok = with_doc(vm, &h, s.doc, |d| {
-                    d.form_owner(s.id) == Some(n.id) && crate::forms::submit_button(d, s.id)
-                })?;
-                if !ok || s.doc != n.doc {
+                if !with_doc(vm, &h, s.doc, |d| crate::forms::submit_button(d, s.id))? {
+                    return vm.type_error("the submitter must be a submit button");
+                }
+                let owner = with_doc(vm, &h, s.doc, |d| d.form_owner(s.id))?;
+                if owner != Some(n.id) || s.doc != n.doc {
                     return crate::exception::throw(
                         vm,
                         "NotFoundError",
@@ -602,9 +612,7 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
                 Some(s)
             }
         };
-        if crate::events::fire_submit(vm, &h, n, submitter)? {
-            h.pending_submit.set(Some(n));
-        }
+        request_submit(vm, &h, n, submitter)?;
         Ok(Value::Undefined)
     });
     for name in ["checkValidity", "reportValidity"] {
@@ -613,6 +621,62 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
             Ok(Value::Bool(check_form(vm, &h, n)?))
         });
     }
+}
+
+/// HTML §4.10.21.3: interactive validation and the cancelable submit event.
+/// No RefCell borrow survives a callback, including recursive requestSubmit().
+pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+    if !with_doc(vm, h, form.doc, |doc| doc.is_connected(form.id))?
+        || !h.submitting_forms.borrow_mut().insert(form)
+    {
+        return Ok(());
+    }
+    let result = (|| {
+        let skip_validation = with_doc(vm, h, form.doc, |doc| {
+            doc.attr(form.id, "novalidate").is_some()
+                || submitter.is_some_and(|s| doc.attr(s.id, "formnovalidate").is_some())
+        })?;
+        if !skip_validation && !check_form(vm, h, form)? {
+            return Ok(());
+        }
+        if crate::events::fire_submit(vm, h, form, submitter)? {
+            submit(vm, h, form, submitter)?;
+        }
+        Ok(())
+    })();
+    h.submitting_forms.borrow_mut().remove(&form);
+    result
+}
+
+/// HTML §4.10.21.3: capture the entry list now; navigate an existing frame in a
+/// later task, or hand a top-level navigation to the embedder. New auxiliary
+/// contexts, sandbox policy and dialog submission are not implemented here yet.
+pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+    if form.doc != 0 {
+        return Ok(());
+    }
+    let base = base_url(h, form.doc);
+    let url = h.url.borrow().clone();
+    let submission = with_doc(vm, h, form.doc, |doc| {
+        if !doc.is_connected(form.id) {
+            return None;
+        }
+        crate::form_submission::submission(
+            doc,
+            form.id,
+            submitter.map(|n| n.id),
+            None,
+            &url,
+            &base,
+            doc.encoding,
+        )
+    })?;
+    let Some(submission) = submission else { return Ok(()) };
+    if let Some(source) = crate::frames::family(h).into_iter().find(|source| std::ptr::eq(source.as_ref(), h))
+    {
+        crate::frames::submit_form(&source, form, submission);
+    }
+    Ok(())
 }
 
 /// HTML §4.10.21.5 "reset" form `form` (after its reset event): the controls' reset

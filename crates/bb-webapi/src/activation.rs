@@ -151,8 +151,8 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
         What::Submit(form) => {
             // HTML §4.10.21.3 "submit" from a submitter: the submit event, then the embedder
             // submits (only the window's document submits).
-            if t.doc == 0 && crate::events::fire_submit(vm, h, t.with(form), Some(t))? {
-                h.pending_submit.set(Some(t.with(form)));
+            if t.doc == 0 {
+                crate::forms::request_submit(vm, h, t.with(form), Some(t))?;
             }
         }
         What::Reset(form) => {

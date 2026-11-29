@@ -40,6 +40,10 @@ this does not simulate an implemented OS picker dialog.
 frozen types, actual File data, live input/FormData linkage, cross-realm ownership,
 task callbacks and randomized mutations. The engine's `file_input` test also
 uploads a live script-created DataTransfer selection over real HTTP.
+`cargo test -p bb-webapi --test form_navigation` checks request snapshots,
+named/child targets, validation, cancellation, submitters and queued navigation.
+`cargo test -p bb-engine --test form_frame_upload` verifies actual multipart POST
+bytes, navigation headers, response installation and a frame's load event.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

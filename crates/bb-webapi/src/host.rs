@@ -199,6 +199,8 @@ pub enum Task {
     Message(Value, Box<bb_js::vm::clone::Serialized>, String, Option<Rc<crate::frames::Nav>>),
     /// Navigate the frame of this container element of document 0 (HTML §7.4.2.2).
     Navigate(NodeId, crate::frames::NavTarget),
+    /// A planned form navigation, with a captured native entry-list encoding.
+    Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
     Toggle(NodeRef, u64),
 }
@@ -339,7 +341,9 @@ pub struct Host {
     /// Exceptions reported (HTML §8.1.4.6 "report an exception"), as messages.
     pub errors: RefCell<Vec<String>>,
     /// A form `submit()` asked for: the embedder submits it (HTML §4.10.21.3).
-    pub pending_submit: Cell<Option<NodeRef>>,
+    pub pending_submit: RefCell<Option<crate::form_submission::FormSubmission>>,
+    /// Forms currently running validation/submit events (prevents recursive submission).
+    pub submitting_forms: RefCell<HashSet<NodeRef>>,
     /// A navigation scripts asked for (location.href = …).
     pub pending_navigation: RefCell<Option<String>>,
     /// Shared objects made once (e.g. the isTrusted getter), by name.
@@ -438,7 +442,8 @@ impl Host {
             dirty: Cell::new(false),
             window: Cell::new(None),
             errors: RefCell::default(),
-            pending_submit: Cell::new(None),
+            pending_submit: RefCell::new(None),
+            submitting_forms: RefCell::new(HashSet::new()),
             pending_navigation: RefCell::new(None),
             misc: RefCell::default(),
             reporting: Cell::new(false),
@@ -525,6 +530,7 @@ impl Host {
                 | Task::FetchResult(..)
                 | Task::Script(..)
                 | Task::Navigate(..)
+                | Task::Submit(..)
                 | Task::Toggle(..) => {}
             }
         }

@@ -358,6 +358,12 @@ impl Document {
             }
             return;
         }
+        // HTML §4.10.5.4: default/default-on value modes reflect the content
+        // attribute rather than creating an unused dirty current-value entry.
+        if self.is_html(el, "input") && !self.input_type(el).value_mode_is_value() {
+            self.set_attr(el, "value", value);
+            return;
+        }
         let v = if self.is_html(el, "input") {
             sanitize_value(self.input_type(el), value)
         } else {

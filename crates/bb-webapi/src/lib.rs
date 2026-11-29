@@ -24,6 +24,7 @@ pub mod events;
 pub mod exception;
 mod file_list;
 pub mod focus;
+pub mod form_submission;
 pub mod forms;
 pub mod frames;
 pub mod geometry;
@@ -405,9 +406,10 @@ impl Window {
         self.end_task(r);
     }
 
-    /// The form a script asked to submit (`form.submit()`, or `requestSubmit()` not canceled).
-    pub fn take_pending_submit(&self) -> Option<bb_dom::NodeId> {
-        self.host.pending_submit.take().filter(|n| n.doc == 0).map(|n| n.id)
+    /// A captured script form request for the embedder's top-level navigable.
+    /// Existing frame targets navigate through the page's normal task queue instead.
+    pub fn take_form_submission(&self) -> Option<form_submission::FormSubmission> {
+        self.host.pending_submit.borrow_mut().take()
     }
 
     /// Dispatch a trusted event at node `target` of the window's document (or at the window
@@ -522,6 +524,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 worker::deliver_window_message(vm, h, t, *s, &origin, from)
             }
             host::Task::Navigate(container, target) => frames::navigate_now(vm, h, container, target),
+            host::Task::Submit(form, target, submission) => {
+                frames::submit_now(vm, h, form, target, submission)
+            }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
         };
         end_task(vm, h, r);

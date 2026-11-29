@@ -1,0 +1,111 @@
+//! HTML §4.10.21: shared native/script form request construction.
+use bb_dom::{Document, InputType, NodeId};
+use bb_url::Url;
+use encoding_rs::Encoding;
+
+use bb_dom::form_data::{entry_list, multipart, text_plain, urlencode};
+
+/// Encoded form POST data, independent of a transport implementation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PostBody {
+    pub content_type: String,
+    pub body: Vec<u8>,
+}
+
+/// A snapshot of the form's entry list, action, method and target.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormSubmission {
+    pub url: Url,
+    pub post: Option<PostBody>,
+    pub target: String,
+}
+
+pub fn is_submit_button(doc: &Document, el: NodeId) -> bool {
+    if doc.is_html(el, "button") {
+        let ty = doc.attr(el, "type").map(|t| t.trim().to_ascii_lowercase());
+        return !matches!(ty.as_deref(), Some("button") | Some("reset"));
+    }
+    doc.is_html(el, "input") && matches!(doc.input_type(el), InputType::Submit | InputType::Image)
+}
+
+/// HTML §4.10.21.6 "pick an encoding for the form".
+pub fn form_encoding(doc: &Document, form: NodeId, doc_encoding: &'static Encoding) -> &'static Encoding {
+    doc.attr(form, "accept-charset")
+        .and_then(|a| a.split_ascii_whitespace().find_map(|label| Encoding::for_label(label.as_bytes())))
+        .unwrap_or(doc_encoding)
+        .output_encoding()
+}
+
+/// RFC 7578 §4.1: a boundary with 128 unpredictable bits.
+pub fn new_boundary() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut boundary = String::from("----BannedBrowserFormBoundary");
+    for i in 0..2u8 {
+        let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+        hasher.write_u8(i);
+        boundary.push_str(&format!("{:016x}", hasher.finish()));
+    }
+    boundary
+}
+
+/// HTML §4.10.21.3: construct a navigation using the actual selected file data.
+/// Dialog submissions and unsupported URL schemes do not produce a request.
+pub fn submission(
+    doc: &Document,
+    form: NodeId,
+    submitter: Option<NodeId>,
+    image_point: Option<(i32, i32)>,
+    document_url: &Url,
+    base_url: &Url,
+    doc_encoding: &'static Encoding,
+) -> Option<FormSubmission> {
+    let from = |attr: &str, form_attr: &str| -> Option<String> {
+        submitter
+            .filter(|&s| is_submit_button(doc, s))
+            .and_then(|s| doc.attr(s, attr))
+            .or_else(|| doc.attr(form, form_attr))
+            .map(str::to_string)
+    };
+    let enc = form_encoding(doc, form, doc_encoding);
+    let entries = entry_list(doc, form, submitter, image_point, enc);
+    let action = from("formaction", "action").unwrap_or_default();
+    let mut url =
+        if action.trim().is_empty() { document_url.clone() } else { base_url.join(action.trim()).ok()? };
+    let method = from("formmethod", "method").map(|m| m.trim().to_ascii_lowercase()).unwrap_or_default();
+    let method = match method.as_str() {
+        "post" => "post",
+        "dialog" => return None,
+        _ => "get",
+    };
+    let enctype = from("formenctype", "enctype").map(|m| m.trim().to_ascii_lowercase()).unwrap_or_default();
+    let target = from("formtarget", "target")
+        .or_else(|| {
+            doc.elements_by_tag("base").into_iter().find_map(|b| doc.attr(b, "target").map(str::to_string))
+        })
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let post = match (url.scheme(), method) {
+        ("http" | "https" | "data" | "file", "get") => {
+            url.set_query_encoded(Some(&urlencode(&entries, enc)));
+            None
+        }
+        ("http" | "https", "post") => Some(match enctype.as_str() {
+            "multipart/form-data" => {
+                let boundary = new_boundary();
+                PostBody {
+                    content_type: format!("multipart/form-data; boundary={boundary}"),
+                    body: multipart(&entries, enc, &boundary),
+                }
+            }
+            "text/plain" => PostBody { content_type: "text/plain".into(), body: text_plain(&entries, enc) },
+            _ => PostBody {
+                content_type: "application/x-www-form-urlencoded".into(),
+                body: urlencode(&entries, enc).into_bytes(),
+            },
+        }),
+        ("data", "post") => None,
+        _ => return None,
+    };
+    Some(FormSubmission { url, post, target })
+}

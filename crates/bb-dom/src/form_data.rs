@@ -145,10 +145,7 @@ pub fn entry_list_with_file_sources(
                     ));
                 }
             }
-        } else if ty == Some(InputType::Hidden)
-            && name.eq_ignore_ascii_case("_charset_")
-            && doc.attr(el, "value").is_none()
-        {
+        } else if ty == Some(InputType::Hidden) && name == "_charset_" {
             out.push((name, EntryValue::Text(encoding.name().to_string())));
         } else {
             out.push((name, EntryValue::Text(doc.control_value(el))));

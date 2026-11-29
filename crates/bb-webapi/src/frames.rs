@@ -404,11 +404,91 @@ pub fn navigate(t: &Rc<Host>, url: Url) {
     }
 }
 
+/// HTML §7.3.2: resolve an existing target navigable. Auxiliary contexts and
+/// sandbox/user-activation navigation rules are still separate unfinished work.
+fn form_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>> {
+    let target = match name.to_ascii_lowercase().as_str() {
+        "" | "_self" => Some(source.clone()),
+        "_parent" => Some(parent_of(source).map_or_else(|| source.clone(), |(p, _)| p)),
+        "_top" => Some(top_of(source)),
+        "_blank" => None,
+        _ => family(source).into_iter().find(|host| host.misc_str("window.name") == name),
+    }?;
+    // Do not expand cross-origin navigation privileges while sandbox/navigation
+    // authorization is incomplete. Same-origin and descendant targets are safe.
+    let mut ancestor = Some(target.clone());
+    while let Some(host) = ancestor {
+        if Rc::ptr_eq(&host, source) {
+            return Some(target);
+        }
+        ancestor = parent_of(&host).map(|(parent, _)| parent);
+    }
+    same_origin(source, &target).then_some(target)
+}
+
+/// HTML §4.10.21.3 "plan to navigate": a second submission of this form
+/// replaces its previous planned task. The request bytes were captured already.
+pub fn submit_form(source: &Rc<Host>, form: NodeRef, submission: crate::form_submission::FormSubmission) {
+    source.tasks.borrow_mut().retain(|task| !matches!(task, Task::Submit(previous, ..) if *previous == form));
+    let Some(target) = form_target(source, &submission.target) else { return };
+    if parent_of(&target).is_none() {
+        *target.pending_submit.borrow_mut() = Some(submission);
+    } else {
+        let nav = Rc::downgrade(&target.frames.borrow().nav);
+        source.tasks.borrow_mut().push_back(Task::Submit(form, nav, submission));
+    }
+}
+
+pub fn submit_now(
+    vm: &mut Vm,
+    source: &Rc<Host>,
+    form: NodeRef,
+    target: Weak<Nav>,
+    submission: crate::form_submission::FormSubmission,
+) -> JsResult<()> {
+    if !with_doc(vm, source, form.doc, |doc| doc.is_connected(form.id))? {
+        return Ok(());
+    }
+    let Some(target) = target.upgrade().and_then(|nav| nav.host()) else { return Ok(()) };
+    let Some((parent, container)) = parent_of(&target) else { return Ok(()) };
+    let request = if matches!(submission.url.scheme(), "http" | "https") {
+        let (method, headers, body) = match submission.post {
+            Some(post) => (
+                "POST",
+                vec![
+                    ("Content-Type".into(), post.content_type),
+                    ("Origin".into(), origin(source).serialize()),
+                ],
+                Some(post.body),
+            ),
+            None => ("GET", Vec::new(), None),
+        };
+        NavTarget::Request(Box::new(crate::net::HttpRequest {
+            method: method.into(),
+            url: submission.url,
+            headers,
+            body,
+            credentials: crate::net::Credentials::Include,
+            allowed_origin: None,
+            redirect: crate::net::RedirectMode::Follow,
+            cache: crate::net::CacheMode::Default,
+            referrer: Some(source.url.borrow().clone()),
+            referrer_policy: "strict-origin-when-cross-origin".into(),
+            keepalive: false,
+        }))
+    } else {
+        NavTarget::Url(submission.url)
+    };
+    let realm = parent.frames.borrow().realm;
+    vm.try_in_realm(realm, |vm| navigate_now(vm, &parent, container, request)).unwrap_or(Ok(()))
+}
+
 /// What a frame navigates to.
 #[derive(Clone, Debug)]
 pub enum NavTarget {
     Url(Url),
     Srcdoc(String),
+    Request(Box<crate::net::HttpRequest>),
 }
 
 // ---- the cross-origin wrappers' exotic internal methods (HTML §7.2.3) ----
@@ -1011,23 +1091,29 @@ fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, Fram
                 referrer_policy: String::new(),
                 keepalive: false,
             };
-            match crate::net::fetch_now(vm, h, req) {
-                Ok(r) => {
-                    let ty = r
-                        .headers
-                        .iter()
-                        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
-                        .map(|(_, v)| v.to_ascii_lowercase())
-                        .unwrap_or_else(|| html.clone());
-                    let origin =
-                        if r.url.scheme() == "blob" { origin(h) } else { FrameOrigin::of_url(&r.url) };
-                    (r.url, ty, r.body, origin)
-                }
-                Err(e) => {
-                    log::debug!("frame {}: {e}", u.href());
-                    (u, html, Vec::new(), FrameOrigin::opaque())
-                }
-            }
+            load_request(vm, h, req)
+        }
+        NavTarget::Request(req) => load_request(vm, h, *req),
+    }
+}
+
+fn load_request(vm: &mut Vm, h: &Host, req: crate::net::HttpRequest) -> (Url, String, Vec<u8>, FrameOrigin) {
+    let html = "text/html".to_string();
+    let u = req.url.clone();
+    match crate::net::fetch_now(vm, h, req) {
+        Ok(r) => {
+            let ty = r
+                .headers
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+                .map(|(_, v)| v.to_ascii_lowercase())
+                .unwrap_or_else(|| html.clone());
+            let origin = if r.url.scheme() == "blob" { origin(h) } else { FrameOrigin::of_url(&r.url) };
+            (r.url, ty, r.body, origin)
+        }
+        Err(e) => {
+            log::debug!("frame {}: {e}", u.href());
+            (u, html, Vec::new(), FrameOrigin::opaque())
         }
     }
 }

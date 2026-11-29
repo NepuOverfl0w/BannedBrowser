@@ -1164,9 +1164,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   value/validity/style state and FormData's original File objects. Clearing an
   input detaches its selection without clearing another owner's list. Native
   document snapshots copy selection data instead of aliasing live stores.
-* Eleven Web API regressions pass, including 200 randomized live mutations; two
-  URI-list algorithm/robustness tests were added. DOM units include live-sharing/
-  snapshot independence (**24/24** before the final URI helper follow-up).
+* Eleven Web API regressions pass, including 200 randomized live mutations; both
+  URI-list algorithm/robustness tests pass. DOM units include live-sharing/
+  snapshot independence (**24/24**).
   FileList's eight regressions still pass. Both native-selection and script-created
   live-selection multipart HTTP engine tests pass (**2/2**).
 * The File API file selection still fails **250/309**, **15/22 files**. Former
@@ -1179,13 +1179,59 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   rebuilt binary's green PNGs were inspected; reftests pass **56/56**. Workspace/
   Windows clippy, portable macOS checks, dependency checks, engine forms **24/24**,
   scripts **31/31**, frame focus **18/18**, previous Fetch/realm/body regressions
-  and doctests pass. Fresh full workspace/GUI verification is being started.
+  and doctests pass. Linux GUI verification passes **12/12**. Full workspace
+  verification fails WPT at **696398/710616**, **3132/5431 files**. This snapshot
+  predates the form-navigation fix below; five registrations were blocked by
+  stalled form setup, not excluded or accepted as a lower testing denominator.
 * Native drag event processing, protected/read-only UA modes, drag images and
   clipboard integration are not implemented; setDragImage is not installed as a
   no-op. FileList structured-clone graph handling, OS pickers, detached-realm
   lifetime and actual scripted form-target submission/navigation remain gaps.
   Next, connect form submissions to genuine transport/navigation, not a synthetic
   fixture onload acknowledgement. E and release acceptance remain unfinished.
+
+### Scripted form-target transport and request snapshots (2026-11-29)
+
+* Script form submissions now navigate existing frame contexts using real
+  GET/POST requests and install the actual transport response before firing load.
+  Native and script paths share form encoding/request construction. The entry
+  list, selected bytes, action, method and submitter overrides are captured at
+  submission, not reconstructed after later script mutations.
+* Named targets are case-sensitive; _self/_parent/_top select existing contexts.
+  Planned frame tasks coalesce per source form. Disconnected forms and destroyed
+  targets do not send requests. Same-origin and descendant targets are allowed;
+  this does not introduce general cross-origin ancestor-navigation permissions.
+  Top-level requests are handed to the shell, as before, now as captured plans.
+* requestSubmit validates controls before firing submit, honors novalidate and
+  formnovalidate, suppresses recursive validation/submit events, distinguishes
+  non-submit-button TypeError from wrong-owner NotFoundError, and retains the
+  submitter's override attributes. Canceled submissions do not reach transport.
+* Fixed hidden/default-on input value setters to reflect content attributes
+  (including mutation records), acceptCharset to reflect accept-charset, and
+  button.formNoValidate. Hidden _charset_ entries use the selected form encoding
+  without changing the author's control value.
+* The pinned File API file selection passes **314/314**, **22/22 files**, including
+  actual multipart response checks with control characters and legacy encodings.
+  Overall File API remains **1551/1595**, **97/113 files**: **44 non-passing
+  subtests** remain. All five registrations lost to stalled form setup are back.
+  Constraints remain **917/921**, **27/29 files**; test-driver input is still a gap.
+* Ten form-navigation Web API regressions pass. A real TCP engine regression
+  verifies exact multipart bytes after a live selection is cleared, Origin and
+  Referer delivery, response text installation and frame load. Engine forms
+  **24/24**, frame focus **18/18**, scripts **31/31**, FileList **8/8** and
+  DataTransfer **11/11** pass. Reftests **56/56**, doctests, workspace/Windows
+  clippy and portable macOS checks pass; the green file-validity PNG was inspected.
+* CI for FileList commit 3267582 failed strict WPT on every OS: Linux
+  **696398/710621**, Windows **696398/710621**, macOS **696390/710621**.
+  Windows now registers the same denominator as Linux/macOS; its previous
+  File API worker IDL setup timeouts did not recur in this run. This is not
+  evidence of complete worker timing correctness or a release pass.
+* Auxiliary windows/new named targets, sandbox/navigation authorization,
+  dialog submissions, formdata-event entry-list mutation and complete planned
+  top-level navigation task semantics remain unfinished. No new contexts are
+  faked for unsupported targets. Detached realms, Blob URL partitioning/lifetimes,
+  FileList clone graphs and other E gaps still block release. A new full workspace
+  run and Linux GUI check are being started for this change.
 
 ### Historical whatismybrowser.com check
 

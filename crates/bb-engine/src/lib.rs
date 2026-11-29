@@ -871,11 +871,8 @@ impl Page {
         w.swap_document(&mut self.doc);
         let dirty = w.take_dirty();
         // form.submit(): a submission without a submit event (HTML §4.10.21.3 step 6).
-        if let Some(form) = w.take_pending_submit() {
-            if self.doc.is_html(form, "form") {
-                self.script_submission =
-                    forms::submission(&self.doc, form, None, None, &self.url, &self.base_url, self.encoding);
-            }
+        if let Some(submission) = w.take_form_submission() {
+            self.script_submission = Some(submission.into());
         }
         for line in w.take_console() {
             log::info!("console [{}]: {line}", self.url);

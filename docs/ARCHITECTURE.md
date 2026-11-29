@@ -117,6 +117,14 @@ item and list script references are traced slots, including queued callbacks.
 OS picker UI, native drag lifecycle/protected modes/drag images and FileList
 structured-clone graph handling are still separate gaps.
 
+Native and script form submissions share request construction in bb-webapi's
+`form_submission.rs`, over bb-dom's entry list and encodings. Script submission
+captures the request before returning to author code. Existing frame targets load
+the genuine GET/POST response in a task; weak navigable references prevent a
+destroyed target from being kept alive. Top-level request snapshots go to the
+shell. New auxiliary contexts and full sandbox/navigation authorization remain
+unfinished.
+
 Request body copies use private stream-reader capabilities between live realms,
 then pipe through an identity transform in the constructor's realm. The source
 stays the same object but becomes locked/disturbed. Host stream helpers locate

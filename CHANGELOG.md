@@ -13,6 +13,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Scripted form submissions navigate existing frames with actual GET/POST
+  transport, captured entry lists and submitter overrides; native and script
+  submissions share serialization. Validation, hidden values and legacy form
+  charset reflection are corrected.
 - Script-created DataTransfer stores carry real string/File items, frozen type
   snapshots, queued string callbacks and live FileLists shared with input/form
   state. Native drag events, protected modes and drag images remain unfinished.
