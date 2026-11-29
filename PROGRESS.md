@@ -154,14 +154,17 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   response-header changes, finished at **384698/602639 subtests**, **490/1343
   files**. This much larger denominator includes the legacy tables and worker
   scopes; it is not comparable to the old encoding total or a current-state
-  conformance pass. The full workspace rerun includes the later changes.
+  conformance pass. The full workspace rerun below includes the later changes.
 * Range-insertNode remains **0/1840**: initial frame setup/cross-realm node
   handling still prevents the reference document from being constructed.
   Settling initial frames alone did not resolve it; no tests were altered.
 * Reftests pass **52/52**; the headless focus-visible PNG was inspected (green).
   Formatting, workspace clippy and dependency guard/self-test pass. The initial
-  full workspace attempt timed out after 15 minutes in WPT; a longer rerun is in
-  progress, not a workspace pass. Full macOS cross-check still fails in ring's C
+  full workspace attempt timed out after 15 minutes in WPT. The longer rerun
+  completed and **failed** the strict WPT gate at **692656/709355 subtests**,
+  **2918/5310 files**, leaving **16699 non-passing subtests**. No earlier Rust
+  test binary failed, but Cargo stopped at WPT: this is not a workspace pass and
+  later tests/doctests were not reached. Full macOS cross-check still fails in ring's C
   build without an Apple cross toolchain/SDK. Windows clippy and the changed
   portable crates' macOS checks (bb-dom/bb-js/bb-url/bb-webapi) pass.
   `cargo test -p bb-js` passes, including the full agreed test262 parse/execution
