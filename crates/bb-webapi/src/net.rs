@@ -1351,7 +1351,11 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("invalid request redirect mode");
     }
     let mut method = method;
-    if let v @ (Value::String(_) | Value::Object(_)) = dict_get(vm, &init, "method")? {
+    let method_init = dict_get(vm, &init, "method")?;
+    if !method_init.is_undefined() {
+        // WebIDL ByteString conversion applies to primitive values as well as
+        // strings/objects; undefined alone means the member is absent.
+        let v = method_init;
         let m = rstr(vm, &v)?;
         if !valid_name(&m) {
             return vm.type_error(&format!("'{m}' is not a valid method"));
@@ -1381,6 +1385,11 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let mut body = body0;
     let bi = dict_get(vm, &init, "body")?;
+    // Fetch §5.4 Request constructor: an inherited input body counts too. A
+    // null init.body does not erase it, and failure must leave it undisturbed.
+    if matches!(method.as_str(), "GET" | "HEAD") && (!body.is_nullish() || !bi.is_nullish()) {
+        return vm.type_error("a GET or HEAD request can't have a body");
+    }
     // Fetch §5.4 Request constructor steps 36–37: a ReadableStream body stays a stream, and
     // needs `duplex: "half"`.
     let duplex = dict_get(vm, &init, "duplex")?;
@@ -1399,18 +1408,12 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         if crate::streams::unusable(vm, &bi)? {
             return vm.type_error("the body stream is locked or disturbed");
         }
-        if matches!(method.as_str(), "GET" | "HEAD") {
-            return vm.type_error("a GET or HEAD request can't have a body");
-        }
         if duplex.is_none() {
             return vm.type_error("a request with a stream body needs duplex: 'half'");
         }
         body = bi.clone();
     } else if !bi.is_undefined() {
         if let Some((b, ct)) = extract_body(vm, &bi)? {
-            if matches!(method.as_str(), "GET" | "HEAD") {
-                return vm.type_error("a GET or HEAD request can't have a body");
-            }
             body = Value::Object(vm.new_array_buffer(b));
             if let Some(ct) = ct {
                 if !header_list(vm, headers)?.iter().any(|x| x.0 == "content-type") {

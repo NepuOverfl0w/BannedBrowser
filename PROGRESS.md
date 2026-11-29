@@ -847,6 +847,25 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   pending. RequestInit dictionary conversion ordering, cache validation details,
   CORS/preflight and referrer policy remain gaps; no release pass is claimed.
 
+### Request method conversion and inherited-body validation (2026-11-29)
+
+* RequestInit.method converts primitive values instead of silently retaining
+  GET. Undefined alone means absent; invalid converted tokens still throw.
+* GET/HEAD reject inherited input bodies, including when init.body is null.
+  Validation failure leaves the original byte/stream body unconsumed/unlocked.
+  Four new native regressions pass, along with existing cache/credential/
+  redirect/Blob URL regressions and engine transport/script/focus checks.
+* Pinned disturbed-request WPT now reaches its later successful-construction
+  bodyUsed assertion rather than failing to reject GET-with-body. It still
+  fails: a copied Request must proxy its input stream, not merely reuse it or
+  flip a bodyUsed flag. Full RequestInit conversion order remains unfinished.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependencies,
+  reftests **54/54** and doctests pass. The completed worker-policy/handler
+  workspace snapshot (before cache/method changes) failed WPT at
+  **695360/709434**, **3056/5310 files**, leaving **14074 non-passing subtests**.
+  Cache-snapshot Linux GUI smoke passed **12/12**; its workspace run is pending.
+  No full pass or release acceptance is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
