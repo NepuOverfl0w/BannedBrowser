@@ -36,6 +36,28 @@ Set `WPT_FAILURES=/path/to/failures.txt` for concurrent selections so they do no
 overwrite `target/wpt-failures.txt`. Engine input tests use the real input/layout
 paths independently of WPT's unfinished test-driver support.
 
+### WPT fixture server
+
+Install `python3 -m pip install -r tests/server/requirements.txt` (use `python`
+on Windows) and fetch the suites before running WPT. The runner starts the
+unmodified, pinned `wptserve` from `third_party/wpt/tools/wptserve/`, through
+`tests/server/wptserver.py`. Python fixtures actually execute; static files,
+substitutions, response pipes and header sidecars use the same upstream server.
+Only generated worker wrappers and the harness-result reporter are supplied by
+the Rust runner.
+
+Transport goes through our `bb-net` client over loopback HTTP, preserving the
+test's logical URL/origin/scheme for the fixture. This is **not** a TLS transport
+test or proof of browser CORS enforcement. Closing the runner's server guard
+shuts down the HTTP server and its stash subprocess. `PYTHON` selects a Python
+executable, for example one in a virtual environment. The test clock waits for
+real requests rather than advancing virtual timers past in-flight work.
+
+The existing CI artifact upload does not yet include conformance reports.
+`docs/ci-conformance-artifacts.patch` adds them; apply it with `git apply` and
+publish using credentials permitted to update workflows. The current token's
+push of that workflow edit was rejected for missing `workflow` permission.
+
 ## Writing a reftest
 
 Create `tests/reftests/my-test.html`:

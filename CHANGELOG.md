@@ -9,6 +9,16 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- WPT fixtures now run through the pinned upstream test server, including Python
+  handlers, header sidecars and response pipes, instead of serving Python source
+  as document bytes.
+- Same-origin frame encoding inheritance; srcdoc uses UTF-8. Frame navigation
+  replaces its outgoing window without double-counting against the context cap,
+  and the page cap is 1,024 contexts.
+- Fetch restricted-port blocking before transport and after redirects, plus
+  forbidden method-override request-header guards and header ByteString validation.
+  Synchronous XHR network failures throw NetworkError without asynchronous
+  completion events. Invalid hyperlink protocol getters return `:` as required by HTML.
 - WebAssembly.Memory's 32-bit fixed-length allocation and growth, shared backing
   stores, old-buffer snapshots and non-shared detach protection. This is **not**
   WebAssembly module compilation/execution, memory64, resizable memory buffers

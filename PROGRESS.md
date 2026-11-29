@@ -170,6 +170,54 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   `cargo test -p bb-js` passes, including the full agreed test262 parse/execution
   runners and all eight Memory regressions.
 
+### Fixture execution and request-security follow-up (2026-11-29, in progress)
+
+* CI was checked before this follow-up. On code `766fd77`, dependency checks,
+  clippy and builds passed on Linux/Windows/macOS. Linux and macOS then failed
+  the strict WPT gate (**692656/709355**, **692658/709355** respectively;
+  **2912/5310 files** each). GUI steps were not reached. Windows tests were still
+  running at that check. These are failures, not accepted conformance baselines.
+* The runner now executes the unmodified pinned WPT server for fixture requests,
+  including Python handlers, static files, substitutions, header sidecars and
+  response pipes. A loopback bridge preserves logical test URLs; this does not
+  establish TLS/CORS conformance. Python dependencies are documented separately
+  from browser dependencies. The proposed CI failure-report artifact change is
+  saved in `docs/ci-conformance-artifacts.patch`: pushing workflow edits was
+  rejected because the repository token lacks `workflow` permission. The actual
+  workflow is unchanged; an authorized maintainer can apply that patch.
+* Frame decoding inherits an ASCII-compatible same-origin parent's encoding
+  after explicit declarations; cross-origin documents do not inherit it, and
+  srcdoc is UTF-8. Replacement windows no longer double-count an existing
+  navigable against the cap; the cap is now 1,024. A 170-sibling navigation/load
+  regression and origin-sensitive decoding regression pass.
+* Invalid hyperlink protocol is `:`, not the empty string. Selected WPT results:
+  anchor URLs **1338/1338**, document charset normalization **654/654**,
+  single-byte iframe encoding **168/168**, unsupported labels **158/158**.
+* Restricted ports are rejected before networking in Fetch/XHR and bb-net,
+  including redirected requests. Override headers reject forbidden method list
+  values without splitting commas inside quoted strings. Header values enforce
+  ByteString conversion. New security tests cover these paths and prove blocked
+  requests do not contact the embedder. Synchronous XHR network failures throw
+  NetworkError without dispatching asynchronous completion events. The header
+  list scanner has randomized Unicode/unbalanced-quote robustness coverage.
+* Selected request/header WPT remains partial: forbidden overrides **270/271**
+  and header-value normalization **124/125** (ServiceWorker harness failures);
+  bad ports **249/252** (the remaining assertions require no-CORS opaque-response
+  filtering, not port blocking). No variants are excluded to make these pass.
+* Range-insertNode was rechecked with console diagnostics: a foreign-frame node
+  is rejected with `TypeError: parameter 1 is not a Node`, before reference DOM
+  construction. Cross-frame adoption needs shared ownership/identity handling,
+  not a test-specific copy. This remains **0/1840** and is still a release gap.
+* Formatting, workspace clippy, dependency checks, Windows clippy and the changed
+  portable crates' macOS checks pass. Full macOS cross-build remains blocked by
+  ring's C toolchain. Reftests **52/52** and workspace doctests pass; the fresh
+  frame-layout-query headless PNG was inspected (green). Linux GUI smoke passes
+  **12/12**. The first workspace attempt found that the old connection-refused
+  test used restricted port 9; it now releases an ephemeral port and retains its
+  transport-error assertion. HTTP integration **27/27** and port-security **2/2**
+  pass. Full workspace and final fixture-server WPT reruns are still running,
+  not claimed as passes.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
