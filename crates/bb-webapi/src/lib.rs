@@ -199,6 +199,7 @@ impl Window {
         frames::family(&self.host).iter().any(|h| {
             !h.tasks.borrow().is_empty()
                 || !h.pending.borrow().is_empty()
+                || !h.keepalive_bytes.borrow().is_empty()
                 || h.workers.borrow().has_messages()
                 || port::has_messages(h)
         })

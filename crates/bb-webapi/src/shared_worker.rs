@@ -187,6 +187,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             cache: crate::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -392,7 +393,9 @@ fn run_shared(s: SharedStart) {
             s.closing.store(true, Ordering::SeqCst);
             break;
         }
-        let wait = if w.has_tasks() {
+        // Network/port completions wake this queue; unfinished I/O must not
+        // turn the event loop into a zero-timeout busy poll.
+        let wait = if !w.host.tasks.borrow().is_empty() {
             Duration::ZERO
         } else {
             w.next_timer_due()

@@ -349,6 +349,9 @@ pub struct Host {
     pub strings: RefCell<HashMap<&'static str, String>>,
     /// Requests in flight, by id.
     pub pending: RefCell<HashMap<u64, crate::net::Pending>>,
+    /// Fetch §4.6 rolling keepalive byte reservations. Abort does not release a
+    /// reservation before its actual transport completion arrives.
+    pub keepalive_bytes: RefCell<HashMap<u64, usize>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
@@ -439,6 +442,7 @@ impl Host {
             reporting: Cell::new(false),
             strings: RefCell::default(),
             pending: RefCell::default(),
+            keepalive_bytes: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),

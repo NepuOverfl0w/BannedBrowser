@@ -13,6 +13,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Keepalive requests enforce a rolling 64 KiB encoded-body quota, releasing only
+  completed reservations. Page/worker request transports retain their clients
+  after owner teardown; asynchronous worker requests no longer block their VM.
 - Implemented RequestInit members convert once in WebIDL order before Fetch
   validation, with early BodyInit string conversion and delayed byte extraction.
   Priority enums, signal brands and window constraints are validated; integrity

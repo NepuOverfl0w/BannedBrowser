@@ -81,6 +81,7 @@ pub struct HttpRequest {
     pub cache: CacheMode,
     pub referrer: Option<Url>,
     pub referrer_policy: String,
+    pub keepalive: bool,
 }
 
 /// Its response (after redirects when following is enabled).
@@ -1252,6 +1253,7 @@ const Q_SOURCELESS: usize = 11;
 const Q_REFERRER: usize = 12;
 const Q_REFERRER_POLICY: usize = 13;
 const Q_INTEGRITY: usize = 14;
+const Q_KEEPALIVE: usize = 15;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1301,6 +1303,7 @@ struct RequestInit {
     duplex: Option<String>,
     headers: Option<Vec<Vec<String>>>,
     integrity: Option<Value>,
+    keepalive: Option<bool>,
     method: Option<String>,
     mode: Option<String>,
     redirect: Option<String>,
@@ -1313,7 +1316,7 @@ struct RequestInit {
 
 /// WebIDL §3.2.17: convert implemented RequestInit members in lexicographic
 /// order, before Fetch validates their combinations or extracts body bytes.
-/// Keepalive lifecycle/quotas are still a separate unfinished feature.
+/// Keepalive byte reservations are enforced in the request start path.
 fn request_init(vm: &mut Vm, value: &Value) -> JsResult<RequestInit> {
     if !value.is_nullish() && !matches!(value, Value::Object(_)) {
         return vm.type_error("RequestInit must be a dictionary");
@@ -1361,6 +1364,8 @@ fn request_init(vm: &mut Vm, value: &Value) -> JsResult<RequestInit> {
     // retain lone UTF-16 surrogates in the Request's observable metadata.
     init.integrity =
         if integrity.is_undefined() { None } else { Some(Value::String(vm.to_string(&integrity)?)) };
+    let keepalive = member(vm, "keepalive")?;
+    init.keepalive = if keepalive.is_undefined() { None } else { Some(vm.to_boolean(&keepalive)) };
     let method = member(vm, "method")?;
     init.method = if method.is_undefined() { None } else { Some(byte_string(vm, &method)?) };
     let mode = member(vm, "mode")?;
@@ -1431,6 +1436,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         referrer0,
         referrer_policy0,
         integrity0,
+        keepalive0,
     ) = match input_request {
         Some(r) => {
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
@@ -1450,6 +1456,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 slot(vm, r, Q_REFERRER),
                 slot(vm, r, Q_REFERRER_POLICY),
                 slot(vm, r, Q_INTEGRITY),
+                slot(vm, r, Q_KEEPALIVE),
             )
         }
         _ => {
@@ -1477,6 +1484,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 js("about:client"),
                 js(""),
                 js(""),
+                Value::Bool(false),
             )
         }
     };
@@ -1498,6 +1506,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let cache = init.cache.unwrap_or(rstr(vm, &cache0)?);
     let credentials = init.credentials.unwrap_or(rstr(vm, &credentials0)?);
     let integrity = init.integrity.unwrap_or(integrity0);
+    let keepalive = init.keepalive.unwrap_or(matches!(keepalive0, Value::Bool(true)));
     let mode = init.mode.unwrap_or(rstr(vm, &mode0)?);
     if mode == "navigate" {
         return vm.type_error("a Request constructor cannot use navigate mode");
@@ -1550,6 +1559,11 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("the request's body stream is locked or disturbed");
     }
     if crate::streams::is_stream(vm, &bi)? {
+        // Fetch §5.2 "extract a body": a stream has unknown length and cannot
+        // reserve the bounded keepalive budget, even with duplex: half.
+        if keepalive {
+            return vm.type_error("a keepalive request cannot extract a ReadableStream body");
+        }
         if crate::streams::unusable(vm, &bi)? {
             return vm.type_error("the body stream is locked or disturbed");
         }
@@ -1636,6 +1650,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             js(&referrer),
             js(&referrer_policy),
             integrity,
+            Value::Bool(keepalive),
         ],
     );
     Ok(Value::Object(o))
@@ -1654,6 +1669,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         ("referrer", Q_REFERRER),
         ("referrerPolicy", Q_REFERRER_POLICY),
         ("integrity", Q_INTEGRITY),
+        ("keepalive", Q_KEEPALIVE),
     ] {
         attr_with(
             vm,
@@ -1709,7 +1725,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_INTEGRITY).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_KEEPALIVE).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1744,6 +1760,20 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
     }
     let id = h.next_fetch.get();
     h.next_fetch.set(id + 1);
+    if req.keepalive && matches!(req.url.scheme(), "http" | "https") {
+        let bytes = req.body.as_ref().map_or(0, Vec::len);
+        let used: usize = h.keepalive_bytes.borrow().values().sum();
+        // Fetch §4.6: reserve bytes across all unfinished keepalive requests in
+        // this fetch group. Count encoded bytes, not string code units.
+        if bytes > 65_536usize.saturating_sub(used) {
+            if let Pending::Fetch { reject, .. } = pending {
+                let error = vm.error(bb_js::vm::ErrorKind::Type, "keepalive request quota exceeded");
+                let _ = vm.call(&reject, Value::Undefined, vec![error]);
+            }
+            return;
+        }
+        h.keepalive_bytes.borrow_mut().insert(id, bytes);
+    }
     h.pending.borrow_mut().insert(id, pending);
     // Capture the already-resolved entry before returning to script; revocation
     // must not invalidate a Request/XHR URL record that already owns the Blob.
@@ -1829,6 +1859,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             slot(vm, r, Q_REFERRER),
             slot(vm, r, Q_REFERRER_POLICY),
             slot(vm, r, Q_INTEGRITY),
+            slot(vm, r, Q_KEEPALIVE),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1873,6 +1904,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             cache,
             referrer,
             referrer_policy,
+            keepalive: matches!(slot(vm, r, Q_KEEPALIVE), Value::Bool(true)),
         },
         pending,
         slot(vm, r, Q_BLOB),
@@ -1932,6 +1964,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
             cache,
             referrer,
             referrer_policy,
+            keepalive: matches!(get(14), Value::Bool(true)),
         },
         pending,
         get(7),
@@ -1941,6 +1974,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
 
 /// A request finished (as a task): settle its promise or advance its XMLHttpRequest.
 pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse, String>) -> JsResult<()> {
+    h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
         Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect, integrity } => {
@@ -2538,6 +2572,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     cache: CacheMode::Default,
                     referrer: client_referrer(&h),
                     referrer_policy: String::new(),
+                    keepalive: false,
                 },
                 x.is_async,
             )

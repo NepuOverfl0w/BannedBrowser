@@ -456,6 +456,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             cache: crate::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -668,6 +669,8 @@ struct WorkerStart {
     interrupt: Arc<AtomicBool>,
 }
 
+type FetchCompletion = (u64, Result<HttpResponse, String>);
+
 /// A worker thread's embedder: its clock, the network through the parent's client, and a
 /// waker that posts to its own queue.
 pub(crate) struct WorkerEmbedder {
@@ -678,6 +681,8 @@ pub(crate) struct WorkerEmbedder {
     wake: Waker,
     origin: bb_url::Origin,
     script_credentials: crate::net::Credentials,
+    fetch_tx: Sender<FetchCompletion>,
+    fetch_rx: std::cell::RefCell<Receiver<FetchCompletion>>,
 }
 
 impl WorkerEmbedder {
@@ -689,7 +694,18 @@ impl WorkerEmbedder {
         origin: bb_url::Origin,
         script_credentials: crate::net::Credentials,
     ) -> Self {
-        WorkerEmbedder { net, start: Instant::now(), origin_ms, ua, wake, origin, script_credentials }
+        let (fetch_tx, fetch_rx) = channel();
+        WorkerEmbedder {
+            net,
+            start: Instant::now(),
+            origin_ms,
+            ua,
+            wake,
+            origin,
+            script_credentials,
+            fetch_tx,
+            fetch_rx: std::cell::RefCell::new(fetch_rx),
+        }
     }
 
     /// HTML §8.1.4.2: both classic and module worker entry scripts use
@@ -720,6 +736,7 @@ impl WorkerEmbedder {
             cache: crate::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         };
         let response = self.fetch_sync(request)?;
         if !(200..300).contains(&response.status) {
@@ -757,6 +774,24 @@ impl Embedder for WorkerEmbedder {
             Some(n) => n.fetch(req),
             None => Err("no network in this worker".into()),
         }
+    }
+    fn start_fetch(&self, id: u64, req: HttpRequest) -> bool {
+        let Some(net) = self.net.clone() else { return false };
+        let (tx, wake) = (self.fetch_tx.clone(), self.wake.clone());
+        // HTML §10.2.3 / Fetch §2.2.5: the request owns its transport, not the
+        // worker VM. In particular, closing the worker cannot discard a
+        // keepalive request merely because its completion receiver is gone.
+        std::thread::Builder::new()
+            .name("bb-worker-fetch".into())
+            .spawn(move || {
+                let result = net.fetch(req);
+                let _ = tx.send((id, result));
+                wake();
+            })
+            .is_ok()
+    }
+    fn poll_fetches(&self) -> Vec<FetchCompletion> {
+        self.fetch_rx.borrow().try_iter().collect()
     }
     fn worker_net(&self) -> Option<Arc<dyn WorkerNet>> {
         self.net.clone()
@@ -811,7 +846,9 @@ fn run_worker(s: WorkerStart) {
         if w.host.closing.get() {
             break;
         }
-        let wait = if w.has_tasks() {
+        // Pending asynchronous I/O is not runnable work. Its completion posts
+        // ToWorker::Wake; polling it with zero timeout would spin the worker.
+        let wait = if !w.host.tasks.borrow().is_empty() {
             Some(Duration::ZERO)
         } else {
             w.next_timer_due().map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))

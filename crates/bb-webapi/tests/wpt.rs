@@ -7,7 +7,7 @@
 //! `WPT_FILTER=dom/nodes/Node-` narrows the run; `cargo test -p bb-webapi --test wpt --
 //! --nocapture` prints per-directory numbers; failures go to target/wpt-failures.txt.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -70,6 +70,17 @@ add_completion_callback(function (tests, status) {
 struct TestEmbedder {
     clock: Rc<Cell<f64>>,
     start: std::time::Instant,
+    fetch_tx: std::sync::mpsc::Sender<FixtureCompletion>,
+    fetch_rx: RefCell<std::sync::mpsc::Receiver<FixtureCompletion>>,
+}
+
+type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
+
+impl TestEmbedder {
+    fn new(clock: Rc<Cell<f64>>, start: std::time::Instant) -> Self {
+        let (fetch_tx, fetch_rx) = std::sync::mpsc::channel();
+        Self { clock, start, fetch_tx, fetch_rx: RefCell::new(fetch_rx) }
+    }
 }
 
 impl Embedder for TestEmbedder {
@@ -112,6 +123,7 @@ impl Embedder for TestEmbedder {
             cache: bb_webapi::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         })?;
         if !(200..300).contains(&response.status) {
             return Err(format!("script {url}: HTTP {}", response.status));
@@ -120,6 +132,30 @@ impl Embedder for TestEmbedder {
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req)
+    }
+    fn start_fetch(&self, id: u64, req: bb_webapi::net::HttpRequest) -> bool {
+        let tx = self.fetch_tx.clone();
+        // Real concurrent requests preserve fixture response ordering/delays.
+        // Serial synchronous fallback cannot test rolling keepalive quotas.
+        std::thread::Builder::new()
+            .name("wpt-fetch".into())
+            .spawn(move || {
+                let _ = tx.send((id, serve(req)));
+            })
+            .is_ok()
+    }
+    fn poll_fetches(&self) -> Vec<FixtureCompletion> {
+        self.fetch_rx.borrow().try_iter().collect()
+    }
+    fn frame_embedder(
+        &self,
+        _: &Url,
+        _: &Rc<bb_webapi::Host>,
+        _: bb_dom::NodeId,
+    ) -> Option<Rc<dyn Embedder>> {
+        // Fetch ids are host-local: each frame needs its own completion queue,
+        // even though its virtual clock is shared with the parent.
+        Some(Rc::new(Self::new(self.clock.clone(), self.start)))
     }
     fn now_ms(&self) -> f64 {
         self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0
@@ -143,6 +179,7 @@ impl Embedder for TestEmbedder {
             cache: bb_webapi::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         };
         let r = serve(req).ok()?;
         if r.status != 200 {
@@ -462,7 +499,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         .rev()
         .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
         .map_or("text/html", |(_, value)| value.as_str());
-    let emb = Rc::new(TestEmbedder { clock: Rc::new(Cell::new(0.0)), start: std::time::Instant::now() });
+    let emb = Rc::new(TestEmbedder::new(Rc::new(Cell::new(0.0)), std::time::Instant::now()));
     let (src, encoding) = if file_rel.ends_with(".html") {
         emb.decode_html(&bytes, content_type, None)
     } else {
@@ -490,6 +527,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             cache: bb_webapi::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
+            keepalive: false,
         });
         let response = match response {
             Ok(response) => response,
@@ -530,8 +568,9 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         }
         // Workers and real fixture-server requests run in real time: don't advance
         // virtual timers past work which is waiting on another thread or process.
-        let network_pending =
-            bb_webapi::frames::family(&w.host).iter().any(|host| !host.pending.borrow().is_empty());
+        let network_pending = bb_webapi::frames::family(&w.host)
+            .iter()
+            .any(|host| !host.pending.borrow().is_empty() || !host.keepalive_bytes.borrow().is_empty());
         if (w.has_live_workers() || network_pending)
             && real_start.elapsed() < std::time::Duration::from_secs(20)
         {

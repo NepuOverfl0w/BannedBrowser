@@ -27,6 +27,10 @@ checks metadata ownership and pre-exposure verification; `cargo test -p bb-engin
 --test fetch_integrity` exercises real HTTP, gzip, cache, redirects and uploads.
 `cargo test -p bb-net --test bodyless_connections` checks that delayed unsolicited
 bytes after HEAD/204/304 cannot poison subsequent responses.
+`cargo test -p bb-webapi --test fetch_keepalive --test worker_fetch_lifetime`
+checks rolling byte reservations and worker-owner teardown; `cargo test -p
+bb-engine --test fetch_keepalive` verifies actual HTTP requests, quota rejections
+before transport and completion after the Page/VM is dropped.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing
@@ -68,6 +72,10 @@ Alternate ports are 8001/8444. Non-default primary ports are important: some
 pinned fixtures concatenate explicit configured ports into expected URL strings,
 whereas the URL Standard correctly removes explicit default 80/443 ports.
 The fixture regression still tests default-port restoration independently.
+Asynchronous Fetch/XHR fixture requests run concurrently rather than serially
+blocking a host task. Each frame has a separate completion queue because fetch
+ids are host-local. This preserves real fixture delays and completion ordering,
+including the rolling keepalive quota tests.
 
 Failed CI runs upload WPT and test262 failure reports alongside reftest and GUI
 output in the platform's `test-output` artifact.

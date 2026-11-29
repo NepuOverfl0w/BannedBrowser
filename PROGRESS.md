@@ -1060,9 +1060,60 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
   earlier Fetch/realm/body/Blob regressions, real engine transport tests, reftests
   **54/54** and doctests pass. The network-header snapshot's Linux GUI smoke passed
-  **12/12**; its full workspace run is still pending and predates this conversion
-  follow-up. CI for `1522e9c` and `09e1bbd` was still running at the latest check.
+  **12/12**. Its full workspace run failed WPT at **696339/710621**,
+  **3116/5431 files**, leaving **14282 non-passing subtests**, without fixture
+  panics; it predates this conversion follow-up. CI for `1522e9c`, `09e1bbd`
+  and `5dd6cd9` was still running at the latest check.
   No release/version bump has been made.
+
+### Keepalive byte quotas and owned asynchronous worker requests (2026-11-29)
+
+* Request.keepalive converts and persists through copies/clones and real transport
+  metadata. Explicit stream bodies reject. Recognized keepalive options now
+  participate in RequestInit conversion order and nonempty-init reset behavior.
+* HTTP(S) Fetch reserves actual encoded body bytes against a rolling 64 KiB
+  host fetch-group budget. Over-quota requests reject before transport. A
+  completion frees only its own reservation, including transport failures;
+  abort rejection does not prematurely free bytes while transport still runs.
+* Worker asynchronous requests now run on owned transport threads, with
+  completion queues/wakers rather than blocking the worker VM. Dedicated/shared
+  workers can close while a keepalive transport remains active. The engine's
+  existing request threads similarly retain their client after Page/VM teardown.
+* Five quota/flag regressions pass. A dedicated/shared worker lifetime test
+  verifies actual request bytes and completion after worker close and Window drop.
+  A real engine/TCP test verifies rolling partial release, blocked requests never
+  reaching the server, a fresh full-size request and a response sent only after
+  Page/client owner teardown.
+* WPT fixture Fetch/XHR requests now run concurrently, with separate per-frame
+  completion queues to avoid host-local request-id collisions. Fixture delays
+  and rolling quota completion order are no longer flattened by synchronous tasks.
+  Pinned quota/flag WPT passes all **12/12** supported assertions (**12/13**,
+  **7/8 files** overall; ServiceWorker is still missing). Request reaches
+  **1240/1396**, **54/97 files**; basic **902/1187**, **51/121 files**. No new
+  failure messages versus the preceding completed selections.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  earlier Fetch/realm/body/Blob/worker regressions, fixture transport, real engine
+  network tests, scripts **31/31**, frame focus **18/18** and reftests **54/54** pass.
+  Linux GUI smoke passes **12/12**. The full workspace snapshot is running;
+  it started before the final worker idle-wait correction. Worker loops now wait
+  for their completion waker rather than busy-polling unfinished network I/O.
+  The targeted quota selection still passes **12/12** supported assertions after
+  that correction. File API URL remains **75/95**, **7/15 files**.
+* Unload/pagehide lifecycle dispatch still fails its WPT cases, and ordinary
+  request cancellation on owner teardown remains incomplete. Buffered responses
+  are still not streaming network bodies; complete fetch-group lifetime/cancellation,
+  detached realms, CORS/preflight, policy containers and ServiceWorker remain
+  release blockers. This is not complete keepalive/Fetch conformance.
+* Completed CI `46316901967` (`1522e9c`) fails strict WPT on all platforms:
+  Linux **696332/710621**, **3107/5431 files**; macOS **696328/710621**,
+  **3108/5431 files**; Windows **696146/710420**, **3107/5431 files**.
+  Downloaded artifacts narrow the 201-subtest Windows denominator deficit to
+  `FileAPI/idlharness.any.js#worker` and `FileAPI/idlharness.worker.js`: both
+  time out during `idl_test setup`, before the assertions seen on Linux register.
+  The FileAPI root totals are Windows **196/225** versus Linux **383/426**;
+  other directory denominators match. This explains the lost assertion count,
+  not the underlying timeout or a conformance exemption. No tests were excluded
+  or timeouts extended. Follow up these worker IDL setup paths in current CI.
 
 ### Historical whatismybrowser.com check
 

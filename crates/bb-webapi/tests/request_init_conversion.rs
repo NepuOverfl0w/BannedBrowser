@@ -34,18 +34,18 @@ fn implemented_members_are_read_once_in_lexicographic_order_with_immediate_conve
     check(
         r#"
         var log=[],init={};
-        var names=['body','cache','credentials','duplex','headers','integrity','method','mode',
+        var names=['body','cache','credentials','duplex','headers','integrity','keepalive','method','mode',
           'priority','redirect','referrer','referrerPolicy','signal','window'];
         var values={body:{toString(){log.push('body string');return 'payload'}},
           cache:'default',credentials:'omit',duplex:'half',
           headers:{'x-test':{toString(){log.push('header string');return 'value'}}},
-          integrity:{toString(){log.push('integrity string');return ''}},
+          integrity:{toString(){log.push('integrity string');return ''}},keepalive:false,
           method:{toString(){log.push('method string');return 'POST'}},
           mode:'same-origin',priority:'low',redirect:'error',referrer:'',referrerPolicy:'origin',
           signal:null,window:null};
         for(let name of names)Object.defineProperty(init,name,{get(){log.push(name);return values[name]}});
         var request=new Request('/',init);
-        log.join('|')==='body|body string|cache|credentials|duplex|headers|header string|integrity|integrity string|method|method string|mode|priority|redirect|referrer|referrerPolicy|signal|window' &&
+        log.join('|')==='body|body string|cache|credentials|duplex|headers|header string|integrity|integrity string|keepalive|method|method string|mode|priority|redirect|referrer|referrerPolicy|signal|window' &&
           request.method==='POST' && request.headers.get('x-test')==='value'
     "#,
     );

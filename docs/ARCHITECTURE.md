@@ -68,6 +68,13 @@ clones, live cross-realm copies and streamed uploads. Before exposing a response
 it verifies the fully read decoded internal bytes against the strongest supported
 algorithm; nonempty integrity requirements reject opaque/opaque-redirect responses.
 This does not yet supply script/module/link integrity or CORS enforcement.
+Keepalive body bytes reserve a rolling 64 KiB budget per host fetch group before
+transport starts. Completion releases exactly that reservation; rejecting a
+promise on abort does not release bytes while transport still runs. Worker
+asynchronous requests use a network thread and a per-embedder completion queue,
+so a keepalive transport owns its client after the worker VM is gone, as the
+engine's page-request threads already do. Ordinary-request teardown cancellation,
+unload/pagehide dispatch and streaming network bodies remain unfinished.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling
