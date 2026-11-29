@@ -897,6 +897,12 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   WPT at **695377/709434**, **3056/5310 files**, leaving **14057 non-passing
   subtests**. Its Linux GUI smoke passed **12/12**. No current full workspace or
   release pass is claimed.
+* Completed CI on `1c94aea` fails the strict WPT gate on all three platforms:
+  Linux **695360/709434**, **3056/5310 files**; macOS **695355/709434**,
+  **3054/5310 files**; Windows **695173/709233**, **3053/5310 files**. The Windows
+  denominator difference remains to investigate, not an accepted exclusion.
+  Packaging/release jobs were skipped. That snapshot predates cache/method/body
+  fixes; current CI and a fresh full workspace/GUI snapshot are running.
 
 ### Historical whatismybrowser.com check
 
