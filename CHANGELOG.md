@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `Request.cache` selects actual HTTP cache policy, including cache-only misses
+  that cannot access the network and cached GET responses serving HEAD.
 - Worker common event handlers and body/frameset Window handlers participate in
   dispatch; `ononline` keeps the correct event name.
 - Module workers honor credential options throughout their import graph;

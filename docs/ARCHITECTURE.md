@@ -54,6 +54,10 @@ Worker entry requests use the creator's origin for that transport restriction.
 Module workers retain their chosen credentials through static/dynamic imports;
 classic worker entry/importScripts requests retain same-origin credentials
 independently of WorkerOptions.credentials.
+Fetch also carries its cache mode separately from headers. The engine selects
+the bb-net cache policy; cache-only misses stop before any network fallback,
+including on redirect hops. HEAD can read a stored GET's metadata without
+returning its representation bytes.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling

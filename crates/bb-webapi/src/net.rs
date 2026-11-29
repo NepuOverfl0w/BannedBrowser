@@ -45,6 +45,28 @@ fn redirect_mode(mode: &str) -> RedirectMode {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CacheMode {
+    #[default]
+    Default,
+    NoStore,
+    Reload,
+    NoCache,
+    ForceCache,
+    OnlyIfCached,
+}
+
+fn cache_mode(mode: &str) -> CacheMode {
+    match mode {
+        "no-store" => CacheMode::NoStore,
+        "reload" => CacheMode::Reload,
+        "no-cache" => CacheMode::NoCache,
+        "force-cache" => CacheMode::ForceCache,
+        "only-if-cached" => CacheMode::OnlyIfCached,
+        _ => CacheMode::Default,
+    }
+}
+
 /// An HTTP request scripts make.
 #[derive(Clone, Debug)]
 pub struct HttpRequest {
@@ -56,6 +78,7 @@ pub struct HttpRequest {
     /// The transport must reject an initial or redirected URL outside this origin.
     pub allowed_origin: Option<bb_url::Origin>,
     pub redirect: RedirectMode,
+    pub cache: CacheMode,
 }
 
 /// Its response (after redirects when following is enabled).
@@ -1219,6 +1242,7 @@ const Q_MODE: usize = 6;
 const Q_BLOB: usize = 7;
 const Q_CREDENTIALS: usize = 8;
 const Q_REDIRECT: usize = 9;
+const Q_CACHE: usize = 10;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1243,7 +1267,7 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0) =
+    let (method, url, headers0, body0, signal0, mode0, blob, credentials0, redirect0, cache0) =
         match slot_object(vm, &c.arg(0), C::Request) {
             Some(r) => {
                 let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
@@ -1262,6 +1286,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     slot(vm, r, Q_BLOB),
                     slot(vm, r, Q_CREDENTIALS),
                     slot(vm, r, Q_REDIRECT),
+                    slot(vm, r, Q_CACHE),
                 )
             }
             _ => {
@@ -1284,10 +1309,21 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     blob,
                     js("same-origin"),
                     js("follow"),
+                    js("default"),
                 )
             }
         };
     let init = c.arg(1);
+    let cache = match dict_get(vm, &init, "cache")? {
+        Value::Undefined => rstr(vm, &cache0)?,
+        value => rstr(vm, &value)?,
+    };
+    if !matches!(
+        cache.as_str(),
+        "default" | "no-store" | "reload" | "no-cache" | "force-cache" | "only-if-cached"
+    ) {
+        return vm.type_error("invalid request cache mode");
+    }
     let credentials = match dict_get(vm, &init, "credentials")? {
         Value::Undefined => rstr(vm, &credentials0)?,
         value => rstr(vm, &value)?,
@@ -1301,6 +1337,11 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     if !matches!(mode.as_str(), "cors" | "no-cors" | "same-origin") {
         return vm.type_error("invalid request mode");
+    }
+    // Fetch §5.4 Request constructor: cache-only access is restricted to
+    // same-origin requests, including when inherited from another Request.
+    if cache == "only-if-cached" && mode != "same-origin" {
+        return vm.type_error("only-if-cached requires same-origin mode");
     }
     let redirect = match dict_get(vm, &init, "redirect")? {
         Value::Undefined => rstr(vm, &redirect0)?,
@@ -1402,6 +1443,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             blob,
             js(&credentials),
             js(&redirect),
+            js(&cache),
         ],
     );
     Ok(Value::Object(o))
@@ -1416,6 +1458,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         ("mode", Q_MODE),
         ("credentials", Q_CREDENTIALS),
         ("redirect", Q_REDIRECT),
+        ("cache", Q_CACHE),
     ] {
         attr_with(
             vm,
@@ -1452,7 +1495,6 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     for (name, v) in [
-        ("cache", "default"),
         ("referrer", "about:client"),
         ("referrerPolicy", ""),
         ("integrity", ""),
@@ -1478,7 +1520,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_REDIRECT).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_CACHE).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1585,6 +1627,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             slot(vm, r, Q_BLOB),
             slot(vm, r, Q_CREDENTIALS),
             slot(vm, r, Q_REDIRECT),
+            slot(vm, r, Q_CACHE),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1599,6 +1642,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         _ => None,
     };
     let redirect = redirect_mode(&rstr(vm, &slot(vm, r, Q_REDIRECT))?);
+    let cache = cache_mode(&rstr(vm, &slot(vm, r, Q_CACHE))?);
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1614,7 +1658,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
     start(
         vm,
         &h,
-        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect },
+        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect, cache },
         pending,
         slot(vm, r, Q_BLOB),
     );
@@ -1643,6 +1687,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
     };
     let body = Some(typed_bytes(vm, &c.arg(0)));
     let redirect = redirect_mode(&rstr(vm, &get(9))?);
+    let cache = cache_mode(&rstr(vm, &get(10))?);
     let pending = Pending::Fetch {
         resolve,
         reject,
@@ -1658,7 +1703,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
     start(
         vm,
         &h,
-        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect },
+        HttpRequest { method, url, headers, body, credentials, allowed_origin, redirect, cache },
         pending,
         get(7),
     );
@@ -2243,6 +2288,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     credentials,
                     allowed_origin: None,
                     redirect: RedirectMode::Follow,
+                    cache: CacheMode::Default,
                 },
                 x.is_async,
             )

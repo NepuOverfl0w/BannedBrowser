@@ -816,6 +816,37 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   subtests**. All static-NodeList tampering files pass in this full run too.
   No full workspace pass or release acceptance is claimed.
 
+### Request cache modes reach the real HTTP cache (2026-11-29)
+
+* Request.cache validates and persists all six modes through construction,
+  copies/clones and foreign-realm getters. only-if-cached requires same-origin
+  mode, including inherited cache state; buffered and streamed Fetch requests
+  pass their cache policy to the engine transport.
+* bb-net implements cache-only hits for fresh/stale GET/HEAD entries, errors
+  without networking on misses/disabled caches/Vary mismatches, and cannot fall
+  back to the network after a cached redirect. Stored GETs satisfy HEAD without
+  exposing or discarding representation bytes, including 304 revalidation.
+* no-store/reload/no-cache supply Fetch's intermediary-cache request directives
+  without overwriting author-supplied fields. Existing read/write/revalidation/
+  force-cache policies are selected by the script's requested mode.
+* Five Web API regressions and a real page/HTTP-cache integration pass. The page
+  test verifies actual server hit counts, no-store preserving an older entry,
+  reload updating it, revalidation and cache-only rejection without a request.
+  Six new network regressions pass: HTTP integration **40/40**, HTTP/2 **9/9**;
+  the complete bb-net suite also passes.
+* Request WPT reaches **1198/1396**, **37/97 files**, still failing. Its physical
+  fixture bridge does not yet forward cache policy into a logically partitioned
+  client/cache, so cache transport assertions still fail there. This bridge
+  limitation is not a conformance exemption; the separate engine/native tests
+  prove real behavior, not a WPT cache pass.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependencies,
+  fixture transport, previous Fetch/realm/worker/Blob regressions, engine scripts
+  **31/31**, frame focus **18/18**, reftests **54/54** and workspace doctests pass.
+  Linux GUI smoke for the preceding worker-policy/handler snapshot passed
+  **12/12**; its full workspace run predates this cache change and remains
+  pending. RequestInit dictionary conversion ordering, cache validation details,
+  CORS/preflight and referrer policy remain gaps; no release pass is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

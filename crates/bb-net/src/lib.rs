@@ -63,6 +63,8 @@ pub enum NetErrorKind {
     Io,
     /// Blocked by policy (e.g. tracking protection, HTTPS-only).
     Blocked,
+    /// A cache-only request has no usable stored response.
+    CacheMiss,
 }
 
 /// A fetch error with a human-readable message.
@@ -333,7 +335,15 @@ impl Client {
     /// One HTTP(S) exchange through the cache (RFC 9111; see `cache.rs`).
     fn http_cached(&self, req: &Request, deadline: std::time::Instant) -> NetResult<Response> {
         use cache::{CacheMode, CacheStatus, Plan};
-        let Some(c) = self.config.cache.as_deref() else { return http::fetch(self, req, deadline) };
+        let only_if_cached = req.cache_mode == CacheMode::OnlyIfCached;
+        let cache_miss =
+            || NetError::new(NetErrorKind::CacheMiss, "no response available for cache-only request");
+        if only_if_cached && !matches!(req.method.as_str(), "GET" | "HEAD") {
+            return Err(cache_miss());
+        }
+        let Some(c) = self.config.cache.as_deref() else {
+            return if only_if_cached { Err(cache_miss()) } else { http::fetch(self, req, deadline) };
+        };
         let defaults = |n: &str| self.default_request_header(n);
         if !matches!(req.method.as_str(), "GET" | "HEAD" | "OPTIONS" | "TRACE") {
             // §4.4: a non-error response to an unsafe method invalidates the target URI and the
@@ -357,7 +367,10 @@ impl Client {
             ["if-none-match", "if-modified-since", "if-match", "if-unmodified-since", "if-range"]
                 .iter()
                 .any(|h| req.headers.contains(h));
-        if req.method != "GET" || conditional || req.cache_mode == CacheMode::NoStore {
+        if !matches!(req.method.as_str(), "GET" | "HEAD")
+            || (conditional && !only_if_cached)
+            || req.cache_mode == CacheMode::NoStore
+        {
             return http::fetch(self, req, deadline);
         }
         let key = cache::key(req);
@@ -396,6 +409,12 @@ impl Client {
             }
             Plan::Network => {}
         }
+        // Fetch §4.6 HTTP-network-or-cache fetch: a cache-only miss (including
+        // a missing/corrupt body after metadata lookup) is a network error,
+        // never an opportunity to fall back to a network exchange.
+        if only_if_cached {
+            return Err(cache_miss());
+        }
         let t0 = cookies::now();
         let resp = http::fetch(self, req, deadline)?;
         self.store_or_forget(c, &key, req, &resp, t0, cookies::now());
@@ -422,6 +441,24 @@ impl Client {
     pub fn fetch(&self, req: Request) -> NetResult<Response> {
         let deadline = std::time::Instant::now() + req.timeout;
         let mut req = req;
+        // Fetch §4.6: cache modes also constrain intermediary caches. Preserve
+        // author-supplied fields rather than replacing their directives.
+        match req.cache_mode {
+            cache::CacheMode::NoCache => {
+                if !req.headers.contains("cache-control") {
+                    req.headers.append("Cache-Control", "max-age=0");
+                }
+            }
+            cache::CacheMode::NoStore | cache::CacheMode::Reload => {
+                if !req.headers.contains("pragma") {
+                    req.headers.append("Pragma", "no-cache");
+                }
+                if !req.headers.contains("cache-control") {
+                    req.headers.append("Cache-Control", "no-cache");
+                }
+            }
+            _ => {}
+        }
         let mut url_list = vec![req.url.clone()];
         let mut credentials_tainted = false;
         for _ in 0..=MAX_REDIRECTS {

@@ -179,7 +179,14 @@ fn http(
         }
     }
     r.timeout = Duration::from_secs(60);
-    r.cache_mode = crate::cache_mode();
+    r.cache_mode = match req.cache {
+        bb_webapi::net::CacheMode::Default => crate::cache_mode(),
+        bb_webapi::net::CacheMode::NoStore => bb_net::cache::CacheMode::NoStore,
+        bb_webapi::net::CacheMode::Reload => bb_net::cache::CacheMode::Reload,
+        bb_webapi::net::CacheMode::NoCache => bb_net::cache::CacheMode::NoCache,
+        bb_webapi::net::CacheMode::ForceCache => bb_net::cache::CacheMode::ForceCache,
+        bb_webapi::net::CacheMode::OnlyIfCached => bb_net::cache::CacheMode::OnlyIfCached,
+    };
     r.cookie_context = crate::subresource_context(page_url);
     let resp = client.fetch(r).map_err(|e| e.to_string())?;
     Ok(bb_webapi::net::HttpResponse {

@@ -37,6 +37,8 @@ pub enum CacheMode {
     NoCache,
     /// Use any entry, even a stale one; the network only on a miss (Back/Forward).
     ForceCache,
+    /// Use any matching entry, even stale; fail without networking on a miss.
+    OnlyIfCached,
 }
 
 /// Where a response came from.
@@ -658,7 +660,9 @@ pub(crate) fn response_from(
         status: meta.status,
         status_text: meta.status_text.clone(),
         headers,
-        body,
+        // RFC 9111 §4: a stored GET response can satisfy HEAD, but the
+        // resulting response never contains the stored representation bytes.
+        body: if req.method == "HEAD" { Vec::new() } else { body },
         secure: meta.secure,
         cache: status,
         complete: true,
@@ -666,7 +670,7 @@ pub(crate) fn response_from(
     }
 }
 
-/// What the cache layer decides for a GET.
+/// What the cache layer decides for a GET or HEAD.
 pub(crate) enum Plan {
     /// Use the stored response.
     Use(Meta),
@@ -692,7 +696,7 @@ pub(crate) fn plan(
     let request_no_cache = rc.contains_key("no-cache")
         || req.headers.get("pragma").is_some_and(|p| p.to_ascii_lowercase().contains("no-cache"))
         || rc.get("max-age").and_then(delta_seconds).is_some_and(|a| meta.current_age(now) > a);
-    if mode == CacheMode::ForceCache {
+    if matches!(mode, CacheMode::ForceCache | CacheMode::OnlyIfCached) {
         return Plan::Use(meta);
     }
     if mode == CacheMode::Default && !request_no_cache && meta.usable_fresh(now) {

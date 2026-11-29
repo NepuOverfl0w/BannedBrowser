@@ -522,6 +522,101 @@ fn cache_stale_responses_are_revalidated() {
 }
 
 #[test]
+fn cache_only_requests_use_fresh_and_stale_entries_without_revalidation() {
+    let c = cached_client(None);
+    for (id, max_age) in [("only-fresh", 600), ("only-stale", 0)] {
+        let path = format!("/cache?id={id}&cc=max-age%3D{max_age}&etag=v1");
+        cget(&c, &path, M::Default);
+        let response = cget(&c, &path, M::OnlyIfCached);
+        assert_eq!(response.cache, S::Hit);
+        assert_eq!(hits(&response), "hits=1");
+        assert_eq!(response.headers.get("x-hits"), Some("1"));
+    }
+}
+
+#[test]
+fn cached_gets_satisfy_head_without_exposing_or_discarding_the_cached_body() {
+    let c = cached_client(None);
+    let path = "/cache?id=only-head&cc=max-age%3D600&etag=v1";
+    cget(&c, path, M::Default);
+    for mode in [M::Default, M::OnlyIfCached, M::NoCache] {
+        let mut request = Request::get(url(path));
+        request.method = "HEAD".into();
+        request.cache_mode = mode;
+        let response = c.fetch(request).unwrap();
+        assert!(response.body.is_empty());
+        assert_eq!(response.headers.get("content-length"), Some("6"));
+        assert_eq!(response.cache, if mode == M::NoCache { S::Revalidated } else { S::Hit });
+        assert_eq!(hits(&cget(&c, path, M::OnlyIfCached)), "hits=1");
+    }
+}
+
+#[test]
+fn cache_only_misses_and_disabled_caches_never_contact_the_server() {
+    for (c, id) in [(cached_client(None), "only-missing"), (client(), "only-disabled")] {
+        let path = format!("/cache?id={id}&cc=max-age%3D600");
+        let mut request = Request::get(url(&path));
+        request.cache_mode = M::OnlyIfCached;
+        assert_eq!(c.fetch(request).unwrap_err().kind, NetErrorKind::CacheMiss);
+        assert_eq!(hits(&cget(&c, &path, M::Default)), "hits=1");
+    }
+}
+
+#[test]
+fn cached_redirects_do_not_allow_cache_only_requests_to_fetch_uncached_destinations() {
+    let c = cached_client(None);
+    let target = "/cache?id=only-redirect-target&cc=max-age%3D600";
+    let path = "/cache?id=only-redirect&cc=max-age%3D600&status=302&location=%2Fcache%3Fid%3Donly-redirect-target%26cc%3Dmax-age%253D600";
+    let mut request = Request::get(url(path));
+    request.follow_redirects = false;
+    assert_eq!(c.fetch(request.clone()).unwrap().status, 302);
+    request.follow_redirects = true;
+    request.cache_mode = M::OnlyIfCached;
+    assert_eq!(c.fetch(request).unwrap_err().kind, NetErrorKind::CacheMiss);
+    assert_eq!(hits(&cget(&c, target, M::Default)), "hits=1");
+}
+
+#[test]
+fn cache_only_unsafe_methods_and_vary_misses_cannot_fall_back_to_network() {
+    let c = cached_client(None);
+    let path = "/cache?id=only-vary&cc=max-age%3D600&vary=X-Lang";
+    let mut request = Request::get(url(path));
+    request.headers.set("X-Lang", "en");
+    c.fetch(request.clone()).unwrap();
+    request.cache_mode = M::OnlyIfCached;
+    request.headers.set("X-Lang", "fr");
+    assert_eq!(c.fetch(request.clone()).unwrap_err().kind, NetErrorKind::CacheMiss);
+    request.headers.set("X-Lang", "en");
+    request.method = "POST".into();
+    assert_eq!(c.fetch(request.clone()).unwrap_err().kind, NetErrorKind::CacheMiss);
+    request.method = "GET".into();
+    assert_eq!(hits(&c.fetch(request).unwrap()), "hits=1");
+    assert_eq!(hits(&cget(&c, path, M::Reload)), "hits=2");
+}
+
+#[test]
+fn cache_modes_supply_intermediary_directives_without_overwriting_author_fields() {
+    let c = cached_client(None);
+    for mode in [M::NoCache, M::NoStore, M::Reload] {
+        let response = cget(&c, "/echo", mode);
+        let value: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+        let expected = if mode == M::NoCache { "max-age=0" } else { "no-cache" };
+        assert_eq!(value["headers"]["cache-control"], expected);
+        if mode != M::NoCache {
+            assert_eq!(value["headers"]["pragma"], "no-cache");
+        }
+        let mut request = Request::get(url("/echo"));
+        request.cache_mode = mode;
+        request.headers.set("Cache-Control", "private");
+        request.headers.set("Pragma", "custom");
+        let response = c.fetch(request).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(value["headers"]["cache-control"], "private");
+        assert_eq!(value["headers"]["pragma"], "custom");
+    }
+}
+
+#[test]
 fn cache_storability() {
     let c = cached_client(None);
     for (p, cached) in [
