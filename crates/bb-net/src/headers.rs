@@ -13,6 +13,19 @@ pub(crate) fn encode_value(value: &str) -> Option<Vec<u8>> {
     value.chars().map(|ch| u8::try_from(ch as u32).ok()).collect()
 }
 
+/// RFC 9110 §§5.1, 5.6.2: a field name is a nonempty token.
+pub(crate) fn valid_name(name: &[u8]) -> bool {
+    !name.is_empty()
+        && name.iter().all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(byte))
+}
+
+/// Fetch §2.2.2 "header value" / RFC 9110 §5.5: NUL, CR and LF are fatal.
+/// Retain other legacy field bytes, including VT/FF, rather than applying Unicode
+/// whitespace normalization. HTTP/2 applies its stricter field grammar below.
+pub(crate) fn valid_value(value: &[u8]) -> bool {
+    !value.iter().any(|byte| matches!(byte, 0 | b'\r' | b'\n'))
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Headers {
     list: Vec<(String, String)>,
@@ -65,6 +78,15 @@ impl Headers {
 
     pub fn append(&mut self, name: &str, value: &str) {
         self.list.push((name.to_string(), value.to_string()));
+    }
+
+    /// RFC 9112 §5.2: unfold onto only the immediately preceding field, retaining
+    /// duplicate fields (especially separate Set-Cookie values).
+    pub(crate) fn append_continuation(&mut self, value: &str) -> bool {
+        let Some((_, last)) = self.list.last_mut() else { return false };
+        last.push(' ');
+        last.push_str(value);
+        true
     }
 
     pub fn remove(&mut self, name: &str) {

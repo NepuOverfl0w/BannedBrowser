@@ -226,6 +226,38 @@ class Conn:
             self.h2.send_headers(sid, [(":status", "200"), ("content-length", "100")], end_stream=False)
             self.h2.send_data(sid, b"short", end_stream=True)
             return
+        if path == "/bad-field":
+            # Emit malformed wire fields deliberately, bypassing h2's outbound
+            # normalization/validation only for this independent client test.
+            fields = {
+                "nul": (b"x-test", b"x\0x"),
+                "cr": (b"x-test", b"x\rx"),
+                "lf": (b"x-test", b"x\nx"),
+                "control": (b"x-test", b"x\x01x"),
+                "delete": (b"x-test", b"x\x7fx"),
+                "leading-space": (b"x-test", b" value"),
+                "trailing-tab": (b"x-test", b"value\t"),
+                "uppercase": (b"X-Test", b"value"),
+                "space-name": (b"x test", b"value"),
+                "non-ascii-name": (b"x-\xff", b"value"),
+                "pseudo": (b":unexpected", b"value"),
+                "connection": (b"connection", b"close"),
+            }
+            name, value = fields[one("kind", "nul")]
+            block_fields = [(b":status", b"200"), (name, value)]
+            if one("trailer") == "1":
+                self.h2.send_headers(sid, [(":status", "200")], end_stream=False)
+                block_fields = [(name, value)]
+            # The encoder itself preserves all bytes; construct the HTTP/2
+            # HEADERS frame rather than asking h2 to accept malformed fields.
+            block = self.h2.encoder.encode(block_fields)
+            from hyperframe.frame import HeadersFrame
+            frame = HeadersFrame(sid)
+            frame.data = block
+            frame.flags.add("END_HEADERS")
+            frame.flags.add("END_STREAM")
+            self.sock.sendall(self.h2.data_to_send() + frame.serialize())
+            return
         if path == "/continuation":
             hs = [(f"x-filler-{i}", "v" * 200) for i in range(120)]
             return self.reply(sid, 200, b"big headers", hs)

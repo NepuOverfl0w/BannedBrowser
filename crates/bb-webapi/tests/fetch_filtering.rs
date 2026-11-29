@@ -100,6 +100,42 @@ fn no_cors_header_guards_apply_to_initialization_and_later_mutations() {
 }
 
 #[test]
+fn fetch_default_accept_reaches_buffered_and_streamed_transport_without_mutating_requests() {
+    let (mut window, network) = window();
+    check(
+        &mut window,
+        r#"
+        var request=new Request('/default');
+        fetch(request);
+        fetch('/custom',{headers:{AcCePt:'application/json'}});
+        fetch('/empty',{headers:{accept:''}});
+        fetch('/stream',{method:'POST',duplex:'half',body:new ReadableStream({
+          start(controller){controller.enqueue(new Uint8Array([1]));controller.close()}
+        })});
+        request.headers.get('accept')===null
+    "#,
+    );
+    window.vm.run_jobs();
+    window.run_tasks();
+    let requests = network.requests.borrow();
+    assert_eq!(requests.len(), 4);
+    for request in requests.iter() {
+        let expected = match request.url.pathname().as_str() {
+            "/custom" => "application/json",
+            "/empty" => "",
+            _ => "*/*",
+        };
+        let accept: Vec<_> = request
+            .headers
+            .iter()
+            .filter(|(name, _)| name.eq_ignore_ascii_case("accept"))
+            .map(|(_, value)| value.as_str())
+            .collect();
+        assert_eq!(accept, [expected], "{}", request.url);
+    }
+}
+
+#[test]
 fn cross_origin_no_cors_response_and_clone_hide_all_internal_data() {
     let (mut window, network) = window();
     window

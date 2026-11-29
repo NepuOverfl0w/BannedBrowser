@@ -766,7 +766,11 @@ impl State {
             for (n, v) in fields {
                 let name = String::from_utf8_lossy(&n).into_owned();
                 let value = crate::headers::decode_value(&v);
-                if name.bytes().any(|b| b.is_ascii_uppercase()) {
+                // RFC 9113 §8.2.1: malformed fields are stream errors, including
+                // controls and leading/trailing SP/HTAB in field values.
+                if !valid_field_value(&v) {
+                    malformed = Some("invalid header value");
+                } else if name.bytes().any(|b| b.is_ascii_uppercase()) {
                     malformed = Some("uppercase header name");
                 } else if let Some(pseudo) = name.strip_prefix(':') {
                     if regular || pseudo != "status" || status.is_some() {
@@ -775,11 +779,8 @@ impl State {
                     status = value.parse::<u16>().ok().filter(|s| (100..1000).contains(s));
                 } else {
                     regular = true;
-                    if matches!(
-                        name.as_str(),
-                        "connection" | "keep-alive" | "proxy-connection" | "transfer-encoding" | "upgrade"
-                    ) {
-                        malformed = Some("connection-specific header");
+                    if !valid_regular_field_name(&n) {
+                        malformed = Some("invalid response header name");
                     }
                     headers.append(&name, &value);
                 }
@@ -808,9 +809,12 @@ impl State {
             }
             for (n, v) in fields {
                 let name = String::from_utf8_lossy(&n).into_owned();
-                if !name.starts_with(':') {
-                    st.headers.append(&name, &crate::headers::decode_value(&v));
+                if !valid_regular_field_name(&n) || !valid_field_value(&v) {
+                    st.error = Some((conn_err("invalid response trailer"), false));
+                    self.reset(sid, PROTOCOL_ERROR);
+                    return Ok(());
                 }
+                st.headers.append(&name, &crate::headers::decode_value(&v));
             }
         }
         if end_stream {
@@ -819,6 +823,24 @@ impl State {
         }
         Ok(())
     }
+}
+
+// RFC 9113 §§8.2.1–8.2.2: regular response/trailer names exclude pseudo-fields
+// and HTTP/1 connection-specific fields, and must be lowercase tokens.
+fn valid_regular_field_name(name: &[u8]) -> bool {
+    crate::headers::valid_name(name)
+        && !name.iter().any(u8::is_ascii_uppercase)
+        && !matches!(
+            name,
+            b"connection" | b"keep-alive" | b"proxy-connection" | b"transfer-encoding" | b"upgrade"
+        )
+}
+
+fn valid_field_value(value: &[u8]) -> bool {
+    crate::headers::valid_value(value)
+        && value.iter().all(|&byte| byte == b'\t' || (byte >= b' ' && byte != 0x7f))
+        && !value.first().is_some_and(|byte| matches!(byte, b' ' | b'\t'))
+        && !value.last().is_some_and(|byte| matches!(byte, b' ' | b'\t'))
 }
 
 /// §8.1.1: a content-length that doesn't match the DATA received makes the response malformed.

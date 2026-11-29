@@ -88,3 +88,98 @@ fn redirect_locations_decode_utf8_bytes_before_url_parsing() {
     assert_eq!(response.url.pathname(), "/caf%C3%A9");
     assert!(server.join().unwrap().starts_with(b"GET /caf%C3%A9 HTTP/1.1\r\n"));
 }
+
+fn raw_response(bytes: &[u8]) -> Result<bb_net::Response, bb_net::NetError> {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let bytes = bytes.to_vec();
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            socket.read_exact(&mut byte).unwrap();
+            request.push(byte[0]);
+        }
+        // A client may close as soon as it detects an invalid field.
+        let _ = socket.write_all(&bytes);
+    });
+    let client = Client::new(ClientConfig { no_proxy_env: true, ..Default::default() });
+    let mut request = Request::get(Url::parse(&format!("http://{address}/")).unwrap());
+    request.timeout = Duration::from_secs(5);
+    let response = client.fetch(request);
+    server.join().unwrap();
+    response
+}
+
+#[test]
+fn http1_rejects_invalid_response_names_values_and_trailers() {
+    for field in [
+        &b"X-Test: x\0x\r\n"[..],
+        b"X-Test: x\rx\r\n",
+        b"X-Test: first\r\n x\0x\r\n",
+        b"X Test: value\r\n",
+        b"X-Test : value\r\n",
+        b"X-\xff: value\r\n",
+        b"X-Test\t: value\r\n",
+        b": value\r\n",
+        b"Missing-colon\r\n",
+        b" orphan-continuation\r\n",
+    ] {
+        let mut response = b"HTTP/1.1 200 OK\r\n".to_vec();
+        response.extend_from_slice(field);
+        response.extend_from_slice(b"Content-Length: 0\r\nConnection: close\r\n\r\n");
+        assert_eq!(raw_response(&response).unwrap_err().kind, NetErrorKind::Protocol, "{field:?}");
+
+        let mut response =
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n".to_vec();
+        response.extend_from_slice(field);
+        response.extend_from_slice(b"\r\n");
+        assert_eq!(raw_response(&response).unwrap_err().kind, NetErrorKind::Protocol, "{field:?}");
+    }
+    for response in [
+        &b"HTTP/1.1 200 bad\0reason\r\nContent-Length: 0\r\n\r\n"[..],
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-Test: value\r\n",
+    ] {
+        assert_eq!(raw_response(response).unwrap_err().kind, NetErrorKind::Protocol);
+    }
+}
+
+#[test]
+fn http1_unfolds_only_the_last_duplicate_field_and_preserves_obs_text() {
+    let response = raw_response(
+        b"HTTP/1.1 200 OK\r\nSet-Cookie: first=1\r\nSet-Cookie: second=2;\r\n\tPath=/\r\n\
+          X-Test: \tvalue\twith\tspaces \t\r\nX-Bytes: \x80\xff\r\nContent-Length: 0\r\n\r\n",
+    )
+    .unwrap();
+    assert_eq!(response.headers.get_all("set-cookie").collect::<Vec<_>>(), ["first=1", "second=2; Path=/"]);
+    assert_eq!(response.headers.get("x-test"), Some("value\twith\tspaces"));
+    assert_eq!(response.headers.get("x-bytes"), Some("\u{80}\u{ff}"));
+    let response = raw_response(b"HTTP/1.0 200 OK\nX-Legacy: \x0b\x0c\x01\x7f\nContent-Length: 0\n").unwrap();
+    assert_eq!(response.headers.get("x-legacy"), Some("\u{b}\u{c}\u{1}\u{7f}"));
+}
+
+#[test]
+fn randomized_response_field_bytes_never_panic_and_match_control_byte_rules() {
+    let mut seed = 0x1941u64;
+    for _ in 0..256 {
+        let mut value = Vec::new();
+        for _ in 0..16 {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            // Exclude physical line breaks, tested separately above.
+            value.push(match seed as u8 {
+                b'\r' | b'\n' => b'x',
+                byte => byte,
+            });
+        }
+        let valid = !value.contains(&0);
+        let mut response = b"HTTP/1.1 200 OK\r\nX-Random: ".to_vec();
+        response.extend_from_slice(&value);
+        response.extend_from_slice(b"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let result = raw_response(&response);
+        assert_eq!(result.is_ok(), valid, "{value:?}: {result:?}");
+    }
+}

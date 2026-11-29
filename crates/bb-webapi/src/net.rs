@@ -1671,7 +1671,16 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
 // ---- fetch() (Fetch §5.6) ----
 
 /// Start a request; its completion is handled by `complete`.
-fn start(vm: &mut Vm, h: &Host, req: HttpRequest, pending: Pending, blob: Value) {
+fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Value) {
+    // Fetch §4.1 "main fetch": an empty destination's default Accept is */*,
+    // not the transport's navigation-oriented default. This is a network-list
+    // default only: do not mutate the author's Request.headers or replace an
+    // explicitly supplied (including empty) Accept value.
+    if matches!(&pending, Pending::Fetch { .. })
+        && !req.headers.iter().any(|(name, _)| name.eq_ignore_ascii_case("accept"))
+    {
+        req.headers.push(("accept".into(), "*/*".into()));
+    }
     let id = h.next_fetch.get();
     h.next_fetch.set(id + 1);
     h.pending.borrow_mut().insert(id, pending);

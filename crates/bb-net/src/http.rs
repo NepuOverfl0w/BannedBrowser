@@ -258,6 +258,9 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
             None => return Ok(None),
         };
     }
+    if !crate::headers::valid_value(&line) {
+        return Err(NetError::new(NetErrorKind::Protocol, "invalid status-line control byte"));
+    }
     let status_line = crate::headers::decode_value(&line);
     if !status_line.starts_with("HTTP/") {
         return Err(NetError::new(NetErrorKind::Protocol, "HTTP/0.9-style response"));
@@ -269,9 +272,25 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
         .and_then(|s| s.trim().parse().ok())
         .ok_or_else(|| NetError::new(NetErrorKind::Protocol, format!("bad status line {status_line:?}")))?;
     let reason = parts.next().unwrap_or("").trim_matches([' ', '\t']).to_string();
+    let headers = read_fields(r, true)?;
+    Ok(Some((version, status, reason, headers)))
+}
+
+// RFC 9112 §5: parse and validate response or trailer field sections alike,
+// bounding the aggregate size as well as each individual line.
+fn read_fields(r: &mut Reader, allow_eof: bool) -> NetResult<Headers> {
     let mut headers = Headers::new();
     let mut size = 0;
-    while let Some(l) = r.read_line(MAX_HEAD)? {
+    loop {
+        let Some(l) = r.read_line(MAX_HEAD)? else {
+            // Legacy HTTP response heads can end with the connection after
+            // complete field lines, without a final empty line. Do not extend
+            // this compatibility behavior to chunked trailer termination.
+            if allow_eof {
+                break;
+            }
+            return Err(NetError::new(NetErrorKind::Protocol, "incomplete response field section"));
+        };
         if l.is_empty() {
             break;
         }
@@ -279,23 +298,28 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
         if size > MAX_HEAD {
             return Err(NetError::new(NetErrorKind::Protocol, "response headers too large"));
         }
+        if !crate::headers::valid_value(&l) {
+            return Err(NetError::new(NetErrorKind::Protocol, "invalid response field-value control byte"));
+        }
         let text = crate::headers::decode_value(&l);
         // obs-fold: continuation line appends to the previous header.
         if text.starts_with(' ') || text.starts_with('\t') {
-            if let Some((k, v)) = headers.iter().last().map(|(k, v)| (k.to_string(), v.to_string())) {
-                headers.remove(&k);
-                headers.append(&k, &format!("{v} {}", text.trim_matches([' ', '\t'])));
+            if !headers.append_continuation(text.trim_matches([' ', '\t'])) {
+                return Err(NetError::new(NetErrorKind::Protocol, "response continuation without a field"));
             }
             continue;
         }
-        if let Some((k, v)) = text.split_once(':') {
-            let k = k.trim();
-            if !k.is_empty() && !k.contains(' ') {
-                headers.append(k, v.trim_matches([' ', '\t']));
-            }
+        // RFC 9112 §5: invalid field names and whitespace before ':' are not
+        // silently repaired; doing so can disagree with another HTTP parser.
+        let Some((k, v)) = text.split_once(':') else {
+            return Err(NetError::new(NetErrorKind::Protocol, "response field without a colon"));
+        };
+        if !crate::headers::valid_name(k.as_bytes()) {
+            return Err(NetError::new(NetErrorKind::Protocol, "invalid response field name"));
         }
+        headers.append(k, v.trim_matches([' ', '\t']));
     }
-    Ok(Some((version, status, reason, headers)))
+    Ok(headers)
 }
 
 fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<bool> {
@@ -309,12 +333,8 @@ fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(us
         let size = usize::from_str_radix(size_str, 16)
             .map_err(|_| NetError::new(NetErrorKind::Protocol, format!("bad chunk size {size_str:?}")))?;
         if size == 0 {
-            // Trailer section.
-            while let Some(l) = r.read_line(MAX_HEAD)? {
-                if l.is_empty() {
-                    break;
-                }
-            }
+            // Validate even though HTTP/1 trailer exposure is not implemented.
+            let _trailers = read_fields(r, false)?;
             return Ok(true);
         }
         if !r.read_exact_into(size, out, progress)? {

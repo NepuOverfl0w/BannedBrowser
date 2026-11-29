@@ -997,10 +997,43 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   fixture transport and real engine network checks pass after bodyless isolation.
   The refreshed basic-directory run fails **895/1187**, **45/121 files**, without
   fixture panics; the increased denominator reflects tests now reaching results.
-  The expanded full workspace snapshot started before the last transport fixes;
-  its result is pending. Document/meta/CSP
+  The expanded full workspace snapshot (before the last transport fixes) failed
+  WPT at **696332/710620**, **3110/5431 files**, leaving **14288 non-passing
+  subtests**, including an error-after-response fixture panic. The denominator
+  now includes the whole Fetch basic directory; no current full pass is claimed.
+  Document/meta/CSP
   policy containers, full RequestInit conversion, CORS/preflight, script/module
   integrity and streaming network bodies remain release gaps.
+
+### Network field validation and Fetch Accept defaults (2026-11-29)
+
+* HTTP/1 response fields and chunked trailers reject NUL/CR/LF, malformed names
+  and orphan continuation lines before exposing the response. Folding appends
+  only to the immediately preceding field, preserving earlier duplicate fields
+  such as Set-Cookie. Existing legacy EOF-terminated heads, VT/FF field bytes
+  and non-ASCII octets remain supported; stricter normalization is not substituted
+  for the pinned browser-compatibility expectations.
+* HTTP/2 rejects invalid header/trailer names and values, forbidden connection
+  fields and trailer pseudo-fields with a stream reset, retaining the HPACK
+  state and unrelated streams. An independent server deliberately emits malformed
+  HEADERS frames; 24 cases verify that subsequent requests retain the connection.
+* Fetch supplies `Accept: */*` on its network header list when absent, for both
+  buffered/streamed uploads, without replacing author values (including empty
+  values) or mutating Request.headers. A real engine/TCP test verifies defaults,
+  a custom Accept, actual uploaded bytes and TypeError on a NUL response field.
+* Header-byte regressions pass **7/7**, including 256 randomized wire fields;
+  HTTP/2 passes **10/10**, full bb-net and HTTP integration **44/44** pass.
+  Pinned null-header WPT passes **3/3** supported-scope assertions (**3/4** overall);
+  default Accept passes **12/12** supported assertions (**12/13** overall).
+  Both overall selections still fail on missing ServiceWorker setup.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  prior Fetch/integrity/credential/referrer/body regressions, real engine network
+  tests, engine scripts **31/31**, frame focus **18/18** and reftests **54/54** pass.
+  The full workspace snapshot above predates these fixes. The refreshed basic
+  directory reaches **901/1187**, **51/121 files**, with no new failure messages
+  versus the post-isolation snapshot (apart from changed echoed request bytes);
+  its remaining **286** non-passing subtests still block conformance.
+  Release remains blocked by E and later milestones.
 
 ### Historical whatismybrowser.com check
 

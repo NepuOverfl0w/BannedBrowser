@@ -201,3 +201,31 @@ fn malformed_responses_are_errors() {
     let e = client().fetch(Request::get(url("/bad-length"))).unwrap_err();
     assert_eq!(e.kind, NetErrorKind::Protocol);
 }
+
+#[test]
+fn malformed_header_and_trailer_fields_reset_only_the_affected_stream() {
+    let c = client();
+    let connection = conn_id(&c);
+    for kind in [
+        "nul",
+        "cr",
+        "lf",
+        "control",
+        "delete",
+        "leading-space",
+        "trailing-tab",
+        "uppercase",
+        "space-name",
+        "non-ascii-name",
+        "pseudo",
+        "connection",
+    ] {
+        for trailer in [0, 1] {
+            let error =
+                c.fetch(Request::get(url(&format!("/bad-field?kind={kind}&trailer={trailer}")))).unwrap_err();
+            assert_eq!(error.kind, NetErrorKind::Protocol, "{kind} trailer={trailer}: {error}");
+            assert_eq!(get(&c, "/hello").body, b"Hello, HTTP/2!");
+            assert_eq!(conn_id(&c), connection, "malformed fields must not poison unrelated streams");
+        }
+    }
+}
