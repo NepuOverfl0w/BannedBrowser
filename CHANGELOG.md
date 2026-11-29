@@ -9,6 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- State-preserving `moveBefore` for ParentNode: preserves frame documents, focus
+  and element state, updates ranges/observers and invokes custom elements'
+  `connectedMoveCallback` (or the disconnected/connected fallback pair).
+  Option selectedness and tree-scoped form ownership follow the final tree.
+  Broader move-related rendering/API conformance remains incomplete.
 - WPT fixtures now run through the pinned upstream test server, including Python
   handlers, header sidecars and response pipes, instead of serving Python source
   as document bytes.

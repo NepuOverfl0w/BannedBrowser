@@ -786,6 +786,45 @@ fn locate_namespace(d: &Document, id: NodeId, prefix: Option<&str>) -> Option<St
 
 /// ParentNode (DOM §4.2.6) on Document, DocumentFragment and Element.
 fn setup_parent_node(vm: &mut Vm, proto: ObjRef) {
+    op(vm, proto, "moveBefore", 2, |vm, c| {
+        if c.args.len() < 2 {
+            return vm.type_error("moveBefore requires two arguments");
+        }
+        let (h, parent) = this(vm, &c)?;
+        let (class, _) = vm.host_data(&c.this).expect("this() validated a node");
+        if ![C::Document, C::DocumentFragment, C::Element]
+            .iter()
+            .any(|&iface| crate::class::implements(class, iface))
+        {
+            return vm.type_error("Illegal invocation: not a ParentNode");
+        }
+        // WebIDL converts both arguments before running the move algorithm.
+        // A foreign-realm Node is still branded as a Node. Moving between its
+        // document and ours is then forbidden by the shared-root constraint.
+        let convert = |vm: &mut Vm, value: &Value| -> JsResult<Option<NodeRef>> {
+            let Value::Object(object) = value else { return vm.type_error("the argument is not a Node") };
+            if !vm.host_obj(*object).is_some_and(|data| crate::class::implements(data.class, C::Node)) {
+                return vm.type_error("the argument is not a Node");
+            }
+            Ok(node_of(vm, value))
+        };
+        let node = convert(vm, &c.arg(0))?;
+        let child = match c.arg(1) {
+            Value::Null | Value::Undefined => tree::MoveChild::Reference(None),
+            value => match convert(vm, &value)? {
+                Some(node) => tree::MoveChild::Reference(Some(node)),
+                None => tree::MoveChild::NotChild,
+            },
+        };
+        let Some(node) = node else {
+            return throw(vm, "HierarchyRequestError", "the node does not share the parent's root");
+        };
+        tree::move_node(vm, &h, node, parent, child)?;
+        Ok(Value::Undefined)
+    });
+    for name in ["prepend", "append", "replaceChildren", "moveBefore"] {
+        crate::idl::unscopable(vm, proto, name);
+    }
     attr(
         vm,
         proto,
@@ -890,6 +929,9 @@ fn matches_selector(vm: &mut Vm, h: &Host, n: NodeRef, sel: &str) -> JsResult<bo
 
 /// ChildNode (DOM §4.2.8) on Element, CharacterData and DocumentType.
 fn setup_child_node(vm: &mut Vm, proto: ObjRef) {
+    for name in ["before", "after", "replaceWith", "remove"] {
+        crate::idl::unscopable(vm, proto, name);
+    }
     op(vm, proto, "before", 0, |vm, c| {
         let (h, n) = this(vm, &c)?;
         let Some(parent) = with_doc(vm, &h, n.doc, |d| d.parent(n.id))? else { return Ok(Value::Undefined) };

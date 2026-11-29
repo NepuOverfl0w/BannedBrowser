@@ -71,6 +71,22 @@ impl Document {
         self.focus_visible
     }
 
+    /// HTML §6.6: a state-preserving move keeps the focused area and indication,
+    /// but can change which shadow hosts carry the retargeted focus flags.
+    pub fn refresh_focus_chain(&mut self) {
+        for old in std::mem::take(&mut self.focus_path) {
+            self.set_flag(old, NodeFlags::FOCUS, false);
+            self.set_flag(old, NodeFlags::FOCUS_VISIBLE, false);
+        }
+        if let Some(focused) = self.focused {
+            self.focus_path = self.focus_chain(focused);
+            for node in self.focus_path.clone() {
+                self.set_flag(node, NodeFlags::FOCUS, true);
+                self.set_flag(node, NodeFlags::FOCUS_VISIBLE, self.focus_visible);
+            }
+        }
+    }
+
     /// `n` and the shadow hosts it is inside (innermost first).
     fn focus_chain(&self, n: NodeId) -> Vec<NodeId> {
         let mut out = vec![n];

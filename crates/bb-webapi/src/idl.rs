@@ -15,6 +15,23 @@ pub fn op(vm: &mut Vm, on: ObjRef, name: &str, len: u32, f: NativeFn) -> ObjRef 
     m
 }
 
+/// WebIDL §3.7 [Unscopable]: a null-prototype object of enumerable boolean entries.
+pub fn unscopable(vm: &mut Vm, on: ObjRef, name: &str) {
+    let key = PropKey::Sym(vm.realm.sym_unscopables.clone());
+    let object = match vm.heap.obj(on).props.get(&key).map(|prop| &prop.slot) {
+        Some(Slot::Data(Value::Object(object))) => *object,
+        _ => {
+            let object = vm.new_object_with_proto(None);
+            vm.heap.obj_mut(on).props.insert(key, Prop::data(Value::Object(object), false, false, true));
+            object
+        }
+    };
+    vm.heap
+        .obj_mut(object)
+        .props
+        .insert(PropKey::named(name), Prop::data(Value::Bool(true), true, true, true));
+}
+
 /// An attribute with a getter and an optional setter (read-only without one).
 pub fn attr(vm: &mut Vm, on: ObjRef, name: &str, get: NativeFn, set: Option<NativeFn>) {
     let g = realm::native(vm, &format!("get {name}"), 0, get);

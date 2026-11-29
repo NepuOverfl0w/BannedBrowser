@@ -185,6 +185,17 @@ impl Document {
         if old == new {
             return Vec::new();
         }
+        // HTML §4.10.7: a selected option added to a non-multiple select
+        // deselects the other options, regardless of its insertion position.
+        if self.option_selectedness(option) {
+            if let Some(select) = new.filter(|&select| self.attr(select, "multiple").is_none()) {
+                for other in self.list_of_options(select) {
+                    if other != option {
+                        self.select_state.selected.remove(&other);
+                    }
+                }
+            }
+        }
         let mut result = Vec::new();
         for select in [old, new].into_iter().flatten() {
             let changed = self.selectedness_setting(select);
@@ -421,6 +432,27 @@ impl Document {
                 }
             } else {
                 self.recalculate_selectedcontent_disabledness(n);
+            }
+        }
+    }
+
+    /// HTML §4.10.10/§4.10.17 moving steps: inspect only the final tree.
+    /// Selectedcontent updates are queued rather than post-connection steps.
+    pub(crate) fn select_after_move(&mut self, node: NodeId) {
+        if self.select_state.tracked == 0 {
+            return;
+        }
+        for node in self.tracked_inclusive_descendants(node) {
+            if self.is_html(node, "option") {
+                for select in self.update_option_nearest_select(node) {
+                    self.queue_selectedcontent_update(select);
+                }
+            } else {
+                let old = self.select_state.sc_select.get(&node).copied();
+                let new = self.recalculate_selectedcontent_disabledness(node);
+                for select in [old, new].into_iter().flatten() {
+                    self.queue_selectedcontent_update(select);
+                }
             }
         }
     }

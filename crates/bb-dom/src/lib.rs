@@ -508,6 +508,15 @@ impl Document {
 
     /// Detach `id` from its parent (DOM "remove").
     pub fn detach(&mut self, id: NodeId) {
+        if self.parent(id).is_none() {
+            return;
+        }
+        self.detach_links(id);
+        self.select_after_remove(id);
+    }
+
+    /// Unlink without HTML removing steps (also used by the atomic move primitive).
+    fn detach_links(&mut self, id: NodeId) {
         let (parent, prev, next) = {
             let n = self.node(id);
             (n.parent, n.prev_sibling, n.next_sibling)
@@ -527,7 +536,6 @@ impl Document {
         n.prev_sibling = None;
         n.next_sibling = None;
         self.mark_layout_dirty(parent);
-        self.select_after_remove(id);
     }
 
     /// Append `child` as the last child of `parent` (detaching it first).
@@ -544,6 +552,11 @@ impl Document {
             return;
         }
         self.detach(child);
+        self.insert_links(parent, child, reference);
+        self.select_after_insert(child);
+    }
+
+    fn insert_links(&mut self, parent: NodeId, child: NodeId, reference: Option<NodeId>) {
         self.generation += 1;
         let prev = match reference {
             Some(r) => self.nodes[r.index()].prev_sibling,
@@ -565,7 +578,23 @@ impl Document {
         }
         self.mark_style_dirty(child);
         self.mark_layout_dirty(parent);
-        self.select_after_insert(child);
+    }
+
+    /// DOM §4.2.3 "move": change links atomically, then run HTML moving steps.
+    /// Unlike `insert_before`, selectedness never observes a detached intermediate
+    /// tree. The script host handles validation, ranges, reactions and observers.
+    pub fn move_before(&mut self, parent: NodeId, child: NodeId, reference: Option<NodeId>) {
+        if child == parent || self.ancestors(parent).any(|ancestor| ancestor == child) {
+            return;
+        }
+        let reference = if reference == Some(child) { self.next_sibling(child) } else { reference };
+        if reference.is_some_and(|reference| self.parent(reference) != Some(parent)) {
+            return;
+        }
+        self.detach_links(child);
+        self.insert_links(parent, child, reference);
+        self.select_after_move(child);
+        self.forms_after_move(child);
     }
 
     /// A copy of node `id` of document `src` (and its descendants, for `deep`) in this one,

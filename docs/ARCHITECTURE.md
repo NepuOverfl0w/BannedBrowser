@@ -61,6 +61,11 @@ editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered
 shadow-host and slot scopes instead of globally sorting the flat tree.
 
+State-preserving `moveBefore` has a separate atomic link-change primitive in
+bb-dom. HTML moving steps see the final tree, never a detached intermediate
+state; bb-webapi updates ranges, iterators, slots, observers and custom-element
+move reactions without running frame teardown or script insertion steps.
+
 ## Threads
 
 ```

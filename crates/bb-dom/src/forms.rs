@@ -356,6 +356,17 @@ impl Document {
         self.form_state.parser_owner.insert(el, form);
     }
 
+    /// HTML §4.10.18.3 moving steps reset the parser-inserted association.
+    /// Normal ancestor/ID lookup then sees the final tree, not the old form.
+    pub(crate) fn forms_after_move(&mut self, root: NodeId) {
+        if self.form_state.parser_owner.is_empty() {
+            return;
+        }
+        for node in self.shadow_including_descendants(root) {
+            self.form_state.parser_owner.remove(&node);
+        }
+    }
+
     /// Make `el` a form-associated custom element (or not): the host does when such a
     /// custom element is defined (HTML §4.13.7).
     pub fn set_form_associated_custom(&mut self, el: NodeId, on: bool) {
@@ -398,12 +409,14 @@ impl Document {
         if !face && !FORM_ASSOCIATED.contains(&name) {
             return None;
         }
-        if face || LISTED.contains(&name) {
+        if (face || LISTED.contains(&name)) && self.is_connected(el) {
             if let Some(id) = self.attr(el, "form") {
-                if !self.is_connected(el) {
-                    return None;
-                }
-                return self.get_element_by_id(id).filter(|&f| self.is_html(f, "form"));
+                // HTML §4.10.18.3: the first ID match in the element's tree,
+                // not the shadow-including document, must itself be a form.
+                return self
+                    .descendants(self.tree_root(el))
+                    .find(|&node| self.attr(node, "id") == Some(id))
+                    .filter(|&node| self.is_html(node, "form"));
             }
         }
         if let Some(&f) = self.form_state.parser_owner.get(&el) {

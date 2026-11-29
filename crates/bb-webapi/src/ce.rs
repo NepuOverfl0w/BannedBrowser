@@ -34,6 +34,7 @@ pub struct Def {
     pub observed: Vec<String>,
     pub connected: Value,
     pub disconnected: Value,
+    pub connected_move: Value,
     pub adopted: Value,
     pub attribute_changed: Value,
     /// `disabledFeatures` has "shadow": attachShadow() throws (§4.13.4 "disable shadow").
@@ -102,7 +103,7 @@ impl Registry {
         for d in &self.defs {
             out.push(d.ctor);
             out.push(d.proto);
-            for v in [&d.connected, &d.disconnected, &d.adopted, &d.attribute_changed]
+            for v in [&d.connected, &d.disconnected, &d.connected_move, &d.adopted, &d.attribute_changed]
                 .into_iter()
                 .chain(d.form_callbacks.iter())
             {
@@ -230,6 +231,7 @@ fn enqueue_callback(h: &Host, n: NodeRef, which: &str, args: Vec<Value>) {
         match which {
             "connectedCallback" => d.connected.clone(),
             "disconnectedCallback" => d.disconnected.clone(),
+            "connectedMoveCallback" => d.connected_move.clone(),
             "adoptedCallback" => d.adopted.clone(),
             "formAssociatedCallback" => d.form_callbacks[0].clone(),
             "formResetCallback" => d.form_callbacks[1].clone(),
@@ -495,6 +497,27 @@ pub fn removing(vm: &mut Vm, h: &Host, node: NodeRef) {
         }
         for x in d.shadow_including_descendants(node.id) {
             enqueue_callback(h, node.with(x), "disconnectedCallback", Vec::new());
+        }
+    });
+}
+
+/// DOM §4.2.3 / HTML §4.13: connectedMoveCallback replaces the fallback pair,
+/// with reactions ordered per element in shadow-including tree order.
+pub fn moved(vm: &mut Vm, h: &Host, node: NodeRef) {
+    let _ = with_doc(vm, h, node.doc, |doc| {
+        if !doc.is_connected(node.id) {
+            return;
+        }
+        for id in doc.shadow_including_descendants(node.id) {
+            let element = node.with(id);
+            let Some(definition) = is_custom(h, element) else { continue };
+            let has_move = !h.ce.borrow().defs[definition].connected_move.is_undefined();
+            if has_move {
+                enqueue_callback(h, element, "connectedMoveCallback", vec![]);
+            } else {
+                enqueue_callback(h, element, "disconnectedCallback", vec![]);
+                enqueue_callback(h, element, "connectedCallback", vec![]);
+            }
         }
     });
 }
@@ -807,7 +830,7 @@ fn define(vm: &mut Vm, c: NativeCall) -> R {
         return throw(vm, "NotSupportedError", "a custom element is already being defined");
     }
     h.ce.borrow_mut().defining = true;
-    let r = (|| -> JsResult<(ObjRef, [Value; 4], Vec<String>, [bool; 3], [Value; 4])> {
+    let r = (|| -> JsResult<(ObjRef, [Value; 5], Vec<String>, [bool; 3], [Value; 4])> {
         // Step 14.1–14.2.
         let Value::Object(proto) = vm.get(ctor_o, &PropKey::lit("prototype"))? else {
             return vm.type_error("the constructor's prototype must be an object");
@@ -815,11 +838,12 @@ fn define(vm: &mut Vm, c: NativeCall) -> R {
         let cbs = [
             callback(vm, proto, "connectedCallback")?,
             callback(vm, proto, "disconnectedCallback")?,
+            callback(vm, proto, "connectedMoveCallback")?,
             callback(vm, proto, "adoptedCallback")?,
             callback(vm, proto, "attributeChangedCallback")?,
         ];
         let mut observed = Vec::new();
-        if !cbs[3].is_undefined() {
+        if !cbs[4].is_undefined() {
             let v = vm.get(ctor_o, &PropKey::lit("observedAttributes"))?;
             if !v.is_undefined() {
                 for x in vm.iterate_to_vec(&v)? {
@@ -861,7 +885,7 @@ fn define(vm: &mut Vm, c: NativeCall) -> R {
     h.ce.borrow_mut().defining = false;
     let (
         proto,
-        [connected, disconnected, adopted, attribute_changed],
+        [connected, disconnected, connected_move, adopted, attribute_changed],
         observed,
         [disable_shadow, disable_internals, form_associated],
         form_callbacks,
@@ -877,6 +901,7 @@ fn define(vm: &mut Vm, c: NativeCall) -> R {
             observed,
             connected,
             disconnected,
+            connected_move,
             adopted,
             attribute_changed,
             disable_shadow,

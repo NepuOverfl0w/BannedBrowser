@@ -188,6 +188,47 @@ pub fn removed(vm: &mut Vm, h: &Host, doc: u32) {
     }
 }
 
+/// HTML §6.6 moving steps: preserve focus synchronously; a moved focused area
+/// which becomes inert, disabled or non-rendered is fixed up in a later task.
+pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
+    let focused = with_doc_mut(vm, h, doc, |document| {
+        document.refresh_focus_chain();
+        document.focused()
+    })?;
+    if focused.is_none() {
+        return Ok(());
+    }
+    let callback = bb_js::vm::realm::native_with(
+        vm,
+        "",
+        0,
+        |vm, call| {
+            let doc = match crate::idl::callee_slots(vm, call.callee).first() {
+                Some(Value::Number(doc)) => *doc as u32,
+                _ => return Ok(Value::Undefined),
+            };
+            let h = host(vm)?;
+            let focused = with_doc(vm, &h, doc, |document| document.focused())?;
+            if let Some(node) = focused {
+                let focusable = with_doc(vm, &h, doc, |document| {
+                    document.is_focusable(node) && document.is_connected(node)
+                })?;
+                if !focusable || !rendered(vm, &h, NodeRef { doc, id: node })? {
+                    update(vm, &h, doc, focused, None)?;
+                    if doc == 0 {
+                        request(&h, None, true);
+                    }
+                }
+            }
+            Ok(Value::Undefined)
+        },
+        false,
+        vec![Value::Number(doc as f64)],
+    );
+    h.tasks.borrow_mut().push_back(Task::Call(Value::Object(callback), Value::Undefined, vec![]));
+    Ok(())
+}
+
 /// HTML §6.6.2: an inert or non-rendered element is not a focusable area.
 fn rendered(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
     with_doc(vm, h, n.doc, |d| {

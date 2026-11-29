@@ -1,0 +1,16 @@
+<!doctype html>
+<link rel="match" href="state-preserving-move-ref.html">
+<style>
+body { margin: 0 }
+#a, #b { width: 100px; height: 100px; background: red }
+#a:not(:focus), #b:focus { background: green }
+</style>
+<div id="a"></div><div id="b"></div>
+<script>
+const a = document.getElementById("a"), b = document.getElementById("b");
+const ar = a.attachShadow({mode: "open"}), br = b.attachShadow({mode: "open"});
+ar.innerHTML = '<div tabindex="0" style="outline: none"></div>';
+const focused = ar.firstChild;
+focused.focus({focusVisible: false});
+br.moveBefore(focused, null);
+</script>

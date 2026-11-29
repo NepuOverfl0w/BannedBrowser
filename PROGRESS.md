@@ -231,6 +231,31 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   than reported as passes. A corrected-server run is needed for current totals.
   CI for `27cb85e` was still in progress at this follow-up's check.
 
+### State-preserving DOM moves (2026-11-29, partial conformance)
+
+* ParentNode.moveBefore uses an atomic tree primitive, not remove/insert
+  emulation. Iframe documents/globals, focus indication, control values and
+  already-started scripts survive moves. Ranges, NodeIterators, mutation records,
+  transient observers and slot assignment update. Shadow-host focus flags follow
+  the new chain; asynchronous focus fixup checks the moved area.
+* Custom elements capture/trace connectedMoveCallback and use it instead of the
+  disconnected/connected fallback pair. Reactions run per element in tree order.
+  ParentNode/ChildNode unscopable members have WebIDL descriptors.
+* Option moving steps observe the final tree, preserving a selected option
+  during same-select reordering. Inserting an already-selected option into a
+  single-select deselects its siblings. Form ID lookup is tree-scoped, and moves
+  reset parser-created form associations.
+* Rust move regressions pass **9/9**; core move WPT **32/32**, custom-element move
+  reactions **7/7**. The broader move WPT remains **111/187 subtests**, **24/65
+  files**: style/layout/animation, dialog/popover, testdriver, disconnected
+  fragment upgrades and other failures still block full conformance.
+* Reftests pass **53/53**. The new focus-chain reftest rendered red with the
+  pre-change binary and green with the changed binary; both PNGs were inspected.
+  Formatting, workspace clippy, dependency checks, Windows clippy and portable
+  macOS checks pass. A corrected-server full workspace run is in progress;
+  no full workspace pass is claimed. The full macOS cross-build still needs
+  the Apple SDK/toolchain for ring.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

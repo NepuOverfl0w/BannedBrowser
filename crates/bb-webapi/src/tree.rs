@@ -329,6 +329,136 @@ fn insert_steps(
     Ok(inserted)
 }
 
+/// A converted reference argument for ParentNode.moveBefore.
+pub(crate) enum MoveChild {
+    Reference(Option<NodeRef>),
+    /// A branded Node from another document/realm (or an Attr) cannot be a child.
+    NotChild,
+}
+
+/// DOM §4.2.3 "move": a distinct primitive, not remove followed by insert.
+/// Ranges/iterators and mutation observers update, but frame documents, focus,
+/// running scripts and element state do not run removal/insertion steps.
+pub(crate) fn move_node(
+    vm: &mut Vm,
+    h: &Host,
+    node: NodeRef,
+    parent: NodeRef,
+    child: MoveChild,
+) -> JsResult<()> {
+    let child = {
+        let docs = match h.docs.try_borrow() {
+            Ok(docs) => docs,
+            Err(_) => return throw(vm, "InvalidStateError", "the document is busy"),
+        };
+        if docs.get(node.doc as usize).is_none_or(|doc| node.id.0 as usize >= doc.len()) {
+            drop(docs);
+            return vm.type_error("the moved node is stale");
+        }
+        if node.doc != parent.doc
+            || docs[node.doc as usize].shadow_including_root(node.id)
+                != docs[parent.doc as usize].shadow_including_root(parent.id)
+        {
+            drop(docs);
+            return throw(vm, "HierarchyRequestError", "a move requires a shared shadow-including root");
+        }
+        let doc = &docs[parent.doc as usize];
+        if is_inclusive_ancestor(doc, node.id, parent.id) {
+            drop(docs);
+            return throw(vm, "HierarchyRequestError", "a node cannot move into its descendant");
+        }
+        let reference = match child {
+            MoveChild::Reference(reference) => reference,
+            MoveChild::NotChild => {
+                drop(docs);
+                return throw(vm, "NotFoundError", "the reference node is not a child");
+            }
+        };
+        if reference.is_some_and(|reference| reference.doc != parent.doc) {
+            drop(docs);
+            return throw(vm, "NotFoundError", "the reference node belongs to another document");
+        }
+        let reference = reference.map(|reference| reference.id);
+        // ParentNode.moveBefore first replaces a self-reference with nextSibling.
+        let reference = if reference == Some(node.id) { doc.next_sibling(node.id) } else { reference };
+        if reference.is_some_and(|reference| {
+            reference.0 as usize >= doc.len() || doc.parent(reference) != Some(parent.id)
+        }) {
+            drop(docs);
+            return throw(vm, "NotFoundError", "the reference node is not a child");
+        }
+        if !matches!(
+            doc.node(node.id).data,
+            NodeData::Element(_)
+                | NodeData::Text(_)
+                | NodeData::Comment(_)
+                | NodeData::ProcessingInstruction { .. }
+        ) {
+            drop(docs);
+            return throw(vm, "HierarchyRequestError", "only Elements and CharacterData can move");
+        }
+        if let Err(name) = validity(&docs, node, parent, reference, None) {
+            drop(docs);
+            return throw(vm, name, "the node cannot move here");
+        }
+        reference
+    };
+    let Some((old_parent, old_prev, old_next)) = with_doc(vm, h, node.doc, |doc| {
+        let old_parent = doc.parent(node.id)?;
+        crate::range::removing(h, doc, node, node.with(old_parent), crate::range::index(doc, node.id));
+        crate::traversal::pre_removing(h, doc, node);
+        Some((node.with(old_parent), doc.prev_sibling(node.id), doc.next_sibling(node.id)))
+    })?
+    else {
+        return throw(vm, "HierarchyRequestError", "the moved node has no parent");
+    };
+    crate::ce::enter(h);
+    let result = (|| {
+        crate::mutation::add_transient_observers(vm, h, old_parent, node)?;
+        let new_prev = with_doc(vm, h, parent.doc, |doc| {
+            let prev = child.map_or_else(|| doc.last_child(parent.id), |child| doc.prev_sibling(child));
+            let moving_within_parent = old_parent == parent;
+            if let Some(child) = child {
+                let index = crate::range::index(doc, child);
+                let removed_before = moving_within_parent && crate::range::index(doc, node.id) < index;
+                crate::range::inserting(h, parent, index - u32::from(removed_before), 1);
+            }
+            if prev == Some(node.id) {
+                old_prev
+            } else {
+                prev
+            }
+        })?;
+        with_doc_mut(vm, h, parent.doc, |doc| doc.move_before(parent.id, node.id, child))?;
+        crate::shadow::tree_changed(vm, h, old_parent);
+        crate::shadow::tree_changed(vm, h, parent);
+        crate::focus::moved(vm, h, parent.doc)?;
+        crate::ce::moved(vm, h, node);
+        crate::internals::forms_changed(vm, h, parent.doc);
+        crate::mutation::tree_record(
+            vm,
+            h,
+            old_parent,
+            vec![],
+            vec![node],
+            old_prev.map(|id| node.with(id)),
+            old_next.map(|id| node.with(id)),
+        )?;
+        crate::mutation::tree_record(
+            vm,
+            h,
+            parent,
+            vec![node],
+            vec![],
+            new_prev.map(|id| node.with(id)),
+            child.map(|id| node.with(id)),
+        )?;
+        Ok(())
+    })();
+    crate::ce::leave(vm, h);
+    result
+}
+
 /// DOM §4.2.3 "append".
 pub fn append(vm: &mut Vm, h: &Host, node: NodeRef, parent: NodeRef) -> JsResult<NodeRef> {
     pre_insert(vm, h, node, parent, None)
