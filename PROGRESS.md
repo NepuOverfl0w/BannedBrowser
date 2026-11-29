@@ -181,10 +181,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   including Python handlers, static files, substitutions, header sidecars and
   response pipes. A loopback bridge preserves logical test URLs; this does not
   establish TLS/CORS conformance. Python dependencies are documented separately
-  from browser dependencies. The proposed CI failure-report artifact change is
-  saved in `docs/ci-conformance-artifacts.patch`: pushing workflow edits was
-  rejected because the repository token lacks `workflow` permission. The actual
-  workflow is unchanged; an authorized maintainer can apply that patch.
+  from browser dependencies. CI failure artifacts now include WPT and test262
+  reports alongside reftest/GUI output. The temporary workflow patch was removed
+  and the workflow change retried after the maintainer updated permissions.
 * Frame decoding inherits an ASCII-compatible same-origin parent's encoding
   after explicit declarations; cross-origin documents do not inherit it, and
   srcdoc is UTF-8. Replacement windows no longer double-count an existing

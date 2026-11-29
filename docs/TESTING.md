@@ -53,10 +53,8 @@ shuts down the HTTP server and its stash subprocess. `PYTHON` selects a Python
 executable, for example one in a virtual environment. The test clock waits for
 real requests rather than advancing virtual timers past in-flight work.
 
-The existing CI artifact upload does not yet include conformance reports.
-`docs/ci-conformance-artifacts.patch` adds them; apply it with `git apply` and
-publish using credentials permitted to update workflows. The current token's
-push of that workflow edit was rejected for missing `workflow` permission.
+Failed CI runs upload WPT and test262 failure reports alongside reftest and GUI
+output in the platform's `test-output` artifact.
 
 ## Writing a reftest
 
