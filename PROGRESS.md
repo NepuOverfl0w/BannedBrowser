@@ -618,6 +618,18 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   The latest completed workspace snapshot above predates these constraint/
   pattern changes. No full workspace pass or release is claimed.
 
+### Large-year validation parser safety (2026-11-29)
+
+* Date/month/week/local-date-time numeric conversion widens before civil-date,
+  month-offset and millisecond arithmetic. Valid years fitting the parser's i64
+  representation cannot overflow these calculations or panic. Larger year
+  strings still fail numeric conversion; arbitrary-precision years are not claimed.
+* New extreme-year/calendar regressions and randomized date-string/year tests
+  pass; DOM units **21/21**. Constraint WPT remains **917/921**, **27/29 files**.
+  Formatting, workspace/Windows clippy, portable macOS checks, dependency checks
+  and reftests **54/54** pass. The completed full snapshot above predates this
+  safety fix; milestone E and release acceptance remain unfinished.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

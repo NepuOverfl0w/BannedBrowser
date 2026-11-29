@@ -79,7 +79,11 @@ fn days_in_month(y: i64, m: i64) -> i64 {
 }
 
 /// Days from 1970-01-01 to the given civil date (proleptic Gregorian).
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+fn days_from_civil(y: i64, m: i64, d: i64) -> i128 {
+    // HTML years have four or more digits, not a four-digit maximum. Widen
+    // before arithmetic: even an i64-sized parsed year can overflow i64 days
+    // and milliseconds. Its full civil-date arithmetic fits comfortably in i128.
+    let (y, m, d) = (i128::from(y), i128::from(m), i128::from(d));
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = y - era * 400;
@@ -98,7 +102,7 @@ fn parse_month(s: &str) -> Option<(i64, i64)> {
 }
 
 /// §2.3.5.2 a valid date string: days since the epoch.
-fn parse_date(s: &str) -> Option<i64> {
+fn parse_date(s: &str) -> Option<i128> {
     let (ym, d) = s.rsplit_once('-')?;
     let (y, m) = parse_month(ym)?;
     let d = digits(d, 2)?;
@@ -145,7 +149,7 @@ fn parse_week(s: &str) -> Option<f64> {
         return None;
     }
     let week1_monday = if dow <= 3 { jan1 - dow } else { jan1 + 7 - dow };
-    Some(((week1_monday + (w - 1) * 7) * 86_400_000) as f64)
+    Some(((week1_monday + i128::from(w - 1) * 7) * 86_400_000) as f64)
 }
 
 /// §4.10.5.1 "convert a string to a number" for the input's type.
@@ -155,7 +159,9 @@ pub(crate) fn to_number(ty: InputType, s: &str) -> Option<f64> {
             crate::forms::is_valid_float(s).then(|| s.parse::<f64>().ok()).flatten().filter(|n| n.is_finite())
         }
         InputType::Date => parse_date(s).map(|d| (d * 86_400_000) as f64),
-        InputType::Month => parse_month(s).map(|(y, m)| ((y - 1970) * 12 + m - 1) as f64),
+        InputType::Month => {
+            parse_month(s).map(|(y, m)| ((i128::from(y) - 1970) * 12 + i128::from(m) - 1) as f64)
+        }
         InputType::Week => parse_week(s),
         InputType::Time => parse_time(s),
         InputType::DateTimeLocal => {
@@ -539,5 +545,52 @@ mod tests {
         let invalid =
             input(&mut document, &[("type", "number"), ("step", "1e999"), ("min", "0"), ("value", "0.5")]);
         assert!(document.validity(invalid).step_mismatch);
+    }
+
+    #[test]
+    fn large_date_years_do_not_overflow_days_months_or_milliseconds() {
+        for (kind, value) in [
+            (InputType::Date, "9223372036854775807-12-31"),
+            (InputType::Month, "9223372036854775807-12"),
+            (InputType::Week, "9223372036854775807-W01"),
+            (InputType::DateTimeLocal, "9223372036854775807-12-31T23:59:59.999"),
+        ] {
+            assert!(to_number(kind, value).is_some_and(|number| number.is_finite()), "{value}");
+        }
+        assert_eq!(to_number(InputType::Date, "2000-02-29"), Some(951782400000.0));
+        assert_eq!(to_number(InputType::Month, "1970-01"), Some(0.0));
+        assert_eq!(to_number(InputType::Week, "1970-W01"), Some(-259200000.0));
+        assert!(to_number(InputType::Date, "1900-02-29").is_none());
+        assert!(to_number(InputType::Date, "9223372036854775808-01-01").is_none());
+    }
+
+    #[test]
+    fn randomized_date_strings_and_large_years_never_panic() {
+        let mut seed = 0x5d87_7319u64;
+        for _ in 0..5000 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let year = (seed & i64::MAX as u64).max(1);
+            let date = format!("{year:04}-12-31");
+            let month = format!("{year:04}-12");
+            let week = format!("{year:04}-W01");
+            for (kind, value) in [(InputType::Date, date), (InputType::Month, month), (InputType::Week, week)]
+            {
+                assert!(to_number(kind, &value).is_some());
+                for end in [0, 1, value.len() / 2, value.len() - 1] {
+                    let _ = to_number(kind, &value[..end]);
+                }
+            }
+            let bytes: Vec<u8> = (0..32).map(|index| (seed.rotate_left(index * 7) >> 32) as u8).collect();
+            let text = String::from_utf8_lossy(&bytes);
+            for kind in [
+                InputType::Date,
+                InputType::Month,
+                InputType::Week,
+                InputType::DateTimeLocal,
+                InputType::Time,
+            ] {
+                let _ = to_number(kind, &text);
+            }
+        }
     }
 }
