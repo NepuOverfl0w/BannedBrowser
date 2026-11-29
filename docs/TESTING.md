@@ -44,6 +44,11 @@ uploads a live script-created DataTransfer selection over real HTTP.
 named/child targets, validation, cancellation, submitters and queued navigation.
 `cargo test -p bb-engine --test form_frame_upload` verifies actual multipart POST
 bytes, navigation headers, response installation and a frame's load event.
+`cargo test -p bb-webapi --test file_list_clone` checks File identity across the
+whole clone graph, realm allocation, native input/FormData state and worker/
+MessageChannel round trips. `cargo test -p bb-js --test structured_clone_hosts`
+checks generic host-field cycles and aliases. The engine's `file_input` tests
+also upload a cloned selection after clearing its live source store.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

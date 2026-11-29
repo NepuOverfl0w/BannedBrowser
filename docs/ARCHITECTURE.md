@@ -114,8 +114,11 @@ stores publish their item mutations to the same live native selection and
 FileList, touching bound inputs' style state. Native document snapshots deep-copy
 selection data; the shared native cells contain no managed references. Store,
 item and list script references are traced slots, including queued callbacks.
-OS picker UI, native drag lifecycle/protected modes/drag images and FileList
-structured-clone graph handling are still separate gaps.
+FileList structured cloning uses the VM's shared object-memory map, including its
+File children. Deserialization registers an empty destination list before
+restoring its child references and independent native selection. Aliases survive
+across surrounding JS containers, realms and worker messages. OS picker UI and
+native drag lifecycle/protected modes/drag images are still separate gaps.
 
 Native and script form submissions share request construction in bb-webapi's
 `form_submission.rs`, over bb-dom's entry list and encodings. Script submission

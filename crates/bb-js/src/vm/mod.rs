@@ -186,9 +186,12 @@ pub struct Vm {
     pub host_trace: Option<Box<dyn Fn(&mut Vec<ObjRef>)>>,
     /// Serializes a platform object for structured clone (None: not serializable).
     #[allow(clippy::type_complexity)]
-    pub host_serialize: Option<fn(&mut Vm, ObjRef) -> Option<JsResult<clone::HostSer>>>,
+    pub host_serialize: Option<fn(&mut Vm, ObjRef) -> Option<JsResult<clone::HostSerialization>>>,
     /// Recreates a serialized platform object.
     pub host_deserialize: Option<fn(&mut Vm, &clone::HostSer) -> JsResult<Value>>,
+    /// Restore a platform object's managed child fields after registering its
+    /// newly allocated identity in structured clone's memory map.
+    pub host_deserialize_fields: Option<fn(&mut Vm, ObjRef, Vec<Value>) -> JsResult<()>>,
     /// Makes the DataCloneError structured clone throws.
     pub host_clone_error: Option<fn(&mut Vm, &str) -> Value>,
     /// Whether a platform object is transferable (a MessagePort that isn't detached).
@@ -257,6 +260,7 @@ impl Vm {
             host_trace: None,
             host_serialize: None,
             host_deserialize: None,
+            host_deserialize_fields: None,
             host_clone_error: None,
             host_transferable: None,
             host_transfer: None,

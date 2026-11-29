@@ -116,6 +116,7 @@ impl Window {
         vm.host_report = Some(report);
         vm.host_serialize = Some(worker::host_serialize);
         vm.host_deserialize = Some(worker::host_deserialize);
+        vm.host_deserialize_fields = Some(worker::host_deserialize_fields);
         vm.host_clone_error = Some(worker::clone_error);
         vm.host_transferable = Some(port::transferable);
         vm.host_transfer = Some(port::transfer);

@@ -1231,7 +1231,49 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   top-level navigation task semantics remain unfinished. No new contexts are
   faked for unsupported targets. Detached realms, Blob URL partitioning/lifetimes,
   FileList clone graphs and other E gaps still block release. A new full workspace
-  run and Linux GUI check are being started for this change.
+  run is pending. Its Linux GUI check passes **12/12**.
+
+### FileList structured-clone graphs and receiver realms (2026-11-29)
+
+* Host serialization can now expose managed child fields to the VM's same
+  structured-clone memory map. Deserialization registers a newly allocated host
+  object before recursively rebuilding its fields, preserving cycles and aliases
+  across JS containers and platform objects instead of flattening each host.
+* FileList uses these graph edges for its actual File objects. The receiver gets
+  an independent native selection with the same bytes, names, types, timestamps
+  and internal aliases. Clones assign to file inputs, validate, expose fake-path
+  values and construct FormData using their own original cloned File identities.
+  Clearing the source live store does not mutate the cloned selection.
+* Platform expandos, public getters and patched iterators are not consulted.
+  FileList remains non-transferable; DataTransfer/items remain uncloneable rather
+  than silently losing store state. Native selections contain no managed refs.
+* Borrowed structuredClone methods now use their receiver global's relevant
+  realm for deserialization, not the borrowed function's realm. Undefined/null
+  receivers use the function's global; non-global/proxy receivers are rejected.
+  Detached-global lifetime remains unfinished.
+* The generic VM host cycle/alias regression passes (**1/1**), as do eight FileList
+  clone regressions: opposite encounter orders, cross-realm receiver allocation,
+  GC, input/FormData integration, real-thread worker-scope serialization,
+  MessageChannel and actual dedicated-worker round trips. Real multipart
+  uploads of native, live and cloned selections pass (**3/3**), plus the real
+  form-target transport regression (**1/1**). Existing DataTransfer **11/11**,
+  FileList **8/8**, form navigation **10/10** and worker lifetime checks pass.
+* Structured-clone WPT improves from **266/293** to **273/293**,
+  **1/3 files**. FileList's three previously failing cases and the four borrowed
+  method realm assertions now pass. ImageData/ImageBitmap/OffscreenCanvas,
+  transferable streams and the shared-buffer assertion still fail; no cases
+  were excluded. The broader File API run failed **1348/1396**, **95/113 files**:
+  both worker IDL setup/validation cases timed out again, losing 199 registrations
+  compared with **1551/1595**. This is a failure, not an accepted smaller scope;
+  isolated worker IDL diagnostics pass **383/383**, **4/4 files** with one runner
+  thread. All newly observed report messages are these two worker files'
+  setup/validation timeouts. Concurrent timing/registration remains unresolved;
+  no timeout was increased. The full bb-js suite, including both agreed test262
+  runners and the new host-graph test, passes.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency guards
+  and doctests pass. A fresh full workspace run is being started; the preceding
+  form-navigation snapshot is still pending. E and the release remain blocked
+  by the remaining strict failures and later milestones.
 
 ### Historical whatismybrowser.com check
 

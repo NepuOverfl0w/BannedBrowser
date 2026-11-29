@@ -23,6 +23,19 @@ pub struct HostSer {
     pub numbers: Vec<f64>,
 }
 
+/// A host serialization's native metadata and managed child values. The VM
+/// serializes children using the same memory map as the containing graph.
+pub struct HostSerialization {
+    pub data: HostSer,
+    pub fields: Vec<Value>,
+}
+
+impl From<HostSer> for HostSerialization {
+    fn from(data: HostSer) -> Self {
+        Self { data, fields: Vec::new() }
+    }
+}
+
 /// A serialized value. Objects are numbered in the order they were first met; a later
 /// occurrence is a [`Ser::Ref`] (so cycles and shared references survive).
 #[derive(Clone)]
@@ -71,7 +84,10 @@ pub enum SerObj {
         props: Vec<(Vec<u16>, Ser)>,
     },
     Object(Vec<(Vec<u16>, Ser)>),
-    Host(HostSer),
+    Host {
+        data: HostSer,
+        fields: Vec<Ser>,
+    },
     /// A transferred platform object (a MessagePort): index into
     /// [`Serialized::host_transferred`].
     HostTransfer(u32),
@@ -331,7 +347,14 @@ impl Vm {
             K::Host => match self.host_serialize {
                 Some(f) => {
                     match self.host_realm(o).and_then(|r| self.try_in_realm(r, |vm| f(vm, o))).flatten() {
-                        Some(r) => SerObj::Host(r?),
+                        Some(r) => {
+                            let host = r?;
+                            let mut fields = Vec::with_capacity(host.fields.len());
+                            for value in host.fields {
+                                fields.push(self.ser(&value, st)?);
+                            }
+                            SerObj::Host { data: host.data, fields }
+                        }
                         None => return self.clone_error("this platform object can't be cloned"),
                     }
                 }
@@ -459,13 +482,29 @@ impl Vm {
                 Some(Value::Object(o)) => *o,
                 _ => return self.clone_error("a malformed serialization"),
             },
-            SerObj::Host(h) => match self.host_deserialize {
-                Some(f) => match f(self, h)? {
-                    Value::Object(o) => o,
-                    _ => return self.clone_error("the platform object couldn't be recreated"),
-                },
-                None => return self.clone_error("the platform object can't be recreated here"),
-            },
+            SerObj::Host { data, fields } => {
+                let o = match self.host_deserialize {
+                    Some(f) => match f(self, data)? {
+                        Value::Object(o) => o,
+                        _ => return self.clone_error("the platform object couldn't be recreated"),
+                    },
+                    None => return self.clone_error("the platform object can't be recreated here"),
+                };
+                // HTML §2.7.6: enter the destination object into memory before
+                // recursively deserializing its fields (cycles and aliases).
+                memory.insert(id, o);
+                if !fields.is_empty() {
+                    let mut values = Vec::with_capacity(fields.len());
+                    for value in fields {
+                        values.push(self.de(value, memory, transferred)?);
+                    }
+                    match self.host_deserialize_fields {
+                        Some(f) => f(self, o, values)?,
+                        None => return self.clone_error("platform object fields can't be recreated here"),
+                    }
+                }
+                o
+            }
         };
         memory.insert(id, o);
         Ok(Value::Object(o))

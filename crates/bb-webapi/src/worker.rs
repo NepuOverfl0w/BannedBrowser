@@ -6,6 +6,7 @@
 //! The parent learns of a worker's messages through a channel it polls in its event loop;
 //! the embedder's waker wakes that loop when one arrives.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -145,9 +146,16 @@ impl WorkerState {
 
 // ---- structured clone hooks ----
 
-/// Platform objects that serialize: Blob, File (File API §3.1, §4.1) and DOMException.
-pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<HostSer>> {
+/// File API §3.1, §4.1, §5: Blob/File metadata and FileList's shared graph edges.
+pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clone::HostSerialization>> {
     let (class, _) = vm.host_data(&Value::Object(o))?;
+    if class == C::FileList as u32 {
+        let fields = vm.host_obj(o)?.slots.clone();
+        return Some(Ok(bb_js::vm::clone::HostSerialization {
+            data: HostSer { class, ..Default::default() },
+            fields,
+        }));
+    }
     if let Some((bytes, ty, name)) = crate::blob::blob_data(vm, &Value::Object(o)) {
         let modified = vm.host_obj(o).and_then(|h| h.slots.get(3).cloned());
         let numbers = match modified {
@@ -156,10 +164,10 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<HostSer>> {
         };
         let mut strings = vec![ty];
         strings.extend(name);
-        return Some(Ok(HostSer { class, bytes, strings, numbers }));
+        return Some(Ok(HostSer { class, bytes, strings, numbers }.into()));
     }
     if let Some(g) = crate::geometry::serialize(vm, o, class) {
-        return Some(Ok(g));
+        return Some(Ok(g.into()));
     }
     if class == C::DOMException as u32 {
         let slots = vm.host_obj(o).map(|h| h.slots.clone()).unwrap_or_default();
@@ -171,13 +179,18 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<HostSer>> {
             class,
             strings: vec![s(slots.first()), s(slots.get(1))],
             ..Default::default()
-        }));
+        }
+        .into()));
     }
     None
 }
 
 pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
     let h = host(vm)?;
+    if s.class == C::FileList as u32 {
+        let selection = Rc::new(RefCell::new(bb_dom::SelectedFiles::default()));
+        return Ok(Value::Object(crate::file_list::new_list(vm, &h, Vec::new(), selection)));
+    }
     if s.class == C::Blob as u32 || s.class == C::File as u32 {
         let ty = s.strings.first().cloned().unwrap_or_default();
         let file = (s.class == C::File as u32).then(|| {
@@ -202,6 +215,13 @@ pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
         return Ok(v);
     }
     vm.type_error("that platform object can't be recreated here")
+}
+
+pub fn host_deserialize_fields(vm: &mut Vm, object: ObjRef, values: Vec<Value>) -> JsResult<()> {
+    if vm.host_obj(object).is_some_and(|host| host.class == C::FileList as u32) {
+        return crate::file_list::replace(vm, object, values);
+    }
+    crate::exception::throw(vm, "DataCloneError", "unexpected platform object fields")
 }
 
 pub fn clone_error(vm: &mut Vm, msg: &str) -> Value {
@@ -237,6 +257,21 @@ fn transfer_list(vm: &mut Vm, v: &Value, dict: bool) -> JsResult<Vec<ObjRef>> {
 
 /// `structuredClone(value, { transfer })` (HTML §2.7.10).
 pub fn structured_clone(vm: &mut Vm, c: NativeCall) -> R {
+    // HTML §2.7.10: deserialize into this's relevant realm, not the realm of a
+    // borrowed structuredClone function. WebIDL substitutes the current global
+    // for an undefined/null receiver; arbitrary receivers are not global scopes.
+    let current = host(vm)?;
+    let target = if c.this.is_nullish() {
+        current
+    } else {
+        let Value::Object(object) = c.this else { return vm.type_error("Illegal invocation") };
+        let Some(target) =
+            crate::frames::family(&current).into_iter().find(|host| host.window.get() == Some(object))
+        else {
+            return vm.type_error("Illegal invocation: not a global scope");
+        };
+        target
+    };
     if c.args.is_empty() {
         return vm.type_error("structuredClone needs a value");
     }
@@ -246,7 +281,9 @@ pub fn structured_clone(vm: &mut Vm, c: NativeCall) -> R {
     }
     let transfer = transfer_list(vm, &opts, true)?;
     let s = vm.structured_serialize(&c.arg(0), &transfer)?;
-    vm.structured_deserialize(s)
+    let realm = target.frames.borrow().realm;
+    vm.try_in_realm(realm, |vm| vm.structured_deserialize(s))
+        .unwrap_or_else(|| vm.type_error("the destination realm is gone"))
 }
 
 // ---- MessageEvent (HTML §9.2) ----

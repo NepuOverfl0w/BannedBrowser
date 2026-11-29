@@ -13,6 +13,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- FileList structured cloning preserves the shared File graph, independent
+  native selections and cross-realm/worker message identity. Borrowed
+  structuredClone methods deserialize into their receiver's relevant realm.
 - Scripted form submissions navigate existing frames with actual GET/POST
   transport, captured entry lists and submitter overrides; native and script
   submissions share serialization. Validation, hidden values and legacy form

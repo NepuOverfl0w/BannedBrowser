@@ -10,15 +10,20 @@ use bb_url::Url;
 
 #[test]
 fn native_file_selection_is_uploaded_with_real_bytes_and_original_file_identity() {
-    run_upload(true);
+    run_upload(true, false);
 }
 
 #[test]
 fn live_data_transfer_selection_is_uploaded_with_real_bytes_and_original_file_identity() {
-    run_upload(false);
+    run_upload(false, false);
 }
 
-fn run_upload(native: bool) {
+#[test]
+fn structured_cloned_file_selection_is_uploaded_after_its_source_store_is_cleared() {
+    run_upload(false, true);
+}
+
+fn run_upload(native: bool, clone: bool) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
@@ -98,6 +103,19 @@ fn run_upload(native: bool) {
         setTimeout(upload,0);
     "#,
         )
+    };
+    let html = if clone {
+        html.replace(
+            "setTimeout(upload,0);",
+            r#"
+            var input=document.getElementById('file');
+            input.files=structuredClone(input.files);
+            transfer.items.clear();
+            setTimeout(upload,0);
+        "#,
+        )
+    } else {
+        html
     };
     let mut page = Page::from_html(&client, &html, &url, PageConfig::default(), 200, false);
     let input = page.doc.get_element_by_id("file").unwrap();
