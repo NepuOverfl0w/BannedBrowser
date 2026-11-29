@@ -22,6 +22,7 @@ so the next frame restyles and relays it out.
 | Crate | Responsibility |
 |---|---|
 | `bb-str` | WTF-8 strings (`Wtf8Buf`): UTF-8 that can also hold lone surrogates, for web strings; UTF-16 conversion |
+| `bb-crypto` | First-party SHA-256/384/512 digest primitives from FIPS 180-4, without dependencies; used for Fetch integrity verification |
 | `bb-url` | WHATWG URL parser/serializer, hosts (IPv4/IPv6/IDNA), percent-encoding, form encoding |
 | `bb-net` | HTTP/1.1 client with keep-alive pool, HTTP/2 (`h2/`: framing, HPACK, flow control, one multiplexed connection per origin), TLS (rustls), CONNECT proxies, content codings, redirects, `data:`/`file:`/`about:`, encoding sniffing, the HTTP cache (`cache.rs`, RFC 9111), cookies (`cookies.rs`, RFC 6265bis) and the Public Suffix List (`psl.rs`; embedded by `build.rs`, refreshed daily by the shell) |
 | `bb-dom` | Arena DOM (`NodeId` indices), dirty flags, html5lib dump, serializer; select/option state (`select.rs`), form control values, checkedness, form owners (`forms.rs`), the focused element and focusable areas (`focus.rs`), constraint validation (`validity.rs`; `pattern` and URL checks are hooks the host installs, as bb-dom has no JS or URL parser), and shadow trees (`shadow.rs`: a shadow root is a parentless DocumentFragment the document maps to its host; slot assignment is computed from the tree; `flat_children` gives the flat tree style and layout walk) |
@@ -62,6 +63,11 @@ Script requests also carry a referrer URL and policy, not an author-controlled
 Referer header. bb-net sanitizes/reduces the referrer before every hop and applies
 redirect policy headers without restoring information stripped at prior hops.
 Policy-container delivery from documents/meta/CSP is still unfinished.
+Fetch retains integrity metadata in Requests and pending completions, including
+clones, live cross-realm copies and streamed uploads. Before exposing a response,
+it verifies the fully read decoded internal bytes against the strongest supported
+algorithm; nonempty integrity requirements reject opaque/opaque-redirect responses.
+This does not yet supply script/module/link integrity or CORS enforcement.
 
 The engine temporarily retargets the page's shared Window/VM to the interacting
 child realm. While a native child default action runs, parent and sibling

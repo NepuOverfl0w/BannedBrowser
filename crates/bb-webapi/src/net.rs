@@ -105,6 +105,7 @@ pub enum Pending {
         origin: crate::frames::FrameOrigin,
         head: bool,
         redirect: RedirectMode,
+        integrity: String,
     },
     /// An XMLHttpRequest object.
     Xhr(ObjRef),
@@ -1250,6 +1251,7 @@ const Q_CACHE: usize = 10;
 const Q_SOURCELESS: usize = 11;
 const Q_REFERRER: usize = 12;
 const Q_REFERRER_POLICY: usize = 13;
+const Q_INTEGRITY: usize = 14;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1309,6 +1311,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         sourceless0,
         referrer0,
         referrer_policy0,
+        integrity0,
     ) = match input_request {
         Some(r) => {
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
@@ -1331,6 +1334,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 slot(vm, r, Q_SOURCELESS),
                 slot(vm, r, Q_REFERRER),
                 slot(vm, r, Q_REFERRER_POLICY),
+                slot(vm, r, Q_INTEGRITY),
             )
         }
         _ => {
@@ -1356,6 +1360,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 js("default"),
                 Value::Bool(false),
                 js("about:client"),
+                js(""),
                 js(""),
             )
         }
@@ -1386,6 +1391,10 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if !matches!(credentials.as_str(), "omit" | "same-origin" | "include") {
         return vm.type_error("invalid request credentials mode");
     }
+    let integrity = match member(vm, "integrity")? {
+        Value::Undefined => rstr(vm, &integrity0)?,
+        value => rstr(vm, &value)?,
+    };
     let mode = match member(vm, "mode")? {
         Value::Undefined => rstr(vm, &mode0)?,
         value => rstr(vm, &value)?,
@@ -1565,6 +1574,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             Value::Bool(sourceless),
             js(&referrer),
             js(&referrer_policy),
+            js(&integrity),
         ],
     );
     Ok(Value::Object(o))
@@ -1582,6 +1592,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         ("cache", Q_CACHE),
         ("referrer", Q_REFERRER),
         ("referrerPolicy", Q_REFERRER_POLICY),
+        ("integrity", Q_INTEGRITY),
     ] {
         attr_with(
             vm,
@@ -1617,7 +1628,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    for (name, v) in [("integrity", ""), ("destination", ""), ("duplex", "half")] {
+    for (name, v) in [("destination", ""), ("duplex", "half")] {
         attr_with(
             vm,
             proto,
@@ -1637,7 +1648,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_REFERRER_POLICY).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_INTEGRITY).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1747,6 +1758,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             slot(vm, r, Q_CACHE),
             slot(vm, r, Q_REFERRER),
             slot(vm, r, Q_REFERRER_POLICY),
+            slot(vm, r, Q_INTEGRITY),
         ];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
@@ -1773,6 +1785,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         origin,
         head: method == "HEAD",
         redirect,
+        integrity: rstr(vm, &slot(vm, r, Q_INTEGRITY))?,
     };
     let credentials = credentials_for(&h, &rstr(vm, &slot(vm, r, Q_CREDENTIALS))?);
     let allowed_origin = allowed_origin_for(&h, &rstr(vm, &slot(vm, r, Q_MODE))?);
@@ -1831,6 +1844,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         origin: crate::frames::origin(&h),
         head: method == "HEAD",
         redirect,
+        integrity: rstr(vm, &get(13))?,
     };
     let credentials = credentials_for(&h, &rstr(vm, &get(8))?);
     let allowed_origin = allowed_origin_for(&h, &rstr(vm, &get(6))?);
@@ -1859,7 +1873,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
 pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse, String>) -> JsResult<()> {
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
-        Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect } => {
+        Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect, integrity } => {
             if let Value::Object(s) = signal {
                 if signal_aborted(vm, s) {
                     return Ok(());
@@ -1887,12 +1901,30 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                         vm.call(&reject, Value::Undefined, vec![error])?;
                         return Ok(());
                     }
+                    let opaque = mode == "no-cors" && cross && url.scheme() != "data";
+                    // Fetch §4.1: verify fully read internal bytes before the
+                    // response is exposed. Opaque/opaque-redirect responses
+                    // cannot satisfy a non-empty integrity requirement.
+                    let body = if head || matches!(resp.status, 101 | 103 | 204 | 205 | 304) {
+                        &[][..]
+                    } else {
+                        resp.body.as_slice()
+                    };
+                    if !integrity.is_empty()
+                        && (opaque
+                            || (is_redirect && redirect == RedirectMode::Manual)
+                            || !crate::integrity::matches(body, &integrity))
+                    {
+                        let error =
+                            vm.error(bb_js::vm::ErrorKind::Type, "response integrity verification failed");
+                        vm.call(&reject, Value::Undefined, vec![error])?;
+                        return Ok(());
+                    }
                     if is_redirect && redirect == RedirectMode::Manual {
                         let response = new_response(vm, h, None, &resp, "opaqueredirect", false);
                         vm.call(&resolve, Value::Undefined, vec![Value::Object(response)])?;
                         return Ok(());
                     }
-                    let opaque = mode == "no-cors" && cross && url.scheme() != "data";
                     // TODO(Fetch §4.5): the embedder currently supplies only the
                     // final URL. Preserve taint through intermediate redirects
                     // when redirect processing moves into the Fetch layer.

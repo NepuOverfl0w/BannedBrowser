@@ -13,6 +13,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Fetch verifies integrity metadata against actual response bytes using our own
+  SHA-256/384/512 primitives, including strongest-algorithm selection and rejection
+  before exposing a mismatched or opaque response.
+- Bodyless HTTP/1 responses retire their connections so delayed illegal bytes
+  cannot become a later response. WPT network errors reach Fetch rather than
+  panicking in the fixture transport; the entire Fetch basic directory is gated.
 - WPT primary origins use configured non-default ports, avoiding default-port
   expectation mismatches without changing browser URL serialization.
 - Fetch referrer policies sanitize and constrain real HTTP headers at every

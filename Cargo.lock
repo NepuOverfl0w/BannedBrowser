@@ -190,6 +190,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bb-crypto"
+version = "0.2.0-dev"
+
+[[package]]
 name = "bb-css"
 version = "0.2.0-dev"
 dependencies = [
@@ -358,6 +362,7 @@ dependencies = [
 name = "bb-webapi"
 version = "0.2.0-dev"
 dependencies = [
+ "bb-crypto",
  "bb-css",
  "bb-dom",
  "bb-html",

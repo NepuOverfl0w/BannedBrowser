@@ -39,6 +39,7 @@ const DIRS: &[&str] = &[
     "encoding",
     "fetch/api/headers",
     "fetch/api/request",
+    "fetch/api/basic",
     "fetch/api/response",
     "fetch/api/body",
     "css/geometry",
@@ -111,14 +112,14 @@ impl Embedder for TestEmbedder {
             cache: bb_webapi::net::CacheMode::Default,
             referrer: None,
             referrer_policy: String::new(),
-        });
+        })?;
         if !(200..300).contains(&response.status) {
             return Err(format!("script {url}: HTTP {}", response.status));
         }
         Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
-        Ok(serve(req))
+        serve(req)
     }
     fn now_ms(&self) -> f64 {
         self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0
@@ -143,7 +144,7 @@ impl Embedder for TestEmbedder {
             referrer: None,
             referrer_policy: String::new(),
         };
-        let r = serve(req);
+        let r = serve(req).ok()?;
         if r.status != 200 {
             return None;
         }
@@ -157,24 +158,24 @@ struct FileNet;
 
 impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
-        Ok(serve(req))
+        serve(req)
     }
 }
 
 /// Requests use the pinned WPT server, apart from our generated worker wrappers and data:.
-fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
+fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
     if req.url.scheme() == "data" {
         let (status, ct, body) = match bb_net::data_url::process(&req.url) {
             Some((ct, body)) => (200, ct, body),
             None => (400, String::new(), Vec::new()),
         };
-        return bb_webapi::net::HttpResponse {
+        return Ok(bb_webapi::net::HttpResponse {
             url: req.url,
             status,
             status_text: if status == 200 { "OK" } else { "Bad Request" }.to_string(),
             headers: vec![("content-type".into(), ct)],
             body,
-        };
+        });
     }
     let mut path = req.url.pathname();
     // wptserve's alias for the WebIDL parser idlharness.js loads.
@@ -192,9 +193,9 @@ fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
         let original = req.url.clone();
         let mut req = req;
         req.url.set_pathname(&path);
-        let mut response = wpt_server::fetch(req).expect("serve WPT fixture");
+        let mut response = wpt_server::fetch(req)?;
         response.url = original;
-        return response;
+        return Ok(response);
     }
     let file = root().join(path.trim_start_matches('/'));
     let (status, status_text, body) = match generated {
@@ -224,7 +225,13 @@ fn serve(req: bb_webapi::net::HttpRequest) -> bb_webapi::net::HttpResponse {
         headers.retain(|(key, _): &(String, String)| !key.eq_ignore_ascii_case(&name));
         headers.push((name, substitute(&value, &req.url)));
     }
-    bb_webapi::net::HttpResponse { url: req.url, status, status_text: status_text.to_string(), headers, body }
+    Ok(bb_webapi::net::HttpResponse {
+        url: req.url,
+        status,
+        status_text: status_text.to_string(),
+        headers,
+        body,
+    })
 }
 
 /// wptserve's response-header sidecars: ancestor __dir__.headers, then FILE.headers.
@@ -484,6 +491,10 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             referrer: None,
             referrer_policy: String::new(),
         });
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => return (0, 1, vec![format!("{rel}: test document network error: {error}")]),
+        };
         if !(200..300).contains(&response.status) {
             return (0, 1, vec![format!("{rel}: test document HTTP {}", response.status)]);
         }

@@ -29,6 +29,7 @@ pub mod host;
 pub mod html;
 pub mod idl;
 pub mod importmap;
+mod integrity;
 pub mod internals;
 pub mod loader;
 mod multipart;

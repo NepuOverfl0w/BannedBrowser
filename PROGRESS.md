@@ -950,9 +950,57 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   messages. Single-byte iframe encoding passes **168/168**, **1/1 files**.
   Formatting, workspace/Windows clippy, portable macOS checks, fixture transport
   and dependency checks pass.
-* A fresh full workspace and Linux GUI snapshot containing referrer policy and
-  aligned primary ports is running. All remaining harness failures and missing
-  APIs still count against release readiness; no release was created.
+* That full workspace snapshot completed and failed WPT at **695432/709434**,
+  **3062/5310 files**, leaving **14002 non-passing subtests**. Cargo stopped at
+  WPT; this is not a workspace pass. Linux GUI smoke passed **12/12**.
+* Completed CI `46314191111` (`4a0e4d0`) also fails WPT on every platform:
+  Linux **695432/709434**, **3062/5310 files**; macOS **695428/709434**,
+  **3060/5310 files**; Windows **695434/709434**, **3062/5310 files**.
+  The latest Windows denominator matches Linux/macOS; the older smaller
+  denominator's cause is not established. CI `46313892031` (`5a28658`) likewise
+  failed on all platforms (Linux/Windows **695397/709434**, macOS
+  **695392/709434**). All failures remain blocking; no release was created.
+
+### Fetch integrity verifies actual response bytes (2026-11-29)
+
+* Request.integrity converts and persists through copies/clones, foreign-realm
+  getters, streamed uploads and resolved Blob URLs. Fetch verifies fully read
+  internal decoded bytes before exposing a response; mismatches reject with
+  TypeError. Nonempty integrity rejects opaque/opaque-redirect responses.
+* First-party bb-crypto implements SHA-256/384/512 from FIPS 180-4, without
+  dependencies or unsafe code. Four tests pass: standard known answers,
+  million-byte vectors, independently generated padding-boundary corpus and
+  randomized binary-input robustness. SRI uses the strongest understood algorithm,
+  accepts alternatives at that strength, base64url/unpadded digests and ignored
+  options, and does not fall back to a matching weaker digest.
+* Eight Web API regressions and three SRI algorithm/robustness tests pass.
+  A real page/HTTP/HTTPS test passes 17 checks including gzip-decoded bytes,
+  cached responses, redirects, streamed uploads and pre-exposure rejection.
+  Pinned integrity WPT passes **54/54**, **3/3 files** in window/dedicated/shared
+  workers. Request WPT improves to **1227/1396**, **43/97 files**, still failing.
+* The entire Fetch basic directory is now discovered, not only integrity tests.
+  Its initial snapshot failed **884/1176**, **44/121 files**, including fixture
+  panics on malformed chunk framing and bytes after bodyless responses.
+  The runner now propagates transport errors through Fetch/script/document
+  loading rather than panicking. Actual post-header streaming error delivery
+  remains unimplemented: error-after-response WPT fails **0/7**, **0/4 files**.
+* HTTP/1 bodyless responses retire their connections rather than risk late
+  illegal bytes becoming another response. A raw TCP regression returns forged
+  bytes without the fix, and passes with it for HEAD/204/304. This deliberately
+  trades connection reuse on those responses for isolation; ordinary GET reuse
+  still passes. Null-body WPT now passes all **33/33** supported-scope assertions
+  (**33/34**, **3/4 files** overall; missing ServiceWorker remains a failure).
+* Workspace clippy, Windows clippy, portable macOS checks, formatting,
+  dependency checks, prior Fetch/realm/body/Blob regressions, engine scripts
+  **31/31**, frame focus **18/18**, reftests **54/54** and doctests pass on the
+  integrity snapshot. Complete bb-net, HTTP integration **44/44**, HTTP/2 **9/9**,
+  fixture transport and real engine network checks pass after bodyless isolation.
+  The refreshed basic-directory run fails **895/1187**, **45/121 files**, without
+  fixture panics; the increased denominator reflects tests now reaching results.
+  The expanded full workspace snapshot started before the last transport fixes;
+  its result is pending. Document/meta/CSP
+  policy containers, full RequestInit conversion, CORS/preflight, script/module
+  integrity and streaming network bodies remain release gaps.
 
 ### Historical whatismybrowser.com check
 

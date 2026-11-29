@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+bb-crypto.workspace = true
 bb-js.workspace = true
 bb-dom.workspace = true
 bb-html.workspace = true

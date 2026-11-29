@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/bb-str",
+    "crates/bb-crypto",
     "crates/bb-url",
     "crates/bb-net",
     "crates/bb-dom",
@@ -33,6 +34,7 @@ authors = ["BannedBrowser contributors"]
 
 [workspace.dependencies]
 bb-str = { path = "crates/bb-str" }
+bb-crypto = { path = "crates/bb-crypto" }
 bb-url = { path = "crates/bb-url" }
 bb-net = { path = "crates/bb-net" }
 bb-dom = { path = "crates/bb-dom" }

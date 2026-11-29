@@ -29,6 +29,13 @@ the banned list on every CI run.
 Planned (already allowed by the project rules, not yet used): `rfd`, `accesskit`,
 `accesskit_winit`, `keyring`, `once_cell`.
 
+## First-party primitives
+
+`bb-crypto` is a first-party workspace crate, not a third-party dependency. It
+implements SHA-256/384/512 directly from FIPS 180-4 for content-integrity checks,
+without external crates or unsafe code. TLS still uses the existing rustls/ring
+platform stack; no third-party web-standard implementation is added.
+
 ## Test-server dependencies (not linked into the browser)
 
 `tests/server/requirements.txt` pins Python `h2` for the HTTP/2 test server and

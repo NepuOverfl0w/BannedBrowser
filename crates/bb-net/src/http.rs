@@ -748,6 +748,11 @@ fn exchange(
         !headers.has_token("connection", "close")
     };
     let complete = if no_body {
+        // RFC 9112 §6.3: HEAD, 1xx, 204 and 304 end at the header terminator;
+        // never drain a purported body using Content-Length/Transfer-Encoding.
+        // Retire this connection conservatively: illegal payload bytes can arrive
+        // after this read and otherwise be mistaken for the next response.
+        reusable = false;
         true
     } else if chunked {
         decode_chunked(&mut r, &mut body, &mut progress).map_err(|e| (e, true))?

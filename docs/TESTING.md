@@ -20,6 +20,14 @@ cancellation, and that the shell scrolls for normal script focus but not for
 
 ## Interpreting conformance results
 
+Fetch basic tests (`fetch/api/basic/`) are included in the strict WPT gate.
+`cargo test -p bb-crypto` checks FIPS known answers, million-byte vectors and an
+independent padding-boundary corpus. `cargo test -p bb-webapi --test fetch_integrity`
+checks metadata ownership and pre-exposure verification; `cargo test -p bb-engine
+--test fetch_integrity` exercises real HTTP, gzip, cache, redirects and uploads.
+`cargo test -p bb-net --test bodyless_connections` checks that delayed unsolicited
+bytes after HEAD/204/304 cannot poison subsequent responses.
+
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing
 subtests and no harness errors. The old successful exits with partial totals
