@@ -12,9 +12,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - Frame clicks, keyboard/text input and form events now run in the child window's
   realm, with cancellation before default actions. Frames answer computed-style,
   geometry and hit-test queries with their own live viewport and layout.
-- Focus follows frame-container chains; `preventScroll`, autofocus, scoped
-  shadow/slot Tab order and distinct `:focus-visible` indication are implemented.
+- Partial focus improvements: frame-container chains, `preventScroll`, autofocus,
+  scoped shadow/slot Tab order and distinct `:focus-visible` indication.
   Scrolled-frame rectangles and input coordinates are viewport-relative.
+  Remaining focus/conformance gaps are listed in PROGRESS.md; milestone E is not complete.
 - **International domain names follow UTS #46**: bb-url maps hosts with Unicode's IDNA
   mapping table (generated from Unicode 18 data), with CheckBidi and CheckJoiners; all of WPT's
   IdnaTestV2 and toascii cases pass (ASCII hosts are only lowercased, as the URL Standard's

@@ -2,8 +2,8 @@
 
 _Last updated: 2026-11-29. Milestones A–D are done; E remains in progress._
 
-v0.2 is co-developed by Claude and GPT. Every contributor follows `AGENTS.md`;
-`CLAUDE.md` additionally describes its cloud environment. Status below reflects the
+v0.2 development is shared; every contributor follows `AGENTS.md`.
+Status below reflects the
 commits through `e98db80` and the frame input/layout and focus follow-up.
 The previous detailed log is preserved in
 [docs/PROGRESS-2026-11-26.md](docs/PROGRESS-2026-11-26.md), including the v0.1
@@ -21,7 +21,7 @@ release checklist, site checks, historical measurements and maintainer decisions
 | E: Web APIs | In progress; implementation breadth is not full WPT conformance |
 | E2–M | Planned in the order below |
 
-## Milestone E: implemented
+## Milestone E: current implementation (partial)
 
 * **DOM and events:** Node/Document/Element/CharacterData/Attr, collections,
   innerHTML/outerHTML, reflected HTML attributes, capture/bubbling/handlers,
@@ -55,6 +55,10 @@ release checklist, site checks, historical measurements and maintainer decisions
   to their hosts while scripts run.
 
 ### Frame input, frame layout and focus follow-up (2026-11-29)
+
+The targeted regressions pass, but this follow-up is not a claim of complete
+frame/focus conformance. The remaining gaps and failed subtests below still
+have to be resolved to meet the repository's completion bar.
 
 * Click, keyboard and text events reach the innermost frame's realm as trusted
   events. Cancellation suppresses the native default action. Native focus,
@@ -104,6 +108,9 @@ The remaining conformance and API gaps include:
 
 No API list or successful Rust test-runner exit should be read as a claim that
 all of WPT passes. The actual subtest totals and remaining failures matter.
+The full run still has **21,137 subtests that do not pass**, including **41/113**
+in `shadow-dom/focus`. Under `AGENTS.md` hard rules 9–10, milestone E is
+**unfinished**; a successful runner exit is not an exception to the 100% bar.
 
 ## Verification
 
