@@ -677,13 +677,25 @@ fn el(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
 pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef) {
     op(vm, el_proto, "getBoundingClientRect", 0, |vm, c| {
         let (h, n) = el(vm, &c)?;
-        let b = box_info(vm, &h, n)?.map_or([0.0; 4], |b| b.border);
+        let b = box_info(vm, &h, n)?.map_or([0.0; 4], |b| {
+            let mut r = b.border;
+            let (x, y) = h.embedder.scroll_offset();
+            r[0] -= x;
+            r[1] -= y;
+            r
+        });
         Ok(new_rect(vm, &h, b))
     });
     op(vm, el_proto, "getClientRects", 0, |vm, c| {
         let (h, n) = el(vm, &c)?;
         let rects = match box_info(vm, &h, n)? {
-            Some(b) => vec![new_rect(vm, &h, b.border)],
+            Some(b) => {
+                let mut r = b.border;
+                let (x, y) = h.embedder.scroll_offset();
+                r[0] -= x;
+                r[1] -= y;
+                vec![new_rect(vm, &h, r)]
+            }
             None => Vec::new(),
         };
         let o = vm.new_host_object(Some(h.proto(C::DOMRectList)), C::DOMRectList as u32, 0, true);

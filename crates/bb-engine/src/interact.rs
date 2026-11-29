@@ -25,6 +25,7 @@ pub enum FocusKind {
     Button,
     Link,
     Summary,
+    Element,
 }
 
 impl FocusKind {
@@ -38,6 +39,7 @@ impl FocusKind {
             FocusKind::Button => "button",
             FocusKind::Link => "link",
             FocusKind::Summary => "summary",
+            FocusKind::Element => "element",
         }
     }
 }
@@ -143,7 +145,7 @@ pub struct FocusState {
 }
 
 /// The focus kind of an element if it is focusable (§6.6.2 "focusable area", for the elements
-/// we support; no `tabindex` on other elements yet).
+/// we support, plus other elements made focusable by `tabindex`).
 pub fn focus_kind(doc: &Document, n: NodeId) -> Option<FocusKind> {
     let e = doc.element(n)?;
     if e.ns != bb_dom::Namespace::Html {
@@ -172,6 +174,7 @@ pub fn focus_kind(doc: &Document, n: NodeId) -> Option<FocusKind> {
                 return None;
             }
         }
+        _ if doc.is_focusable(n) => FocusKind::Element,
         _ => return None,
     };
     if doc.is_disabled(n) {
@@ -187,6 +190,20 @@ fn labeled_control(doc: &Document, label: NodeId) -> Option<NodeId> {
 }
 
 impl Page {
+    /// Input modality belongs to the whole top-level traversable, including other frames
+    /// which a listener may focus. A modality change can restyle an already focused button.
+    pub(crate) fn input_modality(&mut self, keyboard: bool) {
+        let before = self.doc.focus_visible();
+        self.doc.set_focus_modality(keyboard);
+        if before != self.doc.focus_visible() {
+            self.restyle();
+            self.script_repaint = true;
+        }
+        for frame in &mut self.frames {
+            frame.page.input_modality(keyboard);
+        }
+    }
+
     /// The focused element of the innermost focused document, its kind, and its rect in this
     /// page's coordinates.
     pub fn focused(&self) -> Option<(FocusKind, Rect)> {
@@ -220,9 +237,7 @@ impl Page {
     pub fn blur(&mut self) -> bool {
         let had = self.focus.node.is_some() || self.focus.frame.is_some();
         if let Some(i) = self.focus.frame.take() {
-            if let Some(f) = self.frames.get_mut(i) {
-                f.page.blur();
-            }
+            self.in_frame(i, |p| p.blur());
         }
         let left = self.focus.node.take();
         self.focus.editor = None;
@@ -230,6 +245,14 @@ impl Page {
             self.rebuild_display();
         }
         self.committed(left);
+        if self.doc.focused().is_some() {
+            if self.script.is_some() {
+                self.with_window(|w| w.focus_changed(None));
+            } else {
+                self.doc.set_focused(None);
+                self.restyle();
+            }
+        }
         had
     }
 
@@ -257,6 +280,7 @@ impl Page {
                 self.restyle();
             }
         }
+        self.request_focus_scroll();
     }
 
     /// Focus `n` (or nothing) in the browser's own state (editor, caret) and the DOM, without
@@ -267,11 +291,28 @@ impl Page {
         self.restyle();
     }
 
+    pub(crate) fn apply_script_focus(&mut self, request: bb_webapi::focus::FocusRequest) {
+        if let Some(index) = request.node.and_then(|n| self.frames.iter().position(|f| f.node == n)) {
+            self.focus.node = request.node;
+            self.focus.frame = Some(index);
+            self.focus.editor = None;
+        } else if self.focus.node != request.node || (request.node.is_none() && self.focus.frame.is_some()) {
+            self.focus_from_script(request.node);
+        }
+        if !request.prevent_scroll {
+            self.request_focus_scroll();
+        }
+    }
+
+    fn request_focus_scroll(&mut self) {
+        self.focus_scroll = self.focus.node.and_then(|n| {
+            bb_layout::node_rects(&self.layout, &self.doc, n).into_iter().reduce(|a, b| a.union(&b))
+        });
+    }
+
     fn set_focus_state(&mut self, n: Option<NodeId>) {
         if let Some(i) = self.focus.frame.take() {
-            if let Some(f) = self.frames.get_mut(i) {
-                f.page.blur();
-            }
+            self.in_frame(i, |p| p.blur());
         }
         if self.focus.node != n || n.is_none() {
             self.focus.editor = n.filter(|&n| self.doc.is_text_control(n)).map(|n| {
@@ -317,7 +358,7 @@ impl Page {
 
     /// The focus ring for the display list.
     pub(crate) fn focus_ring(&self) -> Vec<Rect> {
-        if !self.focus.window_focus {
+        if !self.focus.window_focus || !self.doc.focus_visible() {
             return Vec::new();
         }
         match self.focus.node {
@@ -345,19 +386,21 @@ impl Page {
     /// (§6.5 / §4.10), `<summary>` toggling, label activation. `image_point` handling and form
     /// submission are reported in the outcome.
     pub fn click(&mut self, x: f32, y: f32) -> Outcome {
+        self.input_modality(false);
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
-            if self.focus.node.take().is_some() {
-                self.focus.editor = None;
-                self.rebuild_display();
+            let container = self.frames[i].node;
+            if self.focus.frame != Some(i) {
+                self.focus_node(Some(container));
             }
-            if self.focus.frame.is_some_and(|f| f != i) {
-                if let Some(old) = self.focus.frame.and_then(|f| self.frames.get_mut(f)) {
-                    old.page.blur();
-                }
-            }
+            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
+                return Outcome::default();
+            };
             self.focus.frame = Some(i);
-            let f = &mut self.frames[i];
-            let mut out = f.page.click(lx, ly);
+            let mut out = self.in_frame(i, |p| p.click(lx, ly));
+            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
+                return Outcome::default();
+            };
+            let f = &self.frames[i];
             let (fx, fy, sy) = (f.rect.x, f.rect.y, f.scroll_y);
             if let Some((_, path)) = out.submit.as_mut() {
                 path.insert(0, i);
@@ -373,6 +416,10 @@ impl Page {
         let mut target = None;
         let mut cur = hit;
         while let Some(n) = cur {
+            if let Some(delegate) = self.doc.focus_target(n).filter(|&t| t != n && self.rendered(t)) {
+                target = Some(delegate);
+                break;
+            }
             if focus_kind(&self.doc, n).is_some_and(|k| k != FocusKind::Link) || self.doc.is_html(n, "label")
             {
                 target = Some(n);
@@ -382,7 +429,7 @@ impl Page {
             if self.doc.is_disabled(n) && self.doc.element(n).is_some_and(|e| e.name != "fieldset") {
                 return Outcome { repaint: self.blur(), consumed: true, ..Default::default() };
             }
-            cur = self.doc.parent(n);
+            cur = self.doc.flat_parent(n);
         }
         let Some(mut el) = target else {
             return Outcome { repaint: self.blur(), ..Default::default() };
@@ -617,7 +664,11 @@ impl Page {
     /// The user picked option `index` of `select` in the document at `frame_path`.
     pub fn choose_option(&mut self, frame_path: &[usize], select: NodeId, index: usize) -> bool {
         if let Some((&first, rest)) = frame_path.split_first() {
-            return self.frames.get_mut(first).is_some_and(|f| f.page.choose_option(rest, select, index));
+            return if first < self.frames.len() {
+                self.in_frame(first, |p| p.choose_option(rest, select, index))
+            } else {
+                false
+            };
         }
         let Some(&option) = self.doc.list_of_options(select).get(index) else { return false };
         if self.doc.is_disabled(select) || !self.doc.user_select_option(select, option) {
@@ -658,7 +709,7 @@ impl Page {
     /// Typed text (an IME commit or a printable key) goes to the focused text control.
     pub fn insert_text(&mut self, text: &str) -> Outcome {
         if let Some(i) = self.focus.frame {
-            return self.frames.get_mut(i).map(|f| f.page.insert_text(text)).unwrap_or_default();
+            return self.in_frame(i, |p| p.insert_text(text));
         }
         let Some(n) = self.focus.node else { return Outcome::default() };
         if self.focus.editor.is_none() {
@@ -681,10 +732,15 @@ impl Page {
 
     /// A key press while the page has focus.
     pub fn key(&mut self, key: PageKey, m: KeyMods) -> Outcome {
+        self.input_modality(true);
         if let Some(i) = self.focus.frame {
-            let mut out = match self.frames.get_mut(i) {
-                Some(f) => f.page.key(key, m),
-                None => Outcome::default(),
+            let Some(container) = self.frames.get(i).map(|f| f.node) else {
+                self.focus.frame = None;
+                return Outcome::default();
+            };
+            let mut out = self.in_frame(i, |p| p.key(key, m));
+            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
+                return Outcome::default();
             };
             if let Some((_, path)) = out.submit.as_mut() {
                 path.insert(0, i);
@@ -693,7 +749,7 @@ impl Page {
                 h.frame_path.insert(0, i);
             }
             if let Some(p) = out.popup.as_mut() {
-                let f = &self.frames[i];
+                let Some(f) = self.frames.get(i) else { return Outcome::default() };
                 p.frame_path.insert(0, i);
                 p.rect = Rect::new(p.rect.x + f.rect.x, p.rect.y + f.rect.y - f.scroll_y, p.rect.w, p.rect.h);
             }
@@ -851,38 +907,60 @@ impl Page {
         if s.display == bb_style::Display::None || s.visibility != bb_style::Visibility::Visible {
             return false;
         }
-        !self
-            .doc
-            .ancestors(n)
-            .any(|a| self.styles.get(a).is_some_and(|s| s.display == bb_style::Display::None))
-            && !bb_layout::node_rects(&self.layout, &self.doc, n).is_empty()
+        let mut cur = Some(n);
+        while let Some(a) = cur {
+            if self.doc.attr(a, "inert").is_some()
+                || self.styles.get(a).is_some_and(|s| s.display == bb_style::Display::None)
+            {
+                return false;
+            }
+            cur = self.doc.flat_parent(a);
+        }
+        !bb_layout::node_rects(&self.layout, &self.doc, n).is_empty()
     }
 
-    /// This document's sequential focus navigation order: elements with a positive `tabindex`
-    /// in ascending order, then the rest in tree order; `tabindex < 0` is skipped. Child frames
-    /// appear where their frame element is, as `Err(frame index)`.
+    /// HTML §6.6.3 "flattened tabindex-ordered focus navigation scope": positive tabindex
+    /// values sort within a scope, not across its shadow hosts or slots. Expand each owner's
+    /// scope at its own position, using assigned nodes (or fallback) for slots.
     fn focus_order(&self) -> Vec<Result<NodeId, usize>> {
-        let mut positive = Vec::new();
-        let mut normal = Vec::new();
-        for n in self.doc.descendants(Document::ROOT) {
+        let d = &self.doc;
+        let owner = |n| d.shadow_root(n).is_some() || (d.is_slot(n) && d.containing_shadow_root(n).is_some());
+        let scope = |root| {
+            let mut entries = Vec::new();
+            let mut stack = d.flat_children(root);
+            stack.reverse();
+            while let Some(n) = stack.pop() {
+                if owner(n) || d.is_focusable(n) || self.frames.iter().any(|f| f.node == n) {
+                    if !d.tabindex(n).is_some_and(|t| t < 0) {
+                        entries.push(n);
+                    }
+                }
+                if !owner(n) {
+                    stack.extend(d.flat_children(n).into_iter().rev());
+                }
+            }
+            entries.sort_by_key(|&n| d.tabindex(n).filter(|&t| t > 0).unwrap_or(i64::MAX));
+            entries
+        };
+        let mut out = Vec::new();
+        let mut stack: Vec<_> = scope(Document::ROOT).into_iter().rev().collect();
+        while let Some(n) = stack.pop() {
             if let Some(i) = self.frames.iter().position(|f| f.node == n) {
-                normal.push(Err(i));
-                continue;
-            }
-            if focus_kind(&self.doc, n).is_none() {
-                continue;
-            }
-            let tabindex = self.doc.attr(n, "tabindex").and_then(|t| t.trim().parse::<i64>().ok());
-            if tabindex.is_some_and(|t| t < 0) || !self.rendered(n) {
-                continue;
-            }
-            match tabindex {
-                Some(t) if t > 0 => positive.push((t, n)),
-                _ => normal.push(Ok(n)),
+                if self.rendered(n) || self.frameset.is_some() {
+                    out.push(Err(i));
+                }
+            } else {
+                let delegates =
+                    d.shadow_root(n).and_then(|r| d.shadow_info(r)).is_some_and(|i| i.delegates_focus);
+                if !delegates && d.is_focusable(n) && self.rendered(n) {
+                    out.push(Ok(n));
+                }
+                if owner(n) {
+                    stack.extend(scope(n).into_iter().rev());
+                }
             }
         }
-        positive.sort_by_key(|&(t, _)| t);
-        positive.into_iter().map(|(_, n)| Ok(n)).chain(normal).collect()
+        out
     }
 
     /// Move focus to the next (or previous) element, entering child frames.
@@ -895,8 +973,8 @@ impl Page {
     fn tab_from_frame(&mut self, frame: usize, forward: bool) -> Outcome {
         let order = self.focus_order();
         let cur = order.iter().position(|e| *e == Err(frame));
-        if let Some(f) = self.frames.get_mut(frame) {
-            f.page.blur();
+        if frame < self.frames.len() {
+            self.in_frame(frame, |p| p.blur());
         }
         self.focus.frame = None;
         self.tab_from(order, cur, forward)
@@ -922,11 +1000,9 @@ impl Page {
                 }
                 Err(i) => {
                     // Into the frame: its first (or last) element.
-                    if self.focus.node.take().is_some() {
-                        self.focus.editor = None;
-                    }
+                    self.focus_node(Some(self.frames[i].node));
                     self.focus.frame = Some(i);
-                    let out = self.frames[i].page.tab(forward);
+                    let out = self.in_frame(i, |p| p.tab(forward));
                     if out.focus_exit.is_none() {
                         self.rebuild_display();
                         return out;

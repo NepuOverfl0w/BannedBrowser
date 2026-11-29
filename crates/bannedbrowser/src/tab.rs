@@ -254,6 +254,7 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
         }
         let max_scroll = (page.content_height() - viewport.1).max(0.0);
         let sy = scroll_y.clamp(0.0, max_scroll);
+        page.set_scroll_offset(0.0, sy);
         let c = page.render(sy, scale, w, h);
         // Element rects for the GUI tests: internal pages always, every page under test.
         let internal = page.error.is_some() || page.url.scheme() == "about";
@@ -322,6 +323,8 @@ fn after_script_event(
     last_render: &Option<(f32, f32, f32, f32, bool)>,
     render: RenderFn,
 ) {
+    let focus = p.focused();
+    notify(id, TabEvent::Focus { kind: focus.map(|f| f.0), rect: p.focus_scroll.take() });
     if std::mem::take(&mut p.script_title_changed) {
         notify(id, loaded_event(p));
     }
@@ -387,7 +390,7 @@ fn apply_outcome(
     }
     let focus_now = p.focused();
     if focus_now != focus_before {
-        notify(id, TabEvent::Focus { kind: focus_now.map(|f| f.0), rect: focus_now.map(|f| f.1) });
+        notify(id, TabEvent::Focus { kind: focus_now.map(|f| f.0), rect: p.focus_scroll.take() });
     }
     if let Some((rect, message)) = p.validation_report.take() {
         notify(id, TabEvent::Validation { rect, message });
@@ -479,10 +482,10 @@ fn handle(
             };
             p.set_window_focus(*window_focus);
             notify(id, loaded_event(&p));
-            notify(id, TabEvent::Focus { kind: None, rect: None });
             if let Some(f) = render(&mut p, (vw, vh), scale, 0.0, dark) {
                 notify(id, TabEvent::Frame(f));
             }
+            notify(id, TabEvent::Focus { kind: p.focused().map(|f| f.0), rect: p.focus_scroll.take() });
             *last_render = Some((vw, vh, scale, 0.0, dark));
             let fav = p.favicon_url.clone();
             let page_url = p.url.clone();

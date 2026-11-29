@@ -104,6 +104,8 @@ pub struct Page {
     pub encoding: &'static encoding_rs::Encoding,
     /// Keyboard focus in this document (see `interact.rs`).
     pub focus: interact::FocusState,
+    /// A newly focused area to reveal; absent for `focus({preventScroll:true})`.
+    pub focus_scroll: Option<bb_paint::Rect>,
     /// A submission was blocked by an invalid control: its rect (page coordinates) and the
     /// validation message, for the browser to show (HTML §4.10.21.2 "report the problems").
     pub validation_report: Option<(bb_paint::Rect, String)>,
@@ -662,12 +664,22 @@ impl Page {
     ) -> Page {
         let t0 = Instant::now();
         let mut doc = Document::new();
+        host.embedder.set_viewport(config.viewport.0 as f64, config.viewport.1 as f64);
         bb_webapi::frames::swap_document(&host, &mut doc);
         let url = host.url.borrow().clone();
         doc.url = url.href();
         let secure = url.scheme() == "https";
-        let layout_ctx =
-            Rc::new(std::cell::RefCell::new(script::LayoutCtx::new(url.clone(), config, client.clone())));
+        let layout_ctx = host
+            .embedder
+            .as_any()
+            .and_then(|e| e.downcast_ref::<script::PageEmbedder>())
+            .map(|e| e.layout.clone())
+            .unwrap_or_else(|| {
+                Rc::new(std::cell::RefCell::new(script::LayoutCtx::new(url.clone(), config, client.clone())))
+            });
+        if url.scheme() == "about" {
+            layout_ctx.borrow_mut().base = base_url(&doc, parent_base);
+        }
         let stats = LoadStats::default();
         let mut page = Self::assemble(
             client,
@@ -705,7 +717,11 @@ impl Page {
         t0: Instant,
         scripting: bool,
     ) -> Page {
-        let base = base_url(&doc, url);
+        let base = if frame_host.is_some() && url.scheme() == "about" {
+            layout_ctx.borrow().base.clone()
+        } else {
+            base_url(&doc, url)
+        };
         // HTML §15.6: a frameset document renders its frames instead of a body.
         let frameset = doc.body().filter(|&b| doc.is_html(b, "frameset"));
         stats.parse_ms = t0.elapsed().as_millis();
@@ -802,6 +818,7 @@ impl Page {
             find_active: None,
             encoding: encoding_rs::UTF_8,
             focus: interact::FocusState { window_focus: true, ..Default::default() },
+            focus_scroll: None,
             validation_report: None,
             script: window,
             frame_host,
@@ -841,18 +858,16 @@ impl Page {
         }
         let focus = w.take_focus_request();
         self.script = Some(w);
-        // focus()/blur() from scripts move the browser's focus too.
-        if let Some(n) = focus {
-            if self.focus.node != n {
-                self.focus_from_script(n);
-                self.script_repaint = true;
-            }
-        }
         if dirty {
             self.after_script_mutation();
             self.script_repaint = true;
         }
         if self.sync_script_frames() {
+            self.script_repaint = true;
+        }
+        // Children are synchronized first, so the complete focus chain is available.
+        if let Some(request) = focus {
+            self.apply_script_focus(request);
             self.script_repaint = true;
         }
     }
@@ -937,7 +952,7 @@ impl Page {
         let ts = Instant::now();
         self.styles = Stylist::new(&self.sheets, media).compute(&self.doc, &env);
         self.stats.style_ms = ts.elapsed().as_millis();
-        if self.script.is_some() {
+        if self.page_host().is_some() {
             self.load_new_images();
         }
         self.relayout_styles_ready();
@@ -1008,13 +1023,14 @@ impl Page {
         }
         self.stats.layout_ms = tl.elapsed().as_millis();
         self.doc.clear_dirty();
-        if self.script.is_some() {
+        if self.page_host().is_some() {
             if let Ok(mut c) = self.layout_ctx.try_borrow_mut() {
                 c.sheets = self.sheets.clone();
                 c.signature = Some(self.style_signature.clone());
                 c.images = self.images.clone();
                 c.base = self.base_url.clone();
                 c.config = self.config;
+                c.cache = None;
             }
         }
     }
@@ -1044,7 +1060,17 @@ impl Page {
             return;
         }
         self.config.viewport = (w, h);
+        if let Some(host) = self.page_host() {
+            host.embedder.set_viewport(w as f64, h as f64);
+        }
         self.restyle();
+    }
+
+    /// Keep CSSOM View queries in sync with the viewport painted by the shell.
+    pub fn set_scroll_offset(&self, x: f32, y: f32) {
+        if let Some(host) = self.page_host() {
+            host.embedder.set_scroll_offset(x as f64, y as f64);
+        }
     }
 
     pub fn set_dark(&mut self, dark: bool) {

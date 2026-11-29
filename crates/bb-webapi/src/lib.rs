@@ -142,6 +142,8 @@ impl Window {
     pub fn load_html(&mut self, html: &str) {
         let h = self.host.clone();
         loader::load(&mut self.vm, &h, html);
+        let r = focus::autofocus(&mut self.vm, &h);
+        self.end_task(r);
     }
 
     /// Fire the load event (after the embedder loaded the page's subresources).
@@ -159,10 +161,12 @@ impl Window {
 
     /// Run a classic script in the window (e.g. from a `javascript:` URL or a test).
     pub fn run_script(&mut self, src: &str) {
+        self.begin_task();
         let key = self.host.url.borrow().href();
         loader::run_source(&mut self.vm, src, &key, loader::RunKind::Classic);
         let h = self.host.clone();
         loader::register_handlers(&mut self.vm, &h);
+        self.end_task(Ok(()));
     }
 
     /// When the next timer is due (embedder clock, ms), if any, in any of the page's windows.
@@ -362,13 +366,24 @@ impl Window {
 
     /// A focus change scripts made (`focus()`, `blur()`, the focused element removed): the
     /// element now focused (None: the viewport), once.
-    pub fn take_focus_request(&self) -> Option<Option<bb_dom::NodeId>> {
+    pub fn take_focus_request(&self) -> Option<focus::FocusRequest> {
         self.host.focus_request.take()
+    }
+
+    /// Temporarily hand this page's shared VM to another live frame window. Callers must
+    /// restore the original host after the interaction; documents remain owned by their hosts.
+    pub fn retarget(&mut self, host: Rc<Host>) -> bool {
+        if !self.vm.switch_realm(host.frames.borrow().realm) {
+            return false;
+        }
+        self.host = host;
+        true
     }
 
     /// The user moved focus (a click, Tab): the focus update steps with their events.
     pub fn focus_changed(&mut self, new: Option<bb_dom::NodeId>) {
         let h = self.host.clone();
+        h.autofocus_processed.set(true);
         self.begin_task();
         let old = h.docs.borrow().first().and_then(|d| d.focused());
         let r = crate::focus::update(&mut self.vm, &h, 0, old, new);
@@ -460,6 +475,9 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     vm.terminated = false;
     ce::flush(vm, h);
     loader::register_handlers(vm, h);
+    if let Err(e) = focus::autofocus(vm, h) {
+        events::report_exception(vm, e);
+    }
     // A frame's own navigation (location.href = …) is its parent's to do.
     if frames::parent_of(h).is_some() {
         let to = h.pending_navigation.borrow_mut().take();

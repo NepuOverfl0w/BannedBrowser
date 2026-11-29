@@ -237,6 +237,64 @@ fn subdocuments(dl: &DisplayList) -> Vec<(NodeId, Rect)> {
 }
 
 impl Page {
+    /// Run an interaction in a child page using its realm of the shared VM. Parent and
+    /// sibling documents are lent to their hosts too, so a frame listener can access them.
+    /// Only the interacting subtree is reclaimed while its native default action runs.
+    pub(crate) fn in_frame<T: Default>(&mut self, index: usize, f: impl FnOnce(&mut Page) -> T) -> T {
+        if index >= self.frames.len() {
+            return T::default(); // A focus listener may have removed its own container.
+        }
+        let Some(mut window) = self.script.take() else {
+            return f(&mut self.frames[index].page);
+        };
+        let parent = window.host.clone();
+        let Some(child) = self.frames[index].host.clone() else {
+            self.script = Some(window);
+            return f(&mut self.frames[index].page);
+        };
+        window.swap_document(&mut self.doc);
+        self.lend_frame_documents();
+        let page = &mut self.frames[index].page;
+        bb_webapi::frames::swap_document(&child, &mut page.doc);
+        page.lend_frame_documents();
+        if !window.retarget(child.clone()) {
+            page.lend_frame_documents();
+            bb_webapi::frames::swap_document(&child, &mut page.doc);
+            self.lend_frame_documents();
+            bb_webapi::frames::swap_document(&parent, &mut self.doc);
+            self.script = Some(window);
+            return f(&mut self.frames[index].page);
+        }
+        page.script = Some(window);
+        let result = f(page);
+        let mut window = page.script.take().expect("interaction retains the shared VM");
+        page.lend_frame_documents();
+        bb_webapi::frames::swap_document(&child, &mut page.doc);
+        self.lend_frame_documents();
+        bb_webapi::frames::swap_document(&parent, &mut self.doc);
+        window.retarget(parent);
+        self.script = Some(window);
+        // Drain changes made to the parent or siblings by the child's listeners.
+        self.with_window(|_| {});
+        result
+    }
+
+    /// Reveal a child's newly focused area in its own viewport, then pass the visible
+    /// area upward. `preventScroll` produces no request, so neither viewport moves.
+    pub(crate) fn scroll_focused_frame(&mut self, index: usize) {
+        let f = &mut self.frames[index];
+        let Some(r) = f.page.focus_scroll.take() else { return };
+        if f.scrolling {
+            if r.y < f.scroll_y || r.bottom() > f.scroll_y + f.rect.h {
+                let max = (f.page.content_height() - f.rect.h).max(0.0);
+                f.scroll_y = (r.y - (f.rect.h - r.h) / 2.0).clamp(0.0, max);
+            }
+        }
+        f.page.set_scroll_offset(0.0, f.scroll_y);
+        self.focus_scroll =
+            Some(Rect::new(f.rect.x + r.x, f.rect.y + r.y - f.scroll_y, r.w, r.h.min(f.rect.h)));
+    }
+
     /// Update frame rects after a relayout (resizing child viewports).
     pub(crate) fn sync_frames(&mut self) {
         let subs = subdocuments(&self.display_list);
@@ -247,6 +305,7 @@ impl Page {
                 f.page.set_viewport(rect.w, rect.h);
                 let max = (f.page.content_height() - rect.h).max(0.0);
                 f.scroll_y = f.scroll_y.min(max);
+                f.page.set_scroll_offset(0.0, f.scroll_y);
             }
         }
     }
@@ -415,6 +474,13 @@ impl Page {
     pub(crate) fn sync_script_frames(&mut self) -> bool {
         let Some(ph) = self.page_host() else { return false };
         let mut changed = false;
+        let focused_container = self.focus.frame.and_then(|i| self.frames.get(i).map(|f| f.node));
+        let before = self.frames.len();
+        self.frames.retain(|f| f.host.is_none() || bb_webapi::frames::child_of(&ph, f.node).is_some());
+        if self.frames.len() != before {
+            changed = true;
+            self.focus.frame = focused_container.and_then(|n| self.frames.iter().position(|f| f.node == n));
+        }
         for f in &mut self.frames {
             let Some(old) = f.host.clone() else { continue };
             let Some(cur) = bb_webapi::frames::child_of(&ph, f.node) else { continue };
@@ -435,7 +501,14 @@ impl Page {
                     changed = true;
                 }
                 changed |= f.page.sync_script_frames();
+                if let Some(request) = cur.focus_request.take() {
+                    f.page.apply_script_focus(request);
+                    changed = true;
+                }
             }
+        }
+        for index in 0..self.frames.len() {
+            self.scroll_focused_frame(index);
         }
         if ph.dirty.get() || changed {
             let client = self.client.clone();
@@ -669,6 +742,7 @@ impl Page {
         let ny = (f.scroll_y + dy).clamp(0.0, max);
         if (ny - f.scroll_y).abs() > 0.01 {
             f.scroll_y = ny;
+            f.page.set_scroll_offset(0.0, ny);
             return true;
         }
         false

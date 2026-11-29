@@ -315,7 +315,7 @@ impl Vm {
     // ---- realms (§9.3) ----
 
     /// Make realm `id` the current one; false (and nothing changes) if it was dropped.
-    pub(crate) fn switch_realm(&mut self, id: u32) -> bool {
+    pub fn switch_realm(&mut self, id: u32) -> bool {
         if id == self.cur_realm {
             return true;
         }

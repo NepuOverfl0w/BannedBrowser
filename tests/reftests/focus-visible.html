@@ -1,0 +1,10 @@
+<!doctype html>
+<link rel="match" href="focus-visible-ref.html">
+<style>
+body { margin: 0 }
+div { width: 100px; height: 100px; background: green }
+div:focus { background: red }
+div:focus:not(:focus-visible) { background: green }
+</style>
+<div id="target" tabindex="0"></div>
+<script>document.getElementById('target').focus({focusVisible: false});</script>

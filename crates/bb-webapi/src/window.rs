@@ -84,9 +84,13 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     ] {
         attr(vm, g, name, f, None);
     }
-    for name in
-        ["scrollX", "scrollY", "pageXOffset", "pageYOffset", "screenX", "screenY", "screenLeft", "screenTop"]
-    {
+    for name in ["scrollX", "pageXOffset"] {
+        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.embedder.scroll_offset().0)), None);
+    }
+    for name in ["scrollY", "pageYOffset"] {
+        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.embedder.scroll_offset().1)), None);
+    }
+    for name in ["screenX", "screenY", "screenLeft", "screenTop"] {
         attr(vm, g, name, |_, _| Ok(Value::Number(0.0)), None);
     }
     attr(vm, g, "devicePixelRatio", |_, _| Ok(Value::Number(1.0)), None);

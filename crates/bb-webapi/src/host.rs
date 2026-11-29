@@ -38,6 +38,10 @@ impl NodeRef {
 
 /// What the embedder (the browser's page, or a test runner) provides.
 pub trait Embedder {
+    /// Optional concrete embedder access, to reconnect platform-owned per-window state.
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
     /// Fetch a classic script's source (HTML §4.12.1.1 "fetch a classic script").
     fn fetch_script(&self, url: &Url) -> Result<String, String>;
     /// Milliseconds since the time origin (HTML §8.1.7.1 DOMHighResTimeStamp); monotonic.
@@ -115,9 +119,16 @@ pub trait Embedder {
     }
     /// An embedder for a frame's window showing `url` (layout, storage and cookies for that
     /// document); None gives the frame a restricted one (see `frames.rs`).
-    fn frame_embedder(&self, _url: &Url) -> Option<Rc<dyn Embedder>> {
+    fn frame_embedder(&self, _url: &Url, _parent: &Rc<Host>, _container: NodeId) -> Option<Rc<dyn Embedder>> {
         None
     }
+    /// Update a window's viewport after the embedder lays out its container.
+    fn set_viewport(&self, _width: f64, _height: f64) {}
+    /// CSSOM View: the viewport's actual scroll position, supplied by the shell.
+    fn scroll_offset(&self) -> (f64, f64) {
+        (0.0, 0.0)
+    }
+    fn set_scroll_offset(&self, _x: f64, _y: f64) {}
 }
 
 /// Layout facts about an element's box, in CSS px.
@@ -371,8 +382,9 @@ pub struct Host {
     pub toggles: RefCell<crate::details::Toggles>,
     /// ElementInternals by target element (HTML §4.13.7).
     pub internals: RefCell<crate::internals::State>,
-    /// A focus change scripts made in document 0, for the embedder (Some(None): blurred).
-    pub focus_request: Cell<Option<Option<NodeId>>>,
+    /// A focus change scripts made in document 0, including its scroll policy.
+    pub focus_request: Cell<Option<crate::focus::FocusRequest>>,
+    pub autofocus_processed: Cell<bool>,
     /// The window's import map and resolved module set (HTML §8.1.5).
     pub import_map: RefCell<crate::importmap::State>,
 }
@@ -440,6 +452,7 @@ impl Host {
             toggles: RefCell::default(),
             internals: RefCell::default(),
             focus_request: Cell::new(None),
+            autofocus_processed: Cell::new(false),
             import_map: RefCell::default(),
         }
     }

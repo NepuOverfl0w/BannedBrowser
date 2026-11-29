@@ -224,6 +224,11 @@ fn the_end(vm: &mut Vm, h: &Host) {
         }
     }
     vm.run_jobs();
+    if let Ok(host) = host(vm) {
+        if let Err(e) = crate::focus::autofocus(vm, &host) {
+            crate::events::report_exception(vm, e);
+        }
+    }
 }
 
 /// The rest of "the end": readyState "complete" and the window's load event.

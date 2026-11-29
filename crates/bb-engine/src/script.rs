@@ -25,7 +25,7 @@ pub struct LayoutCtx {
     pub signature: Option<String>,
     pub client: Client,
     /// The last query's results, by (document generation, node count).
-    cache: Option<((u64, usize), StyleMap, LayoutTree)>,
+    pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree)>,
 }
 
 impl LayoutCtx {
@@ -96,6 +96,8 @@ pub struct PageEmbedder {
     pub start: Instant,
     pub origin_ms: f64,
     pub viewport: Cell<(f64, f64)>,
+    pub scroll: Cell<(f64, f64)>,
+    frame_parent: Option<(std::rc::Weak<bb_webapi::Host>, NodeId)>,
     pub layout: Rc<RefCell<LayoutCtx>>,
     /// Background requests' results, sent by their threads.
     done_tx: std::sync::mpsc::Sender<(u64, Result<bb_webapi::net::HttpResponse, String>)>,
@@ -103,6 +105,46 @@ pub struct PageEmbedder {
 }
 
 impl PageEmbedder {
+    fn frame_viewport(&self, doc: &Document, container: NodeId) -> (f32, f32) {
+        self.sync_viewport();
+        let mut parent = self.layout.borrow_mut();
+        let (_, tree) = parent.ensure(doc);
+        tree.node_box
+            .get(&container)
+            .map(|&i| {
+                let (_, _, w, h) = tree.boxes[i].content_rect();
+                (w, h)
+            })
+            .or_else(|| {
+                let fs = doc.body().filter(|&n| doc.is_html(n, "frameset"))?;
+                crate::frames::layout_frameset(doc, fs, parent.config.viewport).items.iter().find_map(
+                    |item| match item {
+                        bb_paint::Item::SubDocument { id, rect } if *id == container.0 => {
+                            Some((rect.w, rect.h))
+                        }
+                        _ => None,
+                    },
+                )
+            })
+            .unwrap_or((300.0, 150.0))
+    }
+
+    /// A synchronous layout query can follow a parent style mutation in the very same
+    /// task, before the engine has rebuilt its child Pages. Use the current container box.
+    fn sync_viewport(&self) {
+        let Some((parent, container)) = &self.frame_parent else { return };
+        let Some(host) = parent.upgrade() else { return };
+        let Some(parent) = host.embedder.as_any().and_then(|e| e.downcast_ref::<PageEmbedder>()) else {
+            return;
+        };
+        let Ok(docs) = host.docs.try_borrow() else { return };
+        if container.index() >= docs[0].len() {
+            return; // The native page currently owns the parent's document.
+        }
+        let (w, h) = parent.frame_viewport(&docs[0], *container);
+        bb_webapi::Embedder::set_viewport(self, w as f64, h as f64);
+    }
+
     /// document.cookie is a non-HTTP API in the page's own site (HTML §3.1.5).
     fn document_cookie_context(&self) -> bb_net::cookies::CookieContext {
         bb_net::cookies::CookieContext {
@@ -155,6 +197,8 @@ impl PageEmbedder {
             start: Instant::now(),
             origin_ms,
             viewport: Cell::new((viewport.0 as f64, viewport.1 as f64)),
+            scroll: Cell::new((0.0, 0.0)),
+            frame_parent: None,
             layout,
             done_tx,
             done_rx,
@@ -185,6 +229,48 @@ impl bb_webapi::worker::WorkerNet for WorkerNet {
 }
 
 impl bb_webapi::Embedder for PageEmbedder {
+    fn scroll_offset(&self) -> (f64, f64) {
+        self.scroll.get()
+    }
+    fn set_scroll_offset(&self, x: f64, y: f64) {
+        self.scroll.set((x, y));
+    }
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    fn frame_embedder(
+        &self,
+        url: &Url,
+        parent_host: &Rc<bb_webapi::Host>,
+        container: NodeId,
+    ) -> Option<Rc<dyn bb_webapi::Embedder>> {
+        let docs = parent_host.docs.try_borrow().ok()?;
+        let doc = &docs[0];
+        let rect = self.frame_viewport(doc, container);
+        let parent = self.layout.borrow();
+        let px = |name: &str| doc.attr(container, name).and_then(|v| v.trim().parse().ok());
+        let config = crate::PageConfig {
+            viewport: rect,
+            frame_depth: parent.config.frame_depth + 1,
+            container_margins: (px("marginwidth"), px("marginheight")),
+            ..parent.config
+        };
+        let base = if url.scheme() == "about" { parent.base.clone() } else { url.clone() };
+        let layout = Rc::new(RefCell::new(LayoutCtx::new(base, config, self.client.clone())));
+        let context_url = if url.scheme() == "about" { self.page_url.clone() } else { url.clone() };
+        let mut embedder = PageEmbedder::new(self.client.clone(), context_url, rect, layout);
+        embedder.frame_parent = Some((Rc::downgrade(parent_host), container));
+        Some(Rc::new(embedder))
+    }
+    fn set_viewport(&self, width: f64, height: f64) {
+        self.viewport.set((width, height));
+        let mut ctx = self.layout.borrow_mut();
+        if ctx.config.viewport != (width as f32, height as f32) {
+            ctx.config.viewport = (width as f32, height as f32);
+            ctx.cache = None;
+            ctx.signature = None;
+        }
+    }
     fn nested_browsing(&self) -> bool {
         true
     }
@@ -254,12 +340,14 @@ impl bb_webapi::Embedder for PageEmbedder {
         self.origin_ms
     }
     fn viewport(&self) -> (f64, f64) {
+        self.sync_viewport();
         self.viewport.get()
     }
     fn user_agent(&self) -> String {
         self.client.user_agent().to_string()
     }
     fn computed_style(&self, doc: &Document, node: NodeId) -> Vec<(String, String)> {
+        self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Vec::new() };
         let (styles, tree) = ctx.ensure(doc);
         let Some(st) = styles.get(node) else { return Vec::new() };
@@ -270,6 +358,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         bb_style::computed::css_values(st, used)
     }
     fn box_info(&self, doc: &Document, node: NodeId) -> Option<bb_webapi::BoxInfo> {
+        self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
         let (_, tree) = ctx.ensure(doc);
         if let Some(&b) = tree.node_box.get(&node) {
@@ -287,9 +376,15 @@ impl bb_webapi::Embedder for PageEmbedder {
         Some(bb_webapi::BoxInfo { border, client: [0.0; 4], scroll: (0.0, 0.0) })
     }
     fn element_at(&self, doc: &Document, x: f64, y: f64) -> Option<NodeId> {
+        self.sync_viewport();
+        let (sx, sy) = self.scroll.get();
+        let viewport = self.viewport.get();
+        if x < 0.0 || y < 0.0 || x >= viewport.0 || y >= viewport.1 {
+            return None;
+        }
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
         let (_, tree) = ctx.ensure(doc);
-        let mut n = bb_layout::hit_test(tree, x as f32, y as f32).node?;
+        let mut n = bb_layout::hit_test(tree, (x + sx) as f32, (y + sy) as f32).node?;
         while !doc.node(n).is_element() {
             n = doc.parent(n)?;
         }
@@ -363,14 +458,19 @@ impl Page {
     /// A primary click's mousedown, mouseup and click events (UI Events §3.5, HTML §6.5.3):
     /// returns false if the page canceled the click (no default action then).
     pub fn script_click(&mut self, x: f32, y: f32) -> bool {
-        if self.script.is_none() || self.frame_at(x, y).is_some() {
+        self.input_modality(false);
+        if let Some((i, lx, ly)) = self.frame_at(x, y) {
+            return self.in_frame(i, |p| p.script_click(lx, ly));
+        }
+        if self.script.is_none() {
             return true;
         }
         let Some(target) = self.element_at(x, y) else { return true };
+        let (sx, sy) = self.page_host().map_or((0.0, 0.0), |h| h.embedder.scroll_offset());
         let coords = |buttons: f64| {
             vec![
-                ("clientX", Value::Number(x.round() as f64)),
-                ("clientY", Value::Number(y.round() as f64)),
+                ("clientX", Value::Number(x as f64 - sx)),
+                ("clientY", Value::Number(y as f64 - sy)),
                 ("screenX", Value::Number(x.round() as f64)),
                 ("screenY", Value::Number(y.round() as f64)),
                 ("button", Value::Number(0.0)),
@@ -404,7 +504,11 @@ impl Page {
 
     /// keydown for `k` (UI Events §5.6): false if the page canceled it.
     pub fn script_key_down(&mut self, k: PageKey, m: KeyMods) -> bool {
-        if self.script.is_none() || self.focus.frame.is_some() {
+        self.input_modality(true);
+        if let Some(i) = self.focus.frame {
+            return self.in_frame(i, |p| p.script_key_down(k, m));
+        }
+        if self.script.is_none() {
             return true;
         }
         let target = self.key_target();
@@ -419,7 +523,11 @@ impl Page {
 
     /// keyup for `k`.
     pub fn script_key_up(&mut self, k: PageKey, m: KeyMods) {
-        if self.script.is_none() || self.focus.frame.is_some() {
+        if let Some(i) = self.focus.frame {
+            self.in_frame(i, |p| p.script_key_up(k, m));
+            return;
+        }
+        if self.script.is_none() {
             return;
         }
         let target = self.key_target();
@@ -432,7 +540,11 @@ impl Page {
 
     /// keydown and keypress for typed text: false if the page canceled them.
     pub fn script_text_key(&mut self, text: &str) -> bool {
-        if self.script.is_none() || self.focus.frame.is_some() {
+        self.input_modality(true);
+        if let Some(i) = self.focus.frame {
+            return self.in_frame(i, |p| p.script_text_key(text));
+        }
+        if self.script.is_none() {
             return true;
         }
         let target = self.key_target();
@@ -449,7 +561,11 @@ impl Page {
 
     /// `input` at the focused control after its value changed (HTML §4.10.5.5).
     pub fn script_input(&mut self) {
-        if self.script.is_none() || self.focus.frame.is_some() {
+        if let Some(i) = self.focus.frame {
+            self.in_frame(i, |p| p.script_input());
+            return;
+        }
+        if self.script.is_none() {
             return;
         }
         let Some(target) = self.focus.node else { return };

@@ -6,12 +6,23 @@
 use bb_dom::NodeId;
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::{JsResult, Value, Vm};
+use std::rc::Rc;
 
 use crate::class::C;
 use crate::host::*;
 use crate::idl::{attr, op};
 
 type R = JsResult<Value>;
+
+#[derive(Clone, Copy, Debug)]
+pub struct FocusRequest {
+    pub node: Option<NodeId>,
+    pub prevent_scroll: bool,
+}
+
+fn request(h: &Host, node: Option<NodeId>, prevent_scroll: bool) {
+    h.focus_request.set(Some(FocusRequest { node, prevent_scroll }));
+}
 
 /// §6.6.4 "focus update steps", simplified to the two elements: `blur` and `focusout` at the
 /// old focused element, then `focus` and `focusin` at the new one (FocusEvents whose
@@ -20,8 +31,36 @@ pub fn update(vm: &mut Vm, h: &Host, doc: u32, old: Option<NodeId>, new: Option<
     if old == new {
         return Ok(());
     }
+    // A focused child navigable is part of the old focus chain. Leaving its container
+    // unfocuses the child (and nested children) before the parent's focus events.
+    if doc == 0 {
+        if let Some(child) = old.and_then(|n| crate::frames::child_of(h, n)) {
+            let realm = child.frames.borrow().realm;
+            vm.try_in_realm(realm, |vm| {
+                let old = child.docs.borrow()[0].focused();
+                update(vm, &child, 0, old, None)?;
+                request(&child, None, true);
+                Ok::<_, Value>(())
+            })
+            .transpose()?;
+        }
+    }
     with_doc_mut(vm, h, doc, |d| d.set_focused(new))?;
     h.mark_dirty();
+    // HTML §6.6.4: focus in a child navigable makes its container the focused area
+    // in the parent. The parent's listeners run in its own realm, not the child's.
+    if doc == 0 && new.is_some() {
+        if let Some((parent, container)) = crate::frames::parent_of(h) {
+            let realm = parent.frames.borrow().realm;
+            vm.try_in_realm(realm, |vm| {
+                let old = parent.docs.borrow()[0].focused();
+                update(vm, &parent, 0, old, Some(container))?;
+                request(&parent, Some(container), true);
+                Ok::<_, Value>(())
+            })
+            .transpose()?;
+        }
+    }
     let wrap_n = |vm: &mut Vm, n: Option<NodeId>| match n {
         Some(id) => wrap(vm, h, NodeRef { doc, id }),
         None => Ok(Value::Null),
@@ -50,15 +89,28 @@ pub fn update(vm: &mut Vm, h: &Host, doc: u32, old: Option<NodeId>, new: Option<
 /// for a delegating shadow host).
 fn focus(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, C::Element)?;
+    // WebIDL dictionary conversion happens before the focusing steps, including getters.
+    let options = c.args.first().cloned().unwrap_or(Value::Undefined);
+    let (prevent_scroll, visible) = if options.is_nullish() {
+        (false, None)
+    } else {
+        let visible = vm.get_value_prop(&options, &Value::str("focusVisible"))?;
+        let prevent = vm.get_value_prop(&options, &Value::str("preventScroll"))?;
+        (vm.to_boolean(&prevent), (!matches!(visible, Value::Undefined)).then(|| vm.to_boolean(&visible)))
+    };
     let (target, old, connected) =
         with_doc(vm, &h, n.doc, |d| (d.focus_target(n.id), d.focused(), d.is_connected(n.id)))?;
     let Some(t) = target else { return Ok(Value::Undefined) };
-    if !connected || Some(t) == old {
+    if !connected || !rendered(vm, &h, n.with(t))? {
         return Ok(Value::Undefined);
     }
     update(vm, &h, n.doc, old, Some(t))?;
+    if let Some(visible) = visible {
+        with_doc_mut(vm, &h, n.doc, |d| d.set_focus_visible(visible))?;
+        h.mark_dirty();
+    }
     if n.doc == 0 {
-        h.focus_request.set(Some(with_doc(vm, &h, 0, |d| d.focused())?));
+        request(&h, with_doc(vm, &h, 0, |d| d.focused())?, prevent_scroll);
     }
     Ok(Value::Undefined)
 }
@@ -80,7 +132,7 @@ fn blur(vm: &mut Vm, c: NativeCall) -> R {
     }
     update(vm, &h, n.doc, focused, None)?;
     if n.doc == 0 {
-        h.focus_request.set(Some(None));
+        request(&h, None, true);
     }
     Ok(Value::Undefined)
 }
@@ -127,10 +179,65 @@ pub fn removed(vm: &mut Vm, h: &Host, doc: u32) {
     if gone {
         let _ = with_doc_mut(vm, h, doc, |d| d.set_focused(None));
         if doc == 0 {
-            h.focus_request.set(Some(None));
+            request(h, None, true);
         }
         h.mark_dirty();
     }
+}
+
+/// HTML §6.6.2: an inert or non-rendered element is not a focusable area.
+fn rendered(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
+    with_doc(vm, h, n.doc, |d| {
+        let mut cur = Some(n.id);
+        while let Some(x) = cur {
+            if d.attr(x, "inert").is_some() {
+                return false;
+            }
+            if h.embedder.computed_style(d, x).iter().any(|(k, v)| {
+                (k == "display" && v == "none") || (x == n.id && k == "visibility" && v != "visible")
+            }) {
+                return false;
+            }
+            cur = d.flat_parent(x);
+        }
+        true
+    })
+}
+
+/// HTML §6.6.7 "flush autofocus candidates": process once a focusable candidate is
+/// available. An existing focus or fragment target consumes autofocus without stealing it.
+pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
+    if h.autofocus_processed.get() {
+        return Ok(());
+    }
+    let top = {
+        let mut top = h.clone();
+        while let Some((p, _)) = crate::frames::parent_of(&top) {
+            top = p;
+        }
+        top
+    };
+    if top.docs.borrow()[0].focused().is_some() || top.url.borrow().fragment().is_some() {
+        h.autofocus_processed.set(true);
+        return Ok(());
+    }
+    let candidates = with_doc(vm, h, 0, |d| {
+        d.shadow_including_descendants(bb_dom::Document::ROOT)
+            .into_iter()
+            .filter(|&n| d.attr(n, "autofocus").is_some() && d.is_connected(n))
+            .filter_map(|n| d.focus_target(n))
+            .collect::<Vec<_>>()
+    })?;
+    for n in candidates {
+        if rendered(vm, h, NodeRef { doc: 0, id: n })? {
+            h.autofocus_processed.set(true);
+            let old = h.docs.borrow()[0].focused();
+            update(vm, h, 0, old, Some(n))?;
+            request(h, h.docs.borrow()[0].focused(), false);
+            break;
+        }
+    }
+    Ok(())
 }
 
 pub fn setup_document(vm: &mut Vm, proto: ObjRef) {

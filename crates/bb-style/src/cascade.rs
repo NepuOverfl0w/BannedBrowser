@@ -412,7 +412,8 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::AnyLink => self.is_link(),
             PseudoClass::Hover => flags.contains(NodeFlags::HOVER),
             PseudoClass::Active => flags.contains(NodeFlags::ACTIVE),
-            PseudoClass::Focus | PseudoClass::FocusVisible => flags.contains(NodeFlags::FOCUS),
+            PseudoClass::Focus => flags.contains(NodeFlags::FOCUS),
+            PseudoClass::FocusVisible => flags.contains(NodeFlags::FOCUS_VISIBLE),
             // The focused element is a shadow-including descendant (Selectors 4 §11.5).
             PseudoClass::FocusWithin => self
                 .doc

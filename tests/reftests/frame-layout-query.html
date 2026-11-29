@@ -1,0 +1,7 @@
+<!doctype html>
+<link rel="match" href="frame-layout-query-ref.html">
+<style>
+body { margin: 0 }
+iframe { width: 400px; height: 150px; border: 0 }
+</style>
+<iframe srcdoc="<!doctype html><style>body{margin:0}div{width:50vw;height:100px;background:red}</style><div id=b></div><script>var b=document.getElementById('b');if(b.getBoundingClientRect().width===200&amp;&amp;getComputedStyle(b).height==='100px')b.style.background='green';</script>"></iframe>

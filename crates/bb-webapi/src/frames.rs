@@ -697,7 +697,7 @@ fn create_host(
         return None;
     }
     let top = top_of(parent);
-    let embedder = parent.embedder.frame_embedder(&url).unwrap_or_else(|| {
+    let embedder = parent.embedder.frame_embedder(&url, parent, container).unwrap_or_else(|| {
         Rc::new(FrameEmbedder {
             page: top.embedder.clone(),
             same_as_page: origin.same(&top.frames.borrow().origin),

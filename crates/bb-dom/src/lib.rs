@@ -188,7 +188,7 @@ pub enum NodeData {
 bitflags! {
     /// Per-node damage / state flags.
     #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-    pub struct NodeFlags: u8 {
+    pub struct NodeFlags: u16 {
         const STYLE_DIRTY = 1;
         const DESCENDANT_STYLE_DIRTY = 2;
         const LAYOUT_DIRTY = 4;
@@ -199,6 +199,7 @@ bitflags! {
         const VISITED = 64;
         /// A Text node that is a CDATASection (DOM §4.12).
         const CDATA = 128;
+        const FOCUS_VISIBLE = 256;
     }
 }
 
@@ -269,6 +270,8 @@ pub struct Document {
     custom_is: std::collections::HashMap<NodeId, String>,
     /// The focused element (see `focus.rs`).
     focused: Option<NodeId>,
+    keyboard_focus: bool,
+    focus_visible: bool,
 }
 
 impl Default for Document {
@@ -294,6 +297,8 @@ impl Document {
             custom_states: Default::default(),
             custom_is: Default::default(),
             focused: None,
+            keyboard_focus: true,
+            focus_visible: false,
         }
     }
 

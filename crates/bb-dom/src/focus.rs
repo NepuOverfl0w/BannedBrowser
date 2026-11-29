@@ -30,14 +30,44 @@ impl Document {
         if let Some(old) = self.focused {
             for x in self.focus_chain(old) {
                 self.set_flag(x, NodeFlags::FOCUS, false);
+                self.set_flag(x, NodeFlags::FOCUS_VISIBLE, false);
             }
         }
         self.focused = n;
+        self.focus_visible = n.is_some_and(|n| {
+            self.keyboard_focus
+                || self.focus_visible
+                || self.is_text_control(n)
+                || self.attr(n, "contenteditable").is_some_and(|v| v != "false")
+        });
         if let Some(new) = n {
             for x in self.focus_chain(new) {
                 self.set_flag(x, NodeFlags::FOCUS, true);
+                self.set_flag(x, NodeFlags::FOCUS_VISIBLE, self.focus_visible);
             }
         }
+    }
+
+    /// Selectors §9.4: keyboard interaction indicates focus; pointer interaction does not,
+    /// except on controls which accept text. Scripted focus inherits the previous indication.
+    pub fn set_focus_modality(&mut self, keyboard: bool) {
+        self.keyboard_focus = keyboard;
+        let visible = keyboard || self.focused.is_some_and(|n| self.is_text_control(n));
+        self.set_focus_visible(visible);
+    }
+
+    /// The `focusVisible` option overrides the user agent's indication heuristic.
+    pub fn set_focus_visible(&mut self, visible: bool) {
+        self.focus_visible = visible && self.focused.is_some();
+        if let Some(n) = self.focused {
+            for x in self.focus_chain(n) {
+                self.set_flag(x, NodeFlags::FOCUS_VISIBLE, self.focus_visible);
+            }
+        }
+    }
+
+    pub fn focus_visible(&self) -> bool {
+        self.focus_visible
     }
 
     /// `n` and the shadow hosts it is inside (innermost first).
@@ -61,7 +91,7 @@ impl Document {
     /// host. (Whether it is being rendered isn't known here.)
     pub fn is_focusable(&self, n: NodeId) -> bool {
         let Some(e) = self.element(n) else { return false };
-        if self.is_disabled(n) {
+        if self.is_disabled(n) || (self.is_html(n, "input") && self.input_type(n) == InputType::Hidden) {
             return false;
         }
         if self.tabindex(n).is_some() {
@@ -72,7 +102,7 @@ impl Document {
         }
         match e.name.as_str() {
             "a" | "area" => e.has_attr("href"),
-            "button" | "select" | "textarea" | "iframe" => true,
+            "button" | "select" | "textarea" | "iframe" | "frame" => true,
             "input" => self.input_type(n) != InputType::Hidden,
             "summary" => self.parent(n).is_some_and(|p| {
                 self.is_html(p, "details")

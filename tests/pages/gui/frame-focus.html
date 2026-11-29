@@ -1,0 +1,23 @@
+<!doctype html>
+<title>frame-focus</title>
+<style>
+body { margin: 20px; font: 16px sans-serif }
+input, button { margin: 4px }
+iframe { display: block; width: 300px; height: 80px; margin-top: 20px }
+</style>
+<input id="start" autofocus oninput="document.title='initial:'+this.value">
+<button id="keep">Focus without scrolling</button>
+<button id="reveal">Focus and reveal</button>
+<iframe id="frame" srcdoc="<!doctype html><style>body{margin:0}input{box-sizing:border-box;width:100%;height:80px;margin:0}</style><input onkeydown=&quot;if(event.key==='x')event.preventDefault()&quot; oninput=&quot;parent.document.title='frame:'+this.value&quot;>"></iframe>
+<div style="height:1800px"></div>
+<input id="far">
+<script>
+function focusFar(event, preventScroll) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  document.getElementById('far').focus({preventScroll: preventScroll});
+  document.title = preventScroll ? 'kept' : 'revealed';
+}
+document.getElementById('keep').onkeydown = function(e) { focusFar(e, true); };
+document.getElementById('reveal').onkeydown = function(e) { focusFar(e, false); };
+</script>
