@@ -13,6 +13,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Implemented RequestInit members convert once in WebIDL order before Fetch
+  validation, with early BodyInit string conversion and delayed byte extraction.
+  Priority enums, signal brands and window constraints are validated; integrity
+  metadata retains lone UTF-16 surrogates.
 - Response field parsing rejects NUL/CR/LF and malformed names in HTTP/1 and
   malformed HTTP/2 headers/trailers without poisoning unrelated streams.
   HTTP/1 folding preserves earlier duplicate fields, including Set-Cookie.

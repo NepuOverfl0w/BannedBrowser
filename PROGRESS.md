@@ -1035,6 +1035,35 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   its remaining **286** non-passing subtests still block conformance.
   Release remains blocked by E and later milestones.
 
+### Ordered conversion of implemented RequestInit members (2026-11-29)
+
+* RequestInit converts its implemented members once in WebIDL lexicographic
+  order, before Fetch validates method syntax, mode/cache combinations, headers
+  or bodies. BodyInit's string arm converts at its dictionary position; actual
+  BufferSource/Blob/FormData bytes are extracted afterward, without extra
+  brand-check copies. HeadersInit strings snapshot before later getters run.
+* Dictionary primitives reject; null/undefined remain empty dictionaries.
+  Signal values require a genuine nullable AbortSignal (including live foreign
+  signals, not proxies). Non-null window options reject, priority enums validate,
+  and recognized priority/window members participate in referrer reset semantics.
+  Priority remains a scheduling hint, not a claim of priority-aware transport.
+* Input Request live headers/body state is copied after dictionary getters, so
+  mutations and stream exposure during conversion are observed. Errors leave
+  input streams unconsumed/unlocked. Integrity uses DOMString conversion and
+  retains lone UTF-16 surrogates through copies/clones rather than USV conversion.
+* Ten new regressions pass. Request WPT reaches **1234/1396**, **48/97 files**;
+  basic remains **901/1187**, **51/121 files**, with no new failure messages.
+  These are still failures. Keepalive lifecycle/quotas, argument-wide input/URL
+  conversion ordering, dependent Request signals/cross-realm abort propagation
+  and remaining dictionary/reset details are unfinished; this is not full
+  RequestInit/Fetch conformance.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  earlier Fetch/realm/body/Blob regressions, real engine transport tests, reftests
+  **54/54** and doctests pass. The network-header snapshot's Linux GUI smoke passed
+  **12/12**; its full workspace run is still pending and predates this conversion
+  follow-up. CI for `1522e9c` and `09e1bbd` was still running at the latest check.
+  No release/version bump has been made.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

@@ -1293,6 +1293,125 @@ fn request_referrer(h: &Host, value: &str) -> Option<Url> {
     }
 }
 
+#[derive(Default)]
+struct RequestInit {
+    body: Value,
+    cache: Option<String>,
+    credentials: Option<String>,
+    duplex: Option<String>,
+    headers: Option<Vec<Vec<String>>>,
+    integrity: Option<Value>,
+    method: Option<String>,
+    mode: Option<String>,
+    redirect: Option<String>,
+    referrer: Option<String>,
+    referrer_policy: Option<String>,
+    signal: Value,
+    window: Value,
+    nonempty: bool,
+}
+
+/// WebIDL §3.2.17: convert implemented RequestInit members in lexicographic
+/// order, before Fetch validates their combinations or extracts body bytes.
+/// Keepalive lifecycle/quotas are still a separate unfinished feature.
+fn request_init(vm: &mut Vm, value: &Value) -> JsResult<RequestInit> {
+    if !value.is_nullish() && !matches!(value, Value::Object(_)) {
+        return vm.type_error("RequestInit must be a dictionary");
+    }
+    let mut init = RequestInit::default();
+    let mut member = |vm: &mut Vm, name: &'static str| -> R {
+        let result = dict_get(vm, value, name)?;
+        init.nonempty |= !result.is_undefined();
+        Ok(result)
+    };
+    let body = member(vm, "body")?;
+    let buffer_source = matches!(&body, Value::Object(object) if matches!(
+        &vm.heap.obj(*object).kind,
+        bb_js::vm::heap::Kind::ArrayBuffer(_) | bb_js::vm::heap::Kind::TypedArray(_)
+            | bb_js::vm::heap::Kind::DataView(_)
+    ));
+    init.body = if body.is_nullish()
+        || buffer_source
+        || vm.host_data(&body).is_some_and(|(class, _)| {
+            crate::class::implements(class, C::Blob)
+                || class == C::FormData as u32
+                || class == C::URLSearchParams as u32
+        })
+        || crate::streams::is_stream(vm, &body)?
+    {
+        body
+    } else {
+        // BodyInit's USVString arm converts now, not during body extraction.
+        js(&rstr(vm, &body)?)
+    };
+    let cache = member(vm, "cache")?;
+    init.cache = request_enum(
+        vm,
+        cache,
+        &["default", "no-store", "reload", "no-cache", "force-cache", "only-if-cached"],
+    )?;
+    let credentials = member(vm, "credentials")?;
+    init.credentials = request_enum(vm, credentials, &["omit", "same-origin", "include"])?;
+    let duplex = member(vm, "duplex")?;
+    init.duplex = request_enum(vm, duplex, &["half"])?;
+    let headers = member(vm, "headers")?;
+    init.headers = if headers.is_undefined() { None } else { Some(convert_headers_init(vm, &headers)?) };
+    let integrity = member(vm, "integrity")?;
+    // This member is DOMString, unlike the USVString body/referrer arms:
+    // retain lone UTF-16 surrogates in the Request's observable metadata.
+    init.integrity =
+        if integrity.is_undefined() { None } else { Some(Value::String(vm.to_string(&integrity)?)) };
+    let method = member(vm, "method")?;
+    init.method = if method.is_undefined() { None } else { Some(byte_string(vm, &method)?) };
+    let mode = member(vm, "mode")?;
+    init.mode = request_enum(vm, mode, &["navigate", "same-origin", "no-cors", "cors"])?;
+    // Priority is a scheduling hint; invalid enum values still fail conversion.
+    let priority = member(vm, "priority")?;
+    let _priority = request_enum(vm, priority, &["high", "low", "auto"])?;
+    let redirect = member(vm, "redirect")?;
+    init.redirect = request_enum(vm, redirect, &["follow", "error", "manual"])?;
+    let referrer = member(vm, "referrer")?;
+    init.referrer = request_string(vm, referrer)?;
+    let policy = member(vm, "referrerPolicy")?;
+    init.referrer_policy = request_enum(
+        vm,
+        policy,
+        &[
+            "",
+            "no-referrer",
+            "no-referrer-when-downgrade",
+            "same-origin",
+            "origin",
+            "strict-origin",
+            "origin-when-cross-origin",
+            "strict-origin-when-cross-origin",
+            "unsafe-url",
+        ],
+    )?;
+    init.signal = member(vm, "signal")?;
+    if !init.signal.is_nullish() && slot_object(vm, &init.signal, C::AbortSignal).is_none() {
+        return vm.type_error("RequestInit.signal must be an AbortSignal or null");
+    }
+    init.window = member(vm, "window")?;
+    Ok(init)
+}
+
+fn request_string(vm: &mut Vm, value: Value) -> JsResult<Option<String>> {
+    if value.is_undefined() {
+        Ok(None)
+    } else {
+        rstr(vm, &value).map(Some)
+    }
+}
+
+fn request_enum(vm: &mut Vm, value: Value, choices: &[&str]) -> JsResult<Option<String>> {
+    let Some(value) = request_string(vm, value)? else { return Ok(None) };
+    if !choices.contains(&value.as_str()) {
+        return vm.type_error(&format!("'{value}' is not a valid RequestInit enum value"));
+    }
+    Ok(Some(value))
+}
+
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
@@ -1316,14 +1435,10 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         Some(r) => {
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
             let u = rstr(vm, &slot(vm, r, Q_URL))?;
-            let hl = match slot(vm, r, Q_HEADERS) {
-                Value::Object(ho) => header_list(vm, ho)?,
-                _ => Vec::new(),
-            };
             (
                 m,
                 u,
-                hl,
+                Vec::new(),
                 slot(vm, r, Q_BODY),
                 slot(vm, r, Q_SIGNAL),
                 slot(vm, r, Q_MODE),
@@ -1365,62 +1480,36 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             )
         }
     };
-    let init = c.arg(1);
-    let init_nonempty = std::cell::Cell::new(false);
-    let member = |vm: &mut Vm, name: &'static str| -> R {
-        let value = dict_get(vm, &init, name)?;
-        if !value.is_undefined() {
-            init_nonempty.set(true);
-        }
-        Ok(value)
+    let init = request_init(vm, &c.arg(1))?;
+    // WebIDL conversion can run script which mutates the input's live headers
+    // or exposes its body stream. Fetch copies that state after conversion.
+    let (headers0, body0) = if let Some(input) = input_request {
+        let headers = match slot(vm, input, Q_HEADERS) {
+            Value::Object(headers) => header_list(vm, headers)?,
+            _ => Vec::new(),
+        };
+        (headers, slot(vm, input, Q_BODY))
+    } else {
+        (headers0, body0)
     };
-    let cache = match member(vm, "cache")? {
-        Value::Undefined => rstr(vm, &cache0)?,
-        value => rstr(vm, &value)?,
-    };
-    if !matches!(
-        cache.as_str(),
-        "default" | "no-store" | "reload" | "no-cache" | "force-cache" | "only-if-cached"
-    ) {
-        return vm.type_error("invalid request cache mode");
+    if !init.window.is_nullish() {
+        return vm.type_error("RequestInit.window can only be null");
     }
-    let credentials = match member(vm, "credentials")? {
-        Value::Undefined => rstr(vm, &credentials0)?,
-        value => rstr(vm, &value)?,
-    };
-    if !matches!(credentials.as_str(), "omit" | "same-origin" | "include") {
-        return vm.type_error("invalid request credentials mode");
-    }
-    let integrity = match member(vm, "integrity")? {
-        Value::Undefined => rstr(vm, &integrity0)?,
-        value => rstr(vm, &value)?,
-    };
-    let mode = match member(vm, "mode")? {
-        Value::Undefined => rstr(vm, &mode0)?,
-        value => rstr(vm, &value)?,
-    };
-    if !matches!(mode.as_str(), "cors" | "no-cors" | "same-origin") {
-        return vm.type_error("invalid request mode");
+    let cache = init.cache.unwrap_or(rstr(vm, &cache0)?);
+    let credentials = init.credentials.unwrap_or(rstr(vm, &credentials0)?);
+    let integrity = init.integrity.unwrap_or(integrity0);
+    let mode = init.mode.unwrap_or(rstr(vm, &mode0)?);
+    if mode == "navigate" {
+        return vm.type_error("a Request constructor cannot use navigate mode");
     }
     // Fetch §5.4 Request constructor: cache-only access is restricted to
     // same-origin requests, including when inherited from another Request.
     if cache == "only-if-cached" && mode != "same-origin" {
         return vm.type_error("only-if-cached requires same-origin mode");
     }
-    let redirect = match member(vm, "redirect")? {
-        Value::Undefined => rstr(vm, &redirect0)?,
-        value => rstr(vm, &value)?,
-    };
-    if !matches!(redirect.as_str(), "follow" | "error" | "manual") {
-        return vm.type_error("invalid request redirect mode");
-    }
+    let redirect = init.redirect.unwrap_or(rstr(vm, &redirect0)?);
     let mut method = method;
-    let method_init = member(vm, "method")?;
-    if !method_init.is_undefined() {
-        // WebIDL ByteString conversion applies to primitive values as well as
-        // strings/objects; undefined alone means the member is absent.
-        let v = method_init;
-        let m = rstr(vm, &v)?;
+    if let Some(m) = init.method {
         if !valid_name(&m) {
             return vm.type_error(&format!("'{m}' is not a valid method"));
         }
@@ -1439,17 +1528,16 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let guard = if mode == "no-cors" { "request-no-cors" } else { "request" };
     let headers = new_headers(vm, &h, &[], guard);
-    let hi = member(vm, "headers")?;
-    if hi.is_undefined() {
+    if let Some(entries) = init.headers {
+        fill_header_entries(vm, headers, entries)?;
+    } else {
         for (name, value) in headers0 {
             headers_append(vm, headers, &name, &value)?;
         }
-    } else {
-        fill_headers(vm, headers, &hi)?;
     }
     let mut body = body0;
     let mut sourceless = matches!(sourceless0, Value::Bool(true));
-    let bi = member(vm, "body")?;
+    let bi = init.body;
     // Fetch §5.4 Request constructor: an inherited input body counts too. A
     // null init.body does not erase it, and failure must leave it undisturbed.
     if matches!(method.as_str(), "GET" | "HEAD") && (!body.is_nullish() || !bi.is_nullish()) {
@@ -1457,15 +1545,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     // Fetch §5.4 Request constructor steps 36–37: a ReadableStream body stays a stream, and
     // needs `duplex: "half"`.
-    let duplex = member(vm, "duplex")?;
-    let duplex = if duplex.is_undefined() {
-        None
-    } else {
-        match rstr(vm, &duplex)?.as_str() {
-            "half" => Some(()),
-            d => return vm.type_error(&format!("'{d}' is not a valid RequestDuplex")),
-        }
-    };
+    let duplex = init.duplex;
     if crate::streams::is_stream(vm, &body)? && bi.is_nullish() && crate::streams::unusable(vm, &body)? {
         return vm.type_error("the request's body stream is locked or disturbed");
     }
@@ -1492,34 +1572,15 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if mode == "no-cors" && sourceless {
         return vm.type_error("a stream body requires cors or same-origin mode");
     }
-    let signal = match member(vm, "signal")? {
+    let signal = match init.signal {
         Value::Undefined => signal0,
         s => s,
     };
-    let referrer_init = match member(vm, "referrer")? {
-        Value::Undefined => None,
-        value => Some(rstr(vm, &value)?),
-    };
-    let policy_init = match member(vm, "referrerPolicy")? {
-        Value::Undefined => None,
-        value => Some(rstr(vm, &value)?),
-    };
-    let mut referrer = if init_nonempty.get() { "about:client".to_string() } else { rstr(vm, &referrer0)? };
+    let referrer_init = init.referrer;
+    let policy_init = init.referrer_policy;
+    let mut referrer = if init.nonempty { "about:client".to_string() } else { rstr(vm, &referrer0)? };
     let referrer_policy =
-        policy_init.unwrap_or(if init_nonempty.get() { String::new() } else { rstr(vm, &referrer_policy0)? });
-    if !matches!(
-        referrer_policy.as_str(),
-        "" | "no-referrer"
-            | "no-referrer-when-downgrade"
-            | "same-origin"
-            | "origin"
-            | "strict-origin"
-            | "origin-when-cross-origin"
-            | "strict-origin-when-cross-origin"
-            | "unsafe-url"
-    ) {
-        return vm.type_error("invalid request referrer policy");
-    }
+        policy_init.unwrap_or(if init.nonempty { String::new() } else { rstr(vm, &referrer_policy0)? });
     // Fetch §5.4: explicit foreign referrers become "client", not permission
     // to forge another origin's Referer. The transport strips URL credentials.
     if let Some(value) = referrer_init {
@@ -1574,7 +1635,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             Value::Bool(sourceless),
             js(&referrer),
             js(&referrer_policy),
-            js(&integrity),
+            integrity,
         ],
     );
     Ok(Value::Object(o))
