@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Dedicated/shared workers support `FileReaderSync` for Blob array-buffer,
+  binary-string, text and data-URL reads.
 - Blob/File constructors convert arguments in WebIDL order; Blob text stays
   UTF-8-only, slice bounds round ties to even, and file timestamps wrap as signed
   64-bit integers.

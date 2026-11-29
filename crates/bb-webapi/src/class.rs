@@ -171,6 +171,7 @@ interfaces! {
     Blob: None;
     File: Blob;
     FileReader: EventTarget;
+    FileReaderSync: None;
     FormData: None;
     FormDataEvent: Event;
     SubmitEvent: Event;
@@ -384,6 +385,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Blob => (crate::blob::blob_ctor, 0),
         C::File => (crate::blob::file_ctor, 2),
         C::FileReader => (crate::blob::file_reader_ctor, 0),
+        C::FileReaderSync => (crate::blob::file_reader_sync_ctor, 0),
         C::FormData => (crate::blob::form_data_ctor, 0),
         C::FormDataEvent => (crate::events::event_ctor, 2),
         C::SubmitEvent => (crate::events::event_ctor, 1),
@@ -443,6 +445,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::Blob
             | C::File
             | C::FileReader
+            | C::FileReaderSync
             | C::FormData
             | C::Crypto
             | C::Worker
@@ -475,6 +478,7 @@ fn exposed_in_window(c: C) -> bool {
             | C::SharedWorkerGlobalScope
             | C::WorkerLocation
             | C::WorkerNavigator
+            | C::FileReaderSync
     )
 }
 
@@ -647,6 +651,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Blob => crate::blob::setup_blob(vm, proto),
         C::File => crate::blob::setup_file(vm, proto),
         C::FileReader => crate::blob::setup_file_reader(vm, proto, ctor),
+        C::FileReaderSync => crate::blob::setup_file_reader_sync(vm, proto),
         C::FormData => crate::blob::setup_form_data(vm, proto),
         C::FormDataEvent => crate::blob::setup_form_data_event(vm, proto),
         C::Crypto => crate::blob::setup_crypto(vm, proto),

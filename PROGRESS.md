@@ -496,6 +496,21 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   workspace measurement above predates multipart/Blob changes; no current full
   pass or release is claimed.
 
+### Synchronous worker file reads (2026-11-29)
+
+* FileReaderSync is exposed only in dedicated/shared workers, not Window. Its
+  four synchronous read operations use actual Blob bytes and FileReader's
+  shared package-data algorithm (binary strings, ArrayBuffers, data URLs and
+  BOM/label/MIME-aware text).
+* Receiver/argument branding rejects proxies and prototype impostors; encoding
+  conversion occurs only after validating the Blob. Result buffers are distinct
+  copies and methods have WebIDL descriptors.
+* New regressions pass **4/4**, pinned worker WPT **10/10**. Formatting,
+  workspace/Windows clippy, portable macOS checks, dependency checks, reftests
+  **53/53** and workspace doctests pass. A full workspace run now includes the
+  multipart, Blob conversion and synchronous reader changes; it is pending.
+  File API as a whole and milestone E remain unfinished.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

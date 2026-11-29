@@ -639,6 +639,66 @@ pub fn setup_file_reader(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     );
 }
 
+// ---- FileReaderSync (File API §6.5, exposed only in dedicated/shared workers) ----
+
+pub fn file_reader_sync_ctor(vm: &mut Vm, call: NativeCall) -> R {
+    let Some(new_target) = call.new_target else { return vm.type_error("FileReaderSync requires 'new'") };
+    let h = host(vm)?;
+    let prototype = proto_of(vm, new_target)?.unwrap_or_else(|| h.proto(C::FileReaderSync));
+    Ok(Value::Object(vm.new_host_object(Some(prototype), C::FileReaderSync as u32, 0, false)))
+}
+
+pub fn setup_file_reader_sync(vm: &mut Vm, prototype: ObjRef) {
+    for (name, kind) in [
+        ("readAsArrayBuffer", ReadKind::ArrayBuffer),
+        ("readAsBinaryString", ReadKind::BinaryString),
+        ("readAsText", ReadKind::Text),
+        ("readAsDataURL", ReadKind::DataUrl),
+    ] {
+        let function = realm::native_with(
+            vm,
+            name,
+            1,
+            file_reader_sync_read,
+            false,
+            vec![Value::Number(kind as u8 as f64)],
+        );
+        vm.heap.obj_mut(prototype).props.insert(
+            PropKey::named(name),
+            bb_js::vm::heap::Prop::data(Value::Object(function), true, true, true),
+        );
+    }
+}
+
+fn file_reader_sync_read(vm: &mut Vm, call: NativeCall) -> R {
+    // No host-local payload: this stateless interface owns all of its state.
+    if !matches!(call.this, Value::Object(object) if
+        vm.host_obj(object).is_some_and(|object| object.class == C::FileReaderSync as u32))
+    {
+        return vm.type_error("Illegal invocation");
+    }
+    let Some((bytes, content_type, _)) = blob_data(vm, &call.arg(0)) else {
+        return vm.type_error("the argument must be a Blob");
+    };
+    let kind = match crate::idl::callee_slots(vm, call.callee).first() {
+        Some(Value::Number(number)) => match *number as u8 {
+            0 => ReadKind::ArrayBuffer,
+            1 => ReadKind::BinaryString,
+            2 => ReadKind::Text,
+            _ => ReadKind::DataUrl,
+        },
+        _ => return vm.type_error("invalid FileReaderSync operation"),
+    };
+    let label = if matches!(kind, ReadKind::Text) && !call.arg(1).is_undefined() {
+        Some(rstr(vm, &call.arg(1))?)
+    } else {
+        None
+    };
+    // File API §6.5.1: in-memory Blob bytes satisfy the synchronous read; the
+    // shared "package data" algorithm supplies exactly FileReader's results.
+    Ok(package(vm, bytes, &content_type, kind, label.as_deref()))
+}
+
 // ---- FormData (XHR §5) ----
 
 /// A FormData's entry list.
