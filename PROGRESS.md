@@ -347,12 +347,14 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace/Windows clippy and dependency checks pass; portable
   macOS checks pass. The full macOS check was retried and still fails in ring
   without the Apple C toolchain/SDK. Reftests **53/53** and workspace doctests
-  pass. A new full workspace run includes all changes through the wire-byte
-  fix; GUI smoke is also running. Neither is claimed as a pass yet.
+  pass. Linux GUI smoke passes **12/12**; the freshly rendered move focus-chain
+  PNG was inspected (green). A new full workspace run includes all changes
+  through the wire-byte fix and remains pending; it is not claimed as a pass.
 * Next release blockers remain cross-frame DOM ownership/adoption and Range
   setup, ServiceWorker, CORS/credentials/redirect-chain enforcement, the other
   reported Web API failures, then the unfinished E2–M milestones. CI for the
-  Fetch-mode commit was still running on all three platforms at the last check.
+  wire-byte commit `bb9f1cc` is running:
+  https://github.com/NepuOverfl0w/BannedBrowser/actions/runs/46291872759.
 
 ### Historical whatismybrowser.com check
 
