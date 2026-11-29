@@ -195,20 +195,22 @@ pub fn text_plain(entries: &[(String, EntryValue)], enc: &'static Encoding) -> V
 /// §4.10.21.8 multipart/form-data encoding (RFC 7578). Names and filenames escape `"`, CR and
 /// LF as `%22`, `%0D` and `%0A`.
 pub fn multipart(entries: &[(String, EntryValue)], enc: &'static Encoding, boundary: &str) -> Vec<u8> {
-    let esc = |s: &str| crlf(s).replace('"', "%22").replace('\r', "%0D").replace('\n', "%0A");
+    // HTML §4.10.22.7: names and string values normalize line breaks, but a
+    // File's filename only escapes its existing CR/LF bytes, without expanding.
+    let esc = |s: &str| s.replace('"', "%22").replace('\r', "%0D").replace('\n', "%0A");
     let mut body = Vec::new();
     for (name, value) in entries {
         body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         match value {
             EntryValue::Text(t) => {
                 body.extend_from_slice(b"Content-Disposition: form-data; name=\"");
-                body.extend_from_slice(&encode(&esc(name), enc));
+                body.extend_from_slice(&encode(&esc(&crlf(name)), enc));
                 body.extend_from_slice(b"\"\r\n\r\n");
                 body.extend_from_slice(&encode(&crlf(t), enc));
             }
             EntryValue::File { name: file, content_type, bytes } => {
                 body.extend_from_slice(b"Content-Disposition: form-data; name=\"");
-                body.extend_from_slice(&encode(&esc(name), enc));
+                body.extend_from_slice(&encode(&esc(&crlf(name)), enc));
                 body.extend_from_slice(b"\"; filename=\"");
                 body.extend_from_slice(&encode(&esc(file), enc));
                 let ty = if content_type.is_empty() { "application/octet-stream" } else { content_type };
@@ -220,4 +222,29 @@ pub fn multipart(entries: &[(String, EntryValue)], enc: &'static Encoding, bound
     }
     body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
     body
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{multipart, EntryValue};
+
+    #[test]
+    fn multipart_normalizes_field_names_but_not_file_names() {
+        let entries = vec![
+            ("a\rb\nc".into(), EntryValue::Text("x\ry\nz".into())),
+            (
+                "f\ng".into(),
+                EntryValue::File {
+                    name: "a\rb\nc\n\rd\".txt".into(),
+                    content_type: "application/octet-stream".into(),
+                    bytes: vec![0, 255, b'\r', b'\n'],
+                },
+            ),
+        ];
+        let body = multipart(&entries, encoding_rs::UTF_8, "boundary");
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("name=\"a%0D%0Ab%0D%0Ac\"\r\n\r\nx\r\ny\r\nz\r\n"));
+        assert!(text.contains("name=\"f%0D%0Ag\"; filename=\"a%0Db%0Ac%0A%0Dd%22.txt\""));
+        assert!(body.windows(4).any(|window| window == [0, 255, b'\r', b'\n']));
+    }
 }

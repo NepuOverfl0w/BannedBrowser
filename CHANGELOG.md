@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Multipart encoding preserves filenames' original line breaks while escaping
+  them; field names and text values retain their required CRLF normalization.
 - Request/XHR retain resolved Blob URL entries across revocation and cloning;
   asynchronous fetches keep their captured resource, with exact-match revocation.
 - `Blob.textStream()` provides incremental UTF-8 text with backpressure and

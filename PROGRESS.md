@@ -548,6 +548,17 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   reftests **53/53** and workspace doctests pass. The pending full workspace
   snapshot predates textStream and this change; no release is ready.
 
+### Multipart filename preservation (2026-11-29)
+
+* Multipart serialization normalizes entry names/string values to CRLF, but
+  escapes File.name's original CR and LF without expanding them. File payload
+  bytes are unchanged; both native forms and Fetch FormData share this encoder.
+* A new DOM regression passes; DOM unit tests **15/15**, prior form/Blob URL
+  regressions, formatting, workspace/Windows clippy, portable macOS checks,
+  dependency checks and reftests **53/53** pass. File API file WPT improves to
+  **250/314**, **15/22 files**, still failing primarily on DataTransfer-dependent
+  upload cases. No tests or expected results were changed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
