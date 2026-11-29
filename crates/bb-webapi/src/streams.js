@@ -2898,6 +2898,31 @@
     );
     return s.object;
   }
+  // File API §3.3.5: the equivalent of a UTF-8 decoder transform, using private
+  // stream operations and a host decoder, not patchable author constructors or
+  // prototype methods. Pulling carries backpressure; cancel stops further pulls.
+  function fromTextChunks(chunks, decode) {
+    let i = 0;
+    const s = createReadableStream(
+      () => undefined,
+      () => {
+        while (i < chunks.length) {
+          const text = decode(chunks[i++], false);
+          if (text) {
+            readableStreamDefaultControllerEnqueue(s.controller, text);
+            return resolved(undefined);
+          }
+        }
+        const text = decode(undefined, true);
+        if (text) readableStreamDefaultControllerEnqueue(s.controller, text);
+        readableStreamDefaultControllerClose(s.controller);
+        return resolved(undefined);
+      },
+      () => resolved(undefined)
+    );
+    return s.object;
+  }
+
   // Whether a stream is locked or disturbed (a body that can't be read again).
   function unusable(stream) {
     const s = RS.get(stream);
@@ -2962,5 +2987,5 @@
     const s = RS.get(stream);
     return s !== undefined && s.disturbed;
   }
-  return { classes, fromChunks, unusable, disturbed, readAll, teeBody, consumedStream, ArrayBuffer: ArrayBuffer_, internal };
+  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, ArrayBuffer: ArrayBuffer_, internal };
 });

@@ -327,6 +327,11 @@ pub fn setup_blob(vm: &mut Vm, proto: ObjRef) {
         let chunks: Vec<Vec<u8>> = b.chunks(65536).map(<[u8]>::to_vec).collect();
         crate::streams::from_chunks(vm, chunks)
     });
+    op(vm, proto, "textStream", 0, |vm, call| {
+        let (bytes, _) = this_blob(vm, &call)?;
+        let chunks = bytes.chunks(65536).map(<[u8]>::to_vec).collect();
+        crate::streams::text_from_chunks(vm, chunks)
+    });
     op(vm, proto, "text", 0, |vm, c| {
         settled(vm, |vm| {
             let (b, _) = this_blob(vm, &c)?;

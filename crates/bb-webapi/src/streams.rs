@@ -15,6 +15,8 @@ use crate::host::*;
 type R = JsResult<Value>;
 
 const SOURCE: &str = include_str!("streams.js");
+// Private host class, outside class::C and following the reserved frame classes.
+const TEXT_STREAM_DECODER: u32 = 0xffff_0005;
 
 /// The global names the script defines, in its `classes` object.
 pub const NAMES: [&str; 15] = [
@@ -129,6 +131,59 @@ pub fn from_chunks(vm: &mut Vm, chunks: Vec<Vec<u8>>) -> R {
     }
     let list = vm.new_array(arrs);
     vm.call(&f, Value::Undefined, vec![Value::Object(list)])
+}
+
+/// File API §3.3.5: a default stream of UTF-8 text, decoded on pull rather than
+/// materializing the full text up front. Native decoder state carries partial
+/// sequences/BOMs between chunks and is traced through the private callback.
+pub fn text_from_chunks(vm: &mut Vm, chunks: Vec<Vec<u8>>) -> R {
+    let function = helper(vm, "fromTextChunks")?;
+    let mut arrays = Vec::with_capacity(chunks.len());
+    for chunk in chunks {
+        arrays.push(crate::net::uint8_array(vm, chunk)?);
+    }
+    let chunks = vm.new_array(arrays);
+    // A private, non-exotic host object; never returned to author code. The
+    // decoder owns no managed values, so its native state needs no GC tracing.
+    let state = vm.new_host_object(None, TEXT_STREAM_DECODER, 0, false);
+    if let Some(object) = vm.host_obj_mut(state) {
+        object.native = Some(Box::new(encoding_rs::UTF_8.new_decoder_with_bom_removal()));
+    }
+    let decode = realm::native_with(
+        vm,
+        "",
+        2,
+        |vm, call| {
+            let bytes = match call.arg(0) {
+                Value::Undefined => Vec::new(),
+                value => match vm.buffer_source_bytes(&value) {
+                    Some(bytes) => bytes,
+                    None => return vm.type_error("invalid internal text-stream bytes"),
+                },
+            };
+            let last = vm.to_boolean(&call.arg(1));
+            let Some(Value::Object(state)) = crate::idl::callee_slots(vm, call.callee).first().cloned()
+            else {
+                return vm.type_error("missing internal text-stream decoder");
+            };
+            let Some(decoder) = vm
+                .host_obj_mut(state)
+                .and_then(|object| object.native.as_mut())
+                .and_then(|state| state.downcast_mut::<encoding_rs::Decoder>())
+            else {
+                return vm.type_error("invalid internal text-stream decoder");
+            };
+            let Some(capacity) = decoder.max_utf8_buffer_length(bytes.len()) else {
+                return vm.range_error("the decoded text-stream chunk is too large");
+            };
+            let mut text = String::with_capacity(capacity);
+            let _ = decoder.decode_to_string(&bytes, &mut text, last);
+            Ok(js(&text))
+        },
+        false,
+        vec![Value::Object(state)],
+    );
+    vm.call(&function, Value::Undefined, vec![Value::Object(chunks), Value::Object(decode)])
 }
 
 /// Whether `v` is a ReadableStream of this realm (without installing streams).

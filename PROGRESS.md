@@ -511,6 +511,24 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   multipart, Blob conversion and synchronous reader changes; it is pending.
   File API as a whole and milestone E remain unfinished.
 
+### Incremental Blob text streams (2026-11-29)
+
+* Blob.textStream returns a fresh default ReadableStream of UTF-8 strings.
+  Decoding runs on pull, retains partial multibyte sequences, strips only the
+  leading UTF-8 BOM, flushes trailing malformed input and respects cancellation
+  and backpressure. It ignores MIME charset labels.
+* Private stream operations/native decoder state avoid calling author-replaced
+  Blob.stream, stream/decoder constructors or pipeThrough methods. Managed
+  callback/state references are GC-traced; native state owns no managed values.
+* New regressions pass **4/4**. Pinned textStream WPT is **24/25**, **3/4 files**;
+  only the missing ServiceWorker harness fails. Broader File API WPT is
+  **1422/1595**, **77/113 files**, still failing. The denominator grew because
+  the formerly missing FileReaderSync harness now executes its ten tests.
+* Formatting, workspace/Windows clippy, portable macOS checks and dependency
+  checks pass; engine scripts **31/31**, frame focus **18/18**, reftests **53/53**
+  and prior poisoned-then/encoding regressions pass. The pending full workspace
+  snapshot predates textStream; no full pass is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
