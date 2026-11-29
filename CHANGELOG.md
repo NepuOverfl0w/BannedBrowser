@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Multipart form parsing handles padded delimiter lines, quoted parameters and
+  binary content without losing field BOMs; URL-encoded forms decode bytes in
+  the specified order.
 - Internal stream byte completions cannot be intercepted through a poisoned
   `Object.prototype.then`; normal JavaScript thenable resolution is preserved.
 - Response construction and `Response.json()` share validation, preserve supplied

@@ -913,22 +913,20 @@ pub fn new_boundary() -> String {
 
 /// Parse a body as form data (Fetch §5.1 body mixin formData(), per Content-Type `ty`).
 pub fn parse_form_body(vm: &mut Vm, h: &Host, bytes: &[u8], ty: &str) -> R {
-    let essence = ty.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    let Some((essence, parameters)) = crate::multipart::parameters(ty) else {
+        return vm.type_error("the body has an invalid form data content type");
+    };
     let mut list: Vec<(String, Value)> = Vec::new();
     if essence == "application/x-www-form-urlencoded" {
-        let (s, _, _) = encoding_rs::UTF_8.decode(bytes);
-        for (k, v) in bb_url::form_urldecode(&s) {
+        for (k, v) in bb_url::form_urldecode_bytes(bytes) {
             list.push((k, js(&v)));
         }
     } else if essence == "multipart/form-data" {
-        let boundary = ty.split(';').skip(1).find_map(|p| {
-            let (k, v) = p.split_once('=')?;
-            k.trim().eq_ignore_ascii_case("boundary").then(|| v.trim().trim_matches('"').to_string())
-        });
+        let boundary = parameters.into_iter().find_map(|(key, value)| (key == "boundary").then_some(value));
         let Some(boundary) = boundary.filter(|b| !b.is_empty()) else {
             return vm.type_error("the multipart body has no boundary");
         };
-        let Some(parts) = parse_multipart(bytes, &boundary) else {
+        let Some(parts) = crate::multipart::parse(bytes, &boundary) else {
             return vm.type_error("the multipart body couldn't be parsed");
         };
         for p in parts {
@@ -938,7 +936,9 @@ pub fn parse_form_body(vm: &mut Vm, h: &Host, bytes: &[u8], ty: &str) -> R {
                     Value::Object(new_blob(vm, h, p.body, &ty, Some((&f, 0.0)), None))
                 }
                 None => {
-                    let (t, _, _) = encoding_rs::UTF_8.decode(&p.body);
+                    // Fetch §5.3: multipart text uses UTF-8 decode without BOM
+                    // removal, independent of part charset labels.
+                    let (t, _) = encoding_rs::UTF_8.decode_without_bom_handling(&p.body);
                     js(&t)
                 }
             };
@@ -948,67 +948,6 @@ pub fn parse_form_body(vm: &mut Vm, h: &Host, bytes: &[u8], ty: &str) -> R {
         return vm.type_error("the body isn't form data");
     }
     Ok(Value::Object(new_form_data(vm, h, list, None)))
-}
-
-struct Part {
-    name: String,
-    filename: Option<String>,
-    content_type: Option<String>,
-    body: Vec<u8>,
-}
-
-fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    if needle.is_empty() || hay.len() < needle.len() {
-        return None;
-    }
-    (from..=hay.len() - needle.len()).find(|&i| &hay[i..i + needle.len()] == needle)
-}
-
-/// RFC 7578 multipart/form-data parsing.
-fn parse_multipart(b: &[u8], boundary: &str) -> Option<Vec<Part>> {
-    let delim = format!("--{boundary}").into_bytes();
-    let mut i = find(b, &delim, 0)? + delim.len();
-    let mut out = Vec::new();
-    loop {
-        if b.get(i..i + 2) == Some(b"--") {
-            return Some(out);
-        }
-        if b.get(i..i + 2) != Some(b"\r\n") {
-            return None;
-        }
-        i += 2;
-        let head_end = find(b, b"\r\n\r\n", i)?;
-        let head = String::from_utf8_lossy(&b[i..head_end]).into_owned();
-        let body_start = head_end + 4;
-        let mut next_delim = b"\r\n".to_vec();
-        next_delim.extend_from_slice(&delim);
-        let body_end = find(b, &next_delim, body_start)?;
-        let (mut name, mut filename, mut content_type) = (None, None, None);
-        for line in head.split("\r\n") {
-            let (k, v) = line.split_once(':')?;
-            let k = k.trim().to_ascii_lowercase();
-            if k == "content-disposition" {
-                for p in v.split(';').skip(1) {
-                    let Some((pk, pv)) = p.split_once('=') else { continue };
-                    let pv = pv
-                        .trim()
-                        .trim_matches('"')
-                        .replace("%22", "\"")
-                        .replace("%0D", "\r")
-                        .replace("%0A", "\n");
-                    match pk.trim() {
-                        "name" => name = Some(pv),
-                        "filename" => filename = Some(pv),
-                        _ => {}
-                    }
-                }
-            } else if k == "content-type" {
-                content_type = Some(v.trim().to_string());
-            }
-        }
-        out.push(Part { name: name?, filename, content_type, body: b[body_start..body_end].to_vec() });
-        i = body_end + next_delim.len();
-    }
 }
 
 // ---- blob URLs (File API §8) ----

@@ -1143,17 +1143,22 @@ pub fn form_urlencode(pairs: &[(String, String)]) -> String {
 
 /// `application/x-www-form-urlencoded` parser (URL §5.1).
 pub fn form_urldecode(input: &str) -> Vec<(String, String)> {
+    form_urldecode_bytes(input.as_bytes())
+}
+
+/// URL §5.1: parse bytes, percent-decode, then UTF-8 decode without BOM removal.
+pub fn form_urldecode_bytes(input: &[u8]) -> Vec<(String, String)> {
     input
-        .split('&')
+        .split(|&byte| byte == b'&')
         .filter(|s| !s.is_empty())
         .map(|seq| {
-            let (name, value) = match seq.find('=') {
+            let (name, value) = match seq.iter().position(|&byte| byte == b'=') {
                 Some(i) => (&seq[..i], &seq[i + 1..]),
-                None => (seq, ""),
+                None => (seq, &b""[..]),
             };
-            let dec = |s: &str| {
-                let s = s.replace('+', " ");
-                String::from_utf8_lossy(&percent::percent_decode(s.as_bytes())).into_owned()
+            let dec = |s: &[u8]| {
+                let s: Vec<u8> = s.iter().map(|&byte| if byte == b'+' { b' ' } else { byte }).collect();
+                String::from_utf8_lossy(&percent::percent_decode(&s)).into_owned()
             };
             (dec(name), dec(value))
         })
@@ -1163,6 +1168,14 @@ pub fn form_urldecode(input: &str) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn forms_decode_bytes_after_percent_unescaping_without_stripping_boms() {
+        assert_eq!(
+            form_urldecode_bytes(b"\xef\xbb\xbfx=%E2\x82%AC+%2B&z=\xff"),
+            vec![("\u{feff}x".into(), "\u{20ac} +".into()), ("z".into(), "\u{fffd}".into())],
+        );
+    }
 
     #[test]
     fn basics() {

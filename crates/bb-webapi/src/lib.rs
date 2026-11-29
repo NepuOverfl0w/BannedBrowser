@@ -31,6 +31,7 @@ pub mod idl;
 pub mod importmap;
 pub mod internals;
 pub mod loader;
+mod multipart;
 pub mod mutation;
 pub mod net;
 pub mod port;

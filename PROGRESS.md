@@ -453,6 +453,27 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   and workspace doctests pass. A new full workspace run includes response
   initialization and internal stream completion; its final result is pending.
 
+### Multipart framing and form byte decoding (2026-11-29)
+
+* Multipart parsing recognizes complete delimiter lines, transport padding,
+  preambles and epilogues; rejects malformed closing suffixes and incomplete
+  parts; and keeps delimiter-prefix bytes in field/file content. Quoted
+  parameters handle embedded semicolons and quoted-pair escapes.
+* Multipart field values retain UTF-8 BOMs. URL-encoded form parsing now splits
+  and percent-decodes bytes before UTF-8 decoding, retaining BOMs and allowing
+  percent escapes and raw bytes to form the same multibyte sequence.
+* New integration regressions pass **4/4**, multipart unit/robustness tests
+  **3/3**, and URL byte-decoding regression passes. Pinned multipart response
+  WPT passes **14/14**; broader response WPT is **728/753**, **75/100 files**.
+  The remaining response failures are ServiceWorker harnesses and three
+  empty-FormData text expectations conflicting with the pinned multipart
+  serialization test. Both upstream tests remain unmodified; valid closing
+  delimiter serialization is retained, not special-cased.
+* XHR FormData WPT remains **118/121**, **24/27 files**. Formatting, workspace/
+  Windows clippy, dependency checks, portable macOS checks, URL suites and
+  reftests **53/53** pass. The preceding full workspace run is still pending;
+  there is no full conformance pass or release.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
