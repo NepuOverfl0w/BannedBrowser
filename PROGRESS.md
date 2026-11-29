@@ -279,6 +279,31 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   before these fragment changes and a new complete fragment-state WPT run are
   still in progress; these selected results are not a workspace pass.
 
+### Fetch modes and filtered responses (2026-11-29, partial)
+
+* Request.mode is stored, validated and preserved by construction/cloning instead
+  of returning a constant. no-cors restricts methods and stream bodies, and its
+  Headers guard checks safelisted names/values, combined append lengths and
+  privileged Range removal. same-origin rejects an initially foreign URL before
+  transport and a foreign final response before exposure.
+* Direct cross-origin no-cors responses are genuinely opaque: status 0, empty
+  status text/URL/header list, null body, false redirected/bodyUsed; clones and
+  body readers preserve that filtering. Basic responses hide Set-Cookie and
+  Set-Cookie2, normalize header names and omit URL fragments. HEAD and null-body
+  status responses have null bodies.
+* **Still incomplete:** redirect processing is in the embedder and reports only
+  the final URL. Intermediate redirect taint, pre-redirect origin enforcement,
+  CORS checks/preflight, credential transport and request cache/redirect options
+  need further implementation. This is not a general CORS security pass.
+* New Fetch regressions pass **7/7**, previous request-security regressions **4/4**.
+  Restricted-port WPT now passes **252/252**; no-cors Headers WPT is **81/82**
+  (ServiceWorker is missing). Broader request/header/response selections still
+  fail at **1172/1396**, **749/804**, **687/753** respectively.
+* Formatting, workspace/Windows clippy, dependency checks and changed portable
+  macOS checks pass. Engine scripts **31/31**, frame focus **18/18** and the DOM
+  move/fragment regressions pass. Earlier full runs are still pending and do not
+  include this Fetch change.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

@@ -537,7 +537,7 @@ impl Host {
         }
         for p in self.pending.borrow().values() {
             match p {
-                crate::net::Pending::Fetch { resolve, reject, signal } => {
+                crate::net::Pending::Fetch { resolve, reject, signal, .. } => {
                     push(resolve, out);
                     push(reject, out);
                     push(signal, out);

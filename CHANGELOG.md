@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Request mode validation/preservation, no-CORS request-header guards and opaque
+  response filtering; basic Fetch responses no longer expose cookie headers.
+  Full CORS/credentials and redirect-chain enforcement remain unfinished.
 - Defined custom elements upgrade in disconnected HTML fragments, with reactions
   scoped around the parsing API's DOM work; nested template contents stay inert.
 - State-preserving `moveBefore` for ParentNode: preserves frame documents, focus

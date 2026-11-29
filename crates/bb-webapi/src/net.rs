@@ -43,7 +43,15 @@ pub struct HttpResponse {
 /// A request in flight, and what its completion settles.
 pub enum Pending {
     /// fetch(): its promise's resolve and reject functions, and its abort signal.
-    Fetch { resolve: Value, reject: Value, signal: Value },
+    Fetch {
+        resolve: Value,
+        reject: Value,
+        signal: Value,
+        mode: String,
+        url: Box<Url>,
+        origin: crate::frames::FrameOrigin,
+        head: bool,
+    },
     /// An XMLHttpRequest object.
     Xhr(ObjRef),
 }
@@ -107,6 +115,32 @@ fn valid_value(v: &str) -> bool {
     v.chars().all(|c| (c as u32) <= 0xff && !matches!(c, '\0' | '\n' | '\r'))
 }
 
+/// Fetch §2.2.2 "no-CORS-safelisted request-header" and "CORS-unsafe request-header byte".
+fn no_cors_header(name: &str, value: &str) -> bool {
+    if value.chars().count() > 128 {
+        return false;
+    }
+    let unsafe_byte = |byte| matches!(byte, 0..=8 | 10..=31 | 127 | b'"' | b'(' | b')' | b':' | b'<' | b'>' | b'?' | b'@' | b'[' | b'\\' | b']' | b'{' | b'}');
+    match name {
+        "accept" => !value.bytes().any(unsafe_byte),
+        "accept-language" | "content-language" => {
+            value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b" *,-.;=".contains(&byte))
+        }
+        "content-type" => {
+            if value.bytes().any(unsafe_byte) {
+                return false;
+            }
+            let essence =
+                value.split(';').next().unwrap_or("").trim_matches([' ', '\t']).to_ascii_lowercase();
+            matches!(
+                essence.as_str(),
+                "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain"
+            )
+        }
+        _ => false,
+    }
+}
+
 /// Fetch §2.2.2 forbidden request-header names (their changes are ignored).
 fn forbidden(n: &str, value: &str) -> bool {
     matches!(
@@ -166,7 +200,7 @@ fn has_forbidden_method(value: &str) -> bool {
 
 #[cfg(test)]
 mod header_tests {
-    use super::{has_forbidden_method, normalize, valid_value};
+    use super::{has_forbidden_method, no_cors_header, normalize, valid_value};
 
     #[test]
     fn header_list_scanning_survives_random_unicode_and_unbalanced_quotes() {
@@ -186,6 +220,9 @@ mod header_tests {
             }
             let _ = has_forbidden_method(&value);
             let _ = valid_value(&normalize(&value));
+            for name in ["accept", "accept-language", "content-language", "content-type"] {
+                let _ = no_cors_header(name, &value);
+            }
             let quoted = format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""));
             assert!(!has_forbidden_method(&quoted));
             seed = seed.wrapping_add(1);
@@ -232,7 +269,7 @@ fn sort_and_combine(l: &[(String, String)]) -> Vec<(String, String)> {
     out
 }
 
-/// New Headers with `guard` ("none", "request", "response", "immutable").
+/// New Headers with `guard` ("none", "request", "request-no-cors", "response", "immutable").
 pub fn new_headers(vm: &mut Vm, h: &Host, l: &[(String, String)], guard: &str) -> ObjRef {
     let o = new_obj(vm, h, C::Headers, None, vec![Value::Undefined, js(guard)]);
     store_headers(vm, o, l);
@@ -251,13 +288,25 @@ fn headers_append(vm: &mut Vm, o: ObjRef, name: &str, value: &str) -> JsResult<(
         return vm.type_error(&format!("invalid header {name}: {value}"));
     }
     let n = name.to_ascii_lowercase();
-    match guard_of(vm, o)?.as_str() {
+    let guard = guard_of(vm, o)?;
+    match guard.as_str() {
         "immutable" => return vm.type_error("these headers can't be changed"),
         "request" if forbidden(&n, &value) => return Ok(()),
         "response" if n == "set-cookie" || n == "set-cookie2" => return Ok(()),
         _ => {}
     }
     let mut l = header_list(vm, o)?;
+    if guard == "request-no-cors" {
+        let existing: Vec<&str> =
+            l.iter().filter(|(name, _)| *name == n).map(|(_, value)| value.as_str()).collect();
+        let temporary =
+            if existing.is_empty() { value.clone() } else { format!("{}, {value}", existing.join(", ")) };
+        if !no_cors_header(&n, &temporary) {
+            return Ok(());
+        }
+        // Fetch §5.1: remove privileged no-CORS request-headers.
+        l.retain(|(name, _)| name != "range");
+    }
     l.push((n, value));
     store_headers(vm, o, &l);
     Ok(())
@@ -345,10 +394,22 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
         match guard_of(vm, o)?.as_str() {
             "immutable" => return vm.type_error("these headers can't be changed"),
             "request" if forbidden(&n, "") => return Ok(Value::Undefined),
+            "request-no-cors"
+                if !matches!(
+                    n.as_str(),
+                    "accept" | "accept-language" | "content-language" | "content-type" | "range"
+                ) =>
+            {
+                return Ok(Value::Undefined)
+            }
+            "response" if matches!(n.as_str(), "set-cookie" | "set-cookie2") => return Ok(Value::Undefined),
             _ => {}
         }
         let mut l = header_list(vm, o)?;
         l.retain(|x| x.0 != n);
+        if guard_of(vm, o)? == "request-no-cors" {
+            l.retain(|(name, _)| name != "range");
+        }
         store_headers(vm, o, &l);
         Ok(Value::Undefined)
     });
@@ -381,6 +442,8 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
         match guard_of(vm, o)?.as_str() {
             "immutable" => return vm.type_error("these headers can't be changed"),
             "request" if forbidden(&n, &v) => return Ok(Value::Undefined),
+            "request-no-cors" if !no_cors_header(&n, &v) => return Ok(Value::Undefined),
+            "response" if matches!(n.as_str(), "set-cookie" | "set-cookie2") => return Ok(Value::Undefined),
             _ => {}
         }
         let mut l = header_list(vm, o)?;
@@ -397,6 +460,9 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
                 }
             }
             None => l.push((n, v)),
+        }
+        if guard_of(vm, o)? == "request-no-cors" {
+            l.retain(|(name, _)| name != "range");
         }
         store_headers(vm, o, &l);
         Ok(Value::Undefined)
@@ -506,22 +572,41 @@ fn new_response(
     ty: &str,
     redirected: bool,
 ) -> ObjRef {
-    let headers = new_headers(vm, h, &resp.headers, "immutable");
-    let body = Value::Object(vm.new_array_buffer(resp.body.clone()));
+    // Fetch §2.2.6 "filtered response": opaque responses expose none of the
+    // internal status, URL, headers or body. Basic responses hide cookie headers.
+    let opaque = ty == "opaque";
+    let list = if opaque {
+        vec![]
+    } else {
+        resp.headers
+            .iter()
+            .filter(|(name, _)| {
+                !name.eq_ignore_ascii_case("set-cookie") && !name.eq_ignore_ascii_case("set-cookie2")
+            })
+            .map(|(name, value)| (name.to_ascii_lowercase(), value.clone()))
+            .collect()
+    };
+    let headers = new_headers(vm, h, &list, "immutable");
+    let body = if opaque || matches!(resp.status, 101 | 103 | 204 | 205 | 304) {
+        Value::Null
+    } else {
+        Value::Object(vm.new_array_buffer(resp.body.clone()))
+    };
+    let url = if opaque { String::new() } else { resp.url.href_without_fragment() };
     new_obj(
         vm,
         h,
         C::Response,
         proto,
         vec![
-            Value::Number(resp.status as f64),
-            js(&resp.status_text),
+            Value::Number(if opaque { 0.0 } else { resp.status as f64 }),
+            js(if opaque { "" } else { &resp.status_text }),
             Value::Object(headers),
-            js(&resp.url.href()),
+            js(&url),
             body,
             Value::Bool(false),
             js(ty),
-            Value::Bool(redirected),
+            Value::Bool(!opaque && redirected),
         ],
     )
 }
@@ -959,11 +1044,12 @@ const Q_HEADERS: usize = 2;
 const Q_BODY: usize = 3;
 const Q_USED: usize = 4;
 const Q_SIGNAL: usize = 5;
+const Q_MODE: usize = 6;
 
 pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Request requires 'new'") };
     let h = host(vm)?;
-    let (method, url, headers0, body0, signal0) = match vm.host_data(&c.arg(0)) {
+    let (method, url, headers0, body0, signal0, mode0) = match vm.host_data(&c.arg(0)) {
         Some((cl, _)) if cl == C::Request as u32 => {
             let Value::Object(r) = c.arg(0) else { return vm.type_error("bad request") };
             let m = rstr(vm, &slot(vm, r, Q_METHOD))?;
@@ -972,7 +1058,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Value::Object(ho) => header_list(vm, ho)?,
                 _ => Vec::new(),
             };
-            (m, u, hl, slot(vm, r, Q_BODY), slot(vm, r, Q_SIGNAL))
+            (m, u, hl, slot(vm, r, Q_BODY), slot(vm, r, Q_SIGNAL), slot(vm, r, Q_MODE))
         }
         _ => {
             let s = rstr(vm, &c.arg(0))?;
@@ -983,10 +1069,17 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             if !u.username().is_empty() || !u.password().is_empty() {
                 return vm.type_error("a request URL can't include credentials");
             }
-            ("GET".to_string(), u.href(), Vec::new(), Value::Null, Value::Undefined)
+            ("GET".to_string(), u.href(), Vec::new(), Value::Null, Value::Undefined, js("cors"))
         }
     };
     let init = c.arg(1);
+    let mode = match dict_get(vm, &init, "mode")? {
+        Value::Undefined => rstr(vm, &mode0)?,
+        value => rstr(vm, &value)?,
+    };
+    if !matches!(mode.as_str(), "cors" | "no-cors" | "same-origin") {
+        return vm.type_error("invalid request mode");
+    }
     let mut method = method;
     if let v @ (Value::String(_) | Value::Object(_)) = dict_get(vm, &init, "method")? {
         let m = rstr(vm, &v)?;
@@ -1003,10 +1096,16 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             m
         };
     }
-    let headers = new_headers(vm, &h, &[], "request");
+    if mode == "no-cors" && !matches!(method.as_str(), "GET" | "HEAD" | "POST") {
+        return vm.type_error("no-cors requests require a CORS-safelisted method");
+    }
+    let guard = if mode == "no-cors" { "request-no-cors" } else { "request" };
+    let headers = new_headers(vm, &h, &[], guard);
     let hi = dict_get(vm, &init, "headers")?;
     if hi.is_undefined() {
-        store_headers(vm, headers, &headers0);
+        for (name, value) in headers0 {
+            headers_append(vm, headers, &name, &value)?;
+        }
     } else {
         fill_headers(vm, headers, &hi)?;
     }
@@ -1050,6 +1149,9 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
             }
         }
     }
+    if mode == "no-cors" && crate::streams::is_stream(vm, &body)? {
+        return vm.type_error("a stream body requires cors or same-origin mode");
+    }
     let signal = match dict_get(vm, &init, "signal")? {
         Value::Undefined => signal0,
         s => s,
@@ -1060,14 +1162,14 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         &h,
         C::Request,
         proto,
-        vec![js(&method), js(&url), Value::Object(headers), body, Value::Bool(false), signal],
+        vec![js(&method), js(&url), Value::Object(headers), body, Value::Bool(false), signal, js(&mode)],
     );
     Ok(Value::Object(o))
 }
 
 pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
     setup_body(vm, proto, C::Request, Q_BODY, Q_USED);
-    for (name, i) in [("method", Q_METHOD), ("url", Q_URL), ("headers", Q_HEADERS)] {
+    for (name, i) in [("method", Q_METHOD), ("url", Q_URL), ("headers", Q_HEADERS), ("mode", Q_MODE)] {
         attr_with(
             vm,
             proto,
@@ -1103,7 +1205,6 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     for (name, v) in [
-        ("mode", "cors"),
         ("credentials", "same-origin"),
         ("cache", "default"),
         ("redirect", "follow"),
@@ -1131,10 +1232,11 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         if matches!(slot(vm, o, Q_USED), Value::Bool(true)) {
             return vm.type_error("the body has already been read");
         }
-        let mut slots: Vec<Value> = (0..6).map(|i| slot(vm, o, i)).collect();
+        let mut slots: Vec<Value> = (0..7).map(|i| slot(vm, o, i)).collect();
         if let Value::Object(hd) = slots[Q_HEADERS].clone() {
             let l = header_list(vm, hd)?;
-            slots[Q_HEADERS] = Value::Object(new_headers(vm, &h, &l, "request"));
+            let guard = guard_of(vm, hd)?;
+            slots[Q_HEADERS] = Value::Object(new_headers(vm, &h, &l, &guard));
         }
         let body = slots[Q_BODY].clone();
         if crate::streams::is_stream(vm, &body)? {
@@ -1204,6 +1306,16 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         Value::Object(ho) => header_list(vm, ho)?,
         _ => Vec::new(),
     };
+    let mode = rstr(vm, &slot(vm, r, Q_MODE))?;
+    let origin = crate::frames::origin(&h);
+    if mode == "same-origin"
+        && url.scheme() != "data"
+        && !origin.same(&crate::frames::FrameOrigin::of_url(&url))
+    {
+        let error = vm.error(bb_js::vm::ErrorKind::Type, "cross-origin request in same-origin mode");
+        vm.call(&reject, Value::Undefined, vec![error])?;
+        return Ok(Value::Object(p));
+    }
     let body_v = slot(vm, r, Q_BODY);
     if crate::streams::is_stream(vm, &body_v)? {
         // A stream body is read to its end, then the request is sent with those bytes (it
@@ -1215,7 +1327,8 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         }
         let all = crate::streams::read_all(vm, &body_v)?;
         let headers_v = slot(vm, r, Q_HEADERS);
-        let state = vec![js(&method), js(&url_s), headers_v, resolve.clone(), reject.clone(), signal];
+        let state =
+            vec![js(&method), js(&url_s), headers_v, resolve.clone(), reject.clone(), signal, js(&mode)];
         let on_ok = realm::native_with(vm, "", 1, stream_body_read, false, state);
         let on_err = reject;
         if let Value::Object(all) = all {
@@ -1228,7 +1341,16 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
         Value::Object(b) => vm.buffer_bytes(b).cloned(),
         _ => None,
     };
-    start(vm, &h, HttpRequest { method, url, headers, body }, Pending::Fetch { resolve, reject, signal });
+    let pending = Pending::Fetch {
+        resolve,
+        reject,
+        signal,
+        mode,
+        url: Box::new(url.clone()),
+        origin,
+        head: method == "HEAD",
+    };
+    start(vm, &h, HttpRequest { method, url, headers, body }, pending);
     Ok(Value::Object(p))
 }
 
@@ -1253,7 +1375,16 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
         _ => Vec::new(),
     };
     let body = Some(typed_bytes(vm, &c.arg(0)));
-    start(vm, &h, HttpRequest { method, url, headers, body }, Pending::Fetch { resolve, reject, signal });
+    let pending = Pending::Fetch {
+        resolve,
+        reject,
+        signal,
+        mode: rstr(vm, &get(6))?,
+        url: Box::new(url.clone()),
+        origin: crate::frames::origin(&h),
+        head: method == "HEAD",
+    };
+    start(vm, &h, HttpRequest { method, url, headers, body }, pending);
     Ok(Value::Undefined)
 }
 
@@ -1261,7 +1392,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
 pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse, String>) -> JsResult<()> {
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
-        Pending::Fetch { resolve, reject, signal } => {
+        Pending::Fetch { resolve, reject, signal, mode, url, origin, head } => {
             if let Value::Object(s) = signal {
                 if signal_aborted(vm, s) {
                     return Ok(());
@@ -1269,7 +1400,26 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             }
             match result {
                 Ok(resp) => {
-                    let r = new_response(vm, h, None, &resp, "basic", false);
+                    let cross_origin = |url: &Url| {
+                        url.scheme() != "data" && !origin.same(&crate::frames::FrameOrigin::of_url(url))
+                    };
+                    let cross = cross_origin(&url) || cross_origin(&resp.url);
+                    if mode == "same-origin" && cross {
+                        let error =
+                            vm.error(bb_js::vm::ErrorKind::Type, "cross-origin response in same-origin mode");
+                        vm.call(&reject, Value::Undefined, vec![error])?;
+                        return Ok(());
+                    }
+                    let opaque = mode == "no-cors" && cross && url.scheme() != "data";
+                    // TODO(Fetch §4.5): the embedder currently supplies only the
+                    // final URL. Preserve taint through intermediate redirects
+                    // when redirect processing moves into the Fetch layer.
+                    let redirected = url.href_without_fragment() != resp.url.href_without_fragment();
+                    let r =
+                        new_response(vm, h, None, &resp, if opaque { "opaque" } else { "basic" }, redirected);
+                    if head {
+                        set_slot(vm, r, R_BODY, Value::Null);
+                    }
                     vm.call(&resolve, Value::Undefined, vec![Value::Object(r)])?;
                 }
                 Err(msg) => {
