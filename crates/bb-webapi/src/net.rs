@@ -878,9 +878,19 @@ fn settled<F: FnOnce(&mut Vm) -> R>(vm: &mut Vm, f: F) -> R {
     Ok(Value::Object(p))
 }
 
+/// Fetch §5.3 / Infra "UTF-8 decode": only a leading UTF-8 BOM is removed.
+/// Unlike general encoding decode, this must never switch to UTF-16 on a BOM.
 fn body_text(bytes: &[u8]) -> String {
-    let (t, _, _) = encoding_rs::UTF_8.decode(bytes);
+    let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
+    let (t, _) = encoding_rs::UTF_8.decode_without_bom_handling(bytes);
     t.into_owned()
+}
+
+/// XHR text decoding has a different BOM policy from Fetch's Body mixin.
+/// TODO(XHR §3.6.11): use the final encoding from the response/override MIME type.
+fn xhr_text(bytes: &[u8]) -> String {
+    let (text, _, _) = encoding_rs::UTF_8.decode(bytes);
+    text.into_owned()
 }
 
 fn json_parse(vm: &mut Vm, text: &str) -> R {
@@ -2202,7 +2212,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                 let x = xs.get(id);
                 (
                     x.map(|x| x.response_type.clone()).unwrap_or_default(),
-                    x.and_then(|x| x.response.as_ref()).map(|r| body_text(&r.body)),
+                    x.and_then(|x| x.response.as_ref()).map(|r| xhr_text(&r.body)),
                 )
             };
             if !(ty.is_empty() || ty == "text") {
@@ -2228,7 +2238,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                 )
             };
             match ty.as_str() {
-                "" | "text" => Ok(js(&body.map(|b| body_text(&b)).unwrap_or_default())),
+                "" | "text" => Ok(js(&body.map(|b| xhr_text(&b)).unwrap_or_default())),
                 _ if !done => Ok(Value::Null),
                 "json" => {
                     let text = body_text(&body.unwrap_or_default());

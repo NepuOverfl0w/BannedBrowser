@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Fetch text/JSON body decoding no longer switches to UTF-16 on a BOM; only the
+  leading UTF-8 BOM is stripped. XHR JSON follows the same UTF-8-only rule.
 - Genuine slot-backed Fetch objects accept borrowed methods across iframe realms;
   byte results and clones use the receiver's relevant realm. DOM adoption and
   detached-realm lifetime remain unfinished.

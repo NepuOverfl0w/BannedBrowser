@@ -400,6 +400,22 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   scripts **31/31**, Headers and Fetch filtering regressions pass. No new full
   workspace pass is claimed.
 
+### UTF-8-only Fetch body decoding (2026-11-29)
+
+* Body.text/json and XHR's JSON response use UTF-8 decoding without UTF-16 BOM
+  sniffing. Exactly one leading UTF-8 BOM is stripped; interior BOMs are kept
+  and MIME charset labels do not change Fetch Body decoding.
+* XHR text retains its separate BOM behavior. Its final MIME/override charset
+  selection is still incomplete and explicitly tracked in the implementation.
+* New decoding regressions pass **4/4**, including streamed bodies and XHR JSON;
+  previous encoding regressions **11/11** and Fetch realm regressions **6/6**
+  pass. Pinned response JSON WPT passes **4/4**. The broader response group
+  improves to **691/753**, **64/100 files**, but still fails.
+* Formatting, workspace/Windows clippy, dependency checks, portable macOS checks,
+  reftests **53/53** and workspace doctests pass. A full workspace rerun includes
+  the realm and UTF-8 body changes and is pending; no overall pass is claimed.
+  CI for the preceding Fetch-realm commit was still running at the last check.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`
