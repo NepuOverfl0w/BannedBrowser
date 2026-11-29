@@ -352,6 +352,8 @@ pub struct Host {
     /// Fetch §4.6 rolling keepalive byte reservations. Abort does not release a
     /// reservation before its actual transport completion arrives.
     pub keepalive_bytes: RefCell<HashMap<u64, usize>>,
+    /// A file input's current FileList: DOM revision and traced wrapper.
+    pub input_files: RefCell<HashMap<u64, (u64, ObjRef)>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
@@ -443,6 +445,7 @@ impl Host {
             strings: RefCell::default(),
             pending: RefCell::default(),
             keepalive_bytes: RefCell::default(),
+            input_files: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),
@@ -542,6 +545,7 @@ impl Host {
             push(v, out);
         }
         push(&self.current_script.borrow(), out);
+        out.extend(self.input_files.borrow().values().map(|(_, object)| *object));
         if let Some(w) = self.window.get() {
             out.push(w);
         }

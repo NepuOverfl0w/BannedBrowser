@@ -1094,7 +1094,8 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
   earlier Fetch/realm/body/Blob/worker regressions, fixture transport, real engine
   network tests, scripts **31/31**, frame focus **18/18** and reftests **54/54** pass.
-  Linux GUI smoke passes **12/12**. The full workspace snapshot is running;
+  Linux GUI smoke passes **12/12**. The full workspace snapshot failed WPT at
+  **696353/710621**, **3127/5431 files**, leaving **14268 non-passing subtests**;
   it started before the final worker idle-wait correction. Worker loops now wait
   for their completion waker rather than busy-polling unfinished network I/O.
   The targeted quota selection still passes **12/12** supported assertions after
@@ -1114,6 +1115,37 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   other directory denominators match. This explains the lost assertion count,
   not the underlying timeout or a conformance exemption. No tests were excluded
   or timeouts extended. Follow up these worker IDL setup paths in current CI.
+
+### Actual selected-file state and FileList (2026-11-29)
+
+* bb-dom stores selected file bytes, names, MIME types and timestamps, with a
+  selection revision. Native callers supply actual data, not a path to open.
+  File input value exposes only the specified fake-path string, required
+  validation sees selection, and clearing/reset/type changes clear that state.
+* FileList has genuine object-owned File slots, readonly WebIDL indexed
+  properties, length/item/implicit iteration, required-argument/receiver brands,
+  and worker exposure. Input.files caches until selection changes; assignment
+  retains the supplied FileList/File identities, including live foreign values,
+  while rejecting arrays, proxies and impostors. Cached lists are GC-traced.
+* Form entry construction records selected-file provenance. FormData uses the
+  original File objects and timestamps, not copied lookalikes; native submission
+  shares the actual bytes. Empty file inputs produce the specified empty
+  application/octet-stream File.
+* Eight Web API regressions and two DOM state tests pass (DOM units **23/23**).
+  A real Page/TCP upload test supplies native selections and checks multipart
+  names, types and binary payload, File identity, fake-path value and validity.
+  This does not add an OS picker UI.
+* Pinned File API IDL now passes **383/383**, **4/4 files**, including both worker
+  setups implicated in the Windows denominator investigation (local run, not a
+  cross-platform claim). Broader File API improves to **1487/1595**, **90/113
+  files**, and still fails. DataTransfer and FileList structured-clone graph
+  handling remain missing, alongside the previously recorded URL/lifetime gaps.
+* Added a file-input state reftest. Inspected the old binary's red PNG and the
+  rebuilt binary's green PNG; reftests pass **55/55**. Formatting, workspace/
+  Windows clippy, portable macOS checks, dependency checks, engine forms **24/24**,
+  scripts **31/31**, frame focus **18/18**, transport regressions and doctests
+  pass. A fresh full workspace/GUI snapshot is being started. The completed
+  keepalive snapshot above predates FileList; release remains blocked.
 
 ### Historical whatismybrowser.com check
 

@@ -21,7 +21,11 @@ pub enum EntryValue {
 impl EntryValue {
     /// An empty file named `name` (what a file input with no file submits).
     pub fn empty_file(name: &str) -> Self {
-        EntryValue::File { name: name.to_string(), content_type: String::new(), bytes: Vec::new() }
+        EntryValue::File {
+            name: name.to_string(),
+            content_type: "application/octet-stream".into(),
+            bytes: Vec::new(),
+        }
     }
 }
 
@@ -61,7 +65,21 @@ pub fn entry_list(
     image_point: Option<(i32, i32)>,
     encoding: &'static Encoding,
 ) -> Vec<(String, EntryValue)> {
+    entry_list_with_file_sources(doc, form, submitter, image_point, encoding).0
+}
+
+/// HTML §4.10.22.4: construct the same list while retaining selected-file provenance for hosts
+/// that must keep the original File object identities. Each source is
+/// (entry index, input element, selected-file index); non-input files have none.
+pub fn entry_list_with_file_sources(
+    doc: &Document,
+    form: NodeId,
+    submitter: Option<NodeId>,
+    image_point: Option<(i32, i32)>,
+    encoding: &'static Encoding,
+) -> (Vec<(String, EntryValue)>, Vec<(usize, NodeId, usize)>) {
     let mut out = Vec::new();
+    let mut sources = Vec::new();
     for el in doc.form_controls(form) {
         // §4.13.7.4 a form-associated custom element's entry construction.
         if let Some(sub) = doc.face_submission(el) {
@@ -111,7 +129,22 @@ pub fn entry_list(
                 }
             }
         } else if ty == Some(InputType::File) {
-            out.push((name, EntryValue::empty_file("")));
+            let files = doc.selected_files(el);
+            if files.is_empty() {
+                out.push((name, EntryValue::empty_file("")));
+            } else {
+                for (index, file) in files.iter().enumerate() {
+                    sources.push((out.len(), el, index));
+                    out.push((
+                        name.clone(),
+                        EntryValue::File {
+                            name: file.name.clone(),
+                            content_type: file.content_type.clone(),
+                            bytes: file.bytes.clone(),
+                        },
+                    ));
+                }
+            }
         } else if ty == Some(InputType::Hidden)
             && name.eq_ignore_ascii_case("_charset_")
             && doc.attr(el, "value").is_none()
@@ -133,7 +166,7 @@ pub fn entry_list(
             }
         }
     }
-    out
+    (out, sources)
 }
 
 /// Line breaks become CR LF (§4.10.21.4 "convert to a list of name-value pairs").

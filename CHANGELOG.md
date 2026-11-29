@@ -13,6 +13,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- FileList and file-input selection state carry actual bytes and metadata,
+  readonly indexed iteration, shared-list assignment, clearing/reset/type changes
+  and required validation. FormData preserves selected File identities and
+  uploads their bytes; OS file pickers and DataTransfer remain unfinished.
 - Keepalive requests enforce a rolling 64 KiB encoded-body quota, releasing only
   completed reservations. Page/worker request transports retain their clients
   after owner teardown; asynchronous worker requests no longer block their VM.

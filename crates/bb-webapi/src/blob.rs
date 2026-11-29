@@ -62,6 +62,20 @@ pub fn new_blob(
     o
 }
 
+/// A genuine File's object-owned data, without author-patchable property access.
+pub(crate) fn selected_file(vm: &Vm, value: &Value) -> Option<bb_dom::SelectedFile> {
+    let Value::Object(object) = value else { return None };
+    if vm.host_obj(*object)?.class != C::File as u32 {
+        return None;
+    }
+    let (bytes, content_type, name) = blob_data(vm, value)?;
+    let last_modified = match slot(vm, *object, B_MODIFIED) {
+        Value::Number(number) => number,
+        _ => 0.0,
+    };
+    Some(bb_dom::SelectedFile { name: name?, content_type, bytes, last_modified })
+}
+
 /// A Blob's contents: (bytes, type, file name if it is a File).
 pub fn blob_data(vm: &Vm, v: &Value) -> Option<(Vec<u8>, String, Option<String>)> {
     let Value::Object(o) = v else { return None };
@@ -816,15 +830,26 @@ pub fn form_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Some(sn.id)
             }
         };
-        let raw = crate::host::with_doc(vm, &h, f.doc, |d| {
-            bb_dom::form_data::entry_list(d, f.id, submitter, None, encoding_rs::UTF_8)
+        let (raw, sources) = crate::host::with_doc(vm, &h, f.doc, |d| {
+            bb_dom::form_data::entry_list_with_file_sources(d, f.id, submitter, None, encoding_rs::UTF_8)
         })?;
-        for (name, v) in raw {
-            let value = match v {
-                bb_dom::form_data::EntryValue::Text(t) => js(&t),
-                bb_dom::form_data::EntryValue::File { name: fname, content_type, bytes } => {
-                    let fname = if fname.is_empty() { String::new() } else { fname };
-                    Value::Object(new_blob(vm, &h, bytes, &content_type, Some((&fname, 0.0)), None))
+        let mut sources = sources.into_iter().peekable();
+        for (index, (name, v)) in raw.into_iter().enumerate() {
+            let value = if let Some((_, input, file_index)) =
+                sources.peek().copied().filter(|(entry, _, _)| *entry == index)
+            {
+                let _ = sources.next();
+                let list = crate::file_list::for_input(vm, &h, f.with(input))?;
+                let Value::Object(list) = list else { return vm.type_error("selected file list is missing") };
+                crate::file_list::at(vm, list, file_index as u32)
+                    .ok_or_else(|| vm.error(bb_js::vm::ErrorKind::Type, "selected file is missing"))?
+            } else {
+                match v {
+                    bb_dom::form_data::EntryValue::Text(t) => js(&t),
+                    bb_dom::form_data::EntryValue::File { name: fname, content_type, bytes } => {
+                        let fname = if fname.is_empty() { String::new() } else { fname };
+                        Value::Object(new_blob(vm, &h, bytes, &content_type, Some((&fname, 0.0)), None))
+                    }
                 }
             };
             list.push((name, value));

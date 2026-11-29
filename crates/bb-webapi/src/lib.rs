@@ -21,6 +21,7 @@ pub mod details;
 pub mod dom;
 pub mod events;
 pub mod exception;
+mod file_list;
 pub mod focus;
 pub mod forms;
 pub mod frames;

@@ -611,6 +611,10 @@ impl HostExotic for Exotic {
             let PropKey::Index(i) = k else { return Ok(None) };
             return Ok(crate::css::rect_list_get(vm, o, *i).map(index_desc));
         }
+        if class == C::FileList as u32 {
+            let PropKey::Index(index) = k else { return Ok(None) };
+            return Ok(crate::file_list::at(vm, o, *index).map(index_desc));
+        }
         if class == C::NodeList as u32 {
             // NodeList has indexed properties only. Ordinary own/prototype
             // properties (including a replaced length getter) are still
@@ -669,6 +673,9 @@ impl HostExotic for Exotic {
         if class == C::DOMRectList as u32 {
             return Ok((0..crate::css::rect_list_len(vm, o) as u32).map(PropKey::Index).collect());
         }
+        if class == C::FileList as u32 {
+            return Ok((0..crate::file_list::len(vm, o) as u32).map(PropKey::Index).collect());
+        }
         if class == crate::frames::CROSS_ORIGIN_WINDOW || class == crate::frames::CROSS_ORIGIN_LOCATION {
             return crate::frames::exotic_keys(vm, o, class);
         }
@@ -709,7 +716,7 @@ impl HostExotic for Exotic {
         if class == crate::frames::CROSS_ORIGIN_WINDOW || class == crate::frames::CROSS_ORIGIN_LOCATION {
             return crate::frames::exotic_refuse(vm);
         }
-        if class == C::DOMRectList as u32 {
+        if class == C::DOMRectList as u32 || class == C::FileList as u32 {
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });
         }
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(None) };
@@ -763,6 +770,12 @@ impl HostExotic for Exotic {
                 _ => None,
             });
         }
+        if class == C::FileList as u32 {
+            return Ok(match k {
+                PropKey::Index(index) => Some(*index as usize >= crate::file_list::len(vm, o)),
+                _ => None,
+            });
+        }
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(None) };
         if c == C::Storage {
             return crate::storage::delete(vm, &h, id, k);
@@ -795,7 +808,7 @@ impl HostExotic for Exotic {
         if class == crate::frames::CROSS_ORIGIN_WINDOW || class == crate::frames::CROSS_ORIGIN_LOCATION {
             return crate::frames::exotic_set(vm, class, k);
         }
-        if class == C::DOMRectList as u32 {
+        if class == C::DOMRectList as u32 || class == C::FileList as u32 {
             // No indexed setter: indices can't be set (WebIDL §3.9.2).
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });
         }

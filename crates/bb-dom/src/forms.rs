@@ -16,6 +16,7 @@ pub(crate) struct FormState {
     values: HashMap<NodeId, String>,
     /// Checkedness whose dirty checkedness flag is true.
     checked: HashMap<NodeId, bool>,
+    files: HashMap<NodeId, (u64, Vec<SelectedFile>)>,
     /// Form owners set by the parser's form element pointer (§13.2.6.1).
     parser_owner: HashMap<NodeId, NodeId>,
     /// Form-associated custom elements (§4.13.7) and their submission values.
@@ -24,6 +25,16 @@ pub(crate) struct FormState {
     pub(crate) custom_validity: HashMap<NodeId, String>,
     /// Controls whose value was last changed by a user edit.
     pub(crate) user_edited: std::collections::HashSet<NodeId>,
+}
+
+/// An actual selected file's data, shared by script bindings, native controls and
+/// form submission. Callers provide a filename and bytes, not an OS path to open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectedFile {
+    pub name: String,
+    pub content_type: String,
+    pub bytes: Vec<u8>,
+    pub last_modified: f64,
 }
 
 /// A form-associated custom element's submission value (HTML §4.13.7.4 setFormValue).
@@ -283,13 +294,23 @@ impl Document {
         }
         match ty {
             InputType::Checkbox | InputType::Radio => self.attr(el, "value").unwrap_or("on").to_string(),
-            InputType::File => String::new(),
+            InputType::File => self
+                .selected_files(el)
+                .first()
+                .map_or_else(String::new, |file| format!("C:\\fakepath\\{}", file.name)),
             _ => self.attr(el, "value").unwrap_or("").to_string(),
         }
     }
 
     /// Set the current value as the user would (sets the dirty value flag). Inputs sanitize it.
     pub fn set_control_value(&mut self, el: NodeId, value: &str) {
+        if self.is_html(el, "input") && self.input_type(el) == InputType::File {
+            if value.is_empty() {
+                self.form_state.files.remove(&el);
+                self.generation += 1;
+            }
+            return;
+        }
         let v = if self.is_html(el, "input") {
             sanitize_value(self.input_type(el), value)
         } else {
@@ -298,6 +319,43 @@ impl Document {
         if self.form_state.values.get(&el) != Some(&v) {
             self.form_state.values.insert(el, v);
             self.generation += 1;
+        }
+    }
+
+    /// HTML §4.10.5.1.17: the selected files, in selection order.
+    pub fn selected_files(&self, input: NodeId) -> &[SelectedFile] {
+        self.form_state.files.get(&input).map_or(&[], |(_, files)| files.as_slice())
+    }
+
+    pub fn selected_files_revision(&self, input: NodeId) -> u64 {
+        self.form_state.files.get(&input).map_or(0, |(revision, _)| *revision)
+    }
+
+    /// A native file selection or the files IDL setter replaces the list.
+    /// This never opens author-supplied paths; callers provide actual bytes.
+    pub fn set_selected_files(&mut self, input: NodeId, files: Vec<SelectedFile>) -> bool {
+        if !self.is_html(input, "input") || self.input_type(input) != InputType::File {
+            return false;
+        }
+        self.generation += 1;
+        self.form_state.files.insert(input, (self.generation, files));
+        true
+    }
+
+    // HTML §4.10.5: changing into or out of File Upload state clears selection.
+    pub(crate) fn file_type_changed(
+        &mut self,
+        input: NodeId,
+        name: &str,
+        old: Option<&str>,
+        new: Option<&str>,
+    ) {
+        if name == "type"
+            && self.is_html(input, "input")
+            && InputType::parse(old) != InputType::parse(new)
+            && (InputType::parse(old) == InputType::File || InputType::parse(new) == InputType::File)
+        {
+            self.form_state.files.remove(&input);
         }
     }
 
@@ -497,6 +555,7 @@ impl Document {
             self.form_state.user_edited.remove(&el);
             self.form_state.values.remove(&el);
             self.form_state.checked.remove(&el);
+            self.form_state.files.remove(&el);
             if self.is_html(el, "select") {
                 self.reset_select(el);
             }
@@ -515,6 +574,66 @@ mod tests {
         let e = doc.create_element(Namespace::Html, name, a);
         doc.append_child(parent, e);
         e
+    }
+
+    #[test]
+    fn selected_files_feed_value_validity_entry_provenance_and_native_reset() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let form = el(&mut doc, root, "form", &[]);
+        el(&mut doc, form, "input", &[("name", "prefix"), ("value", "first")]);
+        let input = el(&mut doc, form, "input", &[("type", "file"), ("name", "upload"), ("required", "")]);
+        assert!(doc.validity(input).value_missing);
+        let file = SelectedFile {
+            name: "actual.bin".into(),
+            content_type: "application/octet-stream".into(),
+            bytes: vec![0, 128, 255],
+            last_modified: 42.0,
+        };
+        assert!(doc.set_selected_files(input, vec![file.clone()]));
+        assert!(!doc.validity(input).value_missing);
+        assert_eq!(doc.control_value(input), "C:\\fakepath\\actual.bin");
+        let revision = doc.selected_files_revision(input);
+        assert_ne!(revision, 0);
+        let (entries, sources) =
+            crate::form_data::entry_list_with_file_sources(&doc, form, None, None, encoding_rs::UTF_8);
+        assert_eq!(sources, [(1, input, 0)]);
+        assert_eq!(
+            entries[1].1,
+            crate::form_data::EntryValue::File {
+                name: file.name,
+                content_type: file.content_type,
+                bytes: file.bytes,
+            }
+        );
+        doc.reset_form(form);
+        assert!(doc.selected_files(input).is_empty());
+        assert!(doc.validity(input).value_missing);
+        assert_eq!(doc.control_value(input), "");
+    }
+
+    #[test]
+    fn selected_file_state_is_cleared_by_type_attribute_changes_and_value_clear_only() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let input = el(&mut doc, root, "input", &[("type", "file")]);
+        let file = SelectedFile {
+            name: "name".into(),
+            content_type: String::new(),
+            bytes: vec![1],
+            last_modified: 0.0,
+        };
+        doc.set_selected_files(input, vec![file.clone()]);
+        doc.set_control_value(input, "forged path");
+        assert_eq!(doc.selected_files(input), std::slice::from_ref(&file));
+        doc.set_control_value(input, "");
+        assert!(doc.selected_files(input).is_empty());
+        doc.set_selected_files(input, vec![file.clone()]);
+        doc.remove_attr(input, "type");
+        doc.set_attr(input, "type", "file");
+        assert!(doc.selected_files(input).is_empty());
+        doc.set_attr(input, "type", "text");
+        assert!(!doc.set_selected_files(input, vec![file]));
     }
 
     #[test]

@@ -31,6 +31,11 @@ bytes after HEAD/204/304 cannot poison subsequent responses.
 checks rolling byte reservations and worker-owner teardown; `cargo test -p
 bb-engine --test fetch_keepalive` verifies actual HTTP requests, quota rejections
 before transport and completion after the Page/VM is dropped.
+`cargo test -p bb-webapi --test file_list` checks indexed lists, File identity,
+metadata, GC, assignment/reset/type changes and FormData. `cargo test -p bb-engine
+--test file_input` supplies real native selection through
+`Document::set_selected_files` and verifies actual multipart bytes over HTTP;
+this does not simulate an implemented OS picker dialog.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

@@ -170,6 +170,7 @@ interfaces! {
     XMLSerializer: None;
     Blob: None;
     File: Blob;
+    FileList: None;
     FileReader: EventTarget;
     FileReaderSync: None;
     FormData: None;
@@ -444,6 +445,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::TextDecoder
             | C::Blob
             | C::File
+            | C::FileList
             | C::FileReader
             | C::FileReaderSync
             | C::FormData
@@ -650,6 +652,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::DOMParser => crate::xml::setup_dom_parser(vm, proto),
         C::Blob => crate::blob::setup_blob(vm, proto),
         C::File => crate::blob::setup_file(vm, proto),
+        C::FileList => crate::file_list::setup(vm, proto),
         C::FileReader => crate::blob::setup_file_reader(vm, proto, ctor),
         C::FileReaderSync => crate::blob::setup_file_reader_sync(vm, proto),
         C::FormData => crate::blob::setup_form_data(vm, proto),

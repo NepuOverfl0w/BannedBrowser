@@ -102,6 +102,16 @@ move reactions without running frame teardown or script insertion steps.
 
 ## Legacy platform objects
 
+File inputs keep selected bytes/metadata and a selection revision in bb-dom.
+Their FileList wrappers are cached by revision and GC-traced by the host; the
+lists own their immutable File references in traced slots. Indexed reads are
+readonly WebIDL exotic properties, not a public Array. The files setter retains
+the supplied FileList identity while updating native DOM selection state.
+Entry-list construction retains source input/index provenance, so script
+FormData reuses the selected File objects instead of recreating lookalikes.
+Native submission uses the same selected bytes. OS picker UI, DataTransfer and
+FileList structured-clone graph handling are still separate gaps.
+
 Request body copies use private stream-reader capabilities between live realms,
 then pipe through an identity transform in the constructor's realm. The source
 stays the same object but becomes locked/disturbed. Host stream helpers locate

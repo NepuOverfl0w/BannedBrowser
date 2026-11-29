@@ -32,6 +32,13 @@ fn value_get(vm: &mut Vm, c: NativeCall) -> R {
 fn value_set(vm: &mut Vm, c: NativeCall) -> R {
     let v = rstr_null_empty(vm, &c.arg(0))?;
     let (h, n) = el(vm, &c, C::HTMLElement)?;
+    if !v.is_empty()
+        && with_doc(vm, &h, n.doc, |document| {
+            document.is_html(n.id, "input") && document.input_type(n.id) == bb_dom::InputType::File
+        })?
+    {
+        return crate::exception::throw(vm, "InvalidStateError", "a file input value can only be cleared");
+    }
     with_doc_mut(vm, &h, n.doc, |d| {
         d.set_control_value(n.id, &v);
         // Not a user edit: maxlength/minlength don't apply to it (§4.10.5.3.3).
@@ -41,6 +48,7 @@ fn value_set(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
+    attr(vm, proto, "files", crate::file_list::input_get, Some(crate::file_list::input_set));
     attr(vm, proto, "value", value_get, Some(value_set));
     attr(vm, proto, "form", form_attr, None);
     attr(

@@ -18,7 +18,7 @@ pub mod validity;
 pub use dump::{
     dump_html5lib, is_void, serialize_children_html, serialize_html, serialize_shadow_template, Shadows,
 };
-pub use forms::{sanitize_value, FaceSubmission, InputType, FORM_ASSOCIATED, LISTED};
+pub use forms::{sanitize_value, FaceSubmission, InputType, SelectedFile, FORM_ASSOCIATED, LISTED};
 pub use shadow::{ShadowRootInfo, SlotAssignment};
 pub use validity::Validity;
 
@@ -492,6 +492,7 @@ impl Document {
         }
         self.mark_style_dirty(id);
         self.select_attribute_changed(id, name, old.as_deref(), Some(value));
+        self.file_type_changed(id, name, old.as_deref(), Some(value));
     }
 
     pub fn remove_attr(&mut self, id: NodeId, name: &str) {
@@ -502,6 +503,7 @@ impl Document {
         self.mark_style_dirty(id);
         if old.is_some() {
             self.select_attribute_changed(id, name, old.as_deref(), None);
+            self.file_type_changed(id, name, old.as_deref(), None);
         }
     }
 

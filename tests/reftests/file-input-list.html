@@ -1,0 +1,17 @@
+<!doctype html>
+<link rel="match" href="file-input-list-ref.html">
+<style>html,body{margin:0}form{display:none}#result{width:100px;height:100px;background:red}</style>
+<form id="form"><input id="first" type="file" required><input id="second" type="file"></form>
+<div id="result"></div>
+<script>
+var first=document.getElementById('first'),second=document.getElementById('second');
+var files=first.files,rejected=false;
+try{first.value='not a permitted path'}catch(error){rejected=error.name==='InvalidStateError'}
+first.files=second.files;
+var shared=first.files===second.files;
+document.getElementById('form').reset();
+if(files instanceof FileList && files.length===0 && files.item(0)===null &&
+   Array.from(files).length===0 && rejected && shared &&
+   first.files.length===0 && first.value==='' && !first.checkValidity())
+  document.getElementById('result').style.background='green';
+</script>
