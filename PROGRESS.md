@@ -722,6 +722,28 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   cache/referrer options, intermediate response taint and ServiceWorker remain
   gaps; this is not complete Fetch support or release acceptance.
 
+### Static NodeList access without snapshot copies (2026-11-29)
+
+* Static NodeList length, indexed properties and item() read the stored snapshot
+  directly rather than cloning it for every lookup. Ordinary own/prototype
+  properties still resolve normally, including replaced length getters. Live
+  lists still recompute their contents; adoption still remaps snapshot members.
+* All six pinned NodeList length-getter-tampering files pass **6/6 subtests,
+  6/6 files**, including harness status, with unchanged fixtures/timeouts. The
+  isolated pre-fix test passed its assertion but timed out after 66 seconds.
+  Four new native regressions cover GC/wrapper identity, overridden length/
+  iteration, live tree updates and same-host document adoption; **4/4** pass.
+* Collection WPT remains **59/60**, **11/12 files**: assigning an own property on
+  an object whose prototype is an HTMLCollection incorrectly exposes the
+  inherited named element. This failure is retained, not excluded.
+* Formatting, workspace/Windows clippy, portable macOS checks, dependency checks,
+  indexed iteration **7/7**, engine scripts **31/31**, frame focus **18/18**,
+  reftests **54/54** and workspace doctests pass.
+* The preceding redirect-origin workspace run completed and failed WPT at
+  **695349/709434**, **3046/5310 files**, leaving **14085 non-passing subtests**.
+  It predates redirect modes and this optimization. No full pass or release
+  acceptance is claimed.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

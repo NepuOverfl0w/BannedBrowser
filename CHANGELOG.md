@@ -8,6 +8,10 @@ the format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
+### Performance
+- Static NodeList length and indexed reads avoid copying the snapshot, resolving
+  timeouts in the pinned length-getter tampering tests.
+
 ### Added
 - `Request.redirect` controls real transport following; manual redirects return
   opaque-redirect responses and error mode rejects without following.

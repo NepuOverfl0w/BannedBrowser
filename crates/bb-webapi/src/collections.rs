@@ -61,6 +61,23 @@ fn kind_of(h: &Host, id: u64) -> Option<CollKind> {
     h.collections.borrow().get(id as usize).cloned()
 }
 
+// DOM §4.2.10: a static collection is a snapshot, so reading its size or an
+// indexed member does not require copying the snapshot. Resolve the NodeRef
+// before calling into the VM so no collection borrow survives script execution.
+fn node_count(h: &Host, kind: &CollKind) -> usize {
+    match kind {
+        CollKind::Static(nodes) => nodes.len(),
+        _ => items(h, kind).len(),
+    }
+}
+
+fn node_at(h: &Host, kind: &CollKind, index: usize) -> Option<NodeRef> {
+    match kind {
+        CollKind::Static(nodes) => nodes.get(index).copied(),
+        _ => items(h, kind).get(index).copied(),
+    }
+}
+
 /// The nodes a node-collection lists, in tree order.
 pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
     let docs = h.docs.borrow();
@@ -247,15 +264,27 @@ pub fn setup_node_list(vm: &mut Vm, proto: ObjRef) {
         proto,
         "length",
         |vm, c| {
-            let (h, k) = this_coll(vm, &c, C::NodeList)?;
-            Ok(Value::Number(items(&h, &k).len() as f64))
+            let (_, id) = this_of(vm, &c.this, C::NodeList)?;
+            let h = host(vm)?;
+            let collections = h.collections.borrow();
+            let Some(kind) = collections.get(id as usize) else {
+                return vm.type_error("Illegal invocation");
+            };
+            Ok(Value::Number(node_count(&h, kind) as f64))
         },
         None,
     );
     op(vm, proto, "item", 1, |vm, c| {
         let i = to_ulong(vm, &c.arg(0))?;
-        let (h, k) = this_coll(vm, &c, C::NodeList)?;
-        let n = items(&h, &k).get(i as usize).copied();
+        let (_, id) = this_of(vm, &c.this, C::NodeList)?;
+        let h = host(vm)?;
+        let n = {
+            let collections = h.collections.borrow();
+            let Some(kind) = collections.get(id as usize) else {
+                return vm.type_error("Illegal invocation");
+            };
+            node_at(&h, kind, i as usize)
+        };
         wrap_opt(vm, &h, n)
     });
     array_iterable(vm, proto, true);
@@ -475,7 +504,7 @@ impl Exotic {
     /// (indexed items, named items, named enumerable) for object `o` of `class`.
     fn indexed_len(&self, h: &Host, class: C, kind: &CollKind) -> usize {
         match class {
-            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => items(h, kind).len(),
+            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => node_count(h, kind),
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
                 _ => 0,
@@ -495,8 +524,8 @@ impl Exotic {
         i: usize,
     ) -> JsResult<Option<Value>> {
         Ok(match class {
-            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => match items(h, kind).get(i) {
-                Some(n) => Some(wrap(vm, h, *n)?),
+            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => match node_at(h, kind, i) {
+                Some(n) => Some(wrap(vm, h, n)?),
                 None => None,
             },
             C::DOMTokenList => match kind {
@@ -559,6 +588,16 @@ impl HostExotic for Exotic {
         if class == C::DOMRectList as u32 {
             let PropKey::Index(i) = k else { return Ok(None) };
             return Ok(crate::css::rect_list_get(vm, o, *i).map(index_desc));
+        }
+        if class == C::NodeList as u32 {
+            // NodeList has indexed properties only. Ordinary own/prototype
+            // properties (including a replaced length getter) are still
+            // resolved by the VM after this WebIDL §3.9.1 hook returns None.
+            let PropKey::Index(index) = k else { return Ok(None) };
+            let h = host(vm)?;
+            let node =
+                h.collections.borrow().get(id as usize).and_then(|kind| node_at(&h, kind, *index as usize));
+            return node.map(|node| wrap(vm, &h, node).map(index_desc)).transpose();
         }
         if class == crate::frames::CROSS_ORIGIN_WINDOW || class == crate::frames::CROSS_ORIGIN_LOCATION {
             return crate::frames::exotic_get_own(vm, o, class, k);
