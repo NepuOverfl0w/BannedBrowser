@@ -320,47 +320,70 @@ fn fill_headers(vm: &mut Vm, o: ObjRef, init: &Value) -> JsResult<()> {
         }
         return vm.type_error("headers must be an object");
     };
-    if vm.host_data(init).is_some_and(|(c, _)| c == C::Headers as u32) {
-        for (k, v) in header_list(vm, *io)? {
-            headers_append(vm, o, &k, &v)?;
-        }
-        return Ok(());
-    }
     let it_key = PropKey::Sym(vm.realm.sym_iterator.clone());
     let iter = vm.get(*io, &it_key)?;
+    // WebIDL §3.2.12 / §3.2.15: convert HeadersInit completely before Fetch's
+    // header validation. A Headers instance can override its own @@iterator.
+    let mut entries = Vec::new();
     if !iter.is_nullish() {
-        let pairs = vm.call(&iter, init.clone(), Vec::new())?;
-        let Value::Object(it) = pairs else { return vm.type_error("not iterable") };
-        let next = vm.get(it, &PropKey::lit("next"))?;
-        loop {
-            let r = vm.call(&next, Value::Object(it), Vec::new())?;
-            let Value::Object(r) = r else { return vm.type_error("bad iterator result") };
-            let done = vm.get(r, &PropKey::lit("done"))?;
-            if vm.to_boolean(&done) {
-                break;
+        let iterator = vm.get_iterator_from_method(init, &iter)?;
+        while let Some(pair) = vm.iter_step(iterator)? {
+            let converted = (|| {
+                if !matches!(pair, Value::Object(_)) {
+                    return vm.type_error("a header pair must be an iterable object");
+                }
+                let pair_iterator = vm.get_iterator(&pair)?;
+                let mut items = Vec::new();
+                while let Some(value) = vm.iter_step(pair_iterator)? {
+                    match byte_string(vm, &value) {
+                        Ok(value) => items.push(value),
+                        Err(error) => {
+                            let _ = vm.iterator_close(pair_iterator);
+                            return Err(error);
+                        }
+                    }
+                }
+                Ok(items)
+            })();
+            match converted {
+                Ok(items) => entries.push(items),
+                Err(error) => {
+                    let _ = vm.iterator_close(iterator);
+                    return Err(error);
+                }
             }
-            let pair = vm.get(r, &PropKey::lit("value"))?;
-            let items = vm.list_from_array_like(&pair)?;
-            if items.len() != 2 {
-                return vm.type_error("each header must be a [name, value] pair");
-            }
-            let (k, v) = (rstr(vm, &items[0])?, rstr(vm, &items[1])?);
-            headers_append(vm, o, &k, &v)?;
         }
     } else {
         for k in vm.own_property_keys(*io)? {
-            if matches!(k, PropKey::Sym(_)) {
-                continue;
-            }
             if vm.get_own_property(*io, &k)?.is_none_or(|d| d.enumerable != Some(true)) {
                 continue;
             }
+            let key = match &k {
+                PropKey::Sym(symbol) => Value::Symbol(symbol.clone()),
+                _ => js(&k.display()),
+            };
+            // ByteString conversion of the key precedes Get of its value.
+            let name = byte_string(vm, &key)?;
             let v = vm.get(*io, &k)?;
-            let v = rstr(vm, &v)?;
-            headers_append(vm, o, &k.display(), &v)?;
+            entries.push(vec![name, byte_string(vm, &v)?]);
         }
     }
+    for entry in entries {
+        let [name, value] = entry.as_slice() else {
+            return vm.type_error("each header must be a [name, value] pair");
+        };
+        headers_append(vm, o, name, value)?;
+    }
     Ok(())
+}
+
+/// WebIDL §3.2.5 ByteString (header syntax validation happens later).
+fn byte_string(vm: &mut Vm, value: &Value) -> JsResult<String> {
+    let value = rstr(vm, value)?;
+    if value.chars().any(|ch| ch as u32 > 255) {
+        return vm.type_error("a header ByteString must contain only byte code units");
+    }
+    Ok(value)
 }
 
 pub fn headers_ctor(vm: &mut Vm, c: NativeCall) -> R {
@@ -473,14 +496,32 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
             return vm.type_error("forEach needs a function");
         }
         let o = obj_of(vm, &c.this, C::Headers)?;
-        let l = header_list(vm, o)?;
-        for (k, v) in sort_and_combine(&l) {
-            vm.call(&f, c.arg(1), vec![js(&v), js(&k), c.this.clone()])?;
+        let mut index = 0;
+        loop {
+            // WebIDL §3.6.10: value pairs are recomputed after each callback.
+            let values = sort_and_combine(&header_list(vm, o)?);
+            let Some((k, v)) = values.get(index) else { break };
+            vm.call(&f, c.arg(1), vec![js(v), js(k), c.this.clone()])?;
+            index += 1;
         }
         Ok(Value::Undefined)
     });
+    let iterator_proto = vm.new_object_with_proto(Some(vm.realm.iterator_proto));
+    op(vm, iterator_proto, "next", 0, headers_iterator_next);
+    let tag = PropKey::Sym(vm.realm.sym_to_string_tag.clone());
+    vm.heap
+        .obj_mut(iterator_proto)
+        .props
+        .insert(tag, bb_js::vm::heap::Prop::data(js("Headers Iterator"), false, false, true));
     for (name, kind) in [("entries", 0.0), ("keys", 1.0), ("values", 2.0)] {
-        let f = realm::native_with(vm, name, 0, headers_iter, false, vec![Value::Number(kind)]);
+        let f = realm::native_with(
+            vm,
+            name,
+            0,
+            headers_iter,
+            false,
+            vec![Value::Number(kind), Value::Object(iterator_proto)],
+        );
         vm.heap.obj_mut(proto).props.insert(
             PropKey::named(name),
             bb_js::vm::heap::Prop {
@@ -498,24 +539,49 @@ pub fn setup_headers(vm: &mut Vm, proto: ObjRef) {
 }
 
 fn headers_iter(vm: &mut Vm, c: NativeCall) -> R {
-    let kind = match callee_slots(vm, c.callee).first() {
-        Some(Value::Number(n)) => *n as u8,
-        _ => 0,
+    let data = callee_slots(vm, c.callee);
+    let kind = data.first().cloned().unwrap_or(Value::Number(0.0));
+    let proto = match data.get(1) {
+        Some(Value::Object(proto)) => *proto,
+        _ => return vm.type_error("missing Headers iterator prototype"),
     };
     let o = obj_of(vm, &c.this, C::Headers)?;
-    let l = header_list(vm, o)?;
-    let mut items = Vec::new();
-    for (k, v) in sort_and_combine(&l) {
-        items.push(match kind {
-            1 => js(&k),
-            2 => js(&v),
-            _ => Value::Object(vm.new_array(vec![js(&k), js(&v)])),
-        });
+    let iterator = vm.new_host_object(Some(proto), HEADERS_ITERATOR, 0, false);
+    if let Some(host) = vm.host_obj_mut(iterator) {
+        host.slots = vec![Value::Object(o), Value::Number(0.0), kind];
     }
-    let a = vm.new_array(items);
-    let ap = vm.realm.array_proto;
-    let values = vm.get(ap, &PropKey::lit("values"))?;
-    vm.call(&values, Value::Object(a), Vec::new())
+    Ok(Value::Object(iterator))
+}
+
+/// Internal WebIDL iterator brand; not a global interface or constructor.
+const HEADERS_ITERATOR: u32 = 0xffff_0005;
+
+/// WebIDL §3.6.10 / Fetch §5.1: traverse the live sorted-and-combined list by index.
+fn headers_iterator_next(vm: &mut Vm, call: NativeCall) -> R {
+    let Value::Object(iterator) = call.this else { return vm.type_error("not a Headers iterator") };
+    if !vm.host_obj(iterator).is_some_and(|host| host.class == HEADERS_ITERATOR) {
+        return vm.type_error("not a Headers iterator");
+    }
+    let Value::Object(headers) = slot(vm, iterator, 0) else {
+        return Ok(vm.iter_result(Value::Undefined, true));
+    };
+    let index = match slot(vm, iterator, 1) {
+        Value::Number(index) => index as usize,
+        _ => 0,
+    };
+    let values = sort_and_combine(&header_list(vm, headers)?);
+    let Some((name, value)) = values.get(index) else {
+        // Once exhausted an iterator stays done, even if more headers are added.
+        set_slot(vm, iterator, 0, Value::Undefined);
+        return Ok(vm.iter_result(Value::Undefined, true));
+    };
+    set_slot(vm, iterator, 1, Value::Number((index + 1) as f64));
+    let value = match slot(vm, iterator, 2) {
+        Value::Number(1.0) => js(name),
+        Value::Number(2.0) => js(value),
+        _ => Value::Object(vm.new_array(vec![js(name), js(value)])),
+    };
+    Ok(vm.iter_result(value, false))
 }
 
 // ---- bodies ----

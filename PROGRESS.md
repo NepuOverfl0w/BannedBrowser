@@ -304,6 +304,25 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   move/fragment regressions pass. Earlier full runs are still pending and do not
   include this Fetch change.
 
+### Live Headers iteration and conversion (2026-11-29)
+
+* Headers iterators and forEach recompute the sorted-and-combined header pairs
+  after mutations, including separate Set-Cookie entries. Iterators have their
+  own WebIDL prototype/brand and remain exhausted after completion; retained
+  Headers objects are traced through their internal slots.
+* HeadersInit honors a custom iterator on a Headers object, accepts iterable
+  pairs, converts ByteString keys before reading record values, visits
+  non-enumerable symbols without converting them, and rejects enumerable symbol
+  keys. Conversion completes before Fetch's header syntax checks; conversion
+  failures close the inner and outer iterators.
+* New regressions pass **6/6**. The full selected header group improves from
+  **749/804** to **788/804**, **36/52 files**. Remaining failures are **13**
+  missing-ServiceWorker harnesses and **3** non-ASCII wire-header encoding
+  assertions. Headers-basic is **69/70**, with its ServiceWorker harness missing.
+* Formatting, workspace/Windows clippy, dependency checks and changed portable
+  macOS checks pass; Fetch filtering/security regressions still pass. Full
+  conformance and workspace success remain unestablished.
+
 ### Historical whatismybrowser.com check
 
 The first check was documented by `75e62353e9d5cf6d094430b4c96b279dd9c26809`

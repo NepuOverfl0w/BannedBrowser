@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Added
+- Live Headers iteration/forEach and WebIDL iterator branding; HeadersInit honors
+  custom iterators and observable ByteString/record conversion order.
 - Request mode validation/preservation, no-CORS request-header guards and opaque
   response filtering; basic Fetch responses no longer expose cookie headers.
   Full CORS/credentials and redirect-chain enforcement remain unfinished.
