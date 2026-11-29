@@ -283,7 +283,7 @@ impl Document {
                     && group.iter().any(|&r| self.attr(r, "required").is_some())
                     && !group.iter().any(|&r| self.checkedness(r))
             }
-            InputType::File => required && self.selected_files(el).is_empty(),
+            InputType::File => required && self.selected_file_count(el) == 0,
             InputType::Hidden
             | InputType::Range
             | InputType::Color

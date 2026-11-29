@@ -36,6 +36,10 @@ metadata, GC, assignment/reset/type changes and FormData. `cargo test -p bb-engi
 --test file_input` supplies real native selection through
 `Document::set_selected_files` and verifies actual multipart bytes over HTTP;
 this does not simulate an implemented OS picker dialog.
+`cargo test -p bb-webapi --test data_transfer` checks script-created item stores,
+frozen types, actual File data, live input/FormData linkage, cross-realm ownership,
+task callbacks and randomized mutations. The engine's `file_input` test also
+uploads a live script-created DataTransfer selection over real HTTP.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

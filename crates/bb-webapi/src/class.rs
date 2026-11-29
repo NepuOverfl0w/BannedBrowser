@@ -171,6 +171,9 @@ interfaces! {
     Blob: None;
     File: Blob;
     FileList: None;
+    DataTransfer: None;
+    DataTransferItemList: None;
+    DataTransferItem: None;
     FileReader: EventTarget;
     FileReaderSync: None;
     FormData: None;
@@ -385,6 +388,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::DOMParser => (crate::xml::dom_parser_ctor, 0),
         C::Blob => (crate::blob::blob_ctor, 0),
         C::File => (crate::blob::file_ctor, 2),
+        C::DataTransfer => (crate::data_transfer::ctor, 0),
         C::FileReader => (crate::blob::file_reader_ctor, 0),
         C::FileReaderSync => (crate::blob::file_reader_sync_ctor, 0),
         C::FormData => (crate::blob::form_data_ctor, 0),
@@ -653,6 +657,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Blob => crate::blob::setup_blob(vm, proto),
         C::File => crate::blob::setup_file(vm, proto),
         C::FileList => crate::file_list::setup(vm, proto),
+        C::DataTransfer => crate::data_transfer::setup(vm, proto),
+        C::DataTransferItemList => crate::data_transfer::setup_list(vm, proto),
+        C::DataTransferItem => crate::data_transfer::setup_item(vm, proto),
         C::FileReader => crate::blob::setup_file_reader(vm, proto, ctor),
         C::FileReaderSync => crate::blob::setup_file_reader_sync(vm, proto),
         C::FormData => crate::blob::setup_form_data(vm, proto),

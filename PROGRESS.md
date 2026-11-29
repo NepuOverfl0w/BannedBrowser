@@ -1144,8 +1144,48 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   rebuilt binary's green PNG; reftests pass **55/55**. Formatting, workspace/
   Windows clippy, portable macOS checks, dependency checks, engine forms **24/24**,
   scripts **31/31**, frame focus **18/18**, transport regressions and doctests
-  pass. A fresh full workspace/GUI snapshot is being started. The completed
-  keepalive snapshot above predates FileList; release remains blocked.
+  pass. Its full workspace run failed WPT at **696398/710621**,
+  **3132/5431 files**, leaving **14223 non-passing subtests**. Linux GUI smoke
+  passed **12/12**. This is not a workspace or release pass.
+
+### Script-created DataTransfer stores and live file selection (2026-11-29)
+
+* DataTransfer, DataTransferItemList and DataTransferItem implement script-created
+  read/write stores, not just empty interfaces. Real string/File items preserve
+  data/metadata, indexed list identity, normalized type matching, text/URL
+  aliases, frozen type snapshots, duplicate rejection, removal/clear semantics
+  and valid effect settings. DOMString types/data retain lone surrogates.
+* getAsString queues a real task with captured data. getAsFile returns actual
+  bytes/metadata. Removed items are disabled and release their data/owner
+  references. Borrowed methods between live realms allocate results in the
+  owner's realm and keep traced references across GC.
+* FileLists and input elements share native selection cells containing no managed
+  references. Later item mutations update existing FileLists, bound inputs'
+  value/validity/style state and FormData's original File objects. Clearing an
+  input detaches its selection without clearing another owner's list. Native
+  document snapshots copy selection data instead of aliasing live stores.
+* Eleven Web API regressions pass, including 200 randomized live mutations; two
+  URI-list algorithm/robustness tests were added. DOM units include live-sharing/
+  snapshot independence (**24/24** before the final URI helper follow-up).
+  FileList's eight regressions still pass. Both native-selection and script-created
+  live-selection multipart HTTP engine tests pass (**2/2**).
+* The File API file selection still fails **250/309**, **15/22 files**. Former
+  DataTransfer constructor failures now reach form.submit and stall awaiting
+  form-target navigation. Overall File API fails **1487/1590**, **90/113 files**:
+  five formerly registered assertions are hidden by a never-completed form setup,
+  not excluded or accepted as a smaller test scope. No conformance gain is
+  claimed from this denominator change. Constraints remain **917/921**, **27/29**.
+* Added a live-selection :valid rendering regression. The old binary's red and
+  rebuilt binary's green PNGs were inspected; reftests pass **56/56**. Workspace/
+  Windows clippy, portable macOS checks, dependency checks, engine forms **24/24**,
+  scripts **31/31**, frame focus **18/18**, previous Fetch/realm/body regressions
+  and doctests pass. Fresh full workspace/GUI verification is being started.
+* Native drag event processing, protected/read-only UA modes, drag images and
+  clipboard integration are not implemented; setDragImage is not installed as a
+  no-op. FileList structured-clone graph handling, OS pickers, detached-realm
+  lifetime and actual scripted form-target submission/navigation remain gaps.
+  Next, connect form submissions to genuine transport/navigation, not a synthetic
+  fixture onload acknowledgement. E and release acceptance remain unfinished.
 
 ### Historical whatismybrowser.com check
 

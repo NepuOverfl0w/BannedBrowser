@@ -352,8 +352,8 @@ pub struct Host {
     /// Fetch §4.6 rolling keepalive byte reservations. Abort does not release a
     /// reservation before its actual transport completion arrives.
     pub keepalive_bytes: RefCell<HashMap<u64, usize>>,
-    /// A file input's current FileList: DOM revision and traced wrapper.
-    pub input_files: RefCell<HashMap<u64, (u64, ObjRef)>>,
+    /// A file input's current FileList: native live selection and traced wrapper.
+    pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,

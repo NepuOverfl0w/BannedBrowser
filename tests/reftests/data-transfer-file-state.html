@@ -1,0 +1,16 @@
+<!doctype html>
+<link rel="match" href="data-transfer-file-state-ref.html">
+<style>
+html,body{margin:0}
+input{display:none}
+#result{width:100px;height:100px;background:red}
+input:valid + #result{background:green}
+</style>
+<input id="file" type="file" required><div id="result"></div>
+<script>
+var input=document.getElementById('file'),transfer=new DataTransfer();
+input.files=transfer.files;
+transfer.items.add(new File(['discarded'],'discarded.txt'));
+transfer.items.clear();
+transfer.items.add(new File(['selected bytes'],'selected.txt'));
+</script>

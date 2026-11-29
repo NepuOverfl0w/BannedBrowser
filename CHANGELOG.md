@@ -13,6 +13,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Script-created DataTransfer stores carry real string/File items, frozen type
+  snapshots, queued string callbacks and live FileLists shared with input/form
+  state. Native drag events, protected modes and drag images remain unfinished.
 - FileList and file-input selection state carry actual bytes and metadata,
   readonly indexed iteration, shared-list assignment, clearing/reset/type changes
   and required validation. FormData preserves selected File identities and

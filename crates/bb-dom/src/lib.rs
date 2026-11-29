@@ -18,7 +18,10 @@ pub mod validity;
 pub use dump::{
     dump_html5lib, is_void, serialize_children_html, serialize_html, serialize_shadow_template, Shadows,
 };
-pub use forms::{sanitize_value, FaceSubmission, InputType, SelectedFile, FORM_ASSOCIATED, LISTED};
+pub use forms::{
+    sanitize_value, FaceSubmission, FileSelection, InputType, SelectedFile, SelectedFiles, FORM_ASSOCIATED,
+    LISTED,
+};
 pub use shadow::{ShadowRootInfo, SlotAssignment};
 pub use validity::Validity;
 

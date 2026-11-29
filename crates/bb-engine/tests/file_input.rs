@@ -10,6 +10,15 @@ use bb_url::Url;
 
 #[test]
 fn native_file_selection_is_uploaded_with_real_bytes_and_original_file_identity() {
+    run_upload(true);
+}
+
+#[test]
+fn live_data_transfer_selection_is_uploaded_with_real_bytes_and_original_file_identity() {
+    run_upload(false);
+}
+
+fn run_upload(native: bool) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
@@ -74,25 +83,43 @@ fn native_file_selection_is_uploaded_with_real_bytes_and_original_file_identity(
         }
         setTimeout(upload,0);
         </script>"#;
-    let mut page = Page::from_html(&client, html, &url, PageConfig::default(), 200, false);
+    let html = if native {
+        html.to_string()
+    } else {
+        html.replace(
+            "setTimeout(upload,0);",
+            r#"
+        var transfer=new DataTransfer();
+        document.getElementById('file').files=transfer.files;
+        transfer.items.add(new File([new Uint8Array([0,1,128,255])],'first.bin',{
+          type:'application/octet-stream',lastModified:1234
+        }));
+        transfer.items.add(new File(['actual text'],'second.txt',{type:'text/plain',lastModified:5678}));
+        setTimeout(upload,0);
+    "#,
+        )
+    };
+    let mut page = Page::from_html(&client, &html, &url, PageConfig::default(), 200, false);
     let input = page.doc.get_element_by_id("file").unwrap();
-    assert!(page.doc.set_selected_files(
-        input,
-        vec![
-            SelectedFile {
-                name: "first.bin".into(),
-                content_type: "application/octet-stream".into(),
-                bytes: vec![0, 1, 128, 255],
-                last_modified: 1234.0
-            },
-            SelectedFile {
-                name: "second.txt".into(),
-                content_type: "text/plain".into(),
-                bytes: b"actual text".to_vec(),
-                last_modified: 5678.0
-            },
-        ]
-    ));
+    if native {
+        assert!(page.doc.set_selected_files(
+            input,
+            vec![
+                SelectedFile {
+                    name: "first.bin".into(),
+                    content_type: "application/octet-stream".into(),
+                    bytes: vec![0, 1, 128, 255],
+                    last_modified: 1234.0
+                },
+                SelectedFile {
+                    name: "second.txt".into(),
+                    content_type: "text/plain".into(),
+                    bytes: b"actual text".to_vec(),
+                    last_modified: 5678.0
+                },
+            ]
+        ));
+    }
     let output = |page: &Page| page.doc.text_content(page.doc.get_element_by_id("out").unwrap());
     let deadline = Instant::now() + Duration::from_secs(10);
     while output(&page) == "pending" && Instant::now() < deadline {

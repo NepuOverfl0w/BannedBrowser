@@ -7,16 +7,18 @@
 //! attributes (or a textarea's child text).
 
 use crate::{Document, NodeId};
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Debug, Default)]
 pub(crate) struct FormState {
     /// Current values whose dirty value flag is true (inputs: the value; textareas: the raw
     /// value, newlines normalized to LF).
     values: HashMap<NodeId, String>,
     /// Checkedness whose dirty checkedness flag is true.
     checked: HashMap<NodeId, bool>,
-    files: HashMap<NodeId, (u64, Vec<SelectedFile>)>,
+    files: HashMap<NodeId, FileSelection>,
     /// Form owners set by the parser's form element pointer (§13.2.6.1).
     parser_owner: HashMap<NodeId, NodeId>,
     /// Form-associated custom elements (§4.13.7) and their submission values.
@@ -27,6 +29,24 @@ pub(crate) struct FormState {
     pub(crate) user_edited: std::collections::HashSet<NodeId>,
 }
 
+impl Clone for FormState {
+    fn clone(&self) -> Self {
+        Self {
+            values: self.values.clone(),
+            checked: self.checked.clone(),
+            files: self
+                .files
+                .iter()
+                .map(|(node, files)| (*node, Rc::new(RefCell::new(files.borrow().clone()))))
+                .collect(),
+            parser_owner: self.parser_owner.clone(),
+            face: self.face.clone(),
+            custom_validity: self.custom_validity.clone(),
+            user_edited: self.user_edited.clone(),
+        }
+    }
+}
+
 /// An actual selected file's data, shared by script bindings, native controls and
 /// form submission. Callers provide a filename and bytes, not an OS path to open.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +55,29 @@ pub struct SelectedFile {
     pub content_type: String,
     pub bytes: Vec<u8>,
     pub last_modified: f64,
+}
+
+/// A live file selection can be shared by a drag data store and input elements.
+/// It contains native file data only, never garbage-collected script references.
+pub type FileSelection = Rc<RefCell<SelectedFiles>>;
+
+#[derive(Clone, Debug, Default)]
+pub struct SelectedFiles {
+    files: Vec<SelectedFile>,
+    revision: u64,
+}
+
+impl SelectedFiles {
+    pub fn files(&self) -> &[SelectedFile] {
+        &self.files
+    }
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+    pub fn replace(&mut self, files: Vec<SelectedFile>) {
+        self.files = files;
+        self.revision = self.revision.wrapping_add(1);
+    }
 }
 
 /// A form-associated custom element's submission value (HTML §4.13.7.4 setFormValue).
@@ -295,9 +338,13 @@ impl Document {
         match ty {
             InputType::Checkbox | InputType::Radio => self.attr(el, "value").unwrap_or("on").to_string(),
             InputType::File => self
-                .selected_files(el)
-                .first()
-                .map_or_else(String::new, |file| format!("C:\\fakepath\\{}", file.name)),
+                .form_state
+                .files
+                .get(&el)
+                .and_then(|files| {
+                    files.borrow().files.first().map(|file| format!("C:\\fakepath\\{}", file.name))
+                })
+                .unwrap_or_default(),
             _ => self.attr(el, "value").unwrap_or("").to_string(),
         }
     }
@@ -323,23 +370,53 @@ impl Document {
     }
 
     /// HTML §4.10.5.1.17: the selected files, in selection order.
-    pub fn selected_files(&self, input: NodeId) -> &[SelectedFile] {
-        self.form_state.files.get(&input).map_or(&[], |(_, files)| files.as_slice())
+    pub fn selected_files(&self, input: NodeId) -> Vec<SelectedFile> {
+        self.form_state.files.get(&input).map_or_else(Vec::new, |files| files.borrow().files.clone())
+    }
+
+    pub fn selected_file_count(&self, input: NodeId) -> usize {
+        self.form_state.files.get(&input).map_or(0, |files| files.borrow().files.len())
+    }
+
+    pub fn selected_file_store(&self, input: NodeId) -> Option<FileSelection> {
+        self.form_state.files.get(&input).cloned()
     }
 
     pub fn selected_files_revision(&self, input: NodeId) -> u64 {
-        self.form_state.files.get(&input).map_or(0, |(revision, _)| *revision)
+        self.form_state.files.get(&input).map_or(0, |files| files.borrow().revision)
     }
 
     /// A native file selection or the files IDL setter replaces the list.
     /// This never opens author-supplied paths; callers provide actual bytes.
     pub fn set_selected_files(&mut self, input: NodeId, files: Vec<SelectedFile>) -> bool {
+        let selection =
+            Rc::new(RefCell::new(SelectedFiles { files, revision: self.generation.wrapping_add(1) }));
+        self.share_selected_files(input, selection)
+    }
+
+    /// HTML's files setter associates the supplied live list with the input.
+    pub fn share_selected_files(&mut self, input: NodeId, files: FileSelection) -> bool {
         if !self.is_html(input, "input") || self.input_type(input) != InputType::File {
             return false;
         }
         self.generation += 1;
-        self.form_state.files.insert(input, (self.generation, files));
+        self.form_state.files.insert(input, files);
         true
+    }
+
+    /// Live drag-store changes affect every input bound to that selection.
+    pub fn touch_file_selection(&mut self, selection: &FileSelection) -> bool {
+        let inputs: Vec<NodeId> = self
+            .form_state
+            .files
+            .iter()
+            .filter(|(_, files)| Rc::ptr_eq(files, selection))
+            .map(|(input, _)| *input)
+            .collect();
+        for input in &inputs {
+            self.mark_style_dirty(*input);
+        }
+        !inputs.is_empty()
     }
 
     // HTML §4.10.5: changing into or out of File Upload state clears selection.
@@ -634,6 +711,33 @@ mod tests {
         assert!(doc.selected_files(input).is_empty());
         doc.set_attr(input, "type", "text");
         assert!(!doc.set_selected_files(input, vec![file]));
+    }
+
+    #[test]
+    fn live_selections_share_with_bound_inputs_but_document_clones_are_independent() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let a = el(&mut doc, root, "input", &[("type", "file")]);
+        let b = el(&mut doc, root, "input", &[("type", "file")]);
+        let file = SelectedFile {
+            name: "file".into(),
+            content_type: String::new(),
+            bytes: vec![1],
+            last_modified: 0.0,
+        };
+        doc.set_selected_files(a, vec![file.clone()]);
+        let selection = doc.selected_file_store(a).unwrap();
+        doc.share_selected_files(b, selection.clone());
+        let snapshot = doc.clone();
+        selection.borrow_mut().replace(vec![file.clone(), file]);
+        assert!(doc.touch_file_selection(&selection));
+        assert_eq!(doc.selected_file_count(a), 2);
+        assert_eq!(doc.selected_file_count(b), 2);
+        assert_eq!(snapshot.selected_file_count(a), 1);
+        assert_eq!(snapshot.selected_file_count(b), 1);
+        doc.set_control_value(a, "");
+        assert_eq!(doc.selected_file_count(a), 0);
+        assert_eq!(doc.selected_file_count(b), 2);
     }
 
     #[test]

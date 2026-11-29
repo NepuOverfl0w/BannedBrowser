@@ -17,6 +17,7 @@ pub mod ce;
 pub mod class;
 pub mod collections;
 pub mod css;
+mod data_transfer;
 pub mod details;
 pub mod dom;
 pub mod events;
