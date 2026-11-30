@@ -58,6 +58,11 @@ jobs:
       # each layer still reports its own failures.
       - name: unit + spec tests
         run: cargo test --workspace --no-fail-fast
+        env:
+          # Hosted runners are slower than a developer machine and run every WPT file in
+          # parallel: give worker and fixture-server waits three times the time (like
+          # wptrunner's --timeout-multiplier). Tests' own timeouts are virtual-time.
+          WPT_TIMEOUT_MULTIPLIER: "3"
       # The WPT test fails until every subtest passes (AGENTS.md rule 10); this step fails
       # only when a test fails that isn't in the OS's known-failure baseline.
       - name: WPT regressions (known-failure baseline)

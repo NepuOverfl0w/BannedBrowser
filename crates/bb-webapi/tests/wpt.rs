@@ -54,6 +54,15 @@ const DIRS: &[&str] = &[
     "service-workers/cache-storage",
 ];
 
+/// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits.
+fn timeout_multiplier() -> f64 {
+    std::env::var("WPT_TIMEOUT_MULTIPLIER")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|m| m.is_finite() && *m >= 1.0)
+        .unwrap_or(1.0)
+}
+
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../third_party/wpt")
 }
@@ -566,6 +575,11 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     w.fire_load();
     let mut results = None;
     let real_start = std::time::Instant::now();
+    // How long to wait in real time for workers and fixture-server requests. A loaded or
+    // slow machine scales it by WPT_TIMEOUT_MULTIPLIER, as wptrunner's
+    // --timeout-multiplier does; the tests and their own (virtual-time) timeouts are
+    // unchanged.
+    let real_budget = std::time::Duration::from_secs(20).mul_f64(timeout_multiplier());
     for _ in 0..200_000 {
         w.run_tasks();
         if let Ok(bb_js::Value::String(s)) = w.vm.run_script("self.__wpt_results || ''") {
@@ -581,7 +595,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             .iter()
             .any(|host| !host.pending.borrow().is_empty() || !host.keepalive_bytes.borrow().is_empty());
         if (w.has_live_workers() || network_pending)
-            && real_start.elapsed() < std::time::Duration::from_secs(20)
+            && real_start.elapsed() < real_budget
         {
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
@@ -610,7 +624,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
                 }
             }
             _ => {
-                if w.has_live_workers() && real_start.elapsed() < std::time::Duration::from_secs(20) {
+                if w.has_live_workers() && real_start.elapsed() < real_budget {
                     // Workers run in real time: wait for them.
                     std::thread::sleep(std::time::Duration::from_millis(2));
                 } else if !w.has_tasks() {

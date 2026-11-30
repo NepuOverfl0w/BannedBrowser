@@ -44,8 +44,10 @@
   workers or real fixture requests are in flight.
 * **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics and
   console output, `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
-  leaving a core to the fixture server and the tests' helper threads), `PYTHON=` picks the
-  interpreter for the fixture server.
+  leaving a core to the fixture server and the tests' helper threads),
+  `WPT_TIMEOUT_MULTIPLIER=n` scales the runner's 20-second real-time wait for workers and
+  fixture requests (like wptrunner's `--timeout-multiplier`; CI uses 3), and `PYTHON=`
+  picks the interpreter for the fixture server.
 * `cargo test -p bb-webapi --test tree_script_on` runs the `#script-on` tree-construction
   cases; `--test wpt_fixture_server` tests the fixture bridge itself.
 
