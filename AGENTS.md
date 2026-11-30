@@ -108,6 +108,7 @@ render with `bannedbrowser --headless --screenshot out.png URL` and inspect the 
 |---|---|
 | `crates/bb-str` | WTF-8 strings (web strings with lone surrogates) |
 | `crates/bb-url` | WHATWG URL Standard |
+| `crates/bb-crypto` | our own SHA-256/384/512 (FIPS 180-4), for Subresource Integrity |
 | `crates/bb-net` | HTTP/1.1, HTTP/2 (`h2/`: framing, HPACK, flow control), TLS, proxies, codings, `data:`/`file:`/`about:`, encoding sniffing, the HTTP cache, cookies and the Public Suffix List (its `build.rs` downloads the list) (HTTP/3 goes here in v0.2) |
 | `crates/bb-dom`, `bb-html`, `bb-xml` | DOM; HTML tokenizer and tree builder; XML parser and serializer |
 | `crates/bb-css`, `bb-style` | CSS parsing and selectors; cascade, computed values, UA sheet, presentational hints |
@@ -134,8 +135,12 @@ render with `bannedbrowser --headless --screenshot out.png URL` and inspect the 
     `--test test262_exec` (execution; `TEST262_FILTER=substring` narrows it).
   - Web APIs: `cargo test -p bb-webapi --test wpt -- --nocapture` runs WPT testharness.js tests
     (`WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics and console output,
-    failures go to `target/wpt-failures.txt`). `.any.js` tests also run in a dedicated worker
-    (reported as `X.any.js#worker`); reftests and `non-automated` tests are not run by it.
+    failures go to `target/wpt-failures.txt`). Fixtures are served by the pinned, unmodified
+    wptserve (`tests/server/wptserver.py`; it needs `pip install -r tests/server/requirements.txt`,
+    `PYTHON=` picks the interpreter). `.any.js` tests also run in the worker scopes their
+    `// META: global=` asks for (`X.any.js#worker`, `#sharedworker`, `#serviceworker`).
+    Reftests and `non-automated` tests are not run by it. Under rule 10 the test fails unless
+    every discovered subtest passes, so it fails until milestone E is complete.
   - The build downloads the Public Suffix List (`crates/bb-net/build.rs`, with `curl`); bb-net's
     tests need it. Offline, set `BB_PSL_FILE` to a copy.
 - **Reftests:**

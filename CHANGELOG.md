@@ -128,9 +128,6 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   `connectedMoveCallback` (or the disconnected/connected fallback pair).
   Option selectedness and tree-scoped form ownership follow the final tree.
   Broader move-related rendering/API conformance remains incomplete.
-- WPT fixtures now run through the pinned upstream test server, including Python
-  handlers, header sidecars and response pipes, instead of serving Python source
-  as document bytes.
 - Same-origin frame encoding inheritance; srcdoc uses UTF-8. Frame navigation
   replaces its outgoing window without double-counting against the context cap,
   and the page cap is 1,024 contexts.
@@ -146,9 +143,6 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   recovery, ASCII-only label whitespace, correctly branded/shared/detached
   encodeInto destinations and detached BufferSource copies. Documents retain
   their original encoding for scripts, frames and legacy hyperlink queries.
-- The Web API WPT runner now fails incomplete runs instead of merely printing
-  partial totals. Secure/substituted/legacy/stream tests and explicitly requested
-  worker scopes are discovered; missing ServiceWorker support remains a failure.
 - Shadow-host focus flags are cleared after a focused descendant moves or is
   removed. Delegating-host focus/blur no longer mistakes slotted light children
   for shadow descendants.
@@ -212,8 +206,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   page; clicks and keys reach page listeners first and can be canceled. Measured with WPT's
   `dom/`, `domparsing/`, `FileAPI/`, `xhr/formdata/`, `url/`, `encoding/` and `fetch/api/headers/` tests
   and `workers/`, `webmessaging/`, structured clone, `custom-elements/`, `streams/`,
-   `shadow-dom/` and `import-maps/` (105550/126687 subtests in the 2026-11-29 measurement;
-   still incomplete).
+   `shadow-dom/` and `import-maps/` (696618/710622 subtests on 2026-11-30, with the runner's
+   expanded discovery; not yet the 100 % that milestone E needs).
 - **JavaScript engine (milestone D):** `bb-js` has a lexer and a parser
   for the whole ES2025 grammar (plus stage-3 import phases and `using`) with its early errors,
   measured against test262, and an interpreter: bytecode compiler, stack VM, garbage
@@ -352,6 +346,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - Version is `0.2.0-dev` on `main`.
 
 ### Development
+- CI runs every test layer even when one fails: `cargo test --workspace --no-fail-fast`, and the
+  reftest and GUI steps run after a failed unit/spec step. The WPT gate kept them from running
+  between 2026-11-29 and 2026-11-30.
+- The Web API WPT runner now fails incomplete runs instead of merely printing
+  partial totals. Secure/substituted/legacy/stream tests and explicitly requested
+  worker scopes are discovered; missing ServiceWorker support remains a failure.
+- WPT fixtures now run through the pinned upstream test server, including Python
+  handlers, header sidecars and response pipes, instead of serving Python source
+  as document bytes.
 - The WPT runner runs each `<meta name="variant">` / `// META: variant=` variant, applies
   wptserve's `sub` pipe (`.sub.` files and `?pipe=sub`: `{{GET[…]}}`, `{{host}}`), serves
   `data:` URLs (scripts, modules and worker fetches), and `scripts/fetch-spec-tests.sh` widens an existing checkout whenever

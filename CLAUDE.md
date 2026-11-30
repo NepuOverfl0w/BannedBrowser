@@ -12,4 +12,10 @@ notes for Claude Code's cloud VM.
 - The sandbox's git proxy only accepts pushes to branches; tag pushes get a 403. Release with
   a `[release]` commit instead (see AGENTS.md, "Releasing").
 - `web.archive.org` is blocked by the sandbox's egress policy. Archived-site checks run in
-  the "Archived sites" GitHub workflow; download its artifact with the GitHub tools.
+  the "Archived sites" GitHub workflow; download its artifact with `gh api` (REST only:
+  GraphQL and `gh` porcelain commands are refused; CI runs are
+  `gh api repos/NepuOverfl0w/BannedBrowser/actions/runs`).
+- The WPT runner's wptserve needs `pywebsocket3` (`tests/server/requirements.txt`). With the
+  VM's Debian setuptools its build fails (`install_layout`); run
+  `python3 -m pip install --user --break-system-packages --upgrade setuptools` first, or use a
+  virtualenv and `PYTHON=<venv>/bin/python`.

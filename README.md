@@ -24,7 +24,8 @@
 > BannedBrowser renders example.com, theoldnet.com and archived 1990s sites convincingly.
 > Since then `main` (on its way to v0.2) has gained working forms, a persistent profile, an HTTP
 > cache, HTTP/2 and its own JavaScript engine (passing all of test262), which runs page scripts
-> with a growing set of Web APIs: the DOM, events, timers, fetch/XHR, storage, workers, Canvas 2D.
+> with a growing set of Web APIs: the DOM, events, timers, fetch/XHR, storage, workers, Canvas 2D
+> (98 % of the Web Platform Tests it runs pass, not yet 100 %).
 > It has no bookmarks or sandboxing yet. See [PROGRESS.md](PROGRESS.md) for the honest details.
 
 ## 📑 Contents
@@ -181,7 +182,8 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | myip.wtf, myip.wtf/headers | ✅ |
 | Archived 1996–99 sites via theoldnet: GeoCities (home + a fan page), Netscape, WinZip, Microsoft IE | ✅ live + offline snapshots |
 | whatismybrowser.com | ✅ renders and its scripts run (JavaScript, cookies, screen size detected); our User-Agent string is read as "Netscape Navigator 5" |
-| Wikipedia, Hacker News | 📋 not tested yet |
+| Hacker News | ✅ (headless check 2026-11-30; its logo image isn't drawn) |
+| Wikipedia article | 🚧 the article reads well; the header logo is clipped and some images and the sidebar are missing |
 
 | Test suite | Pass rate |
 |---|---|
@@ -189,13 +191,13 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | WPT IDNA (IdnaTestV2 + toascii) | **2762 / 2762 (100 %)** |
 | html5lib tokenizer | **7046 / 7046 (100 %)** |
 | WPT tree construction | **1959 / 1959 (100 %)**, + 14 / 14 `#script-on` |
-| Reftests | **52 / 52** |
+| Reftests | **59 / 59** |
 | Engine frame input/layout and focus regressions | **18 / 18** |
 | test262 parse phase (`language`, `built-ins`, `annexB`) | **48803 / 48803 (100 %)** |
 | test262 execution | **48803 / 48803 (100 %)** |
 | Unicode NormalizationTest (UAX #15) | **all lines + every other code point** |
 | Public Suffix List tests | **78 / 78 (100 %)** |
-| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `workers/`, `webmessaging/`, `html/canvas/element/`, `import-maps/`, …) | **105550 / 126687 subtests** (2026-11-29; in progress) |
+| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `fetch/`, `encoding/`, `workers/`, `html/canvas/element/`, `shadow-dom/`, …) | **696618 / 710622 subtests (98.0 %)**, 3158 / 5431 files (2026-11-30; the 100 % gate still fails) |
 
 ## 🏗 Architecture
 
@@ -356,7 +358,7 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 - [x] M2 HTML
 - [ ] M3 CSS & style (mostly done)
 - [ ] M4 Layout I (mostly done)
-- [ ] M5 Paint (mostly done; 50 reftests)
+- [ ] M5 Paint (mostly done; 59 reftests)
 - [ ] M6 GUI shell core (started)
 - [ ] M7 Layout II (grid, transforms, `@font-face`, …)
 - [x] M8 Forms, cookies, profile storage, HTTP cache
@@ -370,7 +372,7 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 
 **Is it safe for daily browsing?** Not yet. There is no sandboxing or process isolation, and pages' scripts run in the same process as everything else. Treat it as an experiment.
 
-**Does it run JavaScript?** Yes, with our own engine (`bb-js`, passing all of test262) and Web APIs (`bb-webapi`): scripts can change the DOM, listen to clicks and keys, use timers and `document.write`. `fetch`, XMLHttpRequest, localStorage, cookies, MutationObserver, Range, DOMParser, Blob/FormData, dedicated workers, MessageChannel and Canvas 2D work too. Frames run their own scripts in their own windows, reachable from the page when same origin. Many Web APIs are still missing (SharedWorker, WebGL), so script-heavy sites may not work yet.
+**Does it run JavaScript?** Yes, with our own engine (`bb-js`, passing all of test262) and Web APIs (`bb-webapi`): scripts can change the DOM, listen to clicks and keys, use timers and `document.write`. `fetch`, XMLHttpRequest, localStorage, cookies, MutationObserver, Range, DOMParser, Blob/FormData, dedicated and shared workers, MessageChannel and Canvas 2D work too. Frames run their own scripts in their own windows, reachable from the page when same origin. Import maps and Subresource Integrity work too. Many Web APIs are still missing (ServiceWorker, WebAssembly modules, WebGL, CORS), so script-heavy sites may not work yet.
 
 **Why Rust?** Memory safety for parsers that eat hostile input all day, great tooling, and fearless threading for the per-tab pipelines. The engine is safe Rust except for a few small, documented OS calls (each `unsafe` block carries a `// SAFETY:` comment, which clippy enforces).
 

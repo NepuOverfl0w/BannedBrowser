@@ -22,7 +22,9 @@ set up and explains how changes are tested. Please also read the
 ## Setup
 
 You need stable Rust via [rustup](https://rustup.rs); `rust-toolchain.toml` picks the
-toolchain, plus Python 3 for the test server and spec scripts.
+toolchain, plus Python 3 for the test servers and spec scripts, with the packages the test
+servers use: `python3 -m pip install -r tests/server/requirements.txt` (`h2` for the HTTP/2
+server, `pywebsocket3` for WPT's own server).
 
 **Linux** (Debian/Ubuntu names; other distros have equivalents):
 
@@ -71,7 +73,7 @@ scripts/check-deps.sh --self-test && scripts/check-deps.sh
 
 | Layer | How | Notes |
 |---|---|---|
-| Unit and robustness tests | `cargo test --workspace` | Every crate. |
+| Unit and robustness tests | `cargo test --workspace` | Every crate. The Web API WPT test (`bb-webapi`'s `wpt`) fails until every one of its subtests passes, which milestone E hasn't reached yet; check that your change doesn't lower its per-directory numbers, and use `--no-fail-fast` to run the other test binaries past it. |
 | Spec suites | `scripts/fetch-spec-tests.sh`, then `cargo test -p bb-url --test wpt_urltestdata -- --nocapture`, `cargo test -p bb-html --test html5lib -- --nocapture`, `cargo test -p bb-js --test test262_exec -- --nocapture` and `cargo test -p bb-webapi --test wpt -- --nocapture` | WPT `urltestdata`, html5lib-tests and WPT tree construction, test262, and WPT's testharness.js tests for the Web APIs, downloaded into `third_party/`. See [TESTING.md](TESTING.md) for the filters. |
 | Network | `cargo test -p bb-net --test http_integration` | Starts `tests/server/testserver.py`, which serves HTTP and HTTPS. Its CA in `tests/certs/` is test-only. |
 | Reftests | `scripts/run-reftests.sh` | `tests/reftests/NAME.html` + `<link rel="match" href="NAME-ref.html">`. Diffs go to `tests/reftests/out/`. |
