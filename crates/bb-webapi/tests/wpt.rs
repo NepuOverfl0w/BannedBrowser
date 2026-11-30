@@ -654,7 +654,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             if st == "0" {
                 passed += 1;
             } else {
-                fails.push(format!("{rel}: [{st}] {name}: {}", msg.replace('\n', " ")));
+                // U+001F separates the subtest name from its message for `failure_key`.
+                fails.push(format!("{rel}: [{st}] {name}\u{1f}{}", msg.replace('\n', " ")));
             }
         }
     }
@@ -765,6 +766,78 @@ fn variants(rel: &str, src: &str) -> Vec<String> {
     out
 }
 
+/// A failure's baseline key: the test file and the failing subtest's name, or `*` for a
+/// problem with the whole file (harness error, no results, panic). Messages are left out:
+/// they vary between runs.
+fn failure_key(rel: &str, line: &str) -> String {
+    let rest = line.strip_prefix(rel).and_then(|r| r.strip_prefix(": [")).unwrap_or("");
+    match (rest.split_once("] "), line.contains('\u{1f}')) {
+        (Some((status, after)), true) if status.bytes().all(|b| b.is_ascii_digit()) => {
+            let name = after.split_once('\u{1f}').map_or(after, |x| x.0);
+            format!("{rel}\t{}", name.replace(['\n', '\r', '\t'], " "))
+        }
+        _ => format!("{rel}\t*"),
+    }
+}
+
+/// The known-failure baseline of this OS (`tests/wpt-baseline/<os>.txt`, one key per line).
+fn baseline_path() -> PathBuf {
+    let os = match std::env::consts::OS {
+        "macos" => "macos",
+        "windows" => "windows",
+        _ => "linux",
+    };
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/wpt-baseline/{os}.txt"))
+}
+
+/// The regression check beside the 100 % gate (`AGENTS.md` rule 10 still applies): every
+/// failure must be a known one. Failures that aren't in the baseline go to
+/// `target/wpt-regressions.txt`; known failures of the selected files that now pass are
+/// listed, so the baseline can shrink. `WPT_UPDATE_BASELINE=1` rewrites this OS's baseline
+/// from a full run. Returns the number of regressions.
+fn compare_with_baseline(files: &[String], keys: &std::collections::BTreeSet<String>) -> usize {
+    let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let path = baseline_path();
+    let full_run = std::env::var("WPT_FILTER").is_err();
+    // This run's keys, in the baseline's format (CI uploads them).
+    let all: String = keys.iter().map(|k| format!("{k}\n")).collect();
+    let _ = std::fs::write(target.join("wpt-failure-keys.txt"), &all);
+    if std::env::var_os("WPT_UPDATE_BASELINE").is_some() {
+        assert!(full_run, "WPT_UPDATE_BASELINE needs a full run (no WPT_FILTER)");
+        std::fs::create_dir_all(path.parent().unwrap()).expect("baseline directory");
+        std::fs::write(&path, &all).expect("write the WPT baseline");
+        println!("WPT baseline: wrote {} known failures to {}", keys.len(), path.display());
+    }
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        // Without a baseline every failure counts as new.
+        let _ = std::fs::write(target.join("wpt-regressions.txt"), "no baseline for this OS\n");
+        println!("WPT baseline: {} is missing", path.display());
+        return keys.len().max(1);
+    };
+    let known: std::collections::BTreeSet<&str> = text.lines().filter(|l| !l.is_empty()).collect();
+    let selected: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
+    let new: Vec<&String> = keys.iter().filter(|k| !known.contains(k.as_str())).collect();
+    let fixed: Vec<&&str> = known
+        .iter()
+        .filter(|k| k.split_once('\t').is_some_and(|(rel, _)| selected.contains(rel)) && !keys.contains(**k))
+        .collect();
+    let report: String = new.iter().map(|k| format!("{k}\n")).collect();
+    let _ = std::fs::write(target.join("wpt-regressions.txt"), report);
+    println!(
+        "WPT baseline: {} known failures, {} new (regressions), {} known failures now pass",
+        known.len(),
+        new.len(),
+        fixed.len()
+    );
+    for k in new.iter().take(50) {
+        println!("  new failure: {}", k.replace('\t', " :: "));
+    }
+    if !fixed.is_empty() && full_run {
+        println!("  run with WPT_UPDATE_BASELINE=1 to drop the {} fixed entries", fixed.len());
+    }
+    new.len()
+}
+
 #[test]
 fn wpt() {
     assert!(
@@ -783,6 +856,7 @@ fn wpt() {
     assert!(!files.is_empty(), "no WPT test files matched");
     let next = AtomicUsize::new(0);
     let totals = Mutex::new((0usize, 0usize, 0usize, Vec::<String>::new(), Vec::<String>::new()));
+    let keys = Mutex::new(std::collections::BTreeSet::<String>::new());
     let per_dir = Mutex::new(std::collections::BTreeMap::<String, (usize, usize)>::new());
     // Panics are counted (and fail the run); WPT_VERBOSE shows them.
     let original_hook = std::panic::take_hook();
@@ -815,7 +889,11 @@ fn wpt() {
                             if p == n && fails.is_empty() {
                                 t.2 += 1;
                             }
-                            t.3.extend(fails);
+                            let mut k = keys.lock().unwrap();
+                            for line in fails {
+                                k.insert(failure_key(rel, &line));
+                                t.3.push(line.replacen('\u{1f}', ": ", 1));
+                            }
                             let mut pd = per_dir.lock().unwrap();
                             let e = pd.entry(dir).or_default();
                             e.0 += p;
@@ -824,6 +902,7 @@ fn wpt() {
                         Err(_) => {
                             t.1 += 1;
                             t.4.push(rel.clone());
+                            keys.lock().unwrap().insert(format!("{rel}\t*"));
                         }
                     }
                 })
@@ -842,7 +921,12 @@ fn wpt() {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/wpt-failures.txt"));
     std::fs::write(&out, fails.join("\n")).expect("write WPT failures");
+    let regressions = compare_with_baseline(&files, &keys.into_inner().unwrap());
     assert!(panics.is_empty(), "panicked on: {panics:?}");
+    assert!(
+        regressions == 0,
+        "{regressions} WPT failures aren't in the known-failure baseline; see target/wpt-regressions.txt"
+    );
     assert!(
         total > 0 && passed == total && fails.is_empty() && files_ok == files.len(),
         "WPT is not conformant: {passed}/{total} subtests and {files_ok}/{} files pass; see {}",

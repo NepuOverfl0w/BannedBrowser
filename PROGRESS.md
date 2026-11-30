@@ -23,8 +23,10 @@ notes written between `e98db80` and `53317d4`, with the measurements taken at ea
 **CI is red, by design of the test bar.** Since `766fd77` (2026-11-29) the Web API WPT test
 fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14,000 still
 don't. Every push since then has failed that one test on all three OSes; all other test
-binaries pass. CI runs every test layer (`--no-fail-fast`; the reftest and GUI steps run even
-when the WPT gate fails), so other regressions still show up in each run's log.
+binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
+WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,181 entries on Linux), so a
+regression still turns a step red.
 
 ## Milestone E: what works
 

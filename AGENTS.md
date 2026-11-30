@@ -140,7 +140,10 @@ render with `bannedbrowser --headless --screenshot out.png URL` and inspect the 
     `PYTHON=` picks the interpreter). `.any.js` tests also run in the worker scopes their
     `// META: global=` asks for (`X.any.js#worker`, `#sharedworker`, `#serviceworker`).
     Reftests and `non-automated` tests are not run by it. Under rule 10 the test fails unless
-    every discovered subtest passes, so it fails until milestone E is complete.
+    every discovered subtest passes, so it fails until milestone E is complete. Failures outside
+    the known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/<os>.txt`) are regressions:
+    fix them, never add them to the baseline. Shrink it with `WPT_UPDATE_BASELINE=1` after
+    fixing tests.
   - The build downloads the Public Suffix List (`crates/bb-net/build.rs`, with `curl`); bb-net's
     tests need it. Offline, set `BB_PSL_FILE` to a copy.
 - **Reftests:**

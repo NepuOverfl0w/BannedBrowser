@@ -21,6 +21,14 @@
   harness reports no error (`AGENTS.md` rule 10). Until milestone E is complete it fails;
   read its per-directory numbers and `target/wpt-failures.txt` (`WPT_FAILURES=path` writes
   elsewhere, for concurrent selections).
+* **Regressions.** Beside the gate, every failure must be a known one: each OS has a baseline
+  of known failures in `crates/bb-webapi/tests/wpt-baseline/<os>.txt` (one `file<TAB>subtest`
+  key per line, `*` for a whole-file problem). A failure outside it fails the test first and
+  is listed in `target/wpt-regressions.txt` (CI's "WPT regressions" step checks that file), and
+  known failures that now pass are counted. After fixing tests, run the full suite with
+  `WPT_UPDATE_BASELINE=1` to shrink the baseline (it rewrites only the current OS's file; take
+  the other OSes' from CI's `target/wpt-failure-keys.txt` artifact). Never add a key to hide a
+  new failure.
 * **Discovery.** `.html`, `.window.js`, `.any.js` and `.worker.js` tests, including secure
   (`.https.`), substituted (`.sub.`), legacy-encoded and stream tests. Each
   `<meta name="variant">` / `// META: variant=` runs as its own test (`X.html?variant`).
@@ -74,8 +82,10 @@ Reftests that go with these include `focus-visible`, `frame-layout-query`,
 ## CI
 
 Every push runs fmt (Linux), the dependency checks, clippy, a build, `cargo test --workspace
---no-fail-fast`, the reftests and the GUI tests on Linux, Windows and macOS. The reftest and
-GUI steps run even when the unit/spec step failed, so each layer reports. A failed run
+--no-fail-fast`, the WPT regression check, the reftests and the GUI tests on Linux, Windows and
+macOS. The later steps run even when the unit/spec step failed (it does until WPT passes in
+full), so each layer reports; "WPT regressions" is the step that turns red when something that
+used to pass breaks. A failed run
 uploads the WPT and test262 failure lists, reftest diffs and GUI output as the platform's
 `test-output` artifact.
 

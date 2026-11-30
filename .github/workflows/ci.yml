@@ -58,6 +58,15 @@ jobs:
       # each layer still reports its own failures.
       - name: unit + spec tests
         run: cargo test --workspace --no-fail-fast
+      # The WPT test fails until every subtest passes (AGENTS.md rule 10); this step fails
+      # only when a test fails that isn't in the OS's known-failure baseline.
+      - name: WPT regressions (known-failure baseline)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          test -f target/wpt-regressions.txt || { echo "the WPT test didn't run"; exit 1; }
+          if [ -s target/wpt-regressions.txt ]; then head -200 target/wpt-regressions.txt; exit 1; fi
+          echo "no WPT failures outside crates/bb-webapi/tests/wpt-baseline/"
       - name: reftests (headless)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
@@ -85,6 +94,8 @@ jobs:
           name: test-output-${{ matrix.os }}
           path: |
             target/wpt-failures.txt
+            target/wpt-failure-keys.txt
+            target/wpt-regressions.txt
             target/test262-parse-failures.txt
             target/test262-exec-failures.txt
             tests/reftests/out/

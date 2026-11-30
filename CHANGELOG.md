@@ -350,6 +350,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - Version is `0.2.0-dev` on `main`.
 
 ### Development
+- WPT regression check: each OS has a known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`);
+  a failure outside it fails the WPT test first and CI's "WPT regressions" step. The 100 % gate
+  stays.
 - CI runs every test layer even when one fails: `cargo test --workspace --no-fail-fast`, and the
   reftest and GUI steps run after a failed unit/spec step. The WPT gate kept them from running
   between 2026-11-29 and 2026-11-30.
