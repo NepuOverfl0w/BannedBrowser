@@ -110,6 +110,9 @@ pub enum Pending {
     },
     /// An XMLHttpRequest object.
     Xhr(ObjRef),
+    /// An img element's image request (HTML §4.8.4.3), for one run of "update the image
+    /// data".
+    Image(NodeRef, u64),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -795,6 +798,9 @@ const R_BODY: usize = 4;
 const R_USED: usize = 5;
 const R_TYPE: usize = 6;
 const R_REDIRECTED: usize = 7;
+/// An opaque response's internal body (Fetch §2.2.6): hidden from script, but what an img
+/// decodes and the Cache API stores (Null otherwise).
+const R_INTERNAL_BODY: usize = 8;
 
 fn new_response(
     vm: &mut Vm,
@@ -826,6 +832,8 @@ fn new_response(
         Value::Object(vm.new_array_buffer(resp.body.clone()))
     };
     let url = if ty == "opaque" { String::new() } else { resp.url.href_without_fragment() };
+    let internal =
+        if ty == "opaque" { Value::Object(vm.new_array_buffer(resp.body.clone())) } else { Value::Null };
     new_obj(
         vm,
         h,
@@ -840,6 +848,7 @@ fn new_response(
             Value::Bool(false),
             js(ty),
             Value::Bool(!opaque && redirected),
+            internal,
         ],
     )
 }
@@ -1150,11 +1159,15 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..8).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=R_INTERNAL_BODY).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[R_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let g = guard_of(vm, hd)?;
                 slots[R_HEADERS] = Value::Object(new_headers(vm, &h, &l, &g));
+            }
+            if let Value::Object(b) = slots[R_INTERNAL_BODY].clone() {
+                let bytes = vm.buffer_bytes(b).cloned().unwrap_or_default();
+                slots[R_INTERNAL_BODY] = Value::Object(vm.new_array_buffer(bytes));
             }
             let body = slots[R_BODY].clone();
             if crate::streams::is_stream(vm, &body)? {
@@ -1281,6 +1294,27 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
         }
     }
     None
+}
+
+/// Start img `n`'s image request (HTML §4.8.4.3 step 23ff: a potential-CORS request with
+/// destination "image"; without crossorigin, no-cors with credentials), for run
+/// `generation` of "update the image data".
+pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: NodeRef, generation: u64) {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        // Fetch §4.1 main fetch step 12 (the image destination's Accept).
+        headers: vec![("accept".into(), "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5".into())],
+        body: None,
+        credentials: Credentials::Include,
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy,
+        keepalive: false,
+    };
+    start(vm, h, req, Pending::Image(n, generation), Value::Undefined);
 }
 
 fn client_referrer(h: &Host) -> Option<Url> {
@@ -1803,7 +1837,10 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Fetch { mode, redirect, origin, .. } => (mode.clone(), *redirect, origin.clone()),
         // XHR requests are CORS requests that follow redirects.
         Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
+        // An img without crossorigin makes a no-cors request (HTML §4.8.4.3).
+        Pending::Image(..) => ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
     };
+    let destination = if matches!(pending, Pending::Image(..)) { "image" } else { "" };
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
         let partition = h.embedder.storage_partition();
@@ -1825,7 +1862,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(result)));
     } else if bb_url::port::is_bad_port(&req.url) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
-    } else if !crate::service_worker::intercept(h, id, &req, &mode, redirect) {
+    } else if !crate::service_worker::intercept(h, id, &req, &mode, redirect, destination) {
         // Fetch §4.3 HTTP fetch step 5: Handle Fetch comes first (the bad port check is
         // main fetch's, before it); without a service worker the request goes out.
         network(h, id, req);
@@ -1982,7 +2019,10 @@ pub fn take_response(
     if let Some(e) = err {
         return Ok(Err(e.into()));
     }
-    let body = slot(vm, o, R_BODY);
+    let body = match slot(vm, o, R_INTERNAL_BODY) {
+        internal @ Value::Object(_) => internal,
+        _ => slot(vm, o, R_BODY),
+    };
     let used = matches!(slot(vm, o, R_USED), Value::Bool(true));
     let is_stream = crate::streams::is_stream(vm, &body)?;
     if used || (is_stream && crate::streams::unusable(vm, &body)?) {
@@ -2061,7 +2101,10 @@ pub fn snapshot_response(
     o: ObjRef,
     check: impl Fn(&ResponseSnapshot) -> Result<(), String>,
 ) -> JsResult<Result<Snapshot, String>> {
-    let body = slot(vm, o, R_BODY);
+    let body = match slot(vm, o, R_INTERNAL_BODY) {
+        internal @ Value::Object(_) => internal,
+        _ => slot(vm, o, R_BODY),
+    };
     let is_stream = crate::streams::is_stream(vm, &body)?;
     if matches!(slot(vm, o, R_USED), Value::Bool(true)) || (is_stream && crate::streams::unusable(vm, &body)?)
     {
@@ -2110,6 +2153,9 @@ pub fn response_from_snapshot(vm: &mut Vm, h: &Host, s: &ResponseSnapshot) -> Ob
         body: s.body.clone().unwrap_or_default(),
     };
     let r = new_response(vm, h, None, &resp, &s.ty, s.redirected);
+    if s.ty == "opaque" && s.body.is_none() {
+        set_slot(vm, r, R_INTERNAL_BODY, Value::Null);
+    }
     if s.url.is_empty() {
         set_slot(vm, r, R_URL, js(""));
     }
@@ -2158,6 +2204,8 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
         // XHR requests are CORS requests: an opaque response is a network error.
         Pending::Xhr(x) => xhr_complete(vm, h, x, Err("opaque response".into())),
+        // An image decodes from the response a service worker gave, opaque or not.
+        Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, Ok(resp)),
     }
 }
 
@@ -2471,6 +2519,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             }
         }
         Pending::Xhr(x) => xhr_complete(vm, h, x, result)?,
+        Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, result)?,
     }
     Ok(())
 }

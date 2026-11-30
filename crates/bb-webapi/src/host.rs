@@ -209,6 +209,9 @@ pub enum Task {
     Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
     Toggle(NodeRef, u64),
+    /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
+    /// image data".
+    ImageLoad(NodeRef, u64),
 }
 
 /// What a live (or static) collection object lists.
@@ -394,6 +397,8 @@ pub struct Host {
     pub blob_urls: RefCell<HashMap<String, Value>>,
     /// Dedicated workers this global started, and (in a worker) its parent.
     pub workers: RefCell<crate::worker::WorkerState>,
+    /// Its img elements' image requests (HTML §4.8.4.3).
+    pub images: RefCell<crate::image::Images>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
     /// The global's CacheStorage (`caches`), once read.
@@ -484,6 +489,7 @@ impl Host {
             blob_urls: RefCell::default(),
             workers: RefCell::default(),
             sw: RefCell::default(),
+            images: RefCell::default(),
             caches: RefCell::default(),
             closing: Cell::new(false),
             ports: RefCell::default(),
@@ -552,7 +558,8 @@ impl Host {
                 | Task::Script(..)
                 | Task::Navigate(..)
                 | Task::Submit(..)
-                | Task::Toggle(..) => {}
+                | Task::Toggle(..)
+                | Task::ImageLoad(..) => {}
             }
         }
         for (_, f) in self.frame_callbacks.borrow().iter() {
@@ -562,6 +569,7 @@ impl Host {
         self.selection.borrow().trace(out);
         self.workers.borrow().trace(out);
         self.sw.borrow().trace(out);
+        self.images.borrow().trace(out);
         out.extend(*self.caches.borrow());
         crate::port::trace(self, out);
         crate::port::trace_broadcasts(self, out);
@@ -586,6 +594,7 @@ impl Host {
                     push(signal, out);
                 }
                 crate::net::Pending::Xhr(o) => out.push(*o),
+                crate::net::Pending::Image(..) => {}
             }
         }
     }

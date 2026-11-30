@@ -658,6 +658,11 @@ pub fn rect_list_len(vm: &Vm, o: ObjRef) -> usize {
 }
 
 /// The box facts for an element of the window's document.
+/// The layout box of `n`, when it is rendered.
+pub(crate) fn box_info_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
+    box_info(vm, h, n)
+}
+
 fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
     if n.doc != 0 {
         return Ok(None);

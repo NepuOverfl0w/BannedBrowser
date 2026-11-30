@@ -657,6 +657,8 @@ fn adopt_steps(vm: &mut Vm, h: &Host, node: NodeRef, doc: u32) -> JsResult<NodeR
             }
         }
     }
+    // HTML §4.8.4.3: an img's adopting steps update its image data.
+    crate::image::arrived(vm, h, NodeRef { doc, id: copy })?;
     Ok(NodeRef { doc, id: copy })
 }
 

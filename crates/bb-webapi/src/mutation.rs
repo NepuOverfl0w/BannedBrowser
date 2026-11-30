@@ -626,6 +626,12 @@ fn handle_change_steps(
             crate::internals::forms_changed(vm, h, n.doc);
         }
         crate::events::attribute_changed(vm, h, n, local)?;
+        // HTML §4.8.4.3: relevant mutations of an img update its image data.
+        if matches!(local, "src" | "srcset" | "crossorigin" | "referrerpolicy")
+            && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "img"))?
+        {
+            crate::image::update(vm, h, n)?;
+        }
         // HTML §4.12.5: a canvas's width or height attribute set resets its bitmap.
         if matches!(local, "width" | "height") && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "canvas"))? {
             crate::canvas::size_changed(vm, h, n)?;

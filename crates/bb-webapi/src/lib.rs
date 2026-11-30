@@ -33,6 +33,7 @@ pub mod geometry;
 pub mod host;
 pub mod html;
 pub mod idl;
+pub mod image;
 pub mod importmap;
 mod integrity;
 pub mod internals;
@@ -546,6 +547,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 frames::submit_now(vm, h, form, target, submission)
             }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
+            host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
         };
         end_task(vm, h, r);
     }

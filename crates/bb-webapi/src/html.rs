@@ -730,8 +730,8 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
                 ],
             );
             reflect(vm, proto, "isMap", "ismap", Bool);
-            reflect(vm, proto, "width", "width", ULong(0));
-            reflect(vm, proto, "height", "height", ULong(0));
+            // width, height, complete, naturalWidth/Height, currentSrc, decode().
+            crate::image::setup(vm, proto);
         }
         C::HTMLScriptElement => {
             reflect(vm, proto, "src", "src", Url);

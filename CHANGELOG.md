@@ -18,6 +18,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The img element's image loading (HTML §4.8.4.3–§4.8.4.4): `src`/`srcset` changes,
+  `new Image()` and parsed or adopted images start a request that is fetched through the
+  Fetch layer (no-cors, with credentials) and decoded; `load` or `error` fires, `complete`,
+  `naturalWidth`/`naturalHeight`, `currentSrc` and `decode()` report it, `width`/`height`
+  fall back to the natural size, and loading images delay the document's load event.
+  Canvas `drawImage()` and `createImageBitmap()` use the element's decoded image (nothing
+  is drawn before it loads; a broken one throws). Not yet: `<picture>`, `sizes`, lazy
+  loading, `crossorigin` (CORS-mode image requests).
 - Service workers (W3C Service Workers): `navigator.serviceWorker` in secure contexts
   (`register`, `getRegistration(s)`, `ready`, `controller`, `startMessages`, messages),
   ServiceWorkerRegistration (`update`, `unregister`, `installing`/`waiting`/`active`,

@@ -396,6 +396,15 @@ fn image_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Bitmap>> {
         return Ok(Some(bitmap_of(h, n).unwrap_or_else(|| Bitmap::new(w, ht))));
     }
     if is_img {
+        // HTML §4.12.5.1 "check the usability of the image argument": a window's img uses its
+        // current request (an img of another document has none: its src decides).
+        if n.doc == 0 {
+            return Ok(crate::image::bitmap(vm, h, n)?.map(|(w, ht, data)| Bitmap {
+                w,
+                h: ht,
+                data: data.to_vec(),
+            }));
+        }
         let base = crate::host::base_url(h, n.doc);
         let Some(url) = src.and_then(|s| bb_url::Url::parse_with_base(&s, Some(&base)).ok()) else {
             return Ok(None);

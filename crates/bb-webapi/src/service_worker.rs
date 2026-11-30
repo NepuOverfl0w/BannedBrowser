@@ -1198,6 +1198,7 @@ pub fn intercept(
     req: &crate::net::HttpRequest,
     mode: &str,
     redirect: crate::net::RedirectMode,
+    destination: &str,
 ) -> bool {
     if !matches!(req.url.scheme(), "http" | "https") {
         return false;
@@ -1217,7 +1218,7 @@ pub fn intercept(
         redirect,
         client_id,
         resulting_client_id: String::new(),
-        destination: String::new(),
+        destination: destination.to_string(),
         link: Some(link),
     };
     // The controller may have become redundant meanwhile: then the request goes out as is.

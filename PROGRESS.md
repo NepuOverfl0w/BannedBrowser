@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,981 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,486 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -71,6 +71,8 @@ Implementation breadth, not a conformance claim; the failing subtests are under
   worker script credentials and redirect restrictions, structured clone and transfer
   (ImageData pixels and FileList graphs included), postMessage, MessageChannel/MessagePort,
   BroadcastChannel.
+* **Images:** img elements load and decode their `src`/`srcset` through the Fetch layer,
+  with `load`/`error`, `complete`, natural size, `decode()` and the load event delay.
 * **Canvas, geometry and streams:** software Canvas 2D/Path2D/ImageData/ImageBitmap, PNG
   export, Geometry Interfaces/DOMMatrix; readable (byte streams and BYOB too), writable and
   transform streams. `WebAssembly.Memory` (32-bit, fixed-length growth, shared memory) exists;
@@ -92,23 +94,23 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-11-30 with CORS (Linux). The run now includes `service-workers/`
+Measured 2026-11-30 with img loading (Linux). The run now includes `service-workers/`
 (`service-worker/`, `cache-storage/`) and `fetch/api/cors/`, and service worker variants of
 `.any.js` tests run instead of failing as a whole, so the totals count more subtests than
 the 710,622 measured at `53317d4`. No directory's pass count went down along the way.
 
-**Web API WPT: 701,451 / 716,197 subtests (97.9 %), 3,478 / 5,811 files fully passing.**
+**Web API WPT: 701,912 / 716,199 subtests (98.0 %), 3,486 / 5,811 files fully passing.**
 The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
 |---|---|---|
 | `dom/` | 55,438 / 61,095 | 5,657 (ranges 3,702, nodes 1,345, ranges/tentative 189, events 176) |
-| `html/` (canvas, details, constraints) | 2,544 / 4,950 | 2,406 (wide-gamut canvas 1,243, ImageBitmap 292, canvas text 255) |
+| `html/` (canvas, details, constraints) | 2,955 / 4,950 | 1,995 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 3,616 / 4,679 | 1,063 (scoped registries 560, reactions 170) |
 | `encoding/` | 602,150 / 602,940 | 790 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
-| `fetch/` | 5,545 / 6,007 | 462 (basic, request, body, subresource destinations, cookies in the runner) |
-| `service-workers/` | 1,263 / 2,110 | 847 (`window.open`, navigation preload, static routes) |
+| `fetch/` | 5,547 / 6,007 | 460 (basic, request, body, subresource destinations, cookies in the runner) |
+| `service-workers/` | 1,308 / 2,112 | 804 (`window.open`, navigation preload, static routes) |
 | `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
 | `workers/` | 1,110 / 1,535 | 425 (modules 126, importScripts 36, onerror 31) |
 | `url/` | 10,883 / 11,109 | 226 |
@@ -153,6 +155,9 @@ full. The main gaps behind the failures above:
 * **Layout queries:** overflow scrolling and `scrollIntoView`, exact `offsetParent` and inline
   `getClientRects`; focus reveal handles document and frame viewports but not
   overflow-scroll containers. Dialog/popover autofocus scopes and CSS reading-flow order.
+* **Images:** SVG images don't decode yet (bb-image has no SVG rasterizer; milestone G), so
+  an SVG img is broken; no ICC colour management; no mixed-content blocking or upgrading of
+  http images on https pages; `<picture>`, `sizes`, lazy loading and `crossorigin` images.
 * **Canvas:** wide-gamut (`colorSpace`) canvases, text metrics and fonts, filters, layers,
   OffscreenCanvas, blob URLs in images and frames. WebGL/WebGPU belong to G.
 * **Fetch and streams:** streaming network bodies (responses arrive whole),
