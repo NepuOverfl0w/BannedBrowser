@@ -1384,7 +1384,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   failures (normal loads and immediate revocation) are gone; no new failure
   messages appeared. Default-concurrency IDL timing remains an unresolved issue,
   not an accepted exemption.
-  Its full workspace run is pending; Linux GUI smoke passes **12/12**. Shared/partitioned
+  Its full workspace run failed strict WPT at **696612/710622**,
+  **3159/5431 files**, leaving **14010 non-passing subtests**. Linux GUI smoke
+  passes **12/12**. Shared/partitioned
   Blob registries, frame/top-level Blob navigation snapshots, module security/
   MIME/CSP/integrity enforcement, general script fetch lifecycle and later
   milestones still block release. No upstream fixture or expectation was changed.
