@@ -594,9 +594,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         let network_pending = bb_webapi::frames::family(&w.host)
             .iter()
             .any(|host| !host.pending.borrow().is_empty() || !host.keepalive_bytes.borrow().is_empty());
-        if (w.has_live_workers() || network_pending)
-            && real_start.elapsed() < real_budget
-        {
+        if (w.has_live_workers() || network_pending) && real_start.elapsed() < real_budget {
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
         }
