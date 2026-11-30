@@ -114,19 +114,8 @@ fn raw_response(bytes: &[u8]) -> Result<bb_net::Response, bb_net::NetError> {
 }
 
 #[test]
-fn http1_rejects_invalid_response_names_values_and_trailers() {
-    for field in [
-        &b"X-Test: x\0x\r\n"[..],
-        b"X-Test: x\rx\r\n",
-        b"X-Test: first\r\n x\0x\r\n",
-        b"X Test: value\r\n",
-        b"X-Test : value\r\n",
-        b"X-\xff: value\r\n",
-        b"X-Test\t: value\r\n",
-        b": value\r\n",
-        b"Missing-colon\r\n",
-        b" orphan-continuation\r\n",
-    ] {
+fn http1_rejects_nul_in_the_response_head_and_trailers() {
+    for field in [&b"X-Test: x\0x\r\n"[..], b"X-Test: first\r\n x\0x\r\n", b"X\0Test: value\r\n"] {
         let mut response = b"HTTP/1.1 200 OK\r\n".to_vec();
         response.extend_from_slice(field);
         response.extend_from_slice(b"Content-Length: 0\r\nConnection: close\r\n\r\n");
@@ -144,6 +133,39 @@ fn http1_rejects_invalid_response_names_values_and_trailers() {
     ] {
         assert_eq!(raw_response(response).unwrap_err().kind, NetErrorKind::Protocol);
     }
+}
+
+#[test]
+fn http1_skips_or_repairs_malformed_field_lines_as_browsers_do() {
+    // (line, the X-Test value browsers end up with)
+    for (field, expected) in [
+        (&b"X-Test: x\rx\r\n"[..], Some("x x")),
+        (b"X Test: value\r\n", None),
+        (b"X-Test : value\r\n", Some("value")),
+        (b"X-Test\t: value\r\n", Some("value")),
+        (b"X-\xff: value\r\n", None),
+        (b": value\r\n", None),
+        (b"Missing-colon\r\n", None),
+        (b" orphan-continuation\r\n", None),
+        (b"Bad Name: one\r\n folded\r\n", None),
+    ] {
+        let mut response = b"HTTP/1.1 200 OK\r\n".to_vec();
+        response.extend_from_slice(field);
+        response.extend_from_slice(b"X-After: kept\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let r = raw_response(&response).unwrap_or_else(|e| panic!("{field:?}: {e:?}"));
+        assert_eq!(r.headers.get("x-test"), expected, "{field:?}");
+        assert_eq!(r.headers.get("x-after"), Some("kept"), "{field:?}");
+        assert!(r.headers.iter().all(|(k, _)| !k.contains(' ') && !k.is_empty()), "{field:?}");
+
+        let mut response =
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n".to_vec();
+        response.extend_from_slice(field);
+        response.extend_from_slice(b"\r\n");
+        assert!(raw_response(&response).is_ok(), "trailer {field:?}");
+    }
+    // A bare CR in the status line reads as SP.
+    let r = raw_response(b"HTTP/1.1\r200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+    assert_eq!(r.status, 200);
 }
 
 #[test]

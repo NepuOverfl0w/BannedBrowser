@@ -258,10 +258,12 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
             None => return Ok(None),
         };
     }
-    if !crate::headers::valid_value(&line) {
-        return Err(NetError::new(NetErrorKind::Protocol, "invalid status-line control byte"));
+    // NUL in the response head is a network error in browsers (WPT
+    // fetch/h1-parsing/resources-with-0x00-in-header); a bare CR is read as SP.
+    if line.contains(&0) {
+        return Err(NetError::new(NetErrorKind::Protocol, "NUL in the status line"));
     }
-    let status_line = crate::headers::decode_value(&line);
+    let status_line = crate::headers::decode_value(&bare_cr_to_space(&line));
     if !status_line.starts_with("HTTP/") {
         return Err(NetError::new(NetErrorKind::Protocol, "HTTP/0.9-style response"));
     }
@@ -276,11 +278,22 @@ fn read_head(r: &mut Reader) -> NetResult<Option<(String, u16, String, Headers)>
     Ok(Some((version, status, reason, headers)))
 }
 
-// RFC 9112 §5: parse and validate response or trailer field sections alike,
-// bounding the aggregate size as well as each individual line.
+/// RFC 9112 §2.2: a recipient may replace each bare CR (one not followed by LF) with SP,
+/// as Firefox does; no browser rejects the message for it.
+fn bare_cr_to_space(line: &[u8]) -> Vec<u8> {
+    line.iter().map(|&b| if b == b'\r' { b' ' } else { b }).collect()
+}
+
+// RFC 9112 §5: parse a response or trailer field section, bounding the aggregate size as
+// well as each line. Malformed lines are handled as browsers do (Chromium's
+// HttpUtil::HeadersIterator): a line without a colon, with an empty or invalid field name,
+// or folded onto such a line is skipped; whitespace between the name and the colon is
+// trimmed; obs-fold continuations join with SP (§5.2). Only NUL makes it a network error.
 fn read_fields(r: &mut Reader, allow_eof: bool) -> NetResult<Headers> {
     let mut headers = Headers::new();
     let mut size = 0;
+    // Whether the last field line was skipped (its continuation lines go too).
+    let mut skipping = true;
     loop {
         let Some(l) = r.read_line(MAX_HEAD)? else {
             // Legacy HTTP response heads can end with the connection after
@@ -298,26 +311,27 @@ fn read_fields(r: &mut Reader, allow_eof: bool) -> NetResult<Headers> {
         if size > MAX_HEAD {
             return Err(NetError::new(NetErrorKind::Protocol, "response headers too large"));
         }
-        if !crate::headers::valid_value(&l) {
-            return Err(NetError::new(NetErrorKind::Protocol, "invalid response field-value control byte"));
+        if l.contains(&0) {
+            return Err(NetError::new(NetErrorKind::Protocol, "NUL in a response field"));
         }
-        let text = crate::headers::decode_value(&l);
-        // obs-fold: continuation line appends to the previous header.
+        let text = crate::headers::decode_value(&bare_cr_to_space(&l));
         if text.starts_with(' ') || text.starts_with('\t') {
-            if !headers.append_continuation(text.trim_matches([' ', '\t'])) {
-                return Err(NetError::new(NetErrorKind::Protocol, "response continuation without a field"));
+            if !skipping {
+                headers.append_continuation(text.trim_matches([' ', '\t']));
             }
             continue;
         }
-        // RFC 9112 §5: invalid field names and whitespace before ':' are not
-        // silently repaired; doing so can disagree with another HTTP parser.
         let Some((k, v)) = text.split_once(':') else {
-            return Err(NetError::new(NetErrorKind::Protocol, "response field without a colon"));
+            skipping = true;
+            continue;
         };
+        let k = k.trim_end_matches([' ', '\t']);
         if !crate::headers::valid_name(k.as_bytes()) {
-            return Err(NetError::new(NetErrorKind::Protocol, "invalid response field name"));
+            skipping = true;
+            continue;
         }
         headers.append(k, v.trim_matches([' ', '\t']));
+        skipping = false;
     }
     Ok(headers)
 }

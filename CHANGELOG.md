@@ -314,6 +314,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- HTTP/1 responses with a malformed header line load again, as in other browsers: a line
+  without a colon or with an invalid name (and its folded continuations) is skipped,
+  whitespace before the colon is trimmed, and a bare CR reads as a space. Only NUL in the
+  response head is a network error. (A stricter parser had rejected the whole response.)
 - A named `<button>` submitted an empty value with its form; it now submits its `value`.
 - Frame navigations are session history entries: Back after following a link inside a frameset
   goes back to the previous frame contents instead of leaving the frameset, and only the frames
