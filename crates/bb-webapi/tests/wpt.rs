@@ -878,10 +878,15 @@ fn wpt() {
     if std::env::var("WPT_VERBOSE").is_err() {
         std::panic::set_hook(Box::new(|_| {}));
     }
+    // One test thread per core but one: the fixture server (a Python process) and the
+    // tests' worker, fetch and service worker threads need CPU too, and a test thread that
+    // shares its core runs a CPU-bound test (whose time limit is real time) much slower.
     let threads = std::env::var("WPT_THREADS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8))
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).saturating_sub(1).min(8)
+        })
         .max(1);
     std::thread::scope(|s| {
         for _ in 0..threads {
