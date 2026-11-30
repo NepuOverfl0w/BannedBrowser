@@ -138,6 +138,18 @@ full. The main gaps behind the failures above:
   the Sanitizer and `setHTML`; scoped custom element registries; `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
 * **Frames:** WindowProxy identity across navigations, `javascript:` URLs in frames.
+* **Planned larger pieces of work** (scoped 2026-11-30):
+  * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,
+    and a platform object of another realm can't be unwrapped, so `adoptNode`/`appendChild`
+    between a page and its frames fails (`Range-insertNode` and others clone a frame's tree
+    into the page's documents). The fix is one arena and one wrapper table per frame
+    family; about 420 call sites read documents through a Host today.
+  * *The HTML Sanitizer and the HTML insertion methods* (`setHTML`, `appendHTML`, …,
+    `Document.parseHTML`, their Unsafe forms, then the streaming methods). In the current
+    HTML standard (§8.5.2, §8.6) sanitization runs inside tree construction: elements are
+    kept, removed or replaced with their children as they are parsed, through the adoption
+    agency algorithm and an insertion target redirection map, so it is a `bb-html` tree
+    builder change, plus the built-in default lists taken from every element's definition.
 * **Layout queries:** overflow scrolling and `scrollIntoView`, exact `offsetParent` and inline
   `getClientRects`; focus reveal handles document and frame viewports but not
   overflow-scroll containers. Dialog/popover autofocus scopes and CSS reading-flow order.
