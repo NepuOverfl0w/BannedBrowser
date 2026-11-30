@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Blob-backed frames retain resolved bytes/origin through revocation and reload;
+  same-origin windows within a page can resolve/revoke each other's entries.
 - Prepared scripts retain their source/type/base snapshots and Blob bytes after
   URL revocation; classic and module Blob scripts execute without HTTP fallback.
 - Detached frame objects retain usable realms and host state while referenced;

@@ -132,6 +132,8 @@ pub struct FrameState {
     pub script_parser: bool,
     /// Whether the embedder gives this page nested browsing contexts.
     pub nested: bool,
+    /// The active document's resolved Blob URL entry, retained for reload.
+    pub blob_document: Option<(Url, BlobDocument)>,
 }
 
 impl Default for FrameState {
@@ -149,6 +151,7 @@ impl Default for FrameState {
             ignore_destructive: 0,
             script_parser: false,
             nested: false,
+            blob_document: None,
         }
     }
 }
@@ -389,19 +392,60 @@ fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &s
         ));
         return Ok(Value::Undefined);
     }
-    navigate(&t, url);
+    navigate(vm, acc, &t, url);
     Ok(Value::Undefined)
 }
 
 /// Navigate window `t` to `url`: a frame's parent loads it in a task; the top window's
 /// navigation is the embedder's.
-pub fn navigate(t: &Rc<Host>, url: Url) {
+pub fn navigate(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url) {
+    if t.frames.borrow().destroyed {
+        return;
+    }
     match parent_of(t) {
         Some((p, container)) => {
-            p.tasks.borrow_mut().push_back(Task::Navigate(container, NavTarget::Url(url)))
+            let target = navigation_target(vm, source, url);
+            p.tasks.borrow_mut().push_back(Task::Navigate(container, target))
         }
         None => *t.pending_navigation.borrow_mut() = Some(url.href()),
     }
+}
+
+/// HTML §7.4.3: reload reuses the document URL record's resolved Blob entry,
+/// rather than reparsing its string against a store that may have been revoked.
+pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
+    if target.frames.borrow().destroyed {
+        return;
+    }
+    let snapshot = target.frames.borrow().blob_document.clone();
+    if let (Some((parent, container)), Some((url, document))) = (parent_of(target), snapshot) {
+        parent
+            .tasks
+            .borrow_mut()
+            .push_back(Task::Navigate(container, NavTarget::Blob { url, document: Some(document) }));
+    } else {
+        navigate(vm, source, target, target.url.borrow().clone());
+    }
+}
+
+/// HTML §7.4 / URL §4.5: resolve the Blob entry before returning to author code.
+/// The queued document owns native bytes/origin, not an untraced managed value.
+fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
+    if url.scheme() != "blob" {
+        return NavTarget::Url(url);
+    }
+    let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin)| {
+        let (bytes, content_type, _) = crate::blob::blob_data(vm, &entry)?;
+        Some(BlobDocument { bytes: bytes.into(), content_type, origin })
+    });
+    NavTarget::Blob { url, document }
+}
+
+#[derive(Clone, Debug)]
+pub struct BlobDocument {
+    bytes: std::sync::Arc<[u8]>,
+    content_type: String,
+    origin: FrameOrigin,
 }
 
 /// HTML §7.3.2: resolve an existing target navigable. Auxiliary contexts and
@@ -489,6 +533,7 @@ pub enum NavTarget {
     Url(Url),
     Srcdoc(String),
     Request(Box<crate::net::HttpRequest>),
+    Blob { url: Url, document: Option<BlobDocument> },
 }
 
 // ---- the cross-origin wrappers' exotic internal methods (HTML §7.2.3) ----
@@ -869,7 +914,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
         (None, Some(src)) if !src.trim().is_empty() => {
             let base = base_url(h, 0);
             match Url::parse_with_base(src.trim(), Some(&base)) {
-                Ok(u) if u.href() != "about:blank" => Some(NavTarget::Url(u)),
+                Ok(u) if u.href() != "about:blank" => Some(navigation_target(vm, h, u)),
                 _ => None,
             }
         }
@@ -989,8 +1034,12 @@ pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, container: NodeId, target: NavTar
     if child_of(h, container).is_none() {
         return Ok(());
     }
-    let (url, content_type, body, origin) = load(vm, h, target);
-    install(vm, h, container, url, &content_type, body, origin);
+    let snapshot = match &target {
+        NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
+        _ => None,
+    };
+    let document = load(vm, h, target);
+    install_document(vm, h, container, document, snapshot);
     Ok(())
 }
 
@@ -1006,9 +1055,22 @@ pub fn install(
     body: Vec<u8>,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
+    install_document(vm, h, container, (url, content_type.to_string(), body, origin), None)
+}
+
+type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
+
+fn install_document(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    container: NodeId,
+    (url, content_type, body, origin): LoadedDocument,
+    snapshot: Option<(Url, BlobDocument)>,
+) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
     let child = create_host(vm, h, container, nav, url, origin)?;
+    child.frames.borrow_mut().blob_document = snapshot;
     let old = {
         let mut f = h.frames.borrow_mut();
         match f.children.iter_mut().find(|c| c.container == container) {
@@ -1065,6 +1127,10 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
 fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, FrameOrigin) {
     let html = "text/html".to_string();
     match target {
+        NavTarget::Blob { url, document: Some(document) } => {
+            (url, document.content_type, document.bytes.to_vec(), document.origin)
+        }
+        NavTarget::Blob { url, document: None } => (url, html, Vec::new(), FrameOrigin::opaque()),
         NavTarget::Srcdoc(s) => (
             Url::parse("about:srcdoc").expect("about:srcdoc parses"),
             "text/html;charset=UTF-8".into(),

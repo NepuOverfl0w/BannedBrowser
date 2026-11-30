@@ -436,10 +436,11 @@ fn url_part(vm: &mut Vm, part: &str) -> R {
 /// Ask the embedder to navigate (HTML §7.4.2 "navigate"), resolving `to` first.
 fn navigate(vm: &mut Vm, to: &str) -> R {
     let h = host(vm)?;
-    let base = base_url(&h, 0);
+    let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());
+    let base = base_url(&source, 0);
     match bb_url::Url::parse_with_base(to, Some(&base)) {
         Ok(u) => {
-            *h.pending_navigation.borrow_mut() = Some(u.href());
+            crate::frames::navigate(vm, &source, &h, u);
             Ok(Value::Undefined)
         }
         Err(_) => throw(vm, "SyntaxError", &format!("'{to}' is not a valid URL")),
@@ -479,8 +480,8 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
     }
     op(vm, loc, "reload", 0, |vm, _| {
         let h = host(vm)?;
-        let u = h.url.borrow().href();
-        *h.pending_navigation.borrow_mut() = Some(u);
+        let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());
+        crate::frames::reload(vm, &source, &h);
         Ok(Value::Undefined)
     });
     op(vm, loc, "toString", 0, |vm, _| url_part(vm, "href"));

@@ -1128,7 +1128,13 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
             if u.scheme() == "blob" {
                 // File API §8.4.2: revocation requires the registered string,
                 // unlike URL resolution which ignores fragments.
-                h.blob_urls.borrow_mut().remove(&u.href());
+                let key = u.href();
+                h.blob_urls.borrow_mut().remove(&key);
+                for peer in crate::frames::family(&h) {
+                    if crate::frames::same_origin(&h, &peer) {
+                        peer.blob_urls.borrow_mut().remove(&key);
+                    }
+                }
             }
         }
         Ok(Value::Undefined)
@@ -1138,10 +1144,28 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
 /// URL §4.5 blob URL entry resolution: resolve when parsing the request URL,
 /// not later when a queued task happens to fetch it.
 pub(crate) fn resolve_url(h: &Host, url: &bb_url::Url) -> Value {
+    resolve_url_entry(h, url).map_or(Value::Null, |(value, _)| value)
+}
+
+/// File API §8.3: same-origin globals within this page share access to entries.
+/// Opaque origins compare by identity, not by their serialized "null" string.
+/// This is not yet a process-wide or cross-worker partitioned Blob URL store.
+pub(crate) fn resolve_url_entry(h: &Host, url: &bb_url::Url) -> Option<(Value, crate::frames::FrameOrigin)> {
     if url.scheme() != "blob" {
-        return Value::Null;
+        return None;
     }
-    h.blob_urls.borrow().get(&url.href_without_fragment()).cloned().unwrap_or(Value::Null)
+    let key = url.href_without_fragment();
+    if let Some(value) = h.blob_urls.borrow().get(&key).cloned() {
+        return Some((value, crate::frames::origin(h)));
+    }
+    for peer in crate::frames::family(h) {
+        if crate::frames::same_origin(h, &peer) {
+            if let Some(value) = peer.blob_urls.borrow().get(&key).cloned() {
+                return Some((value, crate::frames::origin(&peer)));
+            }
+        }
+    }
+    None
 }
 
 /// Fetch §4.3 blob scheme fetch with the URL's already-resolved blob URL entry.

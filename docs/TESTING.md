@@ -62,6 +62,10 @@ collection of detached hosts without leaking their internal cache cycles.
 Blob source bytes, revocation/GC, source/type/base mutations, MIME charset
 parameters, removed elements and inherited origins. `prepared-blob-script.html`
 checks that a deferred Blob script executes after revocation and paints green.
+`cargo test -p bb-webapi --test frame_blob_urls` checks real Blob document bytes/
+scripts/origins, queued navigation, reload, creator-host collection, same-page
+sharing and denied foreign/opaque access. `prepared-blob-frame.html` renders the
+captured frame after its Blob URL is revoked; its reference is a green square.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

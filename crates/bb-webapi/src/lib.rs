@@ -497,7 +497,7 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     if frames::parent_of(h).is_some() {
         let to = h.pending_navigation.borrow_mut().take();
         if let Some(url) = to.and_then(|t| bb_url::Url::parse(&t).ok()) {
-            frames::navigate(h, url);
+            frames::navigate(vm, h, h, url);
         }
     }
 }

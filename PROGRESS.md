@@ -1340,7 +1340,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   final suspended-generator follow-up; all seven final realm tests pass).
   Workspace clippy/doctests, dependency guards, Windows clippy and portable macOS
   checks pass. Reftests **57/57** pass and the green cloned-pixel PNG was inspected.
-  Its final full-workspace run is pending; Linux GUI smoke passes **12/12**.
+  Its final full-workspace run failed strict WPT at **696608/710622**,
+  **3159/5431 files**, leaving **14014 non-passing subtests**. Linux GUI smoke
+  passes **12/12**.
 * CI for 255c874 failed strict WPT on Linux and Windows at **696528/710621**,
   **3143/5431 files** on both. macOS did not reach tests: its cached partial suite
   checkout could not fetch a promised object from GitHub (authentication/transport
@@ -1382,10 +1384,49 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   failures (normal loads and immediate revocation) are gone; no new failure
   messages appeared. Default-concurrency IDL timing remains an unresolved issue,
   not an accepted exemption.
-  A fresh full workspace run and GUI check are being started. Shared/partitioned
+  Its full workspace run is pending; Linux GUI smoke passes **12/12**. Shared/partitioned
   Blob registries, frame/top-level Blob navigation snapshots, module security/
   MIME/CSP/integrity enforcement, general script fetch lifecycle and later
   milestones still block release. No upstream fixture or expectation was changed.
+
+### Resolved Blob frame documents, reload and same-page sharing (2026-11-30)
+
+* Frame src and Location navigation capture a Blob URL's actual bytes, MIME type
+  and creator origin when the navigation is scheduled, before author code can
+  revoke it. The queued record owns only native data. It installs/runs the real
+  document and fires load normally, without an embedder/network Blob fallback.
+* Location assignment/href/assign/replace schedule frame navigation immediately
+  into the task queue, using the initiating realm's base. Saved inactive Location
+  objects cannot navigate a replacement document.
+* The active Blob document retains its resolved URL entry as shared immutable
+  native bytes. Reload reuses that entry, including from a parser script, without
+  registering its revoked URL again. Arbitrary new fetches of the revoked string
+  still fail. The entry is installed before the document's scripts execute.
+* Same-origin globals within one page family can resolve/revoke entries created
+  by their peers. Real origin identity is checked: different tuple origins and
+  distinct opaque origins (both serialized as null) cannot read/revoke entries.
+  This is explicitly **not** a process-wide storage-key/credentialless/worker
+  partition implementation; those boundaries still require their own model.
+* Eleven regressions pass, covering HTML/script bytes, charset precedence,
+  revocation/GC, Location entry points, reloading, stopped stale navigation,
+  same-page sharing/revocation and denied foreign/opaque access. A queued load
+  still succeeds after its creator document and host have actually been collected.
+* Broader File API fails **1566/1595**, **99/113 files**, with one runner thread:
+  **29 non-passing subtests** remain. Its URL selection is **85/95**. The initial
+  frame/revocation, Location navigation, reload and same-page cross-global
+  revocation assertions now pass. No variants were removed or timeouts increased;
+  default-concurrency IDL timing remains unresolved.
+* Added a Blob frame rendering regression; inspected the old blank and rebuilt
+  green PNGs. Reftests pass **59/59**. Engine forms **24/24**, scripts **31/31**,
+  frame focus **18/18**, native/live/cloned uploads **3/3** and real form-target
+  transport **1/1** pass. Existing Blob/script/detached/Fetch/Request regressions,
+  workspace/Windows clippy, portable macOS checks, dependency guards and doctests
+  pass. Fresh full-workspace and GUI verification is being started.
+* New windows/opener/noopener, top-level Blob navigation delivery, full storage
+  partitioning, process/worker URL lifetime, same-document fragment navigation,
+  history URL entries and WindowProxy/sandbox foundations remain unfinished.
+  E and later milestones still block release; no complete Blob URL or navigation
+  conformance claim is made.
 
 ### Historical whatismybrowser.com check
 
