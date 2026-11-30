@@ -109,10 +109,17 @@ impl Window {
         vm.host_trace = Some(Box::new(move |out| {
             for w in family.borrow().iter() {
                 if let Some(h) = w.upgrade() {
-                    h.trace(out);
+                    if !h.frames.borrow().destroyed {
+                        h.trace(out);
+                    }
                 }
             }
         }));
+        vm.host_trace_realm = Some(|host, out| {
+            if let Some(host) = host.downcast_ref::<Host>() {
+                host.trace(out);
+            }
+        });
         vm.host_report = Some(report);
         vm.host_serialize = Some(worker::host_serialize);
         vm.host_deserialize = Some(worker::host_deserialize);

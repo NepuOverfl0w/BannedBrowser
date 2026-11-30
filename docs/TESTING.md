@@ -53,6 +53,11 @@ also upload a cloned selection after clearing its live source store.
 view aliases, worker messages, realm allocation, detach/transfer failures and
 randomized small image graphs. `cloned-image-data.html` renders the cloned pixels
 after clearing their source; its reference is a green square.
+`cargo test -p bb-js --test realms` distinguishes forced realm shutdown from
+detached-but-referenced realms and checks conditional GC/host tracing.
+`cargo test -p bb-webapi --test detached_realms` covers retained Blob/DOM/file/
+image objects, stopped timers, navigation, object-URL cleanup and eventual
+collection of detached hosts without leaking their internal cache cycles.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

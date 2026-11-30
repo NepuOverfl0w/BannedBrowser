@@ -37,6 +37,9 @@ macro_rules! realm_objects {
             /// The host's state for this realm's natives (a browser frame's Window), if it has
             /// its own; `Vm::host` falls back to the VM-wide one when this is `None`.
             pub host: Option<std::rc::Weak<dyn std::any::Any>>,
+            /// A detached realm retains its host until the realm becomes
+            /// unreachable. This is a native edge, not an unconditional GC root.
+            pub retained_host: Option<std::rc::Rc<dyn std::any::Any>>,
         }
 
         impl Realm {
@@ -70,6 +73,7 @@ macro_rules! realm_objects {
                     sym_metadata: s("Symbol.metadata"),
                     regexp_statics: Some(Box::new(std::array::from_fn(|_| js_str("")))),
                     host: None,
+                    retained_host: None,
                 }
             }
 

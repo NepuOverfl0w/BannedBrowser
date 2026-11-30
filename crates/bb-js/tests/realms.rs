@@ -37,3 +37,131 @@ fn platform_objects_belong_to_their_realm() {
     assert_eq!(vm.host_realm(o), Some(id));
     assert_eq!(vm.in_realm(id, |vm| vm.host_data(&v)), Some((7, 99)));
 }
+
+#[test]
+fn detached_realms_keep_referenced_closures_and_intrinsics_but_collect_internal_cycles() {
+    let mut vm = Vm::new();
+    let id = vm.create_realm();
+    let function = vm
+        .in_realm(id, |vm| vm.run_script("var retained=41;function saved(){return retained+1}saved"))
+        .unwrap();
+    let parse = vm.in_realm(id, |vm| vm.run_script("parseInt")).unwrap();
+    vm.roots.extend([function.clone(), parse.clone()]);
+    vm.detach_realm(id);
+    assert!(!vm.realm_dropped(id), "detachment must not invalidate functions");
+    vm.collect_garbage();
+    assert!(vm.realm_alive(id));
+    assert!(matches!(vm.call(&function, Value::Undefined, vec![]), Ok(Value::Number(42.0))));
+    assert!(matches!(vm.call(&parse, Value::Undefined, vec![Value::str("7")]), Ok(Value::Number(7.0))));
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(id), "the realm's own saved-function cycle is not an external root");
+}
+
+#[test]
+fn a_referenced_detached_global_keeps_its_realm_even_without_prototype_or_properties() {
+    let mut vm = Vm::new();
+    let id = vm.create_realm();
+    let global = vm.in_realm(id, |vm| vm.realm.global);
+    vm.heap.obj_mut(global).props = Default::default();
+    vm.heap.obj_mut(global).proto = None;
+    vm.roots.push(Value::Object(global));
+    vm.detach_realm(id);
+    vm.collect_garbage();
+    assert!(vm.realm_alive(id));
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(id));
+}
+
+#[test]
+fn detached_platform_references_retain_and_trace_the_host_until_the_last_reference_is_gone() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+    struct State {
+        cached: bb_js::vm::heap::ObjRef,
+        dropped: Rc<Cell<bool>>,
+    }
+    impl Drop for State {
+        fn drop(&mut self) {
+            self.dropped.set(true)
+        }
+    }
+    let mut vm = Vm::new();
+    vm.host_trace_realm = Some(|host, out| {
+        if let Some(host) = host.downcast_ref::<State>() {
+            out.push(host.cached)
+        }
+    });
+    let id = vm.create_realm();
+    let cached = vm.in_realm(id, |vm| vm.new_array(vec![Value::Number(123.0)]));
+    let dropped = Rc::new(Cell::new(false));
+    let state = Rc::new(State { cached, dropped: dropped.clone() });
+    let weak = Rc::downgrade(&state);
+    let erased: Rc<dyn std::any::Any> = state;
+    let object = vm.in_realm(id, |vm| {
+        vm.set_realm_host(Rc::downgrade(&erased));
+        vm.new_host_object(None, 91, 0, false)
+    });
+    vm.roots.push(Value::Object(object));
+    vm.detach_realm(id);
+    drop(erased);
+    vm.collect_garbage();
+    assert!(!dropped.get());
+    let host = vm.realm_host::<State>(id).unwrap();
+    assert!(matches!(vm.get(host.cached, &bb_js::vm::PropKey::Index(0)), Ok(Value::Number(123.0))));
+    drop(host);
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(id));
+    assert!(dropped.get());
+    assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn detached_realms_retain_each_other_only_while_their_graph_is_externally_reachable() {
+    let mut vm = Vm::new();
+    let first = vm.create_realm();
+    let second = vm.create_realm();
+    let a = vm.in_realm(first, |vm| vm.realm.global);
+    let b = vm.in_realm(second, |vm| vm.realm.global);
+    vm.create_data_property(a, bb_js::vm::PropKey::lit("peer"), Value::Object(b)).unwrap();
+    vm.create_data_property(b, bb_js::vm::PropKey::lit("peer"), Value::Object(a)).unwrap();
+    vm.roots.push(Value::Object(a));
+    vm.detach_realm(first);
+    vm.detach_realm(second);
+    vm.collect_garbage();
+    assert!(vm.realm_alive(first) && vm.realm_alive(second));
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(first) && !vm.realm_alive(second));
+}
+
+#[test]
+fn a_suspended_generator_keeps_its_realm_when_resumed_through_another_realms_method() {
+    let mut vm = Vm::new();
+    let next = vm.run_script("(function*(){}()).next").unwrap();
+    let id = vm.create_realm();
+    let generator = vm
+        .in_realm(id, |vm| {
+            vm.run_script(
+                "var gen=(function*(){yield new Array(1,2);return 9})();Object.setPrototypeOf(gen,null);gen",
+            )
+        })
+        .unwrap();
+    vm.roots.extend([next.clone(), generator.clone()]);
+    vm.detach_realm(id);
+    vm.collect_garbage();
+    assert!(vm.realm_alive(id));
+    let Value::Object(result) = vm.call(&next, generator, vec![]).unwrap() else {
+        panic!("not an iterator result")
+    };
+    let Value::Object(value) = vm.get(result, &bb_js::vm::PropKey::lit("value")).unwrap() else {
+        panic!("not an array")
+    };
+    let prototype = vm.in_realm(id, |vm| vm.realm.array_proto);
+    assert_eq!(vm.heap.obj(value).proto, Some(prototype));
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(id));
+}

@@ -192,6 +192,9 @@ pub struct Vm {
     /// Restore a platform object's managed child fields after registering its
     /// newly allocated identity in structured clone's memory map.
     pub host_deserialize_fields: Option<fn(&mut Vm, ObjRef, Vec<Value>) -> JsResult<()>>,
+    /// Trace host-managed references only when a detached realm is reached
+    /// through the live object graph, rather than rooting detached hosts forever.
+    pub host_trace_realm: Option<fn(&dyn std::any::Any, &mut Vec<ObjRef>)>,
     /// Makes the DataCloneError structured clone throws.
     pub host_clone_error: Option<fn(&mut Vm, &str) -> Value>,
     /// Whether a platform object is transferable (a MessagePort that isn't detached).
@@ -220,6 +223,9 @@ pub struct Vm {
     dropped: Vec<u32>,
     /// Realms to drop at the next collection where no frame uses them.
     doomed: Vec<u32>,
+    /// Detached documents stop participating in their event loop, but their
+    /// callable objects keep their realm/host alive until no live graph reaches it.
+    detached: Vec<u32>,
     /// The realm of the code that called the running native (the host's approximation of
     /// HTML's incumbent settings object).
     pub caller_realm: u32,
@@ -261,6 +267,7 @@ impl Vm {
             host_serialize: None,
             host_deserialize: None,
             host_deserialize_fields: None,
+            host_trace_realm: None,
             host_clone_error: None,
             host_transferable: None,
             host_transfer: None,
@@ -270,6 +277,7 @@ impl Vm {
             async_waits: Vec::new(),
             can_block: true,
             realms: vec![None],
+            detached: Vec::new(),
             cur_realm: 0,
             dropped: Vec::new(),
             doomed: Vec::new(),
@@ -335,11 +343,41 @@ impl Vm {
         id == self.cur_realm || self.realms.get(id as usize).is_some_and(Option::is_some)
     }
 
-    /// Drop realm `id` (a browser frame went away): from now on its functions throw instead of
+    /// The realm owning an actual global object (not a proxy or an arbitrary
+    /// object). Reachable detached globals retain this association.
+    pub fn global_realm(&self, global: ObjRef) -> Option<u32> {
+        if self.realm.global == global && !self.realm_dropped(self.cur_realm) {
+            return Some(self.cur_realm);
+        }
+        self.realms.iter().enumerate().find_map(|(id, realm)| {
+            let realm = realm.as_ref()?;
+            (realm.global == global && !self.realm_dropped(id as u32)).then_some(id as u32)
+        })
+    }
+
+    /// Forcibly drop realm `id` (host shutdown): from now on its functions throw instead of
     /// running, and its intrinsics are freed at a collection once no running code uses them.
     pub fn drop_realm(&mut self, id: u32) {
         if id != 0 && !self.doomed.contains(&id) && !self.dropped.contains(&id) {
             self.doomed.push(id);
+        }
+    }
+
+    /// ECMA-262 §9.3 / HTML §7.3.1.4: discard a browsing context without
+    /// invalidating objects/functions that are still referenced by other realms.
+    /// The embedder separately stops that document's event loop.
+    pub fn detach_realm(&mut self, id: u32) {
+        if id == 0 || !self.realm_alive(id) || self.realm_dropped(id) || self.detached.contains(&id) {
+            return;
+        }
+        self.detached.push(id);
+        let realm = if id == self.cur_realm {
+            Some(&mut self.realm)
+        } else {
+            self.realms.get_mut(id as usize).and_then(Option::as_mut)
+        };
+        if let Some(realm) = realm {
+            realm.retained_host = realm.host.as_ref().and_then(std::rc::Weak::upgrade);
         }
     }
 
@@ -513,8 +551,24 @@ impl Vm {
         }
         let mut roots = Roots::default();
         self.realm.trace(&mut roots);
-        for r in self.realms.iter().flatten() {
-            r.trace(&mut roots);
+        let mut detached_roots = HashMap::default();
+        let mut detached_globals = HashMap::default();
+        for (id, realm) in self.realms.iter().enumerate() {
+            let Some(realm) = realm else { continue };
+            if self.detached.contains(&(id as u32)) {
+                let mut extra = Roots::default();
+                realm.trace(&mut extra);
+                if let (Some(trace), Some(host)) = (self.host_trace_realm, realm.retained_host.as_deref()) {
+                    trace(host, &mut extra.objects);
+                }
+                detached_globals.insert(realm.global, id as u32);
+                detached_roots.insert(id as u32, extra);
+            } else {
+                realm.trace(&mut roots);
+            }
+        }
+        if let (Some(trace), Some(host)) = (self.host_trace_realm, self.realm.retained_host.as_deref()) {
+            trace(host, &mut roots.objects);
         }
         for f in &self.frames {
             f.trace(&mut roots.objects, &mut roots.envs);
@@ -531,7 +585,27 @@ impl Vm {
         for m in &self.modules {
             m.trace(&mut roots);
         }
-        self.heap.collect(&roots);
+        // A running frame's realm is an explicit root, even if its function's
+        // prototype has been replaced and it no longer reaches any intrinsic.
+        let busy: Vec<u32> = self.frames.iter().map(|frame| frame.realm).collect();
+        for id in &busy {
+            if let Some(extra) = detached_roots.get(id) {
+                roots.objects.extend(&extra.objects);
+                roots.envs.extend(&extra.envs);
+                roots.values.extend(extra.values.iter().cloned());
+            }
+        }
+        let reached = self.heap.collect_with_realms(&roots, &detached_roots, &detached_globals);
+        self.detached.retain(|id| {
+            if *id == self.cur_realm || busy.contains(id) || reached.contains(id) {
+                true
+            } else {
+                if let Some(slot) = self.realms.get_mut(*id as usize) {
+                    *slot = None;
+                }
+                false
+            }
+        });
     }
 
     // ---- errors ----

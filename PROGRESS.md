@@ -1,6 +1,6 @@
 # BannedBrowser — progress log
 
-_Last updated: 2026-11-29. Milestones A–D are done; E remains in progress._
+_Last updated: 2026-11-30. Milestones A–D are done; E remains in progress._
 
 v0.2 development is shared; every contributor follows `AGENTS.md`.
 Status below distinguishes the recorded baselines through `e98db80`, the frame
@@ -1272,8 +1272,9 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   no timeout was increased. The full bb-js suite, including both agreed test262
   runners and the new host-graph test, passes.
 * Formatting, workspace/Windows clippy, portable macOS checks, dependency guards
-  and doctests pass. A fresh full workspace run is being started; the preceding
-  form-navigation snapshot is still pending. E and the release remain blocked
+  and doctests pass. Its full workspace run failed strict WPT at
+  **696528/710621**, **3143/5431 files**, leaving **14093 non-passing subtests**.
+  E and the release remain blocked
   by the remaining strict failures and later milestones.
 
 ### ImageData graph serialization (2026-11-30)
@@ -1297,10 +1298,57 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
 * Added a real cloned-pixel rendering regression. The old blank PNG and rebuilt
   green PNG were inspected; reftests pass **57/57**. Workspace/Windows clippy,
   portable macOS checks, doctests, engine scripts **31/31** and dependency guards
-  pass. A full workspace run and GUI smoke check are being started. The previous full-workspace
-  FileList clone snapshot is still running; no workspace or release pass is
+  pass. Its full workspace run failed strict WPT at **696551/710621**,
+  **3148/5431 files**, leaving **14070 non-passing subtests**; Linux GUI smoke
+  passes **12/12**. No workspace or release pass is
   claimed. ImageBitmap serialization/transfer and canvas-origin taint delivery
   still need a sound shared lifecycle/security model, not blindly copied pixels.
+
+### Reachable detached realms and conditional host GC (2026-11-30)
+
+* Removing/navigating a frame now detaches its realm instead of forcibly
+  disabling all of its functions. External references keep saved closures,
+  native methods, documents, collections and object-owned file/image data usable.
+  The former hard-drop API remains available for actual forced host shutdown.
+* GC follows realm edges from reachable functions, platform objects, suspended
+  computations and detached globals. Only then are that realm's intrinsics,
+  environments and host-managed caches traced. Detached host state is retained
+  conditionally, not rooted through the active page's family forever; internal
+  realm/cache cycles without external references are reclaimed.
+* Removed documents do not rejoin the event loop: timers/animation callbacks and
+  worker ownership are stopped. The existing Blob URL store is cleared during
+  document destruction even when saved objects retain the host. This does not
+  finish process-wide Blob stores/partitioning or unload/pagehide dispatch.
+* Blob.slice creates its new Blob in the receiver's relevant realm, including
+  calls borrowed from a detached frame. Saved detached globals are valid
+  structuredClone receivers. All **5/5** pinned detached-frame Blob assertions now
+  pass. Broader File API is **1556/1595**, **98/113 files**, with one runner
+  thread; **39 non-passing subtests** remain. The default-concurrency IDL setup
+  timing issue remains unresolved, not hidden by a timeout increase.
+* Seven VM realm regressions pass, covering forced drops, retained host tracing,
+  global anchors without prototypes, inter-realm cycles and suspended generators.
+  Nine Web API regressions pass, including actual detached Blob bytes/streams,
+  DOM/FileList/FormData/ImageData state, stopped automatic tasks, old-versus-new
+  document identity, released object URLs and 30 discarded-frame GC cycles.
+* Corrected an old engine regression that expected every saved function/document
+  access to throw TypeError after frame removal. It now asserts their precise
+  returned values **and** that timers queued before/after removal never run.
+  No upstream fixture was changed or assertion made optional. Engine scripts
+  **31/31**, forms **24/24**, frame focus **18/18**, uploads **3/3** and real form
+  target transport **1/1** pass. Existing fetch/body/Blob realm regressions pass.
+* The full bb-js suite including both agreed test262 runners passes (before the
+  final suspended-generator follow-up; all seven final realm tests pass).
+  Workspace clippy/doctests, dependency guards, Windows clippy and portable macOS
+  checks pass. Reftests **57/57** pass and the green cloned-pixel PNG was inspected.
+  New full-workspace/GUI verification is being started for the final changes.
+* CI for 255c874 failed strict WPT on Linux and Windows at **696528/710621**,
+  **3143/5431 files** on both. macOS did not reach tests: its cached partial suite
+  checkout could not fetch a promised object from GitHub (authentication/transport
+  failure). This is an infrastructure failure, not a macOS conformance result.
+* Detached-document network completion delivery, module-map lifetime, dynamic
+  WindowProxy authorization/identity, cross-frame adoption, sandboxing and
+  document.domain remain unfinished. Later milestones and strict conformance
+  still block release; this is not a claim that all detached APIs now conform.
 
 ### Historical whatismybrowser.com check
 

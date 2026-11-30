@@ -869,6 +869,19 @@ impl Heap {
 
     /// Mark from `roots`, then sweep everything unmarked.
     pub fn collect(&mut self, roots: &Roots) {
+        self.collect_with_realms(roots, &HashMap::default(), &HashMap::default());
+    }
+
+    /// ECMA-262 §9.3: reachable functions/platform objects retain their realm.
+    /// Detached realms' roots are conditional edges, not initial roots: cycles
+    /// contained entirely inside an unreachable detached realm are collected.
+    pub(crate) fn collect_with_realms(
+        &mut self,
+        roots: &Roots,
+        realms: &HashMap<u32, Roots>,
+        globals: &HashMap<ObjRef, u32>,
+    ) -> std::collections::HashSet<u32> {
+        let mut reached = std::collections::HashSet::new();
         let mut omark = vec![false; self.objects.len()];
         let mut emark = vec![false; self.envs.len()];
         let mut ostack: Vec<ObjRef> = roots.objects.clone();
@@ -886,6 +899,34 @@ impl Heap {
                 }
                 omark[i] = true;
                 if let Some(obj) = &self.objects[i] {
+                    let realm = match &obj.kind {
+                        Kind::Function(function) => Some(function.realm),
+                        Kind::Native(function) => Some(function.realm),
+                        Kind::Host(host) => Some(host.realm),
+                        Kind::Generator(state) => match &**state {
+                            GenState::SuspendedStart(frame) | GenState::SuspendedYield(frame) => {
+                                Some(frame.realm)
+                            }
+                            _ => None,
+                        },
+                        Kind::Async(state) => match &state.state {
+                            GenState::SuspendedStart(frame) | GenState::SuspendedYield(frame) => {
+                                Some(frame.realm)
+                            }
+                            _ => None,
+                        },
+                        Kind::AsyncGen(state) => state.frame.as_ref().map(|frame| frame.realm),
+                        _ => globals.get(&o).copied(),
+                    };
+                    if let Some(id) = realm {
+                        if let Some(extra) = realms.get(&id).filter(|_| reached.insert(id)) {
+                            ostack.extend(&extra.objects);
+                            estack.extend(&extra.envs);
+                            for value in &extra.values {
+                                push_val(value, &mut ostack);
+                            }
+                        }
+                    }
                     trace_object(obj, &mut ostack, &mut estack);
                 }
             } else if let Some(e) = estack.pop() {
@@ -914,6 +955,7 @@ impl Heap {
             }
         }
         self.allocated = 0;
+        reached
     }
 }
 

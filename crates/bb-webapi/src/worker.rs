@@ -274,8 +274,10 @@ pub fn structured_clone(vm: &mut Vm, c: NativeCall) -> R {
         current
     } else {
         let Value::Object(object) = c.this else { return vm.type_error("Illegal invocation") };
-        let Some(target) =
-            crate::frames::family(&current).into_iter().find(|host| host.window.get() == Some(object))
+        let Some(target) = vm
+            .global_realm(object)
+            .and_then(|realm| vm.realm_host::<Host>(realm))
+            .filter(|host| host.window.get() == Some(object))
         else {
             return vm.type_error("Illegal invocation: not a global scope");
         };

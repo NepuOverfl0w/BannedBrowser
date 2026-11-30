@@ -138,8 +138,15 @@ Request body copies use private stream-reader capabilities between live realms,
 then pipe through an identity transform in the constructor's realm. The source
 stays the same object but becomes locked/disturbed. Host stream helpers locate
 the realm owning the stream's actual private slots rather than trusting its
-prototype or using the caller's slot map. Detached-realm lifetime is still a
-separate unfinished foundation.
+prototype or using the caller's slot map.
+
+Discarding a frame stops its event loop but detaches, rather than forcibly drops,
+its realm. Reachable functions, platform objects, suspended computations and
+global objects conditionally retain the realm and its native host. The collector
+then traces the realm's intrinsics/environment and host caches. Detached hosts
+are not unconditional family roots; isolated cycles are reclaimed. Saved objects
+can still be called from surviving documents. Detached-document network tasks,
+module-map lifetime and dynamic WindowProxy authorization remain unfinished.
 
 The VM's host-exotic descriptor hook distinguishes ordinary reads from legacy
 platform-object assignment. WebIDL's assignment path ignores virtual named

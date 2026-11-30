@@ -332,8 +332,15 @@ pub fn setup_blob(vm: &mut Vm, proto: ObjRef) {
         let s = rel(start);
         let e = rel(end.unwrap_or(size));
         let bytes = if e > s { b[s as usize..e as usize].to_vec() } else { Vec::new() };
-        let h = host(vm)?;
-        Ok(Value::Object(new_blob(vm, &h, bytes, &ty, None, None)))
+        // File API §3.3.1: the new Blob uses this's relevant realm, including
+        // when slice was borrowed from a different (possibly detached) frame.
+        let Value::Object(object) = c.this else { return vm.type_error("not a Blob") };
+        let Some(realm) = vm.host_realm(object) else { return vm.type_error("not a Blob") };
+        vm.try_in_realm(realm, |vm| {
+            let h = host(vm)?;
+            Ok(Value::Object(new_blob(vm, &h, bytes, &ty, None, None)))
+        })
+        .unwrap_or_else(|| vm.type_error("the Blob's realm is gone"))
     });
     // File API §3.3.4 stream(): the bytes in chunks of 64 KiB.
     op(vm, proto, "stream", 0, |vm, c| {

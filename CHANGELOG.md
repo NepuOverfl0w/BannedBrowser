@@ -13,6 +13,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Detached frame objects retain usable realms and host state while referenced;
+  GC reclaims unreachable realm/cache cycles. Removed-frame automatic tasks stay
+  stopped, object URLs are released, and borrowed Blob.slice uses its receiver's realm.
 - ImageData structured cloning preserves actual RGBA8 pixels and image/data/
   buffer graph identity, including pixel-buffer transfers and worker messages.
 - FileList structured cloning preserves the shared File graph, independent

@@ -133,7 +133,8 @@ impl Vm {
         h.downcast::<T>().ok()
     }
 
-    /// Set the current realm's own host state (held weakly: the host owns it).
+    /// Set the current realm's own host state (held weakly while attached;
+    /// detach_realm retains it conditionally through the realm's GC lifetime).
     pub fn set_realm_host(&mut self, h: std::rc::Weak<dyn std::any::Any>) {
         self.realm.host = Some(h);
     }

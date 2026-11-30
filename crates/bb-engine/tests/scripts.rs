@@ -430,14 +430,16 @@ fn frames_have_their_own_windows() {
 }
 
 #[test]
-fn removed_frames_stop_running() {
+fn removed_frames_stop_automatic_tasks_but_referenced_functions_and_documents_survive() {
     let mut p = page(
         "<!doctype html><p id=t>-</p><iframe id=f srcdoc='x'></iframe><script>try {\
-         var w = frames[0], f = w.Function('return 1 + 1');\
+         var detachedCalls=0,w = frames[0], f = w.Function('return 1 + 1');\
+         w.document.body.textContent='retained';\
+         w.setTimeout(function(){detachedCalls++},0);\
          var r = [f()];\
          document.getElementById('f').remove();\
-         try { f(); r.push('ran') } catch (e) { r.push(e.name) }\
-         try { w.document; r.push('ran') } catch (e) { r.push(e.name) }\
+         r.push(f(),w.document.body.textContent);\
+         w.setTimeout(function(){detachedCalls++},0);\
          r.push(length);\
          var i = document.createElement('iframe'); document.body.appendChild(i);\
          i.contentDocument.open(); i.contentDocument.write('<b id=x>written</b>'); i.contentDocument.close();\
@@ -445,8 +447,12 @@ fn removed_frames_stop_running() {
          document.getElementById('t').textContent = r.join();\
          } catch (e) { document.getElementById('t').textContent = 'threw ' + e + ' ' + r; }</script>",
     );
-    assert_eq!(text(&p, "t"), "2,TypeError,TypeError,0,written");
+    // HTML §7.3.1.4 discards the navigable, not ECMA-262 §9.3's still-reachable
+    // realm. The old TypeError expectation incorrectly disabled saved functions.
+    assert_eq!(text(&p, "t"), "2,2,retained,0,written");
     p.run_scripts();
+    p.with_window(|w| w.run_script("document.getElementById('t').textContent=detachedCalls"));
+    assert_eq!(text(&p, "t"), "0", "neither pre-removal nor post-removal detached timers run");
 }
 
 #[test]

@@ -960,8 +960,8 @@ pub fn nodes_removed(vm: &mut Vm, h: &Host) {
     }
 }
 
-/// HTML §7.3.1.4 "destroy a child navigable": the window and its descendants go away; their
-/// realms are dropped, so their code no longer runs.
+/// HTML §7.3.1.4 "destroy a child navigable": stop its event loop and descendants,
+/// but keep reachable objects' realms alive for calls from surviving documents.
 pub fn destroy(vm: &mut Vm, h: &Host) {
     let kids = std::mem::take(&mut h.frames.borrow_mut().children);
     for k in kids {
@@ -972,11 +972,14 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
         f.destroyed = true;
         f.realm
     };
-    vm.drop_realm(realm);
+    vm.detach_realm(realm);
     h.timers.borrow_mut().clear();
     h.tasks.borrow_mut().clear();
     h.frame_callbacks.borrow_mut().clear();
     *h.workers.borrow_mut() = Default::default();
+    // File API §8.6: document unloading removes the URLs it created, even if
+    // saved objects retain the document's realm and host.
+    h.blob_urls.borrow_mut().clear();
 }
 
 /// Run a frame navigation task: fetch the document, make a new window for it in place of
