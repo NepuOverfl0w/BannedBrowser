@@ -118,7 +118,8 @@ fn error_mode_rejects_redirects_but_not_ordinary_or_not_modified_responses() {
         .unwrap();
     window.run_tasks();
     check(&mut window, "rejected && ordinary && notModified");
-    assert!(network.requests.borrow().iter().all(|request| request.redirect == RedirectMode::Error));
+    // The Fetch layer applies the error mode; the transport never follows a redirect.
+    assert!(network.requests.borrow().iter().all(|request| request.redirect == RedirectMode::Manual));
 }
 
 #[test]

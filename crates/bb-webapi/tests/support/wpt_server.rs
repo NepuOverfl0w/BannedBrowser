@@ -76,7 +76,15 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     let mut local = Url::parse(&format!("http://127.0.0.1:{}/", server.port)).map_err(|e| e.to_string())?;
     local.set_pathname(&req.url.pathname());
     local.set_search(&req.url.search());
+    // The Referer header a browser sends (Referrer Policy §8.3, as bb-net does), for the
+    // logical URL: the bridge's own loopback address would change what is cross-origin.
+    let policy = bb_net::referrer::Policy::parse(&req.referrer_policy).unwrap_or_default();
+    let referer =
+        req.referrer.as_ref().and_then(|source| bb_net::referrer::determine(source, &req.url, policy));
     let mut outgoing = bb_net::Request::get(local);
+    if let Some(r) = referer {
+        outgoing.headers.set("Referer", &r.href());
+    }
     outgoing.method = req.method;
     outgoing.body = req.body;
     outgoing.credentials = false;

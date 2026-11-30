@@ -42,6 +42,7 @@ const DIRS: &[&str] = &[
     "fetch/api/basic",
     "fetch/api/response",
     "fetch/api/body",
+    "fetch/api/cors",
     "css/geometry",
     "custom-elements",
     "streams",

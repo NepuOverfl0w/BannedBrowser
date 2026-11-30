@@ -14,6 +14,7 @@ mod host;
 pub mod idna;
 pub mod percent;
 pub mod port;
+pub mod referrer;
 
 pub use host::Host;
 use percent::{utf8_percent_encode_char, EncodeSet};

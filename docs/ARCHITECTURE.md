@@ -45,10 +45,16 @@ so the next frame restyles and relays it out.
 ## Script networking
 
 Script HTTP requests carry a credentials policy separately from their URL.
-The engine passes the initiating origin to bb-net for same-origin credentials;
-the client recomputes Cookie sending/Set-Cookie storage at every redirect hop
-and does not restore same-origin credentials after a cross-origin hop. This is
-independent of the still-incomplete browser CORS/preflight enforcement.
+The engine passes the initiating origin to bb-net for same-origin credentials,
+and bb-net computes Cookie sending/Set-Cookie storage for each request. fetch()
+and XHR redirects are followed by bb-webapi's Fetch layer (`cors.rs`), not the
+transport: each hop is its own transport request (sent with redirect mode
+"manual"), checked for CORS and its request's mode, with the method rewrite,
+`Authorization` removal, the referrer reduced per hop (Referrer Policy, shared
+with bb-net from `bb_url::referrer`) and a new preflight when one is due.
+Cross-origin cors-mode requests carry an `Origin` header and are preflighted
+unless simple or in the CORS-preflight cache; their responses are exposed only
+after the CORS check, as CORS-filtered responses.
 Explicit same-origin Fetch also supplies an allowed origin, checked before each
 network hop. HTTP redirects are restricted to HTTP(S), independently of that
 origin policy, so a web response cannot redirect the client into local files.
@@ -68,7 +74,7 @@ Fetch retains integrity metadata in Requests and pending completions, including
 clones, live cross-realm copies and streamed uploads. Before exposing a response,
 it verifies the fully read decoded internal bytes against the strongest supported
 algorithm; nonempty integrity requirements reject opaque/opaque-redirect responses.
-This does not yet supply script/module/link integrity or CORS enforcement.
+This does not yet supply script/module/link integrity.
 Keepalive body bytes reserve a rolling 64 KiB budget per host fetch group before
 transport starts. Completion releases exactly that reservation; rejecting a
 promise on abort does not release bytes while transport still runs. Worker

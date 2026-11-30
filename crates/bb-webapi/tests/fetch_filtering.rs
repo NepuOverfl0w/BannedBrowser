@@ -19,13 +19,18 @@ impl Embedder for Network {
         0.0
     }
     fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        // The Fetch layer follows redirects itself (Fetch §4.4): the transport answers
+        // /redirect-cross with the redirect.
+        let redirect = request.url.pathname() == "/redirect-cross";
         let response = HttpResponse {
-            url: if request.url.pathname() == "/redirect-cross" {
-                Url::parse("https://other.test/final").unwrap()
+            url: request.url.clone(),
+            status: if request.url.pathname() == "/empty" {
+                204
+            } else if redirect {
+                302
             } else {
-                request.url.clone()
+                200
             },
-            status: if request.url.pathname() == "/empty" { 204 } else { 200 },
             status_text: "OK".into(),
             headers: vec![
                 ("Set-Cookie".into(), "private=secret".into()),
@@ -35,6 +40,10 @@ impl Embedder for Network {
             ],
             body: b"secret payload".to_vec(),
         };
+        let mut response = response;
+        if redirect {
+            response.headers.push(("Location".into(), "https://other.test/final".into()));
+        }
         self.requests.borrow_mut().push(request);
         Ok(response)
     }
@@ -211,7 +220,17 @@ fn same_origin_mode_rejects_cross_origin_before_transport_and_filters_redirects(
         )
         .unwrap();
     window.run_tasks();
-    assert_eq!(network.requests.borrow().len(), 2);
+    // same-origin: the redirect's target is refused before it is requested; no-cors:
+    // followed to the other origin, an opaque response.
+    let urls: Vec<String> = network.requests.borrow().iter().map(|r| r.url.href()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://example.test/redirect-cross",
+            "https://example.test/redirect-cross",
+            "https://other.test/final"
+        ]
+    );
     check(&mut window, "failures===2 && opaque");
 }
 

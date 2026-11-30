@@ -342,6 +342,20 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- **Security:** fetch() and XHR enforce CORS (Fetch §3.2, §4.4, §4.7–§4.9). Before, a page
+  could read any other site's response and send any request to it. Cross-origin cors-mode
+  requests carry an `Origin` header, requests that aren't simple are preflighted (`OPTIONS`
+  with `Access-Control-Request-Method`/`-Headers`, the allowed methods and headers checked,
+  answers kept in a CORS-preflight cache for their `Access-Control-Max-Age`), and responses
+  are exposed only when `Access-Control-Allow-Origin` (and `-Allow-Credentials` with
+  credentials) allow them, as `cors` responses that show only safelisted and
+  `Access-Control-Expose-Headers` headers. Synchronous XHR follows the same rules.
+- fetch() and XHR follow redirects in the Fetch layer, hop by hop (Fetch §4.4): the CORS
+  check and the request's mode apply to each hop, POST becomes GET on 301/302/303,
+  `Authorization` doesn't cross origins, a cross-origin hop from another origin taints the
+  origin (`null`), a redirect's `Referrer-Policy` applies and the referrer is reduced per
+  hop. `redirect: "error"` and `same-origin` mode are checked by the Fetch layer, not the
+  transport.
 - `new Request(request)` keeps a navigation request's `navigate` mode when no init member
   is given and turns it into `same-origin` otherwise (Fetch §5.4); only `init.mode:
   "navigate"` throws. `Request.destination` reports the request's destination.
@@ -390,6 +404,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   ~40 ms for a delayed ACK, enough to push fixture-heavy tests into their harness timeout.
 - The Web API WPT run includes `service-workers/service-worker/` and
   `service-workers/cache-storage/`.
+- The Web API WPT run includes `fetch/api/cors/`. The fixture bridge sends the `Referer` a
+  browser would (Referrer Policy now lives in `bb_url::referrer`, shared by bb-net and
+  bb-webapi).
 - Each WPT test file gets its own storage partition, so service worker registrations don't
   leak between files running in parallel. Windows and macOS have known-failure baselines.
 - WPT regression check: each OS has a known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`);

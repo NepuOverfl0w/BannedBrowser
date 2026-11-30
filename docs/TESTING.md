@@ -4,7 +4,7 @@
 |---|---|---|
 | Unit and integration tests | `cargo test --workspace` (`--no-fail-fast` to run every test binary past a failure) | every crate; the spec suites below run too once fetched |
 | Spec suites | `scripts/fetch-spec-tests.sh`, then the URL/HTML/PSL/test262 commands in `AGENTS.md` (`TEST262_FILTER=substring` narrows JS tests) | html5lib tokenizer (HEAD), pinned WPT tree construction, URL and IDNA vectors, PSL vectors, pinned test262 `language`/`built-ins`/`annexB`. All have 100 % floors; test262 failures go to `target/test262-{parse,exec}-failures.txt` |
-| Web API tests | `cargo test -p bb-webapi --test wpt -- --nocapture` (after `scripts/fetch-spec-tests.sh` and `pip install -r tests/server/requirements.txt`) | WPT testharness.js tests from `DIRS` in `crates/bb-webapi/tests/wpt.rs`: `dom/` (nodes, collections, events, lists, abort, ranges, traversal), `domparsing/`, `FileAPI/`, `xhr/formdata/`, `workers/`, `html/webappapis/structured-clone/`, `webmessaging/`, `html/canvas/element/`, `url/`, `encoding/`, `fetch/api/` (headers, request, basic, response, body), `css/geometry/`, `custom-elements/`, `streams/`, `shadow-dom/`, the details element, form constraints, `import-maps/` and `service-workers/` (`service-worker/`, `cache-storage/`). See [the Web API runner](#the-web-api-wpt-runner) |
+| Web API tests | `cargo test -p bb-webapi --test wpt -- --nocapture` (after `scripts/fetch-spec-tests.sh` and `pip install -r tests/server/requirements.txt`) | WPT testharness.js tests from `DIRS` in `crates/bb-webapi/tests/wpt.rs`: `dom/` (nodes, collections, events, lists, abort, ranges, traversal), `domparsing/`, `FileAPI/`, `xhr/formdata/`, `workers/`, `html/webappapis/structured-clone/`, `webmessaging/`, `html/canvas/element/`, `url/`, `encoding/`, `fetch/api/` (headers, request, basic, response, body, cors), `css/geometry/`, `custom-elements/`, `streams/`, `shadow-dom/`, the details element, form constraints, `import-maps/` and `service-workers/` (`service-worker/`, `cache-storage/`). See [the Web API runner](#the-web-api-wpt-runner) |
 | Page scripts | `cargo test -p bb-engine --test scripts` | whole pages with scripts through the engine: DOM changes relayout, events, fetch, storage, workers, canvases painted |
 | Frame input/layout and focus | `cargo test -p bb-engine --test frame_focus` | trusted, cancelable frame input; nested realms; focus chains; removal during listeners; same-task resize and geometry; scrolled hit testing; `preventScroll`; autofocus; shadow/slot Tab order; `:focus-visible` |
 | Network integration | `cargo test -p bb-net --test http_integration` and `--test h2_integration` | spawn `tests/server/testserver.py` (HTTP + HTTPS with a test-only CA; HTTP/2 via `tests/server/h2server.py`, which needs the Python `h2` package from `tests/server/requirements.txt`). The HTTP cache tests use its `/cache` endpoint |
@@ -61,8 +61,9 @@ Requests go through `bb-net` over loopback HTTP, carrying each test's logical UR
 fixture sees the origin, scheme and port it asked for. Test pages load from
 `http://web-platform.test:8000/` and `https://web-platform.test:8443/` (alternates 8001 and
 8444), as upstream's configuration says; logical default ports 80/443 are restored for
-`location[port]` substitutions. This is **not** a TLS transport test or proof of browser CORS
-enforcement. Fetch/XHR fixture requests run concurrently, as real requests do, so fixture
+`location[port]` substitutions. This is **not** a TLS transport test, and the bridge keeps no
+cookies (credential tests that need them fail). It sends the `Referer` a browser would, computed
+with `bb_url::referrer` for the logical URL. Fetch/XHR fixture requests run concurrently, as real requests do, so fixture
 delays and completion order are kept (each frame has its own completion queue). Dropping the
 runner's server guard shuts down the HTTP server and its stash process.
 

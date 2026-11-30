@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 15,070 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,981 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -92,13 +92,12 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-11-30 with service worker fetch interception and the Cache API (Linux). The
-run now includes `service-workers/` (`service-worker/` and `cache-storage/`), and service
-worker variants of `.any.js` tests run instead of failing as a whole, so the totals count
-more subtests than the 710,622 measured at `53317d4`. Against the run before
-`service-workers/` was added, no directory's pass count went down.
+Measured 2026-11-30 with CORS (Linux). The run now includes `service-workers/`
+(`service-worker/`, `cache-storage/`) and `fetch/api/cors/`, and service worker variants of
+`.any.js` tests run instead of failing as a whole, so the totals count more subtests than
+the 710,622 measured at `53317d4`. No directory's pass count went down along the way.
 
-**Web API WPT: 700,602 / 715,440 subtests (97.9 %), 3,423 / 5,758 files fully passing.**
+**Web API WPT: 701,451 / 716,197 subtests (97.9 %), 3,478 / 5,811 files fully passing.**
 The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
@@ -108,8 +107,8 @@ The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 3,616 / 4,679 | 1,063 (scoped registries 560, reactions 170) |
 | `encoding/` | 602,150 / 602,940 | 790 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
-| `fetch/` | 4,735 / 5,250 | 515 (basic, request, subresource destinations) |
-| `service-workers/` | 1,224 / 2,110 | 886 (`window.open`, navigation preload, CORS, static routes) |
+| `fetch/` | 5,545 / 6,007 | 462 (basic, request, body, subresource destinations, cookies in the runner) |
+| `service-workers/` | 1,263 / 2,110 | 847 (`window.open`, navigation preload, static routes) |
 | `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
 | `workers/` | 1,110 / 1,535 | 425 (modules 126, importScripts 36, onerror 31) |
 | `url/` | 10,883 / 11,109 | 226 |
@@ -130,8 +129,9 @@ full. The main gaps behind the failures above:
   navigations, not top-level navigations, images, scripts, styles or workers' requests. No
   navigation preload, `WindowClient.navigate()`/`focus()`, or persistence of registrations
   and caches.
-* **Cross-origin security:** CORS and preflight, response tainting beyond the filtered
-  response types, CSP, module script integrity, `document.domain`, iframe sandboxing.
+* **Cross-origin security:** CORS covers fetch() and XHR (no CORS for images, scripts and
+  styles loaded by elements yet); CSP, module script integrity, `document.domain`, iframe
+  sandboxing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
   nodes can't move between frames' documents (each frame has its own arena), which is most
   of `Range-insertNode` (0/1840); range geometry (`getClientRects`); streaming HTML insertion,
@@ -154,8 +154,8 @@ full. The main gaps behind the failures above:
 * **Forms:** some `pattern` regular expressions still exceed the matcher's budget; file
   pickers, native drag-and-drop and the storage event are unfinished.
 * **Test runner:** the fixture bridge (`tests/server/wptserver.py`) carries logical URLs over
-  loopback HTTP; it doesn't test TLS, real CORS or network timing, and a few test-driver
-  facilities (native keys, layout-driven input) aren't emulated.
+  loopback HTTP; it doesn't test TLS or network timing, has no cookie jar, and a few
+  test-driver facilities (native keys, layout-driven input) aren't emulated.
 
 ## Verification
 

@@ -220,6 +220,11 @@ fn no_cors_header(name: &str, value: &str) -> bool {
     }
 }
 
+/// [`no_cors_header`] for the CORS rules (`cors.rs`).
+pub(crate) fn no_cors_safelisted(name: &str, value: &str) -> bool {
+    no_cors_header(name, value)
+}
+
 /// Fetch §2.2.2 forbidden request-header names (their changes are ignored).
 fn forbidden(n: &str, value: &str) -> bool {
     matches!(
@@ -1794,11 +1799,24 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         }
         h.keepalive_bytes.borrow_mut().insert(id, bytes);
     }
-    let (mode, redirect) = match &pending {
-        Pending::Fetch { mode, redirect, .. } => (mode.clone(), *redirect),
+    let (mode, redirect, client) = match &pending {
+        Pending::Fetch { mode, redirect, origin, .. } => (mode.clone(), *redirect, origin.clone()),
         // XHR requests are CORS requests that follow redirects.
-        Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow),
+        Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
     };
+    if matches!(req.url.scheme(), "http" | "https") {
+        let include = matches!(req.credentials, Credentials::Include);
+        let partition = h.embedder.storage_partition();
+        match crate::cors::RequestState::new(req.clone(), client.serialize(), &mode, include, partition) {
+            Ok(state) => {
+                h.requests.borrow_mut().insert(id, state);
+            }
+            Err(e) => {
+                h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(Err(e))));
+                return;
+            }
+        }
+    }
     h.pending.borrow_mut().insert(id, pending);
     // Capture the already-resolved entry before returning to script; revocation
     // must not invalidate a Request/XHR URL record that already owns the Blob.
@@ -1814,10 +1832,55 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
     }
 }
 
-/// Send request `id` to the network (also when a service worker let it through).
+/// Send request `id` to the network (also when a service worker let it through): with its
+/// `Origin` header, after its CORS preflight if it needs one (Fetch §4.4, §4.8).
 pub fn network(h: &Host, id: u64, req: HttpRequest) {
+    let state = h.requests.borrow().get(&id).cloned();
+    let Some(state) = state else {
+        send(h, id, req);
+        return;
+    };
+    if state.preflight {
+        if let Some(s) = h.requests.borrow_mut().get_mut(&id) {
+            s.preflight = false;
+        }
+        let pid = h.next_fetch.get();
+        h.next_fetch.set(pid + 1);
+        h.preflights.borrow_mut().insert(pid, (id, state.req.clone()));
+        send(h, pid, state.preflight_request());
+        return;
+    }
+    send(h, id, state.outgoing());
+}
+
+fn send(h: &Host, id: u64, req: HttpRequest) {
     if !h.embedder.start_fetch(id, req.clone()) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
+    }
+}
+
+/// A synchronous request (synchronous XHR) with the CORS steps of [`network`] and
+/// [`complete`]: the Origin header, a preflight, the CORS check and a CORS-filtered
+/// response.
+pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+    if !matches!(req.url.scheme(), "http" | "https") {
+        return fetch_now(vm, h, req);
+    }
+    let include = matches!(req.credentials, Credentials::Include);
+    let origin = crate::frames::origin(h).serialize();
+    let mut state =
+        crate::cors::RequestState::new(req, origin, "cors", include, h.embedder.storage_partition())?;
+    loop {
+        if state.preflight {
+            state.preflight = false;
+            let p = fetch_now(vm, h, state.preflight_request())?;
+            state.preflight_allows(&p).map_err(|e| format!("CORS preflight: {e}"))?;
+        }
+        let resp = fetch_now(vm, h, state.outgoing())?;
+        match state.on_response(resp) {
+            crate::cors::Step::Done(r) => return *r,
+            crate::cors::Step::Redirect => {}
+        }
     }
 }
 
@@ -2287,6 +2350,44 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
 
 /// A request finished (as a task): settle its promise or advance its XMLHttpRequest.
 pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse, String>) -> JsResult<()> {
+    // A CORS preflight's answer: send the request it was for, or fail that request.
+    let preflight = h.preflights.borrow_mut().remove(&id);
+    if let Some((actual, req)) = preflight {
+        let state = h.requests.borrow().get(&actual).cloned();
+        let verdict = match (&result, &state) {
+            (Ok(r), Some(s)) => s.preflight_allows(r),
+            (Err(e), _) => Err(e.clone()),
+            (Ok(_), None) => Err("the request's state is gone".into()),
+        };
+        return match verdict {
+            Ok(()) => {
+                network(h, actual, req);
+                Ok(())
+            }
+            Err(e) => complete(vm, h, actual, Err(format!("CORS preflight: {e}"))),
+        };
+    }
+    // Fetch §4.3 HTTP fetch: the CORS check, then a redirect to follow (sent again from
+    // here) or the final response, CORS-filtered for a cors-tainted request.
+    let state = h.requests.borrow_mut().remove(&id);
+    let mut tainting = None;
+    let mut redirected_flag = None;
+    let result = match (result, state) {
+        (Ok(resp), Some(mut s)) => match s.on_response(resp) {
+            crate::cors::Step::Redirect => {
+                let req = s.req.clone();
+                h.requests.borrow_mut().insert(id, s);
+                network(h, id, req);
+                return Ok(());
+            }
+            crate::cors::Step::Done(r) => {
+                tainting = Some(s.tainting);
+                redirected_flag = Some(s.redirects > 0);
+                *r
+            }
+        },
+        (r, _) => r,
+    };
     h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
@@ -2318,7 +2419,10 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                         vm.call(&reject, Value::Undefined, vec![error])?;
                         return Ok(());
                     }
-                    let opaque = mode == "no-cors" && cross && url.scheme() != "data";
+                    let opaque = match tainting {
+                        Some(t) => t == crate::cors::Tainting::Opaque,
+                        None => mode == "no-cors" && cross && url.scheme() != "data",
+                    };
                     // Fetch §4.1: verify fully read internal bytes before the
                     // response is exposed. Opaque/opaque-redirect responses
                     // cannot satisfy a non-empty integrity requirement.
@@ -2346,8 +2450,14 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                     // final URL. Preserve taint through intermediate redirects
                     // when redirect processing moves into the Fetch layer.
                     let redirected = url.href_without_fragment() != resp.url.href_without_fragment();
-                    let r =
-                        new_response(vm, h, None, &resp, if opaque { "opaque" } else { "basic" }, redirected);
+                    let ty = match tainting {
+                        Some(crate::cors::Tainting::Opaque) => "opaque",
+                        Some(crate::cors::Tainting::Cors) => "cors",
+                        Some(crate::cors::Tainting::Basic) => "basic",
+                        None if opaque => "opaque",
+                        None => "basic",
+                    };
+                    let r = new_response(vm, h, None, &resp, ty, redirected_flag.unwrap_or(redirected));
                     if head {
                         set_slot(vm, r, R_BODY, Value::Null);
                     }
@@ -2895,7 +3005,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             let r = if req.url.scheme() == "blob" {
                 crate::blob::blob_response(vm, &req, &slot(vm, o, X_BLOB))
             } else {
-                fetch_now(vm, &h, req)
+                fetch_now_cors(vm, &h, req)
             };
             xhr_complete(vm, &h, o, r)?;
             return Ok(Value::Undefined);

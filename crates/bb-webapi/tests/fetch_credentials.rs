@@ -22,11 +22,15 @@ impl Embedder for Network {
         true
     }
     fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        // other.test allows example.test's requests, with credentials (Fetch §4.9).
         let response = HttpResponse {
             url: request.url.clone(),
             status: 200,
             status_text: "OK".into(),
-            headers: vec![],
+            headers: vec![
+                ("access-control-allow-origin".into(), "https://example.test".into()),
+                ("access-control-allow-credentials".into(), "true".into()),
+            ],
             body: vec![],
         };
         self.requests.borrow_mut().push(request);

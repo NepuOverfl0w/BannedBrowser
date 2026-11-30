@@ -1321,6 +1321,11 @@ fn handle(vm: &mut Vm, h: &Rc<Host>, m: ToClient) -> JsResult<()> {
         }
         ToClient::Fetch { id, outcome } => {
             let req = h.sw.borrow_mut().intercepted.remove(&id);
+            // A service worker's response was checked as such (Handle Fetch); only a
+            // request it let through goes on to the network's CORS and redirect steps.
+            if !matches!(outcome, FetchOutcome::Fallback) {
+                h.requests.borrow_mut().remove(&id);
+            }
             match outcome {
                 FetchOutcome::Respond(resp, None) => crate::net::complete(vm, h, id, Ok(*resp))?,
                 FetchOutcome::Respond(resp, Some(ty)) => crate::net::complete_opaque(vm, h, id, *resp, &ty)?,

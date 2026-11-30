@@ -10107,6 +10107,72 @@ fetch/api/body/textstream.any.js#worker	Response.textStream() with empty body
 fetch/api/body/textstream.any.js#worker	Response.textStream() with null body
 fetch/api/body/textstream.any.js#worker	textStream method existence
 fetch/api/body/textstream.any.js#worker	textStream() handles chunked byte stream input
+fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and no preflight
+fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and preflight
+fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cross-origin redirection with CORS and no preflight
+fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cross-origin redirection with CORS and preflight
+fetch/api/cors/cors-cookies.any.js	Include mode: 1 cookie
+fetch/api/cors/cors-cookies.any.js#worker	Include mode: 1 cookie
+fetch/api/cors/cors-keepalive.any.js	*
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [cors mode]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode, server forbid CORS]; setting up
+fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode]; setting up
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: "" and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: "" and referrer: default
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin and referrer: default
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin-when-cross-origin and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin-when-cross-origin and referrer: default
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: default
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin and referrer: default
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-when-cross-origin and referrer: 'myreferrer'
+fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-when-cross-origin and referrer: default
+fetch/api/cors/cors-preflight-safelist-value-size.any.js	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
+fetch/api/cors/cors-preflight-safelist-value-size.any.js#worker	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
+fetch/api/cors/cors-preflight-unterminated-body.any.js	*
+fetch/api/cors/cors-preflight-unterminated-body.any.js	CORS preflight response with a body that never terminates does not stall the fetch
+fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	*
+fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	CORS preflight response with a body that never terminates does not stall the fetch
+fetch/api/cors/sandboxed-iframe.html	CORS with sandboxed iframe
 fetch/api/request/destination/fetch-destination-frame.https.html	*
 fetch/api/request/destination/fetch-destination-frame.https.html	frame fetches with a "frame" Request.destination
 fetch/api/request/destination/fetch-destination-iframe.https.html	*
@@ -12864,7 +12930,6 @@ service-workers/service-worker/controlled-dedicatedworker-postMessage.https.html
 service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify frame does get messages in order
 service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify frame gets early messages if setting synchronously message event listener
 service-workers/service-worker/controller-on-disconnect.https.html	controller is cleared on disconnected window
-service-workers/service-worker/controller-with-no-fetch-event-handler.https.html	cross-origin request, cors denied
 service-workers/service-worker/credentials.https.html	Imported script should have credentials
 service-workers/service-worker/credentials.https.html	Main script should have credentials
 service-workers/service-worker/credentials.https.html	Module with an imported statement should not have credentials
@@ -12981,19 +13046,9 @@ service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.ht
 service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and cross-origin fallback range responses
 service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and same-origin fallback range responses
 service-workers/service-worker/fetch-canvas-tainting-video.https.html	*
-service-workers/service-worker/fetch-cors-xhr.https.html	test 15: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ignore with credentials false must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 16: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ignore with credentials true must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 18: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ignore with credentials true must be FAIL
 service-workers/service-worker/fetch-cors-xhr.https.html	test 20: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials false must be SUCCESS
 service-workers/service-worker/fetch-cors-xhr.https.html	test 21: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials true must be SUCCESS
-service-workers/service-worker/fetch-cors-xhr.https.html	test 22: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials false must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 23: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials true must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 25: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ignore with credentials true must be FAIL
 service-workers/service-worker/fetch-cors-xhr.https.html	test 26: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore with credentials true must be SUCCESS
-service-workers/service-worker/fetch-cors-xhr.https.html	test 36: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443 with credentials true must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 39: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443 with credentials true must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 7: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?throw with credentials false must be FAIL
-service-workers/service-worker/fetch-cors-xhr.https.html	test 8: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?throw with credentials true must be FAIL
 service-workers/service-worker/fetch-csp.https.html	*
 service-workers/service-worker/fetch-csp.https.html	Verify CSP control of fetch() in a Service Worker
 service-workers/service-worker/fetch-error.https.html	Make sure a load that makes progress does not time out
@@ -13006,24 +13061,7 @@ service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when respondWith() is not called for a sub-resource request
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when the promise provided to respondWith() is resolved
 service-workers/service-worker/fetch-event-handled.https.html	global cleanup
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to cors with credentials should fail interception and response should be redirected
 service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to cors without credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to no-cors with credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to no-cors without credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to cors with credentials should succeed interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to cors without credentials should succeed interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to no-cors with credentials should succeed interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to no-cors without credentials should succeed interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to cors with credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to cors without credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to no-cors with credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to no-cors without credentials should fail interception and response should not be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
 service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Custom Referrer
 service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Default Referrer
 service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer when a member of RequestInit is present with an HTTP request - Custom Referrer
@@ -13110,7 +13148,6 @@ service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchE
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (backgroundImage).
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
 service-workers/service-worker/fetch-request-fallback.https.html	*
-service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for XHR which is redirected to CORS-unsupported other origin.
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to CORS-supported other origin.
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to CORS-unsupported other origin.
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to other origin.
@@ -13119,7 +13156,6 @@ service-workers/service-worker/fetch-request-fallback.https.html	The SW must int
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for CORS-unsupported other origin image.
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for image.
 service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for other origin image.
-service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request of CORS-unsupported other origin XHR.
 service-workers/service-worker/fetch-request-fallback.https.html	restore global state
 service-workers/service-worker/fetch-request-redirect.https.html	*
 service-workers/service-worker/fetch-request-resources.https.html	*
@@ -13183,10 +13219,6 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"include" should fail.
-service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"omit" should fail.
-service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"same-origin" should fail.
-service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"include" should fail.
 service-workers/service-worker/fetch-waits-for-activate.https.html	*
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
 service-workers/service-worker/http-to-https-redirect-and-register.https.html	register on a non-secure page after redirect from an non-secure url
@@ -13272,9 +13304,7 @@ service-workers/service-worker/navigation-redirect.https.html?client	SW-fallback
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with different hash fragments.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to other-origin in-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to other-origin out-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin other-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin out-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched response from different URL, same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to other-origin in-scope.
@@ -13355,13 +13385,10 @@ service-workers/service-worker/redirected-response.https.html	mode: "follow", ge
 service-workers/service-worker/redirected-response.https.html	mode: "follow", manually-generated redirect response
 service-workers/service-worker/redirected-response.https.html	mode: "follow", no mode change
 service-workers/service-worker/redirected-response.https.html	mode: "follow", no mode change, no server redirect
-service-workers/service-worker/redirected-response.https.html	mode: "follow", non-intercepted request
 service-workers/service-worker/redirected-response.https.html	mode: "manual", generated redirect response
 service-workers/service-worker/redirected-response.https.html	mode: "manual", generated relative redirect response
 service-workers/service-worker/redirected-response.https.html	mode: "manual", manually-generated redirect response
-service-workers/service-worker/redirected-response.https.html	mode: "manual", mode change: "follow"
 service-workers/service-worker/redirected-response.https.html	mode: "manual", no mode change
-service-workers/service-worker/referer.https.html	Verify the referer
 service-workers/service-worker/referrer-policy-header.https.html	Referrer for a main resource redirected with a module script with referrer-policy (origin) should only have origin.
 service-workers/service-worker/referrer-policy-header.https.html	Referrer for a main resource redirected with referrer-policy (origin) should only have origin.
 service-workers/service-worker/referrer-policy-header.https.html	Referrer for fetch requests initiated from a service worker with referrer-policy (origin) should only have origin.

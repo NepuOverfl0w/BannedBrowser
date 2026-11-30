@@ -364,6 +364,10 @@ pub struct Host {
     /// Fetch §4.6 rolling keepalive byte reservations. Abort does not release a
     /// reservation before its actual transport completion arrives.
     pub keepalive_bytes: RefCell<HashMap<u64, usize>>,
+    /// fetch()/XHR requests to HTTP(S) URLs: their Fetch state across redirects (`cors.rs`).
+    pub requests: RefCell<HashMap<u64, crate::cors::RequestState>>,
+    /// CORS-preflight requests in flight: their id → the request waiting for them.
+    pub preflights: RefCell<HashMap<u64, (u64, crate::net::HttpRequest)>>,
     /// A file input's current FileList: native live selection and traced wrapper.
     pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
     pub next_fetch: Cell<u64>,
@@ -463,6 +467,8 @@ impl Host {
             strings: RefCell::default(),
             pending: RefCell::default(),
             keepalive_bytes: RefCell::default(),
+            requests: RefCell::default(),
+            preflights: RefCell::default(),
             input_files: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
