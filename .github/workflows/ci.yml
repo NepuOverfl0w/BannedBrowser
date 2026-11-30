@@ -51,14 +51,19 @@ jobs:
       - name: clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: build
+        id: build
         run: cargo build --workspace --all-targets
+      # Every test binary runs, and the later test layers run too, when one fails (the
+      # WPT conformance gate fails until milestone E is complete): the job stays red, but
+      # each layer still reports its own failures.
       - name: unit + spec tests
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
       - name: reftests (headless)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
         run: scripts/run-reftests.sh
       - name: GUI smoke (Xvfb + Fluxbox)
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         shell: bash
         run: |
           Xvfb :99 -screen 0 1600x1000x24 >/dev/null 2>&1 &
@@ -67,11 +72,11 @@ jobs:
           sleep 1
           DISPLAY=:99 scripts/gui-smoke.sh
       - name: Screen size (Windows)
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: GUI tests (real OS input)
-        if: runner.os != 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os != 'Linux' }}
         shell: bash
         run: scripts/gui-smoke.sh
       - uses: actions/upload-artifact@v4
