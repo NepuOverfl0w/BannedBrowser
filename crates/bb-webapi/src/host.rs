@@ -299,7 +299,7 @@ pub struct Host {
     /// Content types of the documents ("text/html", "application/xml", …).
     pub doc_types: RefCell<Vec<String>>,
     /// Platform object wrappers of nodes, by packed `NodeRef`.
-    pub wrappers: RefCell<HashMap<u64, ObjRef>>,
+    pub wrappers: RefCell<bb_js::vm::fx::HashMap<u64, ObjRef>>,
     /// Interface prototype and constructor objects, by class.
     pub protos: RefCell<Vec<ObjRef>>,
     pub ctors: RefCell<Vec<ObjRef>>,

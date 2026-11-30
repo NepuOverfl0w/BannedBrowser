@@ -327,10 +327,13 @@ impl Vm {
     // ---- realms (§9.3) ----
 
     /// Make realm `id` the current one; false (and nothing changes) if it was dropped.
+    #[inline]
     pub fn switch_realm(&mut self, id: u32) -> bool {
-        if id == self.cur_realm {
-            return true;
-        }
+        // Almost every switch is to the current realm: keep that check inlined at callers.
+        id == self.cur_realm || self.switch_realm_slow(id)
+    }
+
+    fn switch_realm_slow(&mut self, id: u32) -> bool {
         let Some(r) = self.realms.get_mut(id as usize).and_then(Option::take) else { return false };
         let old = std::mem::replace(&mut self.realm, r);
         self.realms[self.cur_realm as usize] = Some(old);
@@ -416,7 +419,11 @@ impl Vm {
 
     /// Run `f` with realm `id` current (in the current realm if `id` was dropped; hosts use
     /// `try_in_realm`).
+    #[inline]
     pub fn in_realm<T>(&mut self, id: u32, f: impl FnOnce(&mut Vm) -> T) -> T {
+        if id == self.cur_realm {
+            return f(self);
+        }
         let saved = self.cur_realm;
         self.switch_realm(id);
         let r = f(self);

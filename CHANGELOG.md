@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Performance
+- Host property access is about 20 % faster in hot loops: node wrappers are found through
+  an Fx-hashed table, and switching to the realm that is already current costs no call.
 - `importScripts()` lets the collector run inside the scripts it imports, so long loops in
   imported scripts (most worker tests and libraries) no longer keep every allocation until
   they end: one WPT encoding test went from about 3 GB per worker copy to under 400 MB.

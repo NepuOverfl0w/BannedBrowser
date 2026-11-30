@@ -382,31 +382,32 @@ impl Vm {
     pub fn get_with_receiver(&mut self, o: ObjRef, k: &PropKey, receiver: Value) -> JsResult<Value> {
         self.burn()?;
         let mut cur = o;
-        // Ordinary objects up the chain are read directly (no descriptors); the general
-        // loop below takes over at the first exotic one.
+        // Ordinary objects on the chain are read directly (no descriptors); an exotic one
+        // takes the general path, and the walk goes back to the direct one after it (a
+        // platform object's prototypes are ordinary).
         loop {
             let obj = self.heap.obj(cur);
-            if !ordinary_get_own(&obj.kind) {
-                break;
-            }
-            match obj.props.get(k) {
-                Some(p) => {
-                    return match &p.slot {
-                        Slot::Data(v) => Ok(v.clone()),
-                        Slot::Accessor(Some(g), _) => {
-                            let g = *g;
-                            self.call(&Value::Object(g), receiver, Vec::new())
+            if ordinary_get_own(&obj.kind) {
+                match obj.props.get(k) {
+                    Some(p) => {
+                        return match &p.slot {
+                            Slot::Data(v) => Ok(v.clone()),
+                            Slot::Accessor(Some(g), _) => {
+                                let g = *g;
+                                self.call(&Value::Object(g), receiver, Vec::new())
+                            }
+                            Slot::Accessor(None, _) => Ok(Value::Undefined),
+                        };
+                    }
+                    None => match obj.proto {
+                        Some(p) => {
+                            cur = p;
+                            continue;
                         }
-                        Slot::Accessor(None, _) => Ok(Value::Undefined),
-                    };
+                        None => return Ok(Value::Undefined),
+                    },
                 }
-                None => match obj.proto {
-                    Some(p) => cur = p,
-                    None => return Ok(Value::Undefined),
-                },
             }
-        }
-        loop {
             if self.is_proxy(cur) {
                 return self.proxy_get(cur, k, receiver);
             }

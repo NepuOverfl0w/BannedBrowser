@@ -144,8 +144,13 @@ full. The main gaps behind the failures above:
 * **Canvas:** wide-gamut (`colorSpace`) canvases, text metrics and fonts, filters, layers,
   OffscreenCanvas, blob URLs in images and frames. WebGL/WebGPU belong to G.
 * **Fetch and streams:** streaming network bodies (responses arrive whole),
-  error-after-response, `priority`, transferable streams, some RequestInit members. Redirects
-  are followed in the embedder, which reports only the final URL.
+  error-after-response, `priority`, transferable streams, some RequestInit members.
+  fetch()/XHR redirects are followed by the Fetch layer; frame navigations' redirects are
+  still followed by the embedder.
+* **Script speed:** CPU-heavy tests such as `NodeList-static-length-getter-tampered-*` take
+  about 20 s here (their limit is 60 s) and can time out on a loaded CI runner. Host property
+  access got about 20 % faster; inline caches or a JIT (milestone D's remaining work) are
+  the real fix.
 * **Workers:** module worker failures, SharedWorker `extendedLifetime`, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
