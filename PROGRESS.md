@@ -1231,7 +1231,8 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   top-level navigation task semantics remain unfinished. No new contexts are
   faked for unsupported targets. Detached realms, Blob URL partitioning/lifetimes,
   FileList clone graphs and other E gaps still block release. A new full workspace
-  run is pending. Its Linux GUI check passes **12/12**.
+  run failed strict WPT at **696515/710621**, **3138/5431 files**, leaving
+  **14106 non-passing subtests**. Its Linux GUI check passes **12/12**.
 
 ### FileList structured-clone graphs and receiver realms (2026-11-29)
 
@@ -1274,6 +1275,32 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   and doctests pass. A fresh full workspace run is being started; the preceding
   form-navigation snapshot is still pending. E and the release remain blocked
   by the remaining strict failures and later milestones.
+
+### ImageData graph serialization (2026-11-30)
+
+* ImageData's real Uint8ClampedArray pixels now serialize through the same graph
+  memory as surrounding arrays, views and buffers. Restored images keep actual
+  width/height, pixel data and aliases without consulting public getters or
+  serializing arbitrary expandos. This covers the implemented sRGB/RGBA8 model;
+  Float16/pixel-format and wider-color-space support are still unfinished.
+* A pixel buffer in the transfer list travels once; destination image/data/view
+  references point to that transferred buffer. Already detached source pixels
+  reject before unrelated transfer buffers are detached. ImageData itself is
+  serializable, not transferable. Source and cloned pixels are independent.
+* Borrowed ImageData getters read the receiver's object-owned slots across live
+  realms. Destination prototypes use structuredClone's relevant receiver realm.
+* Eight regressions pass: pixel graph identity and offsets, native canvas
+  painting, transfer/detach errors, getter mutation ordering, live foreign realms
+  and an actual dedicated-worker round trip, plus an 80-image randomized graph/
+  pixel regression. All six formerly failing ImageData WPT
+  assertions pass: structured-clone selection is **279/293**, **1/3 files**.
+* Added a real cloned-pixel rendering regression. The old blank PNG and rebuilt
+  green PNG were inspected; reftests pass **57/57**. Workspace/Windows clippy,
+  portable macOS checks, doctests, engine scripts **31/31** and dependency guards
+  pass. A full workspace run and GUI smoke check are being started. The previous full-workspace
+  FileList clone snapshot is still running; no workspace or release pass is
+  claimed. ImageBitmap serialization/transfer and canvas-origin taint delivery
+  still need a sound shared lifecycle/security model, not blindly copied pixels.
 
 ### Historical whatismybrowser.com check
 

@@ -128,6 +128,12 @@ destroyed target from being kept alive. Top-level request snapshots go to the
 shell. New auxiliary contexts and full sandbox/navigation authorization remain
 unfinished.
 
+ImageData's implemented RGBA8 pixel view is a managed child field in structured
+clone, so image/data/buffer aliases survive and transferred buffers are restored
+once. ImageData remains non-transferable; its cloned pixels are independent when
+not transferred. Canvas-origin taint delivery and ImageBitmap serialization/
+transfer remain unfinished.
+
 Request body copies use private stream-reader capabilities between live realms,
 then pipe through an identity transform in the constructor's realm. The source
 stays the same object but becomes locked/disturbed. Host stream helpers locate

@@ -1192,6 +1192,54 @@ pub fn setup_text_metrics(vm: &mut Vm, proto: ObjRef) {
 
 // ---- ImageData (HTML §4.12.5.1.16) ----
 
+fn image_data_object(vm: &mut Vm, value: &Value) -> JsResult<ObjRef> {
+    match value {
+        Value::Object(object)
+            if vm.host_obj(*object).is_some_and(|host| host.class == C::ImageData as u32) =>
+        {
+            Ok(*object)
+        }
+        _ => vm.type_error("Illegal invocation: not an ImageData"),
+    }
+}
+
+/// HTML §4.12.5.1.16: serialize the actual pixel array through the shared graph
+/// memory, not through the author's data getter or by flattening its buffer.
+pub(crate) fn serialize_image_data(vm: &Vm, object: ObjRef) -> bb_js::vm::clone::HostSerialization {
+    bb_js::vm::clone::HostSerialization {
+        data: bb_js::vm::clone::HostSer {
+            class: C::ImageData as u32,
+            numbers: vec![num_slot(vm, object, 1), num_slot(vm, object, 2)],
+            ..Default::default()
+        },
+        fields: vec![slot(vm, object, 0)],
+    }
+}
+
+pub(crate) fn deserialize_image_data(vm: &mut Vm, data: &bb_js::vm::clone::HostSer) -> R {
+    let h = host(vm)?;
+    let object = vm.new_host_object(Some(h.proto(C::ImageData)), C::ImageData as u32, 0, false);
+    if let Some(host) = vm.host_obj_mut(object) {
+        host.slots = vec![
+            Value::Undefined,
+            Value::Number(data.numbers.first().copied().unwrap_or(0.0)),
+            Value::Number(data.numbers.get(1).copied().unwrap_or(0.0)),
+        ];
+    }
+    Ok(Value::Object(object))
+}
+
+pub(crate) fn deserialize_image_data_fields(vm: &mut Vm, object: ObjRef, values: Vec<Value>) -> JsResult<()> {
+    let [Value::Object(array)] = values.as_slice() else {
+        return throw(vm, "DataCloneError", "missing ImageData pixel array");
+    };
+    if !vm.ta_view(*array).is_some_and(|view| view.0 == TaKind::Uint8Clamped) {
+        return throw(vm, "DataCloneError", "invalid ImageData pixel array");
+    }
+    set_slot(vm, object, 0, Value::Object(*array));
+    Ok(())
+}
+
 fn new_image_data(vm: &mut Vm, data: Vec<u8>, w: u32, h: u32) -> R {
     let host = host(vm)?;
     let buf = vm.new_array_buffer(data);
@@ -1254,9 +1302,8 @@ pub fn setup_image_data(vm: &mut Vm, proto: ObjRef) {
             proto,
             name,
             |vm, c| {
-                this_of(vm, &c.this, C::ImageData)?;
+                let o = image_data_object(vm, &c.this)?;
                 let i = attr_index(vm, &c);
-                let Value::Object(o) = c.this else { return Ok(Value::Undefined) };
                 Ok(slot(vm, o, i))
             },
             None,
@@ -1268,7 +1315,7 @@ pub fn setup_image_data(vm: &mut Vm, proto: ObjRef) {
         proto,
         "colorSpace",
         |vm, c| {
-            this_of(vm, &c.this, C::ImageData)?;
+            image_data_object(vm, &c.this)?;
             Ok(js("srgb"))
         },
         None,

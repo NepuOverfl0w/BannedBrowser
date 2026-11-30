@@ -149,6 +149,9 @@ impl WorkerState {
 /// File API §3.1, §4.1, §5: Blob/File metadata and FileList's shared graph edges.
 pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clone::HostSerialization>> {
     let (class, _) = vm.host_data(&Value::Object(o))?;
+    if class == C::ImageData as u32 {
+        return Some(Ok(crate::canvas::serialize_image_data(vm, o)));
+    }
     if class == C::FileList as u32 {
         let fields = vm.host_obj(o)?.slots.clone();
         return Some(Ok(bb_js::vm::clone::HostSerialization {
@@ -187,6 +190,9 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clon
 
 pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
     let h = host(vm)?;
+    if s.class == C::ImageData as u32 {
+        return crate::canvas::deserialize_image_data(vm, s);
+    }
     if s.class == C::FileList as u32 {
         let selection = Rc::new(RefCell::new(bb_dom::SelectedFiles::default()));
         return Ok(Value::Object(crate::file_list::new_list(vm, &h, Vec::new(), selection)));
@@ -218,6 +224,9 @@ pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
 }
 
 pub fn host_deserialize_fields(vm: &mut Vm, object: ObjRef, values: Vec<Value>) -> JsResult<()> {
+    if vm.host_obj(object).is_some_and(|host| host.class == C::ImageData as u32) {
+        return crate::canvas::deserialize_image_data_fields(vm, object, values);
+    }
     if vm.host_obj(object).is_some_and(|host| host.class == C::FileList as u32) {
         return crate::file_list::replace(vm, object, values);
     }

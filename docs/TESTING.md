@@ -49,6 +49,10 @@ whole clone graph, realm allocation, native input/FormData state and worker/
 MessageChannel round trips. `cargo test -p bb-js --test structured_clone_hosts`
 checks generic host-field cycles and aliases. The engine's `file_input` tests
 also upload a cloned selection after clearing its live source store.
+`cargo test -p bb-webapi --test image_data_clone` checks actual pixels, buffer/
+view aliases, worker messages, realm allocation, detach/transfer failures and
+randomized small image graphs. `cloned-image-data.html` renders the cloned pixels
+after clearing their source; its reference is a green square.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

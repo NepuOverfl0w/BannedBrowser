@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- ImageData structured cloning preserves actual RGBA8 pixels and image/data/
+  buffer graph identity, including pixel-buffer transfers and worker messages.
 - FileList structured cloning preserves the shared File graph, independent
   native selections and cross-realm/worker message identity. Borrowed
   structuredClone methods deserialize into their receiver's relevant realm.
