@@ -41,6 +41,7 @@ pub mod net;
 pub mod port;
 pub mod range;
 pub mod selection;
+pub mod service_worker;
 pub mod shadow;
 pub mod shared_worker;
 pub mod storage;
@@ -83,6 +84,11 @@ impl Window {
     /// A dedicated worker's global scope (HTML §10.2.4 "run a worker"), named `name`.
     pub fn new_worker(url: Url, embedder: Rc<dyn Embedder>, name: &str) -> Window {
         Self::build(url, embedder, Some(name), class::Scope::DedicatedWorker)
+    }
+
+    /// A service worker's global scope (Service Workers §4.1 ServiceWorkerGlobalScope).
+    pub fn new_service_worker(url: Url, embedder: Rc<dyn Embedder>) -> Window {
+        Self::build(url, embedder, Some(""), class::Scope::ServiceWorker)
     }
 
     /// A shared worker's global scope (HTML §10.2.1.3 SharedWorkerGlobalScope), named `name`.
@@ -194,7 +200,9 @@ impl Window {
     pub fn has_live_workers(&self) -> bool {
         frames::family(&self.host).iter().any(|h| {
             let w = h.workers.borrow();
-            w.workers.iter().any(|w| w.alive) || w.shared.iter().any(|s| s.running())
+            w.workers.iter().any(|w| w.alive)
+                || w.shared.iter().any(|s| s.running())
+                || service_worker::live(h)
         })
     }
 
@@ -544,6 +552,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         ran = true;
     }
     if shared_worker::poll(vm, h) {
+        ran = true;
+    }
+    if service_worker::poll(vm, h) {
         ran = true;
     }
     if port::poll(vm, h) {

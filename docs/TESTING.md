@@ -33,9 +33,12 @@
   (`.https.`), substituted (`.sub.`), legacy-encoded and stream tests. Each
   `<meta name="variant">` / `// META: variant=` runs as its own test (`X.html?variant`).
   `.any.js` tests run in a window and in the worker scopes their `// META: global=` names
-  (`X.any.js#worker`, `#sharedworker`, `#serviceworker`; ServiceWorker isn't implemented, so
-  those fail rather than being skipped). HTML support documents without testharness.js are
+  (`X.any.js#worker`, `#sharedworker`, `#serviceworker`; the service worker variant registers
+  the test from a page on the https origin and reads its results through the client). HTML support documents without testharness.js are
   resources, not tests. Reftests, `-expected` files and `non-automated` tests aren't run.
+* **Isolation.** Each test file has its own storage partition (`Embedder::storage_partition`),
+  so service worker registrations (process-wide) don't leak between tests that run at the
+  same time.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight.

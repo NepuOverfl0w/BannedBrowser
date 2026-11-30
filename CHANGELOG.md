@@ -9,10 +9,25 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Performance
+- `importScripts()` lets the collector run inside the scripts it imports, so long loops in
+  imported scripts (most worker tests and libraries) no longer keep every allocation until
+  they end: one WPT encoding test went from about 3 GB per worker copy to under 400 MB.
 - Static NodeList length and indexed reads avoid copying the snapshot, resolving
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Service workers (W3C Service Workers): `navigator.serviceWorker` in secure contexts
+  (`register`, `getRegistration(s)`, `ready`, `controller`, `startMessages`, messages),
+  ServiceWorkerRegistration (`update`, `unregister`, `installing`/`waiting`/`active`,
+  `updatefound`), ServiceWorker (`state`, `statechange`, `postMessage`), and on its own
+  thread a ServiceWorkerGlobalScope with `install`/`activate` (`waitUntil`), `message`
+  (ExtendableMessageEvent), `skipWaiting`, Clients (`get`, `matchAll`, `claim`) and
+  Client/WindowClient `postMessage`. Registrations are keyed by origin and storage partition,
+  jobs of a scope run in order, and scripts are checked (MIME type, scope and
+  `Service-Worker-Allowed`). Idle service workers stop and restart from their stored
+  scripts; one whose last client is gone is stopped at once, aborting a running script.
+  Not yet: fetch interception (FetchEvent), the Cache API, navigation preload, and
+  WindowClient `navigate()`/`focus()` (they reject).
 - Blob-backed frames retain resolved bytes/origin through revocation and reload;
   same-origin windows within a page can resolve/revoke each other's entries.
 - Prepared scripts retain their source/type/base snapshots and Blob bytes after
@@ -350,6 +365,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - Version is `0.2.0-dev` on `main`.
 
 ### Development
+- The WPT fixture server sends without Nagle's algorithm: every reused connection waited
+  ~40 ms for a delayed ACK, enough to push fixture-heavy tests into their harness timeout.
+- Each WPT test file gets its own storage partition, so service worker registrations don't
+  leak between files running in parallel. Windows and macOS have known-failure baselines.
 - WPT regression check: each OS has a known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`);
   a failure outside it fails the WPT test first and CI's "WPT regressions" step. The 100 % gate
   stays.

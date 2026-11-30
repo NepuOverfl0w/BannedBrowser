@@ -70,6 +70,9 @@ add_completion_callback(function (tests, status) {
 struct TestEmbedder {
     clock: Rc<Cell<f64>>,
     start: std::time::Instant,
+    /// Each test file runs as if in a fresh profile (the runner runs files in parallel, so
+    /// they must not share service worker registrations); its frames share it.
+    partition: String,
     fetch_tx: std::sync::mpsc::Sender<FixtureCompletion>,
     fetch_rx: RefCell<std::sync::mpsc::Receiver<FixtureCompletion>>,
 }
@@ -77,9 +80,9 @@ struct TestEmbedder {
 type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 
 impl TestEmbedder {
-    fn new(clock: Rc<Cell<f64>>, start: std::time::Instant) -> Self {
+    fn new(clock: Rc<Cell<f64>>, start: std::time::Instant, partition: String) -> Self {
         let (fetch_tx, fetch_rx) = std::sync::mpsc::channel();
-        Self { clock, start, fetch_tx, fetch_rx: RefCell::new(fetch_rx) }
+        Self { clock, start, partition, fetch_tx, fetch_rx: RefCell::new(fetch_rx) }
     }
 }
 
@@ -147,6 +150,9 @@ impl Embedder for TestEmbedder {
     fn poll_fetches(&self) -> Vec<FixtureCompletion> {
         self.fetch_rx.borrow().try_iter().collect()
     }
+    fn storage_partition(&self) -> String {
+        self.partition.clone()
+    }
     fn frame_embedder(
         &self,
         _: &Url,
@@ -155,7 +161,7 @@ impl Embedder for TestEmbedder {
     ) -> Option<Rc<dyn Embedder>> {
         // Fetch ids are host-local: each frame needs its own completion queue,
         // even though its virtual clock is shared with the parent.
-        Some(Rc::new(Self::new(self.clock.clone(), self.start)))
+        Some(Rc::new(Self::new(self.clock.clone(), self.start, self.partition.clone())))
     }
     fn now_ms(&self) -> f64 {
         self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0
@@ -499,7 +505,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         .rev()
         .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
         .map_or("text/html", |(_, value)| value.as_str());
-    let emb = Rc::new(TestEmbedder::new(Rc::new(Cell::new(0.0)), std::time::Instant::now()));
+    let emb = Rc::new(TestEmbedder::new(Rc::new(Cell::new(0.0)), std::time::Instant::now(), rel.to_string()));
     let (src, encoding) = if file_rel.ends_with(".html") {
         emb.decode_html(&bytes, content_type, None)
     } else {
@@ -816,7 +822,13 @@ fn compare_with_baseline(files: &[String], keys: &std::collections::BTreeSet<Str
     };
     let known: std::collections::BTreeSet<&str> = text.lines().filter(|l| !l.is_empty()).collect();
     let selected: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
-    let new: Vec<&String> = keys.iter().filter(|k| !known.contains(k.as_str())).collect();
+    // A file that failed as a whole (`*`: a harness error, no results) had no subtest
+    // results to compare: once it runs, its individual failures aren't regressions until
+    // the baseline is refreshed with them.
+    let whole_file_known =
+        |k: &str| k.split_once('\t').is_some_and(|(rel, _)| known.contains(format!("{rel}\t*").as_str()));
+    let new: Vec<&String> =
+        keys.iter().filter(|k| !known.contains(k.as_str()) && !whole_file_known(k)).collect();
     let fixed: Vec<&&str> = known
         .iter()
         .filter(|k| k.split_once('\t').is_some_and(|(rel, _)| selected.contains(rel)) && !keys.contains(**k))

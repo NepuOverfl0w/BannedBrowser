@@ -939,6 +939,13 @@ pub fn setup_shared_worker_global(vm: &mut Vm, g: ObjRef) {
     setup_global_common(vm, g);
 }
 
+/// Install the ServiceWorkerGlobalScope members (Service Workers §4.1) on global `g`.
+pub fn setup_service_worker_global(vm: &mut Vm, g: ObjRef) {
+    crate::service_worker::setup_global(vm, g);
+    crate::events::setup_named_handlers(vm, g, &["onerror"]);
+    setup_global_common(vm, g);
+}
+
 /// WorkerGlobalScope's members (HTML §10.2.1.1, §10.3).
 fn setup_global_common(vm: &mut Vm, g: ObjRef) {
     // HTML §10.2.1.1: WorkerGlobalScope's common event handler attributes,
@@ -991,7 +998,7 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
         Ok(Value::Undefined)
     });
     // HTML §10.3.4 importScripts(...urls): fetch and run each, in order.
-    op(vm, g, "importScripts", 0, |vm, c| {
+    let import_scripts = op(vm, g, "importScripts", 0, |vm, c| {
         let h = host(vm)?;
         // HTML §10.3.4 step 1: module workers can't importScripts.
         if h.workers.borrow().module {
@@ -1007,7 +1014,12 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
             }
         }
         for u in urls {
-            let src = match h.embedder.fetch_script(&u) {
+            // A service worker's imported scripts come from its stored script resources.
+            let fetched = match crate::service_worker::import_script(&h, &u) {
+                Some(r) => r,
+                None => h.embedder.fetch_script(&u),
+            };
+            let src = match fetched {
                 Ok(s) => s,
                 Err(e) => return throw(vm, "NetworkError", &format!("couldn't load {}: {e}", u.href())),
             };
@@ -1015,6 +1027,12 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
         }
         Ok(Value::Undefined)
     });
+    // It holds only Rust values (URLs, sources) while the imported scripts run, so the
+    // collector may run inside them: tests and libraries usually run all their work from an
+    // imported script, and without this nothing it allocates could be freed until it ends.
+    if let bb_js::vm::heap::Kind::Native(n) = &mut vm.heap.obj_mut(import_scripts).kind {
+        n.gc_safe = true;
+    }
     install_worker_location(vm, g);
     // bb-js's shell `print` isn't a web API.
     vm.heap.obj_mut(g).props.remove(&PropKey::lit("print"));

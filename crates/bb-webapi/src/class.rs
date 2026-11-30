@@ -191,6 +191,16 @@ interfaces! {
     DedicatedWorkerGlobalScope: WorkerGlobalScope;
     SharedWorker: EventTarget;
     SharedWorkerGlobalScope: WorkerGlobalScope;
+    ServiceWorkerGlobalScope: WorkerGlobalScope;
+    ServiceWorker: EventTarget;
+    ServiceWorkerRegistration: EventTarget;
+    ServiceWorkerContainer: EventTarget;
+    Client: None;
+    WindowClient: Client;
+    Clients: None;
+    ExtendableEvent: Event;
+    InstallEvent: ExtendableEvent;
+    ExtendableMessageEvent: ExtendableEvent;
     WorkerLocation: None;
     WorkerNavigator: None;
     MessageChannel: None;
@@ -398,6 +408,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::MessageEvent => (crate::events::event_ctor, 1),
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
+        C::ExtendableEvent | C::InstallEvent | C::ExtendableMessageEvent => (crate::events::event_ctor, 1),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
         C::BroadcastChannel => (crate::port::broadcast_channel_ctor, 1),
         C::ImageData => (crate::canvas::image_data_ctor, 2),
@@ -416,6 +427,7 @@ pub enum Scope {
     Window,
     DedicatedWorker,
     SharedWorker,
+    ServiceWorker,
 }
 
 /// Interfaces exposed in a worker ([Exposed=DedicatedWorker], [Exposed=SharedWorker] and
@@ -424,6 +436,18 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
     match c {
         C::DedicatedWorkerGlobalScope => return scope == Scope::DedicatedWorker,
         C::SharedWorkerGlobalScope => return scope == Scope::SharedWorker,
+        // [Exposed=ServiceWorker] (Service Workers §4).
+        C::ServiceWorkerGlobalScope
+        | C::Client
+        | C::WindowClient
+        | C::Clients
+        | C::ExtendableEvent
+        | C::InstallEvent
+        | C::ExtendableMessageEvent => return scope == Scope::ServiceWorker,
+        // [Exposed=(Window,Worker)] (§3.1, §3.2); the container is only on windows here.
+        C::ServiceWorker | C::ServiceWorkerRegistration => return true,
+        // File API §6.2: [Exposed=(DedicatedWorker,SharedWorker)].
+        C::FileReaderSync => return scope != Scope::ServiceWorker,
         _ => {}
     }
     matches!(
@@ -482,6 +506,13 @@ fn exposed_in_window(c: C) -> bool {
         C::WorkerGlobalScope
             | C::DedicatedWorkerGlobalScope
             | C::SharedWorkerGlobalScope
+            | C::ServiceWorkerGlobalScope
+            | C::Client
+            | C::WindowClient
+            | C::Clients
+            | C::ExtendableEvent
+            | C::InstallEvent
+            | C::ExtendableMessageEvent
             | C::WorkerLocation
             | C::WorkerNavigator
             | C::FileReaderSync
@@ -543,6 +574,11 @@ pub fn install_scope(vm: &mut Vm, h: &Host, scope: Scope) {
     if scope == Scope::SharedWorker {
         vm.heap.obj_mut(g).proto = Some(protos[C::SharedWorkerGlobalScope as usize]);
         crate::worker::setup_shared_worker_global(vm, g);
+        return;
+    }
+    if scope == Scope::ServiceWorker {
+        vm.heap.obj_mut(g).proto = Some(protos[C::ServiceWorkerGlobalScope as usize]);
+        crate::worker::setup_service_worker_global(vm, g);
         return;
     }
     crate::traversal::install_node_filter(vm);
@@ -668,6 +704,14 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::MessageEvent => crate::worker::setup_message_event(vm, proto),
         C::Worker => crate::worker::setup_worker(vm, proto),
         C::SharedWorker => crate::shared_worker::setup_shared_worker(vm, proto),
+        C::ServiceWorker => crate::service_worker::setup_service_worker(vm, proto),
+        C::ServiceWorkerRegistration => crate::service_worker::setup_registration(vm, proto),
+        C::ServiceWorkerContainer => crate::service_worker::setup_container(vm, proto),
+        C::Client => crate::service_worker::setup_client(vm, proto),
+        C::WindowClient => crate::service_worker::setup_window_client(vm, proto),
+        C::Clients => crate::service_worker::setup_clients(vm, proto),
+        C::ExtendableEvent => crate::service_worker::setup_extendable_event(vm, proto),
+        C::ExtendableMessageEvent => crate::service_worker::setup_extendable_message_event(vm, proto),
         C::MessageChannel => crate::port::setup_message_channel(vm, proto),
         C::MessagePort => crate::port::setup_message_port(vm, proto),
         C::BroadcastChannel => crate::port::setup_broadcast_channel(vm, proto),

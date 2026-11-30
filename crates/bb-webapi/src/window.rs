@@ -559,6 +559,7 @@ fn install_navigator(vm: &mut Vm, g: ObjRef) {
     constant(vm, nav, "hardwareConcurrency", Value::Number(cores as f64));
     constant(vm, nav, "maxTouchPoints", Value::Number(0.0));
     op(vm, nav, "javaEnabled", 0, |_, _| Ok(Value::Bool(false)));
+    attr(vm, nav, "serviceWorker", crate::service_worker::navigator_getter, None);
     bb_js::vm::realm::to_string_tag(vm, nav, "Navigator");
     constant(vm, g, "navigator", Value::Object(nav));
     if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("navigator")) {

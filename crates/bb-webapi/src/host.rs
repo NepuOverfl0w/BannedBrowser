@@ -94,6 +94,12 @@ pub trait Embedder {
     fn waker(&self) -> Option<crate::worker::Waker> {
         None
     }
+    /// The storage partition of the window's environment, added to its origin in storage
+    /// keys (service worker registrations): profiles and private windows that must not
+    /// share them use different partitions.
+    fn storage_partition(&self) -> String {
+        String::new()
+    }
     /// Whether the embedder keeps localStorage (else it lives with the window).
     fn has_storage(&self) -> bool {
         false
@@ -384,6 +390,8 @@ pub struct Host {
     pub blob_urls: RefCell<HashMap<String, Value>>,
     /// Dedicated workers this global started, and (in a worker) its parent.
     pub workers: RefCell<crate::worker::WorkerState>,
+    /// Service worker state: this window as a client, or the service worker it is.
+    pub sw: RefCell<crate::service_worker::SwHost>,
     /// A worker called close() (HTML §10.2.3).
     pub closing: Cell<bool>,
     /// MessagePorts living in this global, by the objects' payloads.
@@ -467,6 +475,7 @@ impl Host {
             readers: RefCell::default(),
             blob_urls: RefCell::default(),
             workers: RefCell::default(),
+            sw: RefCell::default(),
             closing: Cell::new(false),
             ports: RefCell::default(),
             broadcasts: RefCell::default(),
@@ -543,6 +552,7 @@ impl Host {
         self.mo.borrow().trace(out);
         self.selection.borrow().trace(out);
         self.workers.borrow().trace(out);
+        self.sw.borrow().trace(out);
         crate::port::trace(self, out);
         crate::port::trace_broadcasts(self, out);
         self.canvas.borrow().trace(out);

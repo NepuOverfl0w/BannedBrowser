@@ -14,9 +14,6 @@ FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from 
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from a cross-partition iframe
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from a cross-partition shared worker
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from a service worker
-FileAPI/blob/Blob-newobject.any.js#serviceworker	*
-FileAPI/blob/Blob-textStream.any.js#serviceworker	*
-FileAPI/historical.https.html	Service worker test setup
 FileAPI/url/cross-global-revoke.sub.html	It is possible to revoke same-origin blob URLs from a different worker global.
 FileAPI/url/multi-global-origin-serialization.sub.html	Blob URL serialization (specifically the origin) in multi-global situations
 FileAPI/url/sandboxed-iframe.html	*
@@ -8952,9 +8949,8 @@ encoding/encodeInto-tail-unmodified.any.js#serviceworker	*
 encoding/encodeInto-tail-unmodified.any.js#sharedworker	*
 encoding/encodeInto-tail-unmodified.any.js#worker	*
 encoding/encodeInto-tail-unmodified.any.js#worker	encodeInto() leaves the destination beyond written unmodified
-encoding/encodeInto.any.js#serviceworker	*
 encoding/idlharness.any.js	TextDecoderStream interface: existence and properties of interface object
-encoding/idlharness.any.js#serviceworker	*
+encoding/idlharness.any.js#serviceworker	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#sharedworker	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#worker	TextDecoderStream interface: existence and properties of interface object
 encoding/json-document-utf8.html	APPLICATION/JSON with no charset is decoded as UTF-8
@@ -9557,7 +9553,6 @@ encoding/replacement-encodings.any.js#worker	iso-2022-cn - non-empty input decod
 encoding/replacement-encodings.any.js#worker	iso-2022-cn-ext - non-empty input decodes to one replacement character.
 encoding/replacement-encodings.any.js#worker	iso-2022-kr - non-empty input decodes to one replacement character.
 encoding/replacement-encodings.any.js#worker	replacement - non-empty input decodes to one replacement character.
-encoding/single-byte-decoder-iframe.window.js	*
 encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: 866 (XMLHttpRequest)
 encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: cp866 (XMLHttpRequest)
 encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: csibm866 (XMLHttpRequest)
@@ -9727,17 +9722,6 @@ encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: windows-874 (XML
 encoding/single-byte-decoder.any.js?XMLHttpRequest	x-mac-cyrillic: x-mac-cyrillic (XMLHttpRequest)
 encoding/single-byte-decoder.any.js?XMLHttpRequest	x-mac-cyrillic: x-mac-ukrainian (XMLHttpRequest)
 encoding/sniffing.html	No (UTF-8) sniffing allowed
-encoding/streams/backpressure.any.js#serviceworker	*
-encoding/streams/decode-attributes.any.js#serviceworker	*
-encoding/streams/decode-bad-chunks.any.js#serviceworker	*
-encoding/streams/decode-ignore-bom.any.js#serviceworker	*
-encoding/streams/decode-incomplete-input.any.js#serviceworker	*
-encoding/streams/decode-non-utf8.any.js#serviceworker	*
-encoding/streams/decode-split-character.any.js#serviceworker	*
-encoding/streams/decode-utf8.any.js#serviceworker	*
-encoding/streams/encode-bad-chunks.any.js#serviceworker	*
-encoding/streams/encode-utf8.any.js#serviceworker	*
-encoding/streams/readable-writable-properties.any.js#serviceworker	*
 encoding/streams/realms.window.js	TextDecoderStream's readable and writable attributes should come from the same realm as the constructor definition
 encoding/streams/realms.window.js	TextEncoderStream's readable and writable attributes should come from the same realm as the constructor definition
 encoding/streams/realms.window.js	TypeError for chunk with the wrong type should come from constructor realm of TextDecoderStream
@@ -9750,11 +9734,8 @@ encoding/streams/realms.window.js	the result object when read is called after wr
 encoding/streams/realms.window.js	the result object when write is called with a pending read should come from the same realm as the constructor of TextDecoderStream
 encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer detached during arg conversion
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
-encoding/textdecoder-copy.any.js#serviceworker	*
-encoding/textdecoder-streaming.any.js#serviceworker	*
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
-fetch/api/basic/accept-header.any.js#serviceworker	*
 fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/aiff MIME type
 fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/midi MIME type
 fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/whatever MIME type
@@ -9776,22 +9757,18 @@ fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script w
 fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/fli MIME type
 fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/whatever MIME type
 fetch/api/basic/conditional-get.any.js	Testing conditional GET with ETags
-fetch/api/basic/conditional-get.any.js#serviceworker	*
+fetch/api/basic/conditional-get.any.js#serviceworker	Testing conditional GET with ETags
 fetch/api/basic/conditional-get.any.js#sharedworker	Testing conditional GET with ETags
 fetch/api/basic/conditional-get.any.js#worker	Testing conditional GET with ETags
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
-fetch/api/basic/error-after-response.any.js#serviceworker	*
+fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise
+fetch/api/basic/error-after-response.any.js#serviceworker	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#sharedworker	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#sharedworker	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#worker	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#worker	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/fetch-in-popup-from-iframe.html	Fetch from initial empty document in popup opened from iframe
-fetch/api/basic/gc.any.js#serviceworker	*
-fetch/api/basic/header-value-combining.any.js#serviceworker	*
-fetch/api/basic/header-value-null-byte.any.js#serviceworker	*
-fetch/api/basic/historical.any.js#serviceworker	*
-fetch/api/basic/http-response-code.any.js#serviceworker	*
 fetch/api/basic/keepalive.any.js	[keepalive] simple GET request on 'pagehide' [no payload]
 fetch/api/basic/keepalive.any.js	[keepalive] simple GET request on 'unload' [no payload]
 fetch/api/basic/keepalive.any.js	[keepalive] simple POST request on 'pagehide' [no payload]
@@ -9817,16 +9794,14 @@ fetch/api/basic/referrer.any.js#worker	origin-when-cross-origin policy on a cros
 fetch/api/basic/referrer.any.js#worker	origin-when-cross-origin policy on a cross-origin URL after same-origin redirection
 fetch/api/basic/referrer.any.js#worker	origin-when-cross-origin policy on a same-origin URL
 fetch/api/basic/referrer.any.js#worker	origin-when-cross-origin policy on a same-origin URL after cross-origin redirection
-fetch/api/basic/request-forbidden-headers.any.js#serviceworker	*
-fetch/api/basic/request-head.any.js#serviceworker	*
 fetch/api/basic/request-headers-case.any.js	Multiple headers with the same name, different case (THIS-IS-A-TEST first)
 fetch/api/basic/request-headers-case.any.js	Multiple headers with the same name, different case (THIS-is-A-test first)
-fetch/api/basic/request-headers-case.any.js#serviceworker	*
+fetch/api/basic/request-headers-case.any.js#serviceworker	Multiple headers with the same name, different case (THIS-IS-A-TEST first)
+fetch/api/basic/request-headers-case.any.js#serviceworker	Multiple headers with the same name, different case (THIS-is-A-test first)
 fetch/api/basic/request-headers-case.any.js#sharedworker	Multiple headers with the same name, different case (THIS-IS-A-TEST first)
 fetch/api/basic/request-headers-case.any.js#sharedworker	Multiple headers with the same name, different case (THIS-is-A-test first)
 fetch/api/basic/request-headers-case.any.js#worker	Multiple headers with the same name, different case (THIS-IS-A-TEST first)
 fetch/api/basic/request-headers-case.any.js#worker	Multiple headers with the same name, different case (THIS-is-A-test first)
-fetch/api/basic/request-headers-nonascii.any.js#serviceworker	*
 fetch/api/basic/request-headers.any.js	Fetch with Chicken
 fetch/api/basic/request-headers.any.js	Fetch with Chicken with body
 fetch/api/basic/request-headers.any.js	Fetch with POST and mode "no-cors" needs an Origin header
@@ -9849,7 +9824,28 @@ fetch/api/basic/request-headers.any.js	Fetch with PUT with body
 fetch/api/basic/request-headers.any.js	Fetch with PUT without body
 fetch/api/basic/request-headers.any.js	Fetch with TacO and mode "cors" needs an Origin header
 fetch/api/basic/request-headers.any.js	Fetch with TacO and mode "same-origin" needs an Origin header
-fetch/api/basic/request-headers.any.js#serviceworker	*
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with Chicken
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with Chicken with body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST and mode "no-cors" needs an Origin header
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST and mode "same-origin" needs an Origin header
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with ArrayBuffer body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Blob body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Blob body with mime type
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with DataView body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Float16Array body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Float32Array body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Float64Array body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with FormData body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Int8Array body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with URLSearchParams body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with Uint8Array body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST with text body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with POST without body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with PUT and mode "same-origin" needs an Origin header
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with PUT with body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with PUT without body
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with TacO and mode "cors" needs an Origin header
+fetch/api/basic/request-headers.any.js#serviceworker	Fetch with TacO and mode "same-origin" needs an Origin header
 fetch/api/basic/request-headers.any.js#sharedworker	Fetch with Chicken
 fetch/api/basic/request-headers.any.js#sharedworker	Fetch with Chicken with body
 fetch/api/basic/request-headers.any.js#sharedworker	Fetch with POST and mode "no-cors" needs an Origin header
@@ -9897,16 +9893,16 @@ fetch/api/basic/request-headers.any.js#worker	Fetch with TacO and mode "same-ori
 fetch/api/basic/request-referrer-redirected-worker.html	*
 fetch/api/basic/request-referrer.any.js	about:client referrer
 fetch/api/basic/request-referrer.any.js	url referrer
-fetch/api/basic/request-referrer.any.js#serviceworker	*
+fetch/api/basic/request-referrer.any.js#serviceworker	about:client referrer
+fetch/api/basic/request-referrer.any.js#serviceworker	url referrer
 fetch/api/basic/request-referrer.any.js#sharedworker	about:client referrer
 fetch/api/basic/request-referrer.any.js#sharedworker	url referrer
 fetch/api/basic/request-referrer.any.js#worker	about:client referrer
 fetch/api/basic/request-referrer.any.js#worker	url referrer
 fetch/api/basic/request-upload-421.any.js	Fetch with POST with text body on 421 response should be retried once on new connection.
-fetch/api/basic/request-upload-421.any.js#serviceworker	*
+fetch/api/basic/request-upload-421.any.js#serviceworker	Fetch with POST with text body on 421 response should be retried once on new connection.
 fetch/api/basic/request-upload-421.any.js#sharedworker	Fetch with POST with text body on 421 response should be retried once on new connection.
 fetch/api/basic/request-upload-421.any.js#worker	Fetch with POST with text body on 421 response should be retried once on new connection.
-fetch/api/basic/request-upload.any.js#serviceworker	*
 fetch/api/basic/request-upload.h2.any.js	*
 fetch/api/basic/request-upload.h2.any.js	Feature detect for POST with ReadableStream
 fetch/api/basic/request-upload.h2.any.js	Feature detect for POST with ReadableStream, using request object
@@ -9919,6 +9915,16 @@ fetch/api/basic/request-upload.h2.any.js	Streaming upload with body containing a
 fetch/api/basic/request-upload.h2.any.js	Streaming upload with body containing null
 fetch/api/basic/request-upload.h2.any.js	Synchronous feature detect fails if feature unsupported
 fetch/api/basic/request-upload.h2.any.js#serviceworker	*
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Feature detect for POST with ReadableStream
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Feature detect for POST with ReadableStream, using request object
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Fetch with POST with ReadableStream
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Fetch with POST with empty ReadableStream
+fetch/api/basic/request-upload.h2.any.js#serviceworker	ReadbleStream should be closed on signal.abort
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Streaming upload should fail on a 401 response
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Streaming upload with body containing a String
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Streaming upload with body containing a number
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Streaming upload with body containing null
+fetch/api/basic/request-upload.h2.any.js#serviceworker	Synchronous feature detect fails if feature unsupported
 fetch/api/basic/request-upload.h2.any.js#sharedworker	*
 fetch/api/basic/request-upload.h2.any.js#sharedworker	Feature detect for POST with ReadableStream
 fetch/api/basic/request-upload.h2.any.js#sharedworker	Feature detect for POST with ReadableStream, using request object
@@ -9941,7 +9947,6 @@ fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body conta
 fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body containing a number
 fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body containing null
 fetch/api/basic/request-upload.h2.any.js#worker	Synchronous feature detect fails if feature unsupported
-fetch/api/basic/response-null-body.any.js#serviceworker	*
 fetch/api/basic/scheme-about.any.js	Fetching about:blank with method GET is KO
 fetch/api/basic/scheme-about.any.js	Fetching about:blank with method POST is KO
 fetch/api/basic/scheme-about.any.js	Fetching about:blank with method PUT is KO
@@ -9949,7 +9954,13 @@ fetch/api/basic/scheme-about.any.js	Fetching about:blank with range header does 
 fetch/api/basic/scheme-about.any.js	Fetching about:config with method GET is KO
 fetch/api/basic/scheme-about.any.js	Fetching about:invalid.com with method GET is KO
 fetch/api/basic/scheme-about.any.js	Fetching about:unicorn with method GET is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	*
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method GET is KO
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method POST is KO
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method PUT is KO
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with range header does not affect behavior
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:config with method GET is KO
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:invalid.com with method GET is KO
+fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:unicorn with method GET is KO
 fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method GET is KO
 fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method POST is KO
 fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method PUT is KO
@@ -9967,7 +9978,7 @@ fetch/api/basic/scheme-about.any.js#worker	Fetching about:unicorn with method GE
 fetch/api/basic/scheme-blob.sub.any.js	Fetching URL.createObjectURL(invalid_type_blob) is OK
 fetch/api/basic/scheme-blob.sub.any.js#worker	Fetching URL.createObjectURL(invalid_type_blob) is OK
 fetch/api/basic/scheme-data.any.js	Fetching [GET] data:notAdataUrl.com is KO
-fetch/api/basic/scheme-data.any.js#serviceworker	*
+fetch/api/basic/scheme-data.any.js#serviceworker	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-data.any.js#sharedworker	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-data.any.js#worker	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-others.sub.any.js	Fetching aaa://web-platform.test:8000/ is KO
@@ -9986,7 +9997,22 @@ fetch/api/basic/scheme-others.sub.any.js	Fetching nfs://web-platform.test:8000/ 
 fetch/api/basic/scheme-others.sub.any.js	Fetching pop://web-platform.test:8000/ is KO
 fetch/api/basic/scheme-others.sub.any.js	Fetching rtsp://web-platform.test:8000/ is KO
 fetch/api/basic/scheme-others.sub.any.js	Fetching snmp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	*
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching aaa://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching cap://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching cid://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dav://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dict://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dns://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching geo://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching im://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching imap://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching ipp://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching ldap://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching mailto://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching nfs://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching pop://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching rtsp://web-platform.test:8000/ is KO
+fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching snmp://web-platform.test:8000/ is KO
 fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching aaa://web-platform.test:8000/ is KO
 fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching cap://web-platform.test:8000/ is KO
 fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching cid://web-platform.test:8000/ is KO
@@ -10035,13 +10061,12 @@ fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 500 should
 fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 502 should be the empty string
 fetch/api/basic/stream-response.any.js	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js	Stream response's body when content-type is present
-fetch/api/basic/stream-response.any.js#serviceworker	*
+fetch/api/basic/stream-response.any.js#serviceworker	Stream response's body when content-type is not present
+fetch/api/basic/stream-response.any.js#serviceworker	Stream response's body when content-type is present
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is present
-fetch/api/basic/stream-safe-creation.any.js#serviceworker	*
-fetch/api/basic/text-utf8.any.js#serviceworker	*
 fetch/api/body/textstream.any.js	Request.textStream() basic functionality
 fetch/api/body/textstream.any.js	Request.textStream() ignores Content-Type charset (UTF-16LE)
 fetch/api/body/textstream.any.js	Request.textStream() with null body
@@ -10052,7 +10077,16 @@ fetch/api/body/textstream.any.js	Response.textStream() with empty body
 fetch/api/body/textstream.any.js	Response.textStream() with null body
 fetch/api/body/textstream.any.js	textStream method existence
 fetch/api/body/textstream.any.js	textStream() handles chunked byte stream input
-fetch/api/body/textstream.any.js#serviceworker	*
+fetch/api/body/textstream.any.js#serviceworker	Request.textStream() basic functionality
+fetch/api/body/textstream.any.js#serviceworker	Request.textStream() ignores Content-Type charset (UTF-16LE)
+fetch/api/body/textstream.any.js#serviceworker	Request.textStream() with null body
+fetch/api/body/textstream.any.js#serviceworker	Response.textStream() basic functionality
+fetch/api/body/textstream.any.js#serviceworker	Response.textStream() ignores Content-Type charset (UTF-16LE)
+fetch/api/body/textstream.any.js#serviceworker	Response.textStream() ignores invalid Content-Type charset (invalid-charset)
+fetch/api/body/textstream.any.js#serviceworker	Response.textStream() with empty body
+fetch/api/body/textstream.any.js#serviceworker	Response.textStream() with null body
+fetch/api/body/textstream.any.js#serviceworker	textStream method existence
+fetch/api/body/textstream.any.js#serviceworker	textStream() handles chunked byte stream input
 fetch/api/body/textstream.any.js#sharedworker	Request.textStream() basic functionality
 fetch/api/body/textstream.any.js#sharedworker	Request.textStream() ignores Content-Type charset (UTF-16LE)
 fetch/api/body/textstream.any.js#sharedworker	Request.textStream() with null body
@@ -10073,37 +10107,25 @@ fetch/api/body/textstream.any.js#worker	Response.textStream() with empty body
 fetch/api/body/textstream.any.js#worker	Response.textStream() with null body
 fetch/api/body/textstream.any.js#worker	textStream method existence
 fetch/api/body/textstream.any.js#worker	textStream() handles chunked byte stream input
-fetch/api/headers/header-setcookie.any.js#serviceworker	*
-fetch/api/headers/header-values-last-event-id.any.js#serviceworker	*
-fetch/api/headers/header-values-normalize.any.js#serviceworker	*
-fetch/api/headers/header-values.any.js#serviceworker	*
-fetch/api/headers/headers-basic.any.js#serviceworker	*
-fetch/api/headers/headers-casing.any.js#serviceworker	*
-fetch/api/headers/headers-combine.any.js#serviceworker	*
-fetch/api/headers/headers-errors.any.js#serviceworker	*
-fetch/api/headers/headers-forbidden-override.any.js#serviceworker	*
-fetch/api/headers/headers-no-cors.any.js#serviceworker	*
-fetch/api/headers/headers-normalize.any.js#serviceworker	*
-fetch/api/headers/headers-record.any.js#serviceworker	*
-fetch/api/headers/headers-structure.any.js#serviceworker	*
-fetch/api/request/destination/fetch-destination-frame.https.html	Initialize global state
+fetch/api/request/destination/fetch-destination-frame.https.html	*
 fetch/api/request/destination/fetch-destination-frame.https.html	frame fetches with a "frame" Request.destination
-fetch/api/request/destination/fetch-destination-iframe.https.html	Initialize global state
+fetch/api/request/destination/fetch-destination-iframe.https.html	*
 fetch/api/request/destination/fetch-destination-iframe.https.html	iframe fetches with a "iframe" Request.destination
+fetch/api/request/destination/fetch-destination-no-load-event.https.html	*
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	@import fetches with a "style" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	Background image fetches with an "image" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	CSS font fetches with an "font" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	Cache.add() fetches with an empty string Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	Font loading API fetches with an "font" Request.destination
-fetch/api/request/destination/fetch-destination-no-load-event.https.html	Initialize global state
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	SVG use element fetches with an "image" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	importScripts() fetches with a "script" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	sendBeacon() fetches with an empty string Request.destination
+fetch/api/request/destination/fetch-destination-prefetch.https.html	*
 fetch/api/request/destination/fetch-destination-prefetch.https.html	HTMLLinkElement with rel=prefetch fetches with an empty string Request.destination
-fetch/api/request/destination/fetch-destination-prefetch.https.html	Initialize global state
+fetch/api/request/destination/fetch-destination-worker.https.html	*
 fetch/api/request/destination/fetch-destination-worker.https.html	DedicatedWorker fetches with a "worker" Request.destination
-fetch/api/request/destination/fetch-destination-worker.https.html	Initialize global state
 fetch/api/request/destination/fetch-destination-worker.https.html	SharedWorker fetches with a "sharedworker" Request.destination
+fetch/api/request/destination/fetch-destination.https.html	*
 fetch/api/request/destination/fetch-destination.https.html	AudioWorklet module fetches with a "audioworklet" Request.destination
 fetch/api/request/destination/fetch-destination.https.html	EventSource() fetches with an empty string Request.destination
 fetch/api/request/destination/fetch-destination.https.html	HTMLAudioElement fetches with an "audio" Request.destination
@@ -10130,15 +10152,13 @@ fetch/api/request/destination/fetch-destination.https.html	HTMLVideoElement fetc
 fetch/api/request/destination/fetch-destination.https.html	Import declaration with `type: "css"` fetches with a "style" Request.destination
 fetch/api/request/destination/fetch-destination.https.html	Import declaration with `type: "json"` fetches with a "json" Request.destination
 fetch/api/request/destination/fetch-destination.https.html	Import declaration with `type: "text"` fetches with a "text" Request.destination
-fetch/api/request/destination/fetch-destination.https.html	Initialize global state
 fetch/api/request/destination/fetch-destination.https.html	SVGImageElement fetches with an "image" Request.destination
 fetch/api/request/destination/fetch-destination.https.html	XMLHttpRequest() fetches with an empty string Request.destination
 fetch/api/request/destination/fetch-destination.https.html	fetch() fetches with an empty string Request.destination
-fetch/api/request/forbidden-method.any.js#serviceworker	*
-fetch/api/request/request-cache-default-conditional.any.js#serviceworker	*
 fetch/api/request/request-cache-default.any.js	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
 fetch/api/request/request-cache-default.any.js	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
-fetch/api/request/request-cache-default.any.js#serviceworker	*
+fetch/api/request/request-cache-default.any.js#serviceworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
+fetch/api/request/request-cache-default.any.js#serviceworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
 fetch/api/request/request-cache-default.any.js#sharedworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
 fetch/api/request/request-cache-default.any.js#sharedworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
 fetch/api/request/request-cache-default.any.js#worker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
@@ -10149,7 +10169,12 @@ fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mo
 fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
 fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
 fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	*
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
+fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
 fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
 fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
 fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
@@ -10162,8 +10187,6 @@ fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-ca
 fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
 fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
 fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-no-cache.any.js#serviceworker	*
-fetch/api/request/request-cache-no-store.any.js#serviceworker	*
 fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and fresh response
 fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and stale response
 fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and fresh response
@@ -10210,7 +10233,10 @@ fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does st
 fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
 fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
 fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#serviceworker	*
+fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
+fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
+fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
+fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
 fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
 fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
 fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
@@ -10219,53 +10245,25 @@ fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode 
 fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
 fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
 fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
-fetch/api/request/request-clone-readable-stream-body.any.js#serviceworker	*
 fetch/api/request/request-consume-empty.any.js	Consume empty FormData request body as text
-fetch/api/request/request-consume-empty.any.js#serviceworker	*
+fetch/api/request/request-consume-empty.any.js#serviceworker	Consume empty FormData request body as text
 fetch/api/request/request-consume-empty.any.js#sharedworker	Consume empty FormData request body as text
 fetch/api/request/request-consume-empty.any.js#worker	Consume empty FormData request body as text
-fetch/api/request/request-consume.any.js#serviceworker	*
-fetch/api/request/request-disturbed.any.js#serviceworker	*
-fetch/api/request/request-error.any.js#serviceworker	*
-fetch/api/request/request-headers.any.js#serviceworker	*
-fetch/api/request/request-init-002.any.js#serviceworker	*
-fetch/api/request/request-init-stream.any.js#serviceworker	*
-fetch/api/request/request-keepalive.any.js#serviceworker	*
 fetch/api/request/request-reset-attributes.https.html	Request.isHistoryNavigation is reset with non-empty RequestInit
 fetch/api/request/request-reset-attributes.https.html	Request.isReloadNavigation is reset with non-empty RequestInit
 fetch/api/request/request-reset-attributes.https.html	Request.mode is reset with non-empty RequestInit when it's "navigate"
 fetch/api/request/request-structure.any.js	Check isHistoryNavigation attribute
 fetch/api/request/request-structure.any.js	Check isReloadNavigation attribute
-fetch/api/request/request-structure.any.js#serviceworker	*
+fetch/api/request/request-structure.any.js#serviceworker	Check isHistoryNavigation attribute
+fetch/api/request/request-structure.any.js#serviceworker	Check isReloadNavigation attribute
 fetch/api/request/request-structure.any.js#sharedworker	Check isHistoryNavigation attribute
 fetch/api/request/request-structure.any.js#sharedworker	Check isReloadNavigation attribute
 fetch/api/request/request-structure.any.js#worker	Check isHistoryNavigation attribute
 fetch/api/request/request-structure.any.js#worker	Check isReloadNavigation attribute
-fetch/api/response/response-cancel-stream.any.js#serviceworker	*
-fetch/api/response/response-clone.any.js#serviceworker	*
 fetch/api/response/response-consume-empty.any.js	Consume empty FormData response body as text
-fetch/api/response/response-consume-empty.any.js#serviceworker	*
+fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#worker	Consume empty FormData response body as text
-fetch/api/response/response-consume-stream.any.js#serviceworker	*
-fetch/api/response/response-error-from-stream.any.js#serviceworker	*
-fetch/api/response/response-error.any.js#serviceworker	*
-fetch/api/response/response-from-stream.any.js#serviceworker	*
-fetch/api/response/response-headers-guard.any.js#serviceworker	*
-fetch/api/response/response-init-001.any.js#serviceworker	*
-fetch/api/response/response-init-002.any.js#serviceworker	*
-fetch/api/response/response-static-error.any.js#serviceworker	*
-fetch/api/response/response-static-json.any.js#serviceworker	*
-fetch/api/response/response-static-redirect.any.js#serviceworker	*
-fetch/api/response/response-stream-bad-chunk.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-1.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-2.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-3.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-4.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-5.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-6.any.js#serviceworker	*
-fetch/api/response/response-stream-disturbed-by-pipe.any.js#serviceworker	*
-fetch/api/response/response-stream-with-broken-then.any.js#serviceworker	*
 html/canvas/element/2d.conformance.requirements.missingargs.html	Missing arguments cause TypeError
 html/canvas/element/2d.text-root-font-relative-units.html	font: em still resolves against the canvas element
 html/canvas/element/2d.text-root-font-relative-units.html	font: rcap resolves against the root element
@@ -13262,52 +13260,19 @@ shadow-dom/untriaged/user-interaction/ranges-and-selections/test-001.html	A_07_0
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_01_02_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_07_02_T02
 shadow-dom/wheel-event-related-target.html	wheel relatedTarget should be retargeted to shadow host when entering shadow DOM
-streams/idlharness.any.js#serviceworker	*
-streams/piping/abort.any.js#serviceworker	*
-streams/piping/close-propagation-backward.any.js#serviceworker	*
-streams/piping/close-propagation-forward.any.js#serviceworker	*
-streams/piping/error-propagation-backward.any.js#serviceworker	*
-streams/piping/error-propagation-forward.any.js#serviceworker	*
-streams/piping/flow-control.any.js#serviceworker	*
 streams/piping/general-addition.any.js	enqueue() must not synchronously call write algorithm
-streams/piping/general-addition.any.js#serviceworker	*
+streams/piping/general-addition.any.js#serviceworker	enqueue() must not synchronously call write algorithm
 streams/piping/general-addition.any.js#sharedworker	enqueue() must not synchronously call write algorithm
 streams/piping/general-addition.any.js#worker	enqueue() must not synchronously call write algorithm
-streams/piping/general.any.js#serviceworker	*
-streams/piping/multiple-propagation.any.js#serviceworker	*
-streams/piping/pipe-through.any.js#serviceworker	*
-streams/piping/then-interception.any.js#serviceworker	*
-streams/piping/throwing-options.any.js#serviceworker	*
-streams/piping/transform-streams.any.js#serviceworker	*
-streams/queuing-strategies.any.js#serviceworker	*
-streams/readable-byte-streams/bad-buffers-and-views.any.js#serviceworker	*
-streams/readable-byte-streams/construct-byob-request.any.js#serviceworker	*
-streams/readable-byte-streams/enqueue-with-detached-buffer.any.js#serviceworker	*
-streams/readable-byte-streams/general.any.js#serviceworker	*
-streams/readable-byte-streams/non-transferable-buffers.any.js#serviceworker	*
-streams/readable-byte-streams/patched-global.any.js#serviceworker	*
-streams/readable-byte-streams/read-min.any.js#serviceworker	*
-streams/readable-byte-streams/respond-after-enqueue.any.js#serviceworker	*
-streams/readable-byte-streams/tee.any.js#serviceworker	*
-streams/readable-byte-streams/templated.any.js#serviceworker	*
 streams/readable-streams/async-iterator.any.js	next() that succeeds; return()
 streams/readable-streams/async-iterator.any.js	next() that succeeds; return() [no awaiting]
-streams/readable-streams/async-iterator.any.js#serviceworker	*
+streams/readable-streams/async-iterator.any.js#serviceworker	next() that succeeds; return()
+streams/readable-streams/async-iterator.any.js#serviceworker	next() that succeeds; return() [no awaiting]
 streams/readable-streams/async-iterator.any.js#sharedworker	next() that succeeds; return()
 streams/readable-streams/async-iterator.any.js#sharedworker	next() that succeeds; return() [no awaiting]
 streams/readable-streams/async-iterator.any.js#worker	next() that succeeds; return()
 streams/readable-streams/async-iterator.any.js#worker	next() that succeeds; return() [no awaiting]
-streams/readable-streams/bad-strategies.any.js#serviceworker	*
-streams/readable-streams/bad-underlying-sources.any.js#serviceworker	*
-streams/readable-streams/cancel.any.js#serviceworker	*
-streams/readable-streams/constructor.any.js#serviceworker	*
-streams/readable-streams/count-queuing-strategy-integration.any.js#serviceworker	*
 streams/readable-streams/cross-realm-crash.window.js	should not crash on reading from stream cancelled in destroyed realm
-streams/readable-streams/default-reader.any.js#serviceworker	*
-streams/readable-streams/floating-point-total-queue-size.any.js#serviceworker	*
-streams/readable-streams/from.any.js#serviceworker	*
-streams/readable-streams/garbage-collection.any.js#serviceworker	*
-streams/readable-streams/general.any.js#serviceworker	*
 streams/readable-streams/global.html	Can enqueue chunks from multiple globals
 streams/readable-streams/global.html	Cancel promise is created in same global as stream
 streams/readable-streams/global.html	Closed Promise in correct global
@@ -13317,7 +13282,8 @@ streams/readable-streams/global.html	Stream objects created in expected globals
 streams/readable-streams/global.html	Tee Branches in correct global
 streams/readable-streams/owning-type-message-port.tentative.any.js	Second branch of owning ReadableStream tee should end up into errors with transfer only values
 streams/readable-streams/owning-type-message-port.tentative.any.js	Transferred MessageChannel works as expected
-streams/readable-streams/owning-type-message-port.tentative.any.js#serviceworker	*
+streams/readable-streams/owning-type-message-port.tentative.any.js#serviceworker	Second branch of owning ReadableStream tee should end up into errors with transfer only values
+streams/readable-streams/owning-type-message-port.tentative.any.js#serviceworker	Transferred MessageChannel works as expected
 streams/readable-streams/owning-type-message-port.tentative.any.js#sharedworker	Second branch of owning ReadableStream tee should end up into errors with transfer only values
 streams/readable-streams/owning-type-message-port.tentative.any.js#sharedworker	Transferred MessageChannel works as expected
 streams/readable-streams/owning-type-message-port.tentative.any.js#worker	Second branch of owning ReadableStream tee should end up into errors with transfer only values
@@ -13327,7 +13293,11 @@ streams/readable-streams/owning-type-video-frame.tentative.any.js	ReadableStream
 streams/readable-streams/owning-type-video-frame.tentative.any.js	ReadableStream of type owning should close serialized chunks
 streams/readable-streams/owning-type-video-frame.tentative.any.js	ReadableStream of type owning should error when trying to enqueue not serializable values
 streams/readable-streams/owning-type-video-frame.tentative.any.js	ReadableStream of type owning should transfer JS chunks with transferred values
-streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	*
+streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	ReadableStream of type owning should clone JS Objects with serializables when teeing
+streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	ReadableStream of type owning should clone serializable objects when teeing
+streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	ReadableStream of type owning should close serialized chunks
+streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	ReadableStream of type owning should error when trying to enqueue not serializable values
+streams/readable-streams/owning-type-video-frame.tentative.any.js#serviceworker	ReadableStream of type owning should transfer JS chunks with transferred values
 streams/readable-streams/owning-type-video-frame.tentative.any.js#sharedworker	ReadableStream of type owning should clone JS Objects with serializables when teeing
 streams/readable-streams/owning-type-video-frame.tentative.any.js#sharedworker	ReadableStream of type owning should clone serializable objects when teeing
 streams/readable-streams/owning-type-video-frame.tentative.any.js#sharedworker	ReadableStream of type owning should close serialized chunks
@@ -13343,7 +13313,11 @@ streams/readable-streams/owning-type.tentative.any.js	ReadableStream of type own
 streams/readable-streams/owning-type.tentative.any.js	ReadableStream of type owning should transfer enqueued chunks
 streams/readable-streams/owning-type.tentative.any.js	ReadableStream should be able to call enqueue with an empty transfer list
 streams/readable-streams/owning-type.tentative.any.js	ReadableStream should check transfer parameter
-streams/readable-streams/owning-type.tentative.any.js#serviceworker	*
+streams/readable-streams/owning-type.tentative.any.js#serviceworker	ReadableStream can be constructed with owning type
+streams/readable-streams/owning-type.tentative.any.js#serviceworker	ReadableStream of type owning should call start with a ReadableStreamDefaultController
+streams/readable-streams/owning-type.tentative.any.js#serviceworker	ReadableStream of type owning should transfer enqueued chunks
+streams/readable-streams/owning-type.tentative.any.js#serviceworker	ReadableStream should be able to call enqueue with an empty transfer list
+streams/readable-streams/owning-type.tentative.any.js#serviceworker	ReadableStream should check transfer parameter
 streams/readable-streams/owning-type.tentative.any.js#sharedworker	ReadableStream can be constructed with owning type
 streams/readable-streams/owning-type.tentative.any.js#sharedworker	ReadableStream of type owning should call start with a ReadableStreamDefaultController
 streams/readable-streams/owning-type.tentative.any.js#sharedworker	ReadableStream of type owning should transfer enqueued chunks
@@ -13354,10 +13328,6 @@ streams/readable-streams/owning-type.tentative.any.js#worker	ReadableStream of t
 streams/readable-streams/owning-type.tentative.any.js#worker	ReadableStream of type owning should transfer enqueued chunks
 streams/readable-streams/owning-type.tentative.any.js#worker	ReadableStream should be able to call enqueue with an empty transfer list
 streams/readable-streams/owning-type.tentative.any.js#worker	ReadableStream should check transfer parameter
-streams/readable-streams/patched-global.any.js#serviceworker	*
-streams/readable-streams/reentrant-strategies.any.js#serviceworker	*
-streams/readable-streams/tee.any.js#serviceworker	*
-streams/readable-streams/templated.any.js#serviceworker	*
 streams/transferable/audioworklet.https.html	A ReadableStream can be transferred to an AudioWorkletProcessor
 streams/transferable/audioworklet.https.html	A TransformStream can be transferred to an AudioWorkletProcessor
 streams/transferable/audioworklet.https.html	A WritableStream can be transferred to an AudioWorkletProcessor
@@ -13402,8 +13372,8 @@ streams/transferable/reason.html	reason with a simple value of 'null' should be 
 streams/transferable/reason.html	reason with a simple value of 'true' should be preserved
 streams/transferable/reason.html	reason with a simple value of 'undefined' should be preserved
 streams/transferable/reason.html	the type and message of a TypeError should be preserved
-streams/transferable/service-worker.https.html	*
-streams/transferable/service-worker.https.html	service-worker
+streams/transferable/service-worker.https.html	postMessage in a service worker should be able to transfer ReadableStream
+streams/transferable/service-worker.https.html	serviceWorker.controller.postMessage should be able to transfer a ReadableStream
 streams/transferable/shared-worker.html	postMessage in a worker should be able to transfer a ReadableStream
 streams/transferable/shared-worker.html	worker.postMessage should be able to transfer a ReadableStream
 streams/transferable/transfer-with-messageport.window.js	ReadableStream must not be serializable
@@ -13432,41 +13402,18 @@ streams/transferable/writable-stream.html	second write should wait for first und
 streams/transferable/writable-stream.html	window.postMessage should be able to transfer a WritableStream
 streams/transferable/writable-stream.html	window.postMessage should be able to transfer a {readable, writable} pair
 streams/transferable/writable-stream.html	writing a unclonable object should error the stream
-streams/transform-streams/backpressure.any.js#serviceworker	*
-streams/transform-streams/cancel.any.js#serviceworker	*
 streams/transform-streams/errors.any.js	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
 streams/transform-streams/errors.any.js	controller.error() should close writable immediately after readable.cancel()
-streams/transform-streams/errors.any.js#serviceworker	*
+streams/transform-streams/errors.any.js#serviceworker	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
+streams/transform-streams/errors.any.js#serviceworker	controller.error() should close writable immediately after readable.cancel()
 streams/transform-streams/errors.any.js#sharedworker	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
 streams/transform-streams/errors.any.js#sharedworker	controller.error() should close writable immediately after readable.cancel()
 streams/transform-streams/errors.any.js#worker	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
 streams/transform-streams/errors.any.js#worker	controller.error() should close writable immediately after readable.cancel()
-streams/transform-streams/flush.any.js#serviceworker	*
 streams/transform-streams/general.any.js	terminate() should abort writable immediately after readable.cancel()
-streams/transform-streams/general.any.js#serviceworker	*
+streams/transform-streams/general.any.js#serviceworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#sharedworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#worker	terminate() should abort writable immediately after readable.cancel()
-streams/transform-streams/lipfuzz.any.js#serviceworker	*
-streams/transform-streams/patched-global.any.js#serviceworker	*
-streams/transform-streams/properties.any.js#serviceworker	*
-streams/transform-streams/reentrant-strategies.any.js#serviceworker	*
-streams/transform-streams/strategies.any.js#serviceworker	*
-streams/transform-streams/terminate.any.js#serviceworker	*
-streams/writable-streams/aborting.any.js#serviceworker	*
-streams/writable-streams/bad-strategies.any.js#serviceworker	*
-streams/writable-streams/bad-underlying-sinks.any.js#serviceworker	*
-streams/writable-streams/byte-length-queuing-strategy.any.js#serviceworker	*
-streams/writable-streams/close.any.js#serviceworker	*
-streams/writable-streams/constructor.any.js#serviceworker	*
-streams/writable-streams/count-queuing-strategy.any.js#serviceworker	*
-streams/writable-streams/error.any.js#serviceworker	*
-streams/writable-streams/floating-point-total-queue-size.any.js#serviceworker	*
-streams/writable-streams/garbage-collection.any.js#serviceworker	*
-streams/writable-streams/general.any.js#serviceworker	*
-streams/writable-streams/properties.any.js#serviceworker	*
-streams/writable-streams/reentrant-strategy.any.js#serviceworker	*
-streams/writable-streams/start.any.js#serviceworker	*
-streams/writable-streams/write.any.js#serviceworker	*
 url/data-uri-fragment.html	Data URI parsing of fragments
 url/failure.html	window.open(): asdf://%43|/ should throw
 url/failure.html	window.open(): data://:443 should throw
@@ -13710,14 +13657,14 @@ webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from 
 webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from data URL shared workers should be self-contained
 webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from opaque origins should be self-contained
 webmessaging/broadcastchannel/ordering.html	Messages are delivered in port creation order across multiple frames
-webmessaging/broadcastchannel/service-worker.https.html	BroadcastChannel works in service workers
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages from closed worker to parent should be ignored (BC created after closing)
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages from closed worker to parent should be ignored (BC created before closing)
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages within closed worker should be ignored (BCs created after closing)
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages within closed worker should be ignored (BCs created before closing)
 webmessaging/message-channels/historical.any.js	MessagePort should not have an onclose event handler IDL attribute
 webmessaging/message-channels/historical.any.js	No close event should be fired when an entangled port is closed
-webmessaging/message-channels/historical.any.js#serviceworker	*
+webmessaging/message-channels/historical.any.js#serviceworker	MessagePort should not have an onclose event handler IDL attribute
+webmessaging/message-channels/historical.any.js#serviceworker	No close event should be fired when an entangled port is closed
 webmessaging/message-channels/historical.any.js#sharedworker	MessagePort should not have an onclose event handler IDL attribute
 webmessaging/message-channels/historical.any.js#sharedworker	No close event should be fired when an entangled port is closed
 webmessaging/message-channels/historical.any.js#worker	MessagePort should not have an onclose event handler IDL attribute
@@ -13750,17 +13697,10 @@ workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*
 workers/SharedWorker_blobUrl.html	Blob URL shared by document on SharedWorker
-workers/Worker-base64.any.js#serviceworker	*
 workers/Worker-constructor-proto.any.js	Tests that setting the proto of a built in constructor is not reset.
-workers/Worker-custom-event.any.js#serviceworker	*
 workers/Worker-location.sub.any.js#sharedworker	Test WorkerLocation properties.
 workers/Worker-nested-importScripts-error.html	Tests that errors from the import scripts come from the expected file.
-workers/Worker-replace-event-handler.any.js#serviceworker	*
-workers/Worker-replace-global-constructor.any.js#serviceworker	*
-workers/Worker-replace-self.any.js#serviceworker	*
 workers/WorkerGlobalScope_requestAnimationFrame.worker.js	WorkerGlobalScope_requestAnimationFrame
-workers/WorkerNavigator-hardware-concurrency.any.js#serviceworker	*
-workers/WorkerNavigator.any.js#serviceworker	*
 workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness on Linux and Fuchsia should contain fixed values
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
 workers/baseurl/alpha/import-in-moduleworker.html	Base URL in module dedicated workers: import
@@ -13779,9 +13719,26 @@ workers/data-url.html	indexedDB is present
 workers/dedicated-worker-parse-error-failure.html	Classic worker construction for script with syntax error should dispatch an event named error.
 workers/dedicated-worker-parse-error-failure.html	Static import on classic worker should dispatch an event named error.
 workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse error dispatches plain Event at Worker
-workers/examples/general.any.js#serviceworker	*
+workers/examples/general.any.js#serviceworker	Worker top-level script is a generated script.
 workers/examples/general.any.js#sharedworker	Worker top-level script is a generated script.
-workers/importscripts_mime.any.js#serviceworker	*
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: TEXT/HTML is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: TeXt/HtMl is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: Text/html is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: aaa/aaa is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: application/octet-stream is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: application/xml is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: image/png is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: potato/text is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/Html is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv; charset=utf-8 is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv;bla;bla is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv;charset=utf-8 is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/html is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/plain is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/potato is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: video/mpeg is blocked.
+workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: zzz/zzz is blocked.
 workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: TEXT/HTML is blocked.
 workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: TeXt/HtMl is blocked.
 workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: Text/html is blocked.
@@ -13872,7 +13829,6 @@ workers/interfaces/WorkerGlobalScope/location/redirect-module.html	WorkerLocatio
 workers/interfaces/WorkerGlobalScope/location/redirect-sharedworker.html	*
 workers/interfaces/WorkerGlobalScope/location/redirect.html	*
 workers/interfaces/WorkerGlobalScope/location/redirect.html	WorkerLocation with redirects: classic dedicated workers
-workers/interfaces/WorkerGlobalScope/location/returns-same-object.any.js#serviceworker	*
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: handler
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: listener
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: module: handler
@@ -13909,10 +13865,10 @@ workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evalua
 workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evaluation error => Worker.onerror handler
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	*
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	onerror, "not handled" with only window.onerror defined
-workers/interfaces/WorkerGlobalScope/self.any.js#serviceworker	*
 workers/interfaces/WorkerUtils/importScripts/blob-url.worker.js	Blob URLs work on importScripts
 workers/interfaces/WorkerUtils/importScripts/blob-url.worker.js	Revoking a blob URL in an earlier script will not fail
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	*
+workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin syntax error
+workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin throw
 workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#sharedworker	Cross-origin syntax error
 workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#sharedworker	Cross-origin throw
 workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#worker	Cross-origin syntax error
@@ -14122,7 +14078,7 @@ workers/semantics/interface-objects/003.any.js#sharedworker	The IDBTransaction i
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBVersionChangeEvent interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The PromiseRejectionEvent interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The WebSocket interface object should be exposed
-workers/semantics/multiple-workers/exposure.any.js#serviceworker	*
+workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
 workers/semantics/navigation/001.html	*
 workers/semantics/navigation/001.html	navigating
 workers/semantics/navigation/002.html	*

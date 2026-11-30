@@ -107,6 +107,16 @@ pub fn new_event(vm: &mut Vm, h: &Host, class: C, proto: Option<ObjRef>, ty: &st
 }
 
 /// Set a subclass field of an event.
+/// Whether event `o` is being dispatched (its dispatch flag).
+pub fn is_dispatching(vm: &Vm, o: ObjRef) -> bool {
+    flags(vm, o) & DISPATCH != 0
+}
+
+/// Whether event `o` is trusted (its isTrusted).
+pub fn is_trusted(vm: &Vm, o: ObjRef) -> bool {
+    flags(vm, o) & TRUSTED != 0
+}
+
 pub fn set_field(vm: &mut Vm, o: ObjRef, name: &str, v: Value) {
     if let Value::Object(x) = slot(vm, o, S_EXTRA) {
         vm.heap.obj_mut(x).props.insert(PropKey::named(name), Prop::data(v, true, true, true));
@@ -176,7 +186,7 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'n', Value::Null)]
         }
-        C::MessageEvent => vec![
+        C::MessageEvent | C::ExtendableMessageEvent => vec![
             ("data", 'a', Value::Null),
             ("lastEventId", 's', js("")),
             ("origin", 's', js("")),

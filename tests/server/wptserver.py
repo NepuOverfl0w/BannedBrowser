@@ -20,6 +20,12 @@ def main():
     from wptserve.stash import StashServer
 
     class Handler(Http1WebTestRequestHandler):
+        # wptserve writes a response's head and body separately; with Nagle's
+        # algorithm the body then waits for the client's delayed ACK (~40 ms on
+        # Linux) on every reused connection, which made fixture-heavy tests run
+        # into their harness timeout. Browsers' servers and clients send at once.
+        disable_nagle_algorithm = True
+
         def finish_handling_h1(self, request_line_is_valid):
             logical = self.headers.get("X-BB-WPT-URL")
             if logical:

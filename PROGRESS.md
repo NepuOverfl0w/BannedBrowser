@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,181 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,137 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -64,6 +64,8 @@ Implementation breadth, not a conformance claim; the failing subtests are under
   real GET/POST transport, constraint validation (exact decimal step checks, large years).
 * **Storage and workers:** per-origin localStorage, sessionStorage, document.cookie, dedicated
   and shared workers (SharedWorker: one per constructor origin, URL and name in the process),
+  service workers (registration jobs, install/activate with `waitUntil`, updates,
+  `skipWaiting`, Clients and `claim()`, messages both ways; no fetch interception yet),
   worker script credentials and redirect restrictions, structured clone and transfer
   (ImageData pixels and FileList graphs included), postMessage, MessageChannel/MessagePort,
   BroadcastChannel.
@@ -88,13 +90,12 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-11-30 on `main` at `53317d4` (Linux; CI's Ubuntu run of the same commit gave
-the same totals). The runner now discovers far more tests than before (secure, `.sub.`,
-legacy-encoding and stream tests, every requested worker scope), so these totals aren't
-comparable with the 105,535/126,687 measured at `e98db80`. Against that run, no directory's
-pass count went down and 50 went up.
+Measured 2026-11-30 with service workers (the commit after `d6e24fd`, Linux). The service
+worker variants of `.any.js` tests now run instead of failing as a whole, so the totals
+count more subtests than the 710,622 measured at `53317d4`. Against CI's Ubuntu run of
+`d6e24fd`, no directory's pass count went down and 25 went up.
 
-**Web API WPT: 696,618 / 710,622 subtests (98.0 %), 3,158 / 5,431 files fully passing.**
+**Web API WPT: 699,375 / 713,330 subtests (98.0 %), 3,308 / 5,431 files fully passing.**
 The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
@@ -103,14 +104,14 @@ The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 | `html/` (canvas, details, constraints) | 2,544 / 4,950 | 2,406 (wide-gamut canvas 1,243, ImageBitmap 292, canvas text 255) |
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 3,616 / 4,679 | 1,063 (scoped registries 560, reactions 170) |
-| `encoding/` | 601,835 / 602,639 | 804 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
-| `fetch/` | 3,720 / 4,229 | 509 (basic 285, request 107) |
+| `encoding/` | 602,150 / 602,940 | 790 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
+| `fetch/` | 4,732 / 5,250 | 518 (basic, request, service worker fetch interception) |
 | `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
-| `workers/` | 1,086 / 1,502 | 416 (modules 126, ServiceWorker scopes) |
+| `workers/` | 1,110 / 1,535 | 425 (modules 126, importScripts 36, onerror 31) |
 | `url/` | 10,883 / 11,109 | 226 |
-| `streams/` | 4,211 / 4,415 | 204 (transferable streams 73) |
-| `FileAPI/` | 1,566 / 1,595 | 29 (blob URL storage partitioning, ServiceWorker, `window.open`) |
-| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,232 / 2,333 | 101 |
+| `streams/` | 5,601 / 5,755 | 154 (transferable streams) |
+| `FileAPI/` | 1,580 / 1,606 | 26 (blob URL storage partitioning, `window.open`) |
+| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,234 / 2,335 | 101 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
 87/87, html5lib tokenizer 7046/7046, WPT tree construction 1959/1959 (+ 14/14 script-on),
@@ -121,7 +122,9 @@ Public Suffix List vectors 78/78, test262 parse and execution 48803/48803 each.
 Under `AGENTS.md` rules 9–10, milestone E is unfinished until the Web API WPT runs pass in
 full. The main gaps behind the failures above:
 
-* **No ServiceWorker.** Every `.any.js` test that asks for the serviceworker scope fails.
+* **Service workers:** no fetch interception (FetchEvent) yet, so no page or request is
+  controlled through navigation (tests that wait for interception time out), no Cache API,
+  navigation preload or persistence of registrations.
 * **Cross-origin security:** CORS and preflight, response tainting beyond the filtered
   response types, CSP, module script integrity, `document.domain`, iframe sandboxing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
