@@ -270,10 +270,11 @@ pub fn structured_clone(vm: &mut Vm, c: NativeCall) -> R {
     // borrowed structuredClone function. WebIDL substitutes the current global
     // for an undefined/null receiver; arbitrary receivers are not global scopes.
     let current = host(vm)?;
-    let target = if c.this.is_nullish() {
+    let this = vm.unwrap_window_proxy(&c.this);
+    let target = if this.is_nullish() {
         current
     } else {
-        let Value::Object(object) = c.this else { return vm.type_error("Illegal invocation") };
+        let Value::Object(object) = this else { return vm.type_error("Illegal invocation") };
         let Some(target) = vm
             .global_realm(object)
             .and_then(|realm| vm.realm_host::<Host>(realm))
@@ -529,6 +530,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let origin_ms = h.embedder.time_origin_ms() + h.embedder.now_ms();
     let self_tx = to_tx.clone();
     let interrupt = Arc::new(AtomicBool::new(false));
+    let blob_origin = (url.scheme() == "blob").then(|| crate::frames::origin(&h));
     let start = WorkerStart {
         url,
         source,
@@ -536,6 +538,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         module,
         credentials: crate::net::credentials_for(&h, if module { &credentials } else { "same-origin" }),
         creator_origin: own,
+        blob_origin,
         net,
         ua,
         origin_ms,
@@ -709,6 +712,9 @@ struct WorkerStart {
     module: bool,
     credentials: crate::net::Credentials,
     creator_origin: bb_url::Origin,
+    /// A blob: URL worker's origin: its creator's (HTML §10.2.4 "run a worker" step 13:
+    /// the blob URL entry's environment's origin), an opaque one keeping its identity.
+    blob_origin: Option<crate::frames::FrameOrigin>,
     net: Option<Arc<dyn WorkerNet>>,
     ua: String,
     origin_ms: f64,
@@ -878,6 +884,9 @@ fn run_worker(s: WorkerStart) {
             .with_partition(s.partition),
     );
     let mut w = crate::Window::new_worker(s.url.clone(), emb.clone(), &s.name);
+    if let Some(origin) = s.blob_origin {
+        w.host.frames.borrow_mut().origin = origin;
+    }
     w.vm.interrupt = Some(s.interrupt.clone());
     w.host.workers.borrow_mut().link = Some(s.link.clone());
     // HTML §10.2.4 "run a worker" step 12: fetch the script.

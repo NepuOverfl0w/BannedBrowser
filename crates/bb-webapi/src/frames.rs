@@ -5,20 +5,21 @@
 //! Every window of a page lives in the page's one VM, each in its own realm with its own
 //! [`Host`]. A connected iframe gets a child host at once (an about:blank document), and its
 //! `src`/`srcdoc` loads in a task, which replaces that host with a new one (a new realm) for
-//! the new document. Code reaches another window only through a WindowProxy: when the two
-//! are same origin that is the other realm's global object itself; otherwise it is a
-//! cross-origin wrapper made in the accessing realm, which offers only the members HTML
-//! §7.2.1.3.1 "CrossOriginProperties" lists and throws a SecurityError for anything else.
-//! Same origin is an equivalence relation, so a getter may decide by its own realm's origin:
-//! code can only call a realm's functions if it is same origin with that realm.
+//! the new document. Code reaches a window only through its navigable's WindowProxy (HTML
+//! §7.2.3), one bb-js proxy object per navigable that keeps its identity across
+//! navigations. Each access asks `proxy_target` what it stands for in the accessing realm:
+//! the window's global object itself when the two are same origin, otherwise a
+//! cross-origin wrapper made in the accessing realm. That wrapper offers only the members
+//! HTML §7.2.1.3.1 "CrossOriginProperties" lists, and throws a SecurityError for anything
+//! else. Same origin is an equivalence relation, so a getter may decide by its own realm's
+//! origin: code can only call a realm's functions if it is same origin with that realm.
 //!
-//! Not done yet: WindowProxy identity across navigations (after a frame navigates, its
-//! `contentWindow` is the new document's global), `document.domain`, sandboxing, frames in
-//! documents other than the window's, and cross-frame node adoption (nodes of one frame's
-//! document can't be inserted into another's: they belong to the other realm's host).
+//! Not done yet: `document.domain`, sandboxing, frames in documents other than the window's,
+//! and cross-frame node adoption (nodes of one frame's document can't be inserted into
+//! another's: they belong to the other realm's host).
 
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -85,11 +86,58 @@ impl FrameOrigin {
 /// A navigable (HTML §7.3.1): the window currently shown in it.
 pub struct Nav {
     pub active: RefCell<Weak<Host>>,
+    /// HTML §7.3.1.1: a top-level traversable's opener browsing context (window.opener).
+    pub opener: RefCell<Weak<Nav>>,
+    /// A top-level traversable this page's scripts opened (window.open): its navigations
+    /// load in this VM, and scripts may close it (HTML §7.3.1.1 "is created by web
+    /// content", "script-closable").
+    pub auxiliary: Cell<bool>,
+    /// HTML §7.3.1.1 "is closing".
+    pub closing: Cell<bool>,
+    /// The browsing context group of a top-level traversable (HTML §7.3.1.1): windows
+    /// opened with noopener get a group of their own, so names don't find them.
+    pub group: Cell<u64>,
+    /// Its id for its WindowProxy (`NAVS`).
+    pub id: u64,
+    /// Its WindowProxy (HTML §7.2.3), once a window was shown in it.
+    pub proxy: Cell<Option<ObjRef>>,
+    /// An auxiliary window's viewport size and screen position from window.open's
+    /// features (CSSOM View §4); a missing size is the page's.
+    pub size: Cell<(Option<f64>, Option<f64>)>,
+    pub position: Cell<(f64, f64)>,
+    /// HTML §7.3.1.1 "is popup".
+    pub popup: Cell<bool>,
+}
+
+static NEXT_NAV: AtomicU64 = AtomicU64::new(1);
+
+thread_local! {
+    /// Navigables by id, for the WindowProxy objects of this thread's VMs.
+    static NAVS: RefCell<std::collections::HashMap<u64, Weak<Nav>>> = RefCell::default();
 }
 
 impl Nav {
-    fn new() -> Rc<Nav> {
-        Rc::new(Nav { active: RefCell::new(Weak::new()) })
+    pub(crate) fn new() -> Rc<Nav> {
+        let nav = Rc::new(Nav {
+            active: RefCell::new(Weak::new()),
+            opener: RefCell::new(Weak::new()),
+            auxiliary: Cell::new(false),
+            closing: Cell::new(false),
+            group: Cell::new(0),
+            id: NEXT_NAV.fetch_add(1, Ordering::Relaxed),
+            proxy: Cell::new(None),
+            size: Cell::new((None, None)),
+            position: Cell::new((0.0, 0.0)),
+            popup: Cell::new(false),
+        });
+        NAVS.with(|m| {
+            let mut m = m.borrow_mut();
+            if m.len() >= 256 && m.len().is_power_of_two() {
+                m.retain(|_, n| n.strong_count() > 0);
+            }
+            m.insert(nav.id, Rc::downgrade(&nav));
+        });
+        nav
     }
     pub fn host(&self) -> Option<Rc<Host>> {
         self.active.borrow().upgrade().filter(|h| !h.frames.borrow().destroyed)
@@ -134,6 +182,16 @@ pub struct FrameState {
     pub nested: bool,
     /// The active document's resolved Blob URL entry, retained for reload.
     pub blob_document: Option<(Url, BlobDocument)>,
+    /// The auxiliary top-level windows the page's scripts opened (shared by the family,
+    /// which they join): this keeps them alive.
+    pub popups: Rc<RefCell<Vec<Rc<Host>>>>,
+    /// HTML §6.4.3 "last activation timestamp" (+∞: never activated).
+    pub last_activation: f64,
+    /// The global is a Window (not a worker's global scope): script sees it through the
+    /// navigable's WindowProxy.
+    pub window_scope: bool,
+    /// The window's document is its navigable's initial about:blank document (HTML §7.1.4).
+    pub initial_blank: bool,
 }
 
 impl Default for FrameState {
@@ -152,12 +210,17 @@ impl Default for FrameState {
             script_parser: false,
             nested: false,
             blob_document: None,
+            popups: Rc::default(),
+            last_activation: f64::INFINITY,
+            window_scope: false,
+            initial_blank: false,
         }
     }
 }
 
 impl FrameState {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        out.extend(self.nav.proxy.get());
         for r in &self.remotes {
             out.push(r.window);
             out.extend(r.location);
@@ -205,7 +268,7 @@ pub fn parent_of(h: &Host) -> Option<(Rc<Host>, NodeId)> {
     Some((p, *n))
 }
 
-fn top_of(h: &Rc<Host>) -> Rc<Host> {
+pub(crate) fn top_of(h: &Rc<Host>) -> Rc<Host> {
     let mut cur = h.clone();
     while let Some((p, _)) = parent_of(&cur) {
         cur = p;
@@ -242,11 +305,85 @@ pub fn proxy_for(vm: &mut Vm, acc: &Rc<Host>, target: &Rc<Host>) -> R {
     if target.frames.borrow().destroyed {
         return Ok(Value::Null);
     }
-    if same_origin(acc, target) {
-        return Ok(target.window.get().map_or(Value::Null, Value::Object));
+    let _ = acc;
+    Ok(window_proxy(vm, target))
+}
+
+/// HTML §7.2.3 WindowProxy: the object script sees for window `h` (its navigable's
+/// WindowProxy; a worker's global scope is itself).
+pub fn window_proxy(vm: &mut Vm, h: &Host) -> Value {
+    let Some(w) = h.window.get() else { return Value::Undefined };
+    let nav = {
+        let f = h.frames.borrow();
+        if !f.window_scope {
+            return Value::Object(w);
+        }
+        f.nav.clone()
+    };
+    if let Some(p) = nav.proxy.get() {
+        return Value::Object(p);
     }
-    let nav = target.frames.borrow().nav.clone();
-    remote_window(vm, acc, &nav)
+    let p = vm.new_window_proxy(w, nav.id);
+    nav.proxy.set(Some(p));
+    Value::Object(p)
+}
+
+/// Make window `h`'s WindowProxy stand for it (a new window in its navigable), and the
+/// `this` of its realm's global code and its `globalThis`. Runs in `h`'s realm.
+pub(crate) fn attach_proxy(vm: &mut Vm, h: &Host) {
+    h.frames.borrow_mut().window_scope = true;
+    let (Some(w), Some(p)) = (h.window.get(), h.frames.borrow().nav.proxy.get()) else {
+        if let Value::Object(p) = window_proxy(vm, h) {
+            vm.set_global_this(p);
+            define_global_this(vm, p);
+        }
+        return;
+    };
+    vm.set_window_proxy_target(p, w);
+    vm.set_global_this(p);
+    define_global_this(vm, p);
+}
+
+fn define_global_this(vm: &mut Vm, p: ObjRef) {
+    let g = vm.realm.global;
+    vm.heap
+        .obj_mut(g)
+        .props
+        .insert(PropKey::lit("globalThis"), bb_js::vm::heap::Prop::data(Value::Object(p), true, false, true));
+}
+
+/// What a WindowProxy for navigable `id` stands for in the current realm
+/// (`Vm::window_proxy_target`): the window shown in it, if same origin with the current
+/// realm's, else this realm's cross-origin wrapper for it.
+pub fn proxy_target(vm: &mut Vm, id: u64) -> Option<ObjRef> {
+    let nav = NAVS.with(|m| m.borrow().get(&id).and_then(Weak::upgrade))?;
+    let target = nav.active.borrow().upgrade()?;
+    // The common case: a window's own code using `window`.
+    if target.frames.borrow().realm == vm.cur_realm && !target.frames.borrow().destroyed {
+        return target.window.get();
+    }
+    let acc = host(vm).ok()?;
+    if same_origin(&acc, &target) {
+        return target.window.get();
+    }
+    match remote_window(vm, &acc, &nav) {
+        Ok(Value::Object(o)) => Some(o),
+        _ => None,
+    }
+}
+
+/// A value going to script: a window's global object becomes its WindowProxy.
+pub fn expose(vm: &mut Vm, v: Value) -> Value {
+    let Value::Object(o) = v else { return v };
+    // Platform objects (nodes and the rest) are never global objects.
+    if matches!(vm.heap.obj(o).kind, bb_js::vm::heap::Kind::Host(_)) {
+        return v;
+    }
+    let Some(realm) = vm.global_realm(o) else { return v };
+    match vm.realm_host::<Host>(realm) {
+        Some(h) if h.window.get() == Some(o) => window_proxy(vm, &h),
+        _ => v,
+    }
 }
 
 fn remote_index(acc: &Host, nav: &Rc<Nav>) -> Option<usize> {
@@ -263,7 +400,16 @@ fn remote_window(vm: &mut Vm, acc: &Rc<Host>, nav: &Rc<Nav>) -> R {
     for name in ["window", "self", "frames"] {
         attr(vm, o, name, |_, c| Ok(c.this.clone()), None);
     }
-    attr(vm, o, "closed", |vm, c| Ok(Value::Bool(remote_target(vm, &c.this)?.1.is_none())), None);
+    attr(
+        vm,
+        o,
+        "closed",
+        |vm, c| {
+            let t = remote_target(vm, &c.this)?.1;
+            Ok(Value::Bool(t.is_none_or(|t| t.frames.borrow().nav.closing.get())))
+        },
+        None,
+    );
     attr(
         vm,
         o,
@@ -300,7 +446,19 @@ fn remote_window(vm: &mut Vm, acc: &Rc<Host>, nav: &Rc<Nav>) -> R {
         },
         None,
     );
-    attr(vm, o, "opener", |_, _| Ok(Value::Null), None);
+    attr(
+        vm,
+        o,
+        "opener",
+        |vm, c| {
+            let (acc, t) = remote_target(vm, &c.this)?;
+            match t.and_then(|t| crate::auxiliary::opener_of(&t)) {
+                Some(op) => proxy_for(vm, &acc, &op),
+                None => Ok(Value::Null),
+            }
+        },
+        None,
+    );
     attr(vm, o, "location", remote_location_get, Some(remote_location_set));
     op(vm, o, "postMessage", 1, |vm, c| {
         let (acc, t) = remote_target(vm, &c.this)?;
@@ -310,7 +468,15 @@ fn remote_window(vm: &mut Vm, acc: &Rc<Host>, nav: &Rc<Nav>) -> R {
             None => Ok(Value::Undefined),
         }
     });
-    for name in ["close", "focus", "blur"] {
+    op(vm, o, "close", 0, |vm, c| {
+        let (acc, t) = remote_target(vm, &c.this)?;
+        let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or(acc);
+        if let Some(t) = t {
+            crate::auxiliary::close(&source, &t);
+        }
+        Ok(Value::Undefined)
+    });
+    for name in ["focus", "blur"] {
         op(vm, o, name, 0, |vm, c| {
             remote_target(vm, &c.this)?;
             Ok(Value::Undefined)
@@ -322,6 +488,7 @@ fn remote_window(vm: &mut Vm, acc: &Rc<Host>, nav: &Rc<Nav>) -> R {
 
 /// A cross-origin wrapper's realm host and its window's host (None once it is gone).
 fn remote_target(vm: &mut Vm, this: &Value) -> JsResult<(Rc<Host>, Option<Rc<Host>>)> {
+    let this = &vm.unwrap_window_proxy(this);
     let Some((class, id)) = vm.host_data(this) else { return vm.type_error("Illegal invocation") };
     if class != CROSS_ORIGIN_WINDOW && class != CROSS_ORIGIN_LOCATION {
         return vm.type_error("Illegal invocation");
@@ -333,7 +500,8 @@ fn remote_target(vm: &mut Vm, this: &Value) -> JsResult<(Rc<Host>, Option<Rc<Hos
 
 fn remote_location_get(vm: &mut Vm, c: NativeCall) -> R {
     let (acc, _) = remote_target(vm, &c.this)?;
-    let Some((_, id)) = vm.host_data(&c.this) else { return Ok(Value::Undefined) };
+    let this = vm.unwrap_window_proxy(&c.this);
+    let Some((_, id)) = vm.host_data(&this) else { return Ok(Value::Undefined) };
     let id = id as usize;
     if let Some(l) = acc.frames.borrow().remotes.get(id).and_then(|r| r.location) {
         return Ok(Value::Object(l));
@@ -368,8 +536,9 @@ fn remote_location_set(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 /// HTML §7.4.2.2 "navigate" `target` to `href` (parsed against `acc`'s document), asked by
-/// `acc` through a cross-origin Location. Only the window's own descendants may be
-/// navigated this way (no top-level or sibling navigation by another origin).
+/// `acc` through a cross-origin Location. Only the window's own descendants, the windows the
+/// page opened and its top-level window's opener may be navigated this way (no sibling
+/// navigation by another origin, and a frame doesn't navigate its own top-level window).
 fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &str) -> R {
     let Some(t) = target else { return Ok(Value::Undefined) };
     let base = base_url(acc, 0);
@@ -385,7 +554,13 @@ fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &s
         }
         cur = parent_of(&p);
     }
-    if !descendant {
+    // A top-level window this page opened, and the opener of the accessor's top-level
+    // window, may be navigated too (HTML §7.4.2.2: without sandboxing, a top-level
+    // traversable may be navigated by any window familiar with it).
+    let popup_or_opener = parent_of(&t).is_none()
+        && (t.frames.borrow().nav.auxiliary.get()
+            || crate::auxiliary::opener_of(&top_of(acc)).is_some_and(|o| Rc::ptr_eq(&o, &t)));
+    if !descendant && !popup_or_opener {
         acc.console.borrow_mut().push(format!(
             "navigation of a cross-origin window that isn't a descendant was blocked ({})",
             url.href()
@@ -406,6 +581,10 @@ pub fn navigate(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url) {
         Some((p, container)) => {
             let target = navigation_target(vm, source, url);
             p.tasks.borrow_mut().push_back(Task::Navigate(container, target))
+        }
+        None if t.frames.borrow().nav.auxiliary.get() => {
+            let target = navigation_target(vm, source, url);
+            t.tasks.borrow_mut().push_back(Task::NavigateTop(target))
         }
         None => *t.pending_navigation.borrow_mut() = Some(url.href()),
     }
@@ -430,7 +609,7 @@ pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
 
 /// HTML §7.4 / URL §4.5: resolve the Blob entry before returning to author code.
 /// The queued document owns native bytes/origin, not an untraced managed value.
-fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
+pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
     if url.scheme() != "blob" {
         return NavTarget::Url(url);
     }
@@ -622,14 +801,21 @@ pub fn exotic_refuse(vm: &mut Vm) -> JsResult<Option<bool>> {
 
 pub fn parent_getter(vm: &mut Vm, _c: NativeCall) -> R {
     let h = host(vm)?;
+    // "If navigable is null, then return null."
+    if h.frames.borrow().destroyed {
+        return Ok(Value::Null);
+    }
     match parent_of(&h) {
         Some((p, _)) => proxy_for(vm, &h, &p),
-        None => Ok(h.window.get().map_or(Value::Undefined, Value::Object)),
+        None => Ok(window_proxy(vm, &h)),
     }
 }
 
 pub fn top_getter(vm: &mut Vm, _c: NativeCall) -> R {
     let h = host(vm)?;
+    if h.frames.borrow().destroyed {
+        return Ok(Value::Null);
+    }
     let t = top_of(&h);
     proxy_for(vm, &h, &t)
 }
@@ -652,11 +838,11 @@ pub fn frame_element_getter(vm: &mut Vm, _c: NativeCall) -> R {
     }
 }
 
-/// The closed attribute: the frame went away.
+/// The closed attribute (HTML §7.2.2.1): the window's navigable went away or is closing.
 pub fn closed_getter(vm: &mut Vm, _c: NativeCall) -> R {
     let h = host(vm)?;
-    let gone = h.frames.borrow().destroyed;
-    Ok(Value::Bool(gone))
+    let f = h.frames.borrow();
+    Ok(Value::Bool(f.destroyed || f.nav.closing.get()))
 }
 
 /// A child window by index (the WindowProxy's indexed properties, served by the
@@ -742,6 +928,10 @@ pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
 struct FrameEmbedder {
     page: Rc<dyn Embedder>,
     same_as_page: bool,
+    /// An auxiliary top-level window: its viewport is the size window.open asked for, else
+    /// the page's.
+    top_level: bool,
+    size: (Option<f64>, Option<f64>),
 }
 
 impl Embedder for FrameEmbedder {
@@ -763,10 +953,18 @@ impl Embedder for FrameEmbedder {
         self.page.time_origin_ms()
     }
     fn viewport(&self) -> (f64, f64) {
-        (300.0, 150.0)
+        if self.top_level {
+            let (w, h) = self.page.viewport();
+            (self.size.0.unwrap_or(w), self.size.1.unwrap_or(h))
+        } else {
+            (300.0, 150.0)
+        }
     }
     fn user_agent(&self) -> String {
         self.page.user_agent()
+    }
+    fn open_auxiliary(&self, url: &Url, activated: bool) -> crate::host::OpenDisposition {
+        self.page.open_auxiliary(url, activated)
     }
     fn fetch_sync(&self, req: crate::net::HttpRequest) -> Result<crate::net::HttpResponse, String> {
         self.page.fetch_sync(req)
@@ -815,18 +1013,19 @@ impl Embedder for FrameEmbedder {
     }
 }
 
-/// A new window for `container` in `parent`'s document, shown in `nav`, with a new realm.
-fn create_host(
+/// A new window shown in `nav`, with a new realm: for `container` in `parent`'s document,
+/// or, with no container, a top-level window `parent`'s page opened (an auxiliary one).
+pub(crate) fn create_host(
     vm: &mut Vm,
     parent: &Rc<Host>,
-    container: NodeId,
+    container: Option<NodeId>,
     nav: Rc<Nav>,
     url: Url,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
-    let (family, depth) = {
+    let (family, popups, depth) = {
         let f = parent.frames.borrow();
-        (f.family.clone(), f.depth + 1)
+        (f.family.clone(), f.popups.clone(), if container.is_some() { f.depth + 1 } else { 0 })
     };
     // A navigation replaces the active window of an existing navigable, so its
     // outgoing host is not an additional child navigable against the page limit.
@@ -844,10 +1043,17 @@ fn create_host(
         return None;
     }
     let top = top_of(parent);
-    let embedder = parent.embedder.frame_embedder(&url, parent, container).unwrap_or_else(|| {
+    let page = family.borrow().iter().find_map(Weak::upgrade).unwrap_or_else(|| top.clone());
+    let own = match container {
+        Some(c) => parent.embedder.frame_embedder(&url, parent, c),
+        None => None,
+    };
+    let embedder = own.unwrap_or_else(|| {
         Rc::new(FrameEmbedder {
-            page: top.embedder.clone(),
-            same_as_page: origin.same(&top.frames.borrow().origin),
+            page: page.embedder.clone(),
+            same_as_page: origin.same(&page.frames.borrow().origin),
+            top_level: container.is_none(),
+            size: nav.size.get(),
         })
     });
     let mut doc = Document::new();
@@ -859,21 +1065,25 @@ fn create_host(
         f.realm = realm;
         f.origin = origin;
         f.nav = nav.clone();
-        f.parent = Some((Rc::downgrade(parent), container));
+        f.parent = container.map(|c| (Rc::downgrade(parent), c));
         f.family = family.clone();
+        f.popups = popups;
         f.depth = depth;
-        f.nested = true;
+        f.nested = page.frames.borrow().nested;
     }
     *nav.active.borrow_mut() = Rc::downgrade(&child);
     family.borrow_mut().push(Rc::downgrade(&child));
-    let name =
-        with_doc_quiet(parent, |d| d.attr(container, "name").unwrap_or("").to_string()).unwrap_or_default();
-    child.set_misc_str("window.name", &name);
+    if let Some(c) = container {
+        let name =
+            with_doc_quiet(parent, |d| d.attr(c, "name").unwrap_or("").to_string()).unwrap_or_default();
+        child.set_misc_str("window.name", &name);
+    }
     let any: Rc<dyn Any> = child.clone();
     let weak = Rc::downgrade(&any);
     vm.try_in_realm(realm, |vm| {
         vm.set_realm_host(weak);
         child.window.set(Some(vm.realm.global));
+        attach_proxy(vm, &child);
         crate::class::install_scope(vm, &child, crate::class::Scope::Window);
     });
     Some(child)
@@ -895,7 +1105,8 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
     }
     let url = Url::parse("about:blank").expect("about:blank parses");
     let nav = Nav::new();
-    let Some(child) = create_host(vm, h, container, nav.clone(), url, origin(h)) else { return Ok(()) };
+    let Some(child) = create_host(vm, h, Some(container), nav.clone(), url, origin(h)) else { return Ok(()) };
+    child.frames.borrow_mut().initial_blank = true;
     h.frames.borrow_mut().children.push(Child { container, nav, host: child.clone() });
     let realm = child.frames.borrow().realm;
     vm.try_in_realm(realm, |vm| {
@@ -1066,7 +1277,7 @@ pub fn install(
     install_document(vm, h, container, (url, content_type.to_string(), body, origin), None, None)
 }
 
-type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
+pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
 
 fn install_document(
     vm: &mut Vm,
@@ -1078,7 +1289,7 @@ fn install_document(
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
-    let child = create_host(vm, h, container, nav, url, origin)?;
+    let child = create_host(vm, h, Some(container), nav, url, origin)?;
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
     }
@@ -1091,8 +1302,56 @@ fn install_document(
         }
     };
     if let Some(old) = old {
+        carry_over(vm, &old, &child);
         destroy(vm, &old);
     }
+    let parent_encoding = if same_origin(h, &child) { with_doc_quiet(h, |doc| doc.encoding) } else { None };
+    show_document(vm, &child, &content_type, body, parent_encoding);
+    load_event(vm, h, container);
+    Some(child)
+}
+
+/// HTML §7.5.1 "initialize the document object": when a navigable's initial about:blank
+/// document is replaced by a document of the same origin, the Window is reused, so what
+/// script attached to it stays. Here the new window takes it over from the old one: the
+/// old global's expandos (own properties a fresh Window doesn't have), and the event
+/// listeners and handlers registered on it. (The new window's built-ins, such as
+/// `Object`, are its own, unlike a reused Window's.)
+pub(crate) fn carry_over(vm: &mut Vm, old: &Host, new: &Host) {
+    if !old.frames.borrow().initial_blank || !same_origin(old, new) {
+        return;
+    }
+    let (Some(from), Some(to)) = (old.window.get(), new.window.get()) else { return };
+    for key in vm.heap.obj(from).props.keys() {
+        if vm.heap.obj(to).props.get(&key).is_some() {
+            continue;
+        }
+        if let Some(p) = vm.heap.obj(from).props.get(&key).cloned() {
+            vm.heap.obj_mut(to).props.insert(key, p);
+        }
+    }
+    if let Some(ls) = old.listeners.borrow_mut().remove(&from) {
+        new.listeners.borrow_mut().entry(to).or_default().extend(ls);
+    }
+    let handlers: Vec<(String, Value)> = {
+        let mut hs = old.handlers.borrow_mut();
+        let names: Vec<String> = hs.keys().filter(|(t, _)| *t == from).map(|(_, n)| n.clone()).collect();
+        names.into_iter().filter_map(|n| hs.remove(&(from, n.clone())).map(|v| (n, v))).collect()
+    };
+    for (name, v) in handlers {
+        new.handlers.borrow_mut().insert((to, name), v);
+    }
+}
+
+/// Parse a fetched document into new window `child` (running its scripts), and fire its
+/// load events.
+pub(crate) fn show_document(
+    vm: &mut Vm,
+    child: &Rc<Host>,
+    content_type: &str,
+    body: Vec<u8>,
+    parent_encoding: Option<&'static encoding_rs::Encoding>,
+) {
     let realm = child.frames.borrow().realm;
     vm.try_in_realm(realm, |vm| {
         let essence = content_type.split(';').next().unwrap_or("").trim().to_string();
@@ -1108,9 +1367,7 @@ fn install_document(
             }
             child.ready_state.set(ReadyState::Interactive);
         } else {
-            let parent_encoding =
-                if same_origin(h, &child) { with_doc_quiet(h, |doc| doc.encoding) } else { None };
-            let (html, encoding) = child.embedder.decode_html(&body, &content_type, parent_encoding);
+            let (html, encoding) = child.embedder.decode_html(&body, content_type, parent_encoding);
             child.docs.borrow_mut()[0].encoding = encoding;
             let html = if content_type.starts_with("text/html") || content_type.is_empty() {
                 html
@@ -1119,12 +1376,10 @@ fn install_document(
             } else {
                 String::new()
             };
-            crate::loader::load(vm, &child, &html);
+            crate::loader::load(vm, child, &html);
         }
-        crate::loader::fire_load(vm, &child);
+        crate::loader::fire_load(vm, child);
     });
-    load_event(vm, h, container);
-    Some(child)
 }
 
 /// The origin of a document the embedder fetched for a frame of `h` at `url`.
@@ -1137,10 +1392,15 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
 
 /// A frame document's controller: the service worker that handled its navigation and the
 /// client id reserved for it.
-type Controller = Option<(u64, String)>;
+pub(crate) type Controller = Option<(u64, String)>;
 
 /// Fetch a frame's document: (URL, content type, body, origin), and its controller.
-fn load(vm: &mut Vm, h: &Host, target: NavTarget, destination: &str) -> (LoadedDocument, Controller) {
+pub(crate) fn load(
+    vm: &mut Vm,
+    h: &Host,
+    target: NavTarget,
+    destination: &str,
+) -> (LoadedDocument, Controller) {
     let html = "text/html".to_string();
     let doc = match target {
         NavTarget::Blob { url, document: Some(document) } => {
@@ -1203,9 +1463,9 @@ fn load_request(
             }
             Some((_, _, FetchOutcome::Error(e))) => (Err(e), None),
             Some((worker, client, FetchOutcome::Fallback)) => {
-                (crate::net::fetch_now(vm, h, req), Some((worker, client)))
+                (crate::net::fetch_now_navigate(vm, h, req), Some((worker, client)))
             }
-            None => (crate::net::fetch_now(vm, h, req), None),
+            None => (crate::net::fetch_now_navigate(vm, h, req), None),
         };
     // A navigation that ends up at another origin doesn't make the worker's client there.
     let controller = match &result {

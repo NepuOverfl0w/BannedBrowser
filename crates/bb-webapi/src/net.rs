@@ -1921,6 +1921,27 @@ pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<Http
     }
 }
 
+/// A navigation's fetch (Fetch §4.1 with mode "navigate", for a frame's or an auxiliary
+/// window's document): redirects are followed here, each hop with the redirect steps of
+/// [`crate::cors::RequestState`] (method rewriting, the referrer policy, the 20-hop limit),
+/// so the embedder's transport never follows them itself.
+pub(crate) fn fetch_now_navigate(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+    if !matches!(req.url.scheme(), "http" | "https") {
+        return fetch_now(vm, h, req);
+    }
+    let include = matches!(req.credentials, Credentials::Include);
+    let origin = crate::frames::origin(h).serialize();
+    let mut state =
+        crate::cors::RequestState::new(req, origin, "navigate", include, h.embedder.storage_partition())?;
+    loop {
+        let resp = fetch_now(vm, h, state.outgoing())?;
+        match state.on_response(resp) {
+            crate::cors::Step::Done(r) => return *r,
+            crate::cors::Step::Redirect => {}
+        }
+    }
+}
+
 /// A Request object for `req` (Service Workers §"Handle Fetch": the FetchEvent's
 /// `request`, a new Request for the fetch's request, its headers guarded immutable).
 pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, destination: &str) -> ObjRef {

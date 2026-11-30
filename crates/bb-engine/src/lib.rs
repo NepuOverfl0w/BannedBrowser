@@ -954,6 +954,12 @@ impl Page {
         Url::parse(&to).ok()
     }
 
+    /// URLs the page's scripts opened with window.open, for the browser to show in new tabs.
+    pub fn take_script_popups(&mut self) -> Vec<Url> {
+        let Some(w) = self.script.as_ref() else { return Vec::new() };
+        std::mem::take(&mut *w.host.pending_popups.borrow_mut())
+    }
+
     /// Recompute styles (e.g. after a viewport or color-scheme change), then lay out.
     pub fn restyle(&mut self) {
         let media = MediaContext {

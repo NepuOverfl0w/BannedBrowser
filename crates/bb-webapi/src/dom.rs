@@ -1231,7 +1231,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         |vm, c| {
             let (h, n) = doc_this(vm, &c)?;
             Ok(match (n.doc, h.window.get()) {
-                (0, Some(w)) => Value::Object(w),
+                (0, Some(_)) => crate::frames::window_proxy(vm, &h),
                 _ => Value::Null,
             })
         },

@@ -193,6 +193,7 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         ],
         C::FormDataEvent => vec![("formData", 'F', Value::Undefined)],
         C::SubmitEvent => vec![("submitter", 'n', Value::Null)],
+        C::PageTransitionEvent => vec![("persisted", 'b', Value::Bool(false))],
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'n', Value::Null)]
         }
@@ -268,7 +269,9 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             ('s', _) => js(&rstr(vm, &v)?),
             ('n', Value::Null) => Value::Null,
             ('n', _) => {
-                if vm.host_data(&v).is_none() && !matches!(&v, Value::Object(o) if Some(*o) == h.window.get())
+                if vm.host_data(&v).is_none()
+                    && vm.window_proxy_id(&v).is_none()
+                    && !matches!(&v, Value::Object(o) if Some(*o) == h.window.get())
                 {
                     return vm.type_error(&format!("{name} is not of the expected type"));
                 }
@@ -342,7 +345,8 @@ pub fn setup_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         "target",
         |vm, c| {
             let o = event_obj(vm, &c.this)?;
-            Ok(slot(vm, o, S_TARGET))
+            let t = slot(vm, o, S_TARGET);
+            Ok(crate::frames::expose(vm, t))
         },
         None,
     );
@@ -352,7 +356,8 @@ pub fn setup_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         "srcElement",
         |vm, c| {
             let o = event_obj(vm, &c.this)?;
-            Ok(slot(vm, o, S_TARGET))
+            let t = slot(vm, o, S_TARGET);
+            Ok(crate::frames::expose(vm, t))
         },
         None,
     );
@@ -362,7 +367,8 @@ pub fn setup_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         "currentTarget",
         |vm, c| {
             let o = event_obj(vm, &c.this)?;
-            Ok(slot(vm, o, S_CURRENT))
+            let t = slot(vm, o, S_CURRENT);
+            Ok(crate::frames::expose(vm, t))
         },
         None,
     );
@@ -543,6 +549,11 @@ pub fn setup_toggle_event(vm: &mut Vm, proto: ObjRef) {
     define_fields(vm, proto, C::ToggleEvent, &[]);
 }
 
+/// PageTransitionEvent (HTML §7.4.6.1): persisted.
+pub fn setup_page_transition_event(vm: &mut Vm, proto: ObjRef) {
+    define_fields(vm, proto, C::PageTransitionEvent, &[]);
+}
+
 /// Fire the submit event at `form` (HTML §4.10.21.3 "submit" step 6.3): a trusted,
 /// bubbling, cancelable SubmitEvent. Returns false if a listener canceled it.
 pub fn fire_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<bool> {
@@ -701,6 +712,8 @@ pub fn event_target_ctor(vm: &mut Vm, c: NativeCall) -> R {
 /// The object an EventTarget method acts on: a platform EventTarget, or the window for
 /// the global object (and an undefined `this`, as in a bare call in a page script).
 fn target_of(vm: &mut Vm, h: &Host, this: &Value) -> JsResult<ObjRef> {
+    // A Window's operations act on the window a WindowProxy `this` stands for.
+    let this = &vm.unwrap_window_proxy(this);
     match this {
         Value::Undefined | Value::Null => match h.window.get() {
             Some(w) => Ok(w),
@@ -1128,7 +1141,7 @@ fn composed_path(vm: &mut Vm, e: ObjRef) -> JsResult<Vec<Value>> {
             max = max.min(cur);
         }
     }
-    Ok(out.into())
+    Ok(out.into_iter().map(|v| crate::frames::expose(vm, v)).collect())
 }
 
 /// DOM §2.9 "invoke" path struct `i` for the capture or bubble pass, then §2.10 "inner
@@ -1214,7 +1227,11 @@ fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_p
 /// WebIDL §3.11 "call a user object's operation" handleEvent.
 fn call_listener(vm: &mut Vm, cb: &Value, t: ObjRef, e: ObjRef) -> JsResult<()> {
     if vm.is_callable(cb) {
-        vm.call(cb, Value::Object(t), vec![Value::Object(e)])?;
+        if not_fully_active(vm, cb) {
+            return Ok(());
+        }
+        let this = crate::frames::expose(vm, Value::Object(t));
+        vm.call(cb, this, vec![Value::Object(e)])?;
         return Ok(());
     }
     let Value::Object(o) = cb else { return Ok(()) };
@@ -1222,8 +1239,23 @@ fn call_listener(vm: &mut Vm, cb: &Value, t: ObjRef, e: ObjRef) -> JsResult<()> 
     if !vm.is_callable(&f) {
         return vm.type_error("the listener has no handleEvent method");
     }
+    if not_fully_active(vm, &f) {
+        return Ok(());
+    }
     vm.call(&f, cb.clone(), vec![Value::Object(e)])?;
     Ok(())
+}
+
+/// DOM §2.10 "inner invoke" and HTML §8.1.8.1 "the event handler processing algorithm": a
+/// callback whose global is a Window whose document isn't fully active (its frame was
+/// removed or navigated away, or its window closed) isn't called.
+fn not_fully_active(vm: &mut Vm, f: &Value) -> bool {
+    let Value::Object(o) = f else { return false };
+    let Ok(realm) = vm.function_realm(*o) else { return false };
+    vm.realm_host::<Host>(realm).is_some_and(|h| {
+        let f = h.frames.borrow();
+        f.window_scope && f.destroyed
+    })
 }
 
 // ---- event handlers (HTML §8.1.8) ----
@@ -1484,7 +1516,7 @@ fn current_handler(vm: &mut Vm, h: &Host, t: ObjRef, name: &str) -> R {
 fn call_handler(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str) -> JsResult<()> {
     let name = format!("on{ty}");
     let f = current_handler(vm, h, t, &name)?;
-    if !vm.is_callable(&f) {
+    if !vm.is_callable(&f) || not_fully_active(vm, &f) {
         return Ok(());
     }
     let is_error_event =
@@ -1494,9 +1526,11 @@ fn call_handler(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str) -> JsResu
             .iter()
             .map(|n| get_field(vm, e, n).unwrap_or_default())
             .collect();
-        vm.call(&f, Value::Object(t), args)?
+        let this = crate::frames::expose(vm, Value::Object(t));
+        vm.call(&f, this, args)?
     } else {
-        vm.call(&f, Value::Object(t), vec![Value::Object(e)])?
+        let this = crate::frames::expose(vm, Value::Object(t));
+        vm.call(&f, this, vec![Value::Object(e)])?
     };
     let cancel_it =
         if is_error_event { matches!(ret, Value::Bool(true)) } else { matches!(ret, Value::Bool(false)) };
@@ -1577,7 +1611,8 @@ pub fn trusted_event(vm: &mut Vm, h: &Host, class: C, ty: &str, bubbles: bool, c
     }
     if let Some(w) = h.window.get() {
         if class != C::Event {
-            set_field(vm, e, "view", Value::Object(w));
+            let view = crate::frames::expose(vm, Value::Object(w));
+            set_field(vm, e, "view", view);
         }
     }
     e
@@ -1590,7 +1625,8 @@ pub fn fire_synthetic_click(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
         set_field(vm, e, name, d);
     }
     if let Some(w) = h.window.get() {
-        set_field(vm, e, "view", Value::Object(w));
+        let view = crate::frames::expose(vm, Value::Object(w));
+        set_field(vm, e, "view", view);
     }
     let t = wrap(vm, h, n)?;
     dispatch(vm, h, e, t)?;

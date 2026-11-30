@@ -331,6 +331,9 @@ fn after_script_event(
     if std::mem::take(&mut p.script_repaint) {
         rerender(id, notify, p, last_render, render);
     }
+    for u in p.take_script_popups() {
+        notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::ForegroundTab });
+    }
     if let Some(u) = p.take_script_navigation() {
         notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::Current });
     } else if let Some(s) = p.take_script_submission() {

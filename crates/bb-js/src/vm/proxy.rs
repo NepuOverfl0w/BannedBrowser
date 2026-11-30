@@ -1,5 +1,10 @@
 //! Proxy exotic objects (§10.5): each internal method calls the handler's trap and checks
 //! the invariants that keep the target's non-configurable and non-extensible facts true.
+//!
+//! A host's WindowProxy objects (HTML §7.2.3) are proxies too: they have no traps (their
+//! handler is an empty object nobody else sees), so every internal method goes to the
+//! target, which the host picks at each access (`Vm::window_proxy_target`): the window
+//! currently shown in the proxy's navigable, or a cross-origin stand-in for it.
 
 use super::heap::*;
 use super::object::{validate_and_apply, PropDesc};
@@ -7,11 +12,13 @@ use super::value::{same_value, PropKey, Value};
 use super::{JsResult, Vm};
 
 pub struct ProxyData {
-    /// `None` once revoked.
+    /// `None` once revoked. For a WindowProxy: the window it last forwarded to.
     pub target: Option<ObjRef>,
     pub handler: Option<ObjRef>,
     pub callable: bool,
     pub constructor: bool,
+    /// The host's id of a WindowProxy's navigable.
+    pub window: Option<u64>,
 }
 
 fn complete(mut d: PropDesc) -> PropDesc {
@@ -34,13 +41,87 @@ impl Vm {
     }
 
     fn proxy_parts(&mut self, o: ObjRef) -> JsResult<(ObjRef, ObjRef)> {
-        match &self.heap.obj(o).kind {
-            Kind::Proxy(p) => match (p.target, p.handler) {
-                (Some(t), Some(h)) => Ok((t, h)),
-                _ => self.type_error("Cannot perform operation on a revoked proxy"),
+        let (target, handler, window) = match &self.heap.obj(o).kind {
+            Kind::Proxy(p) => (p.target, p.handler, p.window),
+            _ => return self.type_error("not a proxy"),
+        };
+        match (target, handler) {
+            (Some(t), Some(h)) => match window {
+                Some(id) => Ok((self.window_target(o, id, t), h)),
+                None => Ok((t, h)),
             },
-            _ => self.type_error("not a proxy"),
+            _ => self.type_error("Cannot perform operation on a revoked proxy"),
         }
+    }
+
+    /// The object WindowProxy `o` (navigable `id`) forwards to now, as the current realm's
+    /// code sees it (`last`, the window it was last set to, when the host doesn't say).
+    fn window_target(&mut self, _o: ObjRef, id: u64, last: ObjRef) -> ObjRef {
+        let Some(f) = self.window_proxy_target else { return last };
+        f(self, id).unwrap_or(last)
+    }
+
+    /// Make `this` an object other than the global object for the current realm's code:
+    /// its global environment's [[GlobalThisValue]] (§9.1.1.4) and the `this` of sloppy
+    /// functions called without one, as a host's WindowProxy is (HTML §7.2.3;
+    /// InitializeHostDefinedRealm's thisValue, §9.6).
+    pub fn set_global_this(&mut self, this: ObjRef) {
+        self.realm.global_this = Value::Object(this);
+        let env = self.realm.global_env;
+        if let EnvKind::Global { this: t, .. } = &mut self.heap.env_mut(env).kind {
+            *t = Value::Object(this);
+        }
+    }
+
+    /// Set the window WindowProxy `p` stands for (its navigable shows a new one).
+    pub fn set_window_proxy_target(&mut self, p: ObjRef, window: ObjRef) {
+        if let Kind::Proxy(d) = &mut self.heap.obj_mut(p).kind {
+            if d.window.is_some() {
+                d.target = Some(window);
+            }
+        }
+    }
+
+    /// A new WindowProxy (HTML §7.2.3) for the host's navigable `id`, forwarding to `window`.
+    pub fn new_window_proxy(&mut self, window: ObjRef, id: u64) -> ObjRef {
+        let handler = self.heap.alloc(Object::new(None, Kind::Ordinary));
+        self.heap.alloc(Object::new(
+            None,
+            Kind::Proxy(Box::new(ProxyData {
+                target: Some(window),
+                handler: Some(handler),
+                callable: false,
+                constructor: false,
+                window: Some(id),
+            })),
+        ))
+    }
+
+    /// The navigable id of a WindowProxy.
+    pub fn window_proxy_id(&self, v: &Value) -> Option<u64> {
+        match v {
+            Value::Object(o) => match &self.heap.obj(*o).kind {
+                Kind::Proxy(p) => p.window,
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// What `v` stands for: the object a WindowProxy forwards to now, else `v` itself.
+    pub fn unwrap_window_proxy(&mut self, v: &Value) -> Value {
+        let Value::Object(o) = v else { return v.clone() };
+        match &self.heap.obj(*o).kind {
+            Kind::Proxy(p) => match (p.window, p.target) {
+                (Some(id), Some(t)) => Value::Object(self.window_target(*o, id, t)),
+                _ => v.clone(),
+            },
+            _ => v.clone(),
+        }
+    }
+
+    fn is_window_proxy(&self, o: ObjRef) -> bool {
+        matches!(&self.heap.obj(o).kind, Kind::Proxy(p) if p.window.is_some())
     }
 
     fn trap(&mut self, h: ObjRef, name: &str) -> JsResult<Option<Value>> {
@@ -66,6 +147,10 @@ impl Vm {
     }
 
     pub(super) fn proxy_set_prototype_of(&mut self, o: ObjRef, v: Option<ObjRef>) -> JsResult<bool> {
+        if self.is_window_proxy(o) {
+            // HTML §7.2.3.2: SetImmutablePrototype.
+            return Ok(self.proxy_get_prototype_of(o)? == v);
+        }
         let (t, h) = self.proxy_parts(o)?;
         let Some(trap) = self.trap(h, "setPrototypeOf")? else { return self.set_prototype_of(t, v) };
         let arg = v.map(Value::Object).unwrap_or(Value::Null);
@@ -83,6 +168,10 @@ impl Vm {
     }
 
     pub(super) fn proxy_is_extensible(&mut self, o: ObjRef) -> JsResult<bool> {
+        if self.is_window_proxy(o) {
+            // HTML §7.2.3.3.
+            return Ok(true);
+        }
         let (t, h) = self.proxy_parts(o)?;
         let Some(trap) = self.trap(h, "isExtensible")? else { return self.is_extensible(t) };
         let r = {
@@ -98,6 +187,10 @@ impl Vm {
     }
 
     pub(super) fn proxy_prevent_extensions(&mut self, o: ObjRef) -> JsResult<bool> {
+        if self.is_window_proxy(o) {
+            // HTML §7.2.3.4.
+            return Ok(false);
+        }
         let (t, h) = self.proxy_parts(o)?;
         let Some(trap) = self.trap(h, "preventExtensions")? else { return self.prevent_extensions(t) };
         let r = {
@@ -394,7 +487,13 @@ pub(super) fn install(vm: &mut Vm) {
         let constructor = vm.is_constructor(&Value::Object(*t));
         Ok(vm.heap.alloc(Object::new(
             None,
-            Kind::Proxy(Box::new(ProxyData { target: Some(*t), handler: Some(*h), callable, constructor })),
+            Kind::Proxy(Box::new(ProxyData {
+                target: Some(*t),
+                handler: Some(*h),
+                callable,
+                constructor,
+                window: None,
+            })),
         )))
     }
     let c = super::realm::native_with(

@@ -17,7 +17,7 @@ type R = JsResult<Value>;
 
 fn window_value(vm: &mut Vm) -> R {
     let h = host(vm)?;
-    Ok(h.window.get().map_or(Value::Undefined, Value::Object))
+    Ok(crate::frames::window_proxy(vm, &h))
 }
 
 pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
@@ -27,7 +27,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     }
     attr(vm, g, "top", crate::frames::top_getter, None);
     attr(vm, g, "parent", crate::frames::parent_getter, None);
-    attr(vm, g, "opener", |_, _| Ok(Value::Null), Some(|_, _| Ok(Value::Undefined)));
+    attr(vm, g, "opener", crate::auxiliary::opener_get, Some(crate::auxiliary::opener_set));
     attr(vm, g, "frameElement", crate::frames::frame_element_getter, None);
     attr(vm, g, "closed", crate::frames::closed_getter, None);
     attr(vm, g, "length", crate::frames::length_getter, None);
@@ -90,8 +90,12 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     for name in ["scrollY", "pageYOffset"] {
         attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.embedder.scroll_offset().1)), None);
     }
-    for name in ["screenX", "screenY", "screenLeft", "screenTop"] {
-        attr(vm, g, name, |_, _| Ok(Value::Number(0.0)), None);
+    // CSSOM View §4: the window's position on the screen (where window.open put it).
+    for name in ["screenX", "screenLeft"] {
+        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.frames.borrow().nav.position.get().0)), None);
+    }
+    for name in ["screenY", "screenTop"] {
+        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.frames.borrow().nav.position.get().1)), None);
     }
     attr(vm, g, "devicePixelRatio", |_, _| Ok(Value::Number(1.0)), None);
     op(vm, g, "postMessage", 1, crate::worker::window_post_message);
@@ -122,11 +126,12 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     op(vm, g, "prompt", 0, |_, _| Ok(Value::Null));
     op(vm, g, "print", 0, |_, _| Ok(Value::Undefined));
     for name in [
-        "focus", "blur", "stop", "close", "scroll", "scrollTo", "scrollBy", "moveTo", "moveBy", "resizeTo",
-        "resizeBy",
+        "focus", "blur", "stop", "scroll", "scrollTo", "scrollBy", "moveTo", "moveBy", "resizeTo", "resizeBy",
     ] {
         op(vm, g, name, 0, |_, _| Ok(Value::Undefined));
     }
+    op(vm, g, "open", 0, crate::auxiliary::open);
+    op(vm, g, "close", 0, crate::auxiliary::close_method);
     install_factories(vm, g);
     crate::storage::install(vm, g);
     crate::events::setup_window_handlers(vm, g);
@@ -134,7 +139,147 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     install_location(vm, g);
     install_navigator(vm, g);
     install_screen(vm, g);
+    install_bars(vm, g);
     setup_global_scope(vm, g);
+    shape_window_attributes(vm, g);
+}
+
+/// The Window's [Replaceable] attributes (HTML §7.2, CSSOM View §4): assigning one replaces
+/// it with an own data property.
+const REPLACEABLE: &[&str] = &[
+    "self",
+    "locationbar",
+    "menubar",
+    "personalbar",
+    "scrollbars",
+    "statusbar",
+    "toolbar",
+    "frames",
+    "parent",
+    "external",
+    "length",
+    "origin",
+    "screen",
+    "scrollX",
+    "scrollY",
+    "pageXOffset",
+    "pageYOffset",
+    "innerWidth",
+    "innerHeight",
+    "screenLeft",
+    "screenTop",
+    "screenX",
+    "screenY",
+    "outerWidth",
+    "outerHeight",
+    "devicePixelRatio",
+];
+
+/// WebIDL §3.7.6 shapes of the Window's attributes: each is an accessor on the global object;
+/// [Replaceable] ones get a setter that defines an own data property, readonly ones
+/// (navigator) none, and [LegacyUnforgeable] ones are non-configurable.
+fn shape_window_attributes(vm: &mut Vm, g: ObjRef) {
+    use bb_js::vm::heap::{Prop, Slot};
+    for name in REPLACEABLE.iter().chain(["navigator"].iter()) {
+        let key = PropKey::named(name);
+        let Some(prop) = vm.heap.obj(g).props.get(&key).map(|p| (p.slot.clone(), p.enumerable)) else {
+            continue;
+        };
+        let getter = match prop.0 {
+            Slot::Accessor(Some(get), _) => get,
+            Slot::Data(v) => bb_js::vm::realm::native_with(
+                vm,
+                &format!("get {name}"),
+                0,
+                |vm, c| Ok(crate::idl::callee_slots(vm, c.callee).into_iter().next().unwrap_or_default()),
+                false,
+                vec![v],
+            ),
+            Slot::Accessor(None, _) => continue,
+        };
+        let setter = (*name != "navigator").then(|| {
+            bb_js::vm::realm::native_with(
+                vm,
+                &format!("set {name}"),
+                1,
+                replaceable_set,
+                false,
+                vec![js(name)],
+            )
+        });
+        vm.heap.obj_mut(g).props.insert(
+            key,
+            Prop {
+                slot: Slot::Accessor(Some(getter), setter),
+                writable: false,
+                enumerable: true,
+                configurable: true,
+            },
+        );
+    }
+    for name in ["window", "document", "location", "top"] {
+        if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::named(name)) {
+            p.configurable = false;
+        }
+    }
+}
+
+/// A [Replaceable] attribute's setter (WebIDL §3.7.6): CreateDataProperty(this, name, V).
+fn replaceable_set(vm: &mut Vm, c: NativeCall) -> R {
+    let name = match crate::idl::callee_slots(vm, c.callee).first() {
+        Some(v) => rstr(vm, v)?,
+        None => return Ok(Value::Undefined),
+    };
+    let h = host(vm)?;
+    if let Some(g) = h.window.get() {
+        vm.heap
+            .obj_mut(g)
+            .props
+            .insert(PropKey::named(&name), bb_js::vm::heap::Prop::data(c.arg(0), true, true, true));
+    }
+    Ok(Value::Undefined)
+}
+
+/// The BarProp objects (HTML §7.2.6): `visible` is false only in a popup (a window
+/// window.open made with size or position features), and `status`, a string the window
+/// keeps; and `external` (HTML §16.4.1), whose methods do nothing.
+fn install_bars(vm: &mut Vm, g: ObjRef) {
+    let bar_proto = vm.new_object();
+    attr(
+        vm,
+        bar_proto,
+        "visible",
+        |vm, _| {
+            let h = host(vm)?;
+            // A window without a browsing context has no visible bars.
+            if h.frames.borrow().destroyed {
+                return Ok(Value::Bool(false));
+            }
+            Ok(Value::Bool(!crate::auxiliary::is_popup(&h)))
+        },
+        None,
+    );
+    bb_js::vm::realm::to_string_tag(vm, bar_proto, "BarProp");
+    for name in ["locationbar", "menubar", "personalbar", "scrollbars", "statusbar", "toolbar"] {
+        let bar = vm.new_object_with_proto(Some(bar_proto));
+        bb_js::vm::realm::value(vm, g, name, Value::Object(bar));
+    }
+    let external = vm.new_object();
+    op(vm, external, "AddSearchProvider", 0, |_, _| Ok(Value::Undefined));
+    op(vm, external, "IsSearchProviderInstalled", 0, |_, _| Ok(Value::Undefined));
+    bb_js::vm::realm::to_string_tag(vm, external, "External");
+    bb_js::vm::realm::value(vm, g, "external", Value::Object(external));
+    attr(
+        vm,
+        g,
+        "status",
+        |vm, _| Ok(js(&host(vm)?.misc_str("window.status"))),
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            host(vm)?.set_misc_str("window.status", &v);
+            Ok(Value::Undefined)
+        }),
+    );
 }
 
 /// The WindowOrWorkerGlobalScope members (HTML §8.1.7): timers, microtasks, base64,
@@ -158,8 +303,10 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
         g,
         "origin",
         |vm, _| {
+            // HTML §8.1.7 origin: the global's settings object's origin (an initial
+            // about:blank document has its creator's).
             let h = host(vm)?;
-            let o = origin_of(&h.url.borrow());
+            let o = crate::frames::origin(&h).serialize();
             Ok(js(&o))
         },
         None,
@@ -328,11 +475,6 @@ fn viewport(vm: &mut Vm, i: usize) -> R {
     let h = host(vm)?;
     let (w, ht) = h.embedder.viewport();
     Ok(Value::Number(if i == 0 { w } else { ht }))
-}
-
-/// The serialized origin of a URL (HTML §7.1.1).
-pub fn origin_of(u: &bb_url::Url) -> String {
-    u.origin().serialize()
 }
 
 /// setTimeout / setInterval (HTML §8.6 "timer initialization steps").
@@ -561,6 +703,12 @@ fn install_navigator(vm: &mut Vm, g: ObjRef) {
     constant(vm, nav, "maxTouchPoints", Value::Number(0.0));
     op(vm, nav, "javaEnabled", 0, |_, _| Ok(Value::Bool(false)));
     attr(vm, nav, "serviceWorker", crate::service_worker::navigator_getter, None);
+    // HTML §6.4.4 navigator.userActivation ([SameObject]): the window's activation state.
+    let ua = vm.new_object();
+    attr(vm, ua, "hasBeenActive", |vm, _| Ok(Value::Bool(crate::auxiliary::has_sticky(&*host(vm)?))), None);
+    attr(vm, ua, "isActive", |vm, _| Ok(Value::Bool(crate::auxiliary::has_transient(&*host(vm)?))), None);
+    bb_js::vm::realm::to_string_tag(vm, ua, "UserActivation");
+    constant(vm, nav, "userActivation", Value::Object(ua));
     bb_js::vm::realm::to_string_tag(vm, nav, "Navigator");
     constant(vm, g, "navigator", Value::Object(nav));
     if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("navigator")) {

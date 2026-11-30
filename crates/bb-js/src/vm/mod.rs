@@ -184,6 +184,9 @@ pub struct Vm {
     /// Objects the host keeps (e.g. its wrapper cache), reported at each collection.
     #[allow(clippy::type_complexity)]
     pub host_trace: Option<Box<dyn Fn(&mut Vec<ObjRef>)>>,
+    /// The object a host's WindowProxy for navigable `id` forwards to now, for code of the
+    /// current realm (None: the navigable is gone; the proxy keeps its last target).
+    pub window_proxy_target: Option<fn(&mut Vm, u64) -> Option<ObjRef>>,
     /// Serializes a platform object for structured clone (None: not serializable).
     #[allow(clippy::type_complexity)]
     pub host_serialize: Option<fn(&mut Vm, ObjRef) -> Option<JsResult<clone::HostSerialization>>>,
@@ -264,6 +267,7 @@ impl Vm {
             host_exotic: None,
             host_report: None,
             host_trace: None,
+            window_proxy_target: None,
             host_serialize: None,
             host_deserialize: None,
             host_deserialize_fields: None,

@@ -8,6 +8,12 @@ the format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
+### Testing
+- WPT now covers `html/browsers/the-window-object`, `html/browsers/windows`,
+  `html/browsers/the-windowproxy-exotic-object` and `html/user-activation`.
+  `WPT_TIMEOUT_MULTIPLIER` scales the runner's real-time waits for workers and fixture
+  requests on slow machines (CI uses 3).
+
 ### Performance
 - Host property access is about 20 % faster in hot loops: node wrappers are found through
   an Fx-hashed table, and switching to the realm that is already current costs no call.
@@ -18,6 +24,26 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `window.open()`, `window.close()` and `window.opener` (HTML §7.2.2.1): a script can open
+  a new top-level window in the page. It loads in a task and its opener can script it
+  (same origin) or reach it through the cross-origin wrapper. The window has a name for
+  link, form and `open()` targets, and `noopener`/`noreferrer` work. Its size and position
+  features become its `innerWidth`/`innerHeight` and `screenX`/`screenY` (CSSOM View §4),
+  and its bars (`locationbar` and so on, new) report whether it is a popup. `close()` fires
+  `pagehide` and `unload` in a task, and `closed` reports it at once. User activation
+  (HTML §6.4.3) follows trusted clicks and keys (`navigator.userActivation`). In the
+  browser window, a popup opened after a click or key press opens in a new tab, and
+  `window.open()` returns null there because the tab can't yet be scripted by its opener.
+  A popup with no recent user input is blocked.
+- WindowProxy objects (HTML §7.2.3): a window is reached through one object per navigable
+  that keeps its identity across navigations and becomes the cross-origin wrapper when the
+  window shown in it is of another origin. This covers `iframe.contentWindow`, `opener`,
+  `parent`, `top`, `self`, `globalThis`, `this` at top level, `MessageEvent.source`,
+  event targets and `document.defaultView`. What script put on a new window (expandos,
+  `onload` and listeners) carries over to the first same-origin document loaded in it.
+- Window attributes have their WebIDL shapes: [Replaceable] ones take assignments, and
+  `window`, `document`, `location` and `top` are unforgeable. `status` and `external` are
+  new.
 - The img element's image loading (HTML §4.8.4.3–§4.8.4.4): `src`/`srcset` changes,
   `new Image()` and parsed or adopted images start a request that is fetched through the
   Fetch layer (no-cors, with credentials) and decoded; `load` or `error` fires, `complete`,
@@ -352,6 +378,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Frame and popup documents follow HTTP redirects in the Fetch layer (mode "navigate",
+  each hop with the redirect steps of fetch()), instead of relying on the embedder.
+- Event listeners and handlers whose callback comes from a removed frame's (or closed
+  window's) realm are no longer called (DOM "inner invoke", HTML's event handler
+  processing algorithm). A removed frame's `window.parent` and `window.top` are null.
+- BroadcastChannel matched channels by the serialized origin, so every opaque origin
+  ("null", such as data: URL documents and workers) heard every other one. Channels now
+  match by origin identity and storage partition. A detached frame's `postMessage()` does
+  nothing.
+- A worker created from a `blob:` URL has its creator's origin (an opaque one keeps its
+  identity), not a new opaque origin.
+- `self.origin` of an initial about:blank document is its creator's origin.
 - **Security:** fetch() and XHR enforce CORS (Fetch §3.2, §4.4, §4.7–§4.9). Before, a page
   could read any other site's response and send any request to it. Cross-origin cors-mode
   requests carry an `Origin` header, requests that aren't simple are preflighted (`OPTIONS`

@@ -1,9 +1,5 @@
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
+FileAPI/BlobURL/cross-partition-navigation.https.html	*
+FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be fetched from a cross-partition dedicated worker
@@ -17,12 +13,8 @@ FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from 
 FileAPI/url/cross-global-revoke.sub.html	It is possible to revoke same-origin blob URLs from a different worker global.
 FileAPI/url/multi-global-origin-serialization.sub.html	Blob URL serialization (specifically the origin) in multi-global situations
 FileAPI/url/sandboxed-iframe.html	*
-FileAPI/url/url-charset.window.js	Blob charset should override <meta charset>.
-FileAPI/url/url-charset.window.js	Blob charset should override any auto-detected charset.
 FileAPI/url/url-in-tags-revoke.window.js	*
 FileAPI/url/url-in-tags-revoke.window.js	Opening a blob URL in a new window by clicking an <a> tag works immediately before revoking the URL.
-FileAPI/url/url-in-tags-revoke.window.js	Opening a blob URL in a new window immediately before revoking it works.
-FileAPI/url/url-in-tags-revoke.window.js	Opening a blob URL in a noopener about:blank window immediately before revoking it works.
 FileAPI/url/url-in-tags.window.js	*
 FileAPI/url/url-in-tags.window.js	Blob URL fragment is implemented.
 FileAPI/url/url-lifetime.html	Terminating worker revokes its URLs
@@ -762,11 +754,7 @@ custom-elements/registries/global.window.js	createElementNS() should throw with 
 custom-elements/registries/global.window.js	importNode() should throw with global registry from another document
 custom-elements/registries/global.window.js	initialize() of global registry should throw for nodes from another document
 custom-elements/registries/initial-about-blank.window.js	A removed iframe's window keeps its document's registry after garbage collection
-custom-elements/registries/initial-about-blank.window.js	Each navigable document has its own registry
 custom-elements/registries/initial-about-blank.window.js	The initial about:blank document keeps its registry when its window is reused
-custom-elements/registries/initial-about-blank.window.js	define() on the initial about:blank document's registry after its window is reused upgrades nothing
-custom-elements/registries/per-document.html	Navigating from the initial about:blank must replace window.customElements
-custom-elements/registries/per-document.html	Navigating from the transient about:blank must replace window.customElements
 custom-elements/registries/pseudo-class-defined.window.js	"custom" :defined doesn't care about your registry
 custom-elements/registries/pseudo-class-defined.window.js	"custom" :defined should apply after initialize
 custom-elements/registries/pseudo-class-defined.window.js	"uncustomized" :defined doesn't care about your registry'
@@ -817,7 +805,6 @@ custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding d
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not affect document tree scope
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not affect shadow roots using other registries
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade disconnected elements
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade nodes in closed windows
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade nodes in constructed documents
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade nodes in detached frames
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should upgrade nodes associated with the registry.
@@ -1223,9 +1210,6 @@ dom/events/event-listener-not-fully-active-adopted-node.html	Adopting the target
 dom/events/event-listener-not-fully-active-adopted-node.html	Event from a node created in a removed iframe's realm still reaches listeners in this document
 dom/events/event-listener-not-fully-active-adopted-node.html	Node created in an iframe's realm and adopted into this document, iframe removed
 dom/events/event-listener-not-fully-active-adopted-node.html	Node created in this realm and adopted into an iframe's document, iframe removed
-dom/events/event-listener-not-fully-active-callback.html	Event handler attribute set to a function from a removed iframe
-dom/events/event-listener-not-fully-active-callback.html	Function callback from a removed iframe, with a fully active target
-dom/events/event-listener-not-fully-active-callback.html	handleEvent() callback from a removed iframe, with a fully active target
 dom/events/event-listener-not-fully-active-navigated.html	Targets in a document that its iframe has navigated away from
 dom/events/event-listener-not-fully-active-navigated.html	Targets in a nested iframe whose parent document is no longer fully active
 dom/events/event-listener-not-fully-active-navigated.html	Targets in a nested iframe whose parent iframe was removed
@@ -1569,7 +1553,6 @@ dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata fo
 dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,undefined,undefined
 dom/nodes/DOMImplementation-createDocument.html	createDocument with missing arguments
 dom/nodes/DOMImplementation-createHTMLDocument.html	createHTMLDocument(): metadata
-dom/nodes/Document-URL.html	Document.URL with redirect
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content into browsing-context document
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content: adopts fragment + children, returns it
 dom/nodes/Document-adoptNode.html	Adopting an Element should adopt its Attr nodes.
@@ -8958,589 +8941,6 @@ encoding/json-document-utf8.html	application/json with no charset is decoded as 
 encoding/json-document-utf8.html	application/json;charset=utf-8 is decoded as UTF-8
 encoding/json-document-utf8.html	application/json;charset=windows-1251 is decoded as UTF-8
 encoding/json-document-utf8.html	text/json with no charset is decoded as UTF-8
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?3001-4000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?4001-5000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?5001-6000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?6001-7000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-cseucpkdfmtjapanese.html?7001-last	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?10001-11000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?11001-12000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?12001-13000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?13001-14000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?14001-15000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?15001-16000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?16001-17000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?17001-18000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?18001-19000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?19001-20000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?20001-21000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?21001-last	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?3001-4000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?4001-5000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?5001-6000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?6001-7000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?7001-8000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?8001-9000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-han.html?9001-10000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?10001-11000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?11001-last	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?3001-4000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?4001-5000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?5001-6000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?6001-7000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?7001-8000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?8001-9000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-hangul.html?9001-10000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-misc.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-misc.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-misc.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-errors-misc.html?3001-last	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?3001-4000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?4001-5000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?5001-6000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?6001-7000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form-x-euc-jp.html?7001-last	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?1-1000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?1001-2000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?2001-3000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?3001-4000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?4001-5000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?5001-6000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?6001-7000	*
-encoding/legacy-mb-japanese/euc-jp/eucjp-encode-form.html?7001-last	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?1-1000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?1001-2000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?2001-3000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?3001-4000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?4001-5000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?5001-6000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?6001-7000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-csiso2022jp.html?7001-last	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?1-1000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?10001-11000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?1001-2000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?11001-12000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?12001-13000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?13001-14000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?14001-15000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?15001-16000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?16001-17000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?17001-18000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?18001-19000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?19001-20000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?20001-21000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?2001-3000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?21001-last	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?3001-4000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?4001-5000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?5001-6000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?6001-7000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?7001-8000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?8001-9000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-han.html?9001-10000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?1-1000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?10001-11000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?1001-2000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?11001-last	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?2001-3000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?3001-4000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?4001-5000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?5001-6000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?6001-7000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?7001-8000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?8001-9000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-hangul.html?9001-10000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-misc.html?1-1000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-misc.html?1001-2000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-misc.html?2001-3000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form-errors-misc.html?3001-last	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?1-1000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?1001-2000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?2001-3000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?3001-4000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?4001-5000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?5001-6000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?6001-7000	*
-encoding/legacy-mb-japanese/iso-2022-jp/iso2022jp-encode-form.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-csshiftjis.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?10001-11000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?11001-12000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?12001-13000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?13001-14000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?14001-15000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?15001-16000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?16001-17000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?17001-18000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?18001-19000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?19001-20000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?20001-21000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?21001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?7001-8000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?8001-9000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-han.html?9001-10000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?10001-11000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?11001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?7001-8000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?8001-9000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-hangul.html?9001-10000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-misc.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-misc.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-misc.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-errors-misc.html?3001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms932.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-ms_kanji.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-shift-jis.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-sjis.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-windows-31j.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form-x-sjis.html?7001-last	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?1-1000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?1001-2000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?2001-3000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?3001-4000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?4001-5000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?5001-6000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?6001-7000	*
-encoding/legacy-mb-japanese/shift_jis/sjis-encode-form.html?7001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-cseuckr.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-csksc56011987.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?17001-18000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?18001-19000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?19001-20000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?20001-21000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?21001-22000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?22001-23000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?23001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-han.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-misc.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-misc.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-misc.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-errors-misc.html?3001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-iso-ir-149.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-korean.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1987.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ks_c_5601-1989.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc5601.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-ksc_5601.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form-windows-949.html?9001-10000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?1-1000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?10001-11000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?1001-2000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?11001-12000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?12001-13000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?13001-14000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?14001-15000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?15001-16000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?16001-17000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?17001-last	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?2001-3000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?3001-4000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?4001-5000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?5001-6000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?6001-7000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?7001-8000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?8001-9000	*
-encoding/legacy-mb-korean/euc-kr/euckr-encode-form.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-big5-hkscs.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-cn-big5.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-csbig5.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?14001-15000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?15001-16000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?16001-17000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?17001-18000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?18001-19000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?19001-20000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?20001-21000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?21001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBa.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?14001-15000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?15001-16000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?16001-17000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?17001-18000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?18001-19000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?19001-20000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?20001-21000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?21001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-extBb.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-han.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?11001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-hangul.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-misc.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-misc.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-misc.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-misc.html?3001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-errors-pua.html?6001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form-x-x-big5.html?9001-10000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?1-1000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?10001-11000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?1001-2000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?11001-12000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?12001-13000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?13001-14000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?14001-last	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?2001-3000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?3001-4000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?4001-5000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?5001-6000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?6001-7000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?7001-8000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?8001-9000	*
-encoding/legacy-mb-tchinese/big5/big5-encode-form.html?9001-10000	*
 encoding/replacement-encodings.any.js	csiso2022kr - non-empty input decodes to one replacement character.
 encoding/replacement-encodings.any.js	hz-gb-2312 - non-empty input decodes to one replacement character.
 encoding/replacement-encodings.any.js	iso-2022-cn - non-empty input decodes to one replacement character.
@@ -10038,12 +9438,6 @@ fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol 
 fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [cors mode]; setting up
 fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode, server forbid CORS]; setting up
 fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: "" and referrer: 'myreferrer'
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: "" and referrer: default
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin and referrer: 'myreferrer'
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin and referrer: default
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin-when-cross-origin and referrer: 'myreferrer'
-fetch/api/cors/cors-preflight-referrer.any.js	Referrer policy: origin-when-cross-origin and referrer: default
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: 'myreferrer'
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: default
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin and referrer: 'myreferrer'
@@ -10207,6 +9601,257 @@ fetch/api/response/response-consume-empty.any.js	Consume empty FormData response
 fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#worker	Consume empty FormData response body as text
+html/browsers/the-window-object/BarProp.window.js	BarProp objects of an auxiliary Window
+html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-01.html	The window's length must return the number of child browsing contexts(in iframe)
+html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-02.html	Accessing child browsing contexts 1
+html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-02.html	Accessing child browsing contexts 3
+html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-03.html	Indexed child browsing contexts
+html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	Child browsing context has a child browsing context
+html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	Iframe in opened window
+html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	window.length in child frame
+html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_1.html	Removing iframe from document removes it from history
+html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_2.html	Removing iframe from document via innerHTML removes it from history
+html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_3.html	Removing iframe from document removes it from history
+html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_4.html	Removing iframe from document removes it from history
+html/browsers/the-window-object/length-attribute.window.js	Window object's length IDL attribute (and named access)
+html/browsers/the-window-object/name-attribute.window.js	Window object's name IDL attribute
+html/browsers/the-window-object/named-access-on-the-window-object/cross-origin-named-access.sub.html	Accessing a cross-origin child global by name returns undefined
+html/browsers/the-window-object/named-access-on-the-window-object/cross-origin-named-access.sub.html	Child accessing its own global (through a changed name) on the cross-origin parent's WindowProxy throws an exception
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in a namespace other than HTML, SVG, and MathML with an id is exposed
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in the MathML namespace with an id is exposed
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in the SVG namespace whose local name is img is exposed by its id
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in the SVG namespace whose local name is img is not kept exposed by its name attribute
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in the SVG namespace with an id is exposed
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	An element in the null namespace with an id is exposed
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	Named access for a non-HTML element is updated as it is inserted, changed, and removed
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	Non-HTML elements are included in the HTMLCollection returned for multiple matches
+html/browsers/the-window-object/named-access-on-the-window-object/id-non-html-elements.html	Parsed svg and math elements with an id are exposed
+html/browsers/the-window-object/named-access-on-the-window-object/navigated-named-objects.window.js	Window's associated Document object is used for finding named objects (<object> with browsing ccontext via cross-site <iframe)>
+html/browsers/the-window-object/named-access-on-the-window-object/navigated-named-objects.window.js	Window's associated Document object is used for finding named objects (<object> with browsing ccontext via same-origin <iframe)>
+html/browsers/the-window-object/named-access-on-the-window-object/navigated-named-objects.window.js	Window's associated Document object is used for finding named objects (<object> with browsing ccontext via srcdoc <iframe)>
+html/browsers/the-window-object/named-access-on-the-window-object/prototype.html	Property on Window.prototype.
+html/browsers/the-window-object/named-access-on-the-window-object/prototype.html	Property on window.
+html/browsers/the-window-object/navigate-to-about-blank-while-initial-load-pending.html	Navigating to about:blank while window.open initial load pending.
+html/browsers/the-window-object/open-close/close_beforeunload.html	*
+html/browsers/the-window-object/open-close/close_beforeunload.html	Running beforeunload handler in window.close()
+html/browsers/the-window-object/open-close/close_noopener_beforeunload.html	*
+html/browsers/the-window-object/open-close/close_noopener_beforeunload.html	closing noopener window with 1 entry
+html/browsers/the-window-object/open-close/close_noopener_beforeunload.html	closing noopener window with 2 entries
+html/browsers/the-window-object/open-close/close_script_defer.html	Running defer script in window.close()
+html/browsers/the-window-object/open-close/declarative-windowfeatures.tentative.html	*
+html/browsers/the-window-object/open-close/open-features-non-integer-height.html	top=0,left=0,width=401,: absence of feature "height" should be treated same as "height=0"
+html/browsers/the-window-object/open-close/open-features-non-integer-height.html	top=0,left=0: absence of feature "height" should be treated same as "height=0"
+html/browsers/the-window-object/open-close/open-features-non-integer-width.html	top=0,left=0,height=401,: absence of feature "width" should be treated same as "width=0"
+html/browsers/the-window-object/open-close/open-features-non-integer-width.html	top=0,left=0: absence of feature "width" should be treated same as "width=0"
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split,left=10,top=10" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split,menubar=no,toolbar=no,status=no,scrollbars=no" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split,resizable=no" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split,width=400,height=400" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split=1" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split=true" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-basic	"split=yes" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=bogus" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=bottom" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=left" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=left,splitsize=30" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=right" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitposition=top" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitsize=0" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitsize=100" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitsize=30" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open-features-split.tentative.html?split-hints	"split,splitsize=bogus" should set BarProp visibility to true
+html/browsers/the-window-object/open-close/open_fires_resize.tentative.html	*
+html/browsers/the-window-object/open-close/open_fires_resize.tentative.html	Opening a popup fires a resize event
+html/browsers/the-window-object/open-close/open_fires_resize.tentative.html	Opening a popup with specified size fires a resize event
+html/browsers/the-window-object/open-close/open_fires_resize.tentative.html	Opening a window fires a resize event
+html/browsers/the-window-object/open-close/script-closable-webdriver.html	*
+html/browsers/the-window-object/open-close/script-closable-webdriver.html	A window created by WebDriver is not script-closable once its session history size is greater than 1
+html/browsers/the-window-object/open-close/script-closable-webdriver.html	A window created by window.open() stays script-closable once its session history size is greater than 1
+html/browsers/the-window-object/open-close/script-closable.html	*
+html/browsers/the-window-object/open-close/script-closable.html	Window created by form with noopener is script-closable
+html/browsers/the-window-object/open-close/script-closable.html	Window created by form with opener is script-closable
+html/browsers/the-window-object/open-close/script-closable.html	Window created by link with noopener is script-closable
+html/browsers/the-window-object/open-close/script-closable.html	Window created by link with opener is script-closable
+html/browsers/the-window-object/open-close/script-closable.html	Window created by script with noopener is script-closable
+html/browsers/the-window-object/open-close/script-closable.html	Window created by script with opener is script-closable
+html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Document target, forwarding trap, [LegacyUnforgeable] "location" attribute
+html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Location target, no trap, [LegacyUnforgeable] "hash" attribute
+html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.history is accessed from a different origin.
+html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.matchMedia is accessed from a different origin.
+html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.onmousewheel is accessed from a different origin.
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 1 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 2 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 3 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: element with id 0 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: element with id 4 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	WindowProxy: document-tree child navigable with target name 3 (named access)
+html/browsers/the-window-object/window-indexed-access-vs-named-access.html	WindowProxy: element with id 4 (named access)
+html/browsers/the-window-object/window-indexed-properties-delete-no-cache.html	Absence of index '0' is not cached
+html/browsers/the-window-object/window-indexed-properties-delete-no-cache.html	Presence of index '0' is not cached
+html/browsers/the-window-object/window-indexed-properties-strict.html	Borderline numeric key: 2 ** 32 - 2 is an index (strict mode)
+html/browsers/the-window-object/window-indexed-properties-strict.html	Indexed properties of the window object (strict mode) 1
+html/browsers/the-window-object/window-indexed-properties-strict.html	Indexed properties of the window object (strict mode) 2
+html/browsers/the-window-object/window-indexed-properties-strict.html	Indexed properties of the window object (strict mode) 3
+html/browsers/the-window-object/window-indexed-properties.html	Borderline numeric key: 2 ** 32 - 2 is an index
+html/browsers/the-window-object/window-indexed-properties.html	Ensure indexed properties have the correct configuration
+html/browsers/the-window-object/window-indexed-properties.html	Indexed properties of the window object (non-strict mode) 1
+html/browsers/the-window-object/window-indexed-properties.html	Indexed properties of the window object (non-strict mode) 2
+html/browsers/the-window-object/window-indexed-properties.html	Indexed properties of the window object (non-strict mode) 3
+html/browsers/the-window-object/window-open-noopener.html?_parent	noopener window.open targeting _parent
+html/browsers/the-window-object/window-open-noopener.html?_self	noopener window.open targeting _self
+html/browsers/the-window-object/window-open-noopener.html?_top	noopener window.open targeting _top
+html/browsers/the-window-object/window-open-popup-behavior.html	,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,menubar=yes,scrollbars=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,menubar=yes,scrollbars=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,menubar=yes,scrollbars=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,scrollbars=yes,status=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,scrollbars=yes,status=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,scrollbars=yes,status=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,menubar=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,menubar=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,menubar=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,menubar=yes,resizable=yes,scrollbars=yes,status=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,status=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,status=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	location=yes,toolbar=yes,status=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	menubar=yes,resizable=yes,scrollbars=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	menubar=yes,resizable=yes,scrollbars=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	menubar=yes,resizable=yes,scrollbars=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	resizable=yes,scrollbars=yes,status=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	resizable=yes,scrollbars=yes,status=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	resizable=yes,scrollbars=yes,status=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,menubar=yes,resizable=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,menubar=yes,resizable=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,menubar=yes,resizable=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noopener (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noopener,noreferrer,popup (expect tab)
+html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noreferrer (expect tab)
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="-1", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="0", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="00", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="0foo", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="1", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="1foo", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="99999", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="foo", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="true", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="yes", expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='-1', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='0', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='00', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='0foo', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='1', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='1foo', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='99999', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='foo', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='true', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='yes', expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=0, expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=00, expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=0foo, expected interpretation is false
+html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=foo, expected interpretation is false
+html/browsers/the-window-object/window-opener-unconfigurable.window.js	Corner case: self.opener is set while it's not configurable
+html/browsers/the-window-object/window-properties.https.html	Window method: matchMedia
+html/browsers/the-window-object/window-properties.https.html	Window readonly attribute: history
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "".
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "about:blank".
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with no initial src.
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	synchronously navigate iframe with initial src == "".
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	synchronously navigate iframe with initial src == "about:blank".
+html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	synchronously navigate iframe with no initial src.
+html/browsers/the-window-object/window-reuse.tentative.html	synchronously navigating window away from initial about:blank should not reuse window
+html/browsers/the-windowproxy-exotic-object/document-tree-child-browsing-context-name-property-set.sub.html	Cross origin child window's name shadows the second candidate of a same origin iframe
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype is null
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype must still be null
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Object.setPrototypeOf should throw a TypeError
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Reflect.setPrototypeOf should return false
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via __proto__ should throw a "SecurityError" DOMException
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype is now null
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype must still be null
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-same-origin-domain.sub.html	*
+html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-same-origin-domain.sub.html	Same-origin-domain prerequisite check: the original prototype is accessible
+html/browsers/windows/auxiliary-browsing-contexts/named-lookup-noopener.html	*
+html/browsers/windows/auxiliary-browsing-contexts/named-lookup-noopener.html	Two rel=noopener <a href> clicks create separate windows
+html/browsers/windows/auxiliary-browsing-contexts/opener-closed.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener-closed.html	An auxiliary browsing context should report `null` for `window.opener` when that browsing context is discarded
+html/browsers/windows/auxiliary-browsing-contexts/opener-multiple.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener-multiple.html	An auxiliary browsing context should be able to open another auxiliary browsing context
+html/browsers/windows/auxiliary-browsing-contexts/opener-noopener.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener-noopener.html	Auxiliary browsing context created via `window.open` setting `noopener` should report `window.opener` `null`
+html/browsers/windows/auxiliary-browsing-contexts/opener-noreferrer.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener-noreferrer.html	Auxiliary browsing context created with `rel="noreferrer"` should report `window.opener` `null`
+html/browsers/windows/auxiliary-browsing-contexts/opener-setter.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener.html	*
+html/browsers/windows/auxiliary-browsing-contexts/opener.html	Newly-created auxiliary browsing context should report `window.opener`
+html/browsers/windows/browsing-context-names/choose-_blank-002.html	*
+html/browsers/windows/browsing-context-names/choose-_blank-002.html	Context for opened noreferrer link targeted to "_blank" should not have opener reference
+html/browsers/windows/browsing-context-names/choose-_blank-003.html	*
+html/browsers/windows/browsing-context-names/choose-_blank-003.html	Context created by link targeting "_blank" should not have opener reference
+html/browsers/windows/browsing-context-names/choose-_parent-004.html	*
+html/browsers/windows/browsing-context-names/choose-_parent-004.html	choosing _parent context should be case-insensitive
+html/browsers/windows/browsing-context-names/choose-_self-001.html	The current browsing context must be chosen if the given name is "_self"
+html/browsers/windows/browsing-context-names/choose-_self-002.html	*
+html/browsers/windows/browsing-context-names/choose-_self-002.html	choosing _self context should be case-insensitive
+html/browsers/windows/browsing-context-names/choose-_top-001.html	*
+html/browsers/windows/browsing-context-names/choose-_top-001.html	Should choose current browsing context for "_top" if current is top
+html/browsers/windows/browsing-context-names/choose-_top-002.html	*
+html/browsers/windows/browsing-context-names/choose-_top-002.html	Should choose top browsing context for "_top" if current is not top
+html/browsers/windows/browsing-context-names/choose-_top-003.html	*
+html/browsers/windows/browsing-context-names/choose-_top-003.html	choosing _top context should be case-insensitive
+html/browsers/windows/browsing-context-names/choose-default-001.html	A embedded browsing context has empty-string default name
+html/browsers/windows/browsing-context-names/choose-default-002.html	*
+html/browsers/windows/browsing-context-names/choose-default-002.html	The current browsing context must be chosen if the given name is empty string
+html/browsers/windows/browsing-context-names/duplicate-name-order.html	Duplicate name lookup order
+html/browsers/windows/browsing-context.html	Check the document properties corresponding to the creator browsing context
+html/browsers/windows/clear-window-name-csp-sandbox.https.html	*
+html/browsers/windows/clear-window-name.https.html	*
+html/browsers/windows/consume-user-activation/window-open-multi-global.html	window.open() and consuming user activation with multiple globals in play
+html/browsers/windows/consume-user-activation/window-open.html	Opening a new window should consume user activation
+html/browsers/windows/consume-user-activation/window-open.html	Opening an existing window should not consume user activation
+html/browsers/windows/dangling-markup-window-name.html	*
+html/browsers/windows/document-domain-nested-navigate.window.js	Navigated frame to about:blank and document.domain
+html/browsers/windows/document-domain-nested-set.window.js	Initial about:blank frame and document.domain in the frame
+html/browsers/windows/embedded-opener-a-form.html	*
+html/browsers/windows/embedded-opener-a-form.html	opener and embedded documents; using a and form
+html/browsers/windows/embedded-opener-remove-frame.html	opener of discarded nested browsing context
+html/browsers/windows/embedded-opener.html	opener and embedded documents; using window.open()
+html/browsers/windows/nested-browsing-contexts/frameElement-siblings.sub.html	it must return the iframe element if the pages are same-origin domain
+html/browsers/windows/nested-browsing-contexts/frameElement.sub.html	The window's frameElement attribute must return its container element if it is a nested browsing context
+html/browsers/windows/nested-browsing-contexts/iframe-referrer.html	*
+html/browsers/windows/nested-browsing-contexts/iframe-referrer.html	iframe document's referrer should be the fetching page
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	*
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed name=>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed name=initialvalue>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <object name=>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <object name=initialvalue>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <object>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <embed name=>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <embed name=initialvalue>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <embed>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object name=>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object name=initialvalue>
+html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object>
+html/browsers/windows/nested-browsing-contexts/window-parent-null.html	*
+html/browsers/windows/nested-browsing-contexts/window-parent-null.html	`window.parent` null when parent browsing context container removed
+html/browsers/windows/nested-browsing-contexts/window-top.html	Two nested iframes
+html/browsers/windows/noreferrer-null-opener.html	*
+html/browsers/windows/noreferrer-null-opener.html	rel=noreferrer nullifies window.opener
+html/browsers/windows/noreferrer-window-name.html	*
+html/browsers/windows/opener-string.window.js	Setting popup.opener to a string
+html/browsers/windows/targeting-cross-origin-nested-browsing-contexts.html	*
+html/browsers/windows/targeting-cross-origin-nested-browsing-contexts.html	Targeting nested browsing contexts
+html/browsers/windows/targeting-with-embedded-null-in-target.html	*
+html/browsers/windows/targeting-with-embedded-null-in-target.html	Targeting with embedded null in target
 html/canvas/element/2d.conformance.requirements.missingargs.html	Missing arguments cause TypeError
 html/canvas/element/2d.text-root-font-relative-units.html	font: em still resolves against the canvas element
 html/canvas/element/2d.text-root-font-relative-units.html	font: rcap resolves against the root element
@@ -10602,9 +10247,9 @@ html/canvas/element/manual/draw-element-image/privacy/pseudos/marker-visited-lin
 html/canvas/element/manual/draw-element-image/privacy/scrollbar-thumb-images-ignored.tentative.https.sub.html	drawElementImage does not draw cross-origin scrollbar thumb images
 html/canvas/element/manual/draw-element-image/privacy/shape-image-png-ignored.tentative.https.sub.html	drawElementImage does not use cross-origin png image for shape-outside
 html/canvas/element/manual/draw-element-image/privacy/shape-image-svg-ignored.tentative.https.sub.html	drawElementImage does not use cross-origin svg image for shape-outside
-html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-background-image.tentative.https.sub.html	*
-html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-frame.tentative.https.sub.html	*
-html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-html-images.tentative.https.sub.html	*
+html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-background-image.tentative.https.sub.html	subframe loading background images
+html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-frame.tentative.https.sub.html	subframe loaded cross-origin that itself loads iframes
+html/canvas/element/manual/draw-element-image/privacy/subframe-cross-origin-html-images.tentative.https.sub.html	subframe that draws HTML images
 html/canvas/element/manual/draw-element-image/privacy/svg/svg-images-ignored.tentative.https.sub.html	drawElementImage does not draw cross-origin SVG images
 html/canvas/element/manual/draw-element-image/privacy/svg/svg-linear-gradient-href-outside-subtree-ignored.tentative.html	drawElementImage does not use SVG resources from outside the subtree
 html/canvas/element/manual/draw-element-image/privacy/svg/svg-linear-gradient-outside-subtree-ignored.tentative.html	drawElementImage does not use SVG resources from outside the subtree
@@ -12215,6 +11860,88 @@ html/semantics/interactive-elements/the-details-element/details-toggle-source.ht
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: details.open.
 html/semantics/interactive-elements/the-details-element/name-attribute.html	mutation event and toggle event order
+html/user-activation/activation-trigger-keyboard-enter.html	*
+html/user-activation/activation-trigger-keyboard-enter.html	Activation through ENTER keyboard event
+html/user-activation/activation-trigger-keyboard-escape.html	*
+html/user-activation/activation-trigger-keyboard-escape.html	Activation through ESCAPE keyboard event
+html/user-activation/activation-trigger-mouse-left.html	Activation through left-click mouse event
+html/user-activation/activation-trigger-mouse-right.html	*
+html/user-activation/activation-trigger-mouse-right.html	Activation through right-click mouse event
+html/user-activation/activation-trigger-pointerevent.html?mouse	Activation through mouse pointerevent click
+html/user-activation/activation-trigger-pointerevent.html?pen	Activation through pen pointerevent click
+html/user-activation/activation-trigger-pointerevent.html?touch	Activation through touch pointerevent click
+html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which cause scrolling
+html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which doesn't cause scrolling
+html/user-activation/chained-setTimeout.html	*
+html/user-activation/chained-setTimeout.html	Chained setTimeout test
+html/user-activation/consumption-crossorigin.sub.html	*
+html/user-activation/consumption-sameorigin.html	*
+html/user-activation/consumption-sameorigin.html	Consumption test
+html/user-activation/detached-iframe.html	navigator.userActivation retains state even if global is removed
+html/user-activation/iframe-clicked-after-navigation-started.html	User activation propagation when an iframe is clicked after its navigation started
+html/user-activation/iframe-navigated-by-crossorigin-parent.html	User activation propagation across a navigation of an iframe driven by its cross-origin parent
+html/user-activation/iframe-navigated-by-itself-in-crossorigin-parent.html	User activation propagation across a navigation an iframe inside a cross-origin parent performs on itself
+html/user-activation/iframe-navigated-to-inherited-origin.html?about-blank	User activation propagation across a navigation of an iframe to a document that inherits an origin
+html/user-activation/iframe-navigated-to-inherited-origin.html?blob	User activation propagation across a navigation of an iframe to a document that inherits an origin
+html/user-activation/iframe-navigated-to-inherited-origin.html?srcdoc	User activation propagation across a navigation of an iframe to a document that inherits an origin
+html/user-activation/iframe-recreated-by-traversal.https.html?no-store	User activation is not carried over to an iframe that a traversal recreates
+html/user-activation/iframe-recreated-by-traversal.https.html?store	User activation is not carried over to an iframe that a traversal recreates
+html/user-activation/iframe-sandboxed-navigated-by-itself.html	User activation propagation across a navigation of a sandboxed iframe
+html/user-activation/iframe-traverse-to-entry-initiated-by-crossorigin-parent.html	User activation propagation across a traversal to an iframe entry its cross-origin parent navigated to
+html/user-activation/message-event-activation-api-iframe-cross-origin.sub.tentative.html	Message propagates values on post
+html/user-activation/message-event-init.tentative.html	MessageEventInit user activation not set
+html/user-activation/message-event-init.tentative.html	MessageEventInit user activation set
+html/user-activation/navigate-initiated-by-crossorigin.html	User activation propagation across a navigation initiated by a cross-origin window
+html/user-activation/navigate-sameorigin-chain.html	User activation propagation across a chain of same-origin navigations and a reload
+html/user-activation/navigate-to-crossorigin-redirect.html?cross-site	User activation propagation across a cross-origin redirection
+html/user-activation/navigate-to-crossorigin-redirect.html?same-site	User activation propagation across a cross-origin redirection
+html/user-activation/navigate-to-crossorigin.html	User activation propagation across a navigation to a cross-origin document
+html/user-activation/navigate-to-csp-sandboxed-document.html	User activation propagation across a navigation to a document sandboxed by Content-Security-Policy
+html/user-activation/navigate-to-javascript-url.html	User activation propagation across a navigation to a javascript: URL
+html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
+html/user-activation/navigate-to-sameorigin.html	User activation propagation across a same-origin navigation
+html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html	User activation propagation across a navigation of a top-level frame initiated by a cross-origin iframe
+html/user-activation/navigate-with-coop-group-switch.https.html	User activation propagation across a same-origin navigation that switches the browsing context group
+html/user-activation/navigation-api-entry-points.html?go-zero	User activation propagation across the navigation API entry points and history.go(0)
+html/user-activation/navigation-api-entry-points.html?navigate	User activation propagation across the navigation API entry points and history.go(0)
+html/user-activation/navigation-api-entry-points.html?reload	User activation propagation across the navigation API entry points and history.go(0)
+html/user-activation/navigation-api-entry-points.html?traverse	User activation propagation across the navigation API entry points and history.go(0)
+html/user-activation/navigation-api-entry-points.html?traverse-to	User activation propagation across the navigation API entry points and history.go(0)
+html/user-activation/navigation-state-reset-crossorigin.sub.html	*
+html/user-activation/navigation-state-reset-crossorigin.sub.html	Post-navigation state reset.
+html/user-activation/navigation-state-reset-sameorigin.html	Post-navigation state reset.
+html/user-activation/no-activation-thru-escape-key.html	*
+html/user-activation/propagation-crossorigin.sub.html	*
+html/user-activation/propagation-same-and-cross-origin.sub.html	Check that activating a same-origin navigable doesn't activate a cross origin navigable
+html/user-activation/propagation-same-and-cross-origin.sub.html	Clicking on the cross-origin navigable activates parent navigable.
+html/user-activation/propagation-sameorigin.html	*
+html/user-activation/propagation-sameorigin.html	Propagation test
+html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero	User activation propagation across a reload of an entry a cross-origin window navigated to
+html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload	User activation propagation across a reload of an entry a cross-origin window navigated to
+html/user-activation/reload-of-crossorigin-redirected-entry.html	User activation propagation across a reload of an entry reached through a cross-origin redirection
+html/user-activation/reload-sameorigin.html	User activation propagation across a reload
+html/user-activation/reload-through-crossorigin-redirect.html	User activation propagation across a reload through a cross-origin redirection
+html/user-activation/reload-to-crossorigin.html	User activation propagation across a reload that redirects to a cross-origin document
+html/user-activation/replace-sameorigin.html	User activation propagation across a same-origin replace navigation
+html/user-activation/traverse-aborted-by-204.https.html	User activation when a traversal is aborted by a 204 response
+html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store	User activation propagation across a traversal to an entry reached through a cross-origin redirection
+html/user-activation/traverse-after-crossorigin-redirect.https.html?store	User activation propagation across a traversal to an entry reached through a cross-origin redirection
+html/user-activation/traverse-carry-over-before-pageshow.https.html?no-store	Sticky user activation is carried over before the document it reaches runs anything
+html/user-activation/traverse-carry-over-before-pageshow.https.html?store	Sticky user activation is carried over before the document it reaches runs anything
+html/user-activation/traverse-forward-to-entry-initiated-by-crossorigin.html	User activation propagation across a forward traversal to an entry a cross-origin document navigated to
+html/user-activation/traverse-keeps-own-activation.https.html?no-store	User activation of a document a traversal returns to is left alone when nothing is carried over
+html/user-activation/traverse-keeps-own-activation.https.html?store	User activation of a document a traversal returns to is left alone when nothing is carried over
+html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html	User activation propagation across a traversal whose re-fetch redirects cross-origin
+html/user-activation/traverse-same-document-keeps-activation.html	User activation is kept across a traversal within one document
+html/user-activation/traverse-started-by-crossorigin-iframe.html	User activation propagation across a traversal a cross-origin iframe starts
+html/user-activation/traverse-to-crossorigin.html	User activation propagation across a traversal to a cross-origin document
+html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?no-store	User activation propagation across a traversal to an entry whose navigation was initiated by a cross-origin window
+html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?store	User activation propagation across a traversal to an entry whose navigation was initiated by a cross-origin window
+html/user-activation/traverse-to-pushed-entry.https.html?no-store	User activation propagation across a traversal to an entry that is not the one its document was last shown for
+html/user-activation/traverse-to-pushed-entry.https.html?store	User activation propagation across a traversal to an entry that is not the one its document was last shown for
+html/user-activation/traverse-to-sameorigin.https.html?no-store	User activation propagation across a traversal to a same-origin document
+html/user-activation/traverse-to-sameorigin.https.html?store	User activation propagation across a traversal to a same-origin document
+html/user-activation/user-activation-interface.html	navigator.userActivation shows correct states before/after a click
 html/webappapis/structured-clone/structured-clone.any.js	A subclass instance will be received as its closest transferable superclass
 html/webappapis/structured-clone/structured-clone.any.js	Array ImageBitmap object, ImageBitmap 1x1 transparent black
 html/webappapis/structured-clone/structured-clone.any.js	Array ImageBitmap object, ImageBitmap 1x1 transparent non-black
@@ -12319,8 +12046,6 @@ service-workers/service-worker/activation.https.html	skipWaiting bypasses no con
 service-workers/service-worker/add-routes.https.html	addRoutes() will not be executed outside of installing
 service-workers/service-worker/claim-affect-other-registration.https.html	claim() should affect the originally controlling registration.
 service-workers/service-worker/claim-shared-worker-fetch.https.html	fetch() in SharedWorker should be intercepted after the client is claimed.
-service-workers/service-worker/claim-with-redirect.https.html	*
-service-workers/service-worker/claim-with-redirect.https.html	Claim works after redirection to another origin
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in Worker should be intercepted after the client is claimed.
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in blob URL Worker should be intercepted after the client is claimed.
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested Worker created from a blob URL Worker should be intercepted after the client is claimed.
@@ -12345,13 +12070,13 @@ service-workers/service-worker/client-url-creation-url.https.html	Replacestate d
 service-workers/service-worker/client-url-of-blob-url-worker.https.html	Client.url of a blob URL worker should be a blob URL.
 service-workers/service-worker/clients-get-client-types.https.html	Test Clients.get() with window and worker clients
 service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) for document sandboxed by CSP header
-service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) on cross-origin redirect
 service-workers/service-worker/clients-get.https.html	Test Clients.get()
 service-workers/service-worker/clients-get.https.html	Test unsuccessful Clients.get(FetchEvent.resultingClientId)
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with a blob URL worker client.
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with an uncontrolled blob URL worker client.
 service-workers/service-worker/clients-matchall-client-types.https.html	Verify matchAll() with {window, sharedworker, worker} client types
 service-workers/service-worker/clients-matchall-exact-controller.https.html	Test Clients.matchAll() with exact controller
+service-workers/service-worker/clients-matchall-frozen.https.html	*
 service-workers/service-worker/clients-matchall-frozen.https.html	Test Clients.matchAll()
 service-workers/service-worker/clients-matchall-include-uncontrolled.https.html	*
 service-workers/service-worker/clients-matchall-include-uncontrolled.https.html	Verify matchAll() with shared workers respect includeUncontrolled
@@ -12519,10 +12244,8 @@ service-workers/service-worker/fetch-event.https.html	Service Worker responds to
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the referrer URL
 service-workers/service-worker/fetch-event.https.html	Service Worker should intercept EventSource
 service-workers/service-worker/fetch-event.https.html	XHR upload progress events for network fallback
-service-workers/service-worker/fetch-frame-resource.https.html	Basic type response could be loaded in the new window.
 service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the iframe.
 service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the new window.
-service-workers/service-worker/fetch-frame-resource.https.html	Opaque type response could not be loaded in the new window.
 service-workers/service-worker/fetch-mixed-content-to-inscope.https.html	Verify Mixed content of fetch() in a Service Worker
 service-workers/service-worker/fetch-mixed-content-to-outscope.https.html	Verify Mixed content of fetch() in a Service Worker
 service-workers/service-worker/fetch-request-body-cancel.https.html	*
@@ -12608,8 +12331,6 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-waits-for-activate.https.html	*
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
-service-workers/service-worker/http-to-https-redirect-and-register.https.html	register on a non-secure page after redirect from an non-secure url
-service-workers/service-worker/http-to-https-redirect-and-register.https.html	register on a secure page after redirect from an non-secure url
 service-workers/service-worker/immutable-prototype-serviceworker.https.html	worker prototype chain should be immutable
 service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/json
 service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/manifest+json
@@ -12639,7 +12360,68 @@ service-workers/service-worker/multipart-image.https.html	cross-origin multipart
 service-workers/service-worker/multipart-image.https.html	same-origin multipart image via SW should be readable
 service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window after it navigates.
 service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window as controlled after it navigates.
-service-workers/service-worker/navigation-headers.https.html	*
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with fallback service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with navpreload service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with no service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with service worker that changes the request sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and change-request service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and change-request service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with fallback service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with navpreload service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with no service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and change-request service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with service worker that changes the request sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with fallback service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with navpreload service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with navpreload service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with no service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with service worker that changes the request sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with service worker that changes the request sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with cross-site redirect and change-request service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with cross-site redirect, same-origin redirect, and change-request service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with fallback service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with no service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with same-site redirect and change-request service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with service worker that changes the request sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with fallback service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with no service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct origin and referer headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
+service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with service worker that changes the request sets correct sec-fetch headers.
 service-workers/service-worker/navigation-preload/chunked-encoding.https.html	Navigation Preload must work with chunked encoding.
 service-workers/service-worker/navigation-preload/content-encoding.https.html	Navigation Preload must work with content encoding.
 service-workers/service-worker/navigation-preload/empty-preload-response-body.https.html	Navigation Preload empty response body.
@@ -12681,9 +12463,7 @@ service-workers/service-worker/navigation-redirect.https.html?client	Redirect to
 service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin same-scope with opaque redirect response.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin and back to same-origin.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin in-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin out-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin other-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin out-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with a hash fragment.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with different hash fragments.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope.
@@ -12699,22 +12479,7 @@ service-workers/service-worker/navigation-redirect.https.html?client	SW-generate
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin out-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?default	*
-service-workers/service-worker/navigation-sets-cookie.https.html	Cleanup service workers
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with change-request service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with fallback service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with navpreload service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with passthrough service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with change-request service worker POST should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with fallback service worker POST should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with passthrough service worker POST should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with change-request service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with fallback service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with passthrough service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with change-request service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with fallback service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with navpreload service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with passthrough service worker should be able to set SameSite=* cookies.
-service-workers/service-worker/navigation-sets-cookie.https.html	Setup service workers
+service-workers/service-worker/navigation-sets-cookie.https.html	*
 service-workers/service-worker/navigation-timing-extended.https.html	*
 service-workers/service-worker/navigation-timing-extended.https.html	Service worker controlled navigation timing
 service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a pass-through with non html content
@@ -12778,7 +12543,6 @@ service-workers/service-worker/referrer-policy-header.https.html	Referrer for a 
 service-workers/service-worker/referrer-policy-header.https.html	Referrer for fetch requests initiated from a service worker with referrer-policy (origin) should only have origin.
 service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the module script fetch should be the document URL
 service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the top-level script fetch should be the document URL
-service-workers/service-worker/register-closed-window.https.html	*
 service-workers/service-worker/register-same-scope-different-script-url.https.html	*
 service-workers/service-worker/register-same-scope-different-script-url.https.html	Register same-scope new script url effect on controller
 service-workers/service-worker/register-same-scope-different-script-url.https.html	Register then register new script that does not install
@@ -12832,72 +12596,7 @@ service-workers/service-worker/respond-with-body-accessed-response.https.html	te
 service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2
 service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2&passThroughCache=true
 service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&passThroughCache=true
-service-workers/service-worker/same-site-cookies.https.html	Cleanup service workers
-service-workers/service-worker/same-site-cookies.https.html	Setup service workers
-service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with change-request
-service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with fallback
-service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with no service worker
-service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with passthrough
-service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with change-request
-service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with fallback
-service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with navpreload
-service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with no service worker
-service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with passthrough
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and change-request service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and fallback service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and navpreload service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and passthrough service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and change-request service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and fallback service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and navpreload service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and passthrough service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough and cross-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough and same-site redirect
-service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough, cross-site redirect, and same-origin redirect
-service-workers/service-worker/same-site-cookies.https.html	same-site, form post with change-request
-service-workers/service-worker/same-site-cookies.https.html	same-site, form post with fallback
-service-workers/service-worker/same-site-cookies.https.html	same-site, form post with no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-site, form post with passthrough
-service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with change-request
-service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with fallback
-service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with navpreload
-service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with no service worker
-service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with passthrough
+service-workers/service-worker/same-site-cookies.https.html	*
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in a normal iframe
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by an attribute with allow-scripts and allow-same-origin flag
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from iframe sandboxed by CSP HTTP header with allow-scripts flag
@@ -13073,7 +12772,7 @@ service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	ifram
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin B
 service-workers/service-worker/windowclient-navigate.https.html	blank url worker side
 service-workers/service-worker/windowclient-navigate.https.html	cross origin url worker side
-service-workers/service-worker/windowclient-navigate.https.html	navigate on a top-level window client
+service-workers/service-worker/windowclient-navigate.https.html	navigate on a top-level window client worker side
 service-workers/service-worker/windowclient-navigate.https.html	normal worker side
 service-workers/service-worker/windowclient-navigate.https.html	out of scope worker side
 service-workers/service-worker/worker-client-id.https.html	*
@@ -13681,6 +13380,8 @@ streams/transferable/audioworklet.https.html	A ReadableStream can be transferred
 streams/transferable/audioworklet.https.html	A TransformStream can be transferred to an AudioWorkletProcessor
 streams/transferable/audioworklet.https.html	A WritableStream can be transferred to an AudioWorkletProcessor
 streams/transferable/deserialize-error.window.js	*
+streams/transferable/deserialize-error.window.js	a ReadableStream deserialization failure should result in a DataCloneError
+streams/transferable/deserialize-error.window.js	a WritableStream deserialization failure should result in a DataCloneError
 streams/transferable/readable-stream.html	cancel should abort a pending read()
 streams/transferable/readable-stream.html	cancel should be propagated to the original
 streams/transferable/readable-stream.html	errors should be passed through
@@ -13764,195 +13465,6 @@ streams/transform-streams/general.any.js#serviceworker	terminate() should abort 
 streams/transform-streams/general.any.js#sharedworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#worker	terminate() should abort writable immediately after readable.cancel()
 url/data-uri-fragment.html	Data URI parsing of fragments
-url/failure.html	window.open(): asdf://%43|/ should throw
-url/failure.html	window.open(): data://:443 should throw
-url/failure.html	window.open(): data://[:1] should throw
-url/failure.html	window.open(): data://test:test should throw
-url/failure.html	window.open(): file://%43%3A should throw
-url/failure.html	window.open(): file://%43%7C should throw
-url/failure.html	window.open(): file://%43%7C/ should throw
-url/failure.html	window.open(): file://%43| should throw
-url/failure.html	window.open(): file://%C2%AD/p should throw
-url/failure.html	window.open(): file://C%7C should throw
-url/failure.html	window.open(): file://[example]/ should throw
-url/failure.html	window.open(): file://example%/ should throw
-url/failure.html	window.open(): file://example:1/ should throw
-url/failure.html	window.open(): file://example:test/ should throw
-url/failure.html	window.open(): file://­/p should throw
-url/failure.html	window.open(): ftp://example.com%80/ should throw
-url/failure.html	window.open(): ftp://example.com%A0/ should throw
-url/failure.html	window.open(): http://# should throw
-url/failure.html	window.open(): http://0..0x300./ should throw
-url/failure.html	window.open(): http://0..0x300/ should throw
-url/failure.html	window.open(): http://01.2.3.4.5 should throw
-url/failure.html	window.open(): http://01.2.3.4.5. should throw
-url/failure.html	window.open(): http://09.2.3.4 should throw
-url/failure.html	window.open(): http://09.2.3.4. should throw
-url/failure.html	window.open(): http://0999999999999999999/ should throw
-url/failure.html	window.open(): http://0x1.2.3.4.5 should throw
-url/failure.html	window.open(): http://0x1.2.3.4.5. should throw
-url/failure.html	window.open(): http://0x100.2.3.4 should throw
-url/failure.html	window.open(): http://0x100.2.3.4. should throw
-url/failure.html	window.open(): http://1.2.3.08 should throw
-url/failure.html	window.open(): http://1.2.3.08. should throw
-url/failure.html	window.open(): http://1.2.3.09 should throw
-url/failure.html	window.open(): http://? should throw
-url/failure.html	window.open(): http://@/www.example.com should throw
-url/failure.html	window.open(): http://@:www.example.com should throw
-url/failure.html	window.open(): http://[::127.0.0.0.1] should throw
-url/failure.html	window.open(): http://[www.google.com]/ should throw
-url/failure.html	window.open(): http://a
-url/failure.html	window.open(): http://a b/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://a b/ should throw
-url/failure.html	window.open(): http://a%b/ should throw
-url/failure.html	window.open(): http://a:b@/www.example.com should throw
-url/failure.html	window.open(): http://a<b should throw
-url/failure.html	window.open(): http://a>b should throw
-url/failure.html	window.open(): http://a[b/ should throw
-url/failure.html	window.open(): http://a]b/ should throw
-url/failure.html	window.open(): http://a^b should throw
-url/failure.html	window.open(): http://a|b/ should throw
-url/failure.html	window.open(): http://ab/ should throw
-url/failure.html	window.open(): http://foo.09 should throw
-url/failure.html	window.open(): http://foo.09. should throw
-url/failure.html	window.open(): http://foo.0XFfFfFfFfFfFfFfFfFfAcE123 should throw
-url/failure.html	window.open(): http://foo.0x should throw
-url/failure.html	window.open(): http://foo.0x4 should throw
-url/failure.html	window.open(): http://foo.0x4. should throw
-url/failure.html	window.open(): http://foo.1.2.3.4 should throw
-url/failure.html	window.open(): http://foo.1.2.3.4. should throw
-url/failure.html	window.open(): http://foo.2.3.4 should throw
-url/failure.html	window.open(): http://foo.2.3.4. should throw
-url/failure.html	window.open(): http://foo:-80/ should throw
-url/failure.html	window.open(): http://ho%00st/ should throw
-url/failure.html	window.open(): http://ho%01st/ should throw
-url/failure.html	window.open(): http://ho%02st/ should throw
-url/failure.html	window.open(): http://ho%03st/ should throw
-url/failure.html	window.open(): http://ho%04st/ should throw
-url/failure.html	window.open(): http://ho%05st/ should throw
-url/failure.html	window.open(): http://ho%06st/ should throw
-url/failure.html	window.open(): http://ho%07st/ should throw
-url/failure.html	window.open(): http://ho%08st/ should throw
-url/failure.html	window.open(): http://ho%09st/ should throw
-url/failure.html	window.open(): http://ho%0Ast/ should throw
-url/failure.html	window.open(): http://ho%0Bst/ should throw
-url/failure.html	window.open(): http://ho%0Cst/ should throw
-url/failure.html	window.open(): http://ho%0Dst/ should throw
-url/failure.html	window.open(): http://ho%0Est/ should throw
-url/failure.html	window.open(): http://ho%0Fst/ should throw
-url/failure.html	window.open(): http://ho%10st/ should throw
-url/failure.html	window.open(): http://ho%11st/ should throw
-url/failure.html	window.open(): http://ho%12st/ should throw
-url/failure.html	window.open(): http://ho%13st/ should throw
-url/failure.html	window.open(): http://ho%14st/ should throw
-url/failure.html	window.open(): http://ho%15st/ should throw
-url/failure.html	window.open(): http://ho%16st/ should throw
-url/failure.html	window.open(): http://ho%17st/ should throw
-url/failure.html	window.open(): http://ho%18st/ should throw
-url/failure.html	window.open(): http://ho%19st/ should throw
-url/failure.html	window.open(): http://ho%1Ast/ should throw
-url/failure.html	window.open(): http://ho%1Bst/ should throw
-url/failure.html	window.open(): http://ho%1Cst/ should throw
-url/failure.html	window.open(): http://ho%1Dst/ should throw
-url/failure.html	window.open(): http://ho%1Est/ should throw
-url/failure.html	window.open(): http://ho%1Fst/ should throw
-url/failure.html	window.open(): http://ho%20st/ should throw
-url/failure.html	window.open(): http://ho%23st/ should throw
-url/failure.html	window.open(): http://ho%25st/ should throw
-url/failure.html	window.open(): http://ho%2Fst/ should throw
-url/failure.html	window.open(): http://ho%3Ast/ should throw
-url/failure.html	window.open(): http://ho%3Cst/ should throw
-url/failure.html	window.open(): http://ho%3Est/ should throw
-url/failure.html	window.open(): http://ho%3Fst/ should throw
-url/failure.html	window.open(): http://ho%40st/ should throw
-url/failure.html	window.open(): http://ho%5Bst/ should throw
-url/failure.html	window.open(): http://ho%5Cst/ should throw
-url/failure.html	window.open(): http://ho%5Dst/ should throw
-url/failure.html	window.open(): http://ho%7Cst/ should throw
-url/failure.html	window.open(): http://ho%7Fst/ should throw
-url/failure.html	window.open(): http://user:pass@/ should throw
-url/failure.html	window.open(): http://user@/www.example.com should throw
-url/failure.html	window.open(): http://💩.123/ should throw
-url/failure.html	window.open(): https:// y should throw
-url/failure.html	window.open(): https://%43%7C/ should throw
-url/failure.html	window.open(): https://%C2%AD/ should throw
-url/failure.html	window.open(): https://%EF%BF%BD should throw
-url/failure.html	window.open(): https://0x100000000/test should throw
-url/failure.html	window.open(): https://256.0.0.1/test should throw
-url/failure.html	window.open(): https://[0:.0] should throw
-url/failure.html	window.open(): https://[0:0:] should throw
-url/failure.html	window.open(): https://[0:1.00.0.0.0] should throw
-url/failure.html	window.open(): https://[0:1.23.23] should throw
-url/failure.html	window.open(): https://[0:1.290.0.0.0] should throw
-url/failure.html	window.open(): https://[0:1:2:3:4:5:192.0.02.1]/ should throw
-url/failure.html	window.open(): https://[0:1:2:3:4:5:6:7.0.0.0.1] should throw
-url/failure.html	window.open(): https://[0::0::0] should throw
-url/failure.html	window.open(): https://[192.0.2.1::]/ should throw
-url/failure.html	window.open(): https://example.com%80/ should throw
-url/failure.html	window.open(): https://example.com%A0/ should throw
-url/failure.html	window.open(): https://x x:12 should throw
-url/failure.html	window.open(): https://­/ should throw
-url/failure.html	window.open(): https://� should throw
-url/failure.html	window.open(): https://￿y should throw
-url/failure.html	window.open(): intent://:443 should throw
-url/failure.html	window.open(): intent://[:1] should throw
-url/failure.html	window.open(): intent://test:test should throw
-url/failure.html	window.open(): javascript://:443 should throw
-url/failure.html	window.open(): javascript://[:1] should throw
-url/failure.html	window.open(): javascript://test:test should throw
-url/failure.html	window.open(): mailto://:443 should throw
-url/failure.html	window.open(): mailto://[:1] should throw
-url/failure.html	window.open(): mailto://test:test should throw
-url/failure.html	window.open(): non-special://[:80/ should throw
-url/failure.html	window.open(): non-special://host\a should throw
-url/failure.html	window.open(): sc://:/ should throw
-url/failure.html	window.open(): sc://:12/ should throw
-url/failure.html	window.open(): sc://@/ should throw
-url/failure.html	window.open(): sc://a b/ should throw
-url/failure.html	window.open(): sc://a b/ should throw
-url/failure.html	window.open(): sc://a<b should throw
-url/failure.html	window.open(): sc://a>b should throw
-url/failure.html	window.open(): sc://a[b/ should throw
-url/failure.html	window.open(): sc://a\b/ should throw
-url/failure.html	window.open(): sc://a]b/ should throw
-url/failure.html	window.open(): sc://a^b should throw
-url/failure.html	window.open(): sc://a|b/ should throw
-url/failure.html	window.open(): sc://te@s:t@/ should throw
-url/failure.html	window.open(): stun://:443 should throw
-url/failure.html	window.open(): stun://[:1] should throw
-url/failure.html	window.open(): stun://test:test should throw
-url/failure.html	window.open(): turn://:443 should throw
-url/failure.html	window.open(): turn://[:1] should throw
-url/failure.html	window.open(): turn://test:test should throw
-url/failure.html	window.open(): urn://:443 should throw
-url/failure.html	window.open(): urn://[:1] should throw
-url/failure.html	window.open(): urn://test:test should throw
 url/idlharness.any.js	URL interface: calling canParse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
 url/idlharness.any.js	URL interface: calling parse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
 url/idlharness.any.js	URL interface: legacy window alias
@@ -13991,20 +13503,19 @@ url/urlsearchparams-foreach.any.js#worker	delete every param seen during iterati
 url/urlsearchparams-foreach.any.js#worker	delete next param during iteration
 webmessaging/Channel_postMessage_ports_readonly_array.any.js	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js#worker	Test Description: The postMessage() method - Make new ports into a read only array.
-webmessaging/Channel_postMessage_transfer_xsite_incoming_messages.window.js	*
-webmessaging/Channel_postMessage_transfer_xsite_incoming_messages.window.js	Tasks enqueued on the port-message-queue of an enabled port,   are transferred along with the port, when the transfer happens in the same task   during which postMessage is called
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
 webmessaging/broadcastchannel/basics.any.js	messages are delivered in port creation order
 webmessaging/broadcastchannel/basics.any.js#worker	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
 webmessaging/broadcastchannel/basics.any.js#worker	messages are delivered in port creation order
 webmessaging/broadcastchannel/blobs.html	Blobs work with workers on BroadcastChannel
-webmessaging/broadcastchannel/cross-partition.https.tentative.html	*
+webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition dedicated worker
+webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition iframe
+webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition service worker
+webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition shared worker
+webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a nested iframe with a cross-site ancestor
 webmessaging/broadcastchannel/messageerror-listener-gc.html	*
 webmessaging/broadcastchannel/messageerror-listener-gc.html	BroadcastChannel with only a messageerror listener (addEventListener('messageerror')) receives messageerror after garbage collection
 webmessaging/broadcastchannel/messageerror-listener-gc.html	BroadcastChannel with only a messageerror listener (onmessageerror) receives messageerror after garbage collection
-webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from data URL dedicated workers should be self-contained
-webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from data URL shared workers should be self-contained
-webmessaging/broadcastchannel/opaque-origin.html	BroadcastChannel messages from opaque origins should be self-contained
 webmessaging/broadcastchannel/ordering.html	Messages are delivered in port creation order across multiple frames
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages from closed worker to parent should be ignored (BC created after closing)
 webmessaging/broadcastchannel/workers.html	BroadcastChannel messages from closed worker to parent should be ignored (BC created before closing)
@@ -14027,9 +13538,8 @@ webmessaging/message-channels/worker-post-after-close.any.js	*
 webmessaging/message-channels/worker-post-after-close.any.js#worker	*
 webmessaging/multi-globals/broadcastchannel-current.sub.html	The current page being cross-origin must prevent the BroadcastChannel message from being seen
 webmessaging/multi-globals/broadcastchannel-incumbent.sub.html	The incumbent page being cross-origin must not prevent the BroadcastChannel message from being seen
+webmessaging/postMessage_CryptoKey_insecure.sub.html	*
 webmessaging/postMessage_CryptoKey_insecure.sub.html	insecure context should not receive an object for secure contexts only
-webmessaging/postMessage_MessagePorts_xsite.sub.window.js	*
-webmessaging/postMessage_MessagePorts_xsite.sub.window.js	Test Description: postMessage to cross-site iframe with MessagePort array containing 100 ports.
 webmessaging/with-options/null-transfer.html	null transfer
 webmessaging/with-ports/018.html	*
 webmessaging/with-ports/018.html	origin of the script that invoked the method, javascript:
@@ -14037,11 +13547,6 @@ webmessaging/with-ports/023.html	null ports
 webmessaging/without-ports/018.html	*
 webmessaging/without-ports/018.html	origin of the script that invoked the method, javascript:
 webmessaging/worker_postMessage_user_activation.tentative.html	Post Message from a worker
-workers/SharedWorker-extendedLifetime-blob.html	Blob URL SharedWorker should survive across navigations with extendedLifetime
-workers/SharedWorker-extendedLifetime-data.html	Data URL SharedWorker should survive across navigations with extendedLifetime
-workers/SharedWorker-extendedLifetime-named-module.html	Module SharedWorker should survive across navigations with extendedLifetime
-workers/SharedWorker-extendedLifetime-named-module.html	Named SharedWorker should survive across navigations with extendedLifetime
-workers/SharedWorker-extendedLifetime.html	SharedWorker lifetime should be extended with extendedLifetime
 workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*
@@ -14062,7 +13567,6 @@ workers/baseurl/alpha/xhr-in-worker.html	*
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
 workers/constructors/Worker/expected-self-properties.worker.js	existence of EventSource
 workers/constructors/Worker/expected-self-properties.worker.js	existence of WebSocket
-workers/data-url-shared.html	A data: URL shared worker should not be shared among origins.
 workers/data-url-shared.html	indexedDB is present
 workers/data-url.html	indexedDB is present
 workers/dedicated-worker-parse-error-failure.html	Classic worker construction for script with syntax error should dispatch an event named error.
@@ -14250,38 +13754,26 @@ workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-same-origin
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-same-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: lineno
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-same-origin.sub.any.js#worker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-same-origin.sub.any.js#worker	WorkerGlobalScope error event: lineno
-workers/modules/dedicated-worker-blob-url-sandboxed-iframe.html	*
+workers/modules/dedicated-worker-blob-url-sandboxed-iframe.html	A module worker created from a blob URL can import another blob URL.
+workers/modules/dedicated-worker-blob-url-sandboxed-iframe.html	A module worker created from a blob URL revoked immediately after construction can import another blob URL.
 workers/modules/dedicated-worker-blob-url.window.js	A module worker created from a blob URL can import another blob URL.
 workers/modules/dedicated-worker-blob-url.window.js	A module worker created from a blob URL revoked immediately after construction can import another blob URL.
 workers/modules/dedicated-worker-import-blob-url.any.js	Static import (redirect).
 workers/modules/dedicated-worker-import-blob-url.any.js#worker	Static import (redirect).
 workers/modules/dedicated-worker-import-csp.html	script-src 'self' directive should disallow cross origin dynamic import.
 workers/modules/dedicated-worker-import-csp.html	script-src 'self' directive should disallow cross origin static import.
-workers/modules/dedicated-worker-import-csp.html	script-src * directive should allow cross origin dynamic import.
-workers/modules/dedicated-worker-import-csp.html	script-src * directive should allow cross origin static import.
 workers/modules/dedicated-worker-import-csp.html	script-src-elem 'self' directive should disallow cross origin dynamic import.
-workers/modules/dedicated-worker-import-csp.html	script-src-elem 'self' directive should not take effect on static import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
-workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should not take effect on dynamic import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
-workers/modules/dedicated-worker-import-csp.html	worker-src * directive should allow cross origin static import.
-workers/modules/dedicated-worker-import-csp.html	worker-src * directive should override script-src 'self' directive and allow cross origin static import.
 workers/modules/dedicated-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
 workers/modules/dedicated-worker-import-data-url.any.js	Static import (redirect).
 workers/modules/dedicated-worker-import-data-url.any.js#worker	Static import (redirect).
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin dynamic import with "no-referrer" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Cross-origin dynamic import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin dynamic import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin static import with "no-referrer" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Cross-origin static import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin static import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "no-referrer" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "origin" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "no-referrer" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "origin" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "no-referrer" referrer policy
 workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
 workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
 workers/modules/dedicated-worker-import.any.js	Static import (redirect).
@@ -14317,13 +13809,8 @@ workers/modules/shared-worker-import-blob-url.window.js	Static import and then d
 workers/modules/shared-worker-import-blob-url.window.js	eval(import()).
 workers/modules/shared-worker-import-csp.html	script-src 'self' directive should disallow cross origin dynamic import.
 workers/modules/shared-worker-import-csp.html	script-src 'self' directive should disallow cross origin static import.
-workers/modules/shared-worker-import-csp.html	script-src * directive should allow cross origin dynamic import.
-workers/modules/shared-worker-import-csp.html	script-src * directive should allow cross origin static import.
 workers/modules/shared-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
-workers/modules/shared-worker-import-csp.html	worker-src 'self' directive should not take effect on dynamic import.
 workers/modules/shared-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
-workers/modules/shared-worker-import-csp.html	worker-src * directive should allow cross origin static import.
-workers/modules/shared-worker-import-csp.html	worker-src * directive should override script-src 'self' directive and allow cross origin static import.
 workers/modules/shared-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
 workers/modules/shared-worker-import-data-url.window.js	*
 workers/modules/shared-worker-import-data-url.window.js	Dynamic import and then static import.
@@ -14336,19 +13823,12 @@ workers/modules/shared-worker-import-data-url.window.js	eval(import()).
 workers/modules/shared-worker-import-failure.html	*
 workers/modules/shared-worker-import-failure.html	Dynamic import for non-existent script should throw an exception.
 workers/modules/shared-worker-import-failure.html	Static import for non-existent script should dispatch an ErrorEvent.
-workers/modules/shared-worker-import-referrer.html	Cross-origin dynamic import with "no-referrer" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Cross-origin dynamic import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Cross-origin dynamic import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Cross-origin static import with "no-referrer" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Cross-origin static import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Cross-origin static import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin dynamic import with "no-referrer" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Same-origin dynamic import with "origin" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Same-origin dynamic import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin static import with "no-referrer" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Same-origin static import with "origin" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "no-referrer" referrer policy
 workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
 workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
 workers/modules/shared-worker-import.window.js	*
@@ -14381,16 +13861,20 @@ workers/modules/shared-worker-options-credentials.html	new SharedWorker() with t
 workers/modules/shared-worker-parse-error-failure.html	*
 workers/modules/shared-worker-parse-error-failure.html	Module shared worker construction for script with syntax error should dispatch an event named error.
 workers/modules/shared-worker-parse-error-failure.html	Static import on module shared worker for script with syntax error should dispatch an event named error.
-workers/multi-globals/url-parsing.html	*
-workers/multi-globals/url-parsing.html	Multiple globals for Worker constructor: parsing scriptURL
 workers/opaque-origin.html	Worker can XHR fetch a blob.
 workers/opaque-origin.html	Worker can fetch a blob.
 workers/opaque-origin.html	Worker has an opaque origin.
+workers/same-site-cookies/first-party.all.tentative.https.window.js	*
 workers/same-site-cookies/first-party.all.tentative.https.window.js	Check SharedWorker sameSiteCookies option all for first-party
+workers/same-site-cookies/first-party.default.tentative.https.window.js	*
 workers/same-site-cookies/first-party.default.tentative.https.window.js	Check SharedWorker sameSiteCookies option default for first-party
+workers/same-site-cookies/first-party.none.tentative.https.window.js	*
 workers/same-site-cookies/first-party.none.tentative.https.window.js	Check SharedWorker sameSiteCookies option none for first-party
+workers/same-site-cookies/third-party.all.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.all.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option all for third-party
+workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option default for third-party
+workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option none for third-party
 workers/semantics/interface-objects/001.worker.js	The CanvasGradient interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The CanvasPattern interface object should be exposed.

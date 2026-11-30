@@ -398,7 +398,7 @@ pub fn broadcast_channel_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     let name = crate::host::rstr(vm, &c.arg(0))?;
     let h = host(vm)?;
-    let origin = h.url.borrow().origin().serialize();
+    let origin = channel_key(&h);
     let (tx, rx) = channel();
     let id = NEXT_BC.fetch_add(1, Ordering::SeqCst) as u64;
     let home: HomeSlot = Arc::new(Mutex::new(home_of(&h)));
@@ -416,6 +416,19 @@ pub fn broadcast_channel_ctor(vm: &mut Vm, c: NativeCall) -> R {
     }
     h.broadcasts.borrow_mut().push(BroadcastState { obj: o, id, rx, closed: false });
     Ok(Value::Object(o))
+}
+
+/// HTML §9.5: channels hear each other when their environments have the same storage key
+/// and the same name. The key here is the environment's origin (an opaque one is only
+/// itself: data: URL documents and workers each have their own) with its storage
+/// partition.
+fn channel_key(h: &Host) -> String {
+    match crate::frames::origin(h) {
+        crate::frames::FrameOrigin::Tuple(o) => {
+            format!("{}|{}", h.embedder.storage_partition(), o.serialize())
+        }
+        crate::frames::FrameOrigin::Opaque(id) => format!("opaque:{id}"),
+    }
 }
 
 fn bc_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, usize)> {
@@ -441,17 +454,27 @@ pub fn setup_broadcast_channel(vm: &mut Vm, proto: ObjRef) {
             return vm.type_error("postMessage needs a message");
         }
         let (h, idx) = bc_this(vm, &c)?;
+        // "If this's relevant global object is a Window whose associated Document is not
+        // fully active, then return."
+        let inactive = {
+            let f = h.frames.borrow();
+            f.window_scope && f.destroyed
+        };
+        if inactive {
+            return Ok(Value::Undefined);
+        }
         let (closed, me) = h.broadcasts.borrow().get(idx).map_or((true, 0), |b| (b.closed, b.id));
         if closed {
             return crate::exception::throw(vm, "InvalidStateError", "the channel is closed");
         }
-        let origin = h.url.borrow().origin().serialize();
+        let key = channel_key(&h);
+        let origin = crate::frames::origin(&h).serialize();
         let Ok(reg) = REGISTRY.lock() else { return Ok(Value::Undefined) };
         let Some(mine) = reg.iter().find(|e| e.id == me) else { return Ok(Value::Undefined) };
         let name = mine.name.clone();
         let targets: Vec<(Sender<(Serialized, String)>, HomeSlot)> = reg
             .iter()
-            .filter(|e| e.id != me && e.name == name && e.origin == origin)
+            .filter(|e| e.id != me && e.name == name && e.origin == key)
             .map(|e| (e.tx.clone(), e.home.clone()))
             .collect();
         drop(reg);

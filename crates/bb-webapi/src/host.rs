@@ -137,6 +137,14 @@ pub trait Embedder {
     fn frame_embedder(&self, _url: &Url, _parent: &Rc<Host>, _container: NodeId) -> Option<Rc<dyn Embedder>> {
         None
     }
+    /// window.open (HTML §7.2.2.1) needs a new top-level window for `url`; `activated` says
+    /// whether the opening window has transient activation (HTML §6.4.3). `Window` makes it
+    /// a window of this page, which its opener can script; `Elsewhere` leaves it to the
+    /// embedder (the URL is queued in the page's `Host::pending_popups`) and `Blocked` is a
+    /// blocked popup: window.open returns null for both.
+    fn open_auxiliary(&self, _url: &Url, _activated: bool) -> OpenDisposition {
+        OpenDisposition::Window
+    }
     /// Update a window's viewport after the embedder lays out its container.
     fn set_viewport(&self, _width: f64, _height: f64) {}
     /// CSSOM View: the viewport's actual scroll position, supplied by the shell.
@@ -144,6 +152,14 @@ pub trait Embedder {
         (0.0, 0.0)
     }
     fn set_scroll_offset(&self, _x: f64, _y: f64) {}
+}
+
+/// Where a window that window.open asks for goes (`Embedder::open_auxiliary`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenDisposition {
+    Window,
+    Elsewhere,
+    Blocked,
 }
 
 /// Layout facts about an element's box, in CSS px.
@@ -212,6 +228,11 @@ pub enum Task {
     /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
     /// image data".
     ImageLoad(NodeRef, u64),
+    /// Navigate this window's top-level traversable, an auxiliary one this page's scripts
+    /// opened (HTML §7.4.2.2; see `auxiliary.rs`).
+    NavigateTop(crate::frames::NavTarget),
+    /// HTML §7.3.1.6 "definitely close" this window's top-level traversable (window.close).
+    Close,
 }
 
 /// What a live (or static) collection object lists.
@@ -357,6 +378,9 @@ pub struct Host {
     pub submitting_forms: RefCell<HashSet<NodeRef>>,
     /// A navigation scripts asked for (location.href = …).
     pub pending_navigation: RefCell<Option<String>>,
+    /// URLs the page's scripts asked the embedder to show in windows of its own
+    /// (`Embedder::open_auxiliary` answered `Elsewhere`).
+    pub pending_popups: RefCell<Vec<Url>>,
     /// Shared objects made once (e.g. the isTrusted getter), by name.
     pub misc: RefCell<HashMap<&'static str, ObjRef>>,
     /// Set while an error is being reported, so an error in an error handler isn't again.
@@ -467,6 +491,7 @@ impl Host {
             pending_submit: RefCell::new(None),
             submitting_forms: RefCell::new(HashSet::new()),
             pending_navigation: RefCell::new(None),
+            pending_popups: RefCell::default(),
             misc: RefCell::default(),
             reporting: Cell::new(false),
             strings: RefCell::default(),
@@ -559,7 +584,9 @@ impl Host {
                 | Task::Navigate(..)
                 | Task::Submit(..)
                 | Task::Toggle(..)
-                | Task::ImageLoad(..) => {}
+                | Task::ImageLoad(..)
+                | Task::NavigateTop(..)
+                | Task::Close => {}
             }
         }
         for (_, f) in self.frame_callbacks.borrow().iter() {

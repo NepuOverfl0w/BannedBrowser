@@ -375,9 +375,10 @@ fn collapse_to(vm: &mut Vm, c: &NativeCall, start: bool) -> R {
     Ok(Value::Undefined)
 }
 
-/// `Window.getSelection()`.
-pub fn setup_window(vm: &mut Vm, proto: ObjRef) {
-    op(vm, proto, "getSelection", 0, |vm, _c| {
+/// `Window.getSelection()`: a member of the global object itself (Window is [Global]).
+pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
+    let g = vm.realm.global;
+    op(vm, g, "getSelection", 0, |vm, _c| {
         let h = host(vm)?;
         Ok(selection_object(vm, &h))
     });

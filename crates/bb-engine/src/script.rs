@@ -307,6 +307,15 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn nested_browsing(&self) -> bool {
         true
     }
+    /// A window that window.open asks for opens in a tab of its own, only after user input
+    /// (popup blocking); the tab can't script it, so window.open returns null.
+    fn open_auxiliary(&self, _url: &Url, activated: bool) -> bb_webapi::OpenDisposition {
+        if activated {
+            bb_webapi::OpenDisposition::Elsewhere
+        } else {
+            bb_webapi::OpenDisposition::Blocked
+        }
+    }
     fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
         let ctx = self.layout.try_borrow().ok()?;
         match ctx.images.get(&url.href())? {

@@ -52,6 +52,10 @@ const DIRS: &[&str] = &[
     "import-maps",
     "service-workers/service-worker",
     "service-workers/cache-storage",
+    "html/browsers/the-window-object",
+    "html/browsers/windows",
+    "html/browsers/the-windowproxy-exotic-object",
+    "html/user-activation",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits.

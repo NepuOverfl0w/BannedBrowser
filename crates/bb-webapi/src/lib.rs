@@ -11,6 +11,7 @@
 
 pub mod activation;
 pub mod attr;
+pub mod auxiliary;
 pub mod blob;
 pub mod cache;
 pub mod canvas;
@@ -62,7 +63,7 @@ use bb_dom::Document;
 use bb_js::{Value, Vm};
 use bb_url::Url;
 
-pub use host::{BoxInfo, Embedder, Host, NodeRef, ReadyState};
+pub use host::{BoxInfo, Embedder, Host, NodeRef, OpenDisposition, ReadyState};
 
 /// Instructions one script (or task) may run before it is stopped, so a runaway page can't
 /// hang its tab.
@@ -156,6 +157,10 @@ impl Window {
             loader::resolve_module(&h, spec, referrer).map(|u| u.href())
         }));
         host.window.set(Some(vm.realm.global));
+        vm.window_proxy_target = Some(frames::proxy_target);
+        if scope == class::Scope::Window {
+            frames::attach_proxy(&mut vm, &host);
+        }
         class::install_scope(&mut vm, &host, scope);
         Window { vm, host }
     }
@@ -444,6 +449,13 @@ impl Window {
         fields: &[(&str, Value)],
     ) -> bool {
         let h = self.host.clone();
+        let field = |name: &str| match fields.iter().find(|(k, _)| *k == name) {
+            Some((_, Value::String(s))) => Some(bb_js::vm::to_rust(s)),
+            _ => None,
+        };
+        if auxiliary::triggers_activation(ty, field("key").as_deref(), field("pointerType").as_deref()) {
+            auxiliary::notify(&h);
+        }
         self.begin_task();
         let e = events::trusted_event(&mut self.vm, &h, class, ty, bubbles, cancelable);
         for (k, v) in fields {
@@ -548,6 +560,11 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
+            host::Task::NavigateTop(target) => auxiliary::navigate_now(vm, h, target),
+            host::Task::Close => {
+                auxiliary::close_now(vm, h);
+                Ok(())
+            }
         };
         end_task(vm, h, r);
     }

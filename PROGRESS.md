@@ -1,6 +1,6 @@
 # BannedBrowser — progress log
 
-_Last updated: 2026-11-30. Milestones A–D are done; E remains in progress._
+_Last updated: 2026-12-01. Milestones A–D are done; E remains in progress._
 
 v0.2 development is shared; every contributor follows `AGENTS.md`. This file is the current
 status. Older detail is archived: [docs/PROGRESS-2026-11-26.md](docs/PROGRESS-2026-11-26.md)
@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,486 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 13,970 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -86,6 +86,10 @@ Implementation breadth, not a conformance claim; the failing subtests are under
   reach the innermost frame's scripts as trusted, cancelable events; frames answer
   `getComputedStyle`, geometry and `elementFromPoint` from their own layout and viewport.
   Detached frames' realms stay usable while referenced and are collected once unreachable.
+* **Windows:** `window.open`/`close`/`opener` with auxiliary windows in the page's VM, name
+  targeting, `noopener`/`noreferrer`, size and position features, BarProp; WindowProxy
+  objects that keep their identity across navigations and turn into cross-origin wrappers
+  when the shown window's origin changes; user activation and `navigator.userActivation`.
 * **Focus:** `focus()`/`blur()`, `activeElement`, focus events, focus through frame chains,
   `focus({preventScroll})`, `autofocus` (initial and inserted, shadow trees, frames),
   sequential navigation through shadow-host and slot scopes in tabindex order, and
@@ -94,29 +98,34 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-11-30 with img loading (Linux). The run now includes `service-workers/`
-(`service-worker/`, `cache-storage/`) and `fetch/api/cors/`, and service worker variants of
-`.any.js` tests run instead of failing as a whole, so the totals count more subtests than
-the 710,622 measured at `53317d4`. No directory's pass count went down along the way.
+Measured 2026-12-01 with `window.open` and WindowProxy (Linux). The run now includes
+`html/browsers/` (the-window-object, windows, the-windowproxy-exotic-object) and
+`html/user-activation/`. The encoding total grew by about 550,000 subtests: the legacy
+multi-byte form tests submit into frames and keep `contentWindow` across the navigation,
+so 583 whole-file failures there now run (and pass) in full. No directory's pass count
+went down.
 
-**Web API WPT: 701,912 / 716,199 subtests (98.0 %), 3,486 / 5,811 files fully passing.**
-The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
+**Web API WPT: 1,253,188 / 1,266,919 subtests (98.9 %), 4,167 / 6,050 files fully passing**
+(13,970 known failures on Linux). The failures are in `target/wpt-failures.txt` after a
+run (CI uploads it).
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 55,438 / 61,095 | 5,657 (ranges 3,702, nodes 1,345, ranges/tentative 189, events 176) |
+| `dom/` | 55,442 / 61,095 | 5,653 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 173) |
 | `html/` (canvas, details, constraints) | 2,955 / 4,950 | 1,995 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
-| `custom-elements/` | 3,616 / 4,679 | 1,063 (scoped registries 560, reactions 170) |
-| `encoding/` | 602,150 / 602,940 | 790 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
-| `fetch/` | 5,547 / 6,007 | 460 (basic, request, body, subresource destinations, cookies in the runner) |
-| `service-workers/` | 1,308 / 2,112 | 804 (`window.open`, navigation preload, static routes) |
+| `custom-elements/` | 3,621 / 4,679 | 1,058 (scoped registries 555, reactions 170) |
+| `service-workers/` | 1,339 / 2,115 | 776 (navigation preload, static routes, `WindowClient.navigate`) |
+| `fetch/` | 5,553 / 6,007 | 454 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
-| `workers/` | 1,110 / 1,535 | 425 (modules 126, importScripts 36, onerror 31) |
-| `url/` | 10,883 / 11,109 | 226 |
-| `streams/` | 5,601 / 5,755 | 154 (transferable streams) |
-| `FileAPI/` | 1,580 / 1,606 | 26 (blob URL storage partitioning, `window.open`) |
-| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,234 / 2,335 | 101 |
+| `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
+| `html/browsers/` | 932 / 1,156 | 224 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
+| `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
+| `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
+| `html/user-activation/` | 12 / 87 | 75 (the runner has no `test_driver` to click) |
+| `url/` | 11,073 / 11,109 | 36 |
+| `FileAPI/` | 1,584 / 1,602 | 18 (blob URL storage partitioning) |
+| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
 87/87, html5lib tokenizer 7046/7046, WPT tree construction 1959/1959 (+ 14/14 script-on),
@@ -139,7 +148,14 @@ full. The main gaps behind the failures above:
   of `Range-insertNode` (0/1840); range geometry (`getClientRects`); streaming HTML insertion,
   the Sanitizer and `setHTML`; scoped custom element registries; `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
-* **Frames:** WindowProxy identity across navigations, `javascript:` URLs in frames.
+* **Frames:** `javascript:` URLs in frames.
+* **Windows:** in the browser window, popups open as ordinary tabs that their opener can't
+  script (`window.open` returns null there), so sign-in flows that talk to their popup
+  don't work yet. A window's initial about:blank Window isn't literally reused: its
+  expandos, handlers and listeners carry over to the first same-origin document, but its
+  built-ins (`w.Object`, …) are new. No `history` object (History API) or `matchMedia`.
+  The WPT runner has no `test_driver` (WebDriver input), so the user activation tests
+  can't send clicks.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,
     and a platform object of another realm can't be unwrapped, so `adoptNode`/`appendChild`
@@ -162,8 +178,9 @@ full. The main gaps behind the failures above:
   OffscreenCanvas, blob URLs in images and frames. WebGL/WebGPU belong to G.
 * **Fetch and streams:** streaming network bodies (responses arrive whole),
   error-after-response, `priority`, transferable streams, some RequestInit members.
-  fetch()/XHR redirects are followed by the Fetch layer; frame navigations' redirects are
-  still followed by the embedder.
+  fetch()/XHR redirects, and those of frame and popup documents that scripts load, are
+  followed by the Fetch layer; navigations the browser starts itself (links, history)
+  still have the embedder follow them.
 * **Script speed:** CPU-heavy tests such as `NodeList-static-length-getter-tampered-*` take
   about 20 s here (their limit is 60 s) and can time out on a loaded CI runner. Host property
   access got about 20 % faster; inline caches or a JIT (milestone D's remaining work) are
