@@ -273,12 +273,55 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
 
 /// What a script element's type says to do (HTML §4.12.1.1 "prepare the script element"
 /// steps 8–12).
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 enum ScriptType {
     Classic,
     Module,
     ImportMap,
     None,
+}
+
+/// HTML §4.12.1.1: script preparation snapshots source selection, type and base.
+/// Blob bytes are resolved now; deferred network sources retain their URL.
+pub struct PreparedScript {
+    ty: ScriptType,
+    url: Option<Result<bb_url::Url, String>>,
+    text: String,
+    base: bb_url::Url,
+    blob_source: Option<Result<String, String>>,
+}
+
+/// Fetch a script through the local Blob store or the embedder's transport.
+/// A resolved Blob source is decoded without consulting author-patched APIs.
+pub(crate) fn fetch_script_source(
+    vm: &Vm,
+    h: &Host,
+    url: &bb_url::Url,
+    module: bool,
+    fallback: &'static encoding_rs::Encoding,
+) -> Result<String, String> {
+    if url.scheme() != "blob" {
+        return h.embedder.fetch_script(url);
+    }
+    let entry = crate::blob::resolve_url(h, url);
+    let Some((bytes, content_type, _)) = crate::blob::blob_data(vm, &entry) else {
+        return Err("the blob URL isn't registered".into());
+    };
+    if module {
+        return Ok(encoding_rs::UTF_8.decode_with_bom_removal(&bytes).0.into_owned());
+    }
+    let encoding = encoding_rs::Encoding::for_bom(&bytes)
+        .map(|(encoding, _)| encoding)
+        .or_else(|| {
+            crate::multipart::parameters(&content_type).and_then(|(_, parameters)| {
+                parameters
+                    .into_iter()
+                    .find(|(name, _)| name == "charset")
+                    .and_then(|(_, label)| encoding_rs::Encoding::for_label(label.as_bytes()))
+            })
+        })
+        .unwrap_or(fallback);
+    Ok(encoding.decode_with_bom_removal(&bytes).0.into_owned())
 }
 
 fn script_type(d: &Document, id: NodeId) -> ScriptType {
@@ -350,6 +393,28 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         return;
     }
     h.started_scripts.borrow_mut().insert(s.pack());
+    let base = base_url(h, s.doc);
+    let url = src.as_ref().map(|src| {
+        if src.is_empty() {
+            Err("a script src must not be empty".into())
+        } else {
+            bb_url::Url::parse_with_base(src.trim(), Some(&base)).map_err(|error| error.to_string())
+        }
+    });
+    let fallback = with_doc(vm, h, s.doc, |doc| {
+        doc.attr(s.id, "charset")
+            .and_then(|label| encoding_rs::Encoding::for_label(label.as_bytes()))
+            .unwrap_or(doc.encoding)
+    })
+    .unwrap_or(encoding_rs::UTF_8);
+    let blob_source = url
+        .as_ref()
+        .and_then(|url| url.as_ref().ok())
+        .filter(|url| url.scheme() == "blob")
+        .map(|url| fetch_script_source(vm, h, url, ty == ScriptType::Module, fallback));
+    h.prepared_scripts
+        .borrow_mut()
+        .insert(s.pack(), PreparedScript { ty, url, text: text.clone(), base, blob_source });
     // "prepare the script element": an external import map isn't supported; an error
     // event is queued.
     if ty == ScriptType::ImportMap && src.is_some() {
@@ -385,7 +450,7 @@ fn prefetch_module(vm: &mut Vm, h: &Host, s: NodeRef, src: Option<&str>, text: &
         Some(src) => {
             let fetched = bb_url::Url::parse_with_base(src.trim(), Some(&base))
                 .ok()
-                .and_then(|u| h.embedder.fetch_script(&u).ok().map(|t| (u, t)));
+                .and_then(|u| fetch_script_source(vm, h, &u, true, encoding_rs::UTF_8).ok().map(|t| (u, t)));
             match fetched {
                 Some((u, t)) => vm.prepare_module(&u.href(), &t).map_err(|_| false),
                 None => Err(true),
@@ -404,16 +469,13 @@ pub fn run_script_task(vm: &mut Vm, h: &Host, s: NodeRef) {
 /// Fetch (if external) and run a prepared script element (HTML §4.12.1.2 "execute the
 /// script element").
 fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
-    let info = with_doc(vm, h, s.doc, |d| {
-        (
-            script_type(d, s.id),
-            d.attr(s.id, "src").map(str::to_string),
-            d.children(s.id).filter_map(|x| d.node(x).as_text().map(str::to_string)).collect::<String>(),
-        )
-    });
-    let Ok((ty, src, text)) = info else { return };
+    let Some(PreparedScript { ty, url, text, base, blob_source }) =
+        h.prepared_scripts.borrow_mut().remove(&s.pack())
+    else {
+        return;
+    };
     if ty == ScriptType::ImportMap {
-        if src.is_some() {
+        if url.is_some() {
             fire_at(vm, h, s, "error");
         } else {
             register_import_map(vm, h, s, &text);
@@ -425,27 +487,22 @@ fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
         fire_at(vm, h, s, "error");
         return;
     }
-    let (source, url) = match src {
-        // Fetched when it was prepared.
-        Some(src) if matches!(prepared, Some(Ok(_))) => {
-            let base = base_url(h, s.doc);
-            (String::new(), bb_url::Url::parse_with_base(src.trim(), Some(&base)).ok())
+    let (source, url) = match url {
+        Some(Err(error)) => {
+            log::debug!("script: {error}");
+            fire_at(vm, h, s, "error");
+            return;
         }
-        Some(src) => {
-            let base = base_url(h, s.doc);
-            let Ok(u) = bb_url::Url::parse_with_base(src.trim(), Some(&base)) else {
+        // Fetched when it was prepared.
+        Some(Ok(url)) if matches!(prepared, Some(Ok(_))) => (String::new(), Some(url)),
+        Some(Ok(u)) => match blob_source.unwrap_or_else(|| h.embedder.fetch_script(&u)) {
+            Ok(t) => (t, Some(u)),
+            Err(e) => {
+                log::debug!("script {}: {e}", u.href());
                 fire_at(vm, h, s, "error");
                 return;
-            };
-            match h.embedder.fetch_script(&u) {
-                Ok(t) => (t, Some(u)),
-                Err(e) => {
-                    log::debug!("script {}: {e}", u.href());
-                    fire_at(vm, h, s, "error");
-                    return;
-                }
             }
-        }
+        },
         None => (text, None),
     };
     let el = wrap(vm, h, s).unwrap_or(Value::Null);
@@ -456,7 +513,7 @@ fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
         if ty == ScriptType::Module || in_shadow { Value::Null } else { el },
     );
     // An inline script's base URL is the document's (HTML §4.12.1.1).
-    let key = url.as_ref().map(|u| u.href()).unwrap_or_else(|| base_url(h, s.doc).href());
+    let key = url.as_ref().map(|u| u.href()).unwrap_or_else(|| base.href());
     // HTML §4.12.1.2 step 4: an external script can't replace the document by writing.
     let external = url.is_some();
     if external {

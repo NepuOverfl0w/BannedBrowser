@@ -327,6 +327,8 @@ pub struct Host {
     /// Module scripts whose graphs were fetched when they were prepared, by packed
     /// `NodeRef`: the module, or whether it failed to fetch (else to parse or load).
     pub prepared_modules: RefCell<HashMap<u64, Result<usize, bool>>>,
+    /// Native preparation snapshots (no managed references) for script tasks.
+    pub prepared_scripts: RefCell<HashMap<u64, crate::loader::PreparedScript>>,
     /// document.currentScript.
     pub current_script: RefCell<Value>,
     pub url: RefCell<Url>,
@@ -434,6 +436,7 @@ impl Host {
             deferred: RefCell::default(),
             throw_on_dynamic_markup: Cell::new(0),
             prepared_modules: RefCell::default(),
+            prepared_scripts: RefCell::default(),
             current_script: RefCell::new(Value::Null),
             url: RefCell::new(url),
             ready_state: Cell::new(ReadyState::Loading),

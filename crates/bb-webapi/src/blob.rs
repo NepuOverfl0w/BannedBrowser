@@ -1116,7 +1116,7 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
             return vm.type_error("createObjectURL needs a Blob");
         }
         let h = host(vm)?;
-        let origin = h.url.borrow().origin().serialize();
+        let origin = crate::frames::origin(&h).serialize();
         let url = format!("blob:{origin}/{}", uuid());
         h.blob_urls.borrow_mut().insert(url.clone(), c.arg(0));
         Ok(js(&url))

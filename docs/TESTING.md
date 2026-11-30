@@ -58,6 +58,10 @@ detached-but-referenced realms and checks conditional GC/host tracing.
 `cargo test -p bb-webapi --test detached_realms` covers retained Blob/DOM/file/
 image objects, stopped timers, navigation, object-URL cleanup and eventual
 collection of detached hosts without leaking their internal cache cycles.
+`cargo test -p bb-webapi --test script_blob_urls` covers prepared classic/module
+Blob source bytes, revocation/GC, source/type/base mutations, MIME charset
+parameters, removed elements and inherited origins. `prepared-blob-script.html`
+checks that a deferred Blob script executes after revocation and paints green.
 
 The Web API WPT runner **fails** on failed subtests, harness errors, panics,
 missing fixtures or an empty selection. A fully passing file must have passing

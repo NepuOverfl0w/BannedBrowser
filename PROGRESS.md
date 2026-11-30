@@ -1340,7 +1340,7 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   final suspended-generator follow-up; all seven final realm tests pass).
   Workspace clippy/doctests, dependency guards, Windows clippy and portable macOS
   checks pass. Reftests **57/57** pass and the green cloned-pixel PNG was inspected.
-  New full-workspace/GUI verification is being started for the final changes.
+  Its final full-workspace run is pending; Linux GUI smoke passes **12/12**.
 * CI for 255c874 failed strict WPT on Linux and Windows at **696528/710621**,
   **3143/5431 files** on both. macOS did not reach tests: its cached partial suite
   checkout could not fetch a promised object from GitHub (authentication/transport
@@ -1349,6 +1349,43 @@ Under `AGENTS.md` hard rules 9–10, milestone E is
   WindowProxy authorization/identity, cross-frame adoption, sandboxing and
   document.domain remain unfinished. Later milestones and strict conformance
   still block release; this is not a claim that all detached APIs now conform.
+
+### Prepared script source and Blob URL lifetime (2026-11-30)
+
+* Script preparation now snapshots script type, source URL, inline text and base
+  URL into native state. Later src/type/base mutations do not change an already
+  prepared script. Ordinary HTTP source fetching remains deferred to its task;
+  this does not claim a fully asynchronous script-fetch pipeline.
+* Blob sources resolve and retain actual decoded bytes during preparation, before
+  an author can revoke the URL. Classic and module scripts execute those bytes
+  without falling through to embedder HTTP fetching or author getters. Removing
+  a prepared script does not silently discard its result. Already-revoked URLs
+  correctly dispatch error and never execute a later replacement source.
+* Parser-deferred modules use the same Blob source path; module imports can load
+  registered local Blob sources. Classic Blob scripts use BOM/charset/fallback
+  encoding and modules use UTF-8. Charset parameters use the existing quoted-
+  parameter parser, not a semicolon split that accepts hidden quoted charsets.
+* Object URL serialization uses the environment's actual origin, so inherited
+  about:blank/srcdoc contexts do not incorrectly create blob:null URLs.
+* Eight targeted regressions pass, including revocation/GC, module URL/type,
+  source/base mutation, removed scripts, quoted MIME parameters, native decoding
+  and inherited origin. The two pinned classic/module script revocation
+  assertions now pass; the whole tags/revocation file still fails **2/7**, with
+  frame snapshot/navigation and auxiliary-window handling still missing.
+* Added a deferred Blob script rendering regression: inspected the old red and
+  rebuilt green PNGs; reftests pass **58/58**. Engine scripts **31/31**, frame
+  focus **18/18**, worker credentials **6/6**, Blob URL **6/6**, detached realms
+  **9/9** and request-body proxy **9/9** pass. Formatting, workspace/Windows clippy,
+  portable macOS checks, dependency guards and doctests pass.
+* Broader File API fails **1560/1595**, **98/113 files**, with one runner thread:
+  **35 non-passing subtests** remain. The four former classic/module script
+  failures (normal loads and immediate revocation) are gone; no new failure
+  messages appeared. Default-concurrency IDL timing remains an unresolved issue,
+  not an accepted exemption.
+  A fresh full workspace run and GUI check are being started. Shared/partitioned
+  Blob registries, frame/top-level Blob navigation snapshots, module security/
+  MIME/CSP/integrity enforcement, general script fetch lifecycle and later
+  milestones still block release. No upstream fixture or expectation was changed.
 
 ### Historical whatismybrowser.com check
 

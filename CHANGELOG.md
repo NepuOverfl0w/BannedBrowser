@@ -13,6 +13,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Prepared scripts retain their source/type/base snapshots and Blob bytes after
+  URL revocation; classic and module Blob scripts execute without HTTP fallback.
 - Detached frame objects retain usable realms and host state while referenced;
   GC reclaims unreachable realm/cache cycles. Removed-frame automatic tasks stay
   stopped, object URLs are released, and borrowed Blob.slice uses its receiver's realm.

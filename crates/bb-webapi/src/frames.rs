@@ -975,6 +975,7 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
     vm.detach_realm(realm);
     h.timers.borrow_mut().clear();
     h.tasks.borrow_mut().clear();
+    h.prepared_scripts.borrow_mut().clear();
     h.frame_callbacks.borrow_mut().clear();
     *h.workers.borrow_mut() = Default::default();
     // File API §8.6: document unloading removes the URLs it created, even if

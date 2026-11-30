@@ -1,0 +1,9 @@
+<!doctype html>
+<link rel="match" href="prepared-blob-script-ref.html">
+<style>html,body{margin:0}#result{width:100px;height:100px;background:red}</style>
+<div id="result"></div>
+<script>
+var url=URL.createObjectURL(new Blob(["document.getElementById('result').style.backgroundColor='green'"]));
+document.write('<script defer src="'+url+'"><\/script>');
+URL.revokeObjectURL(url);
+</script>

@@ -148,6 +148,13 @@ are not unconditional family roots; isolated cycles are reclaimed. Saved objects
 can still be called from surviving documents. Detached-document network tasks,
 module-map lifetime and dynamic WindowProxy authorization remain unfinished.
 
+Script elements retain native preparation snapshots (type, text, URL and base).
+Blob source bytes are resolved/decoded during preparation, so revocation before
+the queued execution does not replace a completed fetch with a lookup failure.
+Normal network sources retain their original URL but fetch in the later task.
+This is not yet a full asynchronous script fetch/security pipeline; shared Blob
+registries and navigation snapshots remain separate work.
+
 The VM's host-exotic descriptor hook distinguishes ordinary reads from legacy
 platform-object assignment. WebIDL's assignment path ignores virtual named
 properties but retains indexed and stored own descriptors. Hooks run in the
