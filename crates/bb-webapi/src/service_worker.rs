@@ -15,11 +15,18 @@
 //! stored scripts (Run Service Worker), without another install. A worker whose storage key
 //! has no client left stops at once, its running script interrupted.
 //!
-//! Not implemented yet: fetch interception (FetchEvent, so no document is controlled by
-//! navigation; `clients.claim()` is the only way to a controller), the Cache API,
-//! navigation preload, soft updates on navigation, WindowClient `navigate()`/`focus()`
-//! (they reject), and persisting registrations across restarts. Clients are the windows
-//! that touched `navigator.serviceWorker`.
+//! Handle Fetch: a controlled window's fetch() and XHR requests go to its controller as
+//! FetchEvents (answered with respondWith()'s response, sent to the network without one,
+//! or failed); a frame navigation in a registration's scope goes to its active worker
+//! (blocking, as frame navigations are synchronous here) and the document is its client
+//! from the start.
+//!
+//! Not implemented yet: navigation preload, interception of top-level
+//! navigations (the shell loads those), of subresources other than fetch() and XHR
+//! (images, scripts, styles) and of workers' requests, soft updates on navigation,
+//! WindowClient `navigate()`/`focus()` (they reject), and persisting registrations across
+//! restarts. Clients are the windows that touched `navigator.serviceWorker` or were
+//! created controlled.
 
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
@@ -115,6 +122,45 @@ pub enum ToClient {
     },
     /// Notify Controller Change.
     Controller(Option<WorkerInfo>),
+    /// What the controller made of an intercepted request (Handle Fetch).
+    Fetch {
+        id: u64,
+        outcome: FetchOutcome,
+    },
+}
+
+/// Handle Fetch's result for the fetch that asked.
+pub enum FetchOutcome {
+    /// respondWith()'s response (with its type when opaque).
+    Respond(Box<crate::net::HttpResponse>, Option<String>),
+    /// No respondWith(): the fetch goes to the network.
+    Fallback,
+    /// A network error.
+    Error(String),
+}
+
+/// A request a controlled client sent its service worker.
+struct FetchJob {
+    id: u64,
+    request: crate::net::HttpRequest,
+    mode: String,
+    redirect: crate::net::RedirectMode,
+    client_id: String,
+    /// A navigation's: the id the client it creates will have.
+    resulting_client_id: String,
+    /// The request's destination (Fetch §2.2.5).
+    destination: String,
+    /// Taken when the worker handles it; a job dropped unhandled (the worker stopped or
+    /// never started) sends its request to the network (Handle Fetch returns null).
+    link: Option<ClientLink>,
+}
+
+impl Drop for FetchJob {
+    fn drop(&mut self) {
+        if let Some(link) = self.link.take() {
+            link.send(ToClient::Fetch { id: self.id, outcome: FetchOutcome::Fallback });
+        }
+    }
 }
 
 /// The way to a client's event loop.
@@ -150,6 +196,7 @@ pub struct ClientInfo {
 /// Messages to a service worker's thread.
 enum ToSw {
     Message { data: Serialized, from: ClientInfo },
+    Fetch(Box<FetchJob>),
     Wake,
     Terminate,
 }
@@ -309,6 +356,11 @@ impl Manager {
     }
 }
 
+/// The storage key of a window or worker host (the Cache API's too).
+pub(crate) fn storage_key_of(h: &Host) -> String {
+    storage_key(h)
+}
+
 /// The storage key of a window or worker host: its origin and its embedder's partition.
 fn storage_key(h: &Host) -> String {
     format!("{} {}", h.url.borrow().origin().serialize(), h.embedder.storage_partition())
@@ -343,6 +395,36 @@ pub struct SwHost {
     /// after settling for its dispatcher to read).
     extend: Vec<(ObjRef, u32, bool, bool)>,
     clients_object: Option<ObjRef>,
+    /// Client side: requests a service worker is handling, kept to go to the network if it
+    /// doesn't respond.
+    intercepted: HashMap<u64, crate::net::HttpRequest>,
+    /// Service worker side: FetchEvents waiting for their response.
+    fetches: Vec<FetchState>,
+}
+
+/// A FetchEvent's Handle Fetch state (Service Workers §4.5, Appendix A "Handle Fetch").
+struct FetchState {
+    event: ObjRef,
+    id: u64,
+    /// Taken when the fetch gets its answer; a state dropped unanswered (the worker
+    /// stopped) gives the fetch a network error.
+    link: Option<ClientLink>,
+    request_url: Url,
+    mode: String,
+    redirect: crate::net::RedirectMode,
+    /// The `handled` promise's resolve and reject functions.
+    handled: (Value, Value),
+    /// The response's head while its stream body is being read.
+    reading: Option<crate::net::Responded>,
+}
+
+impl Drop for FetchState {
+    fn drop(&mut self) {
+        if let Some(link) = self.link.take() {
+            let outcome = FetchOutcome::Error("the service worker stopped".into());
+            link.send(ToClient::Fetch { id: self.id, outcome });
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -374,6 +456,14 @@ impl SwHost {
         }
         out.extend(self.extend.iter().map(|e| e.0));
         out.extend(self.clients_object);
+        for f in &self.fetches {
+            out.push(f.event);
+            for v in [&f.handled.0, &f.handled.1] {
+                if let Value::Object(o) = v {
+                    out.push(*o);
+                }
+            }
+        }
     }
 }
 
@@ -393,10 +483,14 @@ impl Drop for SwHost {
 
 /// Register this window as a service worker client (on first use of the API).
 fn ensure_client(h: &Host) -> String {
+    ensure_client_as(h, None)
+}
+
+fn ensure_client_as(h: &Host, reserved: Option<String>) -> String {
     if let Some(id) = h.sw.borrow().client.clone() {
         return id;
     }
-    let id = format!("client-{}", next_id());
+    let id = reserved.unwrap_or_else(|| format!("client-{}", next_id()));
     let (tx, rx) = channel();
     let owner = Arc::new(());
     let link = ClientLink { tx, wake: h.embedder.waker(), pending: h.workers.borrow().pending.clone() };
@@ -417,6 +511,63 @@ fn ensure_client(h: &Host) -> String {
     id
 }
 
+/// Handle Fetch for a frame's navigation (Appendix A; HTML "create navigation params by
+/// fetching"): with a registration of `partition` and the request's origin whose scope
+/// matches and that has an active worker, that worker gets the request (blocking: frame
+/// navigations are synchronous here) as a FetchEvent with mode "navigate". Returns the
+/// worker, the id reserved for the document's client, and what the worker made of it.
+pub fn handle_navigation(
+    partition: &str,
+    req: &crate::net::HttpRequest,
+    destination: &str,
+) -> Option<(u64, String, FetchOutcome)> {
+    if !matches!(req.url.scheme(), "http" | "https") {
+        return None;
+    }
+    let key = format!("{} {}", req.url.origin().serialize(), partition);
+    let worker = lock().match_registration(&key, &req.url.href())?.active?;
+    let resulting = format!("client-{}", next_id());
+    let (tx, rx) = channel();
+    let link = ClientLink { tx, wake: None, pending: Arc::new(AtomicUsize::new(0)) };
+    let job = FetchJob {
+        id: 0,
+        request: req.clone(),
+        mode: "navigate".into(),
+        redirect: crate::net::RedirectMode::Follow,
+        client_id: String::new(),
+        resulting_client_id: resulting.clone(),
+        destination: destination.into(),
+        link: Some(link),
+    };
+    if !deliver(worker, ToSw::Fetch(Box::new(job))) {
+        return Some((worker, resulting, FetchOutcome::Fallback));
+    }
+    let outcome = match rx.recv_timeout(EXTEND_LIMIT) {
+        Ok(ToClient::Fetch { outcome, .. }) => outcome,
+        _ => FetchOutcome::Error("the service worker didn't answer the navigation".into()),
+    };
+    Some((worker, resulting, outcome))
+}
+
+/// A document created by a navigation that `worker` handled is its client from the start
+/// (HTML: the reserved client's active service worker), with no controllerchange.
+pub fn set_initial_controller(h: &Host, worker: u64, client_id: String) {
+    let id = ensure_client_as(h, Some(client_id));
+    let info = {
+        let mut m = lock();
+        let Some(w) = m.worker(worker) else { return };
+        if w.state == State::Redundant {
+            return;
+        }
+        let info = WorkerInfo { id: w.id, script_url: w.script_url.clone(), state: w.state };
+        if let Some(c) = m.clients.iter_mut().find(|c| c.id == id) {
+            c.controller = Some(worker);
+        }
+        info
+    };
+    h.sw.borrow_mut().controller = Some(info);
+}
+
 /// Whether a window's service workers may still send it something (for embedders that wait
 /// in real time while workers run).
 pub fn live(h: &Host) -> bool {
@@ -424,7 +575,7 @@ pub fn live(h: &Host) -> bool {
     if sw.client.is_none() {
         return false;
     }
-    if !sw.jobs.is_empty() {
+    if !sw.jobs.is_empty() || !sw.intercepted.is_empty() {
         return true;
     }
     let key = storage_key(h);
@@ -533,7 +684,7 @@ fn escaped_slash(u: &Url) -> bool {
     p.contains("%2f") || p.contains("%5c")
 }
 
-fn potentially_trustworthy(u: &Url) -> bool {
+pub(crate) fn potentially_trustworthy(u: &Url) -> bool {
     u.scheme() == "https" || u.scheme() == "file" || {
         let host = u.hostname();
         host == "localhost" || host.ends_with(".localhost") || host == "127.0.0.1" || host == "[::1]"
@@ -1005,7 +1156,7 @@ pub fn setup_service_worker(vm: &mut Vm, proto: ObjRef) {
             })
         };
         if let Some(from) = from {
-            deliver(id, ToSw::Message { data, from });
+            let _ = deliver(id, ToSw::Message { data, from });
         }
         Ok(Value::Undefined)
     });
@@ -1013,18 +1164,15 @@ pub fn setup_service_worker(vm: &mut Vm, proto: ObjRef) {
 }
 
 /// Send to a worker, starting it again (Run Service Worker) if it stopped. Redundant
-/// workers get nothing.
-fn deliver(worker: u64, msg: ToSw) {
+/// workers get nothing. Whether the message reached a running or started worker.
+fn deliver(worker: u64, msg: ToSw) -> bool {
     let mut m = lock();
-    let Some(w) = m.worker_mut(worker) else { return };
+    let Some(w) = m.worker_mut(worker) else { return false };
     if w.state == State::Redundant || w.state == State::Parsed {
-        return;
+        return false;
     }
     if let Some(tx) = &w.running {
-        if tx.send(msg).is_ok() {
-            return;
-        }
-        return;
+        return tx.send(msg).is_ok();
     }
     let (tx, rx) = channel();
     let _ = tx.send(msg);
@@ -1036,13 +1184,55 @@ fn deliver(worker: u64, msg: ToSw) {
             w.running = None;
             w.interrupt = None;
         }
+        return false;
     }
+    true
+}
+
+/// Handle Fetch (Service Workers Appendix A), the client's side: a request of a controlled
+/// client goes to its controller, which answers with a [`ToClient::Fetch`]. False when
+/// the request goes to the network directly (no controller, or not an HTTP(S) request).
+pub fn intercept(
+    h: &Host,
+    id: u64,
+    req: &crate::net::HttpRequest,
+    mode: &str,
+    redirect: crate::net::RedirectMode,
+) -> bool {
+    if !matches!(req.url.scheme(), "http" | "https") {
+        return false;
+    }
+    let (worker, client_id) = {
+        let sw = h.sw.borrow();
+        match (&sw.controller, &sw.client) {
+            (Some(c), Some(id)) => (c.id, id.clone()),
+            _ => return false,
+        }
+    };
+    let Some(link) = lock().client_link(&client_id) else { return false };
+    let job = FetchJob {
+        id,
+        request: req.clone(),
+        mode: mode.to_string(),
+        redirect,
+        client_id,
+        resulting_client_id: String::new(),
+        destination: String::new(),
+        link: Some(link),
+    };
+    // The controller may have become redundant meanwhile: then the request goes out as is.
+    h.sw.borrow_mut().intercepted.insert(id, req.clone());
+    if deliver(worker, ToSw::Fetch(Box::new(job))) {
+        return true;
+    }
+    h.sw.borrow_mut().intercepted.remove(&id);
+    false
 }
 
 // ---- a window's event loop ----
 
 /// Deliver what the service worker side sent this window; whether anything ran.
-pub fn poll(vm: &mut Vm, h: &Host) -> bool {
+pub fn poll(vm: &mut Vm, h: &Rc<Host>) -> bool {
     let msgs: Vec<ToClient> = {
         let sw = h.sw.borrow();
         let Some(rx) = &sw.rx else { return false };
@@ -1065,7 +1255,7 @@ pub fn poll(vm: &mut Vm, h: &Host) -> bool {
     ran
 }
 
-fn handle(vm: &mut Vm, h: &Host, m: ToClient) -> JsResult<()> {
+fn handle(vm: &mut Vm, h: &Rc<Host>, m: ToClient) -> JsResult<()> {
     match m {
         ToClient::Job { job, result } => {
             let Some((resolve, reject)) = h.sw.borrow_mut().jobs.remove(&job) else { return Ok(()) };
@@ -1127,6 +1317,19 @@ fn handle(vm: &mut Vm, h: &Host, m: ToClient) -> JsResult<()> {
             let container = h.sw.borrow().container;
             if let Some(o) = container {
                 crate::events::fire(vm, h, Value::Object(o), "controllerchange", false, false)?;
+            }
+        }
+        ToClient::Fetch { id, outcome } => {
+            let req = h.sw.borrow_mut().intercepted.remove(&id);
+            match outcome {
+                FetchOutcome::Respond(resp, None) => crate::net::complete(vm, h, id, Ok(*resp))?,
+                FetchOutcome::Respond(resp, Some(ty)) => crate::net::complete_opaque(vm, h, id, *resp, &ty)?,
+                FetchOutcome::Fallback => {
+                    if let Some(req) = req {
+                        crate::net::network(h, id, req);
+                    }
+                }
+                FetchOutcome::Error(msg) => crate::net::complete(vm, h, id, Err(msg))?,
             }
         }
     }
@@ -1345,14 +1548,19 @@ fn run_thread(s: Start) {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
     };
-    let emb = Rc::new(crate::worker::WorkerEmbedder::new(
-        net,
-        origin_ms,
-        ua,
-        wake,
-        origin.clone(),
-        crate::net::Credentials::SameOrigin(origin),
-    ));
+    // The worker's storage key is its registration's: the same partition.
+    let partition = key.split_once(' ').map_or("", |(_, p)| p).to_string();
+    let emb = Rc::new(
+        crate::worker::WorkerEmbedder::new(
+            net,
+            origin_ms,
+            ua,
+            wake,
+            origin.clone(),
+            crate::net::Credentials::SameOrigin(origin),
+        )
+        .with_partition(partition),
+    );
     let installing = s.job.is_some();
     // The Update algorithm (for a job), or the stored script (to run again).
     let source = match &s.job {
@@ -1470,6 +1678,10 @@ impl Thread {
         match m {
             ToSw::Message { data, from } => {
                 self.message(data, from);
+                true
+            }
+            ToSw::Fetch(job) => {
+                self.fetch(*job);
                 true
             }
             ToSw::Wake => true,
@@ -1663,6 +1875,57 @@ impl Thread {
         vm.run_jobs();
         // The event's extend lifetime promises keep the worker running; drop the record
         // once they settle.
+        h.sw.borrow_mut().extend.retain(|x| x.0 != e || x.1 > 0);
+    }
+
+    /// Handle Fetch (Appendix A), the service worker's side: fire a FetchEvent; without
+    /// respondWith() the request goes to the network, or fails if the event was canceled.
+    fn fetch(&mut self, mut job: FetchJob) {
+        let Some(link) = job.link.take() else { return };
+        let h = self.w.host.clone();
+        let vm = &mut self.w.vm;
+        vm.terminated = false;
+        vm.fuel = Some(crate::SCRIPT_FUEL);
+        let request = crate::net::request_object(vm, &h, &job.request, &job.mode, &job.destination);
+        let e = crate::events::trusted_event(vm, &h, C::FetchEvent, "fetch", false, true);
+        let (handled, resolve, reject) = new_promise(vm);
+        let preload = resolved(vm, Value::Undefined).unwrap_or_default();
+        crate::events::set_field(vm, e, "request", Value::Object(request));
+        crate::events::set_field(vm, e, "preloadResponse", preload);
+        crate::events::set_field(vm, e, "clientId", js(&job.client_id));
+        crate::events::set_field(vm, e, "resultingClientId", js(&job.resulting_client_id));
+        crate::events::set_field(vm, e, "replacesClientId", js(""));
+        crate::events::set_field(vm, e, "handled", Value::Object(handled));
+        {
+            let mut sw = h.sw.borrow_mut();
+            sw.extend.push((e, 0, false, false));
+            sw.fetches.push(FetchState {
+                event: e,
+                id: job.id,
+                link: Some(link),
+                request_url: job.request.url.clone(),
+                mode: std::mem::take(&mut job.mode),
+                redirect: job.redirect,
+                handled: (resolve, reject),
+                reading: None,
+            });
+        }
+        let g = h.window.get().map_or(Value::Undefined, Value::Object);
+        if let Err(err) = crate::events::dispatch(vm, &h, e, g) {
+            if !vm.terminated {
+                crate::events::report_exception(vm, err);
+            }
+        }
+        vm.terminated = false;
+        vm.run_jobs();
+        if !matches!(crate::events::get_field(vm, e, RESPOND_WITH_ENTERED), Some(Value::Bool(true))) {
+            let outcome = if crate::events::is_canceled(vm, e) {
+                FetchOutcome::Error("the fetch event was canceled".into())
+            } else {
+                FetchOutcome::Fallback
+            };
+            finish_fetch(vm, &h, e, outcome);
+        }
         h.sw.borrow_mut().extend.retain(|x| x.0 != e || x.1 > 0);
     }
 
@@ -2018,32 +2281,147 @@ pub fn setup_extendable_event(vm: &mut Vm, proto: ObjRef) {
             Some(n) if dispatching || n > 0 => {}
             _ => return crate::exception::throw(vm, "InvalidStateError", "the event is no longer active"),
         }
-        if let Some(x) = h.sw.borrow_mut().extend.iter_mut().find(|x| x.0 == e) {
-            x.1 += 1;
+        add_lifetime_promise(vm, &h, e, c.arg(0))?;
+        Ok(Value::Undefined)
+    });
+}
+
+/// Add lifetime promise (§4.4.1): `p` keeps event `e` (and its worker) alive until it
+/// settles; a rejection is noted for Install and Activate.
+fn add_lifetime_promise(vm: &mut Vm, h: &Host, e: ObjRef, p: Value) -> JsResult<()> {
+    match h.sw.borrow_mut().extend.iter_mut().find(|x| x.0 == e) {
+        Some(x) => x.1 += 1,
+        // An event this worker didn't fire has nothing to extend.
+        None => return Ok(()),
+    }
+    let promise_ctor = vm.realm.promise_ctor;
+    let p = vm.promise_resolve(&Value::Object(promise_ctor), p)?;
+    let ok =
+        bb_js::vm::realm::native_with(vm, "", 1, settle, false, vec![Value::Object(e), Value::Bool(true)]);
+    let fail =
+        bb_js::vm::realm::native_with(vm, "", 1, settle, false, vec![Value::Object(e), Value::Bool(false)]);
+    if let Value::Object(po) = p {
+        vm.perform_then(po, Value::Object(ok), Value::Object(fail), None);
+    }
+    Ok(())
+}
+
+/// The FetchEvent's respond-with entered flag (an internal field).
+const RESPOND_WITH_ENTERED: &str = "[[respondWithEntered]]";
+
+/// §4.5 FetchEvent.
+pub fn setup_fetch_event(vm: &mut Vm, proto: ObjRef) {
+    crate::events::define_fields(vm, proto, C::FetchEvent, &[]);
+    // §4.5.3 respondWith(r).
+    op(vm, proto, "respondWith", 1, |vm, c| {
+        this_of(vm, &c.this, C::FetchEvent)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        if !crate::events::is_dispatching(vm, e) {
+            return crate::exception::throw(
+                vm,
+                "InvalidStateError",
+                "respondWith() must be called during dispatch",
+            );
         }
+        if matches!(crate::events::get_field(vm, e, RESPOND_WITH_ENTERED), Some(Value::Bool(true))) {
+            return crate::exception::throw(vm, "InvalidStateError", "respondWith() was already called");
+        }
+        let h = host(vm)?;
         let promise_ctor = vm.realm.promise_ctor;
         let p = vm.promise_resolve(&Value::Object(promise_ctor), c.arg(0))?;
-        let ok = bb_js::vm::realm::native_with(
-            vm,
-            "",
-            1,
-            settle,
-            false,
-            vec![Value::Object(e), Value::Bool(true)],
-        );
-        let fail = bb_js::vm::realm::native_with(
-            vm,
-            "",
-            1,
-            settle,
-            false,
-            vec![Value::Object(e), Value::Bool(false)],
-        );
+        add_lifetime_promise(vm, &h, e, p.clone())?;
+        crate::events::stop_immediate_propagation(vm, e);
+        crate::events::set_field(vm, e, RESPOND_WITH_ENTERED, Value::Bool(true));
+        let ok = bb_js::vm::realm::native_with(vm, "", 1, responded, false, vec![Value::Object(e)]);
+        let fail = bb_js::vm::realm::native_with(vm, "", 1, respond_failed, false, vec![Value::Object(e)]);
         if let Value::Object(po) = p {
             vm.perform_then(po, Value::Object(ok), Value::Object(fail), None);
         }
         Ok(Value::Undefined)
     });
+}
+
+fn event_slot(vm: &Vm, c: &NativeCall) -> Option<ObjRef> {
+    match callee_slots(vm, c.callee).first() {
+        Some(Value::Object(e)) => Some(*e),
+        _ => None,
+    }
+}
+
+/// respondWith()'s promise fulfilled: check the response and read its body.
+fn responded(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(e) = event_slot(vm, &c) else { return Ok(Value::Undefined) };
+    let h = host(vm)?;
+    let request = {
+        let sw = h.sw.borrow();
+        sw.fetches.iter().find(|f| f.event == e).map(|f| (f.request_url.clone(), f.mode.clone(), f.redirect))
+    };
+    let Some((url, mode, redirect)) = request else { return Ok(Value::Undefined) };
+    let outcome = match crate::net::take_response(vm, &c.arg(0), &url, &mode, redirect) {
+        Ok(Ok(crate::net::RespondedBody::Ready(r))) => FetchOutcome::Respond(Box::new(r.response), r.opaque),
+        Ok(Ok(crate::net::RespondedBody::Reading(r, Value::Object(all)))) => {
+            if let Some(f) = h.sw.borrow_mut().fetches.iter_mut().find(|f| f.event == e) {
+                f.reading = Some(r);
+            }
+            let ok = bb_js::vm::realm::native_with(vm, "", 1, body_read, false, vec![Value::Object(e)]);
+            let fail =
+                bb_js::vm::realm::native_with(vm, "", 1, respond_failed, false, vec![Value::Object(e)]);
+            vm.perform_then(all, Value::Object(ok), Value::Object(fail), None);
+            return Ok(Value::Undefined);
+        }
+        Ok(Ok(crate::net::RespondedBody::Reading(..))) => {
+            FetchOutcome::Error("the body couldn't be read".into())
+        }
+        Ok(Err(msg)) => FetchOutcome::Error(msg),
+        Err(err) => FetchOutcome::Error(describe(vm, err)),
+    };
+    finish_fetch(vm, &h, e, outcome);
+    Ok(Value::Undefined)
+}
+
+/// A stream body was read to its end: the response is complete.
+fn body_read(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(e) = event_slot(vm, &c) else { return Ok(Value::Undefined) };
+    let h = host(vm)?;
+    let head = h.sw.borrow_mut().fetches.iter_mut().find(|f| f.event == e).and_then(|f| f.reading.take());
+    let Some(mut r) = head else { return Ok(Value::Undefined) };
+    r.response.body = crate::net::responded_body(vm, &c.arg(0));
+    finish_fetch(vm, &h, e, FetchOutcome::Respond(Box::new(r.response), r.opaque));
+    Ok(Value::Undefined)
+}
+
+/// respondWith()'s promise rejected (or its body failed): a network error.
+fn respond_failed(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(e) = event_slot(vm, &c) else { return Ok(Value::Undefined) };
+    let h = host(vm)?;
+    finish_fetch(vm, &h, e, FetchOutcome::Error("respondWith()'s promise was rejected".into()));
+    Ok(Value::Undefined)
+}
+
+/// Give the fetch behind FetchEvent `e` its answer, and settle the event's `handled`
+/// promise: fulfilled when the fetch got a response or went to the network, rejected
+/// with a NetworkError otherwise.
+fn finish_fetch(vm: &mut Vm, h: &Host, e: ObjRef, outcome: FetchOutcome) {
+    let mut st = {
+        let mut sw = h.sw.borrow_mut();
+        let Some(i) = sw.fetches.iter().position(|f| f.event == e) else { return };
+        sw.fetches.remove(i)
+    };
+    let error = match &outcome {
+        FetchOutcome::Error(msg) => Some(msg.clone()),
+        _ => None,
+    };
+    if let Some(link) = st.link.take() {
+        link.send(ToClient::Fetch { id: st.id, outcome });
+    }
+    let (resolve, reject) = st.handled.clone();
+    let _ = match error {
+        None => vm.call(&resolve, Value::Undefined, vec![Value::Undefined]),
+        Some(msg) => {
+            let err = crate::exception::make(vm, "NetworkError", &msg);
+            vm.call(&reject, Value::Undefined, vec![err])
+        }
+    };
 }
 
 pub fn setup_extendable_message_event(vm: &mut Vm, proto: ObjRef) {

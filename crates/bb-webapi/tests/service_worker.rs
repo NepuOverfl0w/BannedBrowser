@@ -43,6 +43,38 @@ impl WorkerNet for Network {
             ),
             "/app/throws.js" => ("text/javascript", "throw new Error('broken');"),
             "/app/spins.js" => ("text/javascript", "oninstall = function() { for (;;) {} };"),
+            "/app/fetcher.js" => (
+                "text/javascript",
+                "onactivate = function(e) { e.waitUntil(clients.claim()); };\
+                 onfetch = function(e) {\
+                   var path = new URL(e.request.url).pathname;\
+                   if (path === '/app/synth') {\
+                     e.respondWith(new Response('from sw ' + e.request.method + ' ' +\
+                       e.request.headers.get('x-test') + ' ' + (e.clientId !== '') + ' ' + e.request.mode,\
+                       { status: 201, headers: { 'x-sw': '1' } }));\
+                   } else if (path === '/app/stream') {\
+                     e.respondWith(new Response(new ReadableStream({ start: function(c) {\
+                       c.enqueue(new TextEncoder().encode('streamed')); c.close(); } })));\
+                   } else if (path === '/app/reject') {\
+                     e.respondWith(Promise.reject(new Error('no')));\
+                   } else if (path === '/app/cancel') {\
+                     e.preventDefault();\
+                   } else if (path === '/app/proxy') {\
+                     e.respondWith(fetch('/app/net.txt').then(function(r) { return r.text(); })\
+                       .then(function(t) { return new Response('proxied ' + t); }));\
+                   } else if (path === '/app/late') {\
+                     setTimeout(function() {\
+                       try { e.respondWith(new Response('late')); } catch (err) { self.late = err.name; }\
+                     }, 0);\
+                   } else if (path === '/app/late-result') {\
+                     e.respondWith(new Response(String(self.late)));\
+                   } else if (path === '/app/framed') {\
+                     e.respondWith(new Response('<p>' + e.request.mode + ' ' + e.request.destination + ' ' +\
+                       (e.resultingClientId !== '') + '</p>', { headers: { 'content-type': 'text/html' } }));\
+                   }\
+                 };",
+            ),
+            "/app/net.txt" => ("text/plain", "network"),
             "/app/text.js" => ("text/plain", "onmessage = function() {};"),
             _ => {
                 return Ok(HttpResponse {
@@ -77,6 +109,12 @@ impl Embedder for Host {
     }
     fn storage_partition(&self) -> String {
         self.0.clone()
+    }
+    fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        Network.fetch(request)
+    }
+    fn nested_browsing(&self) -> bool {
+        true
     }
 }
 
@@ -294,4 +332,67 @@ fn a_worker_without_clients_is_stopped_mid_script() {
         "the stuck job held the scope for {:?}",
         started.elapsed()
     );
+}
+
+#[test]
+fn a_controlled_page_s_requests_go_through_its_service_worker() {
+    let mut w = window("https://example.test/app/page.html", "fetch");
+    run(
+        &mut w,
+        "var result;\
+         function text(p) { return p.then(function(r) { return r.text(); }); }\
+         function failure(p) { return p.then(function() { return 'resolved'; }, function(e) { return e.name; }); }\
+         navigator.serviceWorker.oncontrollerchange = function() {\
+           var xhr = new Promise(function(resolve) {\
+             var x = new XMLHttpRequest(); x.open('GET', 'synth');\
+             x.onload = function() { resolve(x.status + ' ' + x.responseText); }; x.send();\
+           });\
+           Promise.all([\
+             fetch('synth', { headers: { 'x-test': 't' } }).then(function(r) {\
+               return r.text().then(function(t) {\
+                 return [r.status, r.headers.get('x-sw'), r.url, r.type, t].join('|');\
+               });\
+             }),\
+             text(fetch('stream')),\
+             failure(fetch('reject')),\
+             failure(fetch('cancel')),\
+             text(fetch('net.txt')),\
+             text(fetch('proxy')),\
+             xhr,\
+             text(fetch('late')).then(function() { return text(fetch('late-result')); }),\
+           ]).then(function(r) { result = r.join('\\n'); }, function(e) { result = 'failed: ' + e; });\
+         };\
+         navigator.serviceWorker.register('fetcher.js');",
+    );
+    assert_eq!(
+        wait_for(&mut w, "result"),
+        "201|1|https://example.test/app/synth|basic|from sw GET t true cors\n\
+         streamed\n\
+         TypeError\n\
+         TypeError\n\
+         network\n\
+         proxied network\n\
+         201 from sw GET null true cors\n\
+         InvalidStateError"
+    );
+}
+
+#[test]
+fn a_frame_navigation_goes_through_the_service_worker_and_is_controlled() {
+    let mut w = window("https://example.test/app/page.html", "navigation");
+    run(
+        &mut w,
+        "var result;\
+         navigator.serviceWorker.oncontrollerchange = function() {\
+           var f = document.createElement('iframe');\
+           f.onload = function() {\
+             var c = f.contentWindow.navigator.serviceWorker.controller;\
+             result = f.contentDocument.body.textContent + ' ' + (c && c.scriptURL);\
+           };\
+           f.src = 'framed';\
+           document.body.appendChild(f);\
+         };\
+         navigator.serviceWorker.register('fetcher.js');",
+    );
+    assert_eq!(wait_for(&mut w, "result"), "navigate iframe true https://example.test/app/fetcher.js");
 }

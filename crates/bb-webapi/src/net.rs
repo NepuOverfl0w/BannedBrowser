@@ -1254,6 +1254,9 @@ const Q_REFERRER: usize = 12;
 const Q_REFERRER_POLICY: usize = 13;
 const Q_INTEGRITY: usize = 14;
 const Q_KEEPALIVE: usize = 15;
+/// Fetch §2.2.5 destination: "" for script-made requests (the Request constructor's new
+/// request doesn't copy it); a FetchEvent's request carries the fetch's.
+const Q_DESTINATION: usize = 16;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1507,9 +1510,15 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let credentials = init.credentials.unwrap_or(rstr(vm, &credentials0)?);
     let integrity = init.integrity.unwrap_or(integrity0);
     let keepalive = init.keepalive.unwrap_or(matches!(keepalive0, Value::Bool(true)));
-    let mode = init.mode.unwrap_or(rstr(vm, &mode0)?);
-    if mode == "navigate" {
+    // Fetch §5.4 step 23: only RequestInit can't ask for navigate mode. A navigation
+    // request (a FetchEvent's) keeps it when copied as is, and becomes same-origin
+    // with any init member (step 13).
+    if init.mode.as_deref() == Some("navigate") {
         return vm.type_error("a Request constructor cannot use navigate mode");
+    }
+    let mut mode = init.mode.clone().unwrap_or(rstr(vm, &mode0)?);
+    if mode == "navigate" && init.nonempty {
+        mode = "same-origin".into();
     }
     // Fetch §5.4 Request constructor: cache-only access is restricted to
     // same-origin requests, including when inherited from another Request.
@@ -1705,19 +1714,30 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    for (name, v) in [("destination", ""), ("duplex", "half")] {
-        attr_with(
-            vm,
-            proto,
-            name,
-            |vm, c| {
-                obj_of(vm, &c.this, C::Request)?;
-                Ok(callee_slots(vm, c.callee).first().cloned().unwrap_or_default())
-            },
-            None,
-            vec![js(v)],
-        );
-    }
+    attr(
+        vm,
+        proto,
+        "destination",
+        |vm, c| {
+            let o = obj_of(vm, &c.this, C::Request)?;
+            Ok(match slot(vm, o, Q_DESTINATION) {
+                v @ Value::String(_) => v,
+                _ => js(""),
+            })
+        },
+        None,
+    );
+    attr_with(
+        vm,
+        proto,
+        "duplex",
+        |vm, c| {
+            obj_of(vm, &c.this, C::Request)?;
+            Ok(callee_slots(vm, c.callee).first().cloned().unwrap_or_default())
+        },
+        None,
+        vec![js("half")],
+    );
     op(vm, proto, "clone", 0, |vm, c| {
         let o = obj_of(vm, &c.this, C::Request)?;
         if matches!(slot(vm, o, Q_USED), Value::Bool(true)) {
@@ -1725,7 +1745,7 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=Q_KEEPALIVE).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=Q_DESTINATION).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[Q_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let guard = guard_of(vm, hd)?;
@@ -1774,14 +1794,307 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         }
         h.keepalive_bytes.borrow_mut().insert(id, bytes);
     }
+    let (mode, redirect) = match &pending {
+        Pending::Fetch { mode, redirect, .. } => (mode.clone(), *redirect),
+        // XHR requests are CORS requests that follow redirects.
+        Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow),
+    };
     h.pending.borrow_mut().insert(id, pending);
     // Capture the already-resolved entry before returning to script; revocation
     // must not invalidate a Request/XHR URL record that already owns the Blob.
     if req.url.scheme() == "blob" {
         let result = crate::blob::blob_response(vm, &req, &blob);
         h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(result)));
-    } else if bb_url::port::is_bad_port(&req.url) || !h.embedder.start_fetch(id, req.clone()) {
+    } else if bb_url::port::is_bad_port(&req.url) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
+    } else if !crate::service_worker::intercept(h, id, &req, &mode, redirect) {
+        // Fetch §4.3 HTTP fetch step 5: Handle Fetch comes first (the bad port check is
+        // main fetch's, before it); without a service worker the request goes out.
+        network(h, id, req);
+    }
+}
+
+/// Send request `id` to the network (also when a service worker let it through).
+pub fn network(h: &Host, id: u64, req: HttpRequest) {
+    if !h.embedder.start_fetch(id, req.clone()) {
+        h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
+    }
+}
+
+/// A Request object for `req` (Service Workers §"Handle Fetch": the FetchEvent's
+/// `request`, a new Request for the fetch's request, its headers guarded immutable).
+pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, destination: &str) -> ObjRef {
+    let headers = new_headers(vm, h, &req.headers, "immutable");
+    let body = match &req.body {
+        Some(b) => Value::Object(vm.new_array_buffer(b.clone())),
+        None => Value::Null,
+    };
+    let credentials = match req.credentials {
+        Credentials::Omit => "omit",
+        Credentials::SameOrigin(_) => "same-origin",
+        Credentials::Include => "include",
+    };
+    let redirect = match req.redirect {
+        RedirectMode::Follow => "follow",
+        RedirectMode::Error => "error",
+        RedirectMode::Manual => "manual",
+    };
+    let cache = match req.cache {
+        CacheMode::Default => "default",
+        CacheMode::NoStore => "no-store",
+        CacheMode::Reload => "reload",
+        CacheMode::NoCache => "no-cache",
+        CacheMode::ForceCache => "force-cache",
+        CacheMode::OnlyIfCached => "only-if-cached",
+    };
+    let referrer = req.referrer.as_ref().map(Url::href).unwrap_or_default();
+    new_obj(
+        vm,
+        h,
+        C::Request,
+        None,
+        vec![
+            js(&req.method),
+            js(&req.url.href()),
+            Value::Object(headers),
+            body,
+            Value::Bool(false),
+            Value::Undefined,
+            js(mode),
+            Value::Undefined,
+            js(credentials),
+            js(redirect),
+            js(cache),
+            Value::Bool(false),
+            js(&referrer),
+            js(&req.referrer_policy),
+            js(""),
+            Value::Bool(req.keepalive),
+            js(destination),
+        ],
+    )
+}
+
+/// What a fetch gets from a FetchEvent's respondWith() (Service Workers §4.5.3 step
+/// "upon fulfillment", then Fetch §4.3 HTTP fetch step 5.5's checks): the response, and
+/// its type when it is opaque ("opaque" or "opaqueredirect").
+pub struct Responded {
+    pub response: HttpResponse,
+    pub opaque: Option<String>,
+}
+
+pub enum RespondedBody {
+    Ready(Responded),
+    /// The head, and a promise of the body's bytes (a Uint8Array).
+    Reading(Responded, Value),
+}
+
+pub fn take_response(
+    vm: &mut Vm,
+    v: &Value,
+    request_url: &Url,
+    mode: &str,
+    redirect: RedirectMode,
+) -> JsResult<Result<RespondedBody, String>> {
+    let Some(o) = v
+        .as_object()
+        .filter(|o| vm.host_data(&Value::Object(*o)).is_some_and(|(k, _)| k == C::Response as u32))
+    else {
+        return Ok(Err("respondWith() needs a Response".into()));
+    };
+    let ty = rstr(vm, &slot(vm, o, R_TYPE))?;
+    let redirected = matches!(slot(vm, o, R_REDIRECTED), Value::Bool(true));
+    let err = match ty.as_str() {
+        "error" => Some("respondWith() gave a network error"),
+        "cors" if mode == "same-origin" => Some("a CORS response for a same-origin request"),
+        "opaque" if mode != "no-cors" => Some("an opaque response for a request that isn't no-cors"),
+        "opaqueredirect" if redirect != RedirectMode::Manual => {
+            Some("an opaque-redirect response for a request that doesn't redirect manually")
+        }
+        _ if redirect != RedirectMode::Follow && redirected => {
+            Some("a redirected response for a request that doesn't follow redirects")
+        }
+        _ => None,
+    };
+    if let Some(e) = err {
+        return Ok(Err(e.into()));
+    }
+    let body = slot(vm, o, R_BODY);
+    let used = matches!(slot(vm, o, R_USED), Value::Bool(true));
+    let is_stream = crate::streams::is_stream(vm, &body)?;
+    if used || (is_stream && crate::streams::unusable(vm, &body)?) {
+        return Ok(Err("the response body was already used".into()));
+    }
+    let headers = match slot(vm, o, R_HEADERS) {
+        Value::Object(hd) => header_list(vm, hd)?,
+        _ => Vec::new(),
+    };
+    let url = rstr(vm, &slot(vm, o, R_URL))?;
+    let status = match slot(vm, o, R_STATUS) {
+        Value::Number(n) => n as u16,
+        _ => 200,
+    };
+    let head = Responded {
+        response: HttpResponse {
+            // Fetch §4.1 main fetch: an empty URL list becomes the request's.
+            url: Url::parse(&url).unwrap_or_else(|_| request_url.clone()),
+            status,
+            status_text: rstr(vm, &slot(vm, o, R_STATUS_TEXT))?,
+            headers,
+            body: Vec::new(),
+        },
+        opaque: matches!(ty.as_str(), "opaque" | "opaqueredirect").then_some(ty),
+    };
+    if body.is_nullish() {
+        return Ok(Ok(RespondedBody::Ready(head)));
+    }
+    set_slot(vm, o, R_USED, Value::Bool(true));
+    if is_stream {
+        let all = crate::streams::read_all(vm, &body)?;
+        return Ok(Ok(RespondedBody::Reading(head, all)));
+    }
+    let mut head = head;
+    if let Value::Object(buf) = body {
+        head.response.body = vm.buffer_bytes(buf).cloned().unwrap_or_default();
+    }
+    Ok(Ok(RespondedBody::Ready(head)))
+}
+
+/// A Response's state as the Cache API stores it (Service Workers §5.4: a request
+/// response list keeps responses whole).
+#[derive(Clone, Debug)]
+pub struct ResponseSnapshot {
+    pub url: String,
+    pub status: u16,
+    pub status_text: String,
+    pub headers: Vec<(String, String)>,
+    /// None: a null body.
+    pub body: Option<Vec<u8>>,
+    pub ty: String,
+    pub redirected: bool,
+}
+
+pub enum Snapshot {
+    Ready(ResponseSnapshot),
+    /// The rest, and a promise of the stream body's bytes (a Uint8Array).
+    Reading(ResponseSnapshot, Value),
+}
+
+/// `v` as a Response object.
+pub fn as_response(vm: &Vm, v: &Value) -> Option<ObjRef> {
+    v.as_object().filter(|o| vm.host_data(&Value::Object(*o)).is_some_and(|(k, _)| k == C::Response as u32))
+}
+
+/// `v` as a Request object.
+pub fn as_request(vm: &Vm, v: &Value) -> Option<ObjRef> {
+    v.as_object().filter(|o| vm.host_data(&Value::Object(*o)).is_some_and(|(k, _)| k == C::Request as u32))
+}
+
+/// Take Response `o`'s state, reading its body (which disturbs it): `Err` if `check`
+/// refuses its head, or the body was already used or its stream is locked (then it isn't
+/// read).
+pub fn snapshot_response(
+    vm: &mut Vm,
+    o: ObjRef,
+    check: impl Fn(&ResponseSnapshot) -> Result<(), String>,
+) -> JsResult<Result<Snapshot, String>> {
+    let body = slot(vm, o, R_BODY);
+    let is_stream = crate::streams::is_stream(vm, &body)?;
+    if matches!(slot(vm, o, R_USED), Value::Bool(true)) || (is_stream && crate::streams::unusable(vm, &body)?)
+    {
+        return Ok(Err("the response body was already used".into()));
+    }
+    let headers = match slot(vm, o, R_HEADERS) {
+        Value::Object(hd) => header_list(vm, hd)?,
+        _ => Vec::new(),
+    };
+    let mut snap = ResponseSnapshot {
+        url: rstr(vm, &slot(vm, o, R_URL))?,
+        status: match slot(vm, o, R_STATUS) {
+            Value::Number(n) => n as u16,
+            _ => 200,
+        },
+        status_text: rstr(vm, &slot(vm, o, R_STATUS_TEXT))?,
+        headers,
+        body: None,
+        ty: rstr(vm, &slot(vm, o, R_TYPE))?,
+        redirected: matches!(slot(vm, o, R_REDIRECTED), Value::Bool(true)),
+    };
+    if let Err(e) = check(&snap) {
+        return Ok(Err(e));
+    }
+    if body.is_nullish() {
+        return Ok(Ok(Snapshot::Ready(snap)));
+    }
+    set_slot(vm, o, R_USED, Value::Bool(true));
+    if is_stream {
+        let all = crate::streams::read_all(vm, &body)?;
+        return Ok(Ok(Snapshot::Reading(snap, all)));
+    }
+    if let Value::Object(buf) = body {
+        snap.body = Some(vm.buffer_bytes(buf).cloned().unwrap_or_default());
+    }
+    Ok(Ok(Snapshot::Ready(snap)))
+}
+
+/// A new Response object with a stored response's state.
+pub fn response_from_snapshot(vm: &mut Vm, h: &Host, s: &ResponseSnapshot) -> ObjRef {
+    let resp = HttpResponse {
+        url: Url::parse(&s.url).unwrap_or_else(|_| Url::parse("about:blank").expect("about:blank parses")),
+        status: s.status,
+        status_text: s.status_text.clone(),
+        headers: s.headers.clone(),
+        body: s.body.clone().unwrap_or_default(),
+    };
+    let r = new_response(vm, h, None, &resp, &s.ty, s.redirected);
+    if s.url.is_empty() {
+        set_slot(vm, r, R_URL, js(""));
+    }
+    if s.body.is_none() {
+        set_slot(vm, r, R_BODY, Value::Null);
+    }
+    r
+}
+
+/// A Request's URL, method, headers and mode.
+pub fn request_parts(vm: &mut Vm, o: ObjRef) -> JsResult<(String, String, Vec<(String, String)>, String)> {
+    let url = rstr(vm, &slot(vm, o, Q_URL))?;
+    let method = rstr(vm, &slot(vm, o, Q_METHOD))?;
+    let headers = match slot(vm, o, Q_HEADERS) {
+        Value::Object(hd) => header_list(vm, hd)?,
+        _ => Vec::new(),
+    };
+    let mode = rstr(vm, &slot(vm, o, Q_MODE))?;
+    Ok((url, method, headers, mode))
+}
+
+/// The bytes of a stream body that [`take_response`] read (its promise's Uint8Array).
+pub fn responded_body(vm: &Vm, bytes: &Value) -> Vec<u8> {
+    typed_bytes(vm, bytes)
+}
+
+/// Finish fetch `id` with a service worker's opaque (or opaque-redirect) response.
+pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, ty: &str) -> JsResult<()> {
+    h.keepalive_bytes.borrow_mut().remove(&id);
+    let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
+    match p {
+        Pending::Fetch { resolve, reject, signal, integrity, .. } => {
+            if let Value::Object(s) = signal {
+                if signal_aborted(vm, s) {
+                    return Ok(());
+                }
+            }
+            // Opaque responses can't satisfy an integrity requirement (Fetch §4.1).
+            if !integrity.is_empty() {
+                let error = vm.error(bb_js::vm::ErrorKind::Type, "response integrity verification failed");
+                vm.call(&reject, Value::Undefined, vec![error])?;
+                return Ok(());
+            }
+            let r = new_response(vm, h, None, &resp, ty, false);
+            vm.call(&resolve, Value::Undefined, vec![Value::Object(r)]).map(|_| ())
+        }
+        // XHR requests are CORS requests: an opaque response is a network error.
+        Pending::Xhr(x) => xhr_complete(vm, h, x, Err("opaque response".into())),
     }
 }
 

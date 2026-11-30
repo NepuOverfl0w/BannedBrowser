@@ -49,6 +49,8 @@ const DIRS: &[&str] = &[
     "html/semantics/interactive-elements/the-details-element",
     "html/semantics/forms/constraints",
     "import-maps",
+    "service-workers/service-worker",
+    "service-workers/cache-storage",
 ];
 
 fn root() -> PathBuf {

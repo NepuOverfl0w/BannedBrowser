@@ -10107,10 +10107,6 @@ fetch/api/body/textstream.any.js#worker	Response.textStream() with empty body
 fetch/api/body/textstream.any.js#worker	Response.textStream() with null body
 fetch/api/body/textstream.any.js#worker	textStream method existence
 fetch/api/body/textstream.any.js#worker	textStream() handles chunked byte stream input
-fetch/api/request/destination/fetch-destination-frame.https.html	*
-fetch/api/request/destination/fetch-destination-frame.https.html	frame fetches with a "frame" Request.destination
-fetch/api/request/destination/fetch-destination-iframe.https.html	*
-fetch/api/request/destination/fetch-destination-iframe.https.html	iframe fetches with a "iframe" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	*
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	@import fetches with a "style" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	Background image fetches with an "image" Request.destination
@@ -10251,7 +10247,6 @@ fetch/api/request/request-consume-empty.any.js#sharedworker	Consume empty FormDa
 fetch/api/request/request-consume-empty.any.js#worker	Consume empty FormData request body as text
 fetch/api/request/request-reset-attributes.https.html	Request.isHistoryNavigation is reset with non-empty RequestInit
 fetch/api/request/request-reset-attributes.https.html	Request.isReloadNavigation is reset with non-empty RequestInit
-fetch/api/request/request-reset-attributes.https.html	Request.mode is reset with non-empty RequestInit when it's "navigate"
 fetch/api/request/request-structure.any.js	Check isHistoryNavigation attribute
 fetch/api/request/request-structure.any.js	Check isReloadNavigation attribute
 fetch/api/request/request-structure.any.js#serviceworker	Check isHistoryNavigation attribute
@@ -12763,6 +12758,944 @@ import-maps/nonimport-integrity.html	Script was not loaded as its integrity chec
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check, even without an import defined
+service-workers/cache-storage/cache-add.https.any.js	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
+service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with Request arguments
+service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with string URL arguments
+service-workers/cache-storage/cache-add.https.any.js#serviceworker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
+service-workers/cache-storage/cache-add.https.any.js#sharedworker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
+service-workers/cache-storage/cache-add.https.any.js#worker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
+service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsHistoryNavigation should persist.
+service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsReloadNavigation should persist.
+service-workers/cache-storage/cache-storage-buckets.https.any.js	cache.open promise is rejected when bucket is gone
+service-workers/cache-storage/cache-storage-buckets.https.any.js	caches from different buckets have different contents
+service-workers/cache-storage/cache-storage-buckets.https.any.js#serviceworker	cache.open promise is rejected when bucket is gone
+service-workers/cache-storage/cache-storage-buckets.https.any.js#serviceworker	caches from different buckets have different contents
+service-workers/cache-storage/cache-storage-buckets.https.any.js#sharedworker	cache.open promise is rejected when bucket is gone
+service-workers/cache-storage/cache-storage-buckets.https.any.js#sharedworker	caches from different buckets have different contents
+service-workers/cache-storage/cache-storage-buckets.https.any.js#worker	cache.open promise is rejected when bucket is gone
+service-workers/cache-storage/cache-storage-buckets.https.any.js#worker	caches from different buckets have different contents
+service-workers/cache-storage/cache-storage.https.any.js	CacheStorage names are DOMStrings not USVStrings
+service-workers/cache-storage/cache-storage.https.any.js#serviceworker	CacheStorage names are DOMStrings not USVStrings
+service-workers/cache-storage/cache-storage.https.any.js#sharedworker	CacheStorage names are DOMStrings not USVStrings
+service-workers/cache-storage/cache-storage.https.any.js#worker	CacheStorage names are DOMStrings not USVStrings
+service-workers/cache-storage/credentials.https.html	Cache API matching includes credentials
+service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition dedicated worker
+service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition iframe
+service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition service worker
+service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition shared worker
+service-workers/cache-storage/sandboxed-iframes.https.html	Sandboxed iframe without allow-same-origin is denied access
+service-workers/service-worker/ServiceWorkerGlobalScope/close.https.html	ServiceWorkerGlobalScope close operation
+service-workers/service-worker/ServiceWorkerGlobalScope/error-message-event.https.html	Verify error event is received
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	`ports` is specified
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	`source` is specified
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	all initial values are specified
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	*
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post an extendable message from a nested client
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post extendable messages among service workers
+service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post loopback extendable messages
+service-workers/service-worker/ServiceWorkerGlobalScope/fetch-on-the-right-interface.https.any.js#serviceworker	Fetch method on the right interface
+service-workers/service-worker/ServiceWorkerGlobalScope/postmessage.https.html	*
+service-workers/service-worker/ServiceWorkerGlobalScope/postmessage.https.html	Post loopback messages
+service-workers/service-worker/ServiceWorkerGlobalScope/postmessage.https.html	Post messages among service workers
+service-workers/service-worker/ServiceWorkerGlobalScope/registration-attribute.https.html	Verify registration attributes on ServiceWorkerGlobalScope
+service-workers/service-worker/ServiceWorkerGlobalScope/registration-attribute.https.html	Verify registration attributes on ServiceWorkerGlobalScope of the newer worker
+service-workers/service-worker/ServiceWorkerGlobalScope/service-worker-error-event.https.html	Error handlers inside serviceworker should see the attributes of ErrorEvent
+service-workers/service-worker/ServiceWorkerGlobalScope/unregister.https.html	*
+service-workers/service-worker/ServiceWorkerGlobalScope/unregister.https.html	Unregister controlling service worker
+service-workers/service-worker/ServiceWorkerGlobalScope/unregister.https.html	Unregister on activate event
+service-workers/service-worker/ServiceWorkerGlobalScope/unregister.https.html	Unregister on installing event
+service-workers/service-worker/ServiceWorkerGlobalScope/unregister.https.html	Unregister on script evaluation
+service-workers/service-worker/ServiceWorkerGlobalScope/update.https.html	*
+service-workers/service-worker/ServiceWorkerGlobalScope/update.https.html	Update a registration on ServiceWorkerGlobalScope
+service-workers/service-worker/about-blank-replacement.https.html	*
+service-workers/service-worker/activation.https.html	finishing a request triggers activation
+service-workers/service-worker/activation.https.html	finishing a request triggers unregister
+service-workers/service-worker/activation.https.html	loss of controllees triggers activation
+service-workers/service-worker/activation.https.html	skipWaiting bypasses no controllee requirement
+service-workers/service-worker/add-routes.https.html	addRoutes() will not be executed outside of installing
+service-workers/service-worker/claim-affect-other-registration.https.html	claim() should affect the originally controlling registration.
+service-workers/service-worker/claim-shared-worker-fetch.https.html	fetch() in SharedWorker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-with-redirect.https.html	*
+service-workers/service-worker/claim-with-redirect.https.html	Claim works after redirection to another origin
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in Worker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in blob URL Worker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested Worker created from a blob URL Worker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested Worker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested blob URL Worker created from a Worker should be intercepted after the client is claimed.
+service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested blob URL Worker created from a blob URL Worker should be intercepted after the client is claimed.
+service-workers/service-worker/client-navigate.https.html	Frame location should not be accessible after cross-origin navigation
+service-workers/service-worker/client-navigate.https.html	Frame location should not be accessible after redirect
+service-workers/service-worker/client-navigate.https.html	Frame location should update on successful navigation
+service-workers/service-worker/client-navigate.https.html	Navigating to different origin should resolve with null
+service-workers/service-worker/client-navigate.https.html	Redirecting to another origin should resolve with null
+service-workers/service-worker/client-navigate.https.html	Return value should be instance of WindowClient
+service-workers/service-worker/client-url-creation-url.https.html	Fragment only navigation doesn't change creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Going back over pushstate to creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Going back over pushstate to other pushstate via back
+service-workers/service-worker/client-url-creation-url.https.html	Going back to new document changes creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Pushstate doesn't change creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Query navigation changes creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Reloading doesn't change creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Reloading pushstate URL changes creation URL
+service-workers/service-worker/client-url-creation-url.https.html	Replacestate doesn't change creation URL
+service-workers/service-worker/client-url-of-blob-url-worker.https.html	Client.url of a blob URL worker should be a blob URL.
+service-workers/service-worker/clients-get-client-types.https.html	Test Clients.get() with window and worker clients
+service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) for document sandboxed by CSP header
+service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) on cross-origin redirect
+service-workers/service-worker/clients-get.https.html	Test Clients.get()
+service-workers/service-worker/clients-get.https.html	Test unsuccessful Clients.get(FetchEvent.resultingClientId)
+service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with a blob URL worker client.
+service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with an uncontrolled blob URL worker client.
+service-workers/service-worker/clients-matchall-client-types.https.html	Verify matchAll() with {window, sharedworker, worker} client types
+service-workers/service-worker/clients-matchall-exact-controller.https.html	Test Clients.matchAll() with exact controller
+service-workers/service-worker/clients-matchall-frozen.https.html	Test Clients.matchAll()
+service-workers/service-worker/clients-matchall-include-uncontrolled.https.html	*
+service-workers/service-worker/clients-matchall-include-uncontrolled.https.html	Verify matchAll() with shared workers respect includeUncontrolled
+service-workers/service-worker/clients-matchall-include-uncontrolled.https.html	Verify matchAll() with windows respect includeUncontrolled
+service-workers/service-worker/clients-matchall-order.https.html	*
+service-workers/service-worker/clients-matchall.https.html	Test Clients.matchAll()
+service-workers/service-worker/controlled-dedicatedworker-postMessage.https.html	Verify dedicated worker does not get all messages if not setting event listener early
+service-workers/service-worker/controlled-dedicatedworker-postMessage.https.html	Verify dedicated worker gets messages if setting event listener early
+service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify frame does get messages in order
+service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify frame gets early messages if setting synchronously message event listener
+service-workers/service-worker/controller-on-disconnect.https.html	controller is cleared on disconnected window
+service-workers/service-worker/controller-with-no-fetch-event-handler.https.html	cross-origin request, cors denied
+service-workers/service-worker/credentials.https.html	Imported script should have credentials
+service-workers/service-worker/credentials.https.html	Main script should have credentials
+service-workers/service-worker/credentials.https.html	Module with an imported statement should not have credentials
+service-workers/service-worker/css-sw-same-origin-substitution.https.html	SW same-origin substitution for a cross-origin CSS request must not taint the stylesheet
+service-workers/service-worker/data-iframe.html	navigator.serviceWorker is not available in a data: iframe
+service-workers/service-worker/dedicated-worker-service-worker-interception.https.html	Dynamic import should be intercepted by a service worker.
+service-workers/service-worker/dedicated-worker-service-worker-interception.https.html	Static import should be intercepted by a service worker.
+service-workers/service-worker/dedicated-worker-service-worker-interception.https.html	Top-level module loading should be intercepted by a service worker.
+service-workers/service-worker/detached-context.https.html	accessing a ServiceWorker object from a removed iframe
+service-workers/service-worker/detached-context.https.html	accessing a ServiceWorkerRegistration from a removed iframe
+service-workers/service-worker/detached-context.https.html	accessing navigator.serviceWorker on a detached iframe
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	*
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	post-load navigation of EMBED elements should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	post-load navigation of OBJECT elements should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	requests for EMBED elements of an image should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	requests for EMBED elements of embedded HTML content should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	requests for OBJECT elements of an image should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	requests for OBJECT elements of embedded HTML content should not be intercepted by service workers
+service-workers/service-worker/embed-and-object-are-not-intercepted.https.html	restore global state
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil asynchronously inside microtask of respondWith promise (event is being dispatched).
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil at the end of an existing extension promise handler succeeds (event is still being dispatched)
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil in a microtask at the end of an existing extension promise handler succeeds (event is still being dispatched)
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil in an existing extension promise handler succeeds (event is not being dispatched)
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil synchronously inside microtask of respondWith promise (event is being dispatched).
+service-workers/service-worker/extendable-event-async-waituntil.https.html	Test calling waitUntil synchronously inside microtask of respondWith promise (event is not being dispatched).
+service-workers/service-worker/fetch-audio-tainting.https.html	Verify CORS XHR of fetch() in a Service Worker
+service-workers/service-worker/fetch-canvas-tainting-double-write.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-double-write.https.html	canvas is tainted after writing both a non-opaque image and an opaque image from the same URL
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	restore global state
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&reject" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&reject" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&reject" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ignore" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&Auth&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ignore" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26cache%3Dtrue" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	restore global state
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&reject" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&reject" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&reject" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ignore" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&ignore" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "anonymous" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "use-credentials" should be LOAD_ERROR
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FPNGIMAGE" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from multiple origins (cross-origin first)
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from single origin (same-origin)
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from single origin with both opaque and non-opaque responses
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and cross-origin fallback range responses
+service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and same-origin fallback range responses
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	*
+service-workers/service-worker/fetch-cors-xhr.https.html	test 15: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ignore with credentials false must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 16: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ignore with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 18: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ignore with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 20: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials false must be SUCCESS
+service-workers/service-worker/fetch-cors-xhr.https.html	test 21: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials true must be SUCCESS
+service-workers/service-worker/fetch-cors-xhr.https.html	test 22: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials false must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 23: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 25: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ignore with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 26: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore with credentials true must be SUCCESS
+service-workers/service-worker/fetch-cors-xhr.https.html	test 36: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443 with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 39: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443 with credentials true must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 7: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?throw with credentials false must be FAIL
+service-workers/service-worker/fetch-cors-xhr.https.html	test 8: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?throw with credentials true must be FAIL
+service-workers/service-worker/fetch-csp.https.html	*
+service-workers/service-worker/fetch-csp.https.html	Verify CSP control of fetch() in a Service Worker
+service-workers/service-worker/fetch-error.https.html	Make sure a load that makes progress does not time out
+service-workers/service-worker/fetch-event-after-navigation-within-page.https.html	Service Worker should respond to fetch event after the pushState
+service-workers/service-worker/fetch-event-handled.https.html	*
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should reject when respondWith() is not called and the event is canceled
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should reject when the promise provided to respondWith() is rejected
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should reject when the promise provided to respondWith() is resolved to an invalid response
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when respondWith() is not called for a navigation request
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when respondWith() is not called for a sub-resource request
+service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when the promise provided to respondWith() is resolved
+service-workers/service-worker/fetch-event-handled.https.html	global cleanup
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to cors with credentials should fail interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to cors without credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to no-cors with credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to no-cors without credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to cors with credentials should succeed interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to cors without credentials should succeed interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to no-cors with credentials should succeed interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to no-cors without credentials should succeed interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, no-cors mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to cors with credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to cors without credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to no-cors with credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to no-cors without credentials should fail interception and response should not be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to same-origin with credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, same-origin mode Request redirected to same-origin without credentials should succeed interception and response should be redirected
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer when a member of RequestInit is present with an HTTP request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer when a member of RequestInit is present with an HTTP request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "" - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "" - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "no-referrer-when-downgrade" and an HTTP request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "no-referrer-when-downgrade" and an HTTP request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "same-origin" and cross origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "same-origin" and cross origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin" and a HTTP request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin" and a HTTP request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin-when-cross-origin" and a HTTP request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin-when-cross-origin" and a HTTP request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the default referrer policy
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer URL when a member of RequestInit is present - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer URL when a member of RequestInit is present - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin  with "strict-origin" and a HTTPS cross origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin  with "strict-origin" and a HTTPS cross origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a cross origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a cross origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a same origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a same origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin-when-cross-origin" and a cross origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin-when-cross-origin" and a cross origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin" and a same origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin" and a same origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin-when-cross-origin" and a HTTPS cross origin request - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin-when-cross-origin" and a HTTPS cross origin request - Default Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer with "" - Custom Referrer
+service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer with "" - Default Referrer
+service-workers/service-worker/fetch-event-respond-with-partial-stream.https.html	*
+service-workers/service-worker/fetch-event-respond-with-partial-stream.https.html	respondWith() streams data to an intercepted fetch()
+service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	*
+service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	Abort in the page should be observable in the service worker with empty stream
+service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	Abort in the page should be observable in the service worker with nonempty stream
+service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	Cancellation in the page should be observable in the service worker with empty stream
+service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	Cancellation in the page should be observable in the service worker with nonempty stream
+service-workers/service-worker/fetch-event-respond-with-response-body-with-invalid-chunk.https.html	*
+service-workers/service-worker/fetch-event-respond-with-response-body-with-invalid-chunk.https.html	Response with a ReadableStream having non-Uint8Array chunks should be transferred as errored
+service-workers/service-worker/fetch-event-throws-after-respond-with.https.html	Fetch event handler throws after a successful respondWith()
+service-workers/service-worker/fetch-event.https.h2.html	Cloning the request after leaving the fetch event unhandled throws because the request body was canceled.
+service-workers/service-worker/fetch-event.https.h2.html	Network fallback for streaming upload.
+service-workers/service-worker/fetch-event.https.h2.html	Running clone() in the service worker does not prevent network fallback, and the service worker can read the request body via the clone.
+service-workers/service-worker/fetch-event.https.h2.html	When the streaming request body is used, network fallback fails.
+service-workers/service-worker/fetch-event.https.html	FetchEvent#body is a blob
+service-workers/service-worker/fetch-event.https.html	FetchEvent#body is a blob and is passed to network fallback
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is false (with history.go(0))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is false (with location.reload)
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (POST + history.go(-1))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (with history.go(-1))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (with history.go(-2))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (with history.go(1))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (with history.go(2))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isReloadNavigation is true (POST + location.reload())
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isReloadNavigation is true (history.go(0))
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isReloadNavigation is true (location.reload())
+service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isReloadNavigation is true (with history traversal)
+service-workers/service-worker/fetch-event.https.html	Service Worker headers in the request of a fetch event
+service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with POST form
+service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with string
+service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct cache types
+service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct integrity_metadata
+service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the referrer URL
+service-workers/service-worker/fetch-event.https.html	Service Worker should intercept EventSource
+service-workers/service-worker/fetch-event.https.html	XHR upload progress events for network fallback
+service-workers/service-worker/fetch-frame-resource.https.html	Basic type response could be loaded in the new window.
+service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the iframe.
+service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the new window.
+service-workers/service-worker/fetch-frame-resource.https.html	Opaque type response could not be loaded in the new window.
+service-workers/service-worker/fetch-mixed-content-to-inscope.https.html	*
+service-workers/service-worker/fetch-mixed-content-to-outscope.https.html	*
+service-workers/service-worker/fetch-request-body-cancel.https.html	*
+service-workers/service-worker/fetch-request-body-cancel.https.html	Service worker cancelling event.request.body should cancel the page's upload stream
+service-workers/service-worker/fetch-request-css-base-url.https.html	*
+service-workers/service-worker/fetch-request-css-base-url.https.html	base URL when service worker does respondWith(fetch(responseUrl)).
+service-workers/service-worker/fetch-request-css-base-url.https.html	base URL when service worker does respondWith(new Response()).
+service-workers/service-worker/fetch-request-css-base-url.https.html	cleanup global state
+service-workers/service-worker/fetch-request-css-cross-origin.https.html	MIME checking of CSS resources fetched via service worker when Content-Type is not set.
+service-workers/service-worker/fetch-request-css-cross-origin.https.html	Same-origin policy for access to CSS resources fetched via service worker
+service-workers/service-worker/fetch-request-css-images.https.html	*
+service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image (backgroundImage).
+service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image (shapeOutside).
+service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (backgroundImage).
+service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
+service-workers/service-worker/fetch-request-fallback.https.html	*
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for XHR which is redirected to CORS-unsupported other origin.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to CORS-supported other origin.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to CORS-unsupported other origin.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for image resource which is redirected to other origin.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept only the first request for redirected image resource.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for CORS-supported other origin image.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for CORS-unsupported other origin image.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for image.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request for other origin image.
+service-workers/service-worker/fetch-request-fallback.https.html	The SW must intercept the request of CORS-unsupported other origin XHR.
+service-workers/service-worker/fetch-request-fallback.https.html	restore global state
+service-workers/service-worker/fetch-request-redirect.https.html	*
+service-workers/service-worker/fetch-request-resources.https.html	*
+service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
+service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors
+service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	*
+service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	Verify SyncXHR on Worker is intercepted
+service-workers/service-worker/fetch-request-xhr-sync.https.html	Verify SyncXHR is intercepted
+service-workers/service-worker/fetch-request-xhr.https.html	event.request has the expected headers for cross-origin GET.
+service-workers/service-worker/fetch-request-xhr.https.html	event.request has the expected headers for cross-origin POST.
+service-workers/service-worker/fetch-request-xhr.https.html	event.request has the expected headers for same-origin GET.
+service-workers/service-worker/fetch-request-xhr.https.html	event.request has the expected headers for same-origin POST.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"same-origin" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"same-origin" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"omit" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"same-origin" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
+service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"include" should fail.
+service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"omit" should fail.
+service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"cors" credentials:"same-origin" should fail.
+service-workers/service-worker/fetch-response-taint.https.html	url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"include" should fail.
+service-workers/service-worker/fetch-waits-for-activate.https.html	*
+service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
+service-workers/service-worker/http-to-https-redirect-and-register.https.html	register on a non-secure page after redirect from an non-secure url
+service-workers/service-worker/http-to-https-redirect-and-register.https.html	register on a secure page after redirect from an non-secure url
+service-workers/service-worker/immutable-prototype-serviceworker.https.html	worker prototype chain should be immutable
+service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/json
+service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/manifest+json
+service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type text/json
+service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type text/plain
+service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with no MIME type 
+service-workers/service-worker/import-scripts-redirect.https.html	*
+service-workers/service-worker/import-scripts-redirect.https.html	an imported script doesn't redirect initially, then redirects during the update check and the body changes
+service-workers/service-worker/import-scripts-redirect.https.html	an imported script redirects, and the body changes during the update check
+service-workers/service-worker/import-scripts-redirect.https.html	importScripts() supports redirects
+service-workers/service-worker/indexeddb.https.html	Verify Indexed DB operation in a Service Worker
+service-workers/service-worker/intercepted-referrer.https.html	document.referrer for a navigation intercepted by a Service Worker is unchanged and matches the parent URL
+service-workers/service-worker/interface-requirements-sw.https.html	URL.createObjectURL is not exposed
+service-workers/service-worker/interface-requirements-sw.https.html	xhr is not exposed
+service-workers/service-worker/local-url-inherit-controller.https.html	Data URL worker should not inherit service worker controller.
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL iframe should inherit service worker controller.
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL iframe should intercept fetch().
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL sharedworker should inherit service worker controller.
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL sharedworker should intercept fetch().
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL worker should inherit service worker controller.
+service-workers/service-worker/local-url-inherit-controller.https.html	Same-origin blob URL worker should intercept fetch().
+service-workers/service-worker/multi-globals/url-parsing.https.html	getRegistration should use the relevant global of the object it was called on to resolve the script URL
+service-workers/service-worker/multi-globals/url-parsing.https.html	register should use the relevant global of the object it was called on to resolve the script URL and the default scope URL
+service-workers/service-worker/multi-globals/url-parsing.https.html	register should use the relevant global of the object it was called on to resolve the script URL and the given scope URL
+service-workers/service-worker/multipart-image.https.html	*
+service-workers/service-worker/multipart-image.https.html	cross-origin multipart image via SW with approved CORS should be readable
+service-workers/service-worker/multipart-image.https.html	cross-origin multipart image via SW with rejected CORS should fail to load
+service-workers/service-worker/multipart-image.https.html	cross-origin multipart image with no-cors via SW should not be readable
+service-workers/service-worker/multipart-image.https.html	restore global state
+service-workers/service-worker/multipart-image.https.html	same-origin multipart image via SW should be readable
+service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window after it navigates.
+service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window as controlled after it navigates.
+service-workers/service-worker/navigation-headers.https.html	*
+service-workers/service-worker/navigation-preload/chunked-encoding.https.html	Navigation Preload must work with chunked encoding.
+service-workers/service-worker/navigation-preload/content-encoding.https.html	Navigation Preload must work with content encoding.
+service-workers/service-worker/navigation-preload/empty-preload-response-body.https.html	Navigation Preload empty response body.
+service-workers/service-worker/navigation-preload/get-state.https.html	*
+service-workers/service-worker/navigation-preload/get-state.https.html	getState
+service-workers/service-worker/navigation-preload/get-state.https.html	getState from a worker
+service-workers/service-worker/navigation-preload/get-state.https.html	no active worker
+service-workers/service-worker/navigation-preload/navigationPreload.https.html	The navigationPreload attribute must return service worker registration's NavigationPreloadManager object.
+service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload no-location redirect response with body.
+service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload no-location redirect response.
+service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload redirect response.
+service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload redirect to the same scope.
+service-workers/service-worker/navigation-preload/request-headers.https.html	Navigation Preload request headers.
+service-workers/service-worker/navigation-preload/resource-timing.https.html	Navigation Preload Resource Timing.
+service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Lax).
+service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (None).
+service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Strict).
+service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Set up a service worker for navigation preload tests.
+service-workers/service-worker/navigation-preload/samesite-iframe.https.html	*
+service-workers/service-worker/navigation-preload/samesite-iframe.https.html	Navigation Preload for same site iframe
+service-workers/service-worker/navigation-redirect-body.https.html	Navigation redirection must clear body
+service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect
+service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect with CacheStorage
+service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect with clone
+service-workers/service-worker/navigation-redirect-to-http.https.html	Verify Service Worker can receive HTTP opaqueredirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	No location redirect response via Cache.
+service-workers/service-worker/navigation-redirect.https.html?client	No location redirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to other-origin scope.
+service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope with a hash fragment.
+service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope with different hash fragments.
+service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to other-origin in-scope with opaque redirect response which is passed through Cache.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to other-origin in-scope with opaque redirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin other-scope with opaque redirect response which is passed through Cache.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin other-scope with opaque redirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin out-scope with opaque redirect response which is passed through Cache.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin out-scope with opaque redirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin same-scope with opaque redirect response which is passed through Cache.
+service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin same-scope with opaque redirect response.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin and back to same-origin.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin in-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin other-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with a hash fragment.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with different hash fragments.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to other-origin in-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to other-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin other-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin same-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched response from different URL, same-origin same-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to other-origin in-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to other-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin other-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin out-scope with a hash fragment.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin out-scope with different hash fragments.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin out-scope.
+service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin same-scope.
+service-workers/service-worker/navigation-redirect.https.html?default	*
+service-workers/service-worker/navigation-sets-cookie.https.html	Cleanup service workers
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with change-request service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with fallback service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with navpreload service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level navigation with passthrough service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with change-request service worker POST should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with fallback service worker POST should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Cross-site top-level with passthrough service worker POST should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with change-request service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with fallback service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level POST with passthrough service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with change-request service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with fallback service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with navpreload service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Same-site top-level navigation with passthrough service worker should be able to set SameSite=* cookies.
+service-workers/service-worker/navigation-sets-cookie.https.html	Setup service workers
+service-workers/service-worker/navigation-timing-extended.https.html	*
+service-workers/service-worker/navigation-timing-extended.https.html	Service worker controlled navigation timing
+service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a pass-through with non html content
+service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a regular pass-through
+service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a regular pass-through with gzip
+service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing
+service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing network fallback
+service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing redirect
+service-workers/service-worker/nested-blob-url-workers.https.html	Nested blob URL worker created from a worker should be intercepted by a service worker.
+service-workers/service-worker/nested-blob-url-workers.https.html	Nested blob URL workers should be intercepted by a service worker.
+service-workers/service-worker/nested-blob-url-workers.https.html	Nested worker created from a blob URL worker should be intercepted by a service worker.
+service-workers/service-worker/next-hop-protocol.https.html	nextHopProtocol reports H1 correctly when routed via a service worker.
+service-workers/service-worker/next-hop-protocol.https.html	nextHopProtocol reports H2 correctly when routed via a service worker.
+service-workers/service-worker/no-dynamic-import.any.js#serviceworker	Another module URL
+service-workers/service-worker/no-dynamic-import.any.js#serviceworker	Module URL
+service-workers/service-worker/no-dynamic-import.any.js#serviceworker	Module data: URL
+service-workers/service-worker/opaque-response-preloaded.https.html	*
+service-workers/service-worker/opaque-response-preloaded.https.html	Opaque responses should not be reused for XHRs, done case
+service-workers/service-worker/opaque-response-preloaded.https.html	Opaque responses should not be reused for XHRs, loading case
+service-workers/service-worker/opaque-script.https.html	Verify large cross-origin cache_storage scripts are opaque.
+service-workers/service-worker/opaque-script.https.html	Verify small cross-origin cache_storage scripts are opaque.
+service-workers/service-worker/partitioned-claim.tentative.https.html	ServiceWorker's clients.claim() is partitioned
+service-workers/service-worker/partitioned-cookies.tentative.https.html	Service Worker: Partitioned Cookies
+service-workers/service-worker/partitioned-getRegistrations.tentative.https.html	ServiceWorker's getRegistrations() is partitioned
+service-workers/service-worker/partitioned-matchAll.tentative.https.html	ServiceWorker's matchAll() is partitioned
+service-workers/service-worker/partitioned.tentative.https.html	Services workers under different top-level sites are partitioned.
+service-workers/service-worker/partitioned.tentative.https.html	Services workers with cross-site ancestors are partitioned.
+service-workers/service-worker/performance-timeline.https.html	Resource Timing
+service-workers/service-worker/performance-timeline.https.html	User Timing
+service-workers/service-worker/performance-timeline.https.html	empty service worker fetch event included in performance timings
+service-workers/service-worker/postmessage-blob-url.https.html	*
+service-workers/service-worker/postmessage-blob-url.https.html	postMessage Blob URL to a ServiceWorker
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	*
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after DOMContentLoaded event.
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after calling startMessages().
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after setting onmessage.
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	Microtasks run before dispatching messages after calling startMessages().
+service-workers/service-worker/postmessage-to-client-message-queue.https.html	Microtasks run before dispatching messages after setting onmessage.
+service-workers/service-worker/ready.https.window.js	*
+service-workers/service-worker/ready.https.window.js	access ready after it has been resolved
+service-workers/service-worker/ready.https.window.js	ready after a longer matched registration registered
+service-workers/service-worker/ready.https.window.js	ready on a controlled document
+service-workers/service-worker/ready.https.window.js	ready on a potential controlled document
+service-workers/service-worker/ready.https.window.js	ready on an iframe that installs a new service worker
+service-workers/service-worker/ready.https.window.js	ready on an iframe whose parent registers a new service worker
+service-workers/service-worker/ready.https.window.js	resolve ready after unregistering
+service-workers/service-worker/redirected-response.https.html	Fetch should follow the redirect response 20 times
+service-workers/service-worker/redirected-response.https.html	Fetch should not follow the redirect response 21 times.
+service-workers/service-worker/redirected-response.https.html	The URL for the service worker redirected request should be propagated to response.
+service-workers/service-worker/redirected-response.https.html	mode: "follow", generated redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "follow", generated relative redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "follow", manually-generated redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "follow", no mode change
+service-workers/service-worker/redirected-response.https.html	mode: "follow", no mode change, no server redirect
+service-workers/service-worker/redirected-response.https.html	mode: "follow", non-intercepted request
+service-workers/service-worker/redirected-response.https.html	mode: "manual", generated redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "manual", generated relative redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "manual", manually-generated redirect response
+service-workers/service-worker/redirected-response.https.html	mode: "manual", mode change: "follow"
+service-workers/service-worker/redirected-response.https.html	mode: "manual", no mode change
+service-workers/service-worker/referer.https.html	Verify the referer
+service-workers/service-worker/referrer-policy-header.https.html	Referrer for a main resource redirected with a module script with referrer-policy (origin) should only have origin.
+service-workers/service-worker/referrer-policy-header.https.html	Referrer for a main resource redirected with referrer-policy (origin) should only have origin.
+service-workers/service-worker/referrer-policy-header.https.html	Referrer for fetch requests initiated from a service worker with referrer-policy (origin) should only have origin.
+service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the module script fetch should be the document URL
+service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the top-level script fetch should be the document URL
+service-workers/service-worker/register-closed-window.https.html	*
+service-workers/service-worker/register-same-scope-different-script-url.https.html	*
+service-workers/service-worker/register-same-scope-different-script-url.https.html	Register same-scope new script url effect on controller
+service-workers/service-worker/register-same-scope-different-script-url.https.html	Register then register new script that does not install
+service-workers/service-worker/registration-mime-types.https.html	Registering script that imports script with bad MIME type
+service-workers/service-worker/registration-mime-types.https.html	Registering script that imports script with no MIME type
+service-workers/service-worker/registration-schedule-job.https.html	different type
+service-workers/service-worker/registration-scope-module-static-import.https.html	static imports redirecting to outside path restriction should be allowed
+service-workers/service-worker/registration-script-module.https.html	Registering script including uncaught exception: module
+service-workers/service-worker/registration-script-module.https.html	Registering script including undefined error: module
+service-workers/service-worker/registration-script-module.https.html	Registering script with top-level await
+service-workers/service-worker/registration-security-error.https.html	Registering redirected script
+service-workers/service-worker/registration-service-worker-attributes.https.html	installing/waiting/active after registration
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all-then-imports
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all-then-undefined
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-imports
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-imports-then-all
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-all
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-imports
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-undefined
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined
+service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined-then-all
+service-workers/service-worker/request-end-to-end.https.html	Test FetchEvent.request passed to onfetch
+service-workers/service-worker/resource-timing-bodySize.https.html	*
+service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	Timing allow check for subresource responses handled by Service Worker
+service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (cors).
+service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (no-cors).
+service-workers/service-worker/resource-timing-fetch-variants.https.html	*
+service-workers/service-worker/resource-timing-fetch-variants.https.html	Connection info from within a service-worker should not be exposed to client ResourceTiming
+service-workers/service-worker/resource-timing-fetch-variants.https.html	Delay from within service-worker (after internal fetching) should be accessible through `responseStart`
+service-workers/service-worker/resource-timing-fetch-variants.https.html	Delay from within service-worker (before internal fetching) should be measured before responseStart in the client ResourceTiming entry
+service-workers/service-worker/resource-timing-fetch-variants.https.html	Redirects done from within a service-worker should not be exposed to client ResourceTiming
+service-workers/service-worker/resource-timing-fetch-variants.https.html	requestStart should never be before fetchStart
+service-workers/service-worker/resource-timing.sub.https.html	Controlled resource loads
+service-workers/service-worker/resource-timing.sub.https.html	Non-controlled resource loads
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=1
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=1&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=2
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=2&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=1
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=1&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=2
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=2&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=1
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=1&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2&passThroughCache=true
+service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&passThroughCache=true
+service-workers/service-worker/same-site-cookies.https.html	Cleanup service workers
+service-workers/service-worker/same-site-cookies.https.html	Setup service workers
+service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with change-request
+service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with fallback
+service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with no service worker
+service-workers/service-worker/same-site-cookies.https.html	cross-site, form post with passthrough
+service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with change-request
+service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with fallback
+service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with navpreload
+service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with no service worker
+service-workers/service-worker/same-site-cookies.https.html	cross-site, window.open with passthrough
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with change-request, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with fallback, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with no service worker, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, form post with passthrough, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and change-request service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and fallback service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and navpreload service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested set location with cross-site middle frame and passthrough service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and change-request service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and fallback service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and navpreload service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, nested window.open with cross-site middle frame and passthrough service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with change-request, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with fallback, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with navpreload, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with no service worker, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough and cross-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough and same-site redirect
+service-workers/service-worker/same-site-cookies.https.html	same-origin, window.open with passthrough, cross-site redirect, and same-origin redirect
+service-workers/service-worker/same-site-cookies.https.html	same-site, form post with change-request
+service-workers/service-worker/same-site-cookies.https.html	same-site, form post with fallback
+service-workers/service-worker/same-site-cookies.https.html	same-site, form post with no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-site, form post with passthrough
+service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with change-request
+service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with fallback
+service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with navpreload
+service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with no service worker
+service-workers/service-worker/same-site-cookies.https.html	same-site, window.open with passthrough
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in a normal iframe
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by an attribute with allow-scripts and allow-same-origin flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from iframe sandboxed by CSP HTTP header with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from iframe sandboxed by an attribute with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Prepare an iframe sandboxed by <iframe sandbox="allow-scripts">.
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Prepare an iframe sandboxed by CSP HTTP header with allow-scripts.
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an iframe in the iframe sandboxed by CSP HTTP header with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an iframe in the iframe sandboxed by an attribute with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts and allow-same-origin flag in the iframe sandboxed by CSP HTTP header with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts and allow-same-origin flag in the iframe sandboxed by an attribute with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by CSP HTTP header with allow-scripts and allow-same-origin flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by CSP HTTP header with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by an attribute with allow-scripts flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by attribute with allow-scripts and allow-same-origin flag
+service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the normal iframe
+service-workers/service-worker/sandboxed-iframe-navigator-serviceworker.https.html	Accessing navigator.serviceWorker in sandboxed iframe should throw.
+service-workers/service-worker/sandboxed-iframe-navigator-serviceworker.https.html	Switching iframe sandbox attribute while loading the iframe
+service-workers/service-worker/secure-context.https.html	Ensure service worker is bypassed in insecure contexts
+service-workers/service-worker/service-worker-csp-connect.https.html	Fetch test for connect-src
+service-workers/service-worker/service-worker-csp-connect.https.html	Redirected fetch test for connect-src
+service-workers/service-worker/service-worker-csp-default.https.html	Fetch test for default-src
+service-workers/service-worker/service-worker-csp-default.https.html	Redirected fetch test for default-src
+service-workers/service-worker/service-worker-csp-default.https.html	eval test for default-src
+service-workers/service-worker/service-worker-csp-default.https.html	importScripts test for default-src
+service-workers/service-worker/service-worker-csp-script.https.html	eval test for script-src
+service-workers/service-worker/service-worker-csp-script.https.html	importScripts test for script-src
+service-workers/service-worker/skip-waiting-installed.https.html	Test skipWaiting when a installed worker is waiting
+service-workers/service-worker/skip-waiting-without-using-registration.https.html	Test skipWaiting while a client is not being controlled
+service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of a script imported by a classic script
+service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of a script imported by a module script
+service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of the main script
+service-workers/service-worker/srcdoc-iframe.https.html	controller.postMessage should work in srcdoc iframe
+service-workers/service-worker/srcdoc-iframe.https.html	getRegistration should work in srcdoc iframe
+service-workers/service-worker/srcdoc-iframe.https.html	nested same origin sandboxed srcdoc frame should inherit controller
+service-workers/service-worker/srcdoc-iframe.https.html	nested sandboxed srcdoc frame should not inherit controller
+service-workers/service-worker/srcdoc-iframe.https.html	should be able to serve resource from controller for srcdoc frame
+service-workers/service-worker/static-router-cross-origin-navigation.https.html	*
+service-workers/service-worker/static-router-cross-origin-navigation.https.html	Cross-origin navigation with static router cache rule
+service-workers/service-worker/static-router-fetch-event.https.html	*
+service-workers/service-worker/static-router-fetch-event.https.html	Main resource matched the rule with fetch-event source
+service-workers/service-worker/static-router-fetch-event.https.html	Subresource load matched the rule fetch-event source
+service-workers/service-worker/static-router-invalid-rules.https.html	*
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for forbidden request method.
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for invalid ByteString request method.
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for invalid HTTP request method.
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if not condition exceeds the depth limit
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if or condition exceeds the depth limit
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the conditon does not exist in the rule
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the number of router rules exceeds the length limit
+service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the source does not exiswt in the rule
+service-workers/service-worker/static-router-main-resource.https.html	*
+service-workers/service-worker/static-router-main-resource.https.html	Main resource fallback to the network when there is no cache entry
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the cache source
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the cache source, with specifying the cache name
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the condition
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the ignore case condition
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched without the ignore case condition
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load not matched with the condition
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load should match the condition without not
+service-workers/service-worker/static-router-main-resource.https.html	Main resource load should not match the condition with not
+service-workers/service-worker/static-router-multiple-caches.https.html	Cache source falls back to the network when no cache has the request
+service-workers/service-worker/static-router-multiple-caches.https.html	Cache source finds a response stored only in a later cache
+service-workers/service-worker/static-router-multiple-caches.https.html	Cache source uses the first cache that contains the request
+service-workers/service-worker/static-router-multiple-caches.https.html	Cache source with a cacheName does not search other caches
+service-workers/service-worker/static-router-multiple-caches.https.html	Cache source with a cacheName finds the response in the named cache
+service-workers/service-worker/static-router-multiple-router-registrations.https.html	*
+service-workers/service-worker/static-router-multiple-router-registrations.https.html	Main reosurce load matched with the service worker having multiple rules
+service-workers/service-worker/static-router-multiple-router-registrations.https.html	Resource load matched with the rule registered in the imported service worker
+service-workers/service-worker/static-router-mutiple-conditions.https.html	*
+service-workers/service-worker/static-router-mutiple-conditions.https.html	Multiple conditions including requestDestination work with `and` operation
+service-workers/service-worker/static-router-mutiple-conditions.https.html	Multiple conditions work with `and` operation
+service-workers/service-worker/static-router-no-fetch-handler.https.html	*
+service-workers/service-worker/static-router-no-fetch-handler.https.html	The router rule is evaluated without fetch handlers in service worker
+service-workers/service-worker/static-router-no-fetch-handler.https.html	addRoutes should raise if the fetch-event source is used without onfetch
+service-workers/service-worker/static-router-no-fetch-handler.https.html	addRoutes should raise if the race-network-and-fetch-handler source is used without onfetch
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	*
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response while fetch() is triggered inside the fetch handler
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler while fetch() is triggered inside the fetch handler
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler, but not found
+service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse with 204 response is faster than the fetch handler
+service-workers/service-worker/static-router-request-destination.https.html	*
+service-workers/service-worker/static-router-request-destination.https.html	Subreosurce load matched with the requestMethod script condition
+service-workers/service-worker/static-router-request-destination.https.html	Subreosurce load not matched with the requestMethod script condition
+service-workers/service-worker/static-router-request-method.https.html	*
+service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod DELETE condition
+service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod GET condition
+service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod POST condition
+service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod PUT condition
+service-workers/service-worker/static-router-subresource.https.html	*
+service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load matched with URLPattern condition via constructed object
+service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load not matched with URLPattern condition via URLPatternCompatible
+service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load not matched with URLPattern condition via string
+service-workers/service-worker/static-router-subresource.https.html	Subresource load did not match with the cache and fallback to the network
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with RequestMode condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with URLPattern condition via URLPatternCompatible
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with URLPattern condition via string
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with ignoreCase URLPattern condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the cache source rule
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the cache source, with specifying the cache name
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the nested `or` condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the next `or` condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched without ignoreCase URLPattern condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load not matched with URLPattern condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load not matched with `or` condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load should match with a file other than not
+service-workers/service-worker/static-router-subresource.https.html	Subresource load should not match with the not condition
+service-workers/service-worker/tentative/fetch-event-download-fallback.https.html	Download FetchEvent without respondWith() falls back without navigating the page.
+service-workers/service-worker/tentative/fetch-event-download-out-of-scope.https.html	Download FetchEvent fires only for URLs within the SW registration scope.
+service-workers/service-worker/tentative/fetch-event-download-respond-with.https.html	event.respondWith() is accepted for a download FetchEvent.
+service-workers/service-worker/tentative/fetch-event-download.https.html	FetchEvent fires for <a download> with destination "".
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	*
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource with Timing-Allow-Origin exposes router source types
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource without Timing-Allow-Origin does not expose router source types
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource fallback to the network when there is no cache entry and resource timing
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource load matched with the cache source and resource timing
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource load matched with the condition and resource timing
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource load not matched with the condition and resource timing
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource matched the rule with fetch-event source
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load did not match with the cache and fallback to the network
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load matched the rule fetch-event source
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load matched with URLPattern condition
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load matched with the cache source rule
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Subresource load not matched with URLPattern condition
+service-workers/service-worker/unregister-immediately-before-installed.https.html	*
+service-workers/service-worker/unregister-immediately-before-installed.https.html	Clear-Site-Data must abort service worker registration.
+service-workers/service-worker/unregister-immediately-before-installed.https.html	Clear-Site-Data must unregister a registration with a worker in the "installing" state.
+service-workers/service-worker/unregister-immediately-during-extendable-events.https.html	*
+service-workers/service-worker/unregister-immediately-during-extendable-events.https.html	Clear-Site-Data must fail pending subresource fetch events.
+service-workers/service-worker/unregister-immediately.https.html	*
+service-workers/service-worker/unregister-immediately.https.html	Clear-Site-Data must clear an unregistered registration waiting for  controlled clients to unload.
+service-workers/service-worker/unregister-immediately.https.html	Clear-Site-Data must unregister a registration with a worker in the "activating" state.
+service-workers/service-worker/unregister-immediately.https.html	Clear-Site-Data must unregister an activated registration with an update waiting.
+service-workers/service-worker/unregister-immediately.https.html	Clear-Site-Data must unregister an activated registration with controlled clients.
+service-workers/service-worker/update-after-navigation-fetch-event.https.html	*
+service-workers/service-worker/update-after-navigation-redirect.https.html	*
+service-workers/service-worker/update-after-oneday.https.html	*
+service-workers/service-worker/update-after-oneday.https.html	Update should be triggered after a functional event when last update time is over 24 hours
+service-workers/service-worker/update-bytecheck-cors-import.https.html	*
+service-workers/service-worker/update-bytecheck.https.html	*
+service-workers/service-worker/update-import-scripts.https.html	update() should find an update in an imported script but update() should result in failure due to missing the other imported script.
+service-workers/service-worker/update-import-scripts.https.html	update() should work with cross-origin importScripts.
+service-workers/service-worker/update-module-request-mode.https.html	headers of a main module script
+service-workers/service-worker/update-no-cache-request-headers.https.html	headers in no-cache mode
+service-workers/service-worker/update-not-allowed.https.html	*
+service-workers/service-worker/update-not-allowed.https.html	ServiceWorkerRegistration.update() from active service worker succeeds while installing service worker.
+service-workers/service-worker/update-not-allowed.https.html	ServiceWorkerRegistration.update() from installing service worker throws.
+service-workers/service-worker/update-recovery.https.html	Recover from a bad service worker by updating after a failed navigation.
+service-workers/service-worker/update-registration-with-type.https.html	Update the registration with a different script type (classic => module) and with a same main script. Expect evaluation failed.
+service-workers/service-worker/update-registration-with-type.https.html	Update the registration with a different script type (module => classic) and with a same main script. Expect evaluation failed.
+service-workers/service-worker/update.https.html	update() should fail when the pending uninstall flag is set.
+service-workers/service-worker/websocket-in-service-worker.https.html	*
+service-workers/service-worker/websocket-in-service-worker.https.html	Verify WebSockets can be created in a Service Worker
+service-workers/service-worker/websocket.https.html	Verify WebSocket handshake channel does not get intercepted
+service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with approved cors request should not load
+service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with no-cors request should not load
+service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with rejected cors request should not load
+service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track should load
+service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects cross-origin should not load
+service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects same-origin should load
+service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects to a cross-origin text track with approved cors should not load
+service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects to a cross-origin text track with rejected cors should not load
+service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="", origin A
+service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="no-referrer", origin A
+service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin A
+service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin B
+service-workers/service-worker/windowclient-navigate.https.html	blank url worker side
+service-workers/service-worker/windowclient-navigate.https.html	cross origin url worker side
+service-workers/service-worker/windowclient-navigate.https.html	navigate on a top-level window client
+service-workers/service-worker/windowclient-navigate.https.html	normal worker side
+service-workers/service-worker/windowclient-navigate.https.html	out of scope worker side
+service-workers/service-worker/worker-client-id.https.html	*
+service-workers/service-worker/worker-client-id.https.html	Verify workers have a unique client id separate from their owning documents window
+service-workers/service-worker/worker-in-sandboxed-iframe-by-csp-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by CSP HTTP header with allow-scripts and allow-same-origin flag
+service-workers/service-worker/worker-in-sandboxed-iframe-by-csp-fetch-event.https.html	Prepare an iframe sandboxed by CSP HTTP header with allow-scripts.
+service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (classic DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (classic SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (module DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (module SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #2: network scope1->out-scope (classic DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #2: network scope1->out-scope (classic SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #2: network scope1->out-scope (module DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #2: network scope1->out-scope (module SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #3: sw scope1->scope2 (classic DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #3: sw scope1->scope2 (classic SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #3: sw scope1->scope2 (module DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #3: sw scope1->scope2 (module SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #4: sw scope1->out-scope (classic DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #4: sw scope1->out-scope (classic SharedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #4: sw scope1->out-scope (module DedicatedWorker)
+service-workers/service-worker/worker-interception-redirect.https.html	Case #4: sw scope1->out-scope (module SharedWorker)
+service-workers/service-worker/worker-interception.https.html	Requests on a dedicated worker controlled by a service worker.
+service-workers/service-worker/worker-interception.https.html	Requests on a dedicated worker nested in a dedicated worker and controlled by a service worker
+service-workers/service-worker/worker-interception.https.html	Requests on a dedicated worker nested in a shared worker and controlled by a service worker
+service-workers/service-worker/worker-interception.https.html	Requests on a shared worker controlled by a service worker.
+service-workers/service-worker/worker-interception.https.html	Verify a dedicated worker script request gets correct client Ids
+service-workers/service-worker/worker-interception.https.html	Verify a dedicated worker script request issued from a uncontrolled document is intercepted by worker's own service worker.
+service-workers/service-worker/worker-interception.https.html	Verify a same-origin worker script served by a service worker succeeds in starting a dedicated worker.
+service-workers/service-worker/worker-interception.https.html	Verify a same-origin worker script served by a service worker succeeds in starting a shared worker.
+service-workers/service-worker/worker-interception.https.html	Verify a shared worker script request issued from a uncontrolled document is intercepted by worker's own service worker.
+service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response with Content-Length header with value larger than response body length
+service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response with bogus Content-Length header
+service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response with two Content-Length headers value larger than response body length
+service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response without Content-Length header
+service-workers/service-worker/xhr-response-url.https.html	XHR Document should use the response URL
+service-workers/service-worker/xhr-response-url.https.html	XHR Document should use the response URL (generated response)
+service-workers/service-worker/xsl-base-url.https.html	base URL when service worker does respondWith(fetch(responseUrl))
 shadow-dom/Document-caretPositionFromPoint.tentative.html	document.caretPositionFromPoint() for a point after a forced break should return a CaretPosition at the specified location pointing to a textarea element which is the offsetNode.
 shadow-dom/Document-caretPositionFromPoint.tentative.html	document.caretPositionFromPoint() should return a CaretPosition at the specified location
 shadow-dom/Document-caretPositionFromPoint.tentative.html	document.caretPositionFromPoint() should return a CaretPosition at the specified location pointing to a closed shadow tree when the shadow tree is specified as an argument

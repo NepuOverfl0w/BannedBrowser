@@ -136,7 +136,10 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         error(&h);
         return Ok(Value::Object(o));
     }
-    let origin = own.serialize();
+    // HTML §10.2.6.4 SharedWorker(): the same constructor origin, URL, name and storage
+    // key (the partition: private windows and profiles don't share shared workers).
+    let partition = h.embedder.storage_partition();
+    let origin = format!("{} {}", own.serialize(), partition);
     let connect = Connect { port: inside, link, owner: Arc::downgrade(&owner) };
     let Ok(mut mgr) = MANAGER.lock() else {
         h.workers.borrow_mut().shared.push(handle(never()));
@@ -213,6 +216,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         self_tx: tx.clone(),
         closing: closing.clone(),
         first: connect,
+        partition,
     };
     if !crate::worker::reserve_thread() {
         drop(mgr);
@@ -314,6 +318,7 @@ struct SharedStart {
     self_tx: Sender<ToShared>,
     closing: Arc<AtomicBool>,
     first: Connect,
+    partition: String,
 }
 
 /// Leave the manager's list (under its lock, so no connection is sent to a worker that is
@@ -345,8 +350,10 @@ fn run_shared(s: SharedStart) {
     });
     let script_credentials =
         if s.module { s.credentials.clone() } else { crate::net::Credentials::SameOrigin(s.url.origin()) };
-    let emb =
-        Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials));
+    let emb = Rc::new(
+        WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials)
+            .with_partition(s.partition),
+    );
     let mut w = crate::Window::new_shared_worker(s.url.clone(), emb.clone(), &s.name);
     let mut links: Vec<WorkerLink> = vec![s.first.link.clone()];
     // HTML §10.2.4 "run a worker" step 12: fetch the script.

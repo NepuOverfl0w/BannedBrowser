@@ -349,6 +349,9 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn has_storage(&self) -> bool {
         true
     }
+    fn storage_partition(&self) -> String {
+        self.client.partition()
+    }
     fn storage_area(&self) -> Vec<(String, String)> {
         self.client.storage().area(&self.page_url.origin().serialize())
     }

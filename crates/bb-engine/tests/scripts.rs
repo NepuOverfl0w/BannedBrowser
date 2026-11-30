@@ -6,10 +6,14 @@ use bb_engine::{new_client, Page, PageConfig};
 use bb_url::Url;
 
 fn page(html: &str) -> Page {
-    let client = new_client(Vec::new());
+    page_with(&new_client(Vec::new()), html)
+}
+
+/// A page loaded with `client` (one client is one profile, or one private window).
+fn page_with(client: &bb_net::Client, html: &str) -> Page {
     let url = Url::parse("http://example.test/page.html").unwrap();
     Page::from_html(
-        &client,
+        client,
         html,
         &url,
         PageConfig { viewport: (800.0, 600.0), ..Default::default() },
@@ -304,20 +308,25 @@ fn blobs_files_form_data_and_crypto() {
 
 #[test]
 fn shared_workers() {
-    // Two pages of the same origin asking for the same shared worker get one worker: its
-    // `connect` count is shared.
+    // Two pages of the same origin and profile asking for the same shared worker get one
+    // worker: its `connect` count is shared. Another profile's (or a private window's) page
+    // gets a worker of its own (HTML: shared workers are matched by storage key too).
     let html = "<!doctype html><p id=r>-</p><script>\
          var w = new SharedWorker('data:text/javascript,var n = 0;\
            onconnect = function (e) { n++; e.ports[0].postMessage(n + \\':\\' + name); };',\
            'engine-test-counter');\
          w.port.onmessage = function (e) { document.getElementById('r').textContent = e.data; };\
          </script>";
-    let mut a = page(html);
+    let profile = new_client(Vec::new());
+    let mut a = page_with(&profile, html);
     wait_for_change(&mut a, "r", "-");
     assert_eq!(text(&a, "r"), "1:engine-test-counter");
-    let mut b = page(html);
+    let mut b = page_with(&profile, html);
     wait_for_change(&mut b, "r", "-");
     assert_eq!(text(&b, "r"), "2:engine-test-counter");
+    let mut private = page(html);
+    wait_for_change(&mut private, "r", "-");
+    assert_eq!(text(&private, "r"), "1:engine-test-counter");
 }
 
 #[test]

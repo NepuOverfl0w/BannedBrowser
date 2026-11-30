@@ -112,6 +112,16 @@ pub fn is_dispatching(vm: &Vm, o: ObjRef) -> bool {
     flags(vm, o) & DISPATCH != 0
 }
 
+/// Whether event `o`'s canceled flag is set.
+pub fn is_canceled(vm: &Vm, o: ObjRef) -> bool {
+    flags(vm, o) & CANCELED != 0
+}
+
+/// Set event `o`'s stop propagation and stop immediate propagation flags.
+pub fn stop_immediate_propagation(vm: &mut Vm, o: ObjRef) {
+    flag_on(vm, o, STOP | STOP_IMMEDIATE, true);
+}
+
 /// Whether event `o` is trusted (its isTrusted).
 pub fn is_trusted(vm: &Vm, o: ObjRef) -> bool {
     flags(vm, o) & TRUSTED != 0
@@ -186,6 +196,15 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'n', Value::Null)]
         }
+        // Service Workers §4.5 FetchEventInit (`request` is required: 'R').
+        C::FetchEvent => vec![
+            ("request", 'R', Value::Undefined),
+            ("preloadResponse", 'a', Value::Undefined),
+            ("clientId", 's', js("")),
+            ("resultingClientId", 's', js("")),
+            ("replacesClientId", 's', js("")),
+            ("handled", 'a', Value::Undefined),
+        ],
         C::MessageEvent | C::ExtendableMessageEvent => vec![
             ("data", 'a', Value::Null),
             ("lastEventId", 's', js("")),
@@ -229,6 +248,12 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 // A frozen array of MessagePorts (none can exist here yet, so only empty).
                 let a = vm.new_array(Vec::new());
                 Value::Object(a)
+            }
+            ('R', _) => {
+                if !vm.host_data(&v).is_some_and(|(k, _)| k == C::Request as u32) {
+                    return vm.type_error("FetchEvent needs a Request request");
+                }
+                v
             }
             ('F', _) => {
                 if !vm.host_data(&v).is_some_and(|(k, _)| k == C::FormData as u32) {
@@ -482,7 +507,7 @@ pub fn field_getter(vm: &mut Vm, c: NativeCall) -> R {
     Ok(get_field(vm, o, &name).unwrap_or_else(|| s.get(1).cloned().unwrap_or_default()))
 }
 
-fn define_fields(vm: &mut Vm, proto: ObjRef, c: C, skip: &[&str]) {
+pub(crate) fn define_fields(vm: &mut Vm, proto: ObjRef, c: C, skip: &[&str]) {
     for (name, _, def) in init_fields(c) {
         if !skip.contains(&name) {
             attr_with(vm, proto, name, field_getter, None, vec![js(name), def]);

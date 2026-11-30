@@ -392,6 +392,8 @@ pub struct Host {
     pub workers: RefCell<crate::worker::WorkerState>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
+    /// The global's CacheStorage (`caches`), once read.
+    pub caches: RefCell<Option<ObjRef>>,
     /// A worker called close() (HTML §10.2.3).
     pub closing: Cell<bool>,
     /// MessagePorts living in this global, by the objects' payloads.
@@ -476,6 +478,7 @@ impl Host {
             blob_urls: RefCell::default(),
             workers: RefCell::default(),
             sw: RefCell::default(),
+            caches: RefCell::default(),
             closing: Cell::new(false),
             ports: RefCell::default(),
             broadcasts: RefCell::default(),
@@ -553,6 +556,7 @@ impl Host {
         self.selection.borrow().trace(out);
         self.workers.borrow().trace(out);
         self.sw.borrow().trace(out);
+        out.extend(*self.caches.borrow());
         crate::port::trace(self, out);
         crate::port::trace_broadcasts(self, out);
         self.canvas.borrow().trace(out);

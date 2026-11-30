@@ -201,6 +201,9 @@ interfaces! {
     ExtendableEvent: Event;
     InstallEvent: ExtendableEvent;
     ExtendableMessageEvent: ExtendableEvent;
+    FetchEvent: ExtendableEvent;
+    CacheStorage: None;
+    Cache: None;
     WorkerLocation: None;
     WorkerNavigator: None;
     MessageChannel: None;
@@ -409,6 +412,8 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
         C::ExtendableEvent | C::InstallEvent | C::ExtendableMessageEvent => (crate::events::event_ctor, 1),
+        // FetchEvent(type, eventInitDict): the dictionary is required.
+        C::FetchEvent => (crate::events::event_ctor, 2),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
         C::BroadcastChannel => (crate::port::broadcast_channel_ctor, 1),
         C::ImageData => (crate::canvas::image_data_ctor, 2),
@@ -443,9 +448,11 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
         | C::Clients
         | C::ExtendableEvent
         | C::InstallEvent
-        | C::ExtendableMessageEvent => return scope == Scope::ServiceWorker,
-        // [Exposed=(Window,Worker)] (§3.1, §3.2); the container is only on windows here.
-        C::ServiceWorker | C::ServiceWorkerRegistration => return true,
+        | C::ExtendableMessageEvent
+        | C::FetchEvent => return scope == Scope::ServiceWorker,
+        // [Exposed=(Window,Worker)] (§3.1, §3.2, §5.4, §5.5); the container is only on
+        // windows here.
+        C::ServiceWorker | C::ServiceWorkerRegistration | C::Cache | C::CacheStorage => return true,
         // File API §6.2: [Exposed=(DedicatedWorker,SharedWorker)].
         C::FileReaderSync => return scope != Scope::ServiceWorker,
         _ => {}
@@ -513,6 +520,7 @@ fn exposed_in_window(c: C) -> bool {
             | C::ExtendableEvent
             | C::InstallEvent
             | C::ExtendableMessageEvent
+            | C::FetchEvent
             | C::WorkerLocation
             | C::WorkerNavigator
             | C::FileReaderSync
@@ -712,6 +720,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Clients => crate::service_worker::setup_clients(vm, proto),
         C::ExtendableEvent => crate::service_worker::setup_extendable_event(vm, proto),
         C::ExtendableMessageEvent => crate::service_worker::setup_extendable_message_event(vm, proto),
+        C::FetchEvent => crate::service_worker::setup_fetch_event(vm, proto),
+        C::CacheStorage => crate::cache::setup_cache_storage(vm, proto),
+        C::Cache => crate::cache::setup_cache(vm, proto),
         C::MessageChannel => crate::port::setup_message_channel(vm, proto),
         C::MessagePort => crate::port::setup_message_port(vm, proto),
         C::BroadcastChannel => crate::port::setup_broadcast_channel(vm, proto),

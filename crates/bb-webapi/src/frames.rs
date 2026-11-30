@@ -774,6 +774,9 @@ impl Embedder for FrameEmbedder {
     fn worker_net(&self) -> Option<std::sync::Arc<dyn crate::worker::WorkerNet>> {
         self.page.worker_net()
     }
+    fn storage_partition(&self) -> String {
+        self.page.storage_partition()
+    }
     fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
         self.page.image_bitmap(url)
     }
@@ -1038,8 +1041,13 @@ pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, container: NodeId, target: NavTar
         NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
         _ => None,
     };
-    let document = load(vm, h, target);
-    install_document(vm, h, container, document, snapshot);
+    let destination = if with_doc_quiet(h, |d| d.is_html(container, "frame")).unwrap_or(false) {
+        "frame"
+    } else {
+        "iframe"
+    };
+    let (document, controller) = load(vm, h, target, destination);
+    install_document(vm, h, container, document, snapshot, controller);
     Ok(())
 }
 
@@ -1055,7 +1063,7 @@ pub fn install(
     body: Vec<u8>,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
-    install_document(vm, h, container, (url, content_type.to_string(), body, origin), None)
+    install_document(vm, h, container, (url, content_type.to_string(), body, origin), None, None)
 }
 
 type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
@@ -1066,10 +1074,14 @@ fn install_document(
     container: NodeId,
     (url, content_type, body, origin): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
+    controller: Option<(u64, String)>,
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
     let child = create_host(vm, h, container, nav, url, origin)?;
+    if let Some((worker, client_id)) = controller {
+        crate::service_worker::set_initial_controller(&child, worker, client_id);
+    }
     child.frames.borrow_mut().blob_document = snapshot;
     let old = {
         let mut f = h.frames.borrow_mut();
@@ -1123,10 +1135,14 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
     }
 }
 
-/// Fetch a frame's document: (URL, content type, body, origin).
-fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, FrameOrigin) {
+/// A frame document's controller: the service worker that handled its navigation and the
+/// client id reserved for it.
+type Controller = Option<(u64, String)>;
+
+/// Fetch a frame's document: (URL, content type, body, origin), and its controller.
+fn load(vm: &mut Vm, h: &Host, target: NavTarget, destination: &str) -> (LoadedDocument, Controller) {
     let html = "text/html".to_string();
-    match target {
+    let doc = match target {
         NavTarget::Blob { url, document: Some(document) } => {
             (url, document.content_type, document.bytes.to_vec(), document.origin)
         }
@@ -1161,16 +1177,42 @@ fn load(vm: &mut Vm, h: &Host, target: NavTarget) -> (Url, String, Vec<u8>, Fram
                 referrer_policy: String::new(),
                 keepalive: false,
             };
-            load_request(vm, h, req)
+            return load_request(vm, h, req, destination);
         }
-        NavTarget::Request(req) => load_request(vm, h, *req),
-    }
+        NavTarget::Request(req) => return load_request(vm, h, *req, destination),
+    };
+    (doc, None)
 }
 
-fn load_request(vm: &mut Vm, h: &Host, req: crate::net::HttpRequest) -> (Url, String, Vec<u8>, FrameOrigin) {
+fn load_request(
+    vm: &mut Vm,
+    h: &Host,
+    req: crate::net::HttpRequest,
+    destination: &str,
+) -> (LoadedDocument, Controller) {
+    use crate::service_worker::FetchOutcome;
     let html = "text/html".to_string();
     let u = req.url.clone();
-    match crate::net::fetch_now(vm, h, req) {
+    // Handle Fetch: a registration whose scope covers the URL gets the navigation first,
+    // and the document it leads to is its client.
+    let (result, controller) =
+        match crate::service_worker::handle_navigation(&h.embedder.storage_partition(), &req, destination) {
+            Some((worker, client, FetchOutcome::Respond(r, None))) => (Ok(*r), Some((worker, client))),
+            Some((_, _, FetchOutcome::Respond(_, Some(ty)))) => {
+                (Err(format!("a service worker answered a navigation with an {ty} response")), None)
+            }
+            Some((_, _, FetchOutcome::Error(e))) => (Err(e), None),
+            Some((worker, client, FetchOutcome::Fallback)) => {
+                (crate::net::fetch_now(vm, h, req), Some((worker, client)))
+            }
+            None => (crate::net::fetch_now(vm, h, req), None),
+        };
+    // A navigation that ends up at another origin doesn't make the worker's client there.
+    let controller = match &result {
+        Ok(r) if r.url.origin() == u.origin() => controller,
+        _ => None,
+    };
+    let doc = match result {
         Ok(r) => {
             let ty = r
                 .headers
@@ -1185,7 +1227,8 @@ fn load_request(vm: &mut Vm, h: &Host, req: crate::net::HttpRequest) -> (Url, St
             log::debug!("frame {}: {e}", u.href());
             (u, html, Vec::new(), FrameOrigin::opaque())
         }
-    }
+    };
+    (doc, controller)
 }
 
 /// Fetch §4.2 "data: URL processor": (MIME type, body).

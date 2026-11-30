@@ -265,6 +265,8 @@ impl std::ops::Deref for Client {
 }
 
 /// A client's shared state.
+static NEXT_CLIENT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 pub struct ClientInner {
     config: ClientConfig,
     tls: tls::TlsContext,
@@ -277,6 +279,9 @@ pub struct ClientInner {
     cookies: cookies::CookieJar,
     /// Its pages' localStorage, by origin (shared and partitioned like the cookies).
     storage: storage::WebStorage,
+    /// Unique in the process: names the client's storage partition for state kept outside
+    /// it (service worker registrations).
+    id: u64,
 }
 
 impl Client {
@@ -297,7 +302,14 @@ impl Client {
             pool_changed: std::sync::Condvar::new(),
             cookies: cookies::CookieJar::new(),
             storage: storage::WebStorage::new(),
+            id: NEXT_CLIENT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         }))
+    }
+
+    /// The storage partition this client's pages share (one per profile, one per private
+    /// window), as a name unique in the process.
+    pub fn partition(&self) -> String {
+        format!("client-{}", self.0.id)
     }
 
     /// Trust a certificate that failed verification, for its host only and only that exact

@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,137 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 15,070 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -65,7 +65,9 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 * **Storage and workers:** per-origin localStorage, sessionStorage, document.cookie, dedicated
   and shared workers (SharedWorker: one per constructor origin, URL and name in the process),
   service workers (registration jobs, install/activate with `waitUntil`, updates,
-  `skipWaiting`, Clients and `claim()`, messages both ways; no fetch interception yet),
+  `skipWaiting`, Clients and `claim()`, messages both ways, FetchEvent for a controlled
+  page's `fetch()`/XHR and for frame navigations in scope, which start controlled), the
+  Cache API (per storage key, for the session),
   worker script credentials and redirect restrictions, structured clone and transfer
   (ImageData pixels and FileList graphs included), postMessage, MessageChannel/MessagePort,
   BroadcastChannel.
@@ -90,12 +92,13 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-11-30 with service workers (the commit after `d6e24fd`, Linux). The service
-worker variants of `.any.js` tests now run instead of failing as a whole, so the totals
-count more subtests than the 710,622 measured at `53317d4`. Against CI's Ubuntu run of
-`d6e24fd`, no directory's pass count went down and 25 went up.
+Measured 2026-11-30 with service worker fetch interception and the Cache API (Linux). The
+run now includes `service-workers/` (`service-worker/` and `cache-storage/`), and service
+worker variants of `.any.js` tests run instead of failing as a whole, so the totals count
+more subtests than the 710,622 measured at `53317d4`. Against the run before
+`service-workers/` was added, no directory's pass count went down.
 
-**Web API WPT: 699,375 / 713,330 subtests (98.0 %), 3,308 / 5,431 files fully passing.**
+**Web API WPT: 700,602 / 715,440 subtests (97.9 %), 3,423 / 5,758 files fully passing.**
 The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
@@ -105,7 +108,8 @@ The failures are in `target/wpt-failures.txt` after a run (CI uploads it).
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 3,616 / 4,679 | 1,063 (scoped registries 560, reactions 170) |
 | `encoding/` | 602,150 / 602,940 | 790 (legacy multi-byte decoders: EUC-KR, Big5, Shift_JIS) |
-| `fetch/` | 4,732 / 5,250 | 518 (basic, request, service worker fetch interception) |
+| `fetch/` | 4,735 / 5,250 | 515 (basic, request, subresource destinations) |
+| `service-workers/` | 1,224 / 2,110 | 886 (`window.open`, navigation preload, CORS, static routes) |
 | `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
 | `workers/` | 1,110 / 1,535 | 425 (modules 126, importScripts 36, onerror 31) |
 | `url/` | 10,883 / 11,109 | 226 |
@@ -122,9 +126,10 @@ Public Suffix List vectors 78/78, test262 parse and execution 48803/48803 each.
 Under `AGENTS.md` rules 9–10, milestone E is unfinished until the Web API WPT runs pass in
 full. The main gaps behind the failures above:
 
-* **Service workers:** no fetch interception (FetchEvent) yet, so no page or request is
-  controlled through navigation (tests that wait for interception time out), no Cache API,
-  navigation preload or persistence of registrations.
+* **Service workers:** FetchEvent covers a controlled page's `fetch()`/XHR and frame
+  navigations, not top-level navigations, images, scripts, styles or workers' requests. No
+  navigation preload, `WindowClient.navigate()`/`focus()`, or persistence of registrations
+  and caches.
 * **Cross-origin security:** CORS and preflight, response tainting beyond the filtered
   response types, CSP, module script integrity, `document.domain`, iframe sandboxing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;

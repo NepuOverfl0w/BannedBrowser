@@ -12,6 +12,7 @@
 pub mod activation;
 pub mod attr;
 pub mod blob;
+pub mod cache;
 pub mod canvas;
 pub mod ce;
 pub mod class;

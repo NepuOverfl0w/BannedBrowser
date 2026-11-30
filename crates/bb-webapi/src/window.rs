@@ -141,6 +141,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
 /// fetch, crypto, structuredClone, console and performance, on global `g`.
 pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
     crate::streams::setup(vm, g);
+    crate::cache::install(vm, g);
     attr(
         vm,
         g,

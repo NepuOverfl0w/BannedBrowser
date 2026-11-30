@@ -26,8 +26,21 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   jobs of a scope run in order, and scripts are checked (MIME type, scope and
   `Service-Worker-Allowed`). Idle service workers stop and restart from their stored
   scripts; one whose last client is gone is stopped at once, aborting a running script.
-  Not yet: fetch interception (FetchEvent), the Cache API, navigation preload, and
-  WindowClient `navigate()`/`focus()` (they reject).
+  Not yet: navigation preload, and WindowClient `navigate()`/`focus()` (they reject).
+- Service worker fetch interception (Handle Fetch): a controlled page's `fetch()` and XHR
+  go to its service worker as a FetchEvent (`request`, `clientId`, `resultingClientId`,
+  `handled`, `respondWith()`, `waitUntil()`). `respondWith()` answers with a Response,
+  including stream bodies and the Fetch checks on its type; without it the request goes to
+  the network, and a canceled event or a rejected promise is a network error. A frame
+  navigation within a registration's scope goes to its active worker (mode `navigate`,
+  destination `iframe`/`frame`) and the new document is controlled from the start. Not yet:
+  top-level navigations, other subresources (images, scripts, styles) and workers'
+  requests.
+- The Cache API (Service Workers §5) in secure windows and workers: `caches` (`open`,
+  `has`, `delete`, `keys`, `match`) and Cache (`match`, `matchAll`, `add`, `addAll`, `put`,
+  `delete`, `keys`), with Query Cache's `ignoreSearch`/`ignoreMethod`/`ignoreVary` and Vary
+  matching, `put()`/`addAll()` as atomic batches, and stream bodies read in. Caches are kept
+  per storage key for the session, not across restarts.
 - Blob-backed frames retain resolved bytes/origin through revocation and reload;
   same-origin windows within a page can resolve/revoke each other's entries.
 - Prepared scripts retain their source/type/base snapshots and Blob bytes after
@@ -329,6 +342,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `new Request(request)` keeps a navigation request's `navigate` mode when no init member
+  is given and turns it into `same-origin` otherwise (Fetch §5.4); only `init.mode:
+  "navigate"` throws. `Request.destination` reports the request's destination.
+- Private windows and the profile no longer share service worker registrations or shared
+  workers: the shell gives each network client its own storage partition, which shared
+  workers are now matched by.
+- Dedicated, shared and service workers use their owner's storage partition (a service
+  worker its registration's), so a worker and its page see the same caches.
 - HTTP/1 responses with a malformed header line load again, as in other browsers: a line
   without a colon or with an invalid name (and its folded continuations) is skipped,
   whitespace before the colon is trimmed, and a bare CR reads as a space. Only NUL in the
@@ -367,6 +388,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 ### Development
 - The WPT fixture server sends without Nagle's algorithm: every reused connection waited
   ~40 ms for a delayed ACK, enough to push fixture-heavy tests into their harness timeout.
+- The Web API WPT run includes `service-workers/service-worker/` and
+  `service-workers/cache-storage/`.
 - Each WPT test file gets its own storage partition, so service worker registrations don't
   leak between files running in parallel. Windows and macOS have known-failure baselines.
 - WPT regression check: each OS has a known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`);

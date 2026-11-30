@@ -543,6 +543,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         self_tx,
         link: link.clone(),
         interrupt: interrupt.clone(),
+        partition: h.embedder.storage_partition(),
     };
     let spawned = same && reserve_thread() && {
         let r = std::thread::Builder::new().name("bb-worker".into()).stack_size(64 << 20).spawn(move || {
@@ -715,6 +716,7 @@ struct WorkerStart {
     self_tx: Sender<ToWorker>,
     link: WorkerLink,
     interrupt: Arc<AtomicBool>,
+    partition: String,
 }
 
 type FetchCompletion = (u64, Result<HttpResponse, String>);
@@ -731,6 +733,8 @@ pub(crate) struct WorkerEmbedder {
     script_credentials: crate::net::Credentials,
     fetch_tx: Sender<FetchCompletion>,
     fetch_rx: std::cell::RefCell<Receiver<FetchCompletion>>,
+    /// The storage partition of the worker's owner (or its registration's).
+    partition: String,
 }
 
 impl WorkerEmbedder {
@@ -753,7 +757,15 @@ impl WorkerEmbedder {
             script_credentials,
             fetch_tx,
             fetch_rx: std::cell::RefCell::new(fetch_rx),
+            partition: String::new(),
         }
+    }
+
+    /// A worker's storage key is its owner's (HTML §10.2.4 "run a worker"): the worker
+    /// uses this storage partition.
+    pub(crate) fn with_partition(mut self, partition: String) -> Self {
+        self.partition = partition;
+        self
     }
 
     /// HTML §8.1.4.2: both classic and module worker entry scripts use
@@ -844,6 +856,9 @@ impl Embedder for WorkerEmbedder {
     fn worker_net(&self) -> Option<Arc<dyn WorkerNet>> {
         self.net.clone()
     }
+    fn storage_partition(&self) -> String {
+        self.partition.clone()
+    }
     fn waker(&self) -> Option<Waker> {
         Some(self.wake.clone())
     }
@@ -858,8 +873,10 @@ fn run_worker(s: WorkerStart) {
     });
     let script_credentials =
         if s.module { s.credentials.clone() } else { crate::net::Credentials::SameOrigin(s.url.origin()) };
-    let emb =
-        Rc::new(WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials));
+    let emb = Rc::new(
+        WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials)
+            .with_partition(s.partition),
+    );
     let mut w = crate::Window::new_worker(s.url.clone(), emb.clone(), &s.name);
     w.vm.interrupt = Some(s.interrupt.clone());
     w.host.workers.borrow_mut().link = Some(s.link.clone());
