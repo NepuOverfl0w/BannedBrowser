@@ -25,6 +25,8 @@ fn fetch_accept_defaults_and_null_header_rejection_reach_real_http() {
                     Err(error) => panic!("{error}"),
                 }
             };
+            // An accepted socket inherits the listener's non-blocking mode on Windows.
+            socket.set_nonblocking(false).unwrap();
             socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
             let mut reader = BufReader::new(&socket);
             let mut request_line = String::new();

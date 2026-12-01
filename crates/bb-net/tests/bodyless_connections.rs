@@ -34,6 +34,8 @@ fn bodyless_responses_retire_connections_before_delayed_unsolicited_bytes() {
                     Err(error) => panic!("{error}"),
                 }
             };
+            // An accepted socket inherits the listener's non-blocking mode on Windows.
+            second.set_nonblocking(false).unwrap();
             second.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
             read_request(&second);
             second

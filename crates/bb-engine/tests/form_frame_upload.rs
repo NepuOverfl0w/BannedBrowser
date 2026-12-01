@@ -23,6 +23,8 @@ fn scripted_live_file_selection_posts_to_a_frame_and_loads_its_real_response() {
                 Err(error) => panic!("{error}"),
             }
         };
+        // An accepted socket inherits the listener's non-blocking mode on Windows.
+        socket.set_nonblocking(false).unwrap();
         socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let mut reader = BufReader::new(&socket);
         let mut first = String::new();

@@ -110,6 +110,8 @@ fn keepalive_quota_limits_real_requests_and_transport_survives_page_drop() {
 }
 
 fn read_request(socket: &TcpStream) -> (String, Vec<u8>) {
+    // An accepted socket inherits the listener's non-blocking mode on Windows.
+    socket.set_nonblocking(false).unwrap();
     socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     let mut reader = BufReader::new(socket);
     let mut first = String::new();

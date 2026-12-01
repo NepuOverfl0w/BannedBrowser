@@ -39,6 +39,9 @@ fn run_upload(native: bool, clone: bool) {
                 Err(error) => panic!("{error}"),
             }
         };
+        // On Windows an accepted socket inherits the listener's non-blocking mode, and a
+        // read before the request arrives fails with WouldBlock: read blocking, with a timeout.
+        socket.set_nonblocking(false).unwrap();
         socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let mut reader = BufReader::new(&socket);
         let mut first = String::new();
