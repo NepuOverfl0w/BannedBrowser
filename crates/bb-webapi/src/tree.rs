@@ -208,8 +208,11 @@ pub fn pre_insert(
     if reference == Some(node.id) && node.doc == parent.doc {
         reference = with_doc(vm, h, parent.doc, |d| d.next_sibling(node.id))?;
     }
-    insert(vm, h, node, parent, reference, false)?;
-    Ok(node)
+    let is_fragment =
+        with_doc(vm, h, node.doc, |d| matches!(d.node(node.id).data, NodeData::DocumentFragment))?;
+    let inserted = insert(vm, h, node, parent, reference, false)?;
+    // An adopted node has a new place in its new document's arena.
+    Ok(if is_fragment { node } else { inserted.first().copied().unwrap_or(node) })
 }
 
 /// DOM §4.2.3 "insert" `node` into `parent` before `child` (validity already checked);

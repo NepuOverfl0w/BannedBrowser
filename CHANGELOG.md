@@ -42,6 +42,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `surroundContents()` and `insertAdjacentElement()` follow a node of another document
+  to where adoption put it (the range selects it there; the method returns it), so
+  `Range-surroundContents` passes in full.
 - Nodes move between the documents of a page's frames. `appendChild()`, `adoptNode()`
   and the other mutation methods accept a node of another frame's document, and adopt it
   as they would any other (DOM §4.2.1).

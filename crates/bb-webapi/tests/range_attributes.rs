@@ -133,3 +133,21 @@ fn surround_contents_performs_extraction_and_replacement_before_insertion_errors
     "#,
     );
 }
+
+#[test]
+fn a_node_of_another_document_is_adopted_where_insertion_puts_it() {
+    // surroundContents() selects newParent where it ended up after adoption, and
+    // insertAdjacentElement() returns the inserted element itself.
+    check(
+        "var other = document.implementation.createHTMLDocument('');\
+         var p = other.createElement('p'); p.textContent = 'old';\
+         owner.textContent = 'abc';\
+         var r = document.createRange(); r.setStart(owner.firstChild, 1); r.setEnd(owner.firstChild, 2);\
+         r.surroundContents(p);\
+         var q = other.createElement('q');\
+         var back = owner.insertAdjacentElement('beforeend', q);\
+         p.ownerDocument === document && p.parentNode === owner && p.textContent === 'b'\
+           && r.startContainer === owner && r.startOffset === 1 && r.endOffset === 2\
+           && back === q && q.parentNode === owner",
+    );
+}

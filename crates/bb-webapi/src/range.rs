@@ -720,8 +720,10 @@ fn clone_contents(vm: &mut Vm, h: &Host, r: RangeData) -> JsResult<NodeRef> {
 }
 
 /// DOM §5.5 "insert" `node` into range `id`.
-fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
-    let Some(r) = get(h, id) else { return Ok(()) };
+/// DOM §5.5 "insert" `node` into range `id`; returns where the node is now (adoption moves
+/// a node of another document).
+fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<NodeRef> {
+    let Some(r) = get(h, id) else { return Ok(node) };
     if r.attr_root.is_some() {
         return throw(vm, "HierarchyRequestError", "an Attr cannot contain child nodes");
     }
@@ -774,7 +776,7 @@ fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
         _ => 1,
     })?;
     // Step 12.
-    crate::tree::pre_insert(vm, h, node, parent, reference)?;
+    let node = crate::tree::pre_insert(vm, h, node, parent, reference)?;
     // Step 13.
     if let Some(mut cur) = get(h, id) {
         if cur.collapsed() {
@@ -782,7 +784,7 @@ fn insert(vm: &mut Vm, h: &Host, id: usize, node: NodeRef) -> JsResult<()> {
             store(h, id, cur);
         }
     }
-    Ok(())
+    Ok(node)
 }
 
 fn node_arg_and_root(vm: &mut Vm, h: &Host, r: &RangeData, v: &Value) -> JsResult<(NodeRef, bool)> {
@@ -969,7 +971,7 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         if has_kids {
             crate::tree::replace_all(vm, &h, None, np)?;
         }
-        insert(vm, &h, id, np)?;
+        let np = insert(vm, &h, id, np)?;
         crate::tree::append(vm, &h, frag, np)?;
         select(vm, &h, id, np)?;
         Ok(Value::Undefined)
