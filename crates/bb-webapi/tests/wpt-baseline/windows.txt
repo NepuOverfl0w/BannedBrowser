@@ -114,81 +114,16 @@ custom-elements/ElementInternals-role.html	Applies parent/child relationship of 
 custom-elements/ElementInternals-role.html	Applies parent/child relationship of "table"/"rowgroup" via Element Internals
 custom-elements/ElementInternals-role.html	Applies parent/child relationship of "tablist"/"tab" via Element Internals
 custom-elements/ElementInternals-role.html	Applies parent/child relationship of "tree"/"treeitem" via Element Internals
-custom-elements/adopted-callback.html	Inserting a custom element into a cloned document must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Inserting a custom element into a detached shadow tree that belongs to the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Inserting a custom element into a shadow tree in the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting a custom element into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Inserting a custom element into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting an ancestor of custom element into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting an ancestor of custom element into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting an ancestor of custom element into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting an ancestor of custom element into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting an ancestor of custom element into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Inserting an ancestor of custom element into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Inserting the shadow host of a custom element into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving a custom element from the owner document into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving a custom element from the owner document into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving a custom element from the owner document into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving a custom element from the owner document into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving a custom element from the owner document into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Moving a custom element from the owner document into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Moving an ancestor of custom element from the owner document into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the <template>'s content of a custom element from the owner document into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the <template>'s content of a custom element from the owner document into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the <template>'s content of a custom element from the owner document into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the <template>'s content of a custom element from the owner document into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the <template>'s content of a custom element from the owner document into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Moving the shadow host of a custom element from the owner document into the document of the template elements must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into a cloned document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into a document created by createHTMLDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into a new document must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into an HTML document created by createDocument must enqueue and invoke adoptedCallback
-custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into an HTML document fetched by XHR must enqueue and invoke adoptedCallback
 custom-elements/adopted-callback.html	Moving the shadow host's shadow of a custom element from the owner document into the document of the template elements must enqueue and invoke adoptedCallback
 custom-elements/connected-callback-before-insertion-steps.html	Inserting an open details element into a group with another open one calls connectedCallback before attributeChangedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a cloned document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a document created by createHTMLDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a new document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a shadow tree in a cloned document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a shadow tree in a document created by createHTMLDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a shadow tree in a new document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a shadow tree in an HTML document created by createDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into a shadow tree in an HTML document fetched by XHR must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into an HTML document created by createDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting a custom element into an HTML document fetched by XHR must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting an ancestor of custom element into a cloned document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting an ancestor of custom element into a document created by createHTMLDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting an ancestor of custom element into a new document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting an ancestor of custom element into an HTML document created by createDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting an ancestor of custom element into an HTML document fetched by XHR must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting the shadow host of a custom element into a cloned document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting the shadow host of a custom element into a document created by createHTMLDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting the shadow host of a custom element into a new document must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting the shadow host of a custom element into an HTML document created by createDocument must enqueue and invoke connectedCallback
-custom-elements/connected-callbacks.html	Inserting the shadow host of a custom element into an HTML document fetched by XHR must enqueue and invoke connectedCallback
 custom-elements/cross-realm-callback-report-exception.html	adoptedCallback
 custom-elements/cross-realm-callback-report-exception.html	attributeChangedCallback
 custom-elements/cross-realm-callback-report-exception.html	connectedCallback
@@ -290,12 +225,8 @@ custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed prop
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it adds the style attribute but the style attribute is not observed
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
-custom-elements/reactions/ChildNode.html	after on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/ChildNode.html	before on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/ChildNode.html	replaceWith on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
 custom-elements/reactions/Document.html	title on Document must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/Element.html	insertAdjacentElement on Element must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/ElementContentEditable.html	contentEditable on ElementContentEditable must enqueue an attributeChanged reaction when adding contenteditable content attribute
 custom-elements/reactions/ElementContentEditable.html	contentEditable on ElementContentEditable must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/HTMLAnchorElement.html	text on HTMLAnchorElement must enqueue disconnectedCallback when removing a custom element
@@ -335,13 +266,6 @@ custom-elements/reactions/HTMLTableSectionElement.html	deleteRow() on HTMLTableS
 custom-elements/reactions/HTMLTitleElement.html	text on HTMLTitleElement must enqueue disconnectedCallback when removing a custom element
 custom-elements/reactions/NamedNodeMap.html	removeNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute
 custom-elements/reactions/NamedNodeMap.html	removeNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute
-custom-elements/reactions/Node.html	appendChild on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/Node.html	insertBefore on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/Node.html	replaceChild on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/ParentNode.html	append on ParentNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/ParentNode.html	prepend on ParentNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/Range.html	insertNode on Range must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
-custom-elements/reactions/Range.html	surroundContents on Range must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/customized-builtins/HTMLMetaElement.html	httpEquiv on HTMLMetaElement must enqueue an attributeChanged reaction when adding a new attribute
 custom-elements/reactions/customized-builtins/HTMLMetaElement.html	httpEquiv on HTMLMetaElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/customized-builtins/HTMLMeterElement.html	high on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute

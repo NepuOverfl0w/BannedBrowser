@@ -110,3 +110,23 @@ fn initialize_gives_null_registries_one_for_good() {
     );
     assert_eq!(html, "<template shadowrootmode=\"open\" shadowrootserializable=\"\" shadowrootcustomelementregistry=\"\"></template>");
 }
+
+#[test]
+fn a_custom_element_inserted_into_another_document_is_adopted_and_connected() {
+    let mut w = window();
+    let out = eval(
+        &mut w,
+        "var calls = [];\
+         customElements.define('x-a', class extends HTMLElement {\
+           connectedCallback() { calls.push('connected'); }\
+           adoptedCallback(o, n) { calls.push('adopted', o === document, n === doc); }\
+         });\
+         var doc = document.implementation.createHTMLDocument('');\
+         var x = document.createElement('x-a');\
+         doc.documentElement.appendChild(x);\
+         [calls.join(), x.customElementRegistry].join(' ')",
+    );
+    // DOM §4.2.3 insert step 7.7: connectedCallback for a custom element whatever its
+    // (now null) registry.
+    assert_eq!(out, "adopted,true,true,connected ");
+}

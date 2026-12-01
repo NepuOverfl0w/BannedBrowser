@@ -42,6 +42,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- A custom element that becomes connected in any document gets its `connectedCallback`,
+  not only in a window's document (DOM §4.2.3 insert step 7.7); only upgrades need a
+  registry.
 - `surroundContents()` and `insertAdjacentElement()` follow a node of another document
   to where adoption put it (the range selects it there; the method returns it), so
   `Range-surroundContents` passes in full.

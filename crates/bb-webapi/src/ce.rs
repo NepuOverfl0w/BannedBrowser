@@ -715,13 +715,15 @@ pub fn inserted(vm: &mut Vm, h: &Host, roots: &[NodeRef]) {
                         docs.push(r.doc);
                     }
                 }
-                if !is_element || registry.is_none() {
+                if !is_element {
                     continue;
                 }
-                ensure(h, d, n);
+                // A custom element gets its connectedCallback whatever its registry (an
+                // adopted one's may be null now); only an upgrade needs one.
                 if is_custom(h, n).is_some() {
                     enqueue_callback(h, n, "connectedCallback", Vec::new());
-                } else {
+                } else if registry.is_some() {
+                    ensure(h, d, n);
                     try_upgrade(h, d, n);
                 }
             }

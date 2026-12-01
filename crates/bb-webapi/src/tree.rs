@@ -239,9 +239,7 @@ fn insert_as_owner(
     crate::ce::enter(h);
     let r = insert_steps(vm, h, node, parent, child, suppress);
     if let Ok(nodes) = &r {
-        if parent.doc == h.main() {
-            crate::ce::inserted(vm, h, nodes);
-        }
+        crate::ce::inserted(vm, h, nodes);
         // §4.10.17.3 form owners of form-associated custom elements (after connectedCallback
         // is queued).
         crate::internals::forms_changed(vm, h, parent.doc);

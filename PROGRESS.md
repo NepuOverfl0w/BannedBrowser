@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,265,875 / 1,273,937 subtests (99.4 %), 4,436 / 6,282 files fully passing**
-(8,285 known failures on Linux). Nodes now move between frames' documents, so
+**Web API WPT: 1,265,951 / 1,273,937 subtests (99.4 %), 4,442 / 6,282 files fully passing**
+(8,209 known failures on Linux). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
@@ -120,7 +120,7 @@ directories count more subtests than before. The failures are in
 | `dom/` | 60,898 / 61,591 | 693 (ranges/tentative 189, nodes 144, events 109, scrolling events 96, `moveBefore` 82, ranges 19) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
-| `custom-elements/` | 4,441 / 4,807 | 366 (reactions 81, ElementInternals roles 68, adopted callbacks 54, scoped registries in template contents 22) |
+| `custom-elements/` | 4,517 / 4,807 | 290 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, `:defined` 26) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,630 / 5,953 | 323 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 14,502 / 14,986 | 484 (reference-target 123, focus navigation by Tab, scrolling) |
