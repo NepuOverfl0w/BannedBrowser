@@ -46,6 +46,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Following a hyperlink navigates the link's own window through HTML §7.4.2.2 "navigate":
+  a same-document fragment link is a fragment navigation at once (with `hashchange`), and
+  a link in a frame navigates the frame, as `location` does.
 - `importScripts()` fetches like HTML §8.1.3.2's "fetch a classic worker-imported script":
   the response must be ok and have a JavaScript MIME type, for `data:` and `blob:` URLs
   too, else a NetworkError.

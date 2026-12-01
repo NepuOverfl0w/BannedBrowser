@@ -161,12 +161,14 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
             }
         }
         What::Link(href, target) => {
-            // §4.6.4 "follow the hyperlink" in this window (other targets open nothing yet).
-            if t.doc == h.main() && matches!(target.as_str(), "" | "_self") {
-                let base = base_url(h, h.main());
+            // §4.6.4 "follow the hyperlink" in the document's own window (other targets open
+            // nothing yet): navigate it (§7.4.2.2), which does a fragment navigation at once.
+            let window = crate::frames::doc_window(h, t.doc);
+            if let Some(w) = window.filter(|_| matches!(target.as_str(), "" | "_self")) {
+                let base = base_url(&w, w.main());
                 if let Ok(u) = bb_url::Url::parse_with_base(href.trim(), Some(&base)) {
                     if u.scheme() != "javascript" {
-                        *h.pending_navigation.borrow_mut() = Some(u.href());
+                        crate::frames::navigate(vm, h, &w, u);
                     }
                 }
             }

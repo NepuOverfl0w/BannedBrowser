@@ -203,3 +203,18 @@ fn a_removed_frames_history_throws() {
     );
     assert_eq!(out, "SecurityError");
 }
+
+#[test]
+fn following_a_fragment_link_is_a_fragment_navigation() {
+    let mut w = window_with(Rc::new(Pages::default()));
+    eval(
+        &mut w,
+        "var result; onhashchange = function (e) { result = e.newURL.split('/').pop() + ' ' + history.length; };\
+         var a = document.createElement('a'); a.href = '#there'; document.body.append(a); a.click();\
+         var now = location.hash; ''",
+    );
+    // HTML §4.6.4 follow the hyperlink → §7.4.2.2 navigate: the URL changes at once, the
+    // hashchange event comes in a task.
+    assert_eq!(eval(&mut w, "now"), "#there");
+    assert_eq!(wait(&mut w, "result"), "page.html#there 2");
+}

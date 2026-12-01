@@ -305,28 +305,6 @@ dom/events/Event-dispatch-click.tentative.html	disabled checkbox should not be c
 dom/events/Event-dispatch-click.tentative.html	disabled radio should not be checked from label click
 dom/events/Event-dispatch-click.tentative.html	disabled radio should not be checked from label click by dispatchEvent
 dom/events/Event-dispatch-on-disabled-elements.html	*
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <AREA></AREA>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <INPUT type=checkbox></INPUT>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <INPUT type=radio></INPUT>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <A></A> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <A></A>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <INPUT type=checkbox></INPUT>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <INPUT type=radio></INPUT>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.
-dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <AREA></AREA> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.
@@ -3681,8 +3659,6 @@ fullscreen/rendering/fullscreen-root-block-size.html	fullscreen root block sizin
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain applies to fullscreen element when author has no :fullscreen override
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain is not !important - author can override
 fullscreen/rendering/ua-style-iframe.html	User-agent levels style sheet defaults for iframe
-html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	*
-html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	Do only fully active documents count for session history?
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
 html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
 html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
@@ -4022,8 +3998,6 @@ html/browsers/windows/browsing-context-names/choose-_top-002.html	Should choose 
 html/browsers/windows/browsing-context-names/choose-_top-003.html	*
 html/browsers/windows/browsing-context-names/choose-_top-003.html	choosing _top context should be case-insensitive
 html/browsers/windows/browsing-context-names/choose-default-001.html	A embedded browsing context has empty-string default name
-html/browsers/windows/browsing-context-names/choose-default-002.html	*
-html/browsers/windows/browsing-context-names/choose-default-002.html	The current browsing context must be chosen if the given name is empty string
 html/browsers/windows/browsing-context-names/duplicate-name-order.html	Duplicate name lookup order
 html/browsers/windows/browsing-context.html	Check the document properties corresponding to the creator browsing context
 html/browsers/windows/clear-window-name-csp-sandbox.https.html	*
