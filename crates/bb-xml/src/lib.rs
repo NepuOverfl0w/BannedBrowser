@@ -153,6 +153,20 @@ pub fn parse_with_decl(input: &str) -> Result<(Document, XmlDecl), Error> {
     Ok((p.doc, decl))
 }
 
+/// Parse a whole XML document, with its first error if it isn't well formed: then the
+/// document holds what was parsed before the error (the prolog's comments, PIs and
+/// doctype, and any elements and text so far).
+pub fn parse_partial(input: &str) -> (Document, Option<Error>) {
+    let mut p = Parser::new(input);
+    match p.document() {
+        Ok(()) => (p.doc, None),
+        Err(e) => {
+            p.flush_text();
+            (p.doc, Some(e))
+        }
+    }
+}
+
 /// The XML fragment parsing algorithm (HTML §13.4): `markup` parsed as the content of
 /// an element with the namespace bindings `in_scope` (prefix → URI, outermost first; a
 /// None prefix is the default namespace). The returned document's root has the parsed

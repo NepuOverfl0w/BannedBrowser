@@ -209,3 +209,20 @@ fn fragments_use_the_context_namespaces() {
     assert!(bb_xml::parse_fragment("</a>", &scope).is_err());
     assert!(bb_xml::parse_fragment("<q:a/>", &scope).is_err());
 }
+
+#[test]
+fn a_partial_parse_keeps_what_came_before_the_error() {
+    // No document element: the prolog's PI and comment were parsed.
+    let (d, Some(e)) = bb_xml::parse_partial("<?target a='b'?><!--c-->") else { panic!("should fail") };
+    assert_eq!(e.message, "expected the document element");
+    let kinds: Vec<String> = d
+        .children(Document::ROOT)
+        .map(|n| match &d.node(n).data {
+            NodeData::ProcessingInstruction { target, data } => format!("pi {target} {data}"),
+            NodeData::Comment(c) => format!("comment {c}"),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(kinds, ["pi target a='b'", "comment c"]);
+    assert!(bb_xml::parse_partial("<a/>").1.is_none());
+}

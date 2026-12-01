@@ -1377,10 +1377,11 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         wrap(vm, &h, n.with(id))
     });
     op(vm, proto, "createProcessingInstruction", 2, |vm, c| {
-        let target = rstr(vm, &c.arg(0))?;
+        // DOM §4.5 createProcessingInstruction(): the target must match XML's Name.
+        let (target, valid) = crate::pi_attrs::xml_name_arg(vm, &c.arg(0))?;
         let data = rstr(vm, &c.arg(1))?;
         let (h, n) = doc_this(vm, &c)?;
-        if !valid_pi_target(&target) {
+        if !valid {
             return throw(vm, "InvalidCharacterError", "invalid processing instruction target");
         }
         if data.contains("?>") {
@@ -1469,13 +1470,6 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
 }
 
 /// DOM §4.13 PI target: a valid XML Name (approximated by the element-name rule).
-fn valid_pi_target(t: &str) -> bool {
-    valid_element_local_name(t) && !t.contains(':')
-        || t.chars().all(|c| c.is_alphanumeric() || "_-.".contains(c))
-            && !t.is_empty()
-            && !t.starts_with(|c: char| c.is_ascii_digit() || c == '-' || c == '.')
-}
-
 fn body_set(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = doc_this(vm, &c)?;
     let new = arg_node(vm, &c.arg(0), "the new body")?;

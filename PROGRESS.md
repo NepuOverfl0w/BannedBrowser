@@ -98,15 +98,15 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with ARIA reflection and processing instruction attributes (Linux). The run now includes `html/browsers/`
+Measured 2026-12-01 with nodes across frames and processing instruction targets (Linux). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,265,554 / 1,273,937 subtests (99.3 %), 4,434 / 6,282 files fully passing**
-(8,606 known failures on Linux). Nodes now move between frames' documents, so
+**Web API WPT: 1,265,735 / 1,273,937 subtests (99.4 %), 4,435 / 6,282 files fully passing**
+(8,425 known failures on Linux). Nodes now move between frames' documents, so
 `Range-insertNode` passes in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
@@ -117,7 +117,7 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 60,577 / 61,591 | 1,014 (nodes 325, ranges/tentative 189, ranges 159, events 109, scrolling events 96, `moveBefore` 82) |
+| `dom/` | 60,758 / 61,591 | 833 (ranges/tentative 189, ranges 159, nodes 144, events 109, scrolling events 96, `moveBefore` 82) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
 | `custom-elements/` | 4,441 / 4,807 | 366 (reactions 81, ElementInternals roles 68, adopted callbacks 54, scoped registries in template contents 22) |

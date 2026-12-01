@@ -171,12 +171,20 @@ fn update_data(vm: &mut Vm, h: &Host, n: NodeRef, attrs: &[(String, String)]) ->
     crate::mutation::replace_data(vm, h, n, 0, len, &serialize(attrs))
 }
 
+/// `v` converted to a string, and whether it matches XML's Name. A lone surrogate would
+/// come out of the conversion as U+FFFD (a NameStartChar), so the JS string is checked.
+pub fn xml_name_arg(vm: &mut Vm, v: &Value) -> JsResult<(String, bool)> {
+    let s = vm.to_string(v)?;
+    let lone = char::decode_utf16(s.iter().copied()).any(|c| c.is_err());
+    let name = bb_js::vm::to_rust(&s);
+    let ok = !lone && is_xml_name(&name);
+    Ok((name, ok))
+}
+
 /// A name for setAttribute() and toggleAttribute(): it must match XML's Name.
 fn checked_name(vm: &mut Vm, v: &Value) -> JsResult<String> {
-    // A lone surrogate would come out as U+FFFD (a NameStartChar): check the JS string.
-    let lone = matches!(v, Value::String(s) if char::decode_utf16(s.iter().copied()).any(|c| c.is_err()));
-    let name = rstr(vm, v)?;
-    if lone || !is_xml_name(&name) {
+    let (name, ok) = xml_name_arg(vm, v)?;
+    if !ok {
         return throw(vm, "InvalidCharacterError", &format!("'{name}' is not a valid attribute name"));
     }
     Ok(name)

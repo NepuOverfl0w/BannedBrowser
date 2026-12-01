@@ -25,9 +25,18 @@ pub fn parse_xml_document(h: &Host, text: &str, ty: &str, url: &str) -> u32 {
 
 /// `text` parsed as XML, or a document with a `parsererror` element if it isn't well formed.
 pub fn xml_or_error(text: &str) -> Document {
-    match bb_xml::parse(text) {
-        Ok(d) => d,
-        Err(e) => {
+    match bb_xml::parse_partial(text) {
+        (d, None) => d,
+        // An error before the document element (none at all, say): what came before it
+        // stays, and the parsererror element becomes the document element, as browsers do.
+        (mut d, Some(e)) if d.document_element().is_none() => {
+            let root = d.create_element(Namespace::from_url(PARSERERROR_NS), "parsererror", Vec::new());
+            let msg = d.create_text(&format!("XML Parsing Error: {}", e));
+            d.append_child(root, msg);
+            d.append_child(Document::ROOT, root);
+            d
+        }
+        (_, Some(e)) => {
             let mut d = Document::new();
             let root = d.create_element(Namespace::from_url(PARSERERROR_NS), "parsererror", Vec::new());
             let msg = d.create_text(&format!("XML Parsing Error: {}", e));

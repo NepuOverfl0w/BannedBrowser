@@ -65,6 +65,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
     character and predefined entity references; malformed data has none) and are
     written back as `name="value"` with `&"<>` escaped, through "replace data".
   - Names must match XML's Name and values XML's Char (InvalidCharacterError).
+  - `createProcessingInstruction()` checks its target against XML's Name too, so `:`
+    and `xml:fail` are allowed and `Aª`, `A×` and lone surrogates throw.
+  - An XML document that fails before its document element keeps the comments, PIs and
+    doctype parsed so far; the parsererror element becomes its document element after
+    them, as in browsers. A lone PI parsed with DOMParser is then `firstChild`.
+  - The HTML tokenizer replaces U+0000 in PI data with U+FFFD.
 - Element's ARIAMixin (WAI-ARIA §10.1):
   - `role` and the `aria*` attributes reflect their content attributes as nullable
     strings, so setting them runs custom element reactions like any attribute change.

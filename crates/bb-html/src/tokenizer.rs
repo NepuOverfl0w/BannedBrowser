@@ -1242,6 +1242,12 @@ impl Tokenizer {
                     self.pi = None;
                     self.emit_eof();
                 }
+                Some('\0') => {
+                    self.error(); // unexpected-null-character
+                    if let Some((_, data)) = &mut self.pi {
+                        data.push('\u{FFFD}');
+                    }
+                }
                 Some(c) => {
                     let cp = self.cur(c);
                     if let Some((_, data)) = &mut self.pi {
@@ -2007,6 +2013,12 @@ mod tests {
             v.push(tok);
         }
         v
+    }
+
+    #[test]
+    fn a_null_in_processing_instruction_data_becomes_u_fffd() {
+        let v = toks("<?t a\0b?>");
+        assert_eq!(v[0], Token::ProcessingInstruction { target: "t".into(), data: "a\u{FFFD}b".into() });
     }
 
     #[test]
