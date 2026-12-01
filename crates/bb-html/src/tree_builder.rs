@@ -1419,6 +1419,7 @@ impl TreeBuilder {
                         let info = bb_dom::ShadowRootInfo {
                             open,
                             clonable: attr("shadowrootclonable").is_some(),
+                            keep_registry_null: attr("shadowrootcustomelementregistry").is_some(),
                             serializable: attr("shadowrootserializable").is_some(),
                             delegates_focus: attr("shadowrootdelegatesfocus").is_some(),
                             slot_assignment: if attr("shadowrootslotassignment")

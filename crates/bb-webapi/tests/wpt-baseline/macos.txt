@@ -1,6 +1,5 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
-FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be fetched from a cross-partition dedicated worker
@@ -216,30 +215,10 @@ custom-elements/cross-realm-callback-report-exception.html	connectedCallback
 custom-elements/cross-realm-callback-report-exception.html	constructor
 custom-elements/cross-realm-callback-report-exception.html	disconnectedCallback
 custom-elements/custom-element-reaction-queue.html	Mutating another custom element inside adopted callback must invoke all pending callbacks on the mutated element
-custom-elements/disconnected-callbacks.html	Removing a custom element from a cloned document must enqueue and invoke disconnectedCallback
 custom-elements/disconnected-callbacks.html	Removing a custom element from a detached shadow tree that belongs to the document of an iframe must not enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a document created by createHTMLDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a new document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in a cloned document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in a document created by createHTMLDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in a new document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in an HTML document created by createDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in an HTML document fetched by XHR must enqueue and invoke disconnectedCallback
 custom-elements/disconnected-callbacks.html	Removing a custom element from a shadow tree in the document of an iframe must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from an HTML document created by createDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing a custom element from an HTML document fetched by XHR must enqueue and invoke disconnectedCallback
 custom-elements/disconnected-callbacks.html	Removing a custom element from the document of an iframe must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from a cloned document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from a document created by createHTMLDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from a new document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from an HTML document created by createDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from an HTML document fetched by XHR must enqueue and invoke disconnectedCallback
 custom-elements/disconnected-callbacks.html	Removing an ancestor of custom element from the document of an iframe must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from aa cloned document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from aa document created by createHTMLDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from aa new document must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from aan HTML document created by createDocument must enqueue and invoke disconnectedCallback
-custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from aan HTML document fetched by XHR must enqueue and invoke disconnectedCallback
 custom-elements/disconnected-callbacks.html	Removing the shadow host of a custom element from athe document of an iframe must enqueue and invoke disconnectedCallback
 custom-elements/element-internals-aria-element-reflection-shadow-including-root.tentative.html	ariaActiveDescendantElement on ElementInternals ignores an element with a different shadow-including root
 custom-elements/element-internals-aria-element-reflection-shadow-including-root.tentative.html	ariaActiveDescendantElement on ElementInternals of a disconnected element
@@ -445,8 +424,6 @@ custom-elements/reactions/ChildNode.html	after on ChildNode must enqueue a disco
 custom-elements/reactions/ChildNode.html	before on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/ChildNode.html	replaceWith on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
-custom-elements/reactions/Document.html	importNode on Document must construct a new custom element when importing a custom element from a template
-custom-elements/reactions/Document.html	importNode on Document must not construct a new custom element when importing a custom element into a window-less document
 custom-elements/reactions/Document.html	title on Document must enqueue disconnectedCallback when removing a custom element
 custom-elements/reactions/Element.html	insertAdjacentElement on Element must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document
 custom-elements/reactions/ElementContentEditable.html	contentEditable on ElementContentEditable must enqueue an attributeChanged reaction when adding contenteditable content attribute
@@ -514,561 +491,149 @@ custom-elements/reactions/customized-builtins/HTMLProgressElement.html	max on HT
 custom-elements/reactions/customized-builtins/HTMLProgressElement.html	max on HTMLProgressElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/customized-builtins/HTMLProgressElement.html	value on HTMLProgressElement must enqueue an attributeChanged reaction when adding value content attribute
 custom-elements/reactions/customized-builtins/HTMLProgressElement.html	value on HTMLProgressElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/registries/Construct.html	A constructor creating an element from another registry before or after super call should work
-custom-elements/registries/Construct.html	A constructor uses the global registry to create an element
-custom-elements/registries/Construct.html	A constructor with only a scoped custom element registry definition should fail upon construction
-custom-elements/registries/CustomElementRegistry-define.html	Create a CustomElementRegistry not identically equal to window.customElements
-custom-elements/registries/CustomElementRegistry-define.html	Defining an element in a scoped global registry does not add a definition to the global registry
-custom-elements/registries/CustomElementRegistry-define.html	Defining an element in the global registry does not add a definition to a scoped CustomElementRegistry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize does not set descendants whose customElementRegistry already uses a different registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize does not set the registry of nested shadow tree to a scoped registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize does not set the registry of nested shadow tree to the global registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize is a function on both global and scoped CustomElementRegistry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize is no-op on a subtree with a non-null registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize sets element.customElementRegistry permantently
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize sets element.customElementRegistry to a scoped registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize sets element.customElementRegistry to the global registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize sets registry on shadow root descendants with no registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize throws when the registry scoped is false and the root document already has another registry
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize throws when the registry scoped is false and the root is the document.
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize works on Document
-custom-elements/registries/CustomElementRegistry-initialize.html	initialize works on DocumentFragment
-custom-elements/registries/CustomElementRegistry-multi-register.html	Non-global registries still reject duplicate registrations of the same constructor
-custom-elements/registries/CustomElementRegistry-multi-register.html	Same constructor can be registered to different registries
-custom-elements/registries/CustomElementRegistry-upgrade.html	upgrade is a function on both global and scoped CustomElementRegistry
-custom-elements/registries/CustomElementRegistry-upgrade.html	upgrade is a no-op when called on a shadow root with no association
-custom-elements/registries/CustomElementRegistry-upgrade.html	upgrade is a no-op when called on an element associated with a different registry
-custom-elements/registries/CustomElementRegistry-upgrade.html	upgrade should not upgrade a candidate element not associated with a registry
-custom-elements/registries/CustomElementRegistry-upgrade.html	upgrade should upgrade a candidate element when called on a shadow root with an association
-custom-elements/registries/Document-createElement.html	*
-custom-elements/registries/Document-createElementNS.html	*
-custom-elements/registries/Document-customElementRegistry.html	customElementRegistry on a document of a connected iframe should return contentWindow.customElements
-custom-elements/registries/Document-customElementRegistry.html	customElementRegistry on a document of a disconnected iframe should return contentWindow.customElements
-custom-elements/registries/Document-customElementRegistry.html	customElementRegistry on a document should return window.customElements by default
-custom-elements/registries/Document-customElementRegistry.html	customElementRegistry on a document without a browsing context should return null
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with explicit global registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with explicit global registry (null registry target)
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with global registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with global registry (null registry target)
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with global registry (scoped registry target)
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with scoped registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with scoped registry (null registry target)
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning including shadow tree with scoped registry (scoped registry target)
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with explicit global registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with explicit global registry (null registry target)
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with global registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with global registry (null registry target)
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with global registry (scoped registry target)
 custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with scoped registry
-custom-elements/registries/Document-importNode-cross-document.window.js	Cloning with scoped registry (null registry target)
-custom-elements/registries/Document-importNode-explicit-registry.window.js	Cloning including shadow tree with explicit global registry (scoped registry target)
-custom-elements/registries/Document-importNode-explicit-registry.window.js	Cloning with explicit global registry (scoped registry target)
-custom-elements/registries/Document-importNode-explicit-registry.window.js	Cloning with null registry (scoped registry target)
-custom-elements/registries/Document-importNode-explicit-registry.window.js	Cloning with scoped registry (scoped registry target)
-custom-elements/registries/Document-importNode.html	*
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() ignores the global registry for an element in a shadow tree with a scoped registry
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() ignores the global registry for an element with a null registry
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() ignores the global registry for an element with a scoped registry
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() throws when the element's scoped registry disables shadow for its name
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() throws when the element's scoped registry disables shadow for its name, after the element is appended to the document
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() throws when the global registry disables shadow for the name of an element that keeps it in a shadow tree with a scoped registry
-custom-elements/registries/Element-attachShadow-disabled-shadow.window.js	attachShadow() throws when the scoped registry of the element's shadow tree disables shadow for its name
-custom-elements/registries/Element-customElementRegistry-exceptions.html	customElementRegistry on a failed custom element created by calling createElement on CustomElementRegistry should return the registry
-custom-elements/registries/Element-customElementRegistry-exceptions.html	customElementRegistry on a failed custom element created by setting innerHTML should return the associated scoped registry
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry inside a custom element constructor should return the correct registry
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on a builtin element created by calling createElement on CustomElementRegistry should return the registry
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on a clone of a declarative shadow tree with shadowrootcustomelementregistry should return null
+custom-elements/registries/Document-importNode.html	importNode should clone a template content using a specified scoped registry
+custom-elements/registries/Document-importNode.html	importNode should clone a template content with a nested template element using a scoped registry
 custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on a clone of a declarative shadow tree with shadowrootcustomelementregistry should return the global registry after getting inserted into a document
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on a defined custom element created by calling createElement on CustomElementRegistry should return the registry
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on a newly constrcuted element should return window.customElements by default
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on an element inside a declarative shadow DOM should return window.customElements by default
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on an element inside a declarative shadow DOM with shadowrootcustomelementregistry should return null
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on an element inside a declarative shadow DOM with shadowrootcustomelementregistry should return the scoped registry after calling initialize
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on an unknown element created by calling createElement on CustomElementRegistry should return the registry
-custom-elements/registries/Element-customElementRegistry.html	customElementRegistry on an upgarde candidate created by calling createElement on CustomElementRegistry should return the registry
 custom-elements/registries/Element-innerHTML.html	createContextualFragment on a range inside a template should use null registry even when the template has a scoped registry
-custom-elements/registries/Element-innerHTML.html	createContextualFragment on a range inside an element with scoped registry should use the scoped registry of the element
-custom-elements/registries/Element-innerHTML.html	innerHTML on a disconnected element should use the scoped registry it was created with
-custom-elements/registries/Element-innerHTML.html	innerHTML on a disconnected element should use the scoped registry it was created with when parsing a simple HTML
-custom-elements/registries/Element-innerHTML.html	innerHTML on a template with a scoped registry should use the scoped registry of the document
-custom-elements/registries/Element-innerHTML.html	innerHTML on an inserted element should continue to use the scoped registry it was created with
-custom-elements/registries/Element-innerHTML.html	insertAdjacentHTML should use the element's registry even when the registry is null
-custom-elements/registries/Element-innerHTML.html	insertAdjacentHTML with afterend should use the containing scope's registry
-custom-elements/registries/Element-innerHTML.html	insertAdjacentHTML with beforebegin should use the containing scope's registry
-custom-elements/registries/Element-innerHTML.html	nested descendants in innerHTML on a disconnected element should use the scoped registry the element was created with
-custom-elements/registries/Element-innerHTML.html	nested descendants in innerHTML should use the null registry when the container element has null registry
-custom-elements/registries/Element-innerHTML.html	outerHTML setter should use the parent scope's registry, not the replaced element's
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A ShadowRoot attached in a document without a browsing context should use the scoped registry if explicitly specified in attachShadow
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached ShadowRoot should use the global registry by default even if the host is within another shadow tree that uses a custom registry
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached ShadowRoot should use the global registry by default even if the host uses a custom registry
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached connected ShadowRoot should use the global registry by default
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached connected ShadowRoot should use the scoped registry if explicitly specified in attachShadow
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached disconnected ShadowRoot should use the global registry by default
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	A newly attached disconnected ShadowRoot should use the scoped registry if explicitly specified in attachShadow
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attachShadow() should use null registry when customElementRegistry is null (host uses custom registry)
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attachShadow() should use null registry when customElementRegistry is null (host uses global registry)
 custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attachShadow() should use the null registry when the shadow host uses null registry and customElementRegistry is null
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attchShadow on a builtin element with null customElementRegistry should create a ShadowRoot with null registry
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attchShadow on a custom elememnt candidate with null customElementRegistry should create a ShadowRoot with null registry
-custom-elements/registries/ShadowRoot-init-customElementRegistry.html	attchShadow on a custom elememnt with null customElementRegistry should create a ShadowRoot with null registry
-custom-elements/registries/ShadowRoot-init-declarative.html	Built-in element inside 'shadowrootcustomelementregistry' declarative shadow root should use document's registry as attachShadow default registry
-custom-elements/registries/ShadowRoot-init-declarative.html	Built-in element inside 'shadowrootcustomelementregistry' shadow root parsed via setHTMLUnsafe should use null registry
-custom-elements/registries/ShadowRoot-init-declarative.html	Custom element inside 'shadowrootcustomelementregistry' declarative shadow root should use document's registry as attachShadow default registry
-custom-elements/registries/ShadowRoot-innerHTML.html	innerHTML on a connected shadow root should be able to create an unknown element
 custom-elements/registries/ShadowRoot-innerHTML.html	innerHTML on a connected shadow root should not upgrade a custom element inside a template element
-custom-elements/registries/ShadowRoot-innerHTML.html	innerHTML on a connected shadow root should use the associated scoped registry
-custom-elements/registries/ShadowRoot-innerHTML.html	innerHTML on a shadow root should use the scoped registry
 custom-elements/registries/adoption-before-upgrade.window.js	Upgrade after adoption with global registry
 custom-elements/registries/adoption-before-upgrade.window.js	Upgrade after adoption with global registry (customElements of target not accessed before)
 custom-elements/registries/adoption-before-upgrade.window.js	Upgrade after adoption with global registry (null registry target)
 custom-elements/registries/adoption-before-upgrade.window.js	Upgrade after adoption with global registry (scoped registry target)
 custom-elements/registries/adoption-before-upgrade.window.js	Upgrade after adoption with global registry (template contents target)
 custom-elements/registries/adoption-global-registry.window.js	Element given the global registry by initialize() in a shadow root with a scoped registry, whose host is adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element given the global registry by initialize() in a shadow root with a scoped registry, whose host is adopted into a document without a browsing context
 custom-elements/registries/adoption-global-registry.window.js	Element with a null registry whose parent has the global registry in a shadow root with a scoped registry, whose host is adopted into a document with a global registry
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a null registry, adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a null registry, adopted into a document without a browsing context
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a null registry, whose host is adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a null registry, whose host is adopted into a document without a browsing context
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, adopted into a document without a browsing context
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, whose host is adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, whose host is adopted into a document without a browsing context
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, whose host is adopted into a document without a browsing context and then into a document with a global registry
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry in a shadow root with a scoped registry, whose host is appended to another document, is upgraded by that document's registry
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry, adopted into another document and appended back to its shadow root with a scoped registry, is upgraded by the global registry
 custom-elements/registries/adoption-global-registry.window.js	Element with the global registry, appended from a shadow root with a scoped registry to one in another document, is upgraded by that document's registry
 custom-elements/registries/adoption-global-registry.window.js	Element without a parent given the global registry by initialize(), adopted into a document with a global registry
-custom-elements/registries/adoption-global-registry.window.js	Element without a parent given the global registry by initialize(), adopted into a document without a browsing context
 custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element created with the scoped registry of the shadow root it is appended to, whose host is adopted into a document with a global registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element created with the scoped registry of the shadow root it is appended to, whose host is adopted into a document with a scoped registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element created with the scoped registry of the shadow root it is appended to, whose host is adopted into a document without a registry
 custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element in a document with a scoped registry, whose parent is adopted into a document with a global registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element in a document with a scoped registry, whose parent is adopted into a document with a scoped registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element in a document with a scoped registry, whose parent is adopted into a document without a registry
 custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element of a document with a scoped registry, adopted into a document with a global registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element of a document with a scoped registry, adopted into a document with a scoped registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element of a document with a scoped registry, adopted into a document without a registry
 custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element of a document with a scoped registry, appended to a shadow root with another scoped registry in a document with a global registry
 custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element parsed into a shadow root with a scoped registry, whose host is adopted into a document with a global registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element parsed into a shadow root with a scoped registry, whose host is adopted into a document with a scoped registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element parsed into a shadow root with a scoped registry, whose host is adopted into a document without a registry
-custom-elements/registries/adoption-inherited-scoped-registry.window.js	Element with the global registry, appended to a shadow root with a scoped registry in a document with a scoped registry
 custom-elements/registries/adoption-null-registry-element.window.js	Null registry element appended from a shadow root with a scoped registry to another document
-custom-elements/registries/adoption-null-registry-element.window.js	Null registry elements adopted in a shadow root with a null registry stay null when appended elsewhere
-custom-elements/registries/adoption-null-registry-element.window.js	Null registry elements appended from a document with a null registry into a shadow root with a scoped registry
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	Shadow root adopted into a document with a null registry and back
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	Shadow root attached in a document with a null registry, adopted into a document with a scoped registry
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	Shadow root cloned into a document with a null registry, then adopted
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	Shadow root with a null registry adopted into a document with a scoped registry
 custom-elements/registries/adoption-null-registry-shadow-root.window.js	Shadow root with a null registry cloned into a document with a global registry
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	initialize() on a shadow root adopted into a document with a null registry
-custom-elements/registries/adoption-null-registry-shadow-root.window.js	initialize() on a shadow root attached in a document with a null registry
 custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with explicit global registry into a scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with global registry into a scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption including shadow root with scoped registry into a scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with explicit global registry
-custom-elements/registries/adoption.window.js	Adoption with explicit global registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with explicit global registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with explicit global registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption with explicit global registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with explicit global registry into a scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with global registry
-custom-elements/registries/adoption.window.js	Adoption with global registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with global registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with global registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption with global registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with global registry into a scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with scoped registry
-custom-elements/registries/adoption.window.js	Adoption with scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with scoped registry (scoped registry target)
 custom-elements/registries/adoption.window.js	Adoption with scoped registry into a scoped registry
-custom-elements/registries/adoption.window.js	Adoption with scoped registry into a scoped registry (null registry target)
-custom-elements/registries/adoption.window.js	Adoption with scoped registry into a scoped registry (scoped registry target)
-custom-elements/registries/constructor-direct-call-fallback-registry.window.js	Direct construction of a global-only element after super() during a scoped upgrade
-custom-elements/registries/constructor-direct-call-fallback-registry.window.js	Direct construction of a global-only element before super() during a scoped upgrade
 custom-elements/registries/constructor-from-another-window.window.js	Upgrade with a scoped registry and a constructor from another window
 custom-elements/registries/constructor-from-another-window.window.js	Upgrade with another window's global registry and a constructor from this window
-custom-elements/registries/constructor-reentry-createElement.window.js	Direct construction of a global-only element after super() during a scoped createElement construction
-custom-elements/registries/constructor-reentry-createElement.window.js	Direct construction of a global-only element before super() during a scoped createElement construction
-custom-elements/registries/constructor-reentry-createElement.window.js	Re-entry via createElement with a different registry after super()
-custom-elements/registries/constructor-reentry-createElement.window.js	Re-entry via createElement with a different registry before super()
-custom-elements/registries/constructor-reentry-with-different-definition.html	Re-entry via direct constructor call after calling super()
-custom-elements/registries/constructor-reentry-with-different-definition.html	Re-entry via direct constructor call before calling super()
-custom-elements/registries/constructor-reentry-with-different-definition.html	Re-entry via upgrade after calling super()
-custom-elements/registries/constructor-reentry-with-different-definition.html	Re-entry via upgrade before calling super()
-custom-elements/registries/define.html	Element names: defining an element named a-a× should succeed
-custom-elements/registries/define.html	Element names: defining an element named a-a　 should succeed
-custom-elements/registries/define.html	Element names: defining an element named a-a󰀀 should succeed
-custom-elements/registries/element-mutation-null-registry-removal.html	An element's null customElementRegistry should not mutate after removal from a declarative shadow root with shadowrootcustomelementregistry.
-custom-elements/registries/element-mutation-null-registry-removal.html	An element's null customElementRegistry should not mutate after removal from a shadow root with a scoped registry.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry after append into and removal from a scoped shadow root.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry after appendChild into and removal from a scoped shadow root.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry after prepend into and removal from a scoped shadow root.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry when run append between scoped shadow roots.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry when run appendChild between scoped shadow roots.
-custom-elements/registries/element-mutation.html	A freshly created element should preserve global registry when run prepend between scoped shadow roots.
-custom-elements/registries/element-mutation.html	An element with global registry should not change its registry when run append into a shadow tree with scoped registry.
-custom-elements/registries/element-mutation.html	An element with global registry should not change its registry when run appendChild into a shadow tree with scoped registry.
-custom-elements/registries/element-mutation.html	An element with global registry should not change its registry when run prepend into a shadow tree with scoped registry.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run append into another shadow tree with different scoped registry.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run append out of the shadow tree.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run appendChild into another shadow tree with different scoped registry.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run appendChild out of the shadow tree.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run prepend into another shadow tree with different scoped registry.
-custom-elements/registries/element-mutation.html	An element with scoped registry should not change its registry when run prepend out of the shadow tree.
-custom-elements/registries/global-registry-access-timing.window.js	Declarative shadow root attached after customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Declarative shadow root attached before customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Element appended to a shadow root with a null registry after customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Element appended to a shadow root with a null registry before customElements is accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root adopted after both documents' customElements are accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root adopted after only the new document's customElements is accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root adopted after only the old document's customElements is accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root adopted before either document's customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Shadow root attached after customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Shadow root attached before customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Shadow root cloned after customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Shadow root cloned before customElements is accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root imported into a document after its customElements is accessed
 custom-elements/registries/global-registry-access-timing.window.js	Shadow root imported into a document before its customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Template contents imported after customElements is accessed
-custom-elements/registries/global-registry-access-timing.window.js	Template contents imported before customElements is accessed
-custom-elements/registries/global.window.js	attachShadow() should throw with global registry from another document
-custom-elements/registries/global.window.js	createElement() should throw with global registry from another document
-custom-elements/registries/global.window.js	createElementNS() should throw with global registry from another document
-custom-elements/registries/global.window.js	importNode() should throw with global registry from another document
-custom-elements/registries/global.window.js	initialize() of global registry should throw for nodes from another document
-custom-elements/registries/initial-about-blank.window.js	A removed iframe's window keeps its document's registry after garbage collection
-custom-elements/registries/initial-about-blank.window.js	The initial about:blank document keeps its registry when its window is reused
-custom-elements/registries/pseudo-class-defined.window.js	"custom" :defined doesn't care about your registry
-custom-elements/registries/pseudo-class-defined.window.js	"custom" :defined should apply after initialize
-custom-elements/registries/pseudo-class-defined.window.js	"uncustomized" :defined doesn't care about your registry'
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Body with customelementregistry attribute during initial parse should have null registry and propagate to children
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Body with customelementregistry in a complete document structure should have null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Cloning a builtin element with null regsitry should create an element with null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Cloning a custom element candidate with null regsitry should create an element with null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Cloning a custom element with null regsitry should create an element with null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Custom element candidate child of body with customelementregistry should have null registry during initial parse
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Descendants of an element with customelementregistry should use null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Descendants of body with customelementregistry should all have null registry during initial parse
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	HTML parser should create a builtin element with null registry if customelementregistry is set
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	HTML parser should create a custom element candidate with null registry if customelementregistry is set
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	HTML parser should create a custom element with null registry if customelementregistry is set
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: built-in element with customelementregistry has null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: built-in element without customelementregistry uses global registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: child of element with customelementregistry inherits null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: custom element candidate child inherits null registry from parent
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: custom element candidate with customelementregistry has null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: custom element candidate without customelementregistry uses global registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: deeply nested descendant inherits null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Initial parse: global registry define only upgrades elements without customelementregistry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Setting customelementregistry content attribute after a builtin element had finishsed parsing should not set null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Setting customelementregistry content attribute after a custom element candidate had finishsed parsing should not set null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Setting customelementregistry content attribute after a custom element had finishsed parsing should not set null registry
-custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html	Setting customelementregistry content attribute during constructor should not make it use null registry
-custom-elements/registries/scoped-registry-append.html	Connecting a custom element candiate in a shadow root with a scoped custom element registry has null registry by default
 custom-elements/registries/scoped-registry-append.html	Connecting a custom element candiate with a scoped custom element registry does not change the registry
-custom-elements/registries/scoped-registry-append.html	Connecting a custom element candiate with null registry does not set the registry
 custom-elements/registries/scoped-registry-append.html	Declarative shadow DOM with shadowrootcustomelementregistry attribute without registry initialized should remain null registry after adoption.
 custom-elements/registries/scoped-registry-append.html	Declarative shadow DOM without shadowrootcustomelementregistry attribute without registry initialized should gain effective global registry after adoption.
 custom-elements/registries/scoped-registry-append.html	Global registry element should gain effective global registry of scoped registry from its parent upon adoption.
 custom-elements/registries/scoped-registry-append.html	Inserting a custom element candiate with null registry does not change the registry
 custom-elements/registries/scoped-registry-append.html	Inserting a node cloned from a template with null registry into a scoped shadow root should set global registry
 custom-elements/registries/scoped-registry-append.html	Inserting a node from another document with global registry results in the custom element registry to be set and upgraded.
-custom-elements/registries/scoped-registry-append.html	Inserting a node from another document with null registry results in the custom element registry to be set and upgraded.
-custom-elements/registries/scoped-registry-append.html	Inserting an element with its document's scoped registry into a shadow root with another registry does not change the registry
 custom-elements/registries/scoped-registry-append.html	Inserting the shadow host of a shadow root with a scoped custom element registry does not change the registry
 custom-elements/registries/scoped-registry-append.html	Null registry element should gain effective global registry of global registry from its parent upon adoption.
 custom-elements/registries/scoped-registry-append.html	Null registry element should gain effective global registry of null from its parent upon adoption.
 custom-elements/registries/scoped-registry-append.html	Null registry element should gain effective global registry of scoped registry from its parent upon adoption.
 custom-elements/registries/scoped-registry-append.html	adoptNode then inserting into a scoped shadow root should preserve global registry
-custom-elements/registries/scoped-registry-append.html	customElementRegistry of an upgrade candidate created in a document without a browsing context uses null regsitry by default
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to global registry should not affect shadow roots using scoped registry
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry affects associated shadow roots in all iframes
 custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry affects associated shadow roots in other frame trees
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should affect all associated shadow roots
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not affect document tree scope
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not affect shadow roots using other registries
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade disconnected elements
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade nodes in constructed documents
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should not upgrade nodes in detached frames
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should upgrade nodes associated with the registry.
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should upgrade nodes even after the node is moved into a separate shadow tree.
-custom-elements/registries/scoped-registry-define-upgrade-criteria.html	Adding definition to scoped registry should upgrade nodes even after the node is moved to a separate shadow tree using a different registry.
 custom-elements/registries/scoped-registry-define-upgrade-order.html	Elements in the "owner" window of a scoped registry are not always upgraded first
 custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade in association order across documents, then tree order in each document
-custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade in shadow-including tree order across tree scopes
-custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade in tree order in the same tree scope
-custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade order does not depend on shadow root attach order
 custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade order is affected by shadow tree adoption across documents
 custom-elements/registries/scoped-registry-define-upgrade-order.html	Upgrade order is not affected by DOM order between child frames
-custom-elements/registries/scoped-registry-effective-global-registry.html	*
-custom-elements/registries/scoped-registry-initialize-upgrades.html	CustomElementRegistry.prototype.initialize upgrades already initialized elements
-custom-elements/registries/scoped-registry-initialize-upgrades.html	CustomElementRegistry.prototype.initialize upgrades custom elements in declarative shadow root when initialize() runs before define()
-custom-elements/registries/scoped-registry-initialize-upgrades.html	CustomElementRegistry.prototype.initialize upgrades custom elements in imperative shadow root when inserted before define()
-custom-elements/registries/scoped-registry-initialize-upgrades.html	Document: CustomElementRegistry.prototype.initialize only upgrades elements beloning to the registry
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent with custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent without custom element registry attribute adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with declarative shadow root parent without custom element registry attribute appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with element parent without custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with exclusive DocumentFragment parent adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with exclusive DocumentFragment parent appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Global registry element with imperative shadow root parent (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent with custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent without custom element registry attribute adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with declarative shadow root parent without custom element registry attribute appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with element parent without custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with exclusive DocumentFragment parent adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with exclusive DocumentFragment parent appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Null registry element with imperative shadow root parent (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent with custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent without custom element registry attribute adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with declarative shadow root parent without custom element registry attribute appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with element parent without custom element registry attribute (scoped registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with exclusive DocumentFragment parent adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with exclusive DocumentFragment parent appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (global registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (global registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (null registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (null registry) appended to new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (scoped registry) adopted by new document
+custom-elements/registries/scoped-registry-effective-global-registry.html	Scoped registry element with imperative shadow root parent (scoped registry) appended to new document
 custom-elements/registries/scoped-registry-initialize-upgrades.html	Document: CustomElementRegistry.prototype.initialize should upgrade elements in tree order
-custom-elements/registries/scoped-registry-initialize-upgrades.html	Document: CustomElementRegistry.prototype.initialize should upgrade the element given to the first argument
-custom-elements/registries/scoped-registry-initialize-upgrades.html	HTMLDocument: CustomElementRegistry.prototype.initialize only upgrades elements beloning to the registry
-custom-elements/registries/scoped-registry-initialize-upgrades.html	HTMLDocument: CustomElementRegistry.prototype.initialize should upgrade elements in tree order
-custom-elements/registries/scoped-registry-initialize-upgrades.html	HTMLDocument: CustomElementRegistry.prototype.initialize should upgrade the element given to the first argument
-custom-elements/registries/scoped-registry-initialize-upgrades.html	XHTMLDocument: CustomElementRegistry.prototype.initialize only upgrades elements beloning to the registry
 custom-elements/registries/scoped-registry-initialize-upgrades.html	XHTMLDocument: CustomElementRegistry.prototype.initialize should upgrade elements in tree order
-custom-elements/registries/scoped-registry-initialize-upgrades.html	XHTMLDocument: CustomElementRegistry.prototype.initialize should upgrade the element given to the first argument
-custom-elements/registries/scoped-registry-initialize.html	*
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Custom element registries with a registered custom element resolve the class in their whenDefined method
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Custom element registries with a registered custom element return the class in their get method, and the name in their getName method
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Scoped Custom element registries allow registering name that exists in global registry
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Scoped Custom element registries do not inherit names or classes from the global registry
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Scoped Custom element registries resolve the same constructor from whenDefined when it is defined in both
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Scoped Custom element registries return the same constructor when it is defined in both
-custom-elements/registries/scoped-registry-registry-define-get-etc.html	Scoped Custom element registry getters do not resolve globally registered classes from whenDefined
-custom-elements/registries/template.window.js	A declarative shadow root gets its default registry from its node document
-custom-elements/registries/template.window.js	Serializing a global registry ShadowRoot with a global registry host (document)
-custom-elements/registries/template.window.js	Serializing a null registry ShadowRoot with a global registry host (document)
-custom-elements/registries/template.window.js	Serializing a null registry ShadowRoot with a null registry host (document)
-custom-elements/registries/template.window.js	Serializing a null registry ShadowRoot with a scoped registry host (document)
-custom-elements/registries/template.window.js	Serializing a scoped registry ShadowRoot with a global registry host (document)
-custom-elements/registries/template.window.js	Serializing a scoped registry ShadowRoot with a null registry host (document)
 custom-elements/registries/template.window.js	Serializing a scoped registry ShadowRoot with a scoped registry host (document)
-custom-elements/registries/template.window.js	shadowRootCustomElementRegistry reflects as string
 custom-elements/registries/upgrade.html	Elements inside a template contents DocumentFragment node
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,1,45,101,108,101,109,101,110,116], string: "a
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,11,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,123,45,101,108,101,109,101,110,116], string: "a{-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,124,45,101,108,101,109,101,110,116], string: "a|-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,125,45,101,108,101,109,101,110,116], string: "a}-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,126,45,101,108,101,109,101,110,116], string: "a~-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,1,45,101,108,101,109,101,110,116], string: "a🅱
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,11,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,123,45,101,108,101,109,101,110,116], string: "a🅱{-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,124,45,101,108,101,109,101,110,116], string: "a🅱|-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,125,45,101,108,101,109,101,110,116], string: "a🅱}-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,126,45,101,108,101,109,101,110,116], string: "a🅱~-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,127,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,14,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,15,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,16,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,17,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,18,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,19,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,2,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,20,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,21,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,22,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,23,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,24,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,25,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,26,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,27,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,28,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,29,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,3,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,30,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,31,45,101,108,101,109,101,110,116], string: "a🅱
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,33,45,101,108,101,109,101,110,116], string: "a🅱!-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,34,45,101,108,101,109,101,110,116], string: "a🅱"-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,35,45,101,108,101,109,101,110,116], string: "a🅱#-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,36,45,101,108,101,109,101,110,116], string: "a🅱$-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,37,45,101,108,101,109,101,110,116], string: "a🅱%-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,38,45,101,108,101,109,101,110,116], string: "a🅱&-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,39,45,101,108,101,109,101,110,116], string: "a🅱'-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,4,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,40,45,101,108,101,109,101,110,116], string: "a🅱(-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,41,45,101,108,101,109,101,110,116], string: "a🅱)-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,42,45,101,108,101,109,101,110,116], string: "a🅱*-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,43,45,101,108,101,109,101,110,116], string: "a🅱+-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,44,45,101,108,101,109,101,110,116], string: "a🅱,-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,11], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,123], string: "a🅱-{"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,124], string: "a🅱-|"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,125], string: "a🅱-}"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,126], string: "a🅱-~"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,127], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,14], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,15], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,16], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,17], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,18], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,19], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,1], string: "a🅱-
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,20], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,21], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,22], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,23], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,24], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,25], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,26], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,27], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,28], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,29], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,2], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,30], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,31], string: "a🅱-
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,33], string: "a🅱-!"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,34], string: "a🅱-""
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,35], string: "a🅱-#"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,36], string: "a🅱-$"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,37], string: "a🅱-%"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,38], string: "a🅱-&"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,39], string: "a🅱-'"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,3], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,40], string: "a🅱-("
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,41], string: "a🅱-)"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,42], string: "a🅱-*"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,43], string: "a🅱-+"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,44], string: "a🅱-,"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,4], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,58], string: "a🅱-:"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,59], string: "a🅱-;"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,5], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,60], string: "a🅱-<"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,61], string: "a🅱-="
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,63], string: "a🅱-?"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,64], string: "a🅱-@"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,6], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,7], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,8], string: "a🅱-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,91], string: "a🅱-["
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,92], string: "a🅱-\"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,93], string: "a🅱-]"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,94], string: "a🅱-^"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,45,96], string: "a🅱-`"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,5,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,58,45,101,108,101,109,101,110,116], string: "a🅱:-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,59,45,101,108,101,109,101,110,116], string: "a🅱;-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,6,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,60,45,101,108,101,109,101,110,116], string: "a🅱<-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,61,45,101,108,101,109,101,110,116], string: "a🅱=-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,63,45,101,108,101,109,101,110,116], string: "a🅱?-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,64,45,101,108,101,109,101,110,116], string: "a🅱@-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,7,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,8,45,101,108,101,109,101,110,116], string: "a🅱-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,91,45,101,108,101,109,101,110,116], string: "a🅱[-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,92,45,101,108,101,109,101,110,116], string: "a🅱\-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,93,45,101,108,101,109,101,110,116], string: "a🅱]-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,94,45,101,108,101,109,101,110,116], string: "a🅱^-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,127345,96,45,101,108,101,109,101,110,116], string: "a🅱`-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,14,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,15,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,16,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,17,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,18,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,19,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,2,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,20,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,21,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,22,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,23,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,24,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,25,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,26,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,27,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,28,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,29,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,3,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,30,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,31,45,101,108,101,109,101,110,116], string: "a
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,33,45,101,108,101,109,101,110,116], string: "a!-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,34,45,101,108,101,109,101,110,116], string: "a"-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,35,45,101,108,101,109,101,110,116], string: "a#-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,36,45,101,108,101,109,101,110,116], string: "a$-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,37,45,101,108,101,109,101,110,116], string: "a%-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,38,45,101,108,101,109,101,110,116], string: "a&-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,39,45,101,108,101,109,101,110,116], string: "a'-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,4,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,40,45,101,108,101,109,101,110,116], string: "a(-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,41,45,101,108,101,109,101,110,116], string: "a)-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,42,45,101,108,101,109,101,110,116], string: "a*-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,43,45,101,108,101,109,101,110,116], string: "a+-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,44,45,101,108,101,109,101,110,116], string: "a,-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,11], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,123], string: "a-{"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,124], string: "a-|"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,125], string: "a-}"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,126], string: "a-~"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,127], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,14], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,15], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,16], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,17], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,18], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,19], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,1], string: "a-
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,20], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,21], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,22], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,23], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,24], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,25], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,26], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,27], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,28], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,29], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,2], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,30], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,31], string: "a-
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,33], string: "a-!"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,34], string: "a-""
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,35], string: "a-#"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,36], string: "a-$"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,37], string: "a-%"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,38], string: "a-&"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,39], string: "a-'"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,3], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,40], string: "a-("
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,41], string: "a-)"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,42], string: "a-*"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,43], string: "a-+"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,44], string: "a-,"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,4], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,58], string: "a-:"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,59], string: "a-;"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,5], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,60], string: "a-<"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,61], string: "a-="
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,63], string: "a-?"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,64], string: "a-@"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,6], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,7], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,8], string: "a-"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,91], string: "a-["
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,92], string: "a-\"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,93], string: "a-]"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,94], string: "a-^"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,45,96], string: "a-`"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,5,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,58,45,101,108,101,109,101,110,116], string: "a:-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,59,45,101,108,101,109,101,110,116], string: "a;-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,6,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,60,45,101,108,101,109,101,110,116], string: "a<-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,61,45,101,108,101,109,101,110,116], string: "a=-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,63,45,101,108,101,109,101,110,116], string: "a?-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,64,45,101,108,101,109,101,110,116], string: "a@-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,7,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,8,45,101,108,101,109,101,110,116], string: "a-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,91,45,101,108,101,109,101,110,116], string: "a[-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,92,45,101,108,101,109,101,110,116], string: "a\-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,93,45,101,108,101,109,101,110,116], string: "a]-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,94,45,101,108,101,109,101,110,116], string: "a^-element"
-custom-elements/registries/valid-custom-element-names.html	Valid custom element name: code points: [97,96,45,101,108,101,109,101,110,116], string: "a`-element"
-custom-elements/registries/valid-custom-element-names.html	attachShadow() succeeds for a valid custom element name
 custom-elements/state/state-css-selector-nth-of.html	state selector has influence on nth-of when state is applied
 custom-elements/state/state-css-selector-nth-of.html	state selector only applies on given ident
 custom-elements/state/state-css-selector-nth-of.html	style is invalided on clear()
@@ -1915,10 +1480,6 @@ dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:has(> .ma
 dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:last-child on siblings in the old and new parents
 dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:nth-child(2) on later siblings in the old and new parents
 dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:nth-last-child(2) on earlier siblings in the old and new parents
-dom/nodes/moveBefore/moveBefore-custom-element-registry.html	An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry
-dom/nodes/moveBefore/moveBefore-custom-element-registry.html	An element with a scoped registry keeps it when moved out of its shadow root
-dom/nodes/moveBefore/moveBefore-custom-element-registry.html	An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root
-dom/nodes/moveBefore/moveBefore-custom-element-registry.html	An element with the global registry keeps it when moved into a shadow root with a scoped registry
 dom/nodes/moveBefore/moveBefore-dir.html	moveBefore() correctly updates the computed dir for moved nodes
 dom/nodes/moveBefore/moveBefore-from-light-to-shadow.html	moveBefore-from-light-to-shadow
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
@@ -7611,7 +7172,128 @@ domparsing/stream-fragment-context.html	streamReplaceWithHTMLUnsafe targeting ch
 domparsing/stream-fragment-context.html	streamReplaceWithHTMLUnsafe targeting child in <tr> context
 domparsing/stream-html-abort-unblocks-rendering-defer.html	abort() unblocks rendering on a streamed render-blocking defer script
 domparsing/stream-html-abort-unblocks-rendering.html	abort() unblocks rendering on a streamed render-blocking parser-blocking script
-domparsing/stream-html-custom-element-sanitizer.html	*
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	appendHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	prependHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	setHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	setHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	setHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	setHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	setHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	setHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	setHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamAppendHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTML in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor in scoped registry when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when <div is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when <script is=...> is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (allowElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe blocks CE constructor when element is dropped by sanitizer (removeElements)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe constructs a kept custom element nested in a replaceWithChildren element
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe does not construct a kept custom element nested in a removed element
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: ancestor div)
+domparsing/stream-html-custom-element-sanitizer.html	streamPrependHTMLUnsafe in createHTMLDocument() with scoped registry blocks CE constructor when removed (removeElements: custom element)
 domparsing/stream-html-custom-element.html	Streamed nodes in a DOMParser document have the DOMParser document as ownerDocument
 domparsing/stream-html-custom-element.html	Streamed nodes in an iframe have the iframe document as ownerDocument, and stream is in the iframe's realm
 domparsing/stream-html-custom-element.html	Streamed nodes into <template> have tpl.content.ownerDocument as their ownerDocument
@@ -8928,11 +8610,6 @@ domparsing/style_attribute_html.html	Parsing of invalid style attribute
 domparsing/unclosed-script-already-started.html	Control: closed <script> from setHTMLUnsafe({runScripts: true}) runs
 domparsing/unclosed-script-already-started.html	Unclosed <script> from createContextualFragment() never runs
 domparsing/unsafe-and-trusted-types-external-scripts-async.html	*
-encoding/encodeInto-tail-unmodified.any.js	*
-encoding/encodeInto-tail-unmodified.any.js#serviceworker	*
-encoding/encodeInto-tail-unmodified.any.js#sharedworker	*
-encoding/encodeInto-tail-unmodified.any.js#worker	*
-encoding/encodeInto-tail-unmodified.any.js#worker	encodeInto() leaves the destination beyond written unmodified
 encoding/idlharness.any.js	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#serviceworker	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#sharedworker	TextDecoderStream interface: existence and properties of interface object
@@ -9344,16 +9021,12 @@ fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 404 should
 fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 410 should be the empty string
 fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 500 should be the empty string
 fetch/api/basic/status.h2.any.js#worker	statusText over H2 for status 502 should be the empty string
-fetch/api/basic/stream-response.any.js	*
 fetch/api/basic/stream-response.any.js	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js	Stream response's body when content-type is present
-fetch/api/basic/stream-response.any.js#serviceworker	*
 fetch/api/basic/stream-response.any.js#serviceworker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#serviceworker	Stream response's body when content-type is present
-fetch/api/basic/stream-response.any.js#sharedworker	*
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is present
-fetch/api/basic/stream-response.any.js#worker	*
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is present
 fetch/api/body/textstream.any.js	Request.textStream() basic functionality
@@ -9411,9 +9084,7 @@ fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-whe
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-when-cross-origin and referrer: default
 fetch/api/cors/cors-preflight-safelist-value-size.any.js	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
 fetch/api/cors/cors-preflight-safelist-value-size.any.js#worker	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
-fetch/api/cors/cors-preflight-unterminated-body.any.js	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js	CORS preflight response with a body that never terminates does not stall the fetch
-fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	CORS preflight response with a body that never terminates does not stall the fetch
 fetch/api/cors/sandboxed-iframe.html	CORS with sandboxed iframe
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	*
@@ -9562,26 +9233,6 @@ fetch/api/request/request-structure.any.js#sharedworker	Check isHistoryNavigatio
 fetch/api/request/request-structure.any.js#sharedworker	Check isReloadNavigation attribute
 fetch/api/request/request-structure.any.js#worker	Check isHistoryNavigation attribute
 fetch/api/request/request-structure.any.js#worker	Check isReloadNavigation attribute
-fetch/api/response/response-cancel-stream.any.js	*
-fetch/api/response/response-cancel-stream.any.js	Accessing .body after canceling it
-fetch/api/response/response-cancel-stream.any.js	Cancelling a closed Response stream
-fetch/api/response/response-cancel-stream.any.js	Cancelling a loading Response stream
-fetch/api/response/response-cancel-stream.any.js	Cancelling a starting Response stream
-fetch/api/response/response-cancel-stream.any.js#serviceworker	*
-fetch/api/response/response-cancel-stream.any.js#serviceworker	Accessing .body after canceling it
-fetch/api/response/response-cancel-stream.any.js#serviceworker	Cancelling a closed Response stream
-fetch/api/response/response-cancel-stream.any.js#serviceworker	Cancelling a loading Response stream
-fetch/api/response/response-cancel-stream.any.js#serviceworker	Cancelling a starting Response stream
-fetch/api/response/response-cancel-stream.any.js#sharedworker	*
-fetch/api/response/response-cancel-stream.any.js#sharedworker	Accessing .body after canceling it
-fetch/api/response/response-cancel-stream.any.js#sharedworker	Cancelling a closed Response stream
-fetch/api/response/response-cancel-stream.any.js#sharedworker	Cancelling a loading Response stream
-fetch/api/response/response-cancel-stream.any.js#sharedworker	Cancelling a starting Response stream
-fetch/api/response/response-cancel-stream.any.js#worker	*
-fetch/api/response/response-cancel-stream.any.js#worker	Accessing .body after canceling it
-fetch/api/response/response-cancel-stream.any.js#worker	Cancelling a closed Response stream
-fetch/api/response/response-cancel-stream.any.js#worker	Cancelling a loading Response stream
-fetch/api/response/response-cancel-stream.any.js#worker	Cancelling a starting Response stream
 fetch/api/response/response-consume-empty.any.js	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
@@ -12467,8 +12118,6 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-waits-for-activate.https.html	*
-service-workers/service-worker/fetch-waits-for-activate.https.html	Navigation fetch events should wait for the activate event to complete.
-service-workers/service-worker/fetch-waits-for-activate.https.html	Subresource fetch events should wait for the activate event to complete.
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
 service-workers/service-worker/immutable-prototype-serviceworker.https.html	worker prototype chain should be immutable
 service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/json
@@ -13687,7 +13336,6 @@ webmessaging/with-ports/023.html	null ports
 webmessaging/without-ports/018.html	*
 webmessaging/without-ports/018.html	origin of the script that invoked the method, javascript:
 webmessaging/worker_postMessage_user_activation.tentative.html	Post Message from a worker
-workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*
 workers/SharedWorker_blobUrl.html	Blob URL shared by document on SharedWorker

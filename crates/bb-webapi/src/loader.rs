@@ -27,8 +27,17 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             let (disabled, defs) = {
                 let r = h.ce.borrow();
                 (
-                    r.defs.iter().filter(|d| d.disable_shadow).map(|d| d.name.clone()).collect(),
-                    r.defs.iter().map(|d| (d.name.clone(), d.local_name.clone())).collect(),
+                    // The document's parser creates elements with its registry (the window's).
+                    r.defs
+                        .iter()
+                        .filter(|d| d.registry == 0 && d.disable_shadow)
+                        .map(|d| d.name.clone())
+                        .collect(),
+                    r.defs
+                        .iter()
+                        .filter(|d| d.registry == 0)
+                        .map(|d| (d.name.clone(), d.local_name.clone()))
+                        .collect(),
                 )
             };
             tb.set_shadow_disabled_names(disabled);
@@ -85,7 +94,7 @@ fn construct_for_parser(
     crate::ce::enter(h);
     vm.terminated = false;
     vm.fuel = Some(crate::SCRIPT_FUEL);
-    let el = match crate::ce::create(vm, h, 0, name, is) {
+    let el = match crate::ce::create(vm, h, 0, name, is, Some(0)) {
         Ok(Some(v)) => node_of(vm, &v).filter(|n| n.doc == 0),
         Ok(None) => None,
         Err(e) => {

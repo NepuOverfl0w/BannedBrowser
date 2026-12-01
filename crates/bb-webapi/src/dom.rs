@@ -609,6 +609,19 @@ fn normalize(vm: &mut Vm, h: &Host, root: NodeRef) -> JsResult<()> {
 
 /// DOM §4.4 "clone a node".
 pub fn clone_node(vm: &mut Vm, h: &Host, n: NodeRef, deep: bool) -> JsResult<NodeRef> {
+    clone_node_with(vm, h, n, deep, None, n.doc)
+}
+
+/// "Clone a node" with a fallback registry (`importNode`), for document `target` (the
+/// copies are made in `n`'s document and then adopted into it).
+pub fn clone_node_with(
+    vm: &mut Vm,
+    h: &Host,
+    n: NodeRef,
+    deep: bool,
+    fallback: crate::ce::RegId,
+    target: u32,
+) -> JsResult<NodeRef> {
     let is_doc = n.id == Document::ROOT;
     if is_doc {
         // A new document of the same type, with copies of the children.
@@ -642,7 +655,7 @@ pub fn clone_node(vm: &mut Vm, h: &Host, n: NodeRef, deep: bool) -> JsResult<Nod
     // DOM §4.5 "clone a node" step 2.2: copies are created with their `is` values, and those
     // with a definition get an upgrade reaction.
     crate::ce::enter(h);
-    crate::ce::cloned(vm, h, &pairs);
+    crate::ce::cloned(vm, h, &pairs, fallback, target);
     crate::ce::leave(vm, h);
     Ok(n.with(id))
 }
@@ -1302,6 +1315,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     }
     crate::focus::setup_document(vm, proto);
     crate::fullscreen::setup_document(vm, proto);
+    crate::ce::setup_registry_getter(vm, proto, C::Document);
     op(vm, proto, "hasFocus", 0, |vm, c| {
         doc_this(vm, &c)?;
         Ok(Value::Bool(true))
@@ -1316,16 +1330,16 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         let name = if html { name.to_ascii_lowercase() } else { name };
         let ty = h.doc_types.borrow().get(n.doc as usize).cloned().unwrap_or_default();
         let ns = if html || ty == "application/xhtml+xml" { Namespace::Html } else { Namespace::None };
-        let is = element_is_option(vm, &c.arg(1))?;
-        create_element_with_definitions(vm, &h, n.doc, ns, &name, None, is.as_deref())
+        let (registry, is) = element_options(vm, &h, n.doc, &c.arg(1))?;
+        create_element_with_definitions(vm, &h, n.doc, ns, &name, None, is.as_deref(), registry)
     });
     op(vm, proto, "createElementNS", 2, |vm, c| {
         let ns = rstr_opt(vm, &c.arg(0), false)?;
         let q = rstr(vm, &c.arg(1))?;
         let (h, n) = doc_this(vm, &c)?;
         let (ns, prefix, local) = validate_and_extract(vm, ns, &q, true)?;
-        let is = element_is_option(vm, &c.arg(2))?;
-        create_element_with_definitions(vm, &h, n.doc, ns, &local, prefix, is.as_deref())
+        let (registry, is) = element_options(vm, &h, n.doc, &c.arg(2))?;
+        create_element_with_definitions(vm, &h, n.doc, ns, &local, prefix, is.as_deref(), registry)
     });
     op(vm, proto, "createDocumentFragment", 0, |vm, c| {
         let (h, n) = doc_this(vm, &c)?;
@@ -1373,18 +1387,28 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         let (h, n) = doc_this(vm, &c)?;
         let node = arg_node(vm, &c.arg(0), "parameter 1")?;
         // The second argument is `deep` (boolean) or ImportNodeOptions.
-        let deep = match c.arg(1) {
-            Value::Object(o) if !vm.is_callable(&Value::Object(o)) => {
-                let v = vm.get(o, &PropKey::lit("selfOnly"))?;
-                !vm.to_boolean(&v)
-            }
-            v => vm.to_boolean(&v),
-        };
         let is_doc = node.id == Document::ROOT;
         if is_doc || crate::shadow::is_shadow_root(vm, &h, node)? {
             return throw(vm, "NotSupportedError", "documents and shadow roots can't be imported");
         }
-        let copy = clone_node(vm, &h, node, deep)?;
+        let mut registry = None;
+        let deep = match c.arg(1) {
+            v @ Value::Object(o) if !vm.is_callable(&Value::Object(o)) => {
+                // ImportNodeOptions.customElementRegistry isn't nullable.
+                if matches!(crate::host::dict_get(vm, &v, "customElementRegistry")?, Value::Null) {
+                    return vm.type_error("customElementRegistry is not a CustomElementRegistry");
+                }
+                registry = registry_member(vm, &h, &v)?.flatten();
+                let s = vm.get(o, &PropKey::lit("selfOnly"))?;
+                !vm.to_boolean(&s)
+            }
+            v => vm.to_boolean(&v),
+        };
+        if crate::ce::is_global(&h, registry) && registry != crate::ce::doc_registry(&h, n.doc) {
+            return throw(vm, "NotSupportedError", "a global registry other than the document's");
+        }
+        let registry = registry.or_else(|| crate::ce::doc_registry(&h, n.doc));
+        let copy = clone_node_with(vm, &h, node, deep, registry, n.doc)?;
         let r = tree::adopt(vm, &h, copy, n.doc)?;
         wrap(vm, &h, r)
     });
@@ -1836,6 +1860,7 @@ pub fn set_attr_raw(
 
 pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     crate::fullscreen::setup_element(vm, proto);
+    crate::ce::setup_registry_getter(vm, proto, C::Element);
     setup_parent_node(vm, proto);
     setup_child_node(vm, proto);
     setup_non_doctype_child(vm, proto);
@@ -2120,16 +2145,52 @@ pub fn insert_adjacent(
     }
 }
 
-/// createElement's options: a string or `{ is }` (DOM §4.5).
-fn element_is_option(vm: &mut Vm, v: &Value) -> JsResult<Option<String>> {
-    match v {
-        Value::Undefined | Value::Null => Ok(None),
-        Value::Object(_) => match crate::host::dict_get(vm, v, "is")? {
-            Value::Undefined => Ok(None),
-            x => rstr(vm, &x).map(Some),
+/// The registry a `customElementRegistry` member names: Some(None) for null.
+fn registry_member(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<crate::ce::RegId>> {
+    match crate::host::dict_get(vm, v, "customElementRegistry")? {
+        Value::Undefined => Ok(None),
+        Value::Null => Ok(Some(None)),
+        r => match crate::ce::registry_of(vm, h, &r) {
+            Some(id) => Ok(Some(Some(id))),
+            None if vm.host_data(&r).is_some_and(|(c, _)| c == C::CustomElementRegistry as u32) => {
+                throw(vm, "NotSupportedError", "the registry belongs to another window")
+            }
+            None => vm.type_error("customElementRegistry is not a CustomElementRegistry"),
         },
-        x => rstr(vm, x).map(Some),
     }
+}
+
+/// DOM §4.5 "flatten element creation options" for createElement(NS) in document `doc`:
+/// a string (the legacy `is`) or `{ customElementRegistry, is }`.
+fn element_options(
+    vm: &mut Vm,
+    h: &Host,
+    doc: u32,
+    v: &Value,
+) -> JsResult<(crate::ce::RegId, Option<String>)> {
+    let mut registry = crate::ce::doc_registry(h, doc);
+    let is = match v {
+        Value::Undefined | Value::Null => None,
+        Value::Object(_) => {
+            let named = registry_member(vm, h, v)?;
+            let is = match crate::host::dict_get(vm, v, "is")? {
+                Value::Undefined => None,
+                x => Some(rstr(vm, &x)?),
+            };
+            if let Some(r) = named {
+                if is.is_some() {
+                    return throw(vm, "NotSupportedError", "is can't be given with a customElementRegistry");
+                }
+                registry = r;
+            }
+            is
+        }
+        x => Some(rstr(vm, x)?),
+    };
+    if crate::ce::is_global(h, registry) && registry != crate::ce::doc_registry(h, doc) {
+        return throw(vm, "NotSupportedError", "a global registry other than the document's");
+    }
+    Ok((registry, is))
 }
 
 /// DOM §4.9 "create an element" with the synchronous custom elements flag set: a defined
@@ -2142,10 +2203,11 @@ fn create_element_with_definitions(
     local: &str,
     prefix: Option<String>,
     is: Option<&str>,
+    registry: crate::ce::RegId,
 ) -> R {
     if ns == Namespace::Html {
         crate::ce::enter(h);
-        let r = crate::ce::create(vm, h, doc, local, is);
+        let r = crate::ce::create(vm, h, doc, local, is, registry);
         crate::ce::leave(vm, h);
         if let Some(v) = r? {
             // Step 6.2.9: the element gets the prefix it was asked for.
@@ -2168,7 +2230,9 @@ fn create_element_with_definitions(
     })?;
     let n = NodeRef { doc, id };
     if ns == Namespace::Html {
-        crate::ce::created(h, n, local, is);
+        crate::ce::created(h, n, local, is, registry);
+    } else {
+        with_doc(vm, h, doc, |d| crate::ce::set_registry_in(h, d, n, registry))?;
     }
     wrap(vm, h, n)
 }

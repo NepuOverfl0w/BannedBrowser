@@ -388,7 +388,7 @@ fn parse_fragment_scripts(
     let fragment = NodeRef { doc, id: frag };
     let template = with_doc(vm, h, context.doc, |document| document.is_html(context.id, "template"))?;
     if !template {
-        crate::ce::fragment_parsed(vm, h, fragment)?;
+        crate::ce::fragment_parsed(vm, h, fragment, context)?;
     }
     Ok(fragment)
 }
@@ -1022,6 +1022,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "shadowRootDelegatesFocus", "shadowrootdelegatesfocus", Bool);
             reflect(vm, proto, "shadowRootClonable", "shadowrootclonable", Bool);
             reflect(vm, proto, "shadowRootSerializable", "shadowrootserializable", Bool);
+            reflect(vm, proto, "shadowRootCustomElementRegistry", "shadowrootcustomelementregistry", Str);
         }
         C::HTMLHtmlElement => reflect(vm, proto, "version", "version", Str),
         C::HTMLBodyElement => s(vm, &["text", "link", "vLink", "aLink", "bgColor", "background"]),

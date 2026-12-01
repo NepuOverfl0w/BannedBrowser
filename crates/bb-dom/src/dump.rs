@@ -101,10 +101,13 @@ pub fn serialize_html(doc: &Document, id: NodeId) -> String {
 pub struct Shadows<'a> {
     pub serializable: bool,
     pub roots: &'a [NodeId],
+    /// Shadow roots serialized with `shadowrootcustomelementregistry`: their registry isn't
+    /// their document's (HTML §13.3; registries are the embedder's).
+    pub own_registry: &'a [NodeId],
 }
 
 impl Shadows<'_> {
-    pub const NONE: Shadows<'static> = Shadows { serializable: false, roots: &[] };
+    pub const NONE: Shadows<'static> = Shadows { serializable: false, roots: &[], own_registry: &[] };
 }
 
 /// HTML §13.3 "serialize the children" of `id` (a template's contents for a template, and
@@ -150,6 +153,9 @@ fn shadow_template(doc: &Document, sr: NodeId, sh: &Shadows<'_>, out: &mut Strin
     }
     if info.clonable {
         out.push_str(" shadowrootclonable=\"\"");
+    }
+    if sh.own_registry.contains(&sr) {
+        out.push_str(" shadowrootcustomelementregistry=\"\"");
     }
     out.push('>');
     for c in doc.children(sr) {

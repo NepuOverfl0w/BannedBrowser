@@ -32,6 +32,10 @@ pub struct ShadowRootInfo {
     /// Made by the parser from a `<template shadowrootmode>`.
     pub declarative: bool,
     pub available_to_element_internals: bool,
+    /// DOM §4.8 "keep custom element registry null": a declarative shadow root made from a
+    /// template with `shadowrootcustomelementregistry` (its registry is null until
+    /// `initialize()` gives it one).
+    pub keep_registry_null: bool,
 }
 
 #[derive(Clone, Debug, Default)]

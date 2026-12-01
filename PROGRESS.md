@@ -98,15 +98,15 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with the Location interface and the Fullscreen API (Linux). The run now includes `html/browsers/`
+Measured 2026-12-01 with the Fullscreen API and scoped custom element registries (Linux). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,253,940 / 1,267,792 subtests (98.9 %), 4,354 / 6,282 files fully passing**
-(14,078 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+**Web API WPT: 1,254,506 / 1,268,041 subtests (98.9 %), 4,380 / 6,282 files fully passing**
+(13,761 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
 subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
@@ -117,8 +117,8 @@ directories count more subtests than before. The failures are in
 |---|---|---|
 | `dom/` | 55,468 / 61,095 | 5,627 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
-| `domparsing/` | 453 / 2,627 | 2,174 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
-| `custom-elements/` | 3,621 / 4,679 | 1,058 (scoped registries 555, reactions 170) |
+| `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
+| `custom-elements/` | 4,183 / 4,807 | 624 (reactions 168, scoped registries across frames and in template contents 143) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,538 / 5,953 | 415 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
@@ -152,7 +152,8 @@ full. The main gaps behind the failures above:
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
   nodes can't move between frames' documents (each frame has its own arena), which is most
   of `Range-insertNode` (0/1840); range geometry (`getClientRects`); streaming HTML insertion,
-  the Sanitizer and `setHTML`; scoped custom element registries; `adoptedStyleSheets` and the
+  the Sanitizer and `setHTML`; scoped registries in template contents (which share their
+  document's arena here rather than having an inert document of their own); `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
 * **Frames:** `javascript:` URLs in frames.
 * **History:** a traversal to another top-level document goes to the browser, which

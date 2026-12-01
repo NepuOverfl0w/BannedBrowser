@@ -249,7 +249,8 @@ pub fn attach(vm: &mut Vm, h: &Host, n: NodeRef, mut info: ShadowRootInfo) -> Js
     // Step 3.
     let is = crate::ce::is_value(h, n);
     if crate::ce::valid_name(&local) || is.is_some() {
-        if let Some(def) = crate::ce::lookup(h, n.doc, ns, &local, is.as_deref()) {
+        let registry = with_doc(vm, h, n.doc, |d| crate::ce::node_registry(h, d, n))?;
+        if let Some(def) = crate::ce::lookup(h, registry, ns, &local, is.as_deref()) {
             if h.ce.borrow().defs[def].disable_shadow {
                 return throw(vm, "NotSupportedError", "this custom element disables shadow roots");
             }
@@ -289,6 +290,21 @@ fn attach_shadow(vm: &mut Vm, c: NativeCall) -> R {
     }
     // ShadowRootInit's members, in lexicographic order (WebIDL §3.2.17).
     let clonable = bool_member(vm, &init, "clonable")?;
+    // DOM §4.9 attachShadow step 1–2: the registry (the document's by default).
+    let registry = match dict_get(vm, &init, "customElementRegistry")? {
+        Value::Undefined => crate::ce::doc_registry(&h, n.doc),
+        Value::Null => None,
+        r => match crate::ce::registry_of(vm, &h, &r) {
+            Some(id) => Some(id),
+            None if vm.host_data(&r).is_some_and(|(c, _)| c == C::CustomElementRegistry as u32) => {
+                return throw(vm, "NotSupportedError", "the registry belongs to another window");
+            }
+            None => return vm.type_error("customElementRegistry is not a CustomElementRegistry"),
+        },
+    };
+    if crate::ce::is_global(&h, registry) && registry != crate::ce::doc_registry(&h, n.doc) {
+        return throw(vm, "NotSupportedError", "a global registry other than the document's");
+    }
     let delegates_focus = bool_member(vm, &init, "delegatesFocus")?;
     let mode = dict_get(vm, &init, "mode")?;
     if mode.is_undefined() {
@@ -319,6 +335,7 @@ fn attach_shadow(vm: &mut Vm, c: NativeCall) -> R {
         ..Default::default()
     };
     let root = attach(vm, &h, n, info)?;
+    with_doc(vm, &h, root.doc, |d| crate::ce::set_registry_in(&h, d, root, registry))?;
     wrap(vm, &h, root)
 }
 
@@ -364,7 +381,16 @@ fn html_options(vm: &mut Vm, h: &Host, o: &Value, doc: u32) -> JsResult<(bool, V
 /// shadow root, when it is a host whose root is included).
 fn serialize(vm: &mut Vm, h: &Host, n: NodeRef, ser: bool, roots: &[NodeId]) -> JsResult<String> {
     with_doc(vm, h, n.doc, |d| {
-        let sh = Shadows { serializable: ser, roots };
+        let doc_registry = crate::ce::doc_registry(h, n.doc);
+        let own_registry: Vec<NodeId> = d
+            .shadow_including_descendants(n.id)
+            .into_iter()
+            .chain(d.shadow_root(n.id))
+            .filter(|&x| {
+                d.shadow_info(x).is_some() && crate::ce::node_registry(h, d, n.with(x)) != doc_registry
+            })
+            .collect();
+        let sh = Shadows { serializable: ser, roots, own_registry: &own_registry };
         let void = d.element(n.id).is_some_and(|e| e.ns == Namespace::Html && bb_dom::is_void(&e.name));
         if void {
             return String::new();
@@ -388,8 +414,10 @@ fn get_html(vm: &mut Vm, c: NativeCall) -> R {
 /// replace all of `target`'s children.
 fn set_html_unsafe(vm: &mut Vm, h: &Host, target: NodeRef, context: NodeRef, html: &str) -> JsResult<()> {
     crate::ce::with_reactions(vm, h, |vm| {
-        let frag = crate::html::parse_fragment_shadow(vm, h, target.doc, context, html)?;
-        crate::tree::replace_all(vm, h, Some(frag), target)
+        let previous = h.ce.borrow_mut().parse_target.replace(target);
+        let frag = crate::html::parse_fragment_shadow(vm, h, target.doc, context, html);
+        h.ce.borrow_mut().parse_target = previous;
+        crate::tree::replace_all(vm, h, Some(frag?), target)
     })
 }
 
@@ -426,6 +454,7 @@ fn root_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef, Shadow
 
 pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
     crate::fullscreen::setup_shadow_root(vm, proto);
+    crate::ce::setup_registry_getter(vm, proto, C::ShadowRoot);
     attr(
         vm,
         proto,
@@ -509,8 +538,10 @@ pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
             let v = rstr_null_empty(vm, &c.arg(0))?;
             let (h, n, i) = root_this(vm, &c)?;
             crate::ce::with_reactions(vm, &h, |vm| {
-                let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v)?;
-                crate::tree::replace_all(vm, &h, Some(frag), n)?;
+                let previous = h.ce.borrow_mut().parse_target.replace(n);
+                let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v);
+                h.ce.borrow_mut().parse_target = previous;
+                crate::tree::replace_all(vm, &h, Some(frag?), n)?;
                 Ok(Value::Undefined)
             })
         }),

@@ -42,6 +42,29 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Scoped custom element registries (HTML §4.13.4, DOM §4.9):
+  - `new CustomElementRegistry()` makes a scoped registry whose definitions apply only to
+    nodes that use it; `initialize()` gives a document, a shadow root and the elements
+    of its tree that have no registry this one, for good, and upgrades them.
+  - Elements, shadow roots and documents have a registry or none, readable through
+    their `customElementRegistry`. It comes from `createElement(NS)`'s and
+    `attachShadow()`'s `customElementRegistry` option, from `importNode()`'s (as the
+    fallback for copies with none), from a declarative shadow root's
+    `shadowrootcustomelementregistry` attribute (none, kept so) and an element's
+    `customelementregistry` attribute, and from the context of `innerHTML` and
+    `setHTMLUnsafe()`.
+  - Cloning and adoption follow DOM's rules; `define()` upgrades the elements of the
+    documents a scoped registry has been connected to.
+  - `getHTML()` writes `shadowrootcustomelementregistry` for shadow roots whose registry
+    isn't their document's; template elements reflect it as
+    `shadowRootCustomElementRegistry`.
+  - The HTML constructor resolves through the active custom element constructor map, so
+    `new C()` during a scoped upgrade finds a globally defined `C`.
+  - Valid custom element names follow the relaxed rule (any valid element local name
+    that starts with a lowercase ASCII letter, has a hyphen and no uppercase ASCII):
+    221 WPT keys.
+  - `custom-elements/registries` is 2,787 / 2,930. What fails is moving nodes between
+    frames, template contents' inert document, and registries of another window.
 - SharedWorker's `extendedLifetime` option (HTML §10.2.6.4): such a worker outlives its last
   window for ten seconds, so a page that navigates finds it again. A request with another
   lifetime than the running worker's gets an error event, as another type would (8

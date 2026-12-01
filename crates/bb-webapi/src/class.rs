@@ -431,6 +431,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Path2D => (crate::canvas::path2d_ctor, 0),
         C::XMLSerializer => (crate::xml::xml_serializer_ctor, 0),
         C::StaticRange => (crate::range::static_range_ctor, 1),
+        C::CustomElementRegistry => (crate::ce::registry_ctor, 0),
         // HTML element interfaces have [HTMLConstructor] (custom elements).
         c if c != C::HTMLUnknownElement && implements(c as u32, C::HTMLElement) => (crate::ce::html_ctor, 0),
         _ => return None,

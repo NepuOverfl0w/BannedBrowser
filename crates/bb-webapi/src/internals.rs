@@ -167,8 +167,10 @@ fn attach_internals(vm: &mut Vm, c: NativeCall) -> R {
     if crate::ce::is_value(&h, n).is_some() {
         return throw(vm, "NotSupportedError", "customized built-in elements can't attach internals");
     }
-    let local = with_doc(vm, &h, n.doc, |d| d.element(n.id).map(|e| e.name.clone()))?.unwrap_or_default();
-    let Some(def) = crate::ce::lookup(&h, n.doc, bb_dom::Namespace::Html, &local, None) else {
+    let (local, registry) = with_doc(vm, &h, n.doc, |d| {
+        (d.element(n.id).map(|e| e.name.clone()).unwrap_or_default(), crate::ce::node_registry(&h, d, n))
+    })?;
+    let Some(def) = crate::ce::lookup(&h, registry, bb_dom::Namespace::Html, &local, None) else {
         return throw(vm, "NotSupportedError", "attachInternals needs an autonomous custom element");
     };
     if h.ce.borrow().defs[def].disable_internals {
