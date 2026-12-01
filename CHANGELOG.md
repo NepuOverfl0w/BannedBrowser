@@ -46,6 +46,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- A DOMParser makes its documents in its own window's realm, with that window's document
+  URL (HTML §8.5.1), whichever frame's `parseFromString` is called on it; DOMParser and
+  XMLSerializer objects work with any frame's methods.
 - `Request` and `Response` `textStream()` (Fetch Body mixin): the body piped through a
   UTF-8 TextDecoderStream; a null body gives an empty stream and stays unused, and an
   unusable one throws a TypeError.

@@ -980,6 +980,9 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::NodeIterator,
         C::TreeWalker,
         C::CustomElementRegistry,
+        // No state of their own: any of the page's realms may call their methods.
+        C::DOMParser,
+        C::XMLSerializer,
     ];
     if !shared.iter().any(|&i| class::implements(c, i)) {
         return false;

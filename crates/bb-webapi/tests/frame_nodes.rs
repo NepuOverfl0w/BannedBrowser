@@ -93,3 +93,18 @@ fn a_kept_frame_document_stays_usable_after_its_frame_is_removed() {
     let out = eval(&mut w, "[fd.body.firstChild === p, p.textContent, fd.defaultView].join()");
     assert_eq!(out, "true,x,");
 }
+
+#[test]
+fn a_domparser_makes_documents_in_its_own_window() {
+    let mut w = window("<!doctype html><body><iframe id=f srcdoc='<!doctype html><body>'></iframe>");
+    let out = eval(
+        &mut w,
+        "var fw = f.contentWindow;\
+         var a = new fw.DOMParser().parseFromString('<p>', 'text/html');\
+         var b = DOMParser.prototype.parseFromString.call(new fw.DOMParser(), '<x/>', 'application/xml');\
+         var c = fw.DOMParser.prototype.parseFromString.call(new DOMParser(), '<x/>', 'application/xml');\
+         [a instanceof fw.Document, a.URL, b instanceof fw.Document, b.URL, c instanceof Document, c.URL].join()",
+    );
+    // HTML §8.5.1: the parser's relevant global's document gives the URL and the realm.
+    assert_eq!(out, "true,about:srcdoc,true,about:srcdoc,true,https://example.test/");
+}

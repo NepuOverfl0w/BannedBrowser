@@ -92,17 +92,33 @@ pub fn setup_dom_parser(vm: &mut Vm, proto: ObjRef) {
         ) {
             return vm.type_error(&format!("'{ty}' is not a type DOMParser supports"));
         }
-        let h = host(vm)?;
-        let url = h.docs.borrow().get(h.main() as usize).map(|d| d.url.clone()).unwrap_or_default();
-        let idx = if ty == "text/html" {
-            // Scripting is disabled for the new document: no scripts run, <noscript> parses.
-            install(&h, bb_html::parse_document(&text), "text/html", &url)
-        } else {
-            parse_xml_document(&h, &text, &ty, &url)
+        // HTML §8.5.1 step 4: the document belongs to the parser's relevant global (whichever
+        // realm's method was called), and takes its associated Document's URL.
+        let realm = match &c.this {
+            Value::Object(o) => vm.host_realm(*o),
+            _ => None,
         };
-        mark_scripts_started(&h, idx);
-        crate::details::parsed(vm, &h, idx, 0);
-        wrap(vm, &h, NodeRef { doc: idx, id: Document::ROOT })
+        let owner = realm.and_then(|r| vm.realm_host::<Host>(r));
+        let (h, realm) = match (owner, realm) {
+            (Some(o), Some(r)) => (o, r),
+            _ => (host(vm)?, vm.cur_realm),
+        };
+        let parse = move |vm: &mut Vm| -> R {
+            let url = h.docs.borrow().get(h.main() as usize).map(|d| d.url.clone()).unwrap_or_default();
+            let idx = if ty == "text/html" {
+                // Scripting is disabled for the new document: no scripts run, <noscript> parses.
+                install(&h, bb_html::parse_document(&text), "text/html", &url)
+            } else {
+                parse_xml_document(&h, &text, &ty, &url)
+            };
+            mark_scripts_started(&h, idx);
+            crate::details::parsed(vm, &h, idx, 0);
+            wrap(vm, &h, NodeRef { doc: idx, id: Document::ROOT })
+        };
+        if realm == vm.cur_realm {
+            return parse(vm);
+        }
+        vm.try_in_realm(realm, parse).unwrap_or_else(|| vm.type_error("the parser's window is gone"))
     });
 }
 
