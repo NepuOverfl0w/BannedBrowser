@@ -3422,46 +3422,6 @@ fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when 
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is present
-fetch/api/body/textstream.any.js	Request.textStream() basic functionality
-fetch/api/body/textstream.any.js	Request.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js	Request.textStream() with null body
-fetch/api/body/textstream.any.js	Response.textStream() basic functionality
-fetch/api/body/textstream.any.js	Response.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js	Response.textStream() ignores invalid Content-Type charset (invalid-charset)
-fetch/api/body/textstream.any.js	Response.textStream() with empty body
-fetch/api/body/textstream.any.js	Response.textStream() with null body
-fetch/api/body/textstream.any.js	textStream method existence
-fetch/api/body/textstream.any.js	textStream() handles chunked byte stream input
-fetch/api/body/textstream.any.js#serviceworker	Request.textStream() basic functionality
-fetch/api/body/textstream.any.js#serviceworker	Request.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#serviceworker	Request.textStream() with null body
-fetch/api/body/textstream.any.js#serviceworker	Response.textStream() basic functionality
-fetch/api/body/textstream.any.js#serviceworker	Response.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#serviceworker	Response.textStream() ignores invalid Content-Type charset (invalid-charset)
-fetch/api/body/textstream.any.js#serviceworker	Response.textStream() with empty body
-fetch/api/body/textstream.any.js#serviceworker	Response.textStream() with null body
-fetch/api/body/textstream.any.js#serviceworker	textStream method existence
-fetch/api/body/textstream.any.js#serviceworker	textStream() handles chunked byte stream input
-fetch/api/body/textstream.any.js#sharedworker	Request.textStream() basic functionality
-fetch/api/body/textstream.any.js#sharedworker	Request.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#sharedworker	Request.textStream() with null body
-fetch/api/body/textstream.any.js#sharedworker	Response.textStream() basic functionality
-fetch/api/body/textstream.any.js#sharedworker	Response.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#sharedworker	Response.textStream() ignores invalid Content-Type charset (invalid-charset)
-fetch/api/body/textstream.any.js#sharedworker	Response.textStream() with empty body
-fetch/api/body/textstream.any.js#sharedworker	Response.textStream() with null body
-fetch/api/body/textstream.any.js#sharedworker	textStream method existence
-fetch/api/body/textstream.any.js#sharedworker	textStream() handles chunked byte stream input
-fetch/api/body/textstream.any.js#worker	Request.textStream() basic functionality
-fetch/api/body/textstream.any.js#worker	Request.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#worker	Request.textStream() with null body
-fetch/api/body/textstream.any.js#worker	Response.textStream() basic functionality
-fetch/api/body/textstream.any.js#worker	Response.textStream() ignores Content-Type charset (UTF-16LE)
-fetch/api/body/textstream.any.js#worker	Response.textStream() ignores invalid Content-Type charset (invalid-charset)
-fetch/api/body/textstream.any.js#worker	Response.textStream() with empty body
-fetch/api/body/textstream.any.js#worker	Response.textStream() with null body
-fetch/api/body/textstream.any.js#worker	textStream method existence
-fetch/api/body/textstream.any.js#worker	textStream() handles chunked byte stream input
 fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and no preflight
 fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and preflight
 fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cross-origin redirection with CORS and no preflight

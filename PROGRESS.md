@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,266,141 / 1,273,937 subtests (99.4 %), 4,481 / 6,282 files fully passing**
-(8,019 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,266,181 / 1,273,937 subtests (99.4 %), 4,485 / 6,282 files fully passing**
+(7,979 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -123,7 +123,7 @@ directories count more subtests than before. The failures are in
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
-| `fetch/` | 5,630 / 5,953 | 323 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
+| `fetch/` | 5,670 / 5,953 | 283 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,237 / 1,538 | 301 (modules, importScripts errors, onerror, cookies in the runner) |
 | `html/browsers/history/` | 393 / 521 | 128 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |

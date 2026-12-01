@@ -1075,6 +1075,36 @@ fn setup_body(vm: &mut Vm, proto: ObjRef, iface: C, body_slot: usize, used_slot:
     def(vm, "blob", |vm, c| body_method(vm, c, 3));
     def(vm, "formData", |vm, c| body_method(vm, c, 4));
     def(vm, "bytes", |vm, c| body_method(vm, c, 5));
+    // Fetch §5 Body textStream(): the body decoded as UTF-8 while it is read. A null body
+    // gives a new empty stream (and stays unused); an unusable one throws.
+    def(vm, "textStream", |vm, c| {
+        let (o, b, u) = info(vm, &c)?;
+        in_receiver_realm(vm, o, |vm| {
+            let body = slot(vm, o, b);
+            if body.is_nullish() {
+                return crate::streams::from_chunks(vm, Vec::new());
+            }
+            let stream = if crate::streams::is_stream(vm, &body)? {
+                if crate::streams::unusable(vm, &body)? {
+                    return vm.type_error("the body has already been read");
+                }
+                body
+            } else {
+                if matches!(slot(vm, o, u), Value::Bool(true)) {
+                    return vm.type_error("the body has already been read");
+                }
+                let Value::Object(buf) = body else { return vm.type_error("no body") };
+                let bytes = vm.buffer_bytes(buf).cloned().unwrap_or_default();
+                let stream =
+                    crate::streams::from_chunks(vm, if bytes.is_empty() { Vec::new() } else { vec![bytes] })?;
+                set_slot(vm, o, b, stream.clone());
+                stream
+            };
+            set_slot(vm, o, u, Value::Bool(true));
+            let f = crate::streams::helper(vm, "textStreamOf")?;
+            vm.call(&f, Value::Undefined, vec![stream])
+        })
+    });
     attr_with(
         vm,
         proto,

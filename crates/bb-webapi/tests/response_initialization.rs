@@ -112,3 +112,23 @@ fn dictionary_conversion_precedes_unusable_stream_body_validation() {
     "#,
     );
 }
+
+#[test]
+fn text_stream_decodes_the_body_as_utf8_and_marks_it_used() {
+    let mut window = Window::new(Url::parse("https://example.test/").unwrap(), Rc::new(Offline));
+    let setup = window.vm.run_script(
+        "var out = [];\
+         var r = new Response(new Uint8Array([0xE2, 0x82, 0xAC, 0x21]), {headers: {'content-type': 'text/plain;charset=utf-16le'}});\
+         var s = r.textStream();\
+         out.push(r.bodyUsed);\
+         try { r.textStream(); } catch (e) { out.push(e.name); }\
+         var empty = new Response(); var e1 = empty.textStream(); out.push(empty.bodyUsed, e1 instanceof ReadableStream);\
+         (async () => { const rd = s.getReader(); let t = ''; for (;;) { const {done, value} = await rd.read(); if (done) break; t += value; } out.push(t); })();\
+         true",
+    );
+    assert!(matches!(setup, Ok(Value::Bool(true))));
+    window.vm.run_jobs();
+    let out = window.vm.run_script("out.join()").unwrap();
+    // Fetch Body textStream(): UTF-8 whatever the charset; a null body stays unused.
+    assert_eq!(format!("{out:?}"), format!("{:?}", Value::str("true,TypeError,false,true,€!")));
+}

@@ -46,6 +46,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `Request` and `Response` `textStream()` (Fetch Body mixin): the body piped through a
+  UTF-8 TextDecoderStream; a null body gives an empty stream and stays unused, and an
+  unusable one throws a TypeError.
 - Following a hyperlink navigates the link's own window through HTML §7.4.2.2 "navigate":
   a same-document fragment link is a fragment navigation at once (with `hashchange`), and
   a link in a frame navigates the frame, as `location` does.

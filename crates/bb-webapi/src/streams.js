@@ -2968,6 +2968,15 @@
     step();
     return p.promise;
   }
+  // Fetch Body textStream(): the body's stream piped through a UTF-8 TextDecoderStream
+  // (the body is locked at once; the pipe reads it as the result is read).
+  function textStreamOf(stream) {
+    const s = slot(RS, stream, "ReadableStream");
+    const decoder = new TextDecoderStream();
+    const ws = slot(WS, decoder.writable, "WritableStream");
+    ignore(readableStreamPipeTo(s, ws, false, false, false, undefined));
+    return decoder.readable;
+  }
   // The stream of a body that was consumed without one: locked and disturbed.
   function consumedStream() {
     const s = createReadableByteStream(() => undefined, () => resolved(undefined), () => resolved(undefined));
@@ -3049,5 +3058,5 @@
     return identity.readable.object;
   }
   const isStream = (value) => RS.has(value);
-  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
+  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
 });
