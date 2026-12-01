@@ -895,12 +895,18 @@ fn setup_parent_node(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "querySelector", 1, |vm, c| {
+        if c.args.is_empty() {
+            return vm.type_error("querySelector needs a selector");
+        }
         let sel = rstr(vm, &c.arg(0))?;
         let (h, n) = this(vm, &c)?;
         let r = query(vm, &h, n, &sel, true)?;
         wrap_opt(vm, &h, r.first().copied())
     });
     op(vm, proto, "querySelectorAll", 1, |vm, c| {
+        if c.args.is_empty() {
+            return vm.type_error("querySelectorAll needs a selector");
+        }
         let sel = rstr(vm, &c.arg(0))?;
         let (h, n) = this(vm, &c)?;
         let r = query(vm, &h, n, &sel, false)?;
@@ -1104,9 +1110,8 @@ pub fn document_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("Document requires 'new'");
     }
     let h = host(vm)?;
+    // DOM §4.5: a new document's URL is about:blank (its origin is the window's).
     let d = new_document(&h, "");
-    let url = h.url.borrow().href();
-    h.docs.borrow_mut()[d as usize].url = url;
     wrap(vm, &h, NodeRef { doc: d, id: Document::ROOT })
 }
 
@@ -1546,10 +1551,9 @@ pub fn setup_implementation(vm: &mut Vm, proto: ObjRef) {
             _ => "application/xml",
         };
         let element = if q.is_empty() { None } else { Some(validate_and_extract(vm, ns, &q, true)?) };
+        let _ = d;
         let nd = new_document(&h, ty);
         h.xml_documents.borrow_mut().insert(nd);
-        let url = with_doc(vm, &h, d as u32, |x| x.url.clone())?;
-        h.docs.borrow_mut()[nd as usize].url = url;
         let root = NodeRef { doc: nd, id: Document::ROOT };
         if let Some(dt) = doctype {
             tree::append(vm, &h, dt, root)?;
@@ -1573,10 +1577,9 @@ pub fn setup_implementation(vm: &mut Vm, proto: ObjRef) {
         };
         let (_, d) = this_of(vm, &c.this, C::DOMImplementation)?;
         let h = host(vm)?;
+        let _ = d;
         let nd = new_document(&h, "text/html");
-        let url = with_doc(vm, &h, d as u32, |x| x.url.clone())?;
         with_doc_mut(vm, &h, nd, |doc| {
-            doc.url = url;
             let dt = doc.create_doctype("html", "", "");
             doc.append_child(Document::ROOT, dt);
             let html = doc.create_html_element("html");
@@ -1861,6 +1864,7 @@ pub fn set_attr_raw(
 pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     crate::fullscreen::setup_element(vm, proto);
     crate::ce::setup_registry_getter(vm, proto, C::Element);
+    crate::internals::setup_element_aria(vm, proto);
     setup_parent_node(vm, proto);
     setup_child_node(vm, proto);
     setup_non_doctype_child(vm, proto);
@@ -2073,6 +2077,9 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     });
     crate::attr::setup_element_attr_nodes(vm, proto);
     op(vm, proto, "closest", 1, |vm, c| {
+        if c.args.is_empty() {
+            return vm.type_error("a selector is required");
+        }
         let sel = rstr(vm, &c.arg(0))?;
         let (h, n) = el_this(vm, &c)?;
         // Validate once.
@@ -2092,6 +2099,9 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     });
     for name in ["matches", "webkitMatchesSelector"] {
         op(vm, proto, name, 1, |vm, c| {
+            if c.args.is_empty() {
+                return vm.type_error("a selector is required");
+            }
             let sel = rstr(vm, &c.arg(0))?;
             let (h, n) = el_this(vm, &c)?;
             Ok(Value::Bool(matches_selector(vm, &h, n, &sel)?))

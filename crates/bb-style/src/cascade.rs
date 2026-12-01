@@ -299,7 +299,8 @@ impl<'a> DomElement<'a> {
 
     fn is_link(&self) -> bool {
         let e = self.data();
-        e.ns == Namespace::Html && matches!(e.name.as_str(), "a" | "area" | "link") && e.has_attr("href")
+        // HTML §16.3.3 :any-link: a and area elements with an href attribute.
+        e.ns == Namespace::Html && matches!(e.name.as_str(), "a" | "area") && e.has_attr("href")
     }
 }
 
@@ -371,6 +372,9 @@ impl<'a> Element for DomElement<'a> {
     }
     fn is_html(&self) -> bool {
         self.data().ns == Namespace::Html
+    }
+    fn in_no_namespace(&self) -> bool {
+        self.data().ns == Namespace::None
     }
     fn id(&self) -> Option<&str> {
         self.data().id()

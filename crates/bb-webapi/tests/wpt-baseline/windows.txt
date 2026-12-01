@@ -1,5 +1,11 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
+FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be fetched from a cross-partition dedicated worker
@@ -308,110 +314,6 @@ custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/200
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it adds the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaActiveDescendantElement in Element must enqueue an attributeChanged reaction when adding aria-activedescendant content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaActiveDescendantElement in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaControlsElements in Element must enqueue an attributeChanged reaction when adding aria-controls content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaControlsElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaDescribedByElements in Element must enqueue an attributeChanged reaction when adding aria-describedby content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaDescribedByElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaDetailsElements in Element must enqueue an attributeChanged reaction when adding aria-details content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaDetailsElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaErrorMessageElements in Element must enqueue an attributeChanged reaction when adding aria-errormessage content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaErrorMessageElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaFlowToElements in Element must enqueue an attributeChanged reaction when adding aria-flowto content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaFlowToElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaLabelledByElements in Element must enqueue an attributeChanged reaction when adding aria-labelledby content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaLabelledByElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaOwnsElements in Element must enqueue an attributeChanged reaction when adding aria-owns content attribute
-custom-elements/reactions/AriaMixin-element-attributes.html	ariaOwnsElements in Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaAtomic on Element must enqueue an attributeChanged reaction when adding aria-atomic content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaAtomic on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaAutoComplete on Element must enqueue an attributeChanged reaction when adding aria-autocomplete content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaAutoComplete on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBrailleLabel on Element must enqueue an attributeChanged reaction when adding aria-braillelabel content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBrailleLabel on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBrailleRoleDescription on Element must enqueue an attributeChanged reaction when adding aria-brailleroledescription content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBrailleRoleDescription on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBusy on Element must enqueue an attributeChanged reaction when adding aria-busy content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaBusy on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaChecked on Element must enqueue an attributeChanged reaction when adding aria-checked content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaChecked on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColCount on Element must enqueue an attributeChanged reaction when adding aria-colcount content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColCount on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColIndex on Element must enqueue an attributeChanged reaction when adding aria-colindex content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColIndex on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColSpan on Element must enqueue an attributeChanged reaction when adding aria-colspan content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaColSpan on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaCurrent on Element must enqueue an attributeChanged reaction when adding aria-current content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaCurrent on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaDisabled on Element must enqueue an attributeChanged reaction when adding aria-disabled content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaDisabled on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaExpanded on Element must enqueue an attributeChanged reaction when adding aria-expanded content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaExpanded on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaHasPopup on Element must enqueue an attributeChanged reaction when adding aria-haspopup content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaHasPopup on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaHidden on Element must enqueue an attributeChanged reaction when adding aria-hidden content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaHidden on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaInvalid on Element must enqueue an attributeChanged reaction when adding aria-invalid content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaInvalid on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaKeyShortcuts on Element must enqueue an attributeChanged reaction when adding aria-keyshortcuts content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaKeyShortcuts on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLabel on Element must enqueue an attributeChanged reaction when adding aria-label content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLabel on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLevel on Element must enqueue an attributeChanged reaction when adding aria-level content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLevel on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLive on Element must enqueue an attributeChanged reaction when adding aria-live content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaLive on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaModal on Element must enqueue an attributeChanged reaction when adding aria-modal content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaModal on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaMultiLine on Element must enqueue an attributeChanged reaction when adding aria-multiline content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaMultiLine on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaMultiSelectable on Element must enqueue an attributeChanged reaction when adding aria-multiselectable content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaMultiSelectable on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaOrientation on Element must enqueue an attributeChanged reaction when adding aria-orientation content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaOrientation on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPlaceholder on Element must enqueue an attributeChanged reaction when adding aria-placeholder content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPlaceholder on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPosInSet on Element must enqueue an attributeChanged reaction when adding aria-posinset content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPosInSet on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPressed on Element must enqueue an attributeChanged reaction when adding aria-pressed content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaPressed on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaReadOnly on Element must enqueue an attributeChanged reaction when adding aria-readonly content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaReadOnly on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRelevant on Element must enqueue an attributeChanged reaction when adding aria-relevant content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRelevant on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRequired on Element must enqueue an attributeChanged reaction when adding aria-required content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRequired on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRoleDescription on Element must enqueue an attributeChanged reaction when adding aria-roledescription content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRoleDescription on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowCount on Element must enqueue an attributeChanged reaction when adding aria-rowcount content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowCount on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowIndex on Element must enqueue an attributeChanged reaction when adding aria-rowindex content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowIndex on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowSpan on Element must enqueue an attributeChanged reaction when adding aria-rowspan content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaRowSpan on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSelected on Element must enqueue an attributeChanged reaction when adding aria-selected content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSelected on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSetSize on Element must enqueue an attributeChanged reaction when adding aria-setsize content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSetSize on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSort on Element must enqueue an attributeChanged reaction when adding aria-sort content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaSort on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueMax on Element must enqueue an attributeChanged reaction when adding aria-valuemax content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueMax on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueMin on Element must enqueue an attributeChanged reaction when adding aria-valuemin content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueMin on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueNow on Element must enqueue an attributeChanged reaction when adding aria-valuenow content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueNow on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueText on Element must enqueue an attributeChanged reaction when adding aria-valuetext content attribute
-custom-elements/reactions/AriaMixin-string-attributes.html	ariaValueText on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaColIndexText on Element must enqueue an attributeChanged reaction when adding aria-colindextext content attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaColIndexText on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaDescription on Element must enqueue an attributeChanged reaction when adding aria-description content attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaDescription on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaRowIndexText on Element must enqueue an attributeChanged reaction when adding aria-rowindextext content attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	ariaRowIndexText on Element must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	role on Element must enqueue an attributeChanged reaction when adding role content attribute
-custom-elements/reactions/AriaMixin-string-attributes.tentative.html	role on Element must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it adds the observed style attribute
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it adds the style attribute but the style attribute is not observed
@@ -982,117 +884,7 @@ dom/nodes/CharacterData-surrogates.html	Comment.replaceData() splitting and crea
 dom/nodes/CharacterData-surrogates.html	Text.deleteData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Text.insertData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Text.replaceData() splitting and creating surrogate pairs
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","f:oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/","xmlfoo:bar",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "/",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo","bar",DocumentType node <!DOCTYPE foo>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo",null,DocumentType node <!DOCTYPE foo>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","f:oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:","xmlfoo:bar",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "foo:",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","0:a",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","XML:foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","XMLNS",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","XMLNS:foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","_:_",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","_:h0",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","_:test",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a-b:c",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a.b:c",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a:_",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a:aெ",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a:̀",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a:;",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","a:ெ",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","aெ:a",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","f::oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","f:o:o",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","f:oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","fo<o",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","l_:_",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","ns0:test",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","ns:_0",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","ns:a0",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","prefix::local",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","test:xmlns",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","xmlfoo:bar",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","̀:a",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/",";:a",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/","ெ:a",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://example.com/",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/1998/Math/MathML","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/1999/xhtml","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/2000/svg","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/2000/xmlns/","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/2000/xmlns/","xmlns",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/2000/xmlns/","xmlns:foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/2000/xmlns/",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","f:oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","xml:foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace","xmlfoo:bar",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for "http://www.w3.org/XML/1998/namespace",null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"\ufffffoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"f<oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"f\uffffoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"foo",DocumentType node <!DOCTYPE foo>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"foo\uffff",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"foo}",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"f}oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"html",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"math",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"svg",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,";foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,"ெfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,DocumentType node <!DOCTYPE bar>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,DocumentType node <!DOCTYPE baz>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,DocumentType node <!DOCTYPE foo>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,DocumentType node <!DOCTYPE html>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,DocumentType node <!DOCTYPE quz>
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for null,undefined,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"",undefined
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"f1oo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"foo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"foo1",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"xml",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,"xmlfoo",null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,null,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,null,undefined
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,undefined,null
-dom/nodes/DOMImplementation-createDocument.html	createDocument test: metadata for undefined,undefined,undefined
 dom/nodes/DOMImplementation-createDocument.html	createDocument with missing arguments
-dom/nodes/DOMImplementation-createHTMLDocument.html	createHTMLDocument(): metadata
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content into browsing-context document
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content: adopts fragment + children, returns it
 dom/nodes/Document-adoptNode.html	Adopting an Element should adopt its Attr nodes.
@@ -1119,7 +911,6 @@ dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A data: <base> in an abou
 dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A relative <base> in an about:srcdoc document resolves against the inherited base URL
 dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A relative <base> inserted into a shallow clone of an about:srcdoc document resolves against the inherited base URL
 dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	Clone of an about:srcdoc document with a relative <base>
-dom/nodes/Document-constructor.html	new Document(): metadata
 dom/nodes/Document-contentType/contentType/contenttype_bmp.html	BMP document.contentType === 'image/bmp'
 dom/nodes/Document-contentType/contentType/contenttype_css.html	CSS document.contentType === 'text/css'
 dom/nodes/Document-contentType/contentType/contenttype_gif.html	GIF document.contentType === 'image/gif'
@@ -1212,57 +1003,22 @@ dom/nodes/Element-closest.html	Element.closest with context node 'test4' and sel
 dom/nodes/Element-closest.html	Element.closest with context node 'test4' and selector ':scope'
 dom/nodes/Element-closest.html	Element.closest with context node 'test4' and selector 'select > :scope'
 dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html	Element-getElementsByTagName-change-document-HTMLNess
-dom/nodes/Element-matches.html	DIV Element.matches no parameter
-dom/nodes/Element-matches.html	Detached Element.matches: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-matches.html	Detached Element.matches: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-matches.html	Detached Element.matches: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
-dom/nodes/Element-matches.html	Detached Element.matches: Invalid [att=value] selector: [*=test]
-dom/nodes/Element-matches.html	Detached Element.matches: Undeclared namespace: :not(ns|div)
-dom/nodes/Element-matches.html	Detached Element.matches: Undeclared namespace: ns|div
-dom/nodes/Element-matches.html	Fragment Element.matches: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-matches.html	Fragment Element.matches: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-matches.html	Fragment Element.matches: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
 dom/nodes/Element-matches.html	In-document Element.matches: :target pseudo-class selector, matching the element referenced by the URL fragment identifier (with no refNodes): :target
-dom/nodes/Element-matches.html	In-document Element.matches: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-matches.html	In-document Element.matches: Attribute hyphen-separated list selector, matching lang attribute with exact value (with refNode Element): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-matches.html	In-document Element.matches: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
-dom/nodes/Element-matches.html	In-document Element.matches: Attribute hyphen-separated list selector, matching lang attribute with partial value (with refNode Element): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-matches.html	In-document Element.matches: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
-dom/nodes/Element-matches.html	In-document Element.matches: Invalid [att=value] selector: [*=test]
-dom/nodes/Element-matches.html	In-document Element.matches: Undeclared namespace: :not(ns|div)
-dom/nodes/Element-matches.html	In-document Element.matches: Undeclared namespace: ns|div
-dom/nodes/Element-matches.html	NULL Element.matches no parameter
-dom/nodes/Element-matches.html	UNDEFINED Element.matches no parameter
 dom/nodes/Element-setAttributeNodeNS.html	Replacing an attribute prefix preserves name lookup order with namespacedFirst=false
 dom/nodes/Element-setAttributeNodeNS.html	Replacing an attribute prefix preserves name lookup order with namespacedFirst=true
 dom/nodes/Element-setAttributeNodeNS.html	Replacing an attribute prefix preserves other attributes with the old qualified name
-dom/nodes/Element-webkitMatchesSelector.html	DIV Element.webkitMatchesSelector no parameter
-dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
-dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Invalid [att=value] selector: [*=test]
-dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Undeclared namespace: :not(ns|div)
-dom/nodes/Element-webkitMatchesSelector.html	Detached Element.webkitMatchesSelector: Undeclared namespace: ns|div
-dom/nodes/Element-webkitMatchesSelector.html	Fragment Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-webkitMatchesSelector.html	Fragment Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-webkitMatchesSelector.html	Fragment Element.webkitMatchesSelector: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
 dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: :target pseudo-class selector, matching the element referenced by the URL fragment identifier (with no refNodes): :target
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with exact value (with no refNodes): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with exact value (with refNode Element): #attr-hyphen-div2[lang|="fr"]
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with partial value (with no refNodes): #attr-hyphen-div3[lang|="en"]
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Attribute hyphen-separated list selector, matching lang attribute with partial value (with refNode Element): #attr-hyphen-div3[lang|="en"]
 dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Invalid [att=value] selector: [*=test]
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Undeclared namespace: :not(ns|div)
-dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSelector: Undeclared namespace: ns|div
-dom/nodes/Element-webkitMatchesSelector.html	NULL Element.webkitMatchesSelector no parameter
-dom/nodes/Element-webkitMatchesSelector.html	UNDEFINED Element.webkitMatchesSelector no parameter
 dom/nodes/MutationObserver-cross-realm-callback-report-exception.html	MutationObserver reports the exception from its callback in the callback's global object
 dom/nodes/Node-appendChild.html	Adopting a non-orphan
 dom/nodes/Node-appendChild.html	Adopting an orphan
 dom/nodes/Node-appendChild.html	Appending a document
 dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js	cloneNode() and document's allow declarative shadow roots
-dom/nodes/Node-cloneNode.html	implementation.createDocument
 dom/nodes/Node-insertBefore.html	Should check the 'parent' type before checking whether 'child' is a child of 'parent'
 dom/nodes/Node-isConnected.html	Test with iframes
 dom/nodes/Node-lookupNamespaceURI.html	Connected Attr has namespace URI matching "xml"
@@ -1270,10 +1026,6 @@ dom/nodes/Node-lookupNamespaceURI.html	Connected Attr no namespace URI matching 
 dom/nodes/Node-lookupNamespaceURI.html	Disconnected Attr has no namespace URI matching "xml"
 dom/nodes/Node-lookupNamespaceURI.html	Disconnected Attr has no namespace URI matching "xmlns"
 dom/nodes/Node-normalize.html	Non-text nodes with empty textContent values.
-dom/nodes/Node-properties.html	foreignDoc.URL
-dom/nodes/Node-properties.html	foreignDoc.documentURI
-dom/nodes/Node-properties.html	xmlDoc.URL
-dom/nodes/Node-properties.html	xmlDoc.documentURI
 dom/nodes/Node-removeChild.html	Passing a detached comment from a frame document to removeChild should not affect it.
 dom/nodes/Node-removeChild.html	Passing a detached element from a frame document to removeChild should not affect it.
 dom/nodes/Node-removeChild.html	Passing a detached text from a frame document to removeChild should not affect it.
@@ -1295,111 +1047,20 @@ dom/nodes/ParentNode-querySelector-All-scope.html	querySelector comma separated
 dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll
 dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll comma separated
 dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll with :scope > child should only match direct children
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector no parameter
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelector: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll no parameter
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
 dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector no parameter
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: :link and :visited pseudo-class selectors, matching no elements: #head :link, #head :visited
 dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: :target pseudo-class selector, matching the element referenced by the URL fragment identifier: :target
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelector: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll no parameter
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: :link and :visited pseudo-class selectors, matching no elements: #head :link, #head :visited
 dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: :target pseudo-class selector, matching the element referenced by the URL fragment identifier: :target
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
 dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelector: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelector: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelector: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelectorAll: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelectorAll: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Empty Element.querySelectorAll: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector no parameter
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelector: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll no parameter
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
 dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector no parameter
 dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: :target pseudo-class selector, matching the element referenced by the URL fragment identifier: :target
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelector: Undeclared namespace: ns|div
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll no parameter
 dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: :target pseudo-class selector, matching the element referenced by the URL fragment identifier: :target
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with exact value: #attr-hyphen-div2[lang|="fr"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Attribute hyphen-separated list selector, matching lang attribute with partial value: #attr-hyphen-div3[lang|="en"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Attribute hyphen-separated list selector, not matching incorrect value: #attr-hyphen-div4[lang|="es-AR"]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Attribute hyphen-separated list selector, not matching unspecified lang attribute: #attr-hyphen-div1[lang|="en"]
 dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Invalid [att=value] selector: [*=test]
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Namespace selector, matching any elements in no namespace only: #no-namespace |*
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Namespace selector, matching div elements in no namespace only: #no-namespace |div
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Undeclared namespace: :not(ns|div)
-dom/nodes/ParentNode-querySelector-All.html	In-document Element.querySelectorAll: Undeclared namespace: ns|div
 dom/nodes/ParentNode-querySelector-escapes.html	"\ud83dsurrogateFirst" should never match with "#\\d83d surrogateFirst"
 dom/nodes/ParentNode-querySelector-escapes.html	"eof\\" should never match with "#eof\\"
 dom/nodes/ParentNode-querySelector-escapes.html	"eof�" should match with "#eof\\"
 dom/nodes/ParentNode-querySelector-escapes.html	"surrogateSecond\udd11" should never match with "#surrogateSecond\\dd11"
 dom/nodes/ParentNode-querySelector-host-pseudo-class.html	Using :host pseudo-class selector in shadow DOM
-dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html	does not throw on specified namespace selector if forgiven
 dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html	match namespace attriubte selector with universal prefix
-dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html	throws on specified namespace attriubte selector
-dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html	throws on specified namespace selector
 dom/nodes/ParentNode-querySelector-scope-in-not.html	:scope nested in :not should select one element per [data-main] scope
 dom/nodes/ParentNode-querySelector-scope.html	querySelector with :scope
 dom/nodes/ParentNode-querySelector-scope.html	querySelectorAll with :scope

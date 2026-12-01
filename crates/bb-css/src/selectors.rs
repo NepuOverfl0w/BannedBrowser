@@ -86,6 +86,8 @@ pub enum PseudoElement {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Simple {
     Universal,
+    /// Selectors 4 §5.3 `|E` / `|*`: an element in no namespace.
+    NoNamespace,
     /// Lowercased local name.
     Type(String),
     Id(String),
@@ -132,6 +134,10 @@ pub trait Element: Copy {
     /// Lowercase local name for HTML elements.
     fn local_name(&self) -> &str;
     fn is_html(&self) -> bool;
+    /// Whether the element is in no namespace.
+    fn in_no_namespace(&self) -> bool {
+        false
+    }
     fn id(&self) -> Option<&str>;
     fn has_class(&self, name: &str) -> bool;
     fn attr(&self, name: &str) -> Option<&str>;
@@ -276,12 +282,9 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
         Some(Cv::Token(Token::Ident(name))) => {
             cur.next();
             if cur.peek().is_some_and(|c| c.is_delim('|')) {
-                cur.next();
-                match cur.next() {
-                    Some(Cv::Token(Token::Ident(n))) => out.push(Simple::Type(n.to_ascii_lowercase())),
-                    Some(c) if c.is_delim('*') => out.push(Simple::Universal),
-                    _ => return None,
-                }
+                // Selectors 4 §5.3: a namespace prefix nothing declared (no @namespace here)
+                // makes the selector invalid.
+                return None;
             } else {
                 out.push(Simple::Type(name.to_ascii_lowercase()));
             }
@@ -306,6 +309,7 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
                 Some(c) if c.is_delim('*') => out.push(Simple::Universal),
                 _ => return None,
             }
+            out.push(Simple::NoNamespace);
         }
         _ => {}
     }
@@ -510,27 +514,30 @@ fn parse_relative_list(args: &[Cv]) -> Option<SelectorList> {
 fn parse_attr(inner: &[Cv]) -> Option<Simple> {
     let toks: Vec<&Cv> = inner.iter().filter(|c| !c.is_ws()).collect();
     let mut i = 0;
+    // Selectors 4 §6.1 attribute selectors with an optional namespace prefix (§6.4):
+    // [attr], [ns|attr], [*|attr], [|attr]. A "|" followed by "=" is the |= operator.
+    let ident = |c: Option<&&Cv>| match c {
+        Some(Cv::Token(Token::Ident(n))) => Some(n.to_ascii_lowercase()),
+        _ => None,
+    };
+    let bar_then_ident =
+        |i: usize| toks.get(i).is_some_and(|c| c.is_delim('|')) && ident(toks.get(i + 1)).is_some();
     let name = match toks.get(i) {
+        // Selectors 4 §6.4: an undeclared prefix makes the selector invalid, and nothing
+        // declares prefixes here (no @namespace).
+        Some(Cv::Token(Token::Ident(_))) if bar_then_ident(i + 1) => return None,
         Some(Cv::Token(Token::Ident(n))) => n.to_ascii_lowercase(),
-        Some(c) if c.is_delim('*') || c.is_delim('|') => {
-            // namespace prefix: [*|attr] / [|attr]
-            i += if c.is_delim('*') { 2 } else { 1 };
-            match toks.get(i) {
-                Some(Cv::Token(Token::Ident(n))) => n.to_ascii_lowercase(),
-                _ => return None,
-            }
+        Some(c) if c.is_delim('*') && bar_then_ident(i + 1) => {
+            i += 2;
+            ident(toks.get(i))?
+        }
+        Some(c) if c.is_delim('|') => {
+            i += 1;
+            ident(toks.get(i))?
         }
         _ => return None,
     };
     i += 1;
-    if toks.get(i).is_some_and(|c| c.is_delim('|')) {
-        // ns|attr
-        i += 1;
-        match toks.get(i) {
-            Some(Cv::Token(Token::Ident(_))) => i += 1,
-            _ => return None,
-        }
-    }
     let Some(op_tok) = toks.get(i) else {
         return Some(Simple::Attr {
             name,
@@ -638,7 +645,7 @@ pub fn specificity(sel: &Selector) -> u32 {
                 Simple::Id(_) => a += 1,
                 Simple::Class(_) | Simple::Attr { .. } => b += 1,
                 Simple::Type(_) => c += 1,
-                Simple::Universal => {}
+                Simple::Universal | Simple::NoNamespace => {}
                 Simple::Pseudo(PseudoClass::Where(_)) => {}
                 Simple::Pseudo(PseudoClass::Not(l) | PseudoClass::Is(l) | PseudoClass::Has(l)) => {
                     let (x, y, z) = list_max(l);
@@ -747,6 +754,7 @@ fn nth_matches(a: i32, b: i32, index: i32) -> bool {
 fn match_simple<E: Element>(s: &Simple, el: E, depth: usize) -> bool {
     match s {
         Simple::Universal => true,
+        Simple::NoNamespace => el.in_no_namespace(),
         Simple::Type(n) => {
             if el.is_html() {
                 el.local_name() == n
@@ -927,6 +935,28 @@ mod tests {
         assert!(sel("::nonsense").is_none());
         assert!(sel("[a=\"b\" i]").is_some());
         assert!(sel("a:not(").is_none() || sel("a:not(").is_some());
+    }
+
+    #[test]
+    fn attribute_operators_and_namespace_prefixes() {
+        let attr = |s: &str| match sel(s).map(|l| l[0].compounds[0].clone()) {
+            Some(v) => match v.last() {
+                Some(Simple::Attr { name, op, value, .. }) => Some((name.clone(), op.clone(), value.clone())),
+                _ => None,
+            },
+            None => None,
+        };
+        assert_eq!(attr("[lang|=\"fr\"]"), Some(("lang".into(), AttrOp::Dash, "fr".into())));
+        assert_eq!(attr("[*|lang]"), Some(("lang".into(), AttrOp::Exists, String::new())));
+        assert_eq!(attr("[|lang=x]"), Some(("lang".into(), AttrOp::Eq, "x".into())));
+        // `*` alone isn't a name, and an undeclared prefix makes the selector invalid.
+        assert!(sel("[*=test]").is_none());
+        assert!(sel("[svg|lang]").is_none());
+        assert!(sel("svg|rect").is_none());
+        assert_eq!(
+            sel("|div").unwrap()[0].compounds[0],
+            vec![Simple::Type("div".into()), Simple::NoNamespace]
+        );
     }
 
     #[test]

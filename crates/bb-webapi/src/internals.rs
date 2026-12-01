@@ -122,10 +122,21 @@ pub struct Internals {
 pub struct State {
     pub by_target: HashMap<u64, Internals>,
     seen: HashMap<u64, (Option<NodeId>, bool)>,
+    /// Elements' element-reference ARIA attributes (by packed element and attribute).
+    aria_refs: HashMap<(u64, &'static str), AriaRef>,
+}
+
+/// HTML §2.6.1: an element's "explicitly set attr-element(s)" (weakly: as nodes) and the
+/// frozen array its getter last returned.
+#[derive(Default)]
+struct AriaRef {
+    explicit: Option<Vec<u64>>,
+    cache: Option<(ObjRef, Vec<u64>)>,
 }
 
 impl State {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        out.extend(self.aria_refs.values().filter_map(|r| r.cache.as_ref().map(|c| c.0)));
         for i in self.by_target.values() {
             out.push(i.obj);
             out.extend(i.states_obj);
@@ -140,6 +151,18 @@ impl State {
 
     /// Elements moved to other ids (adoption): their internals follow.
     pub fn remap(&mut self, vm: &mut Vm, pairs: &[(u64, u64)]) {
+        if !self.aria_refs.is_empty() {
+            let map: HashMap<u64, u64> = pairs.iter().copied().collect();
+            let old = std::mem::take(&mut self.aria_refs);
+            for ((el, name), mut r) in old {
+                if let Some(list) = r.explicit.as_mut() {
+                    for x in list.iter_mut() {
+                        *x = map.get(x).copied().unwrap_or(*x);
+                    }
+                }
+                self.aria_refs.insert((map.get(&el).copied().unwrap_or(el), name), r);
+            }
+        }
         if self.by_target.is_empty() && self.seen.is_empty() {
             return;
         }
@@ -553,6 +576,169 @@ fn aria_name(vm: &Vm, c: &NativeCall) -> &'static str {
     match callee_slots(vm, c.callee).first() {
         Some(Value::Number(i)) => ARIA.get(*i as usize).copied().unwrap_or("role"),
         _ => "role",
+    }
+}
+
+// ---- ARIAMixin on Element (WAI-ARIA §10.1, HTML §2.6.1) ----
+
+/// The content attribute an ARIAMixin attribute reflects: `role`, or `aria-` and the rest
+/// of the name in lowercase (without "Element"/"Elements" for element references).
+fn aria_content_name(idl: &str) -> String {
+    if idl == "role" {
+        return "role".into();
+    }
+    let rest = idl.strip_prefix("aria").unwrap_or(idl);
+    let rest = rest.strip_suffix("Elements").or_else(|| rest.strip_suffix("Element")).unwrap_or(rest);
+    format!("aria-{}", rest.to_ascii_lowercase())
+}
+
+/// Element's ARIAMixin: `role` and the `aria*` nullable DOMString attributes reflect their
+/// content attributes; the element-reference ones reflect them with explicitly set
+/// elements (HTML §2.6.1 "reflecting content attributes ... of type Element? and
+/// FrozenArray<Element>?").
+pub fn setup_element_aria(vm: &mut Vm, proto: ObjRef) {
+    for (i, name) in ARIA.iter().enumerate() {
+        attr_with(
+            vm,
+            proto,
+            name,
+            |vm, c| {
+                let (h, n) = this_node(vm, &c.this, C::Element)?;
+                let content = aria_content_name(aria_name(vm, &c));
+                let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, &content).map(str::to_string))?;
+                Ok(v.map_or(Value::Null, |v| js(&v)))
+            },
+            Some(|vm, c| {
+                let v = if c.arg(0).is_nullish() { None } else { Some(rstr(vm, &c.arg(0))?) };
+                let (h, n) = this_node(vm, &c.this, C::Element)?;
+                let content = aria_content_name(aria_name(vm, &c));
+                crate::mutation::set_or_remove(vm, &h, n, &content, v.as_deref())?;
+                Ok(Value::Undefined)
+            }),
+            vec![Value::Number(i as f64)],
+        );
+    }
+    for (i, (name, _)) in ARIA_ELEMENTS.iter().enumerate() {
+        attr_with(vm, proto, name, aria_ref_get, Some(aria_ref_set), vec![Value::Number(i as f64)]);
+    }
+}
+
+/// "Get the attr-associated element(s)": explicitly set elements still in a shadow-including
+/// ancestor's tree, else the elements the content attribute's IDs name in the element's
+/// tree (None: neither).
+fn attr_associated(
+    h: &Host,
+    d: &bb_dom::Document,
+    n: NodeRef,
+    name: &'static str,
+    list: bool,
+) -> Option<Vec<NodeId>> {
+    let explicit = h.internals.borrow().aria_refs.get(&(n.pack(), name)).and_then(|r| r.explicit.clone());
+    if let Some(explicit) = explicit {
+        // "A descendant of any of element's shadow-including ancestors": its root is one of
+        // the roots on the way out from the element.
+        let mut roots = Vec::new();
+        let mut cur = Some(n.id);
+        while let Some(x) = cur {
+            let root = d.tree_root(x);
+            roots.push(root);
+            cur = d.shadow_host(root);
+        }
+        let ok: Vec<NodeId> = explicit
+            .into_iter()
+            .map(NodeRef::unpack)
+            .filter(|e| e.doc == n.doc && roots.contains(&d.tree_root(e.id)) && e.id != n.id)
+            .map(|e| e.id)
+            .collect();
+        return Some(if list { ok } else { ok.into_iter().take(1).collect() });
+    }
+    let value = d.attr(n.id, &aria_content_name(name))?.to_string();
+    let root = d.tree_root(n.id);
+    let by_id = |id: &str| {
+        std::iter::once(root)
+            .chain(d.descendants(root))
+            .find(|&x| d.element(x).is_some_and(|e| e.attr("id") == Some(id)))
+    };
+    Some(if list {
+        value.split_ascii_whitespace().filter_map(by_id).collect()
+    } else {
+        by_id(&value).into_iter().collect()
+    })
+}
+
+fn aria_ref_get(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, n) = this_node(vm, &c.this, C::Element)?;
+    let (name, list) = aria_element(vm, &c);
+    let found = with_doc(vm, &h, n.doc, |d| attr_associated(&h, d, n, name, list))?;
+    let Some(found) = found else { return Ok(Value::Null) };
+    if !list {
+        return match found.first() {
+            Some(&e) => wrap(vm, &h, n.with(e)),
+            None => Ok(Value::Null),
+        };
+    }
+    // The same frozen array while the elements stay the same.
+    let packed: Vec<u64> = found.iter().map(|&e| n.with(e).pack()).collect();
+    if let Some((arr, items)) =
+        h.internals.borrow().aria_refs.get(&(n.pack(), name)).and_then(|r| r.cache.clone())
+    {
+        if items == packed {
+            return Ok(Value::Object(arr));
+        }
+    }
+    let mut items = Vec::new();
+    for &e in &found {
+        items.push(wrap(vm, &h, n.with(e))?);
+    }
+    let arr = vm.new_array(items);
+    let freeze = vm.get(vm.realm.object_ctor, &PropKey::lit("freeze"))?;
+    vm.call(&freeze, Value::Undefined, vec![Value::Object(arr)])?;
+    h.internals.borrow_mut().aria_refs.entry((n.pack(), name)).or_default().cache = Some((arr, packed));
+    Ok(Value::Object(arr))
+}
+
+fn aria_ref_set(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, n) = this_node(vm, &c.this, C::Element)?;
+    let (name, list) = aria_element(vm, &c);
+    let v = c.arg(0);
+    let element = |vm: &Vm, v: &Value| -> Option<NodeRef> {
+        matches!(vm.host_data(v), Some((c, _)) if crate::class::implements(c, C::Element))
+            .then(|| node_of(vm, v))
+            .flatten()
+    };
+    let explicit = if v.is_nullish() {
+        None
+    } else if list {
+        let mut items = Vec::new();
+        for x in vm.iterate_to_vec(&v)? {
+            let Some(e) = element(vm, &x) else { return vm.type_error("the list must hold elements") };
+            items.push(e.pack());
+        }
+        Some(items)
+    } else {
+        let Some(e) = element(vm, &v) else { return vm.type_error("the value must be an element") };
+        Some(vec![e.pack()])
+    };
+    let content = aria_content_name(name);
+    // The attribute change clears the explicitly set elements, so they are set after it.
+    crate::mutation::set_or_remove(vm, &h, n, &content, explicit.is_some().then_some(""))?;
+    h.internals.borrow_mut().aria_refs.entry((n.pack(), name)).or_default().explicit = explicit;
+    Ok(Value::Undefined)
+}
+
+/// HTML §2.6.1 the attribute change steps of an element-reference attribute: changing the
+/// content attribute forgets the explicitly set elements.
+pub fn aria_attribute_changed(h: &Host, n: NodeRef, local: &str) {
+    let mut st = h.internals.borrow_mut();
+    if st.aria_refs.is_empty() {
+        return;
+    }
+    for (name, _) in ARIA_ELEMENTS {
+        if aria_content_name(name) == local {
+            if let Some(r) = st.aria_refs.get_mut(&(n.pack(), name)) {
+                r.explicit = None;
+            }
+        }
     }
 }
 

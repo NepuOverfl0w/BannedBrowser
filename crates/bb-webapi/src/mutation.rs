@@ -590,6 +590,9 @@ fn handle_change(
     })
     .unwrap_or(None);
     crate::ce::attribute_changed(h, n, ns, local, old.as_deref(), new.as_deref());
+    if ns == Namespace::None && local.starts_with("aria-") {
+        crate::internals::aria_attribute_changed(h, n, local);
+    }
     let r = handle_change_steps(vm, h, n, ns, local, old);
     crate::ce::leave(vm, h);
     r

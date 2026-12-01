@@ -98,15 +98,15 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with the Fullscreen API and scoped custom element registries (Linux). The run now includes `html/browsers/`
+Measured 2026-12-01 with scoped custom element registries and ARIA reflection (Linux). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,254,506 / 1,268,041 subtests (98.9 %), 4,380 / 6,282 files fully passing**
-(13,761 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+**Web API WPT: 1,260,251 / 1,273,445 subtests (99.0 %), 4,387 / 6,282 files fully passing**
+(13,422 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
 subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
@@ -115,13 +115,13 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 55,468 / 61,095 | 5,627 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
+| `dom/` | 55,713 / 61,095 | 5,382 (ranges 3,702, nodes 1,103, ranges/tentative 189, events 151) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
-| `custom-elements/` | 4,183 / 4,807 | 624 (reactions 168, scoped registries across frames and in template contents 143) |
+| `custom-elements/` | 4,287 / 4,807 | 520 (reactions 64, scoped registries across frames and in template contents 143) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,538 / 5,953 | 415 (basic, request, body, subresource destinations, cookies in the runner) |
-| `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
+| `shadow-dom/` | 14,496 / 14,986 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,152 / 1,538 | 386 (modules, importScripts, onerror, cookies in the runner) |
 | `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 940 / 1,156 | 216 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
@@ -130,7 +130,7 @@ directories count more subtests than before. The failures are in
 | `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
 | `fullscreen/` | 219 / 248 | 29 (popovers, `::backdrop`, SVG interfaces, computed styles in the runner) |
 | `url/` | 11,073 / 11,109 | 36 |
-| `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
+| `FileAPI/` | 1,578 / 1,600 | 22 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +

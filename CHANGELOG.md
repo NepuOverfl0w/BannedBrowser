@@ -42,6 +42,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Element's ARIAMixin (WAI-ARIA §10.1):
+  - `role` and the `aria*` attributes reflect their content attributes as nullable
+    strings, so setting them runs custom element reactions like any attribute change.
+  - The element-reference attributes (`ariaActiveDescendantElement`,
+    `ariaControlsElements`, …) reflect explicitly set elements (held weakly, and visible
+    only while in a shadow-including ancestor's tree) or the IDs in the content
+    attribute.
+  - The list getters return the same frozen array while its elements stay the same.
 - Scoped custom element registries (HTML §4.13.4, DOM §4.9):
   - `new CustomElementRegistry()` makes a scoped registry whose definitions apply only to
     nodes that use it; `initialize()` gives a document, a shadow root and the elements
@@ -466,6 +474,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Selectors:
+  - `[att|=val]` parses as the dash-match operator (it was read as a namespace prefix).
+  - `[*=val]` is invalid.
+  - `[ns|att]` and `ns|E` with an undeclared prefix are invalid.
+  - `|E` and `|*` match only elements in no namespace.
+  - `:link` and `:any-link` match `a` and `area` elements only, not `link`.
+  - `querySelector()`, `querySelectorAll()`, `matches()` and `closest()` without an
+    argument throw TypeError.
+- Documents made by `new Document()`, `createDocument()` and `createHTMLDocument()` have
+  the URL about:blank, not their creator's.
 - A service worker whose install fails tells its clients that it became redundant and that
   their registration changed in one message, so a page never sees one without the other
   (a flaky `waitUntil()` rejection test).
