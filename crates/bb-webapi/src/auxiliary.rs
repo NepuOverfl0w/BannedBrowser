@@ -285,7 +285,7 @@ enum Chosen {
 pub fn open(vm: &mut Vm, c: NativeCall) -> R {
     let here = host(vm)?;
     // The entry global's document is the source (its navigable chooses, and opens).
-    let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| here.clone());
+    let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| here.clone());
     let url = match c.arg(0) {
         Value::Undefined => String::new(),
         // USVString: lone surrogates become U+FFFD.

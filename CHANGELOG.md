@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner emulates `test_driver` input (`click`, action sequences, `send_keys`):
+  trusted pointer, mouse and key events go to the target element, with user activation.
+  It has no hit testing, text editing or Tab navigation, which need bb-engine. See
+  docs/TESTING.md.
 - WPT now covers `html/browsers/the-window-object`, `html/browsers/windows`,
   `html/browsers/the-windowproxy-exotic-object` and `html/user-activation`.
   `WPT_TIMEOUT_MULTIPLIER` scales the runner's real-time waits for workers and fixture
@@ -24,6 +28,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- PointerEvent (Pointer Events §4.1) and InputEvent (UI Events §5.5) interfaces. A click in
+  the browser fires `pointerdown` and `pointerup` (mouse, pointer id 1, primary) before
+  `mousedown` and `mouseup`; canceling `pointerdown` suppresses the two mouse events but not
+  the click (Pointer Events §11).
+- Timers follow HTML §8.6's nesting levels: a timer set from a timer task is one level
+  deeper, and beyond level 5 waits at least 4 ms.
 - `window.open()`, `window.close()` and `window.opener` (HTML §7.2.2.1): a script can open
   a new top-level window in the page. It loads in a task and its opener can script it
   (same origin) or reach it through the cross-origin wrapper. The window has a name for
@@ -378,6 +388,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `window.open()` chooses and opens from the entry global's document (HTML §7.2.2.1 step
+  2), not the immediate caller's, so a call made across windows consumes the right
+  window's user activation (bb-js now reports the entry realm).
 - Frame and popup documents follow HTTP redirects in the Fetch layer (mode "navigate",
   each hop with the redirect steps of fetch()), instead of relying on the embedder.
 - Event listeners and handlers whose callback comes from a removed frame's (or closed

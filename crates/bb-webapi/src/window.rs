@@ -140,6 +140,13 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     install_navigator(vm, g);
     install_screen(vm, g);
     install_bars(vm, g);
+    if host(vm).is_ok_and(|h| h.embedder.test_driver()) {
+        let f = bb_js::vm::realm::native(vm, "__bbTestDriver", 3, crate::events::test_driver_dispatch);
+        vm.heap.obj_mut(g).props.insert(
+            PropKey::lit("__bbTestDriver"),
+            bb_js::vm::heap::Prop::data(Value::Object(f), true, false, true),
+        );
+    }
     setup_global_scope(vm, g);
     shape_window_attributes(vm, g);
 }
@@ -484,6 +491,10 @@ fn set_timer(vm: &mut Vm, c: &NativeCall, repeat: bool) -> R {
     let timeout = vm.to_int32(&c.arg(1))?.max(0) as f64;
     let args = c.args.iter().skip(2).cloned().collect();
     let h = host(vm)?;
+    // HTML §8.6 steps 5 and 10: a timer set from a timer task is one level deeper, and
+    // beyond level 5 waits at least 4 ms.
+    let nesting = h.timer_nesting.get().unwrap_or(0);
+    let timeout = if nesting > 5 && timeout < 4.0 { 4.0 } else { timeout };
     let id = h.next_timer.get();
     h.next_timer.set(id + 1);
     let seq = h.timer_seq.get();
@@ -496,6 +507,7 @@ fn set_timer(vm: &mut Vm, c: &NativeCall, repeat: bool) -> R {
         callback: handler,
         args,
         seq,
+        nesting: nesting + 1,
     });
     Ok(Value::Number(id as f64))
 }

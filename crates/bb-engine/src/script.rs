@@ -500,8 +500,10 @@ impl Page {
         Some(n)
     }
 
-    /// A primary click's mousedown, mouseup and click events (UI Events §3.5, HTML §6.5.3):
-    /// returns false if the page canceled the click (no default action then).
+    /// A primary click's events (Pointer Events §11, UI Events §3.5, HTML §6.5.3):
+    /// pointerdown, mousedown, pointerup, mouseup and click; a canceled pointerdown
+    /// suppresses the two compatibility mouse events but not the click. Returns false if
+    /// the page canceled the click (no default action then).
     pub fn script_click(&mut self, x: f32, y: f32) -> bool {
         self.input_modality(false);
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
@@ -523,10 +525,30 @@ impl Page {
                 ("detail", Value::Number(1.0)),
             ]
         };
+        // The mouse is the primary pointer, with id 1 (Pointer Events §4.1.1); a pressed
+        // button has pressure 0.5, none 0.
+        let pointer = |buttons: f64| {
+            let mut f = coords(buttons);
+            f.extend([
+                ("pointerId", Value::Number(1.0)),
+                ("pointerType", Value::str("mouse")),
+                ("isPrimary", Value::Bool(true)),
+                ("pressure", Value::Number(if buttons > 0.0 { 0.5 } else { 0.0 })),
+                ("detail", Value::Number(0.0)),
+            ]);
+            f
+        };
         let mut proceed = true;
         self.with_window(|w| {
-            w.dispatch_ui(C::MouseEvent, "mousedown", Some(target), true, true, &coords(1.0));
-            w.dispatch_ui(C::MouseEvent, "mouseup", Some(target), true, true, &coords(0.0));
+            let mouse =
+                w.dispatch_ui(C::PointerEvent, "pointerdown", Some(target), true, true, &pointer(1.0));
+            if mouse {
+                w.dispatch_ui(C::MouseEvent, "mousedown", Some(target), true, true, &coords(1.0));
+            }
+            w.dispatch_ui(C::PointerEvent, "pointerup", Some(target), true, true, &pointer(0.0));
+            if mouse {
+                w.dispatch_ui(C::MouseEvent, "mouseup", Some(target), true, true, &coords(0.0));
+            }
             proceed = w.dispatch_ui(C::MouseEvent, "click", Some(target), true, true, &coords(0.0));
         });
         proceed

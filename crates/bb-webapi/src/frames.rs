@@ -966,6 +966,9 @@ impl Embedder for FrameEmbedder {
     fn open_auxiliary(&self, url: &Url, activated: bool) -> crate::host::OpenDisposition {
         self.page.open_auxiliary(url, activated)
     }
+    fn test_driver(&self) -> bool {
+        self.page.test_driver()
+    }
     fn fetch_sync(&self, req: crate::net::HttpRequest) -> Result<crate::net::HttpResponse, String> {
         self.page.fetch_sync(req)
     }

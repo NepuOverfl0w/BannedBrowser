@@ -172,6 +172,37 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ],
         ]
         .concat(),
+        // Pointer Events §4.1.2 PointerEventInit (without coalescedEvents and predictedEvents:
+        // getCoalescedEvents() and getPredictedEvents() return empty lists).
+        C::PointerEvent => [
+            init_fields(C::MouseEvent),
+            vec![
+                ("pointerId", 'l', Value::Number(0.0)),
+                ("width", 'd', Value::Number(1.0)),
+                ("height", 'd', Value::Number(1.0)),
+                ("pressure", 'f', Value::Number(0.0)),
+                ("tangentialPressure", 'f', Value::Number(0.0)),
+                ("tiltX", 'l', Value::Number(0.0)),
+                ("tiltY", 'l', Value::Number(0.0)),
+                ("twist", 'l', Value::Number(0.0)),
+                ("altitudeAngle", 'd', Value::Number(std::f64::consts::FRAC_PI_2)),
+                ("azimuthAngle", 'd', Value::Number(0.0)),
+                ("pointerType", 's', js("")),
+                ("isPrimary", 'b', Value::Bool(false)),
+            ],
+        ]
+        .concat(),
+        // UI Events §5.5.1 InputEventInit.
+        C::InputEvent => [
+            ui,
+            vec![
+                ("data", 'S', Value::Null),
+                ("isComposing", 'b', Value::Bool(false)),
+                ("inputType", 's', js("")),
+                ("dataTransfer", 'n', Value::Null),
+            ],
+        ]
+        .concat(),
         C::KeyboardEvent => [
             ui,
             modifiers,
@@ -266,6 +297,17 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             ('b', _) => Value::Bool(vm.to_boolean(&v)),
             ('l', _) => Value::Number(vm.to_int32(&v)? as f64),
             ('d', _) => Value::Number(vm.to_number(&v)?),
+            // WebIDL float: a finite number, rounded to single precision.
+            ('f', _) => {
+                let n = vm.to_number(&v)?;
+                if !n.is_finite() {
+                    return vm.type_error(&format!("{name} must be a finite number"));
+                }
+                Value::Number(n as f32 as f64)
+            }
+            // DOMString?: null stays null.
+            ('S', Value::Null) => Value::Null,
+            ('S', _) => js(&rstr(vm, &v)?),
             ('s', _) => js(&rstr(vm, &v)?),
             ('n', Value::Null) => Value::Null,
             ('n', _) => {
@@ -613,6 +655,30 @@ pub fn setup_ui_event(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+}
+
+/// Pointer Events §4.1 PointerEvent: the pointer's fields. Coalesced and predicted events
+/// aren't kept (the init dictionary's lists are ignored), so their getters return empty
+/// lists.
+pub fn setup_pointer_event(vm: &mut Vm, proto: ObjRef) {
+    let inherited: Vec<&str> = init_fields(C::MouseEvent).into_iter().map(|f| f.0).collect();
+    define_fields(vm, proto, C::PointerEvent, &inherited);
+    for name in ["getCoalescedEvents", "getPredictedEvents"] {
+        op(vm, proto, name, 0, |vm, c| {
+            event_obj(vm, &c.this)?;
+            Ok(Value::Object(vm.new_array(Vec::new())))
+        });
+    }
+}
+
+/// UI Events §5.5 InputEvent: data, isComposing, inputType, dataTransfer and
+/// getTargetRanges() (empty: no static ranges are reported yet).
+pub fn setup_input_event(vm: &mut Vm, proto: ObjRef) {
+    define_fields(vm, proto, C::InputEvent, &["detail", "view"]);
+    op(vm, proto, "getTargetRanges", 0, |vm, c| {
+        event_obj(vm, &c.this)?;
+        Ok(Value::Object(vm.new_array(Vec::new())))
+    });
 }
 
 /// UI Events §5.3 FocusEvent: relatedTarget.
@@ -1616,6 +1682,67 @@ pub fn trusted_event(vm: &mut Vm, h: &Host, class: C, ty: &str, bubbles: bool, c
         }
     }
     e
+}
+
+/// `__bbTestDriver(target, type, init)` (only when `Embedder::test_driver`): dispatch a
+/// trusted event of the interface its type belongs to (UI Events, Pointer Events) at an
+/// element, a document or a window, as real input would, with `init`'s fields; user
+/// activation follows activation-triggering events (HTML §6.4.3). Returns whether no
+/// listener canceled it.
+pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
+    let target = vm.unwrap_window_proxy(&c.arg(0));
+    let ty = rstr(vm, &c.arg(1))?;
+    let init = c.arg(2);
+    let class = match ty.as_str() {
+        t if t.starts_with("pointer") || t == "gotpointercapture" || t == "lostpointercapture" => {
+            C::PointerEvent
+        }
+        "click" | "auxclick" | "contextmenu" | "dblclick" | "mousedown" | "mouseup" | "mousemove"
+        | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => C::MouseEvent,
+        "keydown" | "keyup" | "keypress" => C::KeyboardEvent,
+        "input" | "beforeinput" => C::InputEvent,
+        "focus" | "blur" | "focusin" | "focusout" => C::FocusEvent,
+        _ => C::Event,
+    };
+    // The event belongs to the target's window (a same-origin frame's or popup's node can
+    // be the target of the driver of another window).
+    let own = match &target {
+        Value::Object(o) => vm.host_realm(*o).or_else(|| vm.global_realm(*o)),
+        _ => None,
+    };
+    if let Some(realm) = own.filter(|&r| r != vm.cur_realm) {
+        return vm
+            .try_in_realm(realm, |vm| test_driver_dispatch(vm, c))
+            .unwrap_or_else(|| vm.type_error("the target's window is gone"));
+    }
+    let h = host(vm)?;
+    let flag = |vm: &mut Vm, name: &'static str| -> JsResult<bool> {
+        let v = dict_get(vm, &init, name)?;
+        Ok(vm.to_boolean(&v))
+    };
+    let (bubbles, cancelable) = (flag(vm, "bubbles")?, flag(vm, "cancelable")?);
+    let mut fields = Vec::new();
+    for (name, _, _) in init_fields(class) {
+        let v = dict_get(vm, &init, name)?;
+        if !v.is_undefined() {
+            fields.push((name, v));
+        }
+    }
+    let text = |vm: &mut Vm, name: &'static str| -> JsResult<Option<String>> {
+        match dict_get(vm, &init, name)? {
+            Value::String(s) => Ok(Some(bb_js::vm::to_rust(&s))),
+            _ => Ok(None),
+        }
+    };
+    let (key, pointer) = (text(vm, "key")?, text(vm, "pointerType")?);
+    if crate::auxiliary::triggers_activation(&ty, key.as_deref(), pointer.as_deref()) {
+        crate::auxiliary::notify(&h);
+    }
+    let e = trusted_event(vm, &h, class, &ty, bubbles, cancelable);
+    for (name, v) in fields {
+        set_field(vm, e, name, v);
+    }
+    dispatch(vm, &h, e, target).map(Value::Bool)
 }
 
 /// HTMLElement.click (HTML §6.5.3): a synthetic, untrusted click.

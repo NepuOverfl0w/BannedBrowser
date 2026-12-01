@@ -145,6 +145,11 @@ pub trait Embedder {
     fn open_auxiliary(&self, _url: &Url, _activated: bool) -> OpenDisposition {
         OpenDisposition::Window
     }
+    /// Whether windows get `__bbTestDriver(target, type, init)`, which dispatches a trusted
+    /// UI event (a test runner's WebDriver emulation; never a browser's).
+    fn test_driver(&self) -> bool {
+        false
+    }
     /// Update a window's viewport after the embedder lays out its container.
     fn set_viewport(&self, _width: f64, _height: f64) {}
     /// CSSOM View: the viewport's actual scroll position, supplied by the shell.
@@ -199,6 +204,8 @@ pub struct Timer {
     pub args: Vec<Value>,
     /// Insertion order, for timers due at the same time.
     pub seq: u64,
+    /// HTML §8.6 the task's "timer nesting level".
+    pub nesting: u32,
 }
 
 /// A queued task (HTML §8.1.7.1).
@@ -340,6 +347,8 @@ pub struct Host {
     pub timers: RefCell<Vec<Timer>>,
     pub next_timer: Cell<u32>,
     pub timer_seq: Cell<u64>,
+    /// The timer nesting level of the timer task running now, if one is (HTML §8.6).
+    pub timer_nesting: Cell<Option<u32>>,
     pub tasks: RefCell<VecDeque<Task>>,
     /// requestAnimationFrame callbacks (id, callback).
     pub frame_callbacks: RefCell<Vec<(u32, Value)>>,
@@ -471,6 +480,7 @@ impl Host {
             timers: RefCell::default(),
             next_timer: Cell::new(1),
             timer_seq: Cell::new(0),
+            timer_nesting: Cell::new(None),
             tasks: RefCell::default(),
             frame_callbacks: RefCell::default(),
             parser: RefCell::new(None),

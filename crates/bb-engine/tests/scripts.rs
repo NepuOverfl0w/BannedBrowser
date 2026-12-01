@@ -90,6 +90,28 @@ fn click_listeners_run_and_can_cancel() {
 }
 
 #[test]
+fn a_click_fires_pointer_events_before_the_mouse_events() {
+    let mut p = page(
+        "<!doctype html><button id=b style='display:block;height:40px'>b</button><p id=log></p>\
+         <script>var log = [], b = document.getElementById('b'), n = 0;\
+         ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function (t) {\
+           b.addEventListener(t, function (e) {\
+             log.push(t + (e instanceof PointerEvent ? ':' + e.pointerType + e.pointerId + e.isPrimary : ''));\
+             document.getElementById('log').textContent = log.join(' ');\
+           });\
+         });\
+         b.addEventListener('pointerdown', function (e) { if (++n == 2) e.preventDefault(); });</script>",
+    );
+    let [x, y, w, h] = rect(&p, "b");
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    p.script_click(cx, cy);
+    assert_eq!(text(&p, "log"), "pointerdown:mouse1true mousedown pointerup:mouse1true mouseup click");
+    // A canceled pointerdown suppresses the compatibility mouse events, not the click.
+    p.script_click(cx, cy);
+    assert!(text(&p, "log").ends_with("click pointerdown:mouse1true pointerup:mouse1true click"));
+}
+
+#[test]
 fn location_assignment_asks_for_navigation() {
     let mut p = page("<!doctype html><script>location.href = 'next.html?x=1';</script>");
     let to = p.take_script_navigation().expect("a navigation");

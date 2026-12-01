@@ -42,6 +42,19 @@
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight.
+* **test_driver.** The runner serves its own `resources/testdriver-vendor.js`
+  (`crates/bb-webapi/tests/support/`). It emulates WebDriver input with
+  `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event; bb-webapi
+  installs it only when `Embedder::test_driver` says so, never in the browser.
+  * `click`, action sequences (pointer moves, downs and ups, key downs and ups, pauses) and
+    `send_keys` send pointer, mouse and key events, each in a task of its own, with user
+    activation.
+  * There's no layout, so a click goes straight to the element it names: no hit testing,
+    no scrolling into view.
+  * Keys don't type into text controls or move focus with Tab, because editing and focus
+    navigation are bb-engine's.
+  * The other commands (cookies, permissions, window management, …) reject as
+    unimplemented.
 * **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics and
   console output, `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
   leaving a core to the fixture server and the tests' helper threads),

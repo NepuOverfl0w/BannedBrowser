@@ -345,6 +345,12 @@ impl Vm {
         true
     }
 
+    /// HTML §8.1.3.5 the entry realm: the realm of the outermost code running now (the
+    /// bottom frame: a task's script or callback), else the current realm.
+    pub fn entry_realm(&self) -> u32 {
+        self.frames.first().map_or(self.cur_realm, |f| f.realm)
+    }
+
     /// Whether realm `id` exists and wasn't dropped.
     pub fn realm_alive(&self, id: u32) -> bool {
         id == self.cur_realm || self.realms.get(id as usize).is_some_and(Option::is_some)

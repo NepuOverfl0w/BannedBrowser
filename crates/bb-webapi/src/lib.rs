@@ -603,13 +603,16 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 .map(|t| t.id)
         };
         let Some(id) = next else { break };
-        let (cb, args) = {
+        let (cb, args, nesting) = {
             let mut timers = h.timers.borrow_mut();
             let Some(i) = timers.iter().position(|t| t.id == id) else { break };
             let t = &mut timers[i];
-            let cb = (t.callback.clone(), t.args.clone());
+            let cb = (t.callback.clone(), t.args.clone(), t.nesting);
             match t.interval {
                 Some(iv) => {
+                    // Each repetition is one level deeper (HTML §8.6 step 10).
+                    let iv = if t.nesting > 5 && iv < 4.0 { 4.0 } else { iv };
+                    t.nesting += 1;
                     t.due = now + iv.max(1.0);
                     let seq = h.timer_seq.get();
                     h.timer_seq.set(seq + 1);
@@ -623,6 +626,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         };
         ran = true;
         begin_task(vm);
+        let outer = h.timer_nesting.replace(Some(nesting));
         let r = match cb {
             Value::String(s) => {
                 let src = bb_js::vm::to_rust(&s);
@@ -631,7 +635,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             }
             f => vm.call(&f, Value::Undefined, args).map(|_| ()),
         };
+        // The microtask checkpoint is part of the timer's task.
         end_task(vm, h, r);
+        h.timer_nesting.set(outer);
     }
     ran
 }

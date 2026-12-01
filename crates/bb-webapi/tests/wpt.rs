@@ -188,6 +188,9 @@ impl Embedder for TestEmbedder {
     fn nested_browsing(&self) -> bool {
         true
     }
+    fn test_driver(&self) -> bool {
+        true
+    }
     /// Images decode from the checkout (as a browser would have loaded them).
     fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
         let req = bb_webapi::net::HttpRequest {
@@ -237,6 +240,16 @@ fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRespons
         });
     }
     let mut path = req.url.pathname();
+    // The runner's WebDriver emulation (see support/testdriver-vendor.js).
+    if path == "/resources/testdriver-vendor.js" {
+        return Ok(bb_webapi::net::HttpResponse {
+            url: req.url,
+            status: 200,
+            status_text: "OK".into(),
+            headers: vec![("content-type".into(), "text/javascript".into())],
+            body: include_bytes!("support/testdriver-vendor.js").to_vec(),
+        });
+    }
     // wptserve's alias for the WebIDL parser idlharness.js loads.
     if path == "/resources/WebIDLParser.js" {
         path = "/resources/webidl2/lib/webidl2.js".to_string();

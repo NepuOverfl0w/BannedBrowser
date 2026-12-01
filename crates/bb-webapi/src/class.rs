@@ -131,6 +131,8 @@ interfaces! {
     CustomEvent: Event;
     UIEvent: Event;
     MouseEvent: UIEvent;
+    PointerEvent: MouseEvent;
+    InputEvent: UIEvent;
     KeyboardEvent: UIEvent;
     FocusEvent: UIEvent;
     ErrorEvent: Event;
@@ -378,6 +380,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::UIEvent | C::MouseEvent | C::KeyboardEvent | C::FocusEvent | C::ErrorEvent => {
             (crate::events::event_ctor, 1)
         }
+        C::PointerEvent | C::InputEvent => (crate::events::event_ctor, 1),
         C::Text => (crate::dom::text_ctor, 0),
         C::Comment => (crate::dom::comment_ctor, 0),
         C::DocumentFragment => (crate::dom::fragment_ctor, 0),
@@ -654,6 +657,8 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::ValidityState => crate::internals::setup_validity_state(vm, proto),
         C::CustomStateSet => crate::internals::setup_custom_state_set(vm, proto),
         C::MouseEvent => crate::events::setup_mouse_event(vm, proto),
+        C::PointerEvent => crate::events::setup_pointer_event(vm, proto),
+        C::InputEvent => crate::events::setup_input_event(vm, proto),
         C::FocusEvent => crate::events::setup_focus_event(vm, proto),
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),

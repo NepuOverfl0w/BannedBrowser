@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 13,970 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 13,952 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -105,24 +105,26 @@ multi-byte form tests submit into frames and keep `contentWindow` across the nav
 so 583 whole-file failures there now run (and pass) in full. No directory's pass count
 went down.
 
-**Web API WPT: 1,253,188 / 1,266,919 subtests (98.9 %), 4,167 / 6,050 files fully passing**
-(13,970 known failures on Linux). The failures are in `target/wpt-failures.txt` after a
+**Web API WPT: 1,253,237 / 1,266,971 subtests (98.9 %), 4,188 / 6,050 files fully passing**
+(13,952 known failures on Linux). Since the runner emulates `test_driver` input, tests
+that click or press keys run in full, so some directories count more subtests than
+before. The failures are in `target/wpt-failures.txt` after a
 run (CI uploads it).
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 55,442 / 61,095 | 5,653 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 173) |
-| `html/` (canvas, details, constraints) | 2,955 / 4,950 | 1,995 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
+| `dom/` | 55,467 / 61,095 | 5,628 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
+| `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 3,621 / 4,679 | 1,058 (scoped registries 555, reactions 170) |
 | `service-workers/` | 1,339 / 2,115 | 776 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,553 / 6,007 | 454 (basic, request, body, subresource destinations, cookies in the runner) |
-| `shadow-dom/` | 9,088 / 9,537 | 449 (reference-target, focus navigation) |
+| `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
-| `html/browsers/` | 932 / 1,156 | 224 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
+| `html/browsers/` | 935 / 1,156 | 221 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
 | `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
 | `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
-| `html/user-activation/` | 12 / 87 | 75 (the runner has no `test_driver` to click) |
+| `html/user-activation/` | 23 / 90 | 67 (Fullscreen API, History and Navigation APIs) |
 | `url/` | 11,073 / 11,109 | 36 |
 | `FileAPI/` | 1,584 / 1,602 | 18 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
@@ -154,8 +156,7 @@ full. The main gaps behind the failures above:
   don't work yet. A window's initial about:blank Window isn't literally reused: its
   expandos, handlers and listeners carry over to the first same-origin document, but its
   built-ins (`w.Object`, …) are new. No `history` object (History API) or `matchMedia`.
-  The WPT runner has no `test_driver` (WebDriver input), so the user activation tests
-  can't send clicks.
+  No Fullscreen API, which most user activation tests use to consume activation.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,
     and a platform object of another realm can't be unwrapped, so `adoptNode`/`appendChild`
@@ -193,8 +194,10 @@ full. The main gaps behind the failures above:
 * **Forms:** some `pattern` regular expressions still exceed the matcher's budget; file
   pickers, native drag-and-drop and the storage event are unfinished.
 * **Test runner:** the fixture bridge (`tests/server/wptserver.py`) carries logical URLs over
-  loopback HTTP; it doesn't test TLS or network timing, has no cookie jar, and a few
-  test-driver facilities (native keys, layout-driven input) aren't emulated.
+  loopback HTTP; it doesn't test TLS or network timing, and has no cookie jar. Its
+  `test_driver` sends trusted pointer, mouse and key events to elements, but without
+  layout (no hit testing), text editing or Tab navigation, which live in bb-engine; tests
+  that need those still fail (docs/TESTING.md).
 
 ## Verification
 

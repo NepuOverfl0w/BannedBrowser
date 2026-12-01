@@ -2695,6 +2695,7 @@ pub fn setup_abort_signal(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             callback: Value::Object(f),
             args: Vec::new(),
             seq,
+            nesting: 0,
         });
         Ok(Value::Object(s))
     });
