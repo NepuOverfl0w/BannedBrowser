@@ -1052,7 +1052,7 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
             // A service worker's imported scripts come from its stored script resources.
             let fetched = match crate::service_worker::import_script(&h, &u) {
                 Some(r) => r,
-                None => h.embedder.fetch_script(&u),
+                None => fetch_imported_script(vm, &h, &u),
             };
             let src = match fetched {
                 Ok(s) => s,
@@ -1073,6 +1073,42 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
     vm.heap.obj_mut(g).props.remove(&PropKey::lit("print"));
     install_worker_navigator(vm, g);
     crate::window::setup_global_scope(vm, g);
+}
+
+/// HTML §8.1.3.2 "fetch a classic worker-imported script": a same-origin-credentials GET
+/// whose response must be ok and have a JavaScript MIME type (data: and blob: URLs too),
+/// decoded as UTF-8.
+fn fetch_imported_script(vm: &Vm, h: &Host, url: &Url) -> Result<String, String> {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url: url.clone(),
+        headers: Vec::new(),
+        body: None,
+        credentials: crate::net::credentials_for(h, "same-origin"),
+        allowed_origin: None,
+        redirect: crate::net::RedirectMode::Follow,
+        cache: crate::net::CacheMode::Default,
+        referrer: None,
+        referrer_policy: String::new(),
+        keepalive: false,
+    };
+    let response = match crate::blob::blob_fetch(vm, h, &req) {
+        Some(r) => r?,
+        None => h.embedder.fetch_sync(req)?,
+    };
+    if !(200..300).contains(&response.status) {
+        return Err(format!("HTTP {}", response.status));
+    }
+    let content_type = response
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("");
+    if !crate::service_worker::javascript_mime(content_type) {
+        return Err(format!("'{content_type}' is not a JavaScript MIME type"));
+    }
+    Ok(String::from_utf8_lossy(&response.body).into_owned())
 }
 
 fn install_worker_location(vm: &mut Vm, g: ObjRef) {

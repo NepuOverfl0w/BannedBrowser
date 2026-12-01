@@ -7757,90 +7757,6 @@ workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty
 workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/potato is blocked.
 workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: video/mpeg is blocked.
 workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: zzz/zzz is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: TEXT/HTML is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: TeXt/HtMl is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: Text/html is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: aaa/aaa is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: application/octet-stream is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: application/xml is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: image/png is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: potato/text is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/Html is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/csv is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/csv; charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/csv;bla;bla is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/csv;charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/html is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/plain is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: text/potato is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: video/mpeg is blocked.
-workers/importscripts_mime.any.js#sharedworker	importScripts() requires scripty MIME types: zzz/zzz is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: TEXT/HTML is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: TeXt/HtMl is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: Text/html is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: aaa/aaa is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: application/octet-stream is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: application/xml is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: image/png is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: potato/text is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/Html is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/csv is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/csv; charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/csv;bla;bla is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/csv;charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/html is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/plain is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: text/potato is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: video/mpeg is blocked.
-workers/importscripts_mime.any.js#worker	importScripts() requires scripty MIME types: zzz/zzz is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: application/javascript is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: text/ecmascript is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: text/javascript is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: text/javascript; charset=utf-8 is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: text/javascript;bla;bla is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for blob: URLs: text/javascript;charset=utf-8 is allowed.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: TEXT/HTML is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: TeXt/HtMl is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: Text/html is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: aaa/aaa is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: application/octet-stream is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: application/xml is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: image/png is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: potato/text is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/Html is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/csv is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/csv; charset=utf-8 is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/csv;bla;bla is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/csv;charset=utf-8 is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/html is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/plain is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: text/potato is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: video/mpeg is blocked.
-workers/importscripts_mime_local.any.js#sharedworker	importScripts() requires scripty MIME types for data: URLs: zzz/zzz is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: application/javascript is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: text/ecmascript is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: text/javascript is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: text/javascript; charset=utf-8 is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: text/javascript;bla;bla is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for blob: URLs: text/javascript;charset=utf-8 is allowed.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: TEXT/HTML is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: TeXt/HtMl is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: Text/html is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: aaa/aaa is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: application/octet-stream is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: application/xml is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: image/png is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: potato/text is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/Html is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/csv is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/csv; charset=utf-8 is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/csv;bla;bla is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/csv;charset=utf-8 is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/html is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/plain is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: text/potato is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: video/mpeg is blocked.
-workers/importscripts_mime_local.any.js#worker	importScripts() requires scripty MIME types for data: URLs: zzz/zzz is blocked.
 workers/interfaces/WorkerGlobalScope/close/setTimeout.html	close() and setTimeout
 workers/interfaces/WorkerGlobalScope/location/redirect-module.html	*
 workers/interfaces/WorkerGlobalScope/location/redirect-module.html	WorkerLocation with redirects: module dedicated workers
@@ -7883,7 +7799,6 @@ workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evalua
 workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evaluation error => Worker.onerror handler
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	*
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	onerror, "not handled" with only window.onerror defined
-workers/interfaces/WorkerUtils/importScripts/blob-url.worker.js	Blob URLs work on importScripts
 workers/interfaces/WorkerUtils/importScripts/blob-url.worker.js	Revoking a blob URL in an earlier script will not fail
 workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin syntax error
 workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin throw

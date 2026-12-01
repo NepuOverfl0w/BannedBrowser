@@ -46,6 +46,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `importScripts()` fetches like HTML §8.1.3.2's "fetch a classic worker-imported script":
+  the response must be ok and have a JavaScript MIME type, for `data:` and `blob:` URLs
+  too, else a NetworkError.
 - The rendering update runs the focus fixup rule (HTML §6.6.4): a focused element that a
   style change hid (or that became inert or disabled) loses focus, with `blur`.
 - `Document::generation` changes with style-affecting state (custom element

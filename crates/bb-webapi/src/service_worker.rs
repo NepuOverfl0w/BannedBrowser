@@ -1455,7 +1455,7 @@ fn job_failed(job: &JobStart, worker: u64, name: &str, msg: &str) {
 }
 
 /// The JavaScript MIME types (MIME Sniffing §4.6), for the service worker script check.
-fn javascript_mime(content_type: &str) -> bool {
+pub(crate) fn javascript_mime(content_type: &str) -> bool {
     let essence = content_type.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
     matches!(
         essence.as_str(),
