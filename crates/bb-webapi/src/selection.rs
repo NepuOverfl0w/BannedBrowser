@@ -60,10 +60,10 @@ fn current(h: &Host) -> Option<(ObjRef, usize, RangeData)> {
 
 /// Whether `n`'s root is the window's document (the selection's document).
 fn in_document(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(false);
     }
-    with_doc(vm, h, 0, |d| range::root(d, n.id) == Document::ROOT)
+    with_doc(vm, h, h.main(), |d| range::root(d, n.id) == Document::ROOT)
 }
 
 /// Point checks: a doctype is never a boundary point, and the offset fits.
@@ -110,7 +110,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "getSelection", 0, |vm, c| {
         let (h, n) = crate::host::this_node(vm, &c.this, C::Document)?;
         // Only the window's document has a browsing context.
-        if n.doc != 0 {
+        if n.doc != h.main() {
             return Ok(Value::Null);
         }
         Ok(selection_object(vm, &h))
@@ -258,7 +258,7 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
             set_new_range(vm, &h, focus, focus, Direction::Forwards)?;
             return Ok(Value::Undefined);
         }
-        let order = with_doc(vm, &h, 0, |d| range::position(d, anchor, focus))?;
+        let order = with_doc(vm, &h, h.main(), |d| range::position(d, anchor, focus))?;
         let (s, e, dir) = match order {
             Ordering::Greater => (focus, anchor, Direction::Backwards),
             _ => (anchor, focus, Direction::Forwards),
@@ -278,7 +278,7 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
             return Ok(Value::Undefined);
         }
         let (anchor, focus) = (Bp { node: an, offset: ao }, Bp { node: fnode, offset: fo });
-        let order = with_doc(vm, &h, 0, |d| range::position(d, anchor, focus))?;
+        let order = with_doc(vm, &h, h.main(), |d| range::position(d, anchor, focus))?;
         let (s, e, dir) = match order {
             Ordering::Greater => (focus, anchor, Direction::Backwards),
             _ => (anchor, focus, Direction::Forwards),
@@ -316,7 +316,7 @@ pub fn setup_selection(vm: &mut Vm, proto: ObjRef) {
         if r.attr_root.is_some() || !in_document(vm, &h, n)? {
             return Ok(Value::Bool(false));
         }
-        let b = with_doc(vm, &h, 0, |d| {
+        let b = with_doc(vm, &h, h.main(), |d| {
             let len = range::node_len(d, n.id);
             let (first, last) = (Bp { node: n, offset: 0 }, Bp { node: n, offset: len });
             if partial {

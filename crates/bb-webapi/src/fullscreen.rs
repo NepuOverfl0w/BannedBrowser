@@ -57,7 +57,7 @@ impl State {
 // ---- the model (Fullscreen §2) ----
 
 fn flagged(h: &Host, id: NodeId) -> bool {
-    h.docs.borrow()[0].node(id).flags.contains(NodeFlags::FULLSCREEN)
+    h.docs.borrow()[h.main() as usize].node(id).flags.contains(NodeFlags::FULLSCREEN)
 }
 
 /// The document's "fullscreen element": the topmost element in its top layer whose
@@ -76,7 +76,7 @@ fn simple(h: &Host) -> bool {
 
 /// "Fullscreen an element" (steps 3–5; there are no popovers to hide).
 fn fullscreen_an_element(h: &Host, id: NodeId) {
-    h.docs.borrow_mut()[0].set_flag(id, NodeFlags::FULLSCREEN, true);
+    h.docs.borrow_mut()[h.main() as usize].set_flag(id, NodeFlags::FULLSCREEN, true);
     let mut s = h.fullscreen.borrow_mut();
     s.top_layer.retain(|&x| x != id);
     s.top_layer.push(id);
@@ -84,7 +84,7 @@ fn fullscreen_an_element(h: &Host, id: NodeId) {
 
 /// "Unfullscreen an element": unset its flags and remove it from the top layer at once.
 fn unfullscreen_element(h: &Host, id: NodeId) {
-    h.docs.borrow_mut()[0].set_flag(id, NodeFlags::FULLSCREEN, false);
+    h.docs.borrow_mut()[h.main() as usize].set_flag(id, NodeFlags::FULLSCREEN, false);
     let mut s = h.fullscreen.borrow_mut();
     s.iframe_flag.retain(|&x| x != id);
     s.keyboard_lock.retain(|&x| x != id);
@@ -169,7 +169,7 @@ fn policy_allows(h: &Rc<Host>) -> bool {
     }
     let (allowfullscreen, allow, src, srcdoc) = {
         let docs = parent.docs.borrow();
-        let e = docs[0].element(container);
+        let e = docs[parent.main() as usize].element(container);
         (
             e.is_some_and(|e| e.attr("allowfullscreen").is_some()),
             e.and_then(|e| e.attr("allow")).map(str::to_string),
@@ -185,7 +185,7 @@ fn policy_allows(h: &Rc<Host>) -> bool {
     // Permissions Policy §9.6 "declared origin": the src attribute's URL's origin, or the
     // parent's for srcdoc, a missing or unparsable src, and about: URLs.
     let declared = match src.as_deref().filter(|s| !s.is_empty() && !srcdoc) {
-        Some(src) => match base_url(&parent, 0).join(src) {
+        Some(src) => match base_url(&parent, parent.main()).join(src) {
             Ok(u) if u.scheme() != "about" => frames::FrameOrigin::of_url(&u),
             _ => parents.clone(),
         },
@@ -221,7 +221,7 @@ fn supported(h: &Rc<Host>) -> bool {
 
 /// §3 "fullscreen element ready check" (popovers don't exist yet, so they are all hidden).
 fn ready(h: &Rc<Host>, n: NodeRef) -> bool {
-    n.doc == 0 && h.docs.borrow()[0].is_connected(n.id) && allowed(h)
+    n.doc == h.main() && h.docs.borrow()[h.main() as usize].is_connected(n.id) && allowed(h)
 }
 
 // ---- requestFullscreen() ----
@@ -283,7 +283,7 @@ fn request_fullscreen(vm: &mut Vm, c: NativeCall) -> R {
     }
     // Steps 1–3: pendingDoc is this's node document (only a window's document can be
     // fully active).
-    if n.doc != 0 || !fully_active(&h) {
+    if n.doc != h.main() || !fully_active(&h) {
         let e = type_error(vm, "the element's document is not fully active");
         settle(vm, &reject, e)?;
         return Ok(Value::Object(p));
@@ -291,7 +291,7 @@ fn request_fullscreen(vm: &mut Vm, c: NativeCall) -> R {
     // Step 5.
     let kind_ok = {
         let docs = h.docs.borrow();
-        docs[0].element(n.id).is_some_and(|e| match e.ns {
+        docs[h.main() as usize].element(n.id).is_some_and(|e| match e.ns {
             Namespace::Html => e.name != "dialog",
             Namespace::Svg => e.name == "svg",
             Namespace::MathMl => e.name == "math",
@@ -337,7 +337,7 @@ fn request_steps(vm: &mut Vm, c: NativeCall) -> R {
     let n = n.filter(|n| !matches!(error, Value::Bool(true)) && ready(&h, *n));
     let Some(n) = n else {
         // Step 10.
-        let id = node_of(vm, &this).filter(|n| n.doc == 0).map(|n| n.id);
+        let id = node_of(vm, &this).filter(|n| n.doc == h.main()).map(|n| n.id);
         queue_event(&h, "fullscreenerror", id);
         let e = type_error(vm, "fullscreen request denied");
         settle(vm, &reject, e)?;
@@ -353,7 +353,7 @@ fn request_steps(vm: &mut Vm, c: NativeCall) -> R {
         if fullscreen_element(doc) == Some(*element) {
             continue;
         }
-        if i == 0 && doc.docs.borrow()[0].is_html(*element, "iframe") {
+        if i == 0 && doc.docs.borrow()[doc.main() as usize].is_html(*element, "iframe") {
             doc.fullscreen.borrow_mut().iframe_flag.push(*element);
         }
         fullscreen_an_element(doc, *element);
@@ -393,7 +393,7 @@ pub fn exit_fullscreen(vm: &mut Vm, h: &Rc<Host>) -> R {
     };
     // Step 7.
     if let Some(fe) = fullscreen_element(&doc) {
-        if !doc.docs.borrow()[0].is_connected(fe) {
+        if !doc.docs.borrow()[doc.main() as usize].is_connected(fe) {
             queue_event(&doc, "fullscreenchange", Some(fe));
             unfullscreen_element(&doc, fe);
         }
@@ -539,12 +539,12 @@ pub fn key_event(vm: &mut Vm, h: &Rc<Host>, ty: &str, key: Option<&str>) -> JsRe
 /// §2 "removing steps": a removed element (or one in the removed subtree) leaves
 /// fullscreen and the top layer.
 pub fn removed(vm: &mut Vm, h: &Rc<Host>, node: NodeRef) -> JsResult<()> {
-    if node.doc != 0 || h.fullscreen.borrow().top_layer.is_empty() {
+    if node.doc != h.main() || h.fullscreen.borrow().top_layer.is_empty() {
         return Ok(());
     }
     let nodes: Vec<NodeId> = {
         let docs = h.docs.borrow();
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         d.shadow_including_descendants(node.id)
             .into_iter()
             .filter(|&x| d.node(x).flags.contains(NodeFlags::FULLSCREEN))
@@ -567,8 +567,10 @@ pub fn removed(vm: &mut Vm, h: &Rc<Host>, node: NodeRef) -> JsResult<()> {
 pub fn run_steps(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
     let pending = std::mem::take(&mut h.fullscreen.borrow_mut().pending);
     for (ty, id) in pending {
-        let target = id.filter(|&x| h.docs.borrow()[0].is_connected(x)).unwrap_or(bb_dom::Document::ROOT);
-        let target = wrap(vm, h, NodeRef { doc: 0, id: target })?;
+        let target = id
+            .filter(|&x| h.docs.borrow()[h.main() as usize].is_connected(x))
+            .unwrap_or(bb_dom::Document::ROOT);
+        let target = wrap(vm, h, NodeRef { doc: h.main(), id: target })?;
         crate::events::fire_composed(vm, h, target, ty)?;
     }
     Ok(())
@@ -595,20 +597,20 @@ fn lenient_shadow_root(vm: &mut Vm, c: NativeCall) -> R {
 
 /// §3 DocumentOrShadowRoot `fullscreenElement`, retargeted against `this`.
 fn element_of(vm: &mut Vm, h: &Rc<Host>, n: NodeRef) -> R {
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(Value::Null);
     }
     let Some(fe) = fullscreen_element(h) else { return Ok(Value::Null) };
     // Step 1: a shadow root whose host isn't connected.
-    if !h.docs.borrow()[0].is_connected(n.id) {
+    if !h.docs.borrow()[h.main() as usize].is_connected(n.id) {
         return Ok(Value::Null);
     }
-    let fe = wrap(vm, h, NodeRef { doc: 0, id: fe })?;
+    let fe = wrap(vm, h, NodeRef { doc: h.main(), id: fe })?;
     let this = wrap(vm, h, n)?;
     let candidate = crate::events::retarget(vm, h, &fe, &this)?;
     let same_tree = node_of(vm, &candidate).is_some_and(|cn| {
         let docs = h.docs.borrow();
-        docs[0].tree_root(cn.id) == docs[0].tree_root(n.id)
+        docs[h.main() as usize].tree_root(cn.id) == docs[h.main() as usize].tree_root(n.id)
     });
     Ok(if same_tree { candidate } else { Value::Null })
 }
@@ -622,7 +624,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "fullscreenEnabled",
         |vm, c| {
             let (h, n) = this_node(vm, &c.this, C::Document)?;
-            Ok(Value::Bool(n.doc == 0 && allowed(&h) && supported(&h)))
+            Ok(Value::Bool(n.doc == h.main() && allowed(&h) && supported(&h)))
         },
         Some(lenient_document),
     );
@@ -632,7 +634,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "fullscreen",
         |vm, c| {
             let (h, n) = this_node(vm, &c.this, C::Document)?;
-            Ok(Value::Bool(n.doc == 0 && fullscreen_element(&h).is_some()))
+            Ok(Value::Bool(n.doc == h.main() && fullscreen_element(&h).is_some()))
         },
         Some(lenient_document),
     );
@@ -649,7 +651,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     );
     op(vm, proto, "exitFullscreen", 0, |vm, c| {
         let h = match this_node(vm, &c.this, C::Document) {
-            Ok((h, n)) if n.doc == 0 => h,
+            Ok((h, n)) if n.doc == h.main() => h,
             other => {
                 let (p, _, reject) = new_promise(vm);
                 let e = match other {

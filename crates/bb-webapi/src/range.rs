@@ -283,7 +283,7 @@ pub fn range_ctor(vm: &mut Vm, c: NativeCall) -> R {
         Value::Object(p) => Some(p),
         _ => None,
     };
-    let doc = NodeRef { doc: 0, id: Document::ROOT };
+    let doc = NodeRef { doc: h.main(), id: Document::ROOT };
     let bp = Bp { node: doc, offset: 0 };
     new_range(vm, &h, RangeData { start: bp, end: bp, live: true, attr_root: None }, proto)
 }

@@ -141,10 +141,11 @@ impl PageEmbedder {
             return;
         };
         let Ok(docs) = host.docs.try_borrow() else { return };
-        if container.index() >= docs[0].len() {
+        let doc = &docs[host.main() as usize];
+        if container.index() >= doc.len() {
             return; // The native page currently owns the parent's document.
         }
-        let (w, h) = parent.frame_viewport(&docs[0], *container);
+        let (w, h) = parent.frame_viewport(doc, *container);
         bb_webapi::Embedder::set_viewport(self, w as f64, h as f64);
     }
 
@@ -282,7 +283,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         container: NodeId,
     ) -> Option<Rc<dyn bb_webapi::Embedder>> {
         let docs = parent_host.docs.try_borrow().ok()?;
-        let doc = &docs[0];
+        let doc = &docs[parent_host.main() as usize];
         let rect = self.frame_viewport(doc, container);
         let parent = self.layout.borrow();
         let px = |name: &str| doc.attr(container, name).and_then(|v| v.trim().parse().ok());

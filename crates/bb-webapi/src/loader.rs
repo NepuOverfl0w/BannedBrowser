@@ -2,7 +2,7 @@
 //! script elements, §8.4.3 document.write, §13.2.7 "the end").
 //!
 //! The parser owns the document while it pumps; between pumps (when a `</script>` paused
-//! it) the document is back in `Host::docs[0]` for scripts to use. External scripts are
+//! it) the document is back in the window's slot of `Host::docs` for scripts to use. External scripts are
 //! fetched synchronously through the embedder; `defer` and module scripts wait for the end
 //! of parsing; `async` ones run as soon as they are fetched (here: at once).
 
@@ -15,7 +15,7 @@ use bb_js::{JsResult, Value, Vm};
 use crate::class::C;
 use crate::host::*;
 
-/// Run the parser on document 0 until a script element closes (or until the tokenizer
+/// Run the parser on the window's document until a script element closes (or until the tokenizer
 /// passes `end`, for document.write).
 fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
     loop {
@@ -23,37 +23,37 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             let mut p = h.parser.try_borrow_mut().ok()?;
             let tb = p.as_mut()?;
             let mut docs = h.docs.try_borrow_mut().ok()?;
-            let before = docs[0].len();
+            let before = docs[h.main() as usize].len();
             let (disabled, defs) = {
                 let r = h.ce.borrow();
                 (
                     // The document's parser creates elements with its registry (the window's).
                     r.defs
                         .iter()
-                        .filter(|d| d.registry == 0 && d.disable_shadow)
+                        .filter(|d| d.registry == h.win_reg.get() && d.disable_shadow)
                         .map(|d| d.name.clone())
                         .collect(),
                     r.defs
                         .iter()
-                        .filter(|d| d.registry == 0)
+                        .filter(|d| d.registry == h.win_reg.get())
                         .map(|d| (d.name.clone(), d.local_name.clone()))
                         .collect(),
                 )
             };
             tb.set_shadow_disabled_names(disabled);
             tb.set_custom_definitions(defs);
-            std::mem::swap(&mut tb.doc, &mut docs[0]);
+            std::mem::swap(&mut tb.doc, &mut docs[h.main() as usize]);
             let r = match end {
                 Some(e) => tb.pump_until(e),
                 None => tb.pump(),
             };
-            std::mem::swap(&mut tb.doc, &mut docs[0]);
+            std::mem::swap(&mut tb.doc, &mut docs[h.main() as usize]);
             h.dirty.set(true);
             (r, before)
         };
         parsed_records(vm, h, before);
         parsed_slots(vm, h, before);
-        crate::details::parsed(vm, h, 0, before);
+        crate::details::parsed(vm, h, h.main(), before);
         parsed_frames(vm, h, before);
         crate::ce::parsed(vm, h, before);
         match r? {
@@ -69,7 +69,7 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             // "insert an element at the adjusted insertion location": its reactions run now.
             Pause::Inserted(n) => {
                 crate::ce::enter(h);
-                crate::ce::inserted(vm, h, &[NodeRef { doc: 0, id: n }]);
+                crate::ce::inserted(vm, h, &[NodeRef { doc: h.main(), id: n }]);
                 crate::ce::leave(vm, h);
             }
         }
@@ -94,8 +94,8 @@ fn construct_for_parser(
     crate::ce::enter(h);
     vm.terminated = false;
     vm.fuel = Some(crate::SCRIPT_FUEL);
-    let el = match crate::ce::create(vm, h, 0, name, is, Some(0)) {
-        Ok(Some(v)) => node_of(vm, &v).filter(|n| n.doc == 0),
+    let el = match crate::ce::create(vm, h, h.main(), name, is, Some(h.win_reg.get())) {
+        Ok(Some(v)) => node_of(vm, &v).filter(|n| n.doc == h.main()),
         Ok(None) => None,
         Err(e) => {
             if vm.terminated {
@@ -126,7 +126,7 @@ fn construct_for_parser(
 fn parsed_slots(vm: &mut Vm, h: &Host, before: usize) {
     let parents: Vec<NodeId> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         if !d.has_shadow_trees() {
             return;
         }
@@ -137,7 +137,7 @@ fn parsed_slots(vm: &mut Vm, h: &Host, before: usize) {
         ps
     };
     for p in parents {
-        crate::shadow::tree_changed(vm, h, NodeRef { doc: 0, id: p });
+        crate::shadow::tree_changed(vm, h, NodeRef { doc: h.main(), id: p });
     }
 }
 
@@ -148,7 +148,7 @@ fn parsed_frames(vm: &mut Vm, h: &Host, before: usize) {
     }
     let found: Vec<NodeId> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         (before..d.len())
             .map(|i| NodeId(i as u32))
             .filter(|&x| d.is_html(x, "iframe") || d.is_html(x, "frame"))
@@ -175,7 +175,7 @@ fn parsed_records(vm: &mut Vm, h: &Host, before: usize) {
     }
     let recs: Vec<(NodeId, NodeId, Option<NodeId>, Option<NodeId>)> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         (before..d.len())
             .filter_map(|i| {
                 let id = NodeId(i as u32);
@@ -188,7 +188,7 @@ fn parsed_records(vm: &mut Vm, h: &Host, before: usize) {
             })
             .collect()
     };
-    let n = |id: NodeId| NodeRef { doc: 0, id };
+    let n = |id: NodeId| NodeRef { doc: h.main(), id };
     for (id, p, prev, next) in recs {
         if let Err(e) =
             crate::mutation::tree_record(vm, h, n(p), vec![n(id)], Vec::new(), prev.map(n), next.map(n))
@@ -198,7 +198,7 @@ fn parsed_records(vm: &mut Vm, h: &Host, before: usize) {
     }
 }
 
-/// Parse `html` into document 0, running its scripts; then the end of parsing (deferred
+/// Parse `html` into the window's document, running its scripts; then the end of parsing (deferred
 /// scripts, DOMContentLoaded). The load event is the embedder's to fire, once subresources
 /// are in (`fire_load`).
 pub fn load(vm: &mut Vm, h: &Host, html: &str) {
@@ -212,7 +212,7 @@ pub fn load(vm: &mut Vm, h: &Host, html: &str) {
         // HTML §13.2.6.4.8 a "script" end tag: a microtask checkpoint first (the JavaScript
         // execution context stack is empty here).
         vm.run_jobs();
-        prepare_script(vm, h, NodeRef { doc: 0, id: script }, true);
+        prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
     }
     *h.parser.borrow_mut() = None;
     register_handlers(vm, h);
@@ -227,7 +227,7 @@ fn the_end(vm: &mut Vm, h: &Host) {
     for s in deferred {
         execute_element(vm, h, s);
     }
-    if let Ok(doc) = wrap(vm, h, NodeRef { doc: 0, id: Document::ROOT }) {
+    if let Ok(doc) = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT }) {
         if let Err(e) = crate::events::fire(vm, h, doc, "DOMContentLoaded", true, false) {
             crate::events::report_exception(vm, e);
         }
@@ -257,28 +257,28 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
 }
 
 fn fire_ready_state_change(vm: &mut Vm, h: &Host) -> JsResult<()> {
-    let doc = wrap(vm, h, NodeRef { doc: 0, id: Document::ROOT })?;
+    let doc = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT })?;
     crate::events::fire(vm, h, doc, "readystatechange", false, false)?;
     Ok(())
 }
 
-/// Register `on…` content attributes of elements added to document 0 since last time.
+/// Register `on…` content attributes of elements added to the window's document since last time.
 pub fn register_handlers(vm: &mut Vm, h: &Host) {
-    let (from, to) = (h.scanned.get(), h.docs.borrow().first().map_or(0, |d| d.len() as u32));
+    let (from, to) = (h.scanned.get(), h.docs.borrow().get(h.main() as usize).map_or(0, |d| d.len() as u32));
     if to <= from {
         return;
     }
     h.scanned.set(to);
     let with_handlers: Vec<NodeId> = {
         let docs = h.docs.borrow();
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         (from..to)
             .map(NodeId)
             .filter(|&n| d.element(n).is_some_and(|e| e.attrs.iter().any(|a| a.name.starts_with("on"))))
             .collect()
     };
     for n in with_handlers {
-        if let Err(e) = crate::events::parsed_attributes(vm, h, NodeRef { doc: 0, id: n }) {
+        if let Err(e) = crate::events::parsed_attributes(vm, h, NodeRef { doc: h.main(), id: n }) {
             crate::events::report_exception(vm, e);
         }
     }
@@ -398,7 +398,7 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         )
     });
     let Ok((ty, src, defer, is_async, nomodule, connected, text)) = info else { return };
-    if !connected || s.doc != 0 {
+    if !connected || s.doc != h.main() {
         return;
     }
     if src.is_none() && text.is_empty() {
@@ -617,19 +617,19 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
     }
     let (h, n) = this_node(vm, &c.this, C::Document)?;
     // Step 3: not while the parser is constructing a custom element.
-    if n.doc == 0 && h.throw_on_dynamic_markup.get() > 0 {
+    if n.doc == h.main() && h.throw_on_dynamic_markup.get() > 0 {
         return crate::exception::throw(
             vm,
             "InvalidStateError",
             "document.write while a custom element is constructed",
         );
     }
-    if n.doc != 0 {
+    if n.doc != h.main() {
         // Documents without a browsing context have no parser to write to (not done yet).
         log::debug!("document.write to a document that isn't a window's ignored");
         return Ok(Value::Undefined);
     }
-    if h.doc_types.borrow().first().map(String::as_str) != Some("text/html") {
+    if h.doc_types.borrow().get(h.main() as usize).map(String::as_str) != Some("text/html") {
         return crate::exception::throw(vm, "InvalidStateError", "document.write needs an HTML document");
     }
     // Step 5: no insertion point means a new document (unless an external script is running).
@@ -663,7 +663,7 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
         match pump(vm, &h, Some(end)) {
             Some(script) => {
                 register_handlers(vm, &h);
-                prepare_script(vm, &h, NodeRef { doc: 0, id: script }, true);
+                prepare_script(vm, &h, NodeRef { doc: h.main(), id: script }, true);
             }
             None => break,
         }
@@ -686,7 +686,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         return crate::exception::throw(vm, "InvalidStateError", "document.open needs an HTML document");
     }
     // Step 3: not while the parser is constructing a custom element.
-    if doc == 0 && h.throw_on_dynamic_markup.get() > 0 {
+    if doc == h.main() && h.throw_on_dynamic_markup.get() > 0 {
         return crate::exception::throw(
             vm,
             "InvalidStateError",
@@ -694,11 +694,11 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         );
     }
     // Only the window's document has a parser here; an active parser keeps the document.
-    if doc != 0 || h.parser.borrow().is_some() || h.frames.borrow().ignore_destructive > 0 {
+    if doc != h.main() || h.parser.borrow().is_some() || h.frames.borrow().ignore_destructive > 0 {
         return Ok(());
     }
     // Step 11: erase the document's and the window's event listeners and handlers.
-    let doc_obj = wrap(vm, h, NodeRef { doc: 0, id: Document::ROOT })?;
+    let doc_obj = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT })?;
     let mut targets: Vec<bb_js::vm::heap::ObjRef> = Vec::new();
     if let Value::Object(o) = doc_obj {
         targets.push(o);
@@ -709,7 +709,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         h.handlers.borrow_mut().retain(|(o, _), _| o != t);
     }
     // Step 12: replace all with null.
-    crate::tree::replace_all(vm, h, None, NodeRef { doc: 0, id: Document::ROOT })?;
+    crate::tree::replace_all(vm, h, None, NodeRef { doc: h.main(), id: Document::ROOT })?;
     // Steps 15–18: a new script-created parser, readiness "loading".
     let mut tb = TreeBuilder::new("");
     tb.set_scripting(true);
@@ -727,20 +727,20 @@ pub fn document_close(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         return crate::exception::throw(vm, "InvalidStateError", "document.close needs an HTML document");
     }
     // Step 3: not while the parser is constructing a custom element.
-    if doc == 0 && h.throw_on_dynamic_markup.get() > 0 {
+    if doc == h.main() && h.throw_on_dynamic_markup.get() > 0 {
         return crate::exception::throw(
             vm,
             "InvalidStateError",
             "document.close while a custom element is constructed",
         );
     }
-    if doc != 0 || !h.frames.borrow().script_parser || h.parser.borrow().is_none() {
+    if doc != h.main() || !h.frames.borrow().script_parser || h.parser.borrow().is_none() {
         return Ok(());
     }
     h.frames.borrow_mut().script_parser = false;
     while let Some(script) = pump(vm, h, None) {
         register_handlers(vm, h);
-        prepare_script(vm, h, NodeRef { doc: 0, id: script }, true);
+        prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
     }
     *h.parser.borrow_mut() = None;
     register_handlers(vm, h);
@@ -752,6 +752,6 @@ pub fn document_close(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
 /// HTML §8.1.5.1 "resolve a module specifier" in `h`'s window for a script (`referrer`: the
 /// referring script's base URL) or, without one, against the document's base URL.
 pub fn resolve_module(h: &Host, specifier: &str, referrer: Option<&str>) -> Result<bb_url::Url, String> {
-    let base = referrer.and_then(|r| bb_url::Url::parse(r).ok()).unwrap_or_else(|| base_url(h, 0));
+    let base = referrer.and_then(|r| bb_url::Url::parse(r).ok()).unwrap_or_else(|| base_url(h, h.main()));
     h.import_map.borrow_mut().resolve(specifier, &base)
 }

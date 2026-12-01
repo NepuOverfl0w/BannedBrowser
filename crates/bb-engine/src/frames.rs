@@ -496,7 +496,7 @@ impl Page {
                 f.scroll_y = 0.0;
                 changed = true;
             } else {
-                if cur.dirty.replace(false) {
+                if cur.take_dirty() {
                     f.page.after_script_mutation();
                     changed = true;
                 }
@@ -510,7 +510,7 @@ impl Page {
         for index in 0..self.frames.len() {
             self.scroll_focused_frame(index);
         }
-        if ph.dirty.get() || changed {
+        if ph.is_dirty() || changed {
             let client = self.client.clone();
             let before = self.frames.len();
             self.load_frames(&client);

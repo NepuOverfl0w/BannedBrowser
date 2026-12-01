@@ -3,7 +3,8 @@
 //! cross-origin objects).
 //!
 //! Every window of a page lives in the page's one VM, each in its own realm with its own
-//! [`Host`]. A connected iframe gets a child host at once (an about:blank document), and its
+//! [`Host`]; the windows share one node store ([`crate::host::Nodes`]), so nodes move between
+//! their documents like any adoption. A connected iframe gets a child host at once (an about:blank document), and its
 //! `src`/`srcdoc` loads in a task, which replaces that host with a new one (a new realm) for
 //! the new document. Code reaches a window only through its navigable's WindowProxy (HTML
 //! §7.2.3), one bb-js proxy object per navigable that keeps its identity across
@@ -14,9 +15,8 @@
 //! else. Same origin is an equivalence relation, so a getter may decide by its own realm's
 //! origin: code can only call a realm's functions if it is same origin with that realm.
 //!
-//! Not done yet: `document.domain`, sandboxing, frames in documents other than the window's,
-//! and cross-frame node adoption (nodes of one frame's document can't be inserted into
-//! another's: they belong to the other realm's host).
+//! Not done yet: `document.domain`, sandboxing, and frames in documents other than the
+//! window's.
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -275,6 +275,38 @@ pub fn family(h: &Host) -> Vec<Rc<Host>> {
     out
 }
 
+/// The window of `h`'s page whose document is `doc`, if it is one (the page's windows
+/// share their node store, so a document may be another window's).
+pub fn doc_window(h: &Host, doc: u32) -> Option<Rc<Host>> {
+    family(h).into_iter().find(|w| w.main() == doc)
+}
+
+/// Run `f` as the window whose document is `doc`, in its realm, when that is another window
+/// of `h`'s page: the steps a mutation runs for the document's window (preparing scripts,
+/// frames, fullscreen, focus) belong to the document's window, whichever window's code
+/// made the change.
+pub fn as_owner<T>(
+    vm: &mut Vm,
+    h: &Host,
+    doc: u32,
+    f: impl FnOnce(&mut Vm, &Host) -> JsResult<T>,
+) -> JsResult<T> {
+    if doc == h.main() {
+        return f(vm, h);
+    }
+    match doc_window(h, doc) {
+        Some(w) => {
+            let realm = w.frames.borrow().realm;
+            let mut f = Some(f);
+            match vm.try_in_realm(realm, |vm| (f.take().expect("runs once"))(vm, &w)) {
+                Some(r) => r,
+                None => (f.take().expect("didn't run"))(vm, h),
+            }
+        }
+        None => f(vm, h),
+    }
+}
+
 pub fn origin(h: &Host) -> FrameOrigin {
     h.frames.borrow().origin.clone()
 }
@@ -309,14 +341,16 @@ pub fn children(h: &Host) -> Vec<(NodeId, Rc<Host>)> {
         h.frames.borrow().children.iter().filter_map(|c| Some((c.container, c.nav.host()?))).collect();
     let Ok(docs) = h.docs.try_borrow() else { return kids };
     // Containers in shadow trees have child navigables, but not document-tree ones.
-    if docs[0].has_shadow_trees() {
-        kids.retain(|k| docs[0].tree_root(k.0) == Document::ROOT);
+    if docs[h.main() as usize].has_shadow_trees() {
+        kids.retain(|k| docs[h.main() as usize].tree_root(k.0) == Document::ROOT);
     }
     if kids.len() < 2 {
         return kids;
     }
-    let order: Vec<NodeId> =
-        docs[0].descendants(Document::ROOT).filter(|x| kids.iter().any(|k| k.0 == *x)).collect();
+    let order: Vec<NodeId> = docs[h.main() as usize]
+        .descendants(Document::ROOT)
+        .filter(|x| kids.iter().any(|k| k.0 == *x))
+        .collect();
     kids.sort_by_key(|k| order.iter().position(|x| *x == k.0).unwrap_or(usize::MAX));
     kids
 }
@@ -569,7 +603,7 @@ fn remote_location_set(vm: &mut Vm, c: NativeCall) -> R {
 /// navigation by another origin, and a frame doesn't navigate its own top-level window).
 fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &str) -> R {
     let Some(t) = target else { return Ok(Value::Undefined) };
-    let base = base_url(acc, 0);
+    let base = base_url(acc, acc.main());
     let Ok(url) = Url::parse_with_base(href, Some(&base)) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };
@@ -880,7 +914,7 @@ pub fn frame_element_getter(vm: &mut Vm, _c: NativeCall) -> R {
     match parent_of(&h) {
         Some((p, container)) if same_origin(&h, &p) => {
             let realm = p.frames.borrow().realm;
-            vm.try_in_realm(realm, |vm| wrap(vm, &p, NodeRef { doc: 0, id: container }))
+            vm.try_in_realm(realm, |vm| wrap(vm, &p, NodeRef { doc: p.main(), id: container }))
                 .unwrap_or(Ok(Value::Null))
         }
         _ => Ok(Value::Null),
@@ -931,7 +965,7 @@ pub fn child_names(h: &Host) -> Vec<String> {
 /// while scripts run, and takes them back for layout).
 pub fn swap_document(h: &Host, doc: &mut Document) {
     if let Ok(mut docs) = h.docs.try_borrow_mut() {
-        std::mem::swap(&mut docs[0], doc);
+        std::mem::swap(&mut docs[h.main() as usize], doc);
     }
 }
 
@@ -943,7 +977,7 @@ pub fn child_of(h: &Host, container: NodeId) -> Option<Rc<Host>> {
 /// HTMLIFrameElement / HTMLFrameElement contentWindow.
 pub fn content_window(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(Value::Null);
     }
     match child_of(&h, n.id) {
@@ -955,13 +989,13 @@ pub fn content_window(vm: &mut Vm, c: NativeCall) -> R {
 /// contentDocument: the child's document, if same origin (HTML §4.8.5).
 pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(Value::Null);
     }
     match child_of(&h, n.id) {
         Some(k) if same_origin(&h, &k) => {
             let realm = k.frames.borrow().realm;
-            vm.try_in_realm(realm, |vm| wrap(vm, &k, NodeRef { doc: 0, id: Document::ROOT }))
+            vm.try_in_realm(realm, |vm| wrap(vm, &k, NodeRef { doc: k.main(), id: Document::ROOT }))
                 .unwrap_or(Ok(Value::Null))
         }
         _ => Ok(Value::Null),
@@ -1110,8 +1144,9 @@ pub(crate) fn create_host(
     });
     let mut doc = Document::new();
     doc.url = url.href();
-    let child = Rc::new(Host::new(doc, url, embedder));
     let realm = vm.create_realm();
+    let main = parent.nodes.add_document(doc, "text/html", realm);
+    let child = Rc::new(Host::new_in(parent.nodes.clone(), main, url, embedder));
     {
         let mut f = child.frames.borrow_mut();
         f.realm = realm;
@@ -1123,6 +1158,7 @@ pub(crate) fn create_host(
         f.depth = depth;
         f.nested = page.frames.borrow().nested;
     }
+    crate::ce::window_created(&child);
     *nav.active.borrow_mut() = Rc::downgrade(&child);
     family.borrow_mut().push(Rc::downgrade(&child));
     crate::fullscreen::document_created(&child);
@@ -1143,7 +1179,7 @@ pub(crate) fn create_host(
 }
 
 fn with_doc_quiet<T>(h: &Host, f: impl FnOnce(&Document) -> T) -> Option<T> {
-    h.docs.try_borrow().ok().map(|d| f(&d[0]))
+    h.docs.try_borrow().ok().map(|d| f(&d[h.main() as usize]))
 }
 
 /// HTML §4.8.5 iframe "post-connection steps" (and the frame element's insertion steps):
@@ -1172,7 +1208,7 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
 
 /// HTML §4.8.5 "process the iframe attributes".
 pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial: bool) -> JsResult<()> {
-    let info = with_doc(vm, h, 0, |d| {
+    let info = with_doc(vm, h, h.main(), |d| {
         let iframe = d.is_html(container, "iframe");
         let srcdoc = if iframe { d.attr(container, "srcdoc").map(str::to_string) } else { None };
         (srcdoc, d.attr(container, "src").map(str::to_string))
@@ -1180,7 +1216,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
     let target = match info {
         (Some(s), _) => Some(NavTarget::Srcdoc(s)),
         (None, Some(src)) if !src.trim().is_empty() => {
-            let base = base_url(h, 0);
+            let base = base_url(h, h.main());
             match Url::parse_with_base(src.trim(), Some(&base)) {
                 Ok(u) if u.href() != "about:blank" => Some(navigation_target(vm, h, u)),
                 _ => None,
@@ -1206,7 +1242,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
 
 /// HTML §4.8.5 "iframe load event steps": a load event at the container.
 fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
-    if let Ok(t) = wrap(vm, h, NodeRef { doc: 0, id: container }) {
+    if let Ok(t) = wrap(vm, h, NodeRef { doc: h.main(), id: container }) {
         if let Err(e) = crate::events::fire(vm, h, t, "load", false, false) {
             crate::events::report_exception(vm, e);
         }
@@ -1215,10 +1251,10 @@ fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
 
 /// The src or srcdoc attribute of a connected container changed.
 pub fn attribute_changed(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, local: &str) -> JsResult<()> {
-    if n.doc != 0 || !matches!(local, "src" | "srcdoc") {
+    if n.doc != h.main() || !matches!(local, "src" | "srcdoc") {
         return Ok(());
     }
-    let ok = with_doc(vm, h, 0, |d| {
+    let ok = with_doc(vm, h, h.main(), |d| {
         (d.is_html(n.id, "iframe") || (local == "src" && d.is_html(n.id, "frame"))) && connected(d, n.id)
     })?;
     if ok && child_of(h, n.id).is_some() {
@@ -1233,7 +1269,7 @@ pub fn nodes_inserted(vm: &mut Vm, h: &Rc<Host>, roots: &[NodeId]) -> JsResult<(
     if !h.frames.borrow().nested {
         return Ok(());
     }
-    let found = with_doc(vm, h, 0, |d| {
+    let found = with_doc(vm, h, h.main(), |d| {
         let mut out = Vec::new();
         for &r in roots {
             if !connected(d, r) {
@@ -1261,7 +1297,7 @@ pub fn nodes_removed(vm: &mut Vm, h: &Host) {
     }
     let gone: Vec<NodeId> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[0];
+        let d = &docs[h.main() as usize];
         h.frames.borrow().children.iter().map(|c| c.container).filter(|&c| !connected(d, c)).collect()
     };
     for c in gone {
@@ -1410,7 +1446,14 @@ pub(crate) fn carry_over(vm: &mut Vm, old: &Host, new: &Host) {
             vm.heap.obj_mut(to).props.insert(key, p);
         }
     }
-    if let Some(ls) = old.listeners.borrow_mut().remove(&from) {
+    // The windows share their listener tables (`Nodes`); the listeners move to the new
+    // global and its realm.
+    let moved = old.listeners.borrow_mut().remove(&from);
+    if let Some(mut ls) = moved {
+        let realm = new.frames.borrow().realm;
+        for l in &mut ls {
+            l.realm = realm;
+        }
         new.listeners.borrow_mut().entry(to).or_default().extend(ls);
     }
     let handlers: Vec<(String, Value)> = {
@@ -1440,15 +1483,15 @@ pub(crate) fn show_document(
             let mut doc = crate::xml::xml_or_error(&text);
             doc.url = child.url.borrow().href();
             if let Ok(mut docs) = child.docs.try_borrow_mut() {
-                docs[0] = doc;
+                docs[child.main() as usize] = doc;
             }
             if let Ok(mut t) = child.doc_types.try_borrow_mut() {
-                t[0] = essence.clone();
+                t[child.main() as usize] = essence.clone();
             }
             child.ready_state.set(ReadyState::Interactive);
         } else {
             let (html, encoding) = child.embedder.decode_html(&body, content_type, parent_encoding);
-            child.docs.borrow_mut()[0].encoding = encoding;
+            child.docs.borrow_mut()[child.main() as usize].encoding = encoding;
             let html = if content_type.starts_with("text/html") || content_type.is_empty() {
                 html
             } else if content_type.starts_with("text/") {

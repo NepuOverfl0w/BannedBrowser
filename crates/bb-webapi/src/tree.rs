@@ -222,10 +222,21 @@ pub fn insert(
     child: Option<NodeId>,
     suppress: bool,
 ) -> JsResult<Vec<NodeRef>> {
+    crate::frames::as_owner(vm, h, parent.doc, |vm, h| insert_as_owner(vm, h, node, parent, child, suppress))
+}
+
+fn insert_as_owner(
+    vm: &mut Vm,
+    h: &Host,
+    node: NodeRef,
+    parent: NodeRef,
+    child: Option<NodeId>,
+    suppress: bool,
+) -> JsResult<Vec<NodeRef>> {
     crate::ce::enter(h);
     let r = insert_steps(vm, h, node, parent, child, suppress);
     if let Ok(nodes) = &r {
-        if parent.doc == 0 {
+        if parent.doc == h.main() {
             crate::ce::inserted(vm, h, nodes);
         }
         // §4.10.17.3 form owners of form-associated custom elements (after connectedCallback
@@ -295,8 +306,8 @@ fn insert_steps(
     }
     // HTML §4.12.1 "node insertion steps": connected script elements are prepared (in tree
     // order); a script whose text was added to a connected script element is too.
-    if parent.doc == 0 {
-        let scripts: Vec<NodeRef> = with_doc(vm, h, 0, |d| {
+    if parent.doc == h.main() {
+        let scripts: Vec<NodeRef> = with_doc(vm, h, h.main(), |d| {
             let connected = |x: NodeId| d.is_connected(x);
             let mut out: Vec<NodeRef> = Vec::new();
             for n in &inserted {
@@ -523,6 +534,10 @@ pub fn pre_remove(vm: &mut Vm, h: &Host, child: NodeRef, parent: NodeRef) -> JsR
 
 /// DOM §4.2.3 "remove" `node` from its parent (if it has one).
 pub fn remove(vm: &mut Vm, h: &Host, node: NodeRef, suppress: bool) -> JsResult<()> {
+    crate::frames::as_owner(vm, h, node.doc, |vm, h| remove_as_owner(vm, h, node, suppress))
+}
+
+fn remove_as_owner(vm: &mut Vm, h: &Host, node: NodeRef, suppress: bool) -> JsResult<()> {
     crate::ce::enter(h);
     // Step 15 (before the node leaves): its custom elements are disconnected.
     crate::ce::removing(vm, h, node);
@@ -552,7 +567,7 @@ fn remove_steps(vm: &mut Vm, h: &Host, node: NodeRef, suppress: bool) -> JsResul
         crate::fullscreen::removed(vm, &rc, node)?;
     }
     // HTML §4.8.5 iframe "removing steps": frames whose containers left go away.
-    if node.doc == 0 {
+    if node.doc == h.main() {
         crate::frames::nodes_removed(vm, h);
     }
     // Steps 14–15.
@@ -621,7 +636,8 @@ fn adopt_steps(vm: &mut Vm, h: &Host, node: NodeRef, doc: u32) -> JsResult<NodeR
         dst.import_node(src, node.id, true)
     };
     drop(docs);
-    h.mark_dirty();
+    h.mark_doc_dirty(node.doc);
+    h.mark_doc_dirty(doc);
     let packed: Vec<(u64, u64)> =
         pairs.iter().map(|&(old, new)| (node.with(old).pack(), NodeRef { doc, id: new }.pack())).collect();
     // Move wrappers to the copies, keeping identity (and anything stored on them).

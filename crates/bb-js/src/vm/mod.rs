@@ -181,6 +181,14 @@ pub struct Vm {
     pub host_report: Option<fn(&mut Vm, Value)>,
     /// The host's legacy platform object hooks.
     pub host_exotic: Option<Rc<dyn host::HostExotic>>,
+    /// Whether a platform object of class `class` made in realm `realm` is the current
+    /// realm's too (its host state is shared, e.g. a node of a document of another frame of
+    /// the page); `host_data` then sees it from here.
+    pub host_shares: Option<fn(&Vm, u32, u32) -> bool>,
+    /// Told when the collector frees a detached realm (no object of it was reachable), so
+    /// the host can forget what it kept for it.
+    #[allow(clippy::type_complexity)]
+    pub host_realm_freed: Option<Box<dyn Fn(u32)>>,
     /// Objects the host keeps (e.g. its wrapper cache), reported at each collection.
     #[allow(clippy::type_complexity)]
     pub host_trace: Option<Box<dyn Fn(&mut Vec<ObjRef>)>>,
@@ -265,6 +273,8 @@ impl Vm {
             safe_levels: 0,
             host: None,
             host_exotic: None,
+            host_shares: None,
+            host_realm_freed: None,
             host_report: None,
             host_trace: None,
             window_proxy_target: None,
@@ -613,6 +623,7 @@ impl Vm {
             }
         }
         let reached = self.heap.collect_with_realms(&roots, &detached_roots, &detached_globals);
+        let mut freed = Vec::new();
         self.detached.retain(|id| {
             if *id == self.cur_realm || busy.contains(id) || reached.contains(id) {
                 true
@@ -620,9 +631,15 @@ impl Vm {
                 if let Some(slot) = self.realms.get_mut(*id as usize) {
                     *slot = None;
                 }
+                freed.push(*id);
                 false
             }
         });
+        if let Some(f) = &self.host_realm_freed {
+            for id in freed {
+                f(id);
+            }
+        }
     }
 
     // ---- errors ----

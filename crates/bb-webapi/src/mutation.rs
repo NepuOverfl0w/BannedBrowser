@@ -49,6 +49,8 @@ pub struct Observer {
     pub nodes: Vec<u64>,
     /// Nodes holding its transient registered observers, so delivery can remove them.
     pub transient: Vec<u64>,
+    /// The realm it was made in.
+    pub realm: u32,
 }
 
 /// The mutation observers of the window's agent (DOM §4.3: "mutation observer microtask
@@ -62,10 +64,13 @@ pub struct State {
 }
 
 impl State {
-    /// Objects to keep alive: observers that observe something or have records waiting.
-    pub fn trace(&self, out: &mut Vec<ObjRef>) {
+    /// Objects to keep alive: observers that observe something or have records waiting,
+    /// made in a live realm or observing a node of a live document.
+    pub fn trace(&self, live: &crate::host::Live, out: &mut Vec<ObjRef>) {
         for o in &self.observers {
-            if !o.nodes.is_empty() || !o.transient.is_empty() || !o.records.is_empty() {
+            let wanted = !o.nodes.is_empty() || !o.transient.is_empty() || !o.records.is_empty();
+            let reachable = live.realm(o.realm) || o.nodes.iter().chain(&o.transient).any(|&n| live.node(n));
+            if wanted && reachable {
                 out.push(o.obj);
                 for r in &o.records {
                     if let Value::Object(r) = r {
@@ -74,6 +79,23 @@ impl State {
                 }
             }
         }
+    }
+
+    /// Realm `realm` was freed: its observers (none observes a live node) stop observing,
+    /// and nodes of its documents (`dead`) lose their registrations.
+    pub fn release(&mut self, realm: u32, dead: &dyn Fn(u64) -> bool) {
+        for o in self.observers.iter_mut().filter(|o| o.realm == realm) {
+            o.nodes.clear();
+            o.transient.clear();
+            o.records.clear();
+        }
+        self.registered.retain(|&n, _| !dead(n));
+        let gone: Vec<u32> =
+            (0..self.observers.len() as u32).filter(|&i| self.observers[i as usize].realm == realm).collect();
+        for list in self.registered.values_mut() {
+            list.retain(|r| !gone.contains(&r.observer));
+        }
+        self.pending.retain(|i| !gone.contains(i));
     }
 
     /// Nodes moved to other ids (adopted into another document's arena).
@@ -430,6 +452,7 @@ pub fn observer_ctor(vm: &mut Vm, c: NativeCall) -> R {
         records: Vec::new(),
         nodes: Vec::new(),
         transient: Vec::new(),
+        realm: vm.cur_realm,
     });
     Ok(Value::Object(o))
 }
@@ -582,6 +605,17 @@ fn handle_change(
     local: &str,
     old: Option<String>,
 ) -> JsResult<()> {
+    crate::frames::as_owner(vm, h, n.doc, |vm, h| handle_change_as_owner(vm, h, n, ns, local, old))
+}
+
+fn handle_change_as_owner(
+    vm: &mut Vm,
+    h: &Host,
+    n: NodeRef,
+    ns: Namespace,
+    local: &str,
+    old: Option<String>,
+) -> JsResult<()> {
     crate::ce::enter(h);
     // HTML §4.13.6: attributeChangedCallback for a custom element.
     let new = with_doc(vm, h, n.doc, |d| {
@@ -641,7 +675,7 @@ fn handle_change_steps(
         }
         // HTML §4.12.1: a src attribute set on a connected script element that hasn't
         // started prepares it.
-        if local == "src" && n.doc == 0 && !h.started_scripts.borrow().contains(&n.pack()) {
+        if local == "src" && n.doc == h.main() && !h.started_scripts.borrow().contains(&n.pack()) {
             let set = with_doc(vm, h, n.doc, |d| d.is_html(n.id, "script") && d.attr(n.id, "src").is_some())?;
             if set {
                 crate::loader::script_inserted(vm, h, n);

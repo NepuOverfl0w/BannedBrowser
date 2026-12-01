@@ -84,7 +84,7 @@ pub fn setup_dom_parser(vm: &mut Vm, proto: ObjRef) {
             return vm.type_error(&format!("'{ty}' is not a type DOMParser supports"));
         }
         let h = host(vm)?;
-        let url = h.docs.borrow().first().map(|d| d.url.clone()).unwrap_or_default();
+        let url = h.docs.borrow().get(h.main() as usize).map(|d| d.url.clone()).unwrap_or_default();
         let idx = if ty == "text/html" {
             // Scripting is disabled for the new document: no scripts run, <noscript> parses.
             install(&h, bb_html::parse_document(&text), "text/html", &url)

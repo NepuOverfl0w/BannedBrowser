@@ -175,7 +175,7 @@ fn notify(h: &Rc<Host>, push: bool) {
 fn set_document_url(h: &Host, url: &Url) {
     *h.url.borrow_mut() = url.clone();
     if let Ok(mut docs) = h.docs.try_borrow_mut() {
-        docs[0].url = url.href();
+        docs[h.main() as usize].url = url.href();
     }
 }
 
@@ -420,7 +420,7 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
     let url_arg = c.arg(2);
     if !url_arg.is_nullish() {
         let text = rstr(vm, &url_arg)?;
-        let base = base_url(&h, 0);
+        let base = base_url(&h, h.main());
         let Ok(u) = Url::parse_with_base(&text, Some(&base)) else {
             return throw(vm, "SecurityError", &format!("'{text}' is not a valid URL"));
         };

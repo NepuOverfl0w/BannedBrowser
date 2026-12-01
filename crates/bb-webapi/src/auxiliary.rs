@@ -305,7 +305,7 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
     let url_record = if url.is_empty() {
         None
     } else {
-        let base = base_url(&source, 0);
+        let base = base_url(&source, source.main());
         match Url::parse_with_base(&url, Some(&base)) {
             Ok(u) => Some(u),
             Err(_) => return throw(vm, "SyntaxError", &format!("'{url}' is not a valid URL")),

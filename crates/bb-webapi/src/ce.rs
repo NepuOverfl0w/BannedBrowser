@@ -8,10 +8,12 @@
 //! API call. Elements the HTML parser creates are upgraded right after each pump of the
 //! parser (between scripts) rather than constructed as each start tag is read.
 //!
-//! Registries (§4.13.4, DOM §4.9): registry 0 is the window's (`customElements`); scripts
-//! make scoped ones with `new CustomElementRegistry()`. Every element and shadow root has a
-//! registry, null or one of these: the window's document's elements use registry 0 and
-//! other documents' none, unless an entry in `Registry::node_reg` says otherwise
+//! Registries (§4.13.4, DOM §4.9): the page's windows share one table of them; each window
+//! has its own for `customElements` (`Host::win_reg`; the top-level window's is 0), and
+//! scripts make scoped ones with `new CustomElementRegistry()`. Every element and shadow
+//! root has a registry, null or one of these: a window's document's elements use its
+//! window's registry and other documents' none, unless an entry in `Registry::node_reg`
+//! (or `doc_reg`) says otherwise
 //! (createElement's and attachShadow's options, declarative shadow roots'
 //! `shadowrootcustomelementregistry`, `initialize()`, cloning and adoption).
 //!
@@ -96,12 +98,14 @@ pub struct RegInfo {
     pub when: HashMap<String, (Value, Value)>,
     /// The "scoped document set" (document indices).
     pub docs: Vec<u32>,
+    /// The realm it belongs to (its window's, or the one that constructed it).
+    pub realm: u32,
 }
 
 #[derive(Default)]
 pub struct Registry {
     pub defs: Vec<Def>,
-    /// The registries by id (0, the window's, is made on first use).
+    /// The registries by id (0, the top-level window's, is made on first use; other windows' when they are made).
     pub regs: Vec<RegInfo>,
     /// Elements' and shadow roots' registries where they aren't their document's (by
     /// packed node).
@@ -109,8 +113,8 @@ pub struct Registry {
     /// Elements and shadow roots whose "keep custom element registry null" is set (a
     /// declarative shadow root's is in its bb-dom ShadowRootInfo too).
     pub keep_null: HashSet<u64>,
-    /// Documents' registries other than the defaults (registry 0 for the window's
-    /// document, null for the others).
+    /// Documents' registries other than the defaults (registry 0 for the top-level window's
+    /// document, null for the others; other windows' documents have entries).
     pub doc_reg: HashMap<u32, RegId>,
     /// HTML §4.13.4 the "active custom element constructor map": constructors running for
     /// createElement or an upgrade, with the registry they run for.
@@ -133,13 +137,21 @@ pub struct Registry {
 }
 
 impl Registry {
-    pub fn trace(&self, out: &mut Vec<ObjRef>) {
+    /// Objects to keep alive: definitions and registries of live realms, and definitions
+    /// elements of live documents use.
+    pub fn trace(&self, live: &crate::host::Live, out: &mut Vec<ObjRef>) {
         let push = |v: &Value, out: &mut Vec<ObjRef>| {
             if let Value::Object(o) = v {
                 out.push(*o);
             }
         };
-        for d in &self.defs {
+        let reg_live = |r: u32| self.regs.get(r as usize).is_none_or(|g| live.realm(g.realm));
+        let used: HashSet<usize> =
+            self.elems.iter().filter(|(&n, _)| live.node(n)).filter_map(|(_, e)| e.def).collect();
+        for (i, d) in self.defs.iter().enumerate() {
+            if !reg_live(d.registry) && !used.contains(&i) {
+                continue;
+            }
             out.push(d.ctor);
             out.push(d.proto);
             for v in [&d.connected, &d.disconnected, &d.connected_move, &d.adopted, &d.attribute_changed]
@@ -160,7 +172,7 @@ impl Registry {
                 }
             }
         }
-        for reg in &self.regs {
+        for reg in self.regs.iter().filter(|g| live.realm(g.realm)) {
             out.extend(reg.obj);
             for (p, r) in reg.when.values() {
                 push(p, out);
@@ -168,6 +180,26 @@ impl Registry {
             }
         }
         out.extend(self.active_ctor.iter().map(|(c, _)| *c));
+    }
+
+    /// Realm `realm` was freed: its registries and their definitions (which no element of
+    /// a live document uses) are gone, and so are the custom element data of its documents'
+    /// elements (`dead`).
+    pub fn release(&mut self, realm: u32, dead: &dyn Fn(u64) -> bool) {
+        let gone: Vec<u32> =
+            (0..self.regs.len() as u32).filter(|&i| self.regs[i as usize].realm == realm).collect();
+        for &g in &gone {
+            let r = &mut self.regs[g as usize];
+            r.obj = None;
+            r.when.clear();
+        }
+        // A definition can't be looked up again: no registry has it.
+        for d in self.defs.iter_mut().filter(|d| gone.contains(&d.registry)) {
+            d.registry = u32::MAX;
+        }
+        self.elems.retain(|&n, _| !dead(n));
+        self.node_reg.retain(|&n, _| !dead(n));
+        self.keep_null.retain(|&n| !dead(n));
     }
 
     /// Registry `id`'s data (made as needed).
@@ -230,7 +262,20 @@ pub fn doc_registry(h: &Host, doc: u32) -> RegId {
     if let Some(r) = h.ce.borrow().doc_reg.get(&doc) {
         return *r;
     }
+    // The top-level window's document is the node store's first; other windows' documents
+    // get entries when they are made (`window_created`).
     (doc == 0).then_some(0)
+}
+
+/// A new window `h` in a shared node store gets a registry of its own for `customElements`
+/// and its document.
+pub fn window_created(h: &Host) {
+    let mut ce = h.ce.borrow_mut();
+    ce.reg(0);
+    ce.regs.push(RegInfo { realm: h.frames.borrow().realm, ..Default::default() });
+    let id = ce.regs.len() as u32 - 1;
+    h.win_reg.set(id);
+    ce.doc_reg.insert(h.main(), Some(id));
 }
 
 /// Element or shadow root `n`'s custom element registry (DOM §4.9, §4.8); `n` may be the
@@ -294,10 +339,21 @@ pub fn effective_global(h: &Host, registry: RegId) -> RegId {
 /// Registry `id`'s object (null for none).
 pub fn registry_value(vm: &mut Vm, h: &Host, registry: RegId) -> R {
     let Some(id) = registry else { return Ok(Value::Null) };
-    if id == 0 {
+    if let Some(o) = h.ce.borrow().regs.get(id as usize).and_then(|r| r.obj) {
+        return Ok(Value::Object(o));
+    }
+    // A window's registry whose object hasn't been made yet: make it in its window's realm.
+    if id == h.win_reg.get() {
         return window_registry(vm, h);
     }
-    Ok(h.ce.borrow().regs.get(id as usize).and_then(|r| r.obj).map_or(Value::Null, Value::Object))
+    let owner = crate::frames::family(h).into_iter().find(|w| w.win_reg.get() == id);
+    match owner {
+        Some(w) => {
+            let realm = w.frames.borrow().realm;
+            vm.try_in_realm(realm, |vm| window_registry(vm, &w)).unwrap_or(Ok(Value::Null))
+        }
+        None => Ok(Value::Null),
+    }
 }
 
 /// The registry a CustomElementRegistry object `v` is (None: not one of this window's).
@@ -307,11 +363,7 @@ pub fn registry_of(vm: &Vm, h: &Host, v: &Value) -> Option<u32> {
         return None;
     }
     let Value::Object(o) = v else { return None };
-    let mine = if id == 0 {
-        h.misc.borrow().get("customElements").copied() == Some(*o)
-    } else {
-        h.ce.borrow().regs.get(id as usize).and_then(|r| r.obj) == Some(*o)
-    };
+    let mine = h.ce.borrow().regs.get(id as usize).and_then(|r| r.obj) == Some(*o);
     mine.then_some(id as u32)
 }
 
@@ -681,7 +733,7 @@ fn has_custom_names(h: &Host, roots: &[NodeRef]) -> bool {
     !h.ce.borrow().elems.is_empty() && !roots.is_empty()
 }
 
-/// A node is about to be removed from document 0 (it is still connected): its custom
+/// A node is about to be removed from the window's document (it is still connected): its custom
 /// elements get disconnectedCallback (DOM §4.2.3 "remove" step 15).
 pub fn removing(vm: &mut Vm, h: &Host, node: NodeRef) {
     if h.ce.borrow().elems.is_empty() {
@@ -916,9 +968,9 @@ fn parser_registry(h: &Host, d: &bb_dom::Document, n: NodeRef, top_parent: Optio
 /// data, and are upgraded if defined (HTML §13.2.6.1 "create an element for a token",
 /// approximated).
 pub fn parsed(vm: &mut Vm, h: &Host, before: usize) {
-    let _ = with_doc(vm, h, 0, |d| {
+    let _ = with_doc(vm, h, h.main(), |d| {
         for i in before..d.len() {
-            parser_registry(h, d, NodeRef { doc: 0, id: NodeId(i as u32) }, None);
+            parser_registry(h, d, NodeRef { doc: h.main(), id: NodeId(i as u32) }, None);
         }
     });
     if h.ce.borrow().defs.is_empty() {
@@ -926,9 +978,9 @@ pub fn parsed(vm: &mut Vm, h: &Host, before: usize) {
         return;
     }
     enter(h);
-    let _ = with_doc(vm, h, 0, |d| {
+    let _ = with_doc(vm, h, h.main(), |d| {
         for i in before..d.len() {
-            let n = NodeRef { doc: 0, id: NodeId(i as u32) };
+            let n = NodeRef { doc: h.main(), id: NodeId(i as u32) };
             if d.element(n.id).is_some() && d.is_connected(n.id) {
                 ensure(h, d, n);
                 try_upgrade(h, d, n);
@@ -1101,7 +1153,7 @@ pub fn html_ctor(vm: &mut Vm, c: NativeCall) -> R {
     // upgrade), else the window's; the definition is its for NewTarget.
     let registry = {
         let ce = h.ce.borrow();
-        ce.active_ctor.iter().rev().find(|(c, _)| *c == nt).map_or(Some(0), |(_, r)| *r)
+        ce.active_ctor.iter().rev().find(|(c, _)| *c == nt).map_or(Some(h.win_reg.get()), |(_, r)| *r)
     };
     let def = registry.and_then(|r| h.ce.borrow().defs.iter().position(|d| d.ctor == nt && d.registry == r));
     let Some(def) = def else {
@@ -1124,9 +1176,9 @@ pub fn html_ctor(vm: &mut Vm, c: NativeCall) -> R {
     // Step 7: a new element.
     let top = h.ce.borrow().defs[def].construction.last().copied();
     let Some(top) = top else {
-        let id = with_doc_mut(vm, &h, 0, |d| d.create_element(Namespace::Html, &local, Vec::new()))?;
-        let n = NodeRef { doc: 0, id };
-        with_doc(vm, &h, 0, |d| set_registry_in(&h, d, n, registry))?;
+        let id = with_doc_mut(vm, &h, h.main(), |d| d.create_element(Namespace::Html, &local, Vec::new()))?;
+        let n = NodeRef { doc: h.main(), id };
+        with_doc(vm, &h, h.main(), |d| set_registry_in(&h, d, n, registry))?;
         h.ce.borrow_mut().elems.insert(
             n.pack(),
             Elem {
@@ -1138,7 +1190,7 @@ pub fn html_ctor(vm: &mut Vm, c: NativeCall) -> R {
         );
         mark_defined(&h, n, true);
         if h.ce.borrow().defs[def].form_associated {
-            with_doc_mut(vm, &h, 0, |d| d.set_form_associated_custom(id, true))?;
+            with_doc_mut(vm, &h, h.main(), |d| d.set_form_associated_custom(id, true))?;
         }
         let w = wrap(vm, &h, n)?;
         if let Value::Object(o) = w {
@@ -1305,7 +1357,14 @@ fn define(vm: &mut Vm, c: NativeCall) -> R {
     // Steps 17–18: "upgrade particular elements within a document": the documents of a
     // scoped registry's scoped document set, or the window's document; the elements there
     // whose registry this is, in shadow-including tree order.
-    let docs = if scoped { h.ce.borrow_mut().reg(reg).docs.clone() } else { vec![0] };
+    let docs = if scoped {
+        h.ce.borrow_mut().reg(reg).docs.clone()
+    } else {
+        // A window that went away (or whose Window a new document reused, HTML §7.5.1)
+        // has no document of this registry's to upgrade in.
+        let owner = crate::frames::family(&h).into_iter().find(|w| w.win_reg.get() == reg);
+        owner.map(|w| w.main()).into_iter().collect()
+    };
     enter(&h);
     for doc in docs {
         let _ = with_doc(vm, &h, doc, |d| {
@@ -1466,7 +1525,7 @@ pub fn registry_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let id = {
         let mut ce = h.ce.borrow_mut();
         ce.reg(0);
-        ce.regs.push(RegInfo { scoped: true, ..Default::default() });
+        ce.regs.push(RegInfo { scoped: true, realm: vm.cur_realm, ..Default::default() });
         ce.regs.len() as u32 - 1
     };
     let o = vm.new_host_object(Some(proto), C::CustomElementRegistry as u32, id as u64, false);
@@ -1503,17 +1562,19 @@ pub fn registry_getter(vm: &mut Vm, _c: NativeCall) -> R {
     window_registry(vm, &h)
 }
 
-/// The window's registry object (registry 0).
+/// The window's registry object (`Host::win_reg`).
 fn window_registry(vm: &mut Vm, h: &Host) -> R {
     if let Some(o) = h.misc.borrow().get("customElements") {
         return Ok(Value::Object(*o));
     }
+    let id = h.win_reg.get();
     let o = vm.new_host_object(
         Some(h.proto(C::CustomElementRegistry)),
         C::CustomElementRegistry as u32,
-        0,
+        id as u64,
         false,
     );
     h.misc.borrow_mut().insert("customElements", o);
+    h.ce.borrow_mut().reg(id).obj = Some(o);
     Ok(Value::Object(o))
 }

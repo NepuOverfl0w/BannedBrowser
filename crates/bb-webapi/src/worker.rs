@@ -489,7 +489,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         },
     };
     let h = host(vm)?;
-    let base = crate::host::base_url(&h, 0);
+    let base = crate::host::base_url(&h, h.main());
     let Ok(url) = Url::parse_with_base(&href, Some(&base)) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };

@@ -507,9 +507,9 @@ pub fn get_computed_style(vm: &mut Vm, c: NativeCall) -> R {
     if !is_el {
         return vm.type_error("getComputedStyle: parameter 1 is not an Element");
     }
-    let values = if n.doc == 0 {
+    let values = if n.doc == h.main() {
         let docs = h.docs.borrow();
-        h.embedder.computed_style(&docs[0], n.id)
+        h.embedder.computed_style(&docs[h.main() as usize], n.id)
     } else {
         Vec::new()
     };
@@ -664,14 +664,14 @@ pub(crate) fn box_info_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<
 }
 
 fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(None);
     }
     let docs = match h.docs.try_borrow() {
         Ok(d) => d,
         Err(_) => return throw(vm, "InvalidStateError", "the document is busy"),
     };
-    Ok(h.embedder.box_info(&docs[0], n.id))
+    Ok(h.embedder.box_info(&docs[h.main() as usize], n.id))
 }
 
 fn el(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
@@ -797,12 +797,12 @@ pub fn setup_document_geometry(vm: &mut Vm, proto: ObjRef) {
         let x = vm.to_number(&c.arg(0))?;
         let y = vm.to_number(&c.arg(1))?;
         let (h, n) = this_node(vm, &c.this, C::Document)?;
-        if n.doc != 0 {
+        if n.doc != h.main() {
             return Ok(Value::Null);
         }
         let hit = {
             let docs = h.docs.borrow();
-            h.embedder.element_at(&docs[0], x, y)
+            h.embedder.element_at(&docs[h.main() as usize], x, y)
         };
         wrap_opt(vm, &h, hit.map(|e| n.with(e)))
     });
@@ -810,9 +810,9 @@ pub fn setup_document_geometry(vm: &mut Vm, proto: ObjRef) {
         let x = vm.to_number(&c.arg(0))?;
         let y = vm.to_number(&c.arg(1))?;
         let (h, n) = this_node(vm, &c.this, C::Document)?;
-        let chain: Vec<bb_dom::NodeId> = if n.doc == 0 {
+        let chain: Vec<bb_dom::NodeId> = if n.doc == h.main() {
             let docs = h.docs.borrow();
-            let d: &Document = &docs[0];
+            let d: &Document = &docs[h.main() as usize];
             match h.embedder.element_at(d, x, y) {
                 Some(e) => {
                     std::iter::once(e).chain(d.ancestors(e)).filter(|&a| d.node(a).is_element()).collect()

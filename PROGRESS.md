@@ -105,8 +105,10 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,261,311 / 1,273,441 subtests (99.0 %), 4,400 / 6,282 files fully passing**
-(12,356 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+**Web API WPT: 1,265,554 / 1,273,937 subtests (99.3 %), 4,434 / 6,282 files fully passing**
+(8,606 known failures on Linux). Nodes now move between frames' documents, so
+`Range-insertNode` passes in full and tests that build their trees in frames run further
+(and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
 subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
@@ -115,22 +117,22 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 56,501 / 61,095 | 4,594 (ranges 3,702, nodes 360, ranges/tentative 189, events 106) |
+| `dom/` | 60,577 / 61,591 | 1,014 (nodes 325, ranges/tentative 189, ranges 159, events 109, scrolling events 96, `moveBefore` 82) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
-| `custom-elements/` | 4,287 / 4,807 | 520 (reactions 64, scoped registries across frames and in template contents 143) |
+| `custom-elements/` | 4,441 / 4,807 | 366 (reactions 81, ElementInternals roles 68, adopted callbacks 54, scoped registries in template contents 22) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,630 / 5,953 | 323 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
-| `shadow-dom/` | 14,496 / 14,986 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
+| `shadow-dom/` | 14,502 / 14,986 | 484 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,152 / 1,538 | 386 (modules, importScripts, onerror, cookies in the runner) |
 | `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
-| `html/browsers/` (others) | 940 / 1,156 | 216 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
+| `html/browsers/` (others) | 945 / 1,156 | 211 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
-| `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
+| `streams/` | 5,601 / 5,755 | 154 (transferable streams) |
 | `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
-| `fullscreen/` | 219 / 248 | 29 (popovers, `::backdrop`, SVG interfaces, computed styles in the runner) |
+| `fullscreen/` | 221 / 248 | 27 (popovers, `::backdrop`, SVG interfaces, computed styles in the runner) |
 | `url/` | 11,073 / 11,109 | 36 |
-| `FileAPI/` | 1,578 / 1,600 | 22 (blob URL storage partitioning) |
+| `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
@@ -150,12 +152,12 @@ full. The main gaps behind the failures above:
   styles loaded by elements yet); CSP, module script integrity, `document.domain`, iframe
   sandboxing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
-  nodes can't move between frames' documents (each frame has its own arena), which is most
-  of `Range-insertNode` (0/1840); range geometry (`getClientRects`); streaming HTML insertion,
+  range geometry (`getClientRects`); streaming HTML insertion,
   the Sanitizer and `setHTML`; scoped registries in template contents (which share their
   document's arena here rather than having an inert document of their own); `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
-* **Frames:** `javascript:` URLs in frames.
+* **Frames:** `javascript:` URLs in frames. Image requests and canvas contexts stay with
+  the window whose script made them when their element moves to another frame's document.
 * **History:** a traversal to another top-level document goes to the browser, which
   reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a
   frame's own navigation made. `ancestorOrigins` doesn't count `<object>` documents, which
@@ -174,11 +176,6 @@ full. The main gaps behind the failures above:
   computed styles (rendering tests) and runs the rendering update only when no task is
   queued, so a test that waits for events through a chain of messages times out.
 * **Planned larger pieces of work** (scoped 2026-11-30):
-  * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,
-    and a platform object of another realm can't be unwrapped, so `adoptNode`/`appendChild`
-    between a page and its frames fails (`Range-insertNode` and others clone a frame's tree
-    into the page's documents). The fix is one arena and one wrapper table per frame
-    family; about 420 call sites read documents through a Host today.
   * *The HTML Sanitizer and the HTML insertion methods* (`setHTML`, `appendHTML`, …,
     `Document.parseHTML`, their Unsafe forms, then the streaming methods). In the current
     HTML standard (§8.5.2, §8.6) sanitization runs inside tree construction: elements are

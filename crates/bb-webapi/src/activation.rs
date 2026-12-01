@@ -151,7 +151,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
         What::Submit(form) => {
             // HTML §4.10.21.3 "submit" from a submitter: the submit event, then the embedder
             // submits (only the window's document submits).
-            if t.doc == 0 {
+            if t.doc == h.main() {
                 crate::forms::request_submit(vm, h, t.with(form), Some(t))?;
             }
         }
@@ -162,8 +162,8 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
         }
         What::Link(href, target) => {
             // §4.6.4 "follow the hyperlink" in this window (other targets open nothing yet).
-            if t.doc == 0 && matches!(target.as_str(), "" | "_self") {
-                let base = base_url(h, 0);
+            if t.doc == h.main() && matches!(target.as_str(), "" | "_self") {
+                let base = base_url(h, h.main());
                 if let Ok(u) = bb_url::Url::parse_with_base(href.trim(), Some(&base)) {
                     if u.scheme() != "javascript" {
                         *h.pending_navigation.borrow_mut() = Some(u.href());

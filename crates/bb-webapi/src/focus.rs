@@ -33,12 +33,12 @@ pub fn update(vm: &mut Vm, h: &Host, doc: u32, old: Option<NodeId>, new: Option<
     }
     // A focused child navigable is part of the old focus chain. Leaving its container
     // unfocuses the child (and nested children) before the parent's focus events.
-    if doc == 0 {
+    if doc == h.main() {
         if let Some(child) = old.and_then(|n| crate::frames::child_of(h, n)) {
             let realm = child.frames.borrow().realm;
             vm.try_in_realm(realm, |vm| {
-                let old = child.docs.borrow()[0].focused();
-                update(vm, &child, 0, old, None)?;
+                let old = child.docs.borrow()[child.main() as usize].focused();
+                update(vm, &child, child.main(), old, None)?;
                 request(&child, None, true);
                 Ok::<_, Value>(())
             })
@@ -49,12 +49,12 @@ pub fn update(vm: &mut Vm, h: &Host, doc: u32, old: Option<NodeId>, new: Option<
     h.mark_dirty();
     // HTML §6.6.4: focus in a child navigable makes its container the focused area
     // in the parent. The parent's listeners run in its own realm, not the child's.
-    if doc == 0 && new.is_some() {
+    if doc == h.main() && new.is_some() {
         if let Some((parent, container)) = crate::frames::parent_of(h) {
             let realm = parent.frames.borrow().realm;
             vm.try_in_realm(realm, |vm| {
-                let old = parent.docs.borrow()[0].focused();
-                update(vm, &parent, 0, old, Some(container))?;
+                let old = parent.docs.borrow()[parent.main() as usize].focused();
+                update(vm, &parent, parent.main(), old, Some(container))?;
                 request(&parent, Some(container), true);
                 Ok::<_, Value>(())
             })
@@ -109,8 +109,8 @@ fn focus(vm: &mut Vm, c: NativeCall) -> R {
         with_doc_mut(vm, &h, n.doc, |d| d.set_focus_visible(visible))?;
         h.mark_dirty();
     }
-    if n.doc == 0 {
-        request(&h, with_doc(vm, &h, 0, |d| d.focused())?, prevent_scroll);
+    if n.doc == h.main() {
+        request(&h, with_doc(vm, &h, h.main(), |d| d.focused())?, prevent_scroll);
     }
     Ok(Value::Undefined)
 }
@@ -134,7 +134,7 @@ fn blur(vm: &mut Vm, c: NativeCall) -> R {
         return Ok(Value::Undefined);
     }
     update(vm, &h, n.doc, focused, None)?;
-    if n.doc == 0 {
+    if n.doc == h.main() {
         request(&h, None, true);
     }
     Ok(Value::Undefined)
@@ -181,7 +181,7 @@ pub fn removed(vm: &mut Vm, h: &Host, doc: u32) {
     let gone = with_doc(vm, h, doc, |d| d.focused().is_some_and(|f| !d.is_connected(f))).unwrap_or(false);
     if gone {
         let _ = with_doc_mut(vm, h, doc, |d| d.set_focused(None));
-        if doc == 0 {
+        if doc == h.main() {
             request(h, None, true);
         }
         h.mark_dirty();
@@ -215,7 +215,7 @@ pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
                 })?;
                 if !focusable || !rendered(vm, &h, NodeRef { doc, id: node })? {
                     update(vm, &h, doc, focused, None)?;
-                    if doc == 0 {
+                    if doc == h.main() {
                         request(&h, None, true);
                     }
                 }
@@ -261,11 +261,11 @@ pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
         }
         top
     };
-    if top.docs.borrow()[0].focused().is_some() || top.url.borrow().fragment().is_some() {
+    if top.docs.borrow()[top.main() as usize].focused().is_some() || top.url.borrow().fragment().is_some() {
         h.autofocus_processed.set(true);
         return Ok(());
     }
-    let candidates = with_doc(vm, h, 0, |d| {
+    let candidates = with_doc(vm, h, h.main(), |d| {
         d.shadow_including_descendants(bb_dom::Document::ROOT)
             .into_iter()
             .filter(|&n| d.attr(n, "autofocus").is_some() && d.is_connected(n))
@@ -273,11 +273,11 @@ pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
             .collect::<Vec<_>>()
     })?;
     for n in candidates {
-        if rendered(vm, h, NodeRef { doc: 0, id: n })? {
+        if rendered(vm, h, NodeRef { doc: h.main(), id: n })? {
             h.autofocus_processed.set(true);
-            let old = h.docs.borrow()[0].focused();
-            update(vm, h, 0, old, Some(n))?;
-            request(h, h.docs.borrow()[0].focused(), false);
+            let old = h.docs.borrow()[h.main() as usize].focused();
+            update(vm, h, h.main(), old, Some(n))?;
+            request(h, h.docs.borrow()[h.main() as usize].focused(), false);
             break;
         }
     }

@@ -8,8 +8,9 @@
 //!
 //! Several realms of one VM may each have their own host state (a browser's frames, each with
 //! a Window): a platform object belongs to the realm it was made in, `host_data` sees it only
-//! from that realm (natives of another realm treat it as a foreign object), and the exotic
-//! hooks run in the object's realm.
+//! from that realm unless the host says the realms share its state (`Vm::host_shares`;
+//! natives of another realm treat it as a foreign object), and the exotic hooks run in the
+//! object's realm.
 
 use super::heap::{Kind, ObjRef, Object};
 use super::object::PropDesc;
@@ -91,12 +92,16 @@ impl Vm {
         ))
     }
 
-    /// The (class, id) of a platform object of the current realm (None for other values,
-    /// including platform objects of other realms, whose ids mean nothing to this realm's host).
+    /// The (class, id) of a platform object of the current realm, or of another realm whose
+    /// host state for it the current realm shares (`host_shares`). None for other values,
+    /// including other realms' platform objects, whose ids mean nothing to this realm's host.
     pub fn host_data(&self, v: &Value) -> Option<(u32, u64)> {
         match v {
             Value::Object(o) => match &self.heap.obj(*o).kind {
                 Kind::Host(h) if h.realm == self.cur_realm => Some((h.class, h.id)),
+                Kind::Host(h) if self.host_shares.is_some_and(|f| f(self, h.class, h.realm)) => {
+                    Some((h.class, h.id))
+                }
                 _ => None,
             },
             _ => None,

@@ -398,7 +398,7 @@ fn image_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Bitmap>> {
     if is_img {
         // HTML §4.12.5.1 "check the usability of the image argument": a window's img uses its
         // current request (an img of another document has none: its src decides).
-        if n.doc == 0 {
+        if n.doc == h.main() {
             return Ok(crate::image::bitmap(vm, h, n)?.map(|(w, ht, data)| Bitmap {
                 w,
                 h: ht,

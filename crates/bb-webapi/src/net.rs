@@ -1234,7 +1234,7 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     op(vm, ctor, "redirect", 1, |vm, c| {
         let u = rstr(vm, &c.arg(0))?;
         let h = host(vm)?;
-        let base = base_url(&h, 0);
+        let base = base_url(&h, h.main());
         let Ok(url) = Url::parse_with_base(&u, Some(&base)) else { return vm.type_error("invalid URL") };
         let status = match c.arg(1) {
             Value::Undefined => 302.0,
@@ -1515,7 +1515,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         }
         _ => {
             let s = rstr(vm, &c.arg(0))?;
-            let base = base_url(&h, 0);
+            let base = base_url(&h, h.main());
             let Ok(u) = Url::parse_with_base(&s, Some(&base)) else {
                 return vm.type_error(&format!("'{s}' is not a valid URL"));
             };
@@ -1661,7 +1661,7 @@ pub fn request_ctor(vm: &mut Vm, c: NativeCall) -> R {
         if value.is_empty() {
             referrer.clear();
         } else {
-            let parsed = Url::parse_with_base(&value, Some(&base_url(&h, 0)))
+            let parsed = Url::parse_with_base(&value, Some(&base_url(&h, h.main())))
                 .map_err(|_| vm.error(bb_js::vm::ErrorKind::Type, "invalid request referrer"))?;
             if let crate::frames::FrameOrigin::Tuple(origin) = crate::frames::origin(&h) {
                 if origin.same_origin(&parsed.origin()) {
@@ -2759,6 +2759,7 @@ pub fn setup_abort_signal(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     removed: Rc::new(std::cell::Cell::new(false)),
                     handler: false,
                     signal: None,
+                    realm: vm.host_realm(xo).unwrap_or(vm.cur_realm),
                 });
             }
         }
@@ -3009,7 +3010,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         } else {
             method
         };
-        let base = base_url(&h, 0);
+        let base = base_url(&h, h.main());
         let Ok(u) = Url::parse_with_base(&url, Some(&base)) else {
             return throw(vm, "SyntaxError", &format!("'{url}' is not a valid URL"));
         };

@@ -42,6 +42,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Nodes move between the documents of a page's frames. `appendChild()`, `adoptNode()`
+  and the other mutation methods accept a node of another frame's document, and adopt it
+  as they would any other (DOM §4.2.1).
+  - The windows of a page share one node store, holding documents, wrappers, listeners,
+    observers, ranges and custom element state. A node keeps its wrapper, and the
+    wrapper keeps its realm.
+  - A mutation's per-window steps run as the document's own window: preparing scripts,
+    frames, focus, fullscreen and upgrades.
+  - `defaultView`, `readyState` and `currentScript` look up the document's own window.
+  - Each window has its own `customElements` registry id in the page's registry table.
+  - The collector traces the shared store by realm. A frame that went away releases its
+    documents once nothing of its realm is reachable.
 - CompositionEvent, TextEvent, DragEvent, StorageEvent and BeforeUnloadEvent, with
   their init dictionaries and legacy init methods. `document.createEvent()` knows them
   and MessageEvent and HashChangeEvent.

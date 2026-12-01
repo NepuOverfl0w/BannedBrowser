@@ -73,9 +73,10 @@ fn same_origin_frames_inherit_parent_encoding_but_other_origins_do_not() {
     window.settle_frames();
     let children = bb_webapi::frames::children(&window.host);
     assert_eq!(children.len(), 2);
-    let same = children[0].1.docs.borrow();
-    assert_eq!(same[0].encoding, encoding_rs::SHIFT_JIS);
-    assert_eq!(same[0].text_content(same[0].body().unwrap()), "あ");
-    let other = children[1].1.docs.borrow();
-    assert_eq!(other[0].encoding, encoding_rs::WINDOWS_1252);
+    let docs = children[0].1.docs.borrow();
+    let same = &docs[children[0].1.main() as usize];
+    assert_eq!(same.encoding, encoding_rs::SHIFT_JIS);
+    assert_eq!(same.text_content(same.body().unwrap()), "あ");
+    let other = &docs[children[1].1.main() as usize];
+    assert_eq!(other.encoding, encoding_rs::WINDOWS_1252);
 }

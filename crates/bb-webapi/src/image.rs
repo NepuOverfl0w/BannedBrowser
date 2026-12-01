@@ -105,7 +105,7 @@ fn srcset_url(srcset: &str) -> Option<String> {
 /// HTML §4.8.4.3 "update the image data" for img `n` (a relevant mutation happened).
 pub fn update(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     // Only a window's own document is fully active.
-    if n.doc != 0 {
+    if n.doc != h.main() {
         return Ok(());
     }
     let (is_img, src, srcset) = with_doc(vm, h, n.doc, |d| {
@@ -319,7 +319,7 @@ fn finish_waiting_load(vm: &mut Vm, h: &Host) {
 /// Start the image requests of the img elements the parser inserted into a window's
 /// document (§4.8.4.3: an img created with a src or srcset updates its image data).
 pub fn parsed(vm: &mut Vm, h: &Host, nodes: &[NodeId]) {
-    let imgs: Vec<NodeId> = match with_doc(vm, h, 0, |d| {
+    let imgs: Vec<NodeId> = match with_doc(vm, h, h.main(), |d| {
         nodes
             .iter()
             .copied()
@@ -332,7 +332,7 @@ pub fn parsed(vm: &mut Vm, h: &Host, nodes: &[NodeId]) {
         Err(_) => return,
     };
     for id in imgs {
-        let n = NodeRef { doc: 0, id };
+        let n = NodeRef { doc: h.main(), id };
         if h.images.borrow().get(n).is_none() {
             if let Err(e) = update(vm, h, n) {
                 crate::events::report_exception(vm, e);
@@ -344,13 +344,13 @@ pub fn parsed(vm: &mut Vm, h: &Host, nodes: &[NodeId]) {
 /// An img (or a subtree with imgs) arrived in a window's document from another document
 /// (its adopting steps): its image data is updated.
 pub fn arrived(vm: &mut Vm, h: &Host, root: NodeRef) -> JsResult<()> {
-    if root.doc != 0 {
+    if root.doc != h.main() {
         return Ok(());
     }
     let imgs: Vec<NodeId> =
-        with_doc(vm, h, 0, |d| d.descendants(root.id).filter(|&id| d.is_html(id, "img")).collect())?;
+        with_doc(vm, h, h.main(), |d| d.descendants(root.id).filter(|&id| d.is_html(id, "img")).collect())?;
     for id in imgs {
-        let n = NodeRef { doc: 0, id };
+        let n = NodeRef { doc: h.main(), id };
         if h.images.borrow().get(n).is_none() {
             update(vm, h, n)?;
         }

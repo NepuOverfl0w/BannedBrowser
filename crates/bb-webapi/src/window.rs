@@ -55,7 +55,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
         "document",
         |vm, _| {
             let h = host(vm)?;
-            wrap(vm, &h, NodeRef { doc: 0, id: bb_dom::Document::ROOT })
+            wrap(vm, &h, NodeRef { doc: h.main(), id: bb_dom::Document::ROOT })
         },
         None,
     );
@@ -383,8 +383,9 @@ fn install_performance(vm: &mut Vm, g: ObjRef) {
 /// A new HTML element of the window's document.
 fn create_html(vm: &mut Vm, name: &str) -> JsResult<(std::rc::Rc<Host>, NodeRef)> {
     let h = host(vm)?;
-    let id = with_doc_mut(vm, &h, 0, |d| d.create_html_element(name))?;
-    Ok((h, NodeRef { doc: 0, id }))
+    let id = with_doc_mut(vm, &h, h.main(), |d| d.create_html_element(name))?;
+    let main = h.main();
+    Ok((h, NodeRef { doc: main, id }))
 }
 
 /// The legacy factory functions Image (HTML §4.8.3), Option (§4.10.10) and Audio
@@ -403,7 +404,7 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
                 let w = if w.is_undefined() { None } else { Some(vm.to_uint32(&w)?) };
                 let ht = if ht.is_undefined() { None } else { Some(vm.to_uint32(&ht)?) };
                 let (h, n) = create_html(vm, "img")?;
-                with_doc_mut(vm, &h, 0, |d| {
+                with_doc_mut(vm, &h, h.main(), |d| {
                     if let Some(w) = w {
                         d.set_attr(n.id, "width", &w.to_string());
                     }
@@ -427,7 +428,7 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
                 let default_selected = vm.to_boolean(&c.arg(2));
                 let selected = vm.to_boolean(&c.arg(3));
                 let (h, n) = create_html(vm, "option")?;
-                with_doc_mut(vm, &h, 0, |d| {
+                with_doc_mut(vm, &h, h.main(), |d| {
                     if !text.is_empty() {
                         let t = d.create_text(&text);
                         d.append_child(n.id, t);
@@ -458,7 +459,7 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
                 }
                 let src = if c.arg(0).is_undefined() { None } else { Some(rstr(vm, &c.arg(0))?) };
                 let (h, n) = create_html(vm, "audio")?;
-                with_doc_mut(vm, &h, 0, |d| {
+                with_doc_mut(vm, &h, h.main(), |d| {
                     d.set_attr(n.id, "preload", "auto");
                     if let Some(s) = &src {
                         d.set_attr(n.id, "src", s);
@@ -599,7 +600,7 @@ fn navigate(vm: &mut Vm, to: &str) -> R {
 fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
     let h = host(vm)?;
     let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
-    let base = base_url(&source, 0);
+    let base = base_url(&source, source.main());
     match bb_url::Url::parse_with_base(to, Some(&base)) {
         Ok(u) => {
             crate::frames::navigate_with(vm, &source, &h, u, replace, false);
@@ -685,7 +686,7 @@ fn ancestor_origins(vm: &mut Vm, _c: NativeCall) -> R {
     let mut masked = false;
     let mut cur = crate::frames::parent_of(&h);
     while let Some((parent, container)) = cur {
-        let policy = with_doc(vm, &parent, 0, |d| {
+        let policy = with_doc(vm, &parent, parent.main(), |d| {
             d.is_html(container, "iframe")
                 .then(|| d.attr(container, "referrerpolicy").map(str::to_ascii_lowercase))
         })?;
@@ -815,7 +816,7 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
             |vm, c| {
                 let h = host(vm)?;
                 // Only a document with a browsing context has a location (HTML §7.10.1).
-                if node_of(vm, &c.this).is_none_or(|n| n.doc != 0) {
+                if node_of(vm, &c.this).is_none_or(|n| n.doc != h.main()) {
                     return Ok(Value::Null);
                 }
                 let loc = h.misc.borrow().get("location").copied();
@@ -980,14 +981,14 @@ pub fn named_objects(h: &Host, name: &str) -> Vec<NodeId> {
         return Vec::new();
     }
     let Ok(docs) = h.docs.try_borrow() else { return Vec::new() };
-    let d = &docs[0];
+    let d = &docs[h.main() as usize];
     d.descendants(bb_dom::Document::ROOT).filter(|&x| is_named(d, x, name)).collect()
 }
 
 /// The Window's supported property names, in tree order without duplicates.
 fn window_names(h: &Host) -> Vec<String> {
     let Ok(docs) = h.docs.try_borrow() else { return Vec::new() };
-    let d = &docs[0];
+    let d = &docs[h.main() as usize];
     let mut out: Vec<String> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for x in d.descendants(bb_dom::Document::ROOT) {
@@ -1017,7 +1018,7 @@ fn named_value(vm: &mut Vm, h: &Host, name: &str) -> JsResult<Option<Value>> {
     let nodes = named_objects(h, name);
     match nodes.len() {
         0 => Ok(None),
-        1 => wrap(vm, h, NodeRef { doc: 0, id: nodes[0] }).map(Some),
+        1 => wrap(vm, h, NodeRef { doc: h.main(), id: nodes[0] }).map(Some),
         _ => crate::collections::collection(vm, h, CollKind::WindowNamed(name.to_string()), None).map(Some),
     }
 }

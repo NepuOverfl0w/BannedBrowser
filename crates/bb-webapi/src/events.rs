@@ -961,6 +961,7 @@ pub fn setup_event_target(vm: &mut Vm, proto: ObjRef) {
             removed: Rc::new(Cell::new(false)),
             handler: false,
             signal,
+            realm: vm.host_realm(t).unwrap_or(vm.cur_realm),
         });
         Ok(Value::Undefined)
     });
@@ -1071,7 +1072,7 @@ fn get_the_parent(
     let p = with_doc(vm, h, n.doc, |d| {
         if n.id == bb_dom::Document::ROOT {
             // A document's parent is its window, except for load events.
-            return if n.doc == 0 && ty != "load" { P::Window } else { P::None };
+            return if n.doc == h.main() && ty != "load" { P::Window } else { P::None };
         }
         if let Some(host) = d.shadow_host(n.id) {
             let is_first_root = first.is_some_and(|f| f.doc == n.doc && d.tree_root(f.id) == n.id);
@@ -1567,7 +1568,7 @@ fn handler_target(vm: &mut Vm, h: &Host, this: &Value, name: &str) -> JsResult<O
     let t = target_of(vm, h, this)?;
     if let Some(n) = node_of(vm, this) {
         let body = with_doc(vm, h, n.doc, |d| d.is_html(n.id, "body") || d.is_html(n.id, "frameset"))?;
-        if body && n.doc == 0 && (BODY_TO_WINDOW.contains(&name) || WINDOW_HANDLERS.contains(&name)) {
+        if body && n.doc == h.main() && (BODY_TO_WINDOW.contains(&name) || WINDOW_HANDLERS.contains(&name)) {
             if let Some(w) = h.window.get() {
                 return Ok(w);
             }
@@ -1598,7 +1599,7 @@ fn handler_set(vm: &mut Vm, c: NativeCall) -> R {
     // callable), anything else is null.
     let v = c.arg(0);
     let v = if matches!(v, Value::Object(_)) { v } else { Value::Null };
-    set_handler(&h, t, &name, v);
+    set_handler(vm, &h, t, &name, v);
     Ok(Value::Undefined)
 }
 
@@ -1608,14 +1609,14 @@ pub fn handler_value(vm: &mut Vm, h: &Host, t: ObjRef, name: &str) -> R {
 }
 
 /// Set event handler `name` of `t` to `v` (an object; anything else is null).
-pub fn set_handler_value(_vm: &mut Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
+pub fn set_handler_value(vm: &mut Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
     let v = if matches!(v, Value::Object(_)) { v } else { Value::Null };
-    set_handler(h, t, name, v);
+    set_handler(vm, h, t, name, v);
 }
 
 /// Set handler `name` of `t` (a function, source text, or null), registering its listener
 /// the first time (HTML §8.1.8.1 "activate an event handler").
-fn set_handler(h: &Host, t: ObjRef, name: &str, v: Value) {
+fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
     h.handlers.borrow_mut().insert((t, name.to_string()), v);
     // HTML §8.1.8.1: remove the single handler-attribute "on" prefix.
     // Repeated trimming would turn ononline into the wrong event type "line".
@@ -1632,6 +1633,7 @@ fn set_handler(h: &Host, t: ObjRef, name: &str, v: Value) {
             removed: Rc::new(Cell::new(false)),
             handler: true,
             signal: None,
+            realm: vm.host_realm(t).unwrap_or(vm.cur_realm),
         });
     }
 }
@@ -1723,7 +1725,7 @@ pub fn attribute_changed(vm: &mut Vm, h: &Host, n: NodeRef, name: &str) -> JsRes
         Some(s) => js(&s),
         None => Value::Null,
     };
-    set_handler(h, t, &name, v);
+    set_handler(vm, h, t, &name, v);
     Ok(())
 }
 
@@ -1827,16 +1829,17 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     // Input at a frame's container lands in the frame's document, as hit testing would send
     // it there: at its body (or root element).
     if let Some(n) = node_of(vm, &target) {
-        let child = crate::frames::children(&h).into_iter().find(|(c, _)| n.doc == 0 && *c == n.id);
+        let child = crate::frames::children(&h).into_iter().find(|(c, _)| n.doc == h.main() && *c == n.id);
         if let Some((_, child)) = child {
             let inner = {
                 let docs = child.docs.borrow();
-                docs[0].body().or_else(|| docs[0].document_element()).unwrap_or(bb_dom::Document::ROOT)
+                let d = &docs[child.main() as usize];
+                d.body().or_else(|| d.document_element()).unwrap_or(bb_dom::Document::ROOT)
             };
             let realm = child.frames.borrow().realm;
             return vm
                 .try_in_realm(realm, |vm| {
-                    let inner = wrap(vm, &child, NodeRef { doc: 0, id: inner })?;
+                    let inner = wrap(vm, &child, NodeRef { doc: child.main(), id: inner })?;
                     let mut args = c.args.clone();
                     args[0] = inner;
                     test_driver_dispatch(vm, NativeCall { args, ..c })

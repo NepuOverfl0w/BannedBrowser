@@ -203,6 +203,8 @@ pub struct Listener {
     pub handler: bool,
     /// The AbortSignal that removes it (DOM §2.7 addEventListener `signal`).
     pub signal: Option<ObjRef>,
+    /// The realm of its event target (for the collector: see [`Live`]).
+    pub realm: u32,
 }
 
 /// A timer (HTML §8.6): when it is due, and its callback.
@@ -237,7 +239,7 @@ pub enum Task {
     /// A message window.postMessage posted: (target, message, the sender's origin, the
     /// sender's navigable).
     Message(Value, Box<bb_js::vm::clone::Serialized>, String, Option<Rc<crate::frames::Nav>>),
-    /// Navigate the frame of this container element of document 0 (HTML §7.4.2.2), with
+    /// Navigate the frame of this container element of the window's document (HTML §7.4.2.2), with
     /// its history handling.
     Navigate(NodeId, crate::frames::NavTarget, crate::history::Handling),
     /// A planned form navigation, with a captured native entry-list encoding.
@@ -341,25 +343,19 @@ pub struct AttrRec {
 }
 
 pub struct Host {
-    /// Documents by index; 0 is the window's.
-    pub docs: RefCell<Vec<Document>>,
-    /// Content types of the documents ("text/html", "application/xml", …).
-    pub doc_types: RefCell<Vec<String>>,
-    /// Platform object wrappers of nodes, by packed `NodeRef`.
-    pub wrappers: RefCell<bb_js::vm::fx::HashMap<u64, ObjRef>>,
+    /// The node store this window shares with the other windows of its page.
+    pub nodes: Rc<Nodes>,
+    /// The index of the window's document in the node store.
+    pub main_doc: Cell<u32>,
+    /// Set by a change the embedder must restyle and lay out again for (focus, a canvas,
+    /// …); DOM mutations mark their document instead (`Nodes::dirty_docs`).
+    pub dirty: Cell<bool>,
+    /// The id of the window's own custom element registry (`customElements`) among the
+    /// node store's registries.
+    pub win_reg: Cell<u32>,
     /// Interface prototype and constructor objects, by class.
     pub protos: RefCell<Vec<ObjRef>>,
     pub ctors: RefCell<Vec<ObjRef>>,
-    /// Collections by id, and the cached ones ([SameObject]) by (kind tag, node).
-    pub collections: RefCell<Vec<CollKind>>,
-    pub coll_cache: RefCell<HashMap<(u8, u64), ObjRef>>,
-    /// Attribute nodes by id, and the id of each attached one by (element, ns, local name).
-    pub attrs: RefCell<Vec<AttrRec>>,
-    pub attr_ids: RefCell<HashMap<(u64, String, String), u64>>,
-    /// Event listeners by target object.
-    pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
-    /// Event handler attributes' compiled functions (target, "onclick" …).
-    pub handlers: RefCell<HashMap<(ObjRef, String), Value>>,
     pub timers: RefCell<Vec<Timer>>,
     pub next_timer: Cell<u32>,
     pub timer_seq: Cell<u64>,
@@ -374,8 +370,6 @@ pub struct Host {
     pub parser: RefCell<Option<Box<TreeBuilder>>>,
     /// Ends of the text `document.write` calls inserted (innermost last).
     pub write_ends: RefCell<Vec<usize>>,
-    /// Scripts that have "already started" (HTML §4.12.1), by packed node.
-    pub started_scripts: RefCell<HashSet<u64>>,
     /// `defer` scripts waiting for the end of parsing.
     pub deferred: RefCell<Vec<NodeRef>>,
     /// The document's throw-on-dynamic-markup-insertion counter (HTML §13.2.6.1): above 0
@@ -393,16 +387,12 @@ pub struct Host {
     /// Text written with console.*.
     pub console: RefCell<Vec<String>>,
     pub embedder: Rc<dyn Embedder>,
-    /// Set by any DOM mutation: the embedder restyles and lays out again.
-    pub dirty: Cell<bool>,
     /// The global object (Window).
     pub window: Cell<Option<ObjRef>>,
     /// Exceptions reported (HTML §8.1.4.6 "report an exception"), as messages.
     pub errors: RefCell<Vec<String>>,
     /// A form `submit()` asked for: the embedder submits it (HTML §4.10.21.3).
     pub pending_submit: RefCell<Option<crate::form_submission::FormSubmission>>,
-    /// Forms currently running validation/submit events (prevents recursive submission).
-    pub submitting_forms: RefCell<HashSet<NodeRef>>,
     /// A navigation scripts asked for (location.href = …).
     pub pending_navigation: RefCell<Option<String>>,
     /// URLs the page's scripts asked the embedder to show in windows of its own
@@ -422,26 +412,16 @@ pub struct Host {
     pub requests: RefCell<HashMap<u64, crate::cors::RequestState>>,
     /// CORS-preflight requests in flight: their id → the request waiting for them.
     pub preflights: RefCell<HashMap<u64, (u64, crate::net::HttpRequest)>>,
-    /// A file input's current FileList: native live selection and traced wrapper.
-    pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
     /// sessionStorage, and localStorage when the embedder keeps none.
     pub session: RefCell<Vec<(String, String)>>,
     pub local_mem: RefCell<Vec<(String, String)>>,
-    /// Nodes of document 0 up to this index have had their `on…` attributes registered.
+    /// Nodes of the window's document up to this index have had their `on…` attributes registered.
     pub scanned: Cell<u32>,
-    /// Mutation observers and the nodes they observe (DOM §4.3).
-    pub mo: RefCell<crate::mutation::State>,
-    /// Ranges' boundary points, by the objects' payloads (DOM §5).
-    pub ranges: RefCell<Vec<crate::range::RangeData>>,
-    /// NodeIterators' and TreeWalkers' states (DOM §6).
-    pub traversers: RefCell<Vec<crate::traversal::Traverser>>,
     /// The window's document's selection.
     pub selection: RefCell<crate::selection::State>,
-    /// Documents made by createDocument: their interface is XMLDocument (DOM §4.5.1).
-    pub xml_documents: RefCell<HashSet<u32>>,
     /// FileReader states, by the objects' payloads.
     pub readers: RefCell<Vec<crate::blob::ReaderState>>,
     /// The blob URL store (File API §8.3): URL → Blob.
@@ -464,37 +444,224 @@ pub struct Host {
     pub canvas: RefCell<crate::canvas::CanvasState>,
     /// The window's place among the page's windows (frames).
     pub frames: RefCell<crate::frames::FrameState>,
-    /// Custom element definitions and element states (HTML §4.13).
-    pub ce: RefCell<crate::ce::Registry>,
     /// HTML §7.2.2 the window's current event.
     pub current_event: Cell<Option<ObjRef>>,
-    /// Slots' last-known assigned nodes and the signal slots (DOM §4.2.2.5).
-    pub slots: RefCell<crate::shadow::SlotState>,
     /// Queued details toggle event tasks (HTML §4.11.1).
     pub toggles: RefCell<crate::details::Toggles>,
-    /// ElementInternals by target element (HTML §4.13.7).
-    pub internals: RefCell<crate::internals::State>,
-    /// A focus change scripts made in document 0, including its scroll policy.
+    /// A focus change scripts made in the window's document, including its scroll policy.
     pub focus_request: Cell<Option<crate::focus::FocusRequest>>,
     pub autofocus_processed: Cell<bool>,
     /// The window's import map and resolved module set (HTML §8.1.5).
     pub import_map: RefCell<crate::importmap::State>,
 }
 
+/// The documents of a page's windows (its frames and popups) and everything kept per node
+/// or per document, shared so that nodes keep their identity when they move between the
+/// windows' documents (DOM §4.2.1 "adopt"). `Host` derefs to it.
+pub struct Nodes {
+    /// Documents by index; 0 is the top-level window's, `Host::main` each window's own.
+    pub docs: RefCell<Vec<Document>>,
+    /// Content types of the documents ("text/html", "application/xml", …).
+    pub doc_types: RefCell<Vec<String>>,
+    /// Platform object wrappers of nodes, by packed `NodeRef`.
+    pub wrappers: RefCell<bb_js::vm::fx::HashMap<u64, ObjRef>>,
+    /// Collections by id, and the cached ones ([SameObject]) by (kind tag, node).
+    pub collections: RefCell<Vec<CollKind>>,
+    pub coll_cache: RefCell<HashMap<(u8, u64), ObjRef>>,
+    /// Attribute nodes by id, and the id of each attached one by (element, ns, local name).
+    pub attrs: RefCell<Vec<AttrRec>>,
+    pub attr_ids: RefCell<HashMap<(u64, String, String), u64>>,
+    /// Event listeners by target object.
+    pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
+    /// Event handler attributes' compiled functions (target, "onclick" …).
+    pub handlers: RefCell<HashMap<(ObjRef, String), Value>>,
+    /// Scripts that have "already started" (HTML §4.12.1), by packed node.
+    pub started_scripts: RefCell<HashSet<u64>>,
+    /// Documents changed since their windows last laid out (see `Host::take_dirty`).
+    pub dirty_docs: RefCell<HashSet<u32>>,
+    /// Forms currently running validation/submit events (prevents recursive submission).
+    pub submitting_forms: RefCell<HashSet<NodeRef>>,
+    /// A file input's current FileList: native live selection and traced wrapper.
+    pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
+    /// Mutation observers and the nodes they observe (DOM §4.3).
+    pub mo: RefCell<crate::mutation::State>,
+    /// Ranges' boundary points, by the objects' payloads (DOM §5).
+    pub ranges: RefCell<Vec<crate::range::RangeData>>,
+    /// NodeIterators' and TreeWalkers' states (DOM §6).
+    pub traversers: RefCell<Vec<crate::traversal::Traverser>>,
+    /// Documents made by createDocument: their interface is XMLDocument (DOM §4.5.1).
+    pub xml_documents: RefCell<HashSet<u32>>,
+    /// Custom element definitions and element states (HTML §4.13).
+    pub ce: RefCell<crate::ce::Registry>,
+    /// Slots' last-known assigned nodes and the signal slots (DOM §4.2.2.5).
+    pub slots: RefCell<crate::shadow::SlotState>,
+    /// ElementInternals by target element (HTML §4.13.7).
+    pub internals: RefCell<crate::internals::State>,
+    /// The realm each document belongs to (its relevant global's): node wrappers are made
+    /// there.
+    pub doc_realm: RefCell<Vec<u32>>,
+}
+
+/// `Nodes::doc_realm` of a document whose realm was freed.
+pub const DEAD_REALM: u32 = u32::MAX;
+
+/// Which realms the collector is tracing for (see [`Nodes::trace`]).
+pub struct Live<'a> {
+    pub live: &'a dyn Fn(u32) -> bool,
+    pub doc_realm: &'a [u32],
+}
+
+impl Live<'_> {
+    pub fn realm(&self, r: u32) -> bool {
+        (self.live)(r)
+    }
+
+    /// Whether document `d`'s realm is live.
+    pub fn doc(&self, d: u32) -> bool {
+        self.doc_realm.get(d as usize).is_some_and(|&r| r != DEAD_REALM && (self.live)(r))
+    }
+
+    /// Whether the document of the node packed as `n` is live.
+    pub fn node(&self, n: u64) -> bool {
+        self.doc(NodeRef::unpack(n).doc)
+    }
+}
+
+impl std::ops::Deref for Host {
+    type Target = Nodes;
+    fn deref(&self) -> &Nodes {
+        &self.nodes
+    }
+}
+
+impl Nodes {
+    /// Adds document `doc` of content type `ty`, belonging to realm `realm`; returns its
+    /// index.
+    pub fn add_document(&self, doc: Document, ty: &str, realm: u32) -> u32 {
+        let mut docs = self.docs.borrow_mut();
+        docs.push(doc);
+        self.doc_types.borrow_mut().push(ty.to_string());
+        self.doc_realm.borrow_mut().push(realm);
+        docs.len() as u32 - 1
+    }
+
+    /// The objects the node store holds for realms `live` says are live, for the
+    /// collector: a document's entries (its nodes' wrappers, cached collections, …) count
+    /// for its realm, listeners for their target's, so a frame that went away doesn't keep
+    /// its realm alive through the page's shared tables.
+    pub fn trace(&self, live: &dyn Fn(u32) -> bool, out: &mut Vec<ObjRef>) {
+        let realms = self.doc_realm.borrow();
+        let live = Live { live, doc_realm: &realms };
+        let push = |v: &Value, out: &mut Vec<ObjRef>| {
+            if let Value::Object(o) = v {
+                out.push(*o);
+            }
+        };
+        out.extend(self.wrappers.borrow().iter().filter(|(&k, _)| live.node(k)).map(|(_, o)| *o));
+        out.extend(self.coll_cache.borrow().iter().filter(|(&(_, k), _)| live.node(k)).map(|(_, o)| *o));
+        let listeners = self.listeners.borrow();
+        let target_live =
+            |k: &ObjRef| listeners.get(k).and_then(|ls| ls.first()).is_none_or(|l| live.realm(l.realm));
+        for (k, ls) in listeners.iter().filter(|(k, _)| target_live(k)) {
+            out.push(*k);
+            for l in ls {
+                push(&l.callback, out);
+                if let Some(s) = l.signal {
+                    out.push(s);
+                }
+            }
+        }
+        for ((k, _), v) in self.handlers.borrow().iter().filter(|((k, _), _)| target_live(k)) {
+            out.push(*k);
+            push(v, out);
+        }
+        self.mo.borrow().trace(&live, out);
+        self.ce.borrow().trace(&live, out);
+        self.internals.borrow().trace(&live, out);
+        out.extend(
+            self.input_files.borrow().iter().filter(|(&k, _)| live.node(k)).map(|(_, (_, object))| *object),
+        );
+    }
+
+    /// Realm `realm` was freed (no object of it is reachable): its documents are emptied,
+    /// and the shared tables forget them and the objects of the realm.
+    pub fn release(&self, realm: u32) {
+        let dead_docs: HashSet<u32> = {
+            let mut realms = self.doc_realm.borrow_mut();
+            let mut dead = HashSet::new();
+            for (d, r) in realms.iter_mut().enumerate() {
+                if *r == realm {
+                    *r = DEAD_REALM;
+                    dead.insert(d as u32);
+                }
+            }
+            dead
+        };
+        if let Ok(mut docs) = self.docs.try_borrow_mut() {
+            for &d in &dead_docs {
+                if let Some(doc) = docs.get_mut(d as usize) {
+                    *doc = Document::new();
+                }
+            }
+        }
+        let dead = |n: u64| dead_docs.contains(&NodeRef::unpack(n).doc);
+        self.wrappers.borrow_mut().retain(|&k, _| !dead(k));
+        self.coll_cache.borrow_mut().retain(|&(_, k), _| !dead(k));
+        self.input_files.borrow_mut().retain(|&k, _| !dead(k));
+        let gone: HashSet<ObjRef> = self
+            .listeners
+            .borrow()
+            .iter()
+            .filter(|(_, ls)| ls.first().is_some_and(|l| l.realm == realm))
+            .map(|(k, _)| *k)
+            .collect();
+        self.listeners.borrow_mut().retain(|k, _| !gone.contains(k));
+        self.handlers.borrow_mut().retain(|(k, _), _| !gone.contains(k));
+        self.started_scripts.borrow_mut().retain(|&k| !dead(k));
+        self.dirty_docs.borrow_mut().retain(|d| !dead_docs.contains(d));
+        self.mo.borrow_mut().release(realm, &dead);
+        self.ce.borrow_mut().release(realm, &dead);
+        self.internals.borrow_mut().release(&dead);
+    }
+}
+
 impl Host {
     pub fn new(doc: Document, url: Url, embedder: Rc<dyn Embedder>) -> Host {
-        Host {
+        let nodes = Rc::new(Nodes {
             docs: RefCell::new(vec![doc]),
             doc_types: RefCell::new(vec!["text/html".to_string()]),
             wrappers: RefCell::default(),
-            protos: RefCell::default(),
-            ctors: RefCell::default(),
             collections: RefCell::default(),
             coll_cache: RefCell::default(),
             attrs: RefCell::default(),
             attr_ids: RefCell::default(),
             listeners: RefCell::default(),
             handlers: RefCell::default(),
+            started_scripts: RefCell::default(),
+            dirty_docs: RefCell::default(),
+            submitting_forms: RefCell::new(HashSet::new()),
+            input_files: RefCell::default(),
+            mo: RefCell::default(),
+            ranges: RefCell::default(),
+            traversers: RefCell::default(),
+            xml_documents: RefCell::default(),
+            ce: RefCell::default(),
+            slots: RefCell::default(),
+            internals: RefCell::default(),
+            doc_realm: RefCell::new(vec![0]),
+        });
+        Host::new_in(nodes, 0, url, embedder)
+    }
+
+    /// A window whose document is `main` in the node store `nodes`.
+    pub fn new_in(nodes: Rc<Nodes>, main: u32, url: Url, embedder: Rc<dyn Embedder>) -> Host {
+        Host {
+            nodes,
+            main_doc: Cell::new(main),
+            dirty: Cell::new(false),
+            win_reg: Cell::new(0),
+            protos: RefCell::default(),
+            ctors: RefCell::default(),
             timers: RefCell::default(),
             next_timer: Cell::new(1),
             timer_seq: Cell::new(0),
@@ -504,7 +671,6 @@ impl Host {
             fullscreen: RefCell::default(),
             parser: RefCell::new(None),
             write_ends: RefCell::default(),
-            started_scripts: RefCell::default(),
             deferred: RefCell::default(),
             throw_on_dynamic_markup: Cell::new(0),
             prepared_modules: RefCell::default(),
@@ -514,11 +680,9 @@ impl Host {
             ready_state: Cell::new(ReadyState::Loading),
             console: RefCell::default(),
             embedder,
-            dirty: Cell::new(false),
             window: Cell::new(None),
             errors: RefCell::default(),
             pending_submit: RefCell::new(None),
-            submitting_forms: RefCell::new(HashSet::new()),
             pending_navigation: RefCell::new(None),
             pending_popups: RefCell::default(),
             misc: RefCell::default(),
@@ -528,17 +692,12 @@ impl Host {
             keepalive_bytes: RefCell::default(),
             requests: RefCell::default(),
             preflights: RefCell::default(),
-            input_files: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),
             local_mem: RefCell::default(),
             scanned: Cell::new(0),
-            mo: RefCell::default(),
-            ranges: RefCell::default(),
-            traversers: RefCell::default(),
             selection: RefCell::default(),
-            xml_documents: RefCell::default(),
             readers: RefCell::default(),
             blob_urls: RefCell::default(),
             workers: RefCell::default(),
@@ -550,42 +709,32 @@ impl Host {
             broadcasts: RefCell::default(),
             canvas: RefCell::default(),
             frames: RefCell::default(),
-            ce: RefCell::default(),
             current_event: Cell::new(None),
-            slots: RefCell::default(),
             toggles: RefCell::default(),
-            internals: RefCell::default(),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
             import_map: RefCell::default(),
         }
     }
 
-    /// Every object and value the host holds, for the collector.
+    /// Every object and value the window holds, for the collector (its node store's
+    /// too).
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        let realm = self.frames.borrow().realm;
+        self.nodes.trace(&|r| r == realm, out);
+        self.trace_own(out);
+    }
+
+    /// Every object and value the window holds outside its node store.
+    pub fn trace_own(&self, out: &mut Vec<ObjRef>) {
         let push = |v: &Value, out: &mut Vec<ObjRef>| {
             if let Value::Object(o) = v {
                 out.push(*o);
             }
         };
-        out.extend(self.wrappers.borrow().values());
         out.extend(self.protos.borrow().iter());
         out.extend(self.ctors.borrow().iter());
-        out.extend(self.coll_cache.borrow().values());
         out.extend(self.misc.borrow().values());
-        for (k, ls) in self.listeners.borrow().iter() {
-            out.push(*k);
-            for l in ls {
-                push(&l.callback, out);
-                if let Some(s) = l.signal {
-                    out.push(s);
-                }
-            }
-        }
-        for ((k, _), v) in self.handlers.borrow().iter() {
-            out.push(*k);
-            push(v, out);
-        }
         for t in self.timers.borrow().iter() {
             push(&t.callback, out);
             for a in &t.args {
@@ -623,7 +772,6 @@ impl Host {
         for (_, f) in self.frame_callbacks.borrow().iter() {
             push(f, out);
         }
-        self.mo.borrow().trace(out);
         self.selection.borrow().trace(out);
         self.workers.borrow().trace(out);
         self.sw.borrow().trace(out);
@@ -633,14 +781,11 @@ impl Host {
         crate::port::trace_broadcasts(self, out);
         self.canvas.borrow().trace(out);
         self.frames.borrow().trace(out);
-        self.ce.borrow().trace(out);
         out.extend(self.current_event.get());
-        self.internals.borrow().trace(out);
         for v in self.blob_urls.borrow().values() {
             push(v, out);
         }
         push(&self.current_script.borrow(), out);
-        out.extend(self.input_files.borrow().values().map(|(_, object)| *object));
         if let Some(w) = self.window.get() {
             out.push(w);
         }
@@ -655,6 +800,11 @@ impl Host {
                 crate::net::Pending::Image(..) => {}
             }
         }
+    }
+
+    /// The index of the window's document.
+    pub fn main(&self) -> u32 {
+        self.main_doc.get()
     }
 
     /// The prototype of interface `c`.
@@ -678,6 +828,24 @@ impl Host {
     pub fn mark_dirty(&self) {
         self.dirty.set(true);
     }
+
+    /// Mark document `doc` changed: its window restyles and lays out again.
+    pub fn mark_doc_dirty(&self, doc: u32) {
+        if let Ok(mut d) = self.dirty_docs.try_borrow_mut() {
+            d.insert(doc);
+        }
+    }
+
+    /// Whether the window must restyle and lay out again (its document changed).
+    pub fn is_dirty(&self) -> bool {
+        self.dirty.get() || self.dirty_docs.try_borrow().is_ok_and(|d| d.contains(&self.main()))
+    }
+
+    /// `is_dirty`, clearing it.
+    pub fn take_dirty(&self) -> bool {
+        let doc = self.dirty_docs.try_borrow_mut().is_ok_and(|mut d| d.remove(&self.main()));
+        self.dirty.replace(false) || doc
+    }
 }
 
 /// The document base URL of document `doc` (HTML §2.4.1): the first `<base href>`'s URL
@@ -691,8 +859,10 @@ pub fn base_url(h: &Host, doc: u32) -> Url {
     // The fallback base URL of a frame's srcdoc or about:blank document is its parent
     // document's base URL.
     let doc_url = match crate::frames::parent_of(h) {
-        Some((p, _)) if doc == 0 && matches!(doc_url.href().as_str(), "about:srcdoc" | "about:blank") => {
-            base_url(&p, 0)
+        Some((p, _))
+            if doc == h.main() && matches!(doc_url.href().as_str(), "about:srcdoc" | "about:blank") =>
+        {
+            base_url(&p, p.main())
         }
         _ => doc_url,
     };
@@ -731,13 +901,13 @@ pub fn with_doc<R>(vm: &mut Vm, h: &Host, d: u32, f: impl FnOnce(&Document) -> R
     }
 }
 
-/// Change document `d` (marks the page dirty).
+/// Change document `d` (marks it dirty).
 pub fn with_doc_mut<R>(vm: &mut Vm, h: &Host, d: u32, f: impl FnOnce(&mut Document) -> R) -> JsResult<R> {
     let mut docs = match h.docs.try_borrow_mut() {
         Ok(d) => d,
         Err(_) => return crate::exception::throw(vm, "InvalidStateError", "the document is busy"),
     };
-    h.dirty.set(true);
+    h.mark_doc_dirty(d);
     match docs.get_mut(d as usize) {
         Some(doc) => Ok(f(doc)),
         None => vm.type_error("no such document"),
@@ -746,11 +916,28 @@ pub fn with_doc_mut<R>(vm: &mut Vm, h: &Host, d: u32, f: impl FnOnce(&mut Docume
 
 // ---- wrappers ----
 
-/// The platform object for node `n` (created on first use; the same object afterwards).
+/// The platform object for node `n` (created on first use; the same object afterwards),
+/// made in the realm of its document (a node's wrapper keeps its realm when the node moves
+/// to another window's document).
 pub fn wrap(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
     if let Some(o) = h.wrappers.borrow().get(&n.pack()) {
         return Ok(Value::Object(*o));
     }
+    let realm = h.doc_realm.borrow().get(n.doc as usize).copied();
+    if let Some(realm) = realm.filter(|&r| r != h.frames.borrow().realm) {
+        if let Some(owner) = vm.realm_host::<Host>(realm) {
+            if Rc::ptr_eq(&owner.nodes, &h.nodes) {
+                if let Some(r) = vm.try_in_realm(realm, |vm| wrap_here(vm, &owner, n)) {
+                    return r;
+                }
+            }
+        }
+    }
+    wrap_here(vm, h, n)
+}
+
+/// Wrap `n` with the current realm's (`h`'s) interfaces.
+fn wrap_here(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
     let mut c = with_doc(vm, h, n.doc, |d| class::node_class(d, n.id))?;
     if c == C::Document {
         // HTML documents are HTMLDocument, createDocument's XMLDocument, others Document.
@@ -772,6 +959,34 @@ pub fn wrap_opt(vm: &mut Vm, h: &Host, n: Option<NodeRef>) -> JsResult<Value> {
     match n {
         Some(n) => wrap(vm, h, n),
         None => Ok(Value::Null),
+    }
+}
+
+/// `Vm::host_shares`: the windows of a page share their node store, so nodes and the
+/// objects whose state lives in it (attributes, collections, ranges, iterators, registries)
+/// work from any of the page's realms.
+pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
+    let shared = [
+        C::Node,
+        C::Attr,
+        C::NodeList,
+        C::HTMLCollection,
+        C::NamedNodeMap,
+        C::DOMTokenList,
+        C::DOMStringMap,
+        C::CSSStyleDeclaration,
+        C::DOMImplementation,
+        C::AbstractRange,
+        C::NodeIterator,
+        C::TreeWalker,
+        C::CustomElementRegistry,
+    ];
+    if !shared.iter().any(|&i| class::implements(c, i)) {
+        return false;
+    }
+    match (vm.host::<Host>(), vm.realm_host::<Host>(realm)) {
+        (Some(a), Some(b)) => Rc::ptr_eq(&a.nodes, &b.nodes),
+        _ => false,
     }
 }
 

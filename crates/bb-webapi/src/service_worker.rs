@@ -705,7 +705,7 @@ pub(crate) fn potentially_trustworthy(u: &Url) -> bool {
 /// rest of the job (Update, Install, Activate) runs on the new worker's thread.
 fn register(vm: &mut Vm, c: NativeCall) -> R {
     let h = container_this(vm, &c)?;
-    let base = crate::host::base_url(&h, 0);
+    let base = crate::host::base_url(&h, h.main());
     let href = rstr(vm, &c.arg(0))?;
     let opts = c.arg(1);
     let scope = match dict_get(vm, &opts, "scope")? {
@@ -936,7 +936,7 @@ fn forget_worker(worker: u64) {
 
 fn get_registration(vm: &mut Vm, c: NativeCall) -> R {
     let h = container_this(vm, &c)?;
-    let base = crate::host::base_url(&h, 0);
+    let base = crate::host::base_url(&h, h.main());
     let url = match c.arg(0) {
         Value::Undefined => base.clone(),
         v => {

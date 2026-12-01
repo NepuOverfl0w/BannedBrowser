@@ -170,12 +170,12 @@ pub fn setup_document_cookie(vm: &mut Vm, proto: ObjRef) {
         "cookie",
         |vm, c| {
             let (h, n) = this_node(vm, &c.this, C::Document)?;
-            Ok(js(&if n.doc == 0 { h.embedder.cookie() } else { String::new() }))
+            Ok(js(&if n.doc == h.main() { h.embedder.cookie() } else { String::new() }))
         },
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
             let (h, n) = this_node(vm, &c.this, C::Document)?;
-            if n.doc == 0 {
+            if n.doc == h.main() {
                 h.embedder.set_cookie(&v);
             }
             Ok(Value::Undefined)

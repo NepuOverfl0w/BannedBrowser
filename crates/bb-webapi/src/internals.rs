@@ -135,9 +135,15 @@ struct AriaRef {
 }
 
 impl State {
-    pub fn trace(&self, out: &mut Vec<ObjRef>) {
-        out.extend(self.aria_refs.values().filter_map(|r| r.cache.as_ref().map(|c| c.0)));
-        for i in self.by_target.values() {
+    /// Objects to keep alive: those of elements of live documents.
+    pub fn trace(&self, live: &crate::host::Live, out: &mut Vec<ObjRef>) {
+        out.extend(
+            self.aria_refs
+                .iter()
+                .filter(|((el, _), _)| live.node(*el))
+                .filter_map(|(_, r)| r.cache.as_ref().map(|c| c.0)),
+        );
+        for (_, i) in self.by_target.iter().filter(|(&el, _)| live.node(el)) {
             out.push(i.obj);
             out.extend(i.states_obj);
             out.extend(i.validity_obj);
@@ -147,6 +153,13 @@ impl State {
                 }
             }
         }
+    }
+
+    /// The documents of a freed realm are gone (`dead`): so are their elements' internals.
+    pub fn release(&mut self, dead: &dyn Fn(u64) -> bool) {
+        self.by_target.retain(|&n, _| !dead(n));
+        self.seen.retain(|&n, _| !dead(n));
+        self.aria_refs.retain(|(n, _), _| !dead(*n));
     }
 
     /// Elements moved to other ids (adoption): their internals follow.

@@ -672,10 +672,8 @@ fn split2(docs: &mut [Document], a: usize, b: usize) -> (&Document, &mut Documen
 
 /// A new empty document of content type `ty` (DOM §4.5); returns its index.
 pub fn new_document(h: &Host, ty: &str) -> u32 {
-    let mut docs = h.docs.borrow_mut();
-    docs.push(Document::new());
-    h.doc_types.borrow_mut().push(ty.to_string());
-    docs.len() as u32 - 1
+    let realm = h.frames.borrow().realm;
+    h.nodes.add_document(Document::new(), ty, realm)
 }
 
 /// DOM §4.4 "equals".
@@ -1238,7 +1236,8 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "readyState",
         |vm, c| {
             let (h, n) = doc_this(vm, &c)?;
-            Ok(js(if n.doc == 0 { h.ready_state.get().as_str() } else { "complete" }))
+            let w = crate::frames::doc_window(&h, n.doc);
+            Ok(js(w.map_or("complete", |w| w.ready_state.get().as_str())))
         },
         None,
     );
@@ -1248,8 +1247,9 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "defaultView",
         |vm, c| {
             let (h, n) = doc_this(vm, &c)?;
-            Ok(match (n.doc, h.window.get()) {
-                (0, Some(_)) => crate::frames::window_proxy(vm, &h),
+            // HTML §7.2.2.1: the WindowProxy of the document's browsing context, if any.
+            Ok(match crate::frames::doc_window(&h, n.doc) {
+                Some(w) if w.window.get().is_some() => crate::frames::window_proxy(vm, &w),
                 _ => Value::Null,
             })
         },
@@ -1261,7 +1261,8 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "currentScript",
         |vm, c| {
             let (h, n) = doc_this(vm, &c)?;
-            Ok(if n.doc == 0 { h.current_script.borrow().clone() } else { Value::Null })
+            let w = crate::frames::doc_window(&h, n.doc);
+            Ok(w.map_or(Value::Null, |w| w.current_script.borrow().clone()))
         },
         None,
     );
@@ -1625,8 +1626,8 @@ pub fn fragment_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("DocumentFragment requires 'new'");
     }
     let h = host(vm)?;
-    let id = with_doc_mut(vm, &h, 0, |d| d.create_fragment())?;
-    wrap(vm, &h, NodeRef { doc: 0, id })
+    let id = with_doc_mut(vm, &h, h.main(), |d| d.create_fragment())?;
+    wrap(vm, &h, NodeRef { doc: h.main(), id })
 }
 
 pub fn setup_fragment(vm: &mut Vm, proto: ObjRef) {
@@ -1720,8 +1721,9 @@ fn new_char_node(vm: &mut Vm, c: &NativeCall, comment: bool) -> R {
         v => rstr(vm, &v)?,
     };
     let h = host(vm)?;
-    let id = with_doc_mut(vm, &h, 0, |d| if comment { d.create_comment(&s) } else { d.create_text(&s) })?;
-    wrap(vm, &h, NodeRef { doc: 0, id })
+    let id =
+        with_doc_mut(vm, &h, h.main(), |d| if comment { d.create_comment(&s) } else { d.create_text(&s) })?;
+    wrap(vm, &h, NodeRef { doc: h.main(), id })
 }
 
 pub fn text_ctor(vm: &mut Vm, c: NativeCall) -> R {

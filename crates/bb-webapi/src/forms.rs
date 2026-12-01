@@ -652,7 +652,7 @@ pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<No
 /// later task, or hand a top-level navigation to the embedder. New auxiliary
 /// contexts, sandbox policy and dialog submission are not implemented here yet.
 pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
-    if form.doc != 0 {
+    if form.doc != h.main() {
         return Ok(());
     }
     let base = base_url(h, form.doc);

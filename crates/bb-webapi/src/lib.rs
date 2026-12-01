@@ -116,18 +116,28 @@ impl Window {
         vm.can_block = worker.is_some();
         vm.host = Some(host.clone());
         vm.host_exotic = Some(Rc::new(collections::Exotic));
+        vm.host_shares = Some(host::shares);
         frames::init_top(&host);
         // Every window of the page holds objects for the collector.
         let family = host.frames.borrow().family.clone();
+        let nodes = host.nodes.clone();
         vm.host_trace = Some(Box::new(move |out| {
+            let mut live = Vec::new();
             for w in family.borrow().iter() {
                 if let Some(h) = w.upgrade() {
-                    if !h.frames.borrow().destroyed {
-                        h.trace(out);
+                    let f = h.frames.borrow();
+                    if !f.destroyed {
+                        live.push(f.realm);
+                        drop(f);
+                        h.trace_own(out);
                     }
                 }
             }
+            nodes.trace(&|r| live.contains(&r), out);
         }));
+        // A frame's realm the collector freed takes its documents with it.
+        let nodes = host.nodes.clone();
+        vm.host_realm_freed = Some(Box::new(move |realm| nodes.release(realm)));
         vm.host_trace_realm = Some(|host, out| {
             if let Some(host) = host.downcast_ref::<Host>() {
                 host.trace(out);
@@ -370,8 +380,8 @@ impl Window {
         let r = events::fire_submit(
             &mut self.vm,
             &h,
-            NodeRef { doc: 0, id: form },
-            submitter.map(|id| NodeRef { doc: 0, id }),
+            NodeRef { doc: h.main(), id: form },
+            submitter.map(|id| NodeRef { doc: h.main(), id }),
         );
         let proceed = *r.as_ref().unwrap_or(&true);
         self.end_task(r.map(|_| ()));
@@ -384,7 +394,8 @@ impl Window {
     pub fn set_attribute(&mut self, n: bb_dom::NodeId, name: &str, value: Option<&str>) {
         let h = self.host.clone();
         self.begin_task();
-        let r = crate::mutation::set_or_remove(&mut self.vm, &h, NodeRef { doc: 0, id: n }, name, value);
+        let r =
+            crate::mutation::set_or_remove(&mut self.vm, &h, NodeRef { doc: h.main(), id: n }, name, value);
         self.end_task(r);
     }
 
@@ -395,10 +406,11 @@ impl Window {
         let h = self.host.clone();
         self.begin_task();
         let mut out = Vec::new();
-        let controls = h.docs.borrow().first().map(|d| d.form_controls(form)).unwrap_or_default();
+        let controls =
+            h.docs.borrow().get(h.main() as usize).map(|d| d.form_controls(form)).unwrap_or_default();
         let mut r = Ok(());
         for c in controls {
-            match forms::check_element(&mut self.vm, &h, NodeRef { doc: 0, id: c }) {
+            match forms::check_element(&mut self.vm, &h, NodeRef { doc: h.main(), id: c }) {
                 Ok((true, _)) => {}
                 Ok((false, shown)) => out.push((c, shown)),
                 Err(e) => {
@@ -432,8 +444,8 @@ impl Window {
         let h = self.host.clone();
         h.autofocus_processed.set(true);
         self.begin_task();
-        let old = h.docs.borrow().first().and_then(|d| d.focused());
-        let r = crate::focus::update(&mut self.vm, &h, 0, old, new);
+        let old = h.docs.borrow().get(h.main() as usize).and_then(|d| d.focused());
+        let r = crate::focus::update(&mut self.vm, &h, h.main(), old, new);
         self.end_task(r);
         // Listeners may have moved it again; the embedder hears about that as a request.
     }
@@ -443,7 +455,7 @@ impl Window {
     pub fn reset_form(&mut self, form: bb_dom::NodeId) {
         let h = self.host.clone();
         self.begin_task();
-        let r = crate::forms::reset(&mut self.vm, &h, NodeRef { doc: 0, id: form });
+        let r = crate::forms::reset(&mut self.vm, &h, NodeRef { doc: h.main(), id: form });
         self.end_task(r);
     }
 
@@ -479,7 +491,7 @@ impl Window {
             events::set_field(&mut self.vm, e, k, v.clone());
         }
         let t = match target {
-            Some(n) => host::wrap(&mut self.vm, &h, NodeRef { doc: 0, id: n }),
+            Some(n) => host::wrap(&mut self.vm, &h, NodeRef { doc: h.main(), id: n }),
             None => Ok(h.window.get().map_or(Value::Undefined, Value::Object)),
         };
         let r = match t {
@@ -501,17 +513,18 @@ impl Window {
 
     /// Whether scripts changed the DOM since the last call (the embedder restyles).
     pub fn take_dirty(&self) -> bool {
-        self.host.dirty.replace(false)
+        self.host.take_dirty()
     }
 
-    /// The window's document (document 0), for the embedder to read.
+    /// The window's document, for the embedder to read.
     pub fn document(&self) -> std::cell::Ref<'_, Document> {
-        std::cell::Ref::map(self.host.docs.borrow(), |d| &d[0])
+        let main = self.host.main() as usize;
+        std::cell::Ref::map(self.host.docs.borrow(), |d| &d[main])
     }
 
     /// Swap the window's document with `doc` (the embedder lends its document for layout).
     pub fn swap_document(&self, doc: &mut Document) {
-        std::mem::swap(&mut self.host.docs.borrow_mut()[0], doc);
+        std::mem::swap(&mut self.host.docs.borrow_mut()[self.host.main() as usize], doc);
     }
 
     /// Lines written to the console (and uncaught errors), taken.

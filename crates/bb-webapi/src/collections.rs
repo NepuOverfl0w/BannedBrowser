@@ -88,7 +88,10 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         }
         CollKind::WindowNamed(name) => {
             drop(docs);
-            crate::window::named_objects(h, name).into_iter().map(|id| NodeRef { doc: 0, id }).collect()
+            crate::window::named_objects(h, name)
+                .into_iter()
+                .map(|id| NodeRef { doc: h.main(), id })
+                .collect()
         }
         CollKind::Children(n) => {
             doc_of(n).map(|d| d.element_children(n.id).map(|k| n.with(k)).collect()).unwrap_or_default()
