@@ -98,36 +98,39 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with the History API and the Location interface (Linux). The run now includes `html/browsers/`
+Measured 2026-12-01 with the Location interface and the Fullscreen API (Linux). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,253,695 / 1,267,580 subtests (98.9 %), 4,274 / 6,192 files fully passing**
-(14,115 known failures on Linux; `html/browsers/history/` joined the run). Since the runner
+**Web API WPT: 1,253,930 / 1,267,791 subtests (98.9 %), 4,352 / 6,282 files fully passing**
+(14,086 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
+subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
 directories count more subtests than before. The failures are in
 `target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 55,467 / 61,095 | 5,628 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
+| `dom/` | 55,468 / 61,095 | 5,627 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,627 | 2,174 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
 | `custom-elements/` | 3,621 / 4,679 | 1,058 (scoped registries 555, reactions 170) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
-| `fetch/` | 5,553 / 6,007 | 454 (basic, request, body, subresource destinations, cookies in the runner) |
+| `fetch/` | 5,538 / 5,953 | 415 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
 | `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 940 / 1,156 | 216 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
 | `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
 | `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
-| `html/user-activation/` | 26 / 90 | 64 (Fullscreen API, History and Navigation APIs) |
+| `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
+| `fullscreen/` | 219 / 248 | 29 (popovers, `::backdrop`, SVG interfaces, computed styles in the runner) |
 | `url/` | 11,073 / 11,109 | 36 |
-| `FileAPI/` | 1,584 / 1,606 | 22 (blob URL storage partitioning) |
+| `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
@@ -162,7 +165,13 @@ full. The main gaps behind the failures above:
   don't work yet. A window's initial about:blank Window isn't literally reused: its
   expandos, handlers and listeners carry over to the first same-origin document, but its
   built-ins (`w.Object`, …) are new. No `matchMedia`.
-  No Fullscreen API, which most user activation tests use to consume activation.
+* **Fullscreen:** the API works for scripts, but the browser window doesn't go fullscreen
+  yet (`Embedder::fullscreen` is false there, so requests fail) and the top layer isn't
+  painted above other content. No popovers, `<dialog>` modality or `::backdrop`; no
+  SVG element interfaces (`SVGSVGElement`, …). Three tests expect every iframe to need
+  `allowfullscreen`, against the standard's `'self'` default. The runner has no
+  computed styles (rendering tests) and runs the rendering update only when no task is
+  queued, so a test that waits for events through a chain of messages times out.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,
     and a platform object of another realm can't be unwrapped, so `adoptNode`/`appendChild`

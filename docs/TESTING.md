@@ -36,6 +36,13 @@
   (`X.any.js#worker`, `#sharedworker`, `#serviceworker`; the service worker variant registers
   the test from a page on the https origin and reads its results through the client). HTML support documents without testharness.js are
   resources, not tests. Reftests, `-expected` files and `non-automated` tests aren't run.
+  The pages made for `.window.js` and `.any.js` tests carry `// META: timeout=long` as
+  `<meta name=timeout content=long>`, as wptserve's do.
+* **Hosts and ports.** The `sub` pipe fills in wptserve's default configuration:
+  `{{hosts[][]}}`, `{{hosts[alt][www]}}`, `{{domains[www1]}}` and the other subdomains
+  (`web-platform.test`, `not-web-platform.test`), and `{{ports[http][1]}}` and the
+  other ports (8000, 8001, 8443, 8444, …). Every host and port is served from the same
+  checkout, so they make distinct origins and nothing else.
 * **Isolation.** Each test file has its own storage partition (`Embedder::storage_partition`),
   so service worker registrations (process-wide) don't leak between tests that run at the
   same time.
@@ -52,7 +59,8 @@
     `send_keys` send pointer, mouse and key events, each in a task of its own, with user
     activation.
   * There's no layout, so a click goes straight to the element it names: no hit testing,
-    no scrolling into view.
+    no scrolling into view. Input at an iframe goes to the body of its document, where
+    hit testing would send it.
   * Keys don't type into text controls or move focus with Tab, because editing and focus
     navigation are bb-engine's.
   * The other commands (cookies, permissions, window management, …) reject as

@@ -1671,6 +1671,13 @@ pub fn fire(
     dispatch(vm, h, e, target)
 }
 
+/// Fire an event named `ty` that bubbles and is composed (Fullscreen §2 "run the
+/// fullscreen steps").
+pub fn fire_composed(vm: &mut Vm, h: &Host, target: Value, ty: &str) -> JsResult<bool> {
+    let e = new_event(vm, h, C::Event, None, ty, INITIALIZED | TRUSTED | BUBBLES | COMPOSED);
+    dispatch(vm, h, e, target)
+}
+
 /// A trusted UI event (from real input) of interface `class`, with its init fields set to
 /// their defaults and `view` to the window.
 pub fn trusted_event(vm: &mut Vm, h: &Host, class: C, ty: &str, bubbles: bool, cancelable: bool) -> ObjRef {
@@ -1726,6 +1733,26 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
             .unwrap_or_else(|| vm.type_error("the target's window is gone"));
     }
     let h = host(vm)?;
+    // Input at a frame's container lands in the frame's document, as hit testing would send
+    // it there: at its body (or root element).
+    if let Some(n) = node_of(vm, &target) {
+        let child = crate::frames::children(&h).into_iter().find(|(c, _)| n.doc == 0 && *c == n.id);
+        if let Some((_, child)) = child {
+            let inner = {
+                let docs = child.docs.borrow();
+                docs[0].body().or_else(|| docs[0].document_element()).unwrap_or(bb_dom::Document::ROOT)
+            };
+            let realm = child.frames.borrow().realm;
+            return vm
+                .try_in_realm(realm, |vm| {
+                    let inner = wrap(vm, &child, NodeRef { doc: 0, id: inner })?;
+                    let mut args = c.args.clone();
+                    args[0] = inner;
+                    test_driver_dispatch(vm, NativeCall { args, ..c })
+                })
+                .unwrap_or_else(|| vm.type_error("the frame's window is gone"));
+        }
+    }
     let flag = |vm: &mut Vm, name: &'static str| -> JsResult<bool> {
         let v = dict_get(vm, &init, name)?;
         Ok(vm.to_boolean(&v))
@@ -1752,7 +1779,9 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     for (name, v) in fields {
         set_field(vm, e, name, v);
     }
-    dispatch(vm, &h, e, target).map(Value::Bool)
+    let r = dispatch(vm, &h, e, target)?;
+    crate::fullscreen::key_event(vm, &h, &ty, key.as_deref())?;
+    Ok(Value::Bool(r))
 }
 
 /// HTMLElement.click (HTML §6.5.3): a synthetic, untrusted click.

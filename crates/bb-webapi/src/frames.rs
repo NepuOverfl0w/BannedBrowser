@@ -1125,6 +1125,7 @@ pub(crate) fn create_host(
     }
     *nav.active.borrow_mut() = Rc::downgrade(&child);
     family.borrow_mut().push(Rc::downgrade(&child));
+    crate::fullscreen::document_created(&child);
     if let Some(c) = container {
         let name =
             with_doc_quiet(parent, |d| d.attr(c, "name").unwrap_or("").to_string()).unwrap_or_default();
@@ -1278,6 +1279,10 @@ pub fn nodes_removed(vm: &mut Vm, h: &Host) {
 /// HTML §7.3.1.4 "destroy a child navigable": stop its event loop and descendants,
 /// but keep reachable objects' realms alive for calls from surviving documents.
 pub fn destroy(vm: &mut Vm, h: &Host) {
+    // Fullscreen §2: the unloading document cleanup steps fully exit fullscreen.
+    if let Some(rc) = vm.realm_host::<Host>(h.frames.borrow().realm) {
+        crate::fullscreen::unloading(&rc);
+    }
     let kids = std::mem::take(&mut h.frames.borrow_mut().children);
     for k in kids {
         destroy(vm, &k.host);
@@ -1287,6 +1292,9 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
         f.destroyed = true;
         f.realm
     };
+    if let Some(rc) = vm.realm_host::<Host>(realm) {
+        crate::fullscreen::abandon(vm, &rc);
+    }
     vm.detach_realm(realm);
     h.timers.borrow_mut().clear();
     h.tasks.borrow_mut().clear();

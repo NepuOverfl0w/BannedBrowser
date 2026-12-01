@@ -155,8 +155,10 @@
     const target = keyTarget();
     const go = fire(target, "keydown", init);
     await task();
-    if (go && init.key.length === 1) {
-      fire(target, "keypress", Object.assign({}, init, {charCode: init.key.charCodeAt(0)}));
+    // UI Events §5.6.2 (legacy keypress): keys that produce a character, and Enter.
+    if (go && (init.key.length === 1 || init.key === "Enter")) {
+      const charCode = init.key === "Enter" ? 13 : init.key.charCodeAt(0);
+      fire(target, "keypress", Object.assign({}, init, {charCode}));
       await task();
     }
   }

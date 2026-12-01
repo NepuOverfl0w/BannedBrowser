@@ -156,6 +156,11 @@ pub trait Embedder {
     fn test_driver(&self) -> bool {
         false
     }
+    /// Whether the embedder can show an element fullscreen (Fullscreen §2 "fullscreen is
+    /// supported"); without it, `requestFullscreen()` fails and `fullscreenEnabled` is false.
+    fn fullscreen(&self) -> bool {
+        false
+    }
     /// Update a window's viewport after the embedder lays out its container.
     fn set_viewport(&self, _width: f64, _height: f64) {}
     /// CSSOM View: the viewport's actual scroll position, supplied by the shell.
@@ -363,6 +368,8 @@ pub struct Host {
     pub tasks: RefCell<VecDeque<Task>>,
     /// requestAnimationFrame callbacks (id, callback).
     pub frame_callbacks: RefCell<Vec<(u32, Value)>>,
+    /// The document's top layer and fullscreen state (Fullscreen §2).
+    pub fullscreen: RefCell<crate::fullscreen::State>,
     /// The HTML parser while the document is being parsed.
     pub parser: RefCell<Option<Box<TreeBuilder>>>,
     /// Ends of the text `document.write` calls inserted (innermost last).
@@ -494,6 +501,7 @@ impl Host {
             timer_nesting: Cell::new(None),
             tasks: RefCell::default(),
             frame_callbacks: RefCell::default(),
+            fullscreen: RefCell::default(),
             parser: RefCell::new(None),
             write_ends: RefCell::default(),
             started_scripts: RefCell::default(),

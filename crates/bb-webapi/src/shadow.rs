@@ -425,6 +425,7 @@ fn root_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef, Shadow
 }
 
 pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
+    crate::fullscreen::setup_shadow_root(vm, proto);
     attr(
         vm,
         proto,

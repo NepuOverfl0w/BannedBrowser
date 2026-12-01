@@ -44,6 +44,8 @@ pub enum PseudoClass {
     Focus,
     FocusVisible,
     FocusWithin,
+    /// Fullscreen §5.1 `:fullscreen`: an element whose fullscreen flag is set.
+    Fullscreen,
     Target,
     Checked,
     Disabled,
@@ -414,6 +416,7 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
         "focus" => P::Focus,
         "focus-visible" => P::FocusVisible,
         "focus-within" => P::FocusWithin,
+        "fullscreen" => P::Fullscreen,
         "target" => P::Target,
         "checked" => P::Checked,
         "disabled" => P::Disabled,

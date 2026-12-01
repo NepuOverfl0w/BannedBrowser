@@ -160,6 +160,20 @@ mod tests {
     }
 
     #[test]
+    fn fullscreen_elements_cover_the_viewport() {
+        // Fullscreen §5.2: the UA style sheet's `:fullscreen` rules beat the page's.
+        let mut doc =
+            bb_html::parse_document("<div id=d style='position: static; margin: 9px'>x</div><p id=p>y</p>");
+        let d = doc.get_element_by_id("d").unwrap();
+        doc.set_flag(d, bb_dom::NodeFlags::FULLSCREEN, true);
+        let map = style_document(&doc, &[""], &StyleEnv::default());
+        let s = by_id(&doc, &map, "d");
+        assert_eq!(s.position, computed::Position::Fixed);
+        assert_eq!(s.margin[0], computed::LPA::LP(computed::LP::Px(0.0)));
+        assert_eq!(by_id(&doc, &map, "p").position, computed::Position::Static);
+    }
+
+    #[test]
     fn custom_properties() {
         let (d, m) = styled(
             "<div id=p><p id=c>x</p></div>",

@@ -57,6 +57,7 @@ const DIRS: &[&str] = &[
     "html/browsers/the-windowproxy-exotic-object",
     "html/user-activation",
     "html/browsers/history",
+    "fullscreen",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -205,6 +206,9 @@ impl Embedder for TestEmbedder {
         true
     }
     fn test_driver(&self) -> bool {
+        true
+    }
+    fn fullscreen(&self) -> bool {
         true
     }
     /// Images decode from the checkout (as a browser would have loaded them).
@@ -381,8 +385,61 @@ fn wants_sub(url: &Url) -> bool {
         || query_pairs(url).iter().any(|(k, v)| k == "pipe" && v.split('|').any(|p| p.trim() == "sub"))
 }
 
+/// wptserve's default configuration (tools/wptserve config.json): `{{hosts[alt][sub]}}`
+/// (the alternate host or the main one, and a subdomain), `{{domains[sub]}}` (a subdomain
+/// of the main host) and `{{ports[scheme][i]}}`.
+/// The runner serves every host and port from the same checkout, so these are origins only.
+fn sub_config(expr: &str) -> Option<String> {
+    let args = |rest: &str| -> Option<Vec<String>> {
+        let mut out = Vec::new();
+        let mut rest = rest;
+        while let Some(r) = rest.strip_prefix('[') {
+            let end = r.find(']')?;
+            out.push(r[..end].trim_matches(|c| c == '"' || c == '\'').to_string());
+            rest = &r[end + 1..];
+        }
+        rest.is_empty().then_some(out)
+    };
+    // `hosts[host][subdomain]`, or `domains[subdomain]` on the main host.
+    let hosts = expr.strip_prefix("hosts").and_then(args);
+    let domains = expr.strip_prefix("domains").and_then(args).map(|a| [vec![String::new()], a].concat());
+    if let Some(a) = hosts.or(domains) {
+        let host = match a.first().map(String::as_str) {
+            Some("") | None => "web-platform.test",
+            Some("alt") => "not-web-platform.test",
+            Some(_) => return None,
+        };
+        let sub = match a.get(1).map(String::as_str) {
+            Some("") | None => "",
+            Some("www") => "www.",
+            Some("www1") => "www1.",
+            Some("www2") => "www2.",
+            // Punycode of "天気の良い日" and "élève".
+            Some("天気の良い日") => "xn--n8j6ds53lwwkrqhv28a.",
+            Some("élève") => "xn--lve-6lad.",
+            Some(_) => return None,
+        };
+        return Some(format!("{sub}{host}"));
+    }
+    if let Some(rest) = expr.strip_prefix("ports") {
+        let a = args(rest)?;
+        let ports: &[u16] = match a.first()?.as_str() {
+            "http" => &[8000, 8001],
+            "https" => &[8443, 8444],
+            "ws" => &[8666],
+            "wss" => &[8667],
+            "h2" => &[9000],
+            _ => return None,
+        };
+        let i: usize = a.get(1).map_or(Some(0), |i| i.parse().ok())?;
+        return ports.get(i).map(u16::to_string);
+    }
+    None
+}
+
 /// wptserve's "sub" pipe, for the substitutions these tests use: `{{GET[name]}}` (a query
-/// parameter) and `{{host}}`. Others are left as they are.
+/// parameter), `{{host}}`, and the configured hosts and ports (`sub_config`). Others are
+/// left as they are.
 fn substitute(src: &str, url: &Url) -> String {
     let pairs = query_pairs(url);
     let mut out = String::new();
@@ -399,7 +456,7 @@ fn substitute(src: &str, url: &Url) -> String {
         } else if expr == "host" {
             Some(url.hostname())
         } else {
-            None
+            sub_config(expr)
         };
         match value {
             Some(v) => out.push_str(&v),
@@ -478,6 +535,12 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
     if rel.ends_with(".html") || rel.ends_with(".htm") {
         return src.to_string();
     }
+    // wptserve's generated pages carry `// META: timeout=long` as the harness reads it.
+    let timeout = if meta(src, "timeout=").iter().any(|t| t == "long") {
+        "<meta name=timeout content=long>\n"
+    } else {
+        ""
+    };
     let worker_script = if let Some(base) = rel.strip_suffix(".any.js#worker") {
         Some(format!("{}.any.worker.js", base.rsplit('/').next().unwrap_or(base)))
     } else if let Some(base) = rel.strip_suffix(".any.js#sharedworker") {
@@ -501,7 +564,7 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
             format!("new Worker(\"{w}\")")
         };
         return format!(
-            "<!doctype html>\n<meta charset=utf-8>\n<script src=\"/resources/testharness.js\"></script>\n\
+            "<!doctype html>\n<meta charset=utf-8>\n{timeout}<script src=\"/resources/testharness.js\"></script>\n\
              <script src=\"/resources/testharnessreport.js\"></script>\n<div id=log></div>\n\
               <script>(async function() {{ await fetch_tests_from_worker({worker}); }})().catch(function(e) {{\
               queueMicrotask(function() {{ throw e; }}); }});</script>\n"
@@ -527,7 +590,7 @@ fn page_for(rel: &str, variant: &str, src: &str) -> String {
         ""
     };
     format!(
-        "<!doctype html>\n<meta charset=utf-8>\n{global}<script src=\"/resources/testharness.js\"></script>\n\
+        "<!doctype html>\n<meta charset=utf-8>\n{timeout}{global}<script src=\"/resources/testharness.js\"></script>\n\
          <script src=\"/resources/testharnessreport.js\"></script>\n{extra}<div id=log></div>\n<script src=\"{name}\"></script>\n"
     )
 }
@@ -1010,6 +1073,22 @@ fn wpt() {
         "WPT is not conformant: {passed}/{total} subtests and {files_ok}/{} files pass; see {}",
         files.len(),
         out.display()
+    );
+}
+
+#[test]
+fn the_sub_pipe_knows_wptserves_hosts_and_ports() {
+    let url = Url::parse("http://web-platform.test:8000/a/b.sub.html?x=1").unwrap();
+    assert_eq!(
+        substitute(
+            "{{hosts[][]}}:{{ports[http][0]}} {{hosts[alt][www]}}:{{ports[http][1]}} {{domains[www1]}} \
+             {{domains[]}}:{{ports[https][0]}} {{hosts[alt][]}} {{GET[x]}} {{host}} {{ports[http-local][0]}} \
+             {{domains[élève]}}",
+            &url
+        ),
+        "web-platform.test:8000 www.not-web-platform.test:8001 www1.web-platform.test \
+         web-platform.test:8443 not-web-platform.test 1 web-platform.test {{ports[http-local][0]}} \
+         xn--lve-6lad.web-platform.test"
     );
 }
 

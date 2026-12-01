@@ -204,6 +204,8 @@ bitflags! {
         /// A Text node that is a CDATASection (DOM §4.12).
         const CDATA = 128;
         const FOCUS_VISIBLE = 256;
+        /// Fullscreen §2 the fullscreen flag (`:fullscreen` matches).
+        const FULLSCREEN = 512;
     }
 }
 

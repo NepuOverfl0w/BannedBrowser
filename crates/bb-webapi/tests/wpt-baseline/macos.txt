@@ -15,7 +15,6 @@ FileAPI/url/cross-global-revoke.sub.html	It is possible to revoke same-origin bl
 FileAPI/url/multi-global-origin-serialization.sub.html	Blob URL serialization (specifically the origin) in multi-global situations
 FileAPI/url/sandboxed-iframe.html	*
 FileAPI/url/url-in-tags-revoke.window.js	*
-FileAPI/url/url-in-tags-revoke.window.js	Opening a blob URL in a new window by clicking an <a> tag works immediately before revoking the URL.
 FileAPI/url/url-in-tags.window.js	*
 FileAPI/url/url-in-tags.window.js	Blob URL fragment is implemented.
 FileAPI/url/url-lifetime.html	Terminating worker revokes its URLs
@@ -1903,7 +1902,6 @@ dom/nodes/moveBefore/focus-preserve.html	Focus is fixed up after moveBefore() mo
 dom/nodes/moveBefore/focus-preserve.html	Focus is fixed up after moveBefore() moves the focused element into a hidden parent
 dom/nodes/moveBefore/focus-preserve.html	moveBefore() preserves focus and a backward selection in a text input
 dom/nodes/moveBefore/focus-within.html	:focus-within should be eventually up to date when moving to a subtree that would become inert via style
-dom/nodes/moveBefore/fullscreen-preserve.html	Document#fullscreenElement
 dom/nodes/moveBefore/hover-style-update.html	Element loses hover when moved to different position
 dom/nodes/moveBefore/hover-style-update.html	Hover works immediately after moved
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
@@ -9405,46 +9403,6 @@ fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cro
 fetch/api/cors/cors-cookies.any.js	Include mode: 1 cookie
 fetch/api/cors/cors-cookies.any.js#worker	Include mode: 1 cookie
 fetch/api/cors/cors-keepalive.any.js	*
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage GET request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain basic usage POST request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port GET request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different port POST request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol GET request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Cross domain different protocol POST request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port GET request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different port POST request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port GET request in unload [no-cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [cors mode]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode, server forbid CORS]; setting up
-fetch/api/cors/cors-keepalive.any.js	[keepalive] Same domain different protocol different port POST request in unload [no-cors mode]; setting up
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: 'myreferrer'
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: default
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin and referrer: 'myreferrer'
@@ -9628,6 +9586,37 @@ fetch/api/response/response-consume-empty.any.js	Consume empty FormData response
 fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#worker	Consume empty FormData response body as text
+fullscreen/api/document-fullscreen-enabled-removing-allowfullscreen.sub.html	     Document#fullscreenEnabled removing allowfullscreen after load and then     navigating 
+fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen-timing.sub.html	Document#fullscreenEnabled setting allowfullscreen after document creation, before response
+fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen.sub.html	Document#fullscreenEnabled setting allowfullscreen after load and then navigating
+fullscreen/api/element-ready-check-containing-iframe.html	Element ready check for containing iframe
+fullscreen/api/element-request-fullscreen-and-move-to-iframe.html	Element#requestFullscreen() followed by moving the element into an iframe
+fullscreen/api/element-request-fullscreen-cross-origin.sub.html	Element#requestFullscreen() works properly with a tree of cross-origin iframes
+fullscreen/api/element-request-fullscreen-options.tentative.https.html	fullscreenOptions.screen getter is invoked on requestFullscreen
+fullscreen/api/element-request-fullscreen-screen-size.https.html	Screen size is unchanged during tab-capture element fullscreen
+fullscreen/api/element-request-fullscreen-svg-rect.html	Element#requestFullscreen() for SVG rect element
+fullscreen/api/element-request-fullscreen-svg-svg.html	Element#requestFullscreen() for SVG svg element
+fullscreen/api/element-request-fullscreen-without-user-activation.tentative.https.html	Element#requestFullscreen() resolves without user activation with permission
+fullscreen/api/fullscreen-display-contents.html	         Test that display:contents on fullscreen elements acts like         display:block     
+fullscreen/api/fullscreen-hides-popovers.html	*
+fullscreen/api/fullscreen-hides-popovers.html	fullscreen-an-element: hides auto popovers but leaves manual popovers open
+fullscreen/api/fullscreen-hides-popovers.html	fullscreen-an-element: hides open auto popover when fullscreening a non-popover element
+fullscreen/api/fullscreen-reordering.html	Requesting fullscreen on A, then B, then A
+fullscreen/api/fullscreen-request-preconditions.html	*
+fullscreen/api/fullscreen-request-preconditions.html	requestFullscreen: rejects when the element is a popover in showing state
+fullscreen/api/permission.tentative.https.html	Querying "fullscreen" permission checks "allowWithoutGesture" option
+fullscreen/api/permission.tentative.https.html	Querying "fullscreen" permission with "allowWithoutGesture" false is unsupported
+fullscreen/api/permission.tentative.https.html	Set and query "fullscreen" permission with "allowWithoutGesture" true
+fullscreen/model/move-to-fullscreen-iframe.html	Moving fullscreen document's body into a fullscreen iframe
+fullscreen/model/move-to-iframe.html	Move the fullscreen element to another document
+fullscreen/rendering/fullscreen-css-invalidation.html	Invalidate :fullscreen based style
+fullscreen/rendering/fullscreen-css-transition.html	Transitions should not be stopped by going fullscreen
+fullscreen/rendering/fullscreen-root-block-scroll.html	fullscreen root block scrolling
+fullscreen/rendering/fullscreen-root-block-size.html	fullscreen root block sizing
+fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: margin:0!important and box-sizing:border-box!important apply to fullscreen element
+fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain applies to fullscreen element when author has no :fullscreen override
+fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain is not !important - author can override
+fullscreen/rendering/ua-style-iframe.html	User-agent levels style sheet defaults for iframe
 html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	*
 html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	Do only fully active documents count for session history?
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
@@ -12017,20 +12006,12 @@ html/semantics/interactive-elements/the-details-element/details-toggle-source.ht
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: details.open.
 html/semantics/interactive-elements/the-details-element/name-attribute.html	mutation event and toggle event order
-html/user-activation/activation-trigger-keyboard-enter.html	Activation through ENTER keyboard event
-html/user-activation/activation-trigger-mouse-left.html	Activation through left-click mouse event
-html/user-activation/activation-trigger-mouse-right.html	Activation through right-click mouse event
-html/user-activation/activation-trigger-pointerevent.html?mouse	Activation through mouse pointerevent click
 html/user-activation/activation-trigger-pointerevent.html?pen	Activation through pen pointerevent click
 html/user-activation/activation-trigger-pointerevent.html?touch	Activation through touch pointerevent click
 html/user-activation/activation-trigger-touch.tentative.html	*
 html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which cause scrolling
 html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which doesn't cause scrolling
-html/user-activation/consumption-crossorigin.sub.html	*
-html/user-activation/consumption-sameorigin.html	*
-html/user-activation/consumption-sameorigin.html	Consumption test
 html/user-activation/iframe-clicked-after-navigation-started.html	User activation propagation when an iframe is clicked after its navigation started
-html/user-activation/iframe-navigated-by-crossorigin-parent.html	User activation propagation across a navigation of an iframe driven by its cross-origin parent
 html/user-activation/iframe-navigated-by-itself-in-crossorigin-parent.html	User activation propagation across a navigation an iframe inside a cross-origin parent performs on itself
 html/user-activation/iframe-navigated-to-inherited-origin.html?about-blank	User activation propagation across a navigation of an iframe to a document that inherits an origin
 html/user-activation/iframe-navigated-to-inherited-origin.html?blob	User activation propagation across a navigation of an iframe to a document that inherits an origin
@@ -12040,7 +12021,6 @@ html/user-activation/iframe-recreated-by-traversal.https.html?no-store	User acti
 html/user-activation/iframe-recreated-by-traversal.https.html?store	*
 html/user-activation/iframe-recreated-by-traversal.https.html?store	User activation is not carried over to an iframe that a traversal recreates
 html/user-activation/iframe-sandboxed-navigated-by-itself.html	User activation propagation across a navigation of a sandboxed iframe
-html/user-activation/iframe-traverse-to-entry-initiated-by-crossorigin-parent.html	User activation propagation across a traversal to an iframe entry its cross-origin parent navigated to
 html/user-activation/message-event-activation-api-iframe-cross-origin.sub.tentative.html	Message propagates values on post
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation not set
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation set
@@ -12056,7 +12036,6 @@ html/user-activation/navigate-to-sameorigin-redirect.html	*
 html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
 html/user-activation/navigate-to-sameorigin.html	*
 html/user-activation/navigate-to-sameorigin.html	User activation propagation across a same-origin navigation
-html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html	User activation propagation across a navigation of a top-level frame initiated by a cross-origin iframe
 html/user-activation/navigate-with-coop-group-switch.https.html	User activation propagation across a same-origin navigation that switches the browsing context group
 html/user-activation/navigation-api-entry-points.html?go-zero	*
 html/user-activation/navigation-api-entry-points.html?go-zero	User activation propagation across the navigation API entry points and history.go(0)
@@ -12068,14 +12047,8 @@ html/user-activation/navigation-api-entry-points.html?traverse	*
 html/user-activation/navigation-api-entry-points.html?traverse	User activation propagation across the navigation API entry points and history.go(0)
 html/user-activation/navigation-api-entry-points.html?traverse-to	*
 html/user-activation/navigation-api-entry-points.html?traverse-to	User activation propagation across the navigation API entry points and history.go(0)
-html/user-activation/navigation-state-reset-crossorigin.sub.html	*
-html/user-activation/navigation-state-reset-crossorigin.sub.html	Post-navigation state reset.
-html/user-activation/navigation-state-reset-sameorigin.html	*
 html/user-activation/navigation-state-reset-sameorigin.html	Post-navigation state reset.
 html/user-activation/propagation-crossorigin.sub.html	*
-html/user-activation/propagation-same-and-cross-origin.sub.html	Clicking on the cross-origin navigable activates parent navigable.
-html/user-activation/propagation-sameorigin.html	*
-html/user-activation/propagation-sameorigin.html	Propagation test
 html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero	User activation propagation across a reload of an entry a cross-origin window navigated to
 html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload	User activation propagation across a reload of an entry a cross-origin window navigated to
 html/user-activation/reload-of-crossorigin-redirected-entry.html	User activation propagation across a reload of an entry reached through a cross-origin redirection
@@ -13549,8 +13522,6 @@ streams/transferable/audioworklet.https.html	A ReadableStream can be transferred
 streams/transferable/audioworklet.https.html	A TransformStream can be transferred to an AudioWorkletProcessor
 streams/transferable/audioworklet.https.html	A WritableStream can be transferred to an AudioWorkletProcessor
 streams/transferable/deserialize-error.window.js	*
-streams/transferable/deserialize-error.window.js	a ReadableStream deserialization failure should result in a DataCloneError
-streams/transferable/deserialize-error.window.js	a WritableStream deserialization failure should result in a DataCloneError
 streams/transferable/readable-stream.html	cancel should abort a pending read()
 streams/transferable/readable-stream.html	cancel should be propagated to the original
 streams/transferable/readable-stream.html	errors should be passed through

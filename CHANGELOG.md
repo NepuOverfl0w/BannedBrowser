@@ -9,6 +9,12 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `fullscreen/`. The runner's `sub` pipe fills in wptserve's hosts and ports
+  (`{{hosts[alt][]}}`, `{{domains[www1]}}`, `{{ports[http][1]}}`, …), so cross-origin
+  frames in substituted tests load as distinct origins instead of failing on an
+  unsubstituted URL. Generated `.window.js`/`.any.js` pages keep `// META: timeout=long`.
+  The emulated `send_keys` fires `keypress` for Enter, and input aimed at an iframe lands
+  in its document, as hit testing would send it.
 - WPT now covers `html/browsers/history` (the History and Location interfaces, joint
   session history). With `WPT_VERBOSE`, the runner reports when each file finishes and how
   long it took. A page that keeps queueing tasks lets virtual time advance after 100 busy
@@ -34,6 +40,22 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The Fullscreen API (Fullscreen Living Standard): `Element.requestFullscreen()` with its
+  options, `Document.exitFullscreen()`, `fullscreenElement` (on documents and shadow roots,
+  retargeted), `fullscreenEnabled`, `fullscreen`, the `fullscreenchange`/`fullscreenerror`
+  events and their handlers, and `:fullscreen` with the standard's UA style sheet rules.
+  - A request needs transient activation and consumes it. The steps the standard runs in
+    parallel run in a task, and the events fire at the next rendering update.
+  - A frame's element makes its containers fullscreen up to the top.
+  - Removing a fullscreen element, or the frame it is in, leaves fullscreen.
+  - Escape leaves fullscreen; with `keyboardLock: "browser"` it must be held.
+  - Frames follow the "fullscreen" permissions policy: `'self'` by default, extended by
+    `allowfullscreen` and `allow`, decided when the frame's document is created.
+  - Each window's document has a top layer, used only by fullscreen elements so far.
+  - The browser window doesn't go fullscreen yet (`Embedder::fullscreen` is false
+    there), so requests fail in the browser as on a platform without fullscreen. Most
+    user activation tests use the API to consume activation, so 16 of their failures
+    now pass.
 - Location is a real interface (HTML §7.2.4). The object has its members as its own
   [LegacyUnforgeable] properties, plus fixed `valueOf` and `@@toPrimitive`. Its prototype
   is immutable and it refuses `preventExtensions()`; cross-origin Location and Window

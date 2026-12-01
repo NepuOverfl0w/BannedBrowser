@@ -30,6 +30,7 @@ pub mod focus;
 pub mod form_submission;
 pub mod forms;
 pub mod frames;
+pub mod fullscreen;
 pub mod geometry;
 pub mod history;
 pub mod host;
@@ -218,8 +219,7 @@ impl Window {
 
     /// Whether tasks are waiting (queued tasks or animation frame callbacks) in any window.
     pub fn has_tasks(&self) -> bool {
-        self.has_queued_tasks()
-            || frames::family(&self.host).iter().any(|h| !h.frame_callbacks.borrow().is_empty())
+        self.has_queued_tasks() || self.has_animation_frames()
     }
 
     /// Whether tasks, messages or finished requests are waiting (animation frames aside, which
@@ -236,7 +236,9 @@ impl Window {
 
     /// Whether animation frame callbacks are waiting in any window.
     pub fn has_animation_frames(&self) -> bool {
-        frames::family(&self.host).iter().any(|h| !h.frame_callbacks.borrow().is_empty())
+        frames::family(&self.host)
+            .iter()
+            .any(|h| !h.frame_callbacks.borrow().is_empty() || h.fullscreen.borrow().has_pending())
     }
 
     /// Run queued tasks and the timers due now, in every window of the page (each in its
@@ -254,10 +256,22 @@ impl Window {
         ran
     }
 
-    /// Run the animation frame callbacks (HTML §8.1.7.3 "run the animation frame callbacks")
-    /// of every window.
+    /// The rendering update's script steps (HTML §8.1.7.3 "update the rendering") in every
+    /// window: the fullscreen steps (Fullscreen §2), then the animation frame callbacks.
     pub fn run_animation_frames(&mut self) -> bool {
         let mut ran = false;
+        for h in frames::family(&self.host) {
+            if !h.fullscreen.borrow().has_pending() {
+                continue;
+            }
+            ran = true;
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| {
+                begin_task(vm);
+                let r = fullscreen::run_steps(vm, &h);
+                end_task(vm, &h, r);
+            });
+        }
         for h in frames::family(&self.host) {
             let cbs = std::mem::take(&mut *h.frame_callbacks.borrow_mut());
             if cbs.is_empty() {
@@ -472,7 +486,8 @@ impl Window {
             Err(e) => Err(e),
         };
         let proceed = *r.as_ref().unwrap_or(&true);
-        self.end_task(r.map(|_| ()));
+        let r = r.and_then(|_| fullscreen::key_event(&mut self.vm, &h, ty, field("key").as_deref()));
+        self.end_task(r);
         proceed
     }
 

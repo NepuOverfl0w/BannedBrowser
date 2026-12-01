@@ -1301,6 +1301,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         let _ = f;
     }
     crate::focus::setup_document(vm, proto);
+    crate::fullscreen::setup_document(vm, proto);
     op(vm, proto, "hasFocus", 0, |vm, c| {
         doc_this(vm, &c)?;
         Ok(Value::Bool(true))
@@ -1834,6 +1835,7 @@ pub fn set_attr_raw(
 }
 
 pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
+    crate::fullscreen::setup_element(vm, proto);
     setup_parent_node(vm, proto);
     setup_child_node(vm, proto);
     setup_non_doctype_child(vm, proto);
