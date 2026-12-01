@@ -1,11 +1,5 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
-FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be fetched from a cross-partition dedicated worker
@@ -8271,6 +8265,11 @@ domparsing/style_attribute_html.html	Parsing of invalid style attribute
 domparsing/unclosed-script-already-started.html	Control: closed <script> from setHTMLUnsafe({runScripts: true}) runs
 domparsing/unclosed-script-already-started.html	Unclosed <script> from createContextualFragment() never runs
 domparsing/unsafe-and-trusted-types-external-scripts-async.html	*
+encoding/encodeInto-tail-unmodified.any.js	*
+encoding/encodeInto-tail-unmodified.any.js#serviceworker	*
+encoding/encodeInto-tail-unmodified.any.js#sharedworker	*
+encoding/encodeInto-tail-unmodified.any.js#worker	*
+encoding/encodeInto-tail-unmodified.any.js#worker	encodeInto() leaves the destination beyond written unmodified
 encoding/idlharness.any.js	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#serviceworker	TextDecoderStream interface: existence and properties of interface object
 encoding/idlharness.any.js#sharedworker	TextDecoderStream interface: existence and properties of interface object
@@ -8280,186 +8279,6 @@ encoding/json-document-utf8.html	application/json with no charset is decoded as 
 encoding/json-document-utf8.html	application/json;charset=utf-8 is decoded as UTF-8
 encoding/json-document-utf8.html	application/json;charset=windows-1251 is decoded as UTF-8
 encoding/json-document-utf8.html	text/json with no charset is decoded as UTF-8
-encoding/replacement-encodings.any.js	csiso2022kr - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js	hz-gb-2312 - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js	iso-2022-cn - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js	iso-2022-cn-ext - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js	iso-2022-kr - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js	replacement - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	csiso2022kr - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	hz-gb-2312 - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	iso-2022-cn - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	iso-2022-cn-ext - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	iso-2022-kr - non-empty input decodes to one replacement character.
-encoding/replacement-encodings.any.js#worker	replacement - non-empty input decodes to one replacement character.
-encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: 866 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: cp866 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: csibm866 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	IBM866: ibm866 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: csisolatin6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: iso-8859-10 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: iso-ir-157 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: iso8859-10 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: iso885910 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: l6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-10: latin6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-13: iso-8859-13 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-13: iso8859-13 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-13: iso885913 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-14: iso-8859-14 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-14: iso8859-14 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-14: iso885914 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: csisolatin9 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: iso-8859-15 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: iso8859-15 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: iso885915 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: iso_8859-15 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-15: l9 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-16: iso-8859-16 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: csisolatin2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso-8859-2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso-ir-101 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso8859-2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso88592 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso_8859-2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: iso_8859-2:1987 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: l2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-2: latin2 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: csisolatin3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso-8859-3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso-ir-109 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso8859-3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso88593 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso_8859-3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: iso_8859-3:1988 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: l3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-3: latin3 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: csisolatin4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso-8859-4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso-ir-110 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso8859-4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso88594 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso_8859-4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: iso_8859-4:1988 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: l4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-4: latin4 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: csisolatincyrillic (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: cyrillic (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso-8859-5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso-ir-144 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso8859-5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso88595 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso_8859-5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-5: iso_8859-5:1988 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: arabic (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: asmo-708 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: csiso88596e (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: csiso88596i (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: csisolatinarabic (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: ecma-114 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso-8859-6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso-8859-6-e (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso-8859-6-i (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso-ir-127 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso8859-6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso88596 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso_8859-6 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-6: iso_8859-6:1987 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: csisolatingreek (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: ecma-118 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: elot_928 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: greek (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: greek8 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso-8859-7 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso-ir-126 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso8859-7 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso88597 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso_8859-7 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: iso_8859-7:1987 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-7: sun_eu_greek (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8-I: csiso88598i (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8-I: iso-8859-8-i (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8-I: logical (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: csiso88598e (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: csisolatinhebrew (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: hebrew (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso-8859-8 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso-8859-8-e (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso-ir-138 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso8859-8 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso88598 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso_8859-8 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: iso_8859-8:1988 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	ISO-8859-8: visual (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-R: cskoi8r (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-R: koi (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-R: koi8 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-R: koi8-r (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-R: koi8_r (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-U: koi8-ru (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	KOI8-U: koi8-u (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	macintosh: csmacintosh (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	macintosh: mac (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	macintosh: macintosh (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	macintosh: x-mac-roman (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1250: cp1250 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1250: windows-1250 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1250: x-cp1250 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1251: cp1251 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1251: windows-1251 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1251: x-cp1251 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: ansi_x3.4-1968 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: ascii (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: cp1252 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: cp819 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: csisolatin1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: ibm819 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso-8859-1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso-ir-100 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso8859-1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso88591 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso_8859-1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: iso_8859-1:1987 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: l1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: latin1 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: us-ascii (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: windows-1252 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1252: x-cp1252 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1253: cp1253 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1253: windows-1253 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1253: x-cp1253 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: cp1254 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: csisolatin5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso-8859-9 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso-ir-148 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso8859-9 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso88599 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso_8859-9 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: iso_8859-9:1989 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: l5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: latin5 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: windows-1254 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1254: x-cp1254 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1255: cp1255 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1255: windows-1255 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1255: x-cp1255 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1256: cp1256 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1256: windows-1256 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1256: x-cp1256 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1257: cp1257 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1257: windows-1257 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1257: x-cp1257 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1258: cp1258 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1258: windows-1258 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-1258: x-cp1258 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: dos-874 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: iso-8859-11 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: iso8859-11 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: iso885911 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: tis-620 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	windows-874: windows-874 (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	x-mac-cyrillic: x-mac-cyrillic (XMLHttpRequest)
-encoding/single-byte-decoder.any.js?XMLHttpRequest	x-mac-cyrillic: x-mac-ukrainian (XMLHttpRequest)
 encoding/sniffing.html	No (UTF-8) sniffing allowed
 encoding/streams/realms.window.js	TextDecoderStream's readable and writable attributes should come from the same realm as the constructor definition
 encoding/streams/realms.window.js	TextEncoderStream's readable and writable attributes should come from the same realm as the constructor definition
@@ -8570,104 +8389,12 @@ fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body conta
 fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body containing a number
 fetch/api/basic/request-upload.h2.any.js#worker	Streaming upload with body containing null
 fetch/api/basic/request-upload.h2.any.js#worker	Synchronous feature detect fails if feature unsupported
-fetch/api/basic/scheme-about.any.js	Fetching about:blank with method GET is KO
-fetch/api/basic/scheme-about.any.js	Fetching about:blank with method POST is KO
-fetch/api/basic/scheme-about.any.js	Fetching about:blank with method PUT is KO
-fetch/api/basic/scheme-about.any.js	Fetching about:blank with range header does not affect behavior
-fetch/api/basic/scheme-about.any.js	Fetching about:config with method GET is KO
-fetch/api/basic/scheme-about.any.js	Fetching about:invalid.com with method GET is KO
-fetch/api/basic/scheme-about.any.js	Fetching about:unicorn with method GET is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method GET is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method POST is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with method PUT is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:blank with range header does not affect behavior
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:config with method GET is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:invalid.com with method GET is KO
-fetch/api/basic/scheme-about.any.js#serviceworker	Fetching about:unicorn with method GET is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method GET is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method POST is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with method PUT is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:blank with range header does not affect behavior
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:config with method GET is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:invalid.com with method GET is KO
-fetch/api/basic/scheme-about.any.js#sharedworker	Fetching about:unicorn with method GET is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:blank with method GET is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:blank with method POST is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:blank with method PUT is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:blank with range header does not affect behavior
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:config with method GET is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:invalid.com with method GET is KO
-fetch/api/basic/scheme-about.any.js#worker	Fetching about:unicorn with method GET is KO
 fetch/api/basic/scheme-blob.sub.any.js	Fetching URL.createObjectURL(invalid_type_blob) is OK
 fetch/api/basic/scheme-blob.sub.any.js#worker	Fetching URL.createObjectURL(invalid_type_blob) is OK
 fetch/api/basic/scheme-data.any.js	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-data.any.js#serviceworker	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-data.any.js#sharedworker	Fetching [GET] data:notAdataUrl.com is KO
 fetch/api/basic/scheme-data.any.js#worker	Fetching [GET] data:notAdataUrl.com is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching aaa://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching cap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching cid://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching dav://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching dict://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching dns://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching geo://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching im://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching imap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching ipp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching ldap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching mailto://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching nfs://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching pop://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching rtsp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js	Fetching snmp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching aaa://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching cap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching cid://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dav://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dict://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching dns://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching geo://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching im://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching imap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching ipp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching ldap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching mailto://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching nfs://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching pop://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching rtsp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#serviceworker	Fetching snmp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching aaa://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching cap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching cid://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching dav://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching dict://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching dns://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching geo://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching im://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching imap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching ipp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching ldap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching mailto://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching nfs://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching pop://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching rtsp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#sharedworker	Fetching snmp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching aaa://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching cap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching cid://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching dav://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching dict://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching dns://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching geo://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching im://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching imap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching ipp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching ldap://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching mailto://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching nfs://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching pop://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching rtsp://web-platform.test:8000/ is KO
-fetch/api/basic/scheme-others.sub.any.js#worker	Fetching snmp://web-platform.test:8000/ is KO
 fetch/api/basic/status.h2.any.js	statusText over H2 for status 200 should be the empty string
 fetch/api/basic/status.h2.any.js	statusText over H2 for status 210 should be the empty string
 fetch/api/basic/status.h2.any.js	statusText over H2 for status 400 should be the empty string
@@ -8745,7 +8472,9 @@ fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-whe
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: origin-when-cross-origin and referrer: default
 fetch/api/cors/cors-preflight-safelist-value-size.any.js	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
 fetch/api/cors/cors-preflight-safelist-value-size.any.js#worker	Combined Content-Language value size above 1024 bytes needs a CORS-preflight
+fetch/api/cors/cors-preflight-unterminated-body.any.js	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js	CORS preflight response with a body that never terminates does not stall the fetch
+fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	CORS preflight response with a body that never terminates does not stall the fetch
 fetch/api/cors/sandboxed-iframe.html	CORS with sandboxed iframe
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	*
@@ -12997,6 +12726,7 @@ webmessaging/with-ports/023.html	null ports
 webmessaging/without-ports/018.html	*
 webmessaging/without-ports/018.html	origin of the script that invoked the method, javascript:
 webmessaging/worker_postMessage_user_activation.tentative.html	Post Message from a worker
+workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*
 workers/SharedWorker_blobUrl.html	Blob URL shared by document on SharedWorker

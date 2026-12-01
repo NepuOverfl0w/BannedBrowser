@@ -995,10 +995,22 @@ fn body_text(bytes: &[u8]) -> String {
     t.into_owned()
 }
 
-/// XHR text decoding has a different BOM policy from Fetch's Body mixin.
-/// TODO(XHR §3.6.11): use the final encoding from the response/override MIME type.
-fn xhr_text(bytes: &[u8]) -> String {
-    let (text, _, _) = encoding_rs::UTF_8.decode(bytes);
+/// XHR §3.6.9 "text response": the body decoded (Encoding "decode", so a BOM wins) with
+/// the final charset, from overrideMimeType() or else the response's Content-Type, UTF-8
+/// without one. (XML responses' own encoding declarations aren't sniffed here.)
+fn xhr_text(bytes: &[u8], mime_override: Option<&str>, headers: &[(String, String)]) -> String {
+    let charset_of = |mime: &str| {
+        mime.split(';').skip(1).find_map(|p| {
+            let (k, v) = p.split_once('=')?;
+            k.trim().eq_ignore_ascii_case("charset").then(|| v.trim().trim_matches('"').to_string())
+        })
+    };
+    let charset = mime_override.and_then(charset_of).or_else(|| {
+        headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type")).and_then(|(_, v)| charset_of(v))
+    });
+    let enc =
+        charset.and_then(|c| encoding_rs::Encoding::for_label(c.as_bytes())).unwrap_or(encoding_rs::UTF_8);
+    let (text, _, _) = enc.decode(bytes);
     text.into_owned()
 }
 
@@ -1860,6 +1872,11 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
     if req.url.scheme() == "blob" {
         let result = crate::blob::blob_response(vm, &req, &blob);
         h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(result)));
+    } else if !matches!(req.url.scheme(), "http" | "https" | "data" | "file") {
+        // Fetch §4.2 "scheme fetch": about: URLs (about:blank is navigation's) and other
+        // schemes are network errors.
+        let e = format!("{}: URLs can't be fetched", req.url.scheme());
+        h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(Err(e))));
     } else if bb_url::port::is_bad_port(&req.url) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
     } else if !crate::service_worker::intercept(h, id, &req, &mode, redirect, destination) {
@@ -3225,7 +3242,9 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                 let x = xs.get(id);
                 (
                     x.map(|x| x.response_type.clone()).unwrap_or_default(),
-                    x.and_then(|x| x.response.as_ref()).map(|r| xhr_text(&r.body)),
+                    x.and_then(|x| {
+                        x.response.as_ref().map(|r| xhr_text(&r.body, x.mime_override.as_deref(), &r.headers))
+                    }),
                 )
             };
             if !(ty.is_empty() || ty == "text") {
@@ -3241,17 +3260,24 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         "response",
         |vm, c| {
             let (h, _, id) = xhr_of(vm, &c)?;
-            let (ty, body, done) = {
+            let (ty, body, done, text) = {
                 let xs = h.xhrs.borrow();
                 let x = xs.get(id);
+                let ty = x.map(|x| x.response_type.clone()).unwrap_or_default();
+                let text = (ty.is_empty() || ty == "text").then(|| {
+                    x.and_then(|x| {
+                        x.response.as_ref().map(|r| xhr_text(&r.body, x.mime_override.as_deref(), &r.headers))
+                    })
+                });
                 (
-                    x.map(|x| x.response_type.clone()).unwrap_or_default(),
+                    ty,
                     x.and_then(|x| x.response.as_ref()).map(|r| r.body.clone()),
                     x.is_some_and(|x| x.state == 4 && !x.error),
+                    text.flatten(),
                 )
             };
             match ty.as_str() {
-                "" | "text" => Ok(js(&body.map(|b| xhr_text(&b)).unwrap_or_default())),
+                "" | "text" => Ok(js(&text.unwrap_or_default())),
                 _ if !done => Ok(Value::Null),
                 "json" => {
                     let text = body_text(&body.unwrap_or_default());

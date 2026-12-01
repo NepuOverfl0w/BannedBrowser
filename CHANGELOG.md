@@ -474,6 +474,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- XHR's `responseText` and text `response` decode with the response's charset, or
+  `overrideMimeType()`'s (XHR §3.6.9), not always UTF-8: 180 WPT encoding keys.
+- `fetch()` and XHR reject about: URLs and URLs of schemes no fetch is defined for
+  (Fetch §4.2 "scheme fetch"); only http(s), data, blob and file go out.
 - Selectors:
   - `[att|=val]` parses as the dash-match operator (it was read as a namespace prefix).
   - `[*=val]` is invalid.
