@@ -28,6 +28,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     attr(vm, g, "top", crate::frames::top_getter, None);
     attr(vm, g, "parent", crate::frames::parent_getter, None);
     attr(vm, g, "opener", crate::auxiliary::opener_get, Some(crate::auxiliary::opener_set));
+    attr(vm, g, "history", crate::history::history_getter, None);
     attr(vm, g, "frameElement", crate::frames::frame_element_getter, None);
     attr(vm, g, "closed", crate::frames::closed_getter, None);
     attr(vm, g, "length", crate::frames::length_getter, None);
@@ -590,16 +591,62 @@ fn url_part(vm: &mut Vm, part: &str) -> R {
 
 /// Ask the embedder to navigate (HTML §7.4.2 "navigate"), resolving `to` first.
 fn navigate(vm: &mut Vm, to: &str) -> R {
+    navigate_location(vm, to, false)
+}
+
+/// HTML §7.2.4 "Location-object navigate" to `to` (parsed against the entry document),
+/// replacing the session history entry if `replace`.
+fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
     let h = host(vm)?;
-    let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());
+    let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
     let base = base_url(&source, 0);
     match bb_url::Url::parse_with_base(to, Some(&base)) {
         Ok(u) => {
-            crate::frames::navigate(vm, &source, &h, u);
+            crate::frames::navigate_with(vm, &source, &h, u, replace, false);
             Ok(Value::Undefined)
         }
         Err(_) => throw(vm, "SyntaxError", &format!("'{to}' is not a valid URL")),
     }
+}
+
+/// HTML §7.2.4 the Location setters of the URL's parts: change a copy of the URL, then
+/// navigate to it.
+fn set_location_part(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
+    let value = rstr(vm, &c.arg(0))?;
+    let h = host(vm)?;
+    let current = h.url.borrow().clone();
+    let mut copy = current.clone();
+    match part {
+        "protocol" => {
+            // The basic URL parser on value + ":" from the scheme start state, with a state
+            // override, fails unless what comes before the first ':' is a scheme.
+            let scheme = value.split(':').next().unwrap_or("");
+            let valid = scheme.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+                && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+            if !valid {
+                return throw(vm, "SyntaxError", &format!("'{value}' isn't a URL scheme"));
+            }
+            copy.set_protocol(&value);
+            // "If copyURL's scheme is not an HTTP(S) scheme, then terminate these steps."
+            if !matches!(copy.scheme(), "http" | "https") {
+                return Ok(Value::Undefined);
+            }
+        }
+        "host" | "hostname" | "port" | "pathname" if copy.has_opaque_path() => return Ok(Value::Undefined),
+        "host" => copy.set_host(&value),
+        "hostname" => copy.set_hostname(&value),
+        "port" => copy.set_port(&value),
+        "pathname" => copy.set_pathname(&value),
+        "search" => copy.set_search(&value),
+        _ => {
+            copy.set_hash(&value);
+            // "If copyURL's fragment is this's url's fragment, then return."
+            if copy.fragment() == current.fragment() {
+                return Ok(Value::Undefined);
+            }
+        }
+    }
+    navigate_location(vm, &copy.href(), false)
 }
 
 fn install_location(vm: &mut Vm, g: ObjRef) {
@@ -615,7 +662,17 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
             "hash" => |vm, _| url_part(vm, "hash"),
             _ => |vm, _| url_part(vm, "origin"),
         };
-        attr(vm, loc, part, f, None);
+        let set: Option<bb_js::vm::heap::NativeFn> = match part {
+            "protocol" => Some(|vm, c| set_location_part(vm, &c, "protocol")),
+            "host" => Some(|vm, c| set_location_part(vm, &c, "host")),
+            "hostname" => Some(|vm, c| set_location_part(vm, &c, "hostname")),
+            "port" => Some(|vm, c| set_location_part(vm, &c, "port")),
+            "pathname" => Some(|vm, c| set_location_part(vm, &c, "pathname")),
+            "search" => Some(|vm, c| set_location_part(vm, &c, "search")),
+            "hash" => Some(|vm, c| set_location_part(vm, &c, "hash")),
+            _ => None,
+        };
+        attr(vm, loc, part, f, set);
     }
     attr(
         vm,
@@ -627,12 +684,14 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
             navigate(vm, &to)
         }),
     );
-    for name in ["assign", "replace"] {
-        op(vm, loc, name, 1, |vm, c| {
-            let to = rstr(vm, &c.arg(0))?;
-            navigate(vm, &to)
-        });
-    }
+    op(vm, loc, "assign", 1, |vm, c| {
+        let to = rstr(vm, &c.arg(0))?;
+        navigate(vm, &to)
+    });
+    op(vm, loc, "replace", 1, |vm, c| {
+        let to = rstr(vm, &c.arg(0))?;
+        navigate_location(vm, &to, true)
+    });
     op(vm, loc, "reload", 0, |vm, _| {
         let h = host(vm)?;
         let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());

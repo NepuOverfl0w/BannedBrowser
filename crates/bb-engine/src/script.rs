@@ -102,6 +102,9 @@ pub struct PageEmbedder {
     /// Background requests' results, sent by their threads.
     done_tx: std::sync::mpsc::Sender<(u64, Result<bb_webapi::net::HttpResponse, String>)>,
     done_rx: std::sync::mpsc::Receiver<(u64, Result<bb_webapi::net::HttpResponse, String>)>,
+    /// Changes of the page's session history its scripts made: (the top-level URL, whether
+    /// a new entry was added), for the browser's own history (`Page::take_script_history`).
+    pub history_changes: RefCell<Vec<(Url, bool)>>,
 }
 
 impl PageEmbedder {
@@ -223,6 +226,7 @@ impl PageEmbedder {
             layout,
             done_tx,
             done_rx,
+            history_changes: RefCell::default(),
         }
     }
 }
@@ -306,6 +310,9 @@ impl bb_webapi::Embedder for PageEmbedder {
     }
     fn nested_browsing(&self) -> bool {
         true
+    }
+    fn url_changed(&self, url: &Url, push: bool) {
+        self.history_changes.borrow_mut().push((url.clone(), push));
     }
     /// A window that window.open asks for opens in a tab of its own, only after user input
     /// (popup blocking); the tab can't script it, so window.open returns null.

@@ -34,6 +34,9 @@ pub enum TabCmd {
         from_y: f32,
     },
     FindClose,
+    /// Traverse the page's own session history by a delta (Back/Forward between its
+    /// entries).
+    Traverse(i64),
     /// Back/Forward between history entries of the same document: bring the frames to this
     /// snapshot (only frames whose URL differs are reloaded).
     RestoreFrames(FrameState),
@@ -94,11 +97,14 @@ pub struct HistoryEntry {
     pub frames: FrameState,
     /// The form data a POST navigation sent (Back/Forward/Reload send it again).
     pub post: Option<PostBody>,
+    /// The page made this entry from the one before it (`pushState()`, a fragment
+    /// navigation): moving between them is a traversal within the page's document.
+    pub in_page: bool,
 }
 
 impl HistoryEntry {
     pub fn new(url: Url) -> Self {
-        HistoryEntry { url, frames: Vec::new(), post: None }
+        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false }
     }
 
     pub fn request(&self) -> NavRequest {
@@ -121,6 +127,12 @@ pub enum TabEvent {
     /// A link navigated a frame: a new session history entry with these frame URLs.
     FrameNavigated {
         frames: FrameState,
+    },
+    /// The page's scripts changed its session history: its URL is now `url`, in a new entry
+    /// (`push`) or the current one.
+    HistoryChanged {
+        url: Url,
+        push: bool,
     },
     Favicon(bb_paint::ImageData),
     Frame(Frame),
@@ -330,6 +342,9 @@ fn after_script_event(
     }
     if std::mem::take(&mut p.script_repaint) {
         rerender(id, notify, p, last_render, render);
+    }
+    for (url, push) in p.take_script_history() {
+        notify(id, TabEvent::HistoryChanged { url, push });
     }
     for u in p.take_script_popups() {
         notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::ForegroundTab });
@@ -638,6 +653,11 @@ fn handle(
                     notify(id, TabEvent::Frame(f));
                 }
             }
+        }
+        TabCmd::Traverse(delta) => {
+            let Some(p) = page.as_mut() else { return };
+            p.traverse_history(delta);
+            run_page_scripts(id, notify, p, last_render, render);
         }
         TabCmd::FindClose => {
             let Some(p) = page.as_mut() else { return };

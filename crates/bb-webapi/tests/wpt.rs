@@ -56,6 +56,7 @@ const DIRS: &[&str] = &[
     "html/browsers/windows",
     "html/browsers/the-windowproxy-exotic-object",
     "html/user-activation",
+    "html/browsers/history",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits.
@@ -592,6 +593,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     w.fire_load();
     let mut results = None;
     let real_start = std::time::Instant::now();
+    let mut busy_rounds: u64 = 0;
     // How long to wait in real time for workers and fixture-server requests. A loaded or
     // slow machine scales it by WPT_TIMEOUT_MULTIPLIER, as wptrunner's
     // --timeout-multiplier does; the tests and their own (virtual-time) timeouts are
@@ -615,10 +617,18 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
         }
-        // Work is waiting (messages, tasks): run it before any time passes.
+        // Work is waiting (messages, tasks): run it before any time passes. A page that
+        // keeps queueing work (a frame reloading itself in a loop) still lets time move:
+        // after 100 busy rounds in a row, 1 ms a round, as navigations take time in a
+        // browser.
         if w.has_queued_tasks() {
+            busy_rounds += 1;
+            if busy_rounds > 100 {
+                clock.set(clock.get() + 1.0);
+            }
             continue;
         }
+        busy_rounds = 0;
         // Animation frames come every 16 ms (unless a timer is due sooner).
         if w.has_animation_frames() {
             let now = emb.now_ms();
@@ -927,7 +937,11 @@ fn wpt() {
                     if std::env::var("WPT_VERBOSE").is_ok() {
                         eprintln!("wpt: {rel}");
                     }
+                    let started = std::time::Instant::now();
                     let r = std::panic::catch_unwind(|| run_file(rel));
+                    if std::env::var("WPT_VERBOSE").is_ok() {
+                        eprintln!("wpt: done {rel} ({:.1} s)", started.elapsed().as_secs_f64());
+                    }
                     let mut t = totals.lock().unwrap();
                     let path = rel.split(['?', '#']).next().unwrap_or(rel);
                     let dir = path.rsplit_once('/').map_or("", |x| x.0).to_string();

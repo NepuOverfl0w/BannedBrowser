@@ -47,9 +47,14 @@ fn evaluate(window: &mut Window, script: &str) -> Value {
 fn check(window: &mut Window, script: &str) {
     assert!(matches!(evaluate(window, script), Value::Bool(true)));
 }
+/// Run the queued work until none is left (a call runs one frame navigation per window).
 fn settle(window: &mut Window) {
-    window.vm.run_jobs();
-    window.run_tasks();
+    for _ in 0..16 {
+        window.vm.run_jobs();
+        if !window.run_tasks() {
+            break;
+        }
+    }
     window.vm.run_jobs();
 }
 

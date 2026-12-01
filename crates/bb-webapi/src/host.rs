@@ -145,6 +145,12 @@ pub trait Embedder {
     fn open_auxiliary(&self, _url: &Url, _activated: bool) -> OpenDisposition {
         OpenDisposition::Window
     }
+    /// A window's document URL changed without a navigation (`pushState()`, `replaceState()`,
+    /// a fragment navigation, or a traversal between entries of one document), in a new
+    /// session history entry when `push`.
+    fn url_changed(&self, _url: &Url, _push: bool) {}
+    /// A traversal reached a top-level entry of another document: the embedder shows it.
+    fn traverse_history(&self, _url: Url) {}
     /// Whether windows get `__bbTestDriver(target, type, init)`, which dispatches a trusted
     /// UI event (a test runner's WebDriver emulation; never a browser's).
     fn test_driver(&self) -> bool {
@@ -226,8 +232,9 @@ pub enum Task {
     /// A message window.postMessage posted: (target, message, the sender's origin, the
     /// sender's navigable).
     Message(Value, Box<bb_js::vm::clone::Serialized>, String, Option<Rc<crate::frames::Nav>>),
-    /// Navigate the frame of this container element of document 0 (HTML §7.4.2.2).
-    Navigate(NodeId, crate::frames::NavTarget),
+    /// Navigate the frame of this container element of document 0 (HTML §7.4.2.2), with
+    /// its history handling.
+    Navigate(NodeId, crate::frames::NavTarget, crate::history::Handling),
     /// A planned form navigation, with a captured native entry-list encoding.
     Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
@@ -237,9 +244,13 @@ pub enum Task {
     ImageLoad(NodeRef, u64),
     /// Navigate this window's top-level traversable, an auxiliary one this page's scripts
     /// opened (HTML §7.4.2.2; see `auxiliary.rs`).
-    NavigateTop(crate::frames::NavTarget),
+    NavigateTop(crate::frames::NavTarget, crate::history::Handling),
     /// HTML §7.3.1.6 "definitely close" this window's top-level traversable (window.close).
     Close,
+    /// Traverse this top-level traversable's history by a delta (HTML §7.4.6.1).
+    Traverse(i64),
+    /// Fire a hashchange event at the window: (old URL, new URL).
+    HashChange(String, String),
 }
 
 /// What a live (or static) collection object lists.
@@ -596,7 +607,9 @@ impl Host {
                 | Task::Toggle(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
-                | Task::Close => {}
+                | Task::Close
+                | Task::Traverse(..)
+                | Task::HashChange(..) => {}
             }
         }
         for (_, f) in self.frame_callbacks.borrow().iter() {

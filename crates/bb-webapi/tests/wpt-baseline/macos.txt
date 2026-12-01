@@ -1,4 +1,9 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
@@ -6762,7 +6767,24 @@ domparsing/DOMParser-parseFromString-stylesheets.html	DOMParser-created document
 domparsing/DOMParser-parseFromString-stylesheets.html	DOMParser-created document styleSheets should have accessible cssRules
 domparsing/DOMParser-parseFromString-stylesheets.html	DOMParser-created document with full HTML structure should have accessible styleSheets
 domparsing/DOMParser-parseFromString-stylesheets.html	DOMParser-created document without style elements should have empty styleSheets collection
-domparsing/DOMParser-parseFromString-url-base-pushstate.html	*
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xhtml+xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xhtml+xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xhtml+xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xhtml+xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	application/xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	image/svg+xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	image/svg+xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	image/svg+xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	image/svg+xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/html valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/html valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-base-pushstate.html	text/xml valid: created using a parser from this frame and the method from the iframe
 domparsing/DOMParser-parseFromString-url-base.html	application/xhtml+xml invalid XML: created using a parser from the iframe and the method from this frame
 domparsing/DOMParser-parseFromString-url-base.html	application/xhtml+xml invalid XML: created using a parser from this frame and the method from the iframe
 domparsing/DOMParser-parseFromString-url-base.html	application/xhtml+xml valid: created using a parser from the iframe and the method from this frame
@@ -6791,7 +6813,24 @@ domparsing/DOMParser-parseFromString-url-moretests.html	Parent window with child
 domparsing/DOMParser-parseFromString-url-moretests.html	Parent window with child method (image/svg+xml)
 domparsing/DOMParser-parseFromString-url-moretests.html	Parent window with child method (text/html)
 domparsing/DOMParser-parseFromString-url-moretests.html	Parent window with child method (text/xml)
-domparsing/DOMParser-parseFromString-url-pushstate.html	*
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xhtml+xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xhtml+xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xhtml+xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xhtml+xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	application/xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	image/svg+xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	image/svg+xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	image/svg+xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	image/svg+xml valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/html valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/html valid: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/xml invalid XML: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/xml invalid XML: created using a parser from this frame and the method from the iframe
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/xml valid: created using a parser from the iframe and the method from this frame
+domparsing/DOMParser-parseFromString-url-pushstate.html	text/xml valid: created using a parser from this frame and the method from the iframe
 domparsing/DOMParser-parseFromString-url.html	application/xhtml+xml invalid XML: created using a parser from the iframe and the method from this frame
 domparsing/DOMParser-parseFromString-url.html	application/xhtml+xml invalid XML: created using a parser from this frame and the method from the iframe
 domparsing/DOMParser-parseFromString-url.html	application/xhtml+xml valid: created using a parser from the iframe and the method from this frame
@@ -9594,6 +9633,190 @@ fetch/api/response/response-consume-empty.any.js	Consume empty FormData response
 fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#worker	Consume empty FormData response body as text
+html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	*
+html/browsers/history/joint-session-history/joint-session-history-only-fully-active.html	Do only fully active documents count for session history?
+html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
+html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
+html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
+html/browsers/history/the-history-interface/007.html	popstate event should not fire after onload fires
+html/browsers/history/the-history-interface/007.html	the correct state should be restored when navigating during initial load
+html/browsers/history/the-history-interface/009.html	*
+html/browsers/history/the-history-interface/010.html	*
+html/browsers/history/the-history-interface/history-state-after-bfcache.window.js	history-state-after-bfcache
+html/browsers/history/the-history-interface/history_go_too_many_calls.optional.html	history go too many calls
+html/browsers/history/the-history-interface/history_go_undefined.html	history.forward() with session history
+html/browsers/history/the-history-interface/history_go_zero_which_document.window.js	history_go_zero_which_document
+html/browsers/history/the-history-interface/history_pushstate_too_many_calls.optional.html	history pushState too many calls
+html/browsers/history/the-history-interface/history_pushstate_too_many_calls_ordering.optional.html	pushState checks whether the URL can be rewritten before checking the rate limit
+html/browsers/history/the-history-interface/history_pushstate_too_many_calls_ordering.optional.html	pushState parses the URL before checking the rate limit
+html/browsers/history/the-history-interface/history_pushstate_too_many_calls_ordering.optional.html	pushState serializes state before checking the rate limit
+html/browsers/history/the-history-interface/history_replacestate_too_many_calls.optional.html	history replaceState too many calls
+html/browsers/history/the-history-interface/history_replacestate_too_many_calls_ordering.optional.html	replaceState checks whether the URL can be rewritten before checking the rate limit
+html/browsers/history/the-history-interface/history_replacestate_too_many_calls_ordering.optional.html	replaceState parses the URL before checking the rate limit
+html/browsers/history/the-history-interface/history_replacestate_too_many_calls_ordering.optional.html	replaceState serializes state before checking the rate limit
+html/browsers/history/the-history-interface/joint_session_history/001.html	*
+html/browsers/history/the-history-interface/joint_session_history/001.html	Navigating first iframe
+html/browsers/history/the-history-interface/joint_session_history/001.html	Navigating second iframe
+html/browsers/history/the-history-interface/joint_session_history/001.html	Session history length on adding new iframe
+html/browsers/history/the-history-interface/joint_session_history/001.html	Traversing history back (1)
+html/browsers/history/the-history-interface/joint_session_history/001.html	Traversing history back (2)
+html/browsers/history/the-history-interface/joint_session_history/001.html	Traversing history forward
+html/browsers/history/the-history-interface/joint_session_history/002.html	*
+html/browsers/history/the-history-interface/joint_session_history/002.html	Navigating second iframe
+html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-base.html	history.pushState() with an empty string URL and base URL different from document's URL
+html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate.html	history.pushState() with an empty string URL
+html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-base.html	history.replaceState() with an empty string URL and base URL different from document's URL
+html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate.html	history.replaceState() with an empty string URL
+html/browsers/history/the-history-interface/traverse_the_history_1.html	*
+html/browsers/history/the-history-interface/traverse_the_history_1.html	Multiple history traversals from the same task
+html/browsers/history/the-history-interface/traverse_the_history_unload_1.html	*
+html/browsers/history/the-history-interface/traverse_the_history_unload_1.html	Traversing the history, unload event is fired on doucment
+html/browsers/history/the-history-interface/traverse_the_history_write_after_load_1.html	*
+html/browsers/history/the-history-interface/traverse_the_history_write_after_load_1.html	Traverse the history after document.write after the load event
+html/browsers/history/the-history-interface/traverse_the_history_write_after_load_2.html	*
+html/browsers/history/the-history-interface/traverse_the_history_write_after_load_2.html	Traverse the history back and forward when a history entry is written after the load event
+html/browsers/history/the-history-interface/traverse_the_history_write_onload_1.html	*
+html/browsers/history/the-history-interface/traverse_the_history_write_onload_1.html	Traverse the history when a history entry is written in the load event
+html/browsers/history/the-history-interface/traverse_the_history_write_onload_2.html	*
+html/browsers/history/the-history-interface/traverse_the_history_write_onload_2.html	Traverse the history back and forward when a history entry is written in the load event
+html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	cross-origin, but joined via document.domain, location cycle
+html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, different-window location cycle
+html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, same-window location cycle
+html/browsers/history/the-location-interface/assign-replace-from-iframe.html	Browser sends Referer header in iframe request when location.assign is called from an iframe
+html/browsers/history/the-location-interface/assign-replace-from-iframe.html	Browser sends Referer header in iframe request when location.replace is called from an iframe
+html/browsers/history/the-location-interface/assign-replace-from-top-to-nested-iframe.html	Browser sends Referer header in nested iframe request when location.assign is called on an iframe
+html/browsers/history/the-location-interface/assign-replace-from-top-to-nested-iframe.html	Browser sends Referer header in nested iframe request when location.replace is called on an iframe
+html/browsers/history/the-location-interface/assign-with-nested-iframe.html	Browser sends Referer header when location.assign is called in iframe document on another nested iframe element
+html/browsers/history/the-location-interface/assign_before_load.html	Assignment to location before document is completely loaded
+html/browsers/history/the-location-interface/create-script-set-location.html	*
+html/browsers/history/the-location-interface/document_location.html	Attribute getter deduplication
+html/browsers/history/the-location-interface/document_location.html	Attribute setter deduplication
+html/browsers/history/the-location-interface/location-ancestor-origins-csp-sandbox.sub.html	A1 -> C1 (sandbox in its CSP) -> B1 -> C2
+html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list after iframe is removed and referenced Location's relevant document is null
+html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list when iframe navigated away and referenced Location's relevant document is null
+html/browsers/history/the-location-interface/location-ancestor-origins-new-object.html	location.ancestorOrigins new object semantics
+html/browsers/history/the-location-interface/location-ancestor-origins-object.sub.html	<object> inside a cross-origin iframe includes the iframe's ancestor origins
+html/browsers/history/the-location-interface/location-ancestor-origins-object.sub.html	iframe inside a cross-origin <object> includes the <object>'s ancestor origins
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 301 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 302 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 307 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 308 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 301 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 302 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 307 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 308 redirect
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 301 redirect for iframe of cross-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 301 redirect for iframe of same-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 302 redirect for iframe of cross-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 302 redirect for iframe of same-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 307 redirect for iframe of cross-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 307 redirect for iframe of same-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 308 redirect for iframe of cross-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 308 redirect for iframe of same-origin
+html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-snapshot.html	location.ancestorOrigins snapshot timing of referrerpolicy
+html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-snapshot.html	location.ancestorOrigins snapshot timing of referrerpolicy 1
+html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	<frame> with referrerpolicy='no-referrer' does not mask initial about:blank ancestorOrigins
+html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	<object> with referrerpolicy='no-referrer' ancestorOrigins must strictly equal [window.origin]
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank -> B1 -> B2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank, that set iframe referrer policy=no-referrer -> B1 -> B2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test same-origin referrer policy, A1 -> B1 -> A2 iframe attribute same-origin -> B2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that loosening policy in policy container has no effect.
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute does not impact the hiding/non-hiding when creating a grandchild browsing context (keep origins)
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute of B1 before creation of B2 does not impact the hiding/non-hiding when creating a grandchild browsing context (keep null)
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that tightening policy using meta, does not affect list
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	about:blank's location.ancestorOrigin policy=no-referrer
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	about:blank's location.ancestorOrigin policy=null
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test A1 -> A2 (no-referrer in response header) -> B1 -> C1
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test A1 -> B1 (no-referrer in response header) -> C1 -> B2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test default referrer policy, A1 -> B1 -> A2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test no-referrer attribute on iframe for iframe containing B1
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test of toggle of masked at first origin != parentDocOrigin, A1 -> B1 -> B2 -> A2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test sandboxed iframe in A1, A1 iframe attribute sandbox -> C1 -> B1 -> C2
+html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test toggle of masked A1 -> B1 iframe for A2 sets no-referrer -> A2
+html/browsers/history/the-location-interface/location-encoding-parse.html	location.assign() should use document encoding (windows-1252)
+html/browsers/history/the-location-interface/location-encoding-parse.html	location.href setter should use document encoding (windows-1252)
+html/browsers/history/the-location-interface/location-encoding-parse.html	location.replace() should use document encoding (windows-1252)
+html/browsers/history/the-location-interface/location-hash-setter-empty-string.html	Location hash setter with the empty string
+html/browsers/history/the-location-interface/location-non-configurable-toString-valueOf.html	'toString' redefinition with accessor fails
+html/browsers/history/the-location-interface/location-non-configurable-toString-valueOf.html	'valueOf' redefinition with accessor fails
+html/browsers/history/the-location-interface/location-prevent-extensions.html	Object.preventExtensions throws a TypeError
+html/browsers/history/the-location-interface/location-prevent-extensions.html	Reflect.preventExtensions returns false
+html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to %09ht%09%0AtP (percent-encoded here for clarity)
+html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to ht%0Atp (percent-encoded here for clarity)
+html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to http%0A (percent-encoded here for clarity)
+html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'toString' accessor property is defined
+html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'toString' data property is created via [[Set]]
+html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'valueOf' accessor property is defined
+html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'valueOf' data property is created via [[Set]]
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to its original value via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype is null
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype must still be its original value
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
+html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: the prototype must still be null
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Reflect.setPrototypeOf should return false
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via __proto__ should throw a "SecurityError" DOMException
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype is now null
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype must still be null
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	*
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	Same-origin-domain prerequisite check: the original prototype is accessible
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	Same-origin-domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via __proto__ should throw a TypeError
+html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: the prototype must still be its original value
+html/browsers/history/the-location-interface/location-replace-cross-site.html	*
+html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe
+html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe that is not completely loaded
+html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site popup
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe by its sibling
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe to a same-origin URL
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site popup
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by its cross-site child
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by the cross-site popup it opened
+html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a same-origin iframe to a cross-site URL
+html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier
+html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier 1
+html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier 5
+html/browsers/history/the-location-interface/location-symbol-toprimitive.html	Location Symbol.toPrimitive
+html/browsers/history/the-location-interface/location-valueof.html	Location valueOf
+html/browsers/history/the-location-interface/location_hash.html	Setting location.hash on srcdoc iframe
+html/browsers/history/the-location-interface/location_reload_javascript_url.html	location_reload_javascript_url
+html/browsers/history/the-location-interface/location_replace_session_history.html	*
+html/browsers/history/the-location-interface/location_replace_session_history.html	location.replace replaces the active session history entry
+html/browsers/history/the-location-interface/location_search.html	location.search on about:blank
+html/browsers/history/the-location-interface/no-browsing-context.window.js	Getting `ancestorOrigins` of a `Location` object sans browsing context should be []
+html/browsers/history/the-location-interface/no-browsing-context.window.js	Invoking `assign` with `http://test:test/` on a `Location` object sans browsing context is a no-op
+html/browsers/history/the-location-interface/no-browsing-context.window.js	Invoking `replace` with `http://test:test/` on a `Location` object sans browsing context is a no-op
+html/browsers/history/the-location-interface/no-browsing-context.window.js	Setting `href` to `http://test:test/` of a `Location` object sans browsing context is a no-op
+html/browsers/history/the-location-interface/per-global.window.js	Navigating from the initial about:blank must not replace window.location
+html/browsers/history/the-location-interface/per-global.window.js	Navigating from the transient about:blank must not replace window.location
+html/browsers/history/the-location-interface/reload_document_write_onload.html	Reload document with document.written content written in load event
+html/browsers/history/the-location-interface/replace-with-nested-iframe.html	Browser sends Referer header when location.replace is called in iframe document on another nested iframe element
+html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te%3Cst") must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te%3cst") must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te<st") must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "#te%3Cst" must not reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "#te%3cst" must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "#te<st" must not reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "te%3Cst" must not reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "te%3cst" must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.hash = "te<st" must not reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.href = "about:srcdoc#te%3Cst" must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.href = "about:srcdoc#te%3cst" must reset scroll position
+html/browsers/history/the-location-interface/same-hash.html	Using location.href = "about:srcdoc#te<st" must reset scroll position
+html/browsers/history/the-location-interface/scripted_click_location_assign_during_load.html	location.assign with click during load
+html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onload.html	*
+html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onload.html	Navigation in onload handler
 html/browsers/the-window-object/BarProp.window.js	BarProp objects of an auxiliary Window
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-01.html	The window's length must return the number of child browsing contexts(in iframe)
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-02.html	Accessing child browsing contexts 1
@@ -9602,8 +9825,6 @@ html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsi
 html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	Child browsing context has a child browsing context
 html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	Iframe in opened window
 html/browsers/the-window-object/accessing-other-browsing-contexts/window_length.html	window.length in child frame
-html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_1.html	Removing iframe from document removes it from history
-html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_2.html	Removing iframe from document via innerHTML removes it from history
 html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_3.html	Removing iframe from document removes it from history
 html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_4.html	Removing iframe from document removes it from history
 html/browsers/the-window-object/length-attribute.window.js	Window object's length IDL attribute (and named access)
@@ -9670,7 +9891,6 @@ html/browsers/the-window-object/open-close/script-closable.html	Window created b
 html/browsers/the-window-object/open-close/script-closable.html	Window created by script with opener is script-closable
 html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Document target, forwarding trap, [LegacyUnforgeable] "location" attribute
 html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Location target, no trap, [LegacyUnforgeable] "hash" attribute
-html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.history is accessed from a different origin.
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.matchMedia is accessed from a different origin.
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.onmousewheel is accessed from a different origin.
 html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 1 (named access)
@@ -9746,7 +9966,6 @@ html/browsers/the-window-object/window-open-windowfeatures-values.html	Test nore
 html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=foo, expected interpretation is false
 html/browsers/the-window-object/window-opener-unconfigurable.window.js	Corner case: self.opener is set while it's not configurable
 html/browsers/the-window-object/window-properties.https.html	Window method: matchMedia
-html/browsers/the-window-object/window-properties.https.html	Window readonly attribute: history
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "".
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "about:blank".
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with no initial src.
@@ -11879,6 +12098,7 @@ html/user-activation/navigate-to-crossorigin-redirect.html?cross-site	User activ
 html/user-activation/navigate-to-crossorigin-redirect.html?same-site	*
 html/user-activation/navigate-to-crossorigin-redirect.html?same-site	User activation propagation across a cross-origin redirection
 html/user-activation/navigate-to-csp-sandboxed-document.html	User activation propagation across a navigation to a document sandboxed by Content-Security-Policy
+html/user-activation/navigate-to-javascript-url.html	*
 html/user-activation/navigate-to-javascript-url.html	User activation propagation across a navigation to a javascript: URL
 html/user-activation/navigate-to-sameorigin-redirect.html	*
 html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
@@ -11904,13 +12124,10 @@ html/user-activation/propagation-crossorigin.sub.html	*
 html/user-activation/propagation-same-and-cross-origin.sub.html	Clicking on the cross-origin navigable activates parent navigable.
 html/user-activation/propagation-sameorigin.html	*
 html/user-activation/propagation-sameorigin.html	Propagation test
-html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero	*
 html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero	User activation propagation across a reload of an entry a cross-origin window navigated to
 html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload	User activation propagation across a reload of an entry a cross-origin window navigated to
 html/user-activation/reload-of-crossorigin-redirected-entry.html	User activation propagation across a reload of an entry reached through a cross-origin redirection
 html/user-activation/reload-sameorigin.html	User activation propagation across a reload
-html/user-activation/reload-through-crossorigin-redirect.html	User activation propagation across a reload through a cross-origin redirection
-html/user-activation/reload-to-crossorigin.html	User activation propagation across a reload that redirects to a cross-origin document
 html/user-activation/replace-sameorigin.html	User activation propagation across a same-origin replace navigation
 html/user-activation/traverse-aborted-by-204.https.html	User activation when a traversal is aborted by a 204 response
 html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store	*
@@ -11928,7 +12145,6 @@ html/user-activation/traverse-keeps-own-activation.https.html?store	*
 html/user-activation/traverse-keeps-own-activation.https.html?store	User activation of a document a traversal returns to is left alone when nothing is carried over
 html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html	*
 html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html	User activation propagation across a traversal whose re-fetch redirects cross-origin
-html/user-activation/traverse-same-document-keeps-activation.html	User activation is kept across a traversal within one document
 html/user-activation/traverse-started-by-crossorigin-iframe.html	*
 html/user-activation/traverse-started-by-crossorigin-iframe.html	User activation propagation across a traversal a cross-origin iframe starts
 html/user-activation/traverse-to-crossorigin.html	*
@@ -12059,15 +12275,11 @@ service-workers/service-worker/client-navigate.https.html	Frame location should 
 service-workers/service-worker/client-navigate.https.html	Navigating to different origin should resolve with null
 service-workers/service-worker/client-navigate.https.html	Redirecting to another origin should resolve with null
 service-workers/service-worker/client-navigate.https.html	Return value should be instance of WindowClient
-service-workers/service-worker/client-url-creation-url.https.html	Fragment only navigation doesn't change creation URL
 service-workers/service-worker/client-url-creation-url.https.html	Going back over pushstate to creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Going back over pushstate to other pushstate via back
 service-workers/service-worker/client-url-creation-url.https.html	Going back to new document changes creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Pushstate doesn't change creation URL
 service-workers/service-worker/client-url-creation-url.https.html	Query navigation changes creation URL
 service-workers/service-worker/client-url-creation-url.https.html	Reloading doesn't change creation URL
 service-workers/service-worker/client-url-creation-url.https.html	Reloading pushstate URL changes creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Replacestate doesn't change creation URL
 service-workers/service-worker/client-url-of-blob-url-worker.https.html	Client.url of a blob URL worker should be a blob URL.
 service-workers/service-worker/clients-get-client-types.https.html	Test Clients.get() with window and worker clients
 service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) for document sandboxed by CSP header
@@ -12169,7 +12381,6 @@ service-workers/service-worker/fetch-cors-xhr.https.html	test 21: https://web-pl
 service-workers/service-worker/fetch-cors-xhr.https.html	test 26: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore with credentials true must be SUCCESS
 service-workers/service-worker/fetch-csp.https.html	Verify CSP control of fetch() in a Service Worker
 service-workers/service-worker/fetch-error.https.html	Make sure a load that makes progress does not time out
-service-workers/service-worker/fetch-event-after-navigation-within-page.https.html	Service Worker should respond to fetch event after the pushState
 service-workers/service-worker/fetch-event-handled.https.html	*
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should reject when respondWith() is not called and the event is canceled
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should reject when the promise provided to respondWith() is rejected

@@ -31,6 +31,7 @@ pub mod form_submission;
 pub mod forms;
 pub mod frames;
 pub mod geometry;
+pub mod history;
 pub mod host;
 pub mod html;
 pub mod idl;
@@ -160,6 +161,7 @@ impl Window {
         vm.window_proxy_target = Some(frames::proxy_target);
         if scope == class::Scope::Window {
             frames::attach_proxy(&mut vm, &host);
+            history::document_shown(&host, history::Handling::Push);
         }
         class::install_scope(&mut vm, &host, scope);
         Window { vm, host }
@@ -290,13 +292,13 @@ impl Window {
         for _ in 0..=8 {
             let mut any = false;
             for h in frames::family(&self.host) {
-                let navs: Vec<(bb_dom::NodeId, frames::NavTarget)> = {
+                let navs: Vec<(bb_dom::NodeId, frames::NavTarget, history::Handling)> = {
                     let mut tasks = h.tasks.borrow_mut();
                     let mut out = Vec::new();
                     let mut rest = std::collections::VecDeque::new();
                     for t in tasks.drain(..) {
                         match t {
-                            host::Task::Navigate(c, n) => out.push((c, n)),
+                            host::Task::Navigate(c, n, how) => out.push((c, n, how)),
                             other => rest.push_back(other),
                         }
                     }
@@ -308,10 +310,10 @@ impl Window {
                 }
                 any = true;
                 let realm = h.frames.borrow().realm;
-                for (c, t) in navs {
+                for (c, t, how) in navs {
                     self.vm.try_in_realm(realm, |vm| {
                         begin_task(vm);
-                        let r = frames::navigate_now(vm, &h, c, t);
+                        let r = frames::navigate_now(vm, &h, c, t, how);
                         end_task(vm, &h, r);
                     });
                 }
@@ -474,6 +476,13 @@ impl Window {
         proceed
     }
 
+    /// Traverse the page's session history by `delta` (the browser's Back and Forward
+    /// between entries the page made), in a task.
+    pub fn traverse_history(&mut self, delta: i64) {
+        let h = self.host.clone();
+        history::traverse(&h, delta);
+    }
+
     /// Whether scripts changed the DOM since the last call (the embedder restyles).
     pub fn take_dirty(&self) -> bool {
         self.host.dirty.replace(false)
@@ -528,12 +537,29 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
 /// One window's queued tasks, messages, finished requests and due timers (HTML §8.1.7.3).
 fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
     let mut ran = false;
+    // Tasks that queue tasks run on here. A navigation takes network time in a browser, so
+    // one runs per call and the next waits, with the timers and the embedder taking their
+    // turn: a frame that reloads itself in a loop can't starve the rest. Past 10,000
+    // tasks, the rest wait as well.
+    let mut budget = 10_000usize;
+    let mut navigated = false;
     loop {
         if h.frames.borrow().destroyed {
             return ran;
         }
+        if budget == 0 {
+            break;
+        }
+        budget -= 1;
         let task = h.tasks.borrow_mut().pop_front();
         let Some(task) = task else { break };
+        if matches!(task, host::Task::Navigate(..) | host::Task::NavigateTop(..)) {
+            if navigated {
+                h.tasks.borrow_mut().push_front(task);
+                break;
+            }
+            navigated = true;
+        }
         ran = true;
         begin_task(vm);
         let r = match task {
@@ -554,13 +580,17 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Message(t, s, origin, from) => {
                 worker::deliver_window_message(vm, h, t, *s, &origin, from)
             }
-            host::Task::Navigate(container, target) => frames::navigate_now(vm, h, container, target),
+            host::Task::Navigate(container, target, how) => {
+                frames::navigate_now(vm, h, container, target, how)
+            }
             host::Task::Submit(form, target, submission) => {
                 frames::submit_now(vm, h, form, target, submission)
             }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
-            host::Task::NavigateTop(target) => auxiliary::navigate_now(vm, h, target),
+            host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
+            host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),
+            host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
             host::Task::Close => {
                 auxiliary::close_now(vm, h);
                 Ok(())

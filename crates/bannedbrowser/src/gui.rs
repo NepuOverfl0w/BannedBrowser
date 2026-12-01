@@ -555,7 +555,12 @@ impl App {
             dark: bw.page_dark(),
         });
         if let Some(req) = req {
-            t.history.push(HistoryEntry { url: req.url.clone(), frames: Vec::new(), post: req.post.clone() });
+            t.history.push(HistoryEntry {
+                url: req.url.clone(),
+                frames: Vec::new(),
+                post: req.post.clone(),
+                in_page: false,
+            });
             t.index = 0;
             t.url = Some(req.url.clone());
             t.loading = true;
@@ -698,7 +703,8 @@ impl BrowserWindow {
         let url = req.url.clone();
         if let Some(t) = self.tab_mut() {
             t.history.truncate(t.index + 1);
-            let entry = HistoryEntry { url: url.clone(), frames: Vec::new(), post: req.post.clone() };
+            let entry =
+                HistoryEntry { url: url.clone(), frames: Vec::new(), post: req.post.clone(), in_page: false };
             if req.post.is_some() || t.history.last().map(|e| &e.url) != Some(&url) || t.history.is_empty() {
                 t.history.push(entry);
             }
@@ -720,6 +726,17 @@ impl BrowserWindow {
         if let Some(t) = self.tab_mut() {
             let ni = t.index as isize + delta;
             if ni < 0 || ni as usize >= t.history.len() {
+                return;
+            }
+            // Between entries the page made from one another, the page traverses its own
+            // history (popstate, hashchange) instead of loading anything.
+            let (lo, hi) = (t.index.min(ni as usize), t.index.max(ni as usize));
+            if !t.loading && t.history[lo + 1..=hi].iter().all(|e| e.in_page) {
+                t.index = ni as usize;
+                t.url = Some(t.history[t.index].url.clone());
+                let _ = t.tx.send(TabCmd::Traverse(delta as i64));
+                self.sync_url_field();
+                self.dirty = true;
                 return;
             }
             // Entries of the same (loaded) document differ only in their frames: restore those
@@ -1503,11 +1520,27 @@ impl ApplicationHandler<UserEvent> for App {
                     t.hover_link = None;
                     state_changed = true;
                 }
+                TabEvent::HistoryChanged { url, push } => {
+                    let t = &mut bw.tabs[ti];
+                    if push {
+                        let frames = t.history.get(t.index).map(|e| e.frames.clone()).unwrap_or_default();
+                        t.history.truncate(t.index + 1);
+                        t.history.push(HistoryEntry { url: url.clone(), frames, post: None, in_page: true });
+                        t.index = t.history.len() - 1;
+                    } else if let Some(e) = t.history.get_mut(t.index) {
+                        e.url = url.clone();
+                    }
+                    t.url = Some(url);
+                    if is_active && !bw.url_focused {
+                        bw.sync_url_field();
+                    }
+                    state_changed = true;
+                }
                 TabEvent::FrameNavigated { frames } => {
                     let t = &mut bw.tabs[ti];
                     if let Some(url) = t.url.clone() {
                         t.history.truncate(t.index + 1);
-                        t.history.push(HistoryEntry { url, frames, post: None });
+                        t.history.push(HistoryEntry { url, frames, post: None, in_page: false });
                         t.index = t.history.len() - 1;
                         state_changed = true;
                     }

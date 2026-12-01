@@ -225,6 +225,11 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::FormDataEvent => vec![("formData", 'F', Value::Undefined)],
         C::SubmitEvent => vec![("submitter", 'n', Value::Null)],
         C::PageTransitionEvent => vec![("persisted", 'b', Value::Bool(false))],
+        // HTML §7.4.6.5 PopStateEventInit and §7.4.6.6 HashChangeEventInit.
+        C::PopStateEvent => {
+            vec![("state", 'a', Value::Null), ("hasUAVisualTransition", 'b', Value::Bool(false))]
+        }
+        C::HashChangeEvent => vec![("oldURL", 's', js("")), ("newURL", 's', js(""))],
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'n', Value::Null)]
         }
@@ -589,6 +594,11 @@ pub fn setup_submit_event(vm: &mut Vm, proto: ObjRef) {
 /// ToggleEvent (HTML §8.1.8.4): oldState and newState.
 pub fn setup_toggle_event(vm: &mut Vm, proto: ObjRef) {
     define_fields(vm, proto, C::ToggleEvent, &[]);
+}
+
+/// An event interface whose members are its init dictionary's fields.
+pub fn setup_simple_event(vm: &mut Vm, proto: ObjRef, c: C) {
+    define_fields(vm, proto, c, &[]);
 }
 
 /// PageTransitionEvent (HTML §7.4.6.1): persisted.

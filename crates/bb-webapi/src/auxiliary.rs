@@ -376,7 +376,7 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
                 } else {
                     frames::navigation_target(vm, &source, u)
                 };
-                w.tasks.borrow_mut().push_back(Task::NavigateTop(t));
+                w.tasks.borrow_mut().push_back(Task::NavigateTop(t, crate::history::Handling::Push));
             }
             w
         }
@@ -410,6 +410,7 @@ fn create(
     let blank = Url::parse("about:blank").expect("about:blank parses");
     let w = frames::create_host(vm, source, None, nav, blank, origin)?;
     w.frames.borrow_mut().initial_blank = true;
+    crate::history::document_shown(&w, crate::history::Handling::Push);
     w.set_misc_str("window.name", name);
     let popups = source.frames.borrow().popups.clone();
     popups.borrow_mut().push(w.clone());
@@ -423,7 +424,12 @@ fn create(
 
 /// Run a `Task::NavigateTop` of auxiliary window `h`: fetch the document, and show it in a new
 /// window that replaces `h` in its navigable.
-pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, target: NavTarget) -> JsResult<()> {
+pub fn navigate_now(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    target: NavTarget,
+    handling: crate::history::Handling,
+) -> JsResult<()> {
     let nav = h.frames.borrow().nav.clone();
     if h.frames.borrow().destroyed || nav.closing.get() || !nav.auxiliary.get() {
         return Ok(());
@@ -449,6 +455,7 @@ pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, target: NavTarget) -> JsResult<()
             *p = w.clone();
         }
     }
+    crate::history::document_shown(&w, crate::history::handling_for(h, handling));
     frames::carry_over(vm, h, &w);
     frames::destroy(vm, h);
     frames::show_document(vm, &w, &content_type.to_ascii_lowercase(), body, None);

@@ -41,7 +41,9 @@
   same time.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
-  workers or real fixture requests are in flight.
+  workers or real fixture requests are in flight. A page that keeps queueing work (a frame
+  reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
+  round, so its harness timeout can fire.
 * **test_driver.** The runner serves its own `resources/testdriver-vendor.js`
   (`crates/bb-webapi/tests/support/`). It emulates WebDriver input with
   `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event; bb-webapi
@@ -55,8 +57,8 @@
     navigation are bb-engine's.
   * The other commands (cookies, permissions, window management, …) reject as
     unimplemented.
-* **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics and
-  console output, `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
+* **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics,
+  console output and each file's start and finish (with its duration), `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
   leaving a core to the fixture server and the tests' helper threads),
   `WPT_TIMEOUT_MULTIPLIER=n` scales the runner's 20-second real-time wait for workers and
   fixture requests (like wptrunner's `--timeout-multiplier`; CI uses 3), and `PYTHON=`

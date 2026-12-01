@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 14
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 13,952 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 14,163 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -98,35 +98,36 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with `window.open` and WindowProxy (Linux). The run now includes
-`html/browsers/` (the-window-object, windows, the-windowproxy-exotic-object) and
-`html/user-activation/`. The encoding total grew by about 550,000 subtests: the legacy
-multi-byte form tests submit into frames and keep `contentWindow` across the navigation,
-so 583 whole-file failures there now run (and pass) in full. No directory's pass count
-went down.
+Measured 2026-12-01 with the History API (Linux). The run now includes `html/browsers/`
+(the-window-object, windows, the-windowproxy-exotic-object, history) and
+`html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
+about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
+`contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
+in full. No directory's pass count went down.
 
-**Web API WPT: 1,253,237 / 1,266,971 subtests (98.9 %), 4,188 / 6,050 files fully passing**
-(13,952 known failures on Linux). Since the runner emulates `test_driver` input, tests
-that click or press keys run in full, so some directories count more subtests than
-before. The failures are in `target/wpt-failures.txt` after a
-run (CI uploads it).
+**Web API WPT: 1,253,650 / 1,267,584 subtests (98.9 %), 4,267 / 6,192 files fully passing**
+(14,163 known failures on Linux; `html/browsers/history/` joined the run). Since the runner
+emulates `test_driver` input, tests that click or press keys run in full, so some
+directories count more subtests than before. The failures are in
+`target/wpt-failures.txt` after a run (CI uploads it).
 
 | Area | Passing | Not passing |
 |---|---|---|
 | `dom/` | 55,467 / 61,095 | 5,628 (ranges 3,702, nodes 1,344, ranges/tentative 189, events 151) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
-| `domparsing/` | 399 / 2,539 | 2,140 (streaming HTML insertion, Sanitizer, `setHTML`) |
+| `domparsing/` | 453 / 2,627 | 2,174 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
 | `custom-elements/` | 3,621 / 4,679 | 1,058 (scoped registries 555, reactions 170) |
-| `service-workers/` | 1,339 / 2,115 | 776 (navigation preload, static routes, `WindowClient.navigate`) |
+| `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,553 / 6,007 | 454 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
-| `html/browsers/` | 935 / 1,156 | 221 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
+| `html/browsers/history/` | 347 / 521 | 174 (Location as an interface, `ancestorOrigins`, scrolling to fragments, rate limits) |
+| `html/browsers/` (others) | 939 / 1,156 | 217 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
 | `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
 | `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
-| `html/user-activation/` | 23 / 90 | 67 (Fullscreen API, History and Navigation APIs) |
+| `html/user-activation/` | 26 / 90 | 64 (Fullscreen API, History and Navigation APIs) |
 | `url/` | 11,073 / 11,109 | 36 |
-| `FileAPI/` | 1,584 / 1,602 | 18 (blob URL storage partitioning) |
+| `FileAPI/` | 1,584 / 1,606 | 22 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
@@ -151,11 +152,17 @@ full. The main gaps behind the failures above:
   the Sanitizer and `setHTML`; scoped custom element registries; `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
 * **Frames:** `javascript:` URLs in frames.
+* **History:** a traversal to another top-level document goes to the browser, which
+  reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a
+  frame's own navigation made. Location isn't a real interface yet (no Location
+  constructor, no immutable prototype, no `ancestorOrigins`). The Navigation API, scroll
+  restoration and scrolling to a fragment (the engine has no fragment scrolling) are
+  missing.
 * **Windows:** in the browser window, popups open as ordinary tabs that their opener can't
   script (`window.open` returns null there), so sign-in flows that talk to their popup
   don't work yet. A window's initial about:blank Window isn't literally reused: its
   expandos, handlers and listeners carry over to the first same-origin document, but its
-  built-ins (`w.Object`, …) are new. No `history` object (History API) or `matchMedia`.
+  built-ins (`w.Object`, …) are new. No `matchMedia`.
   No Fullscreen API, which most user activation tests use to consume activation.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *Nodes across frames.* Each frame's Host has its own document arena and wrapper cache,

@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/browsers/history` (the History and Location interfaces, joint
+  session history). With `WPT_VERBOSE`, the runner reports when each file finishes and how
+  long it took. A page that keeps queueing tasks lets virtual time advance after 100 busy
+  rounds.
 - The WPT runner emulates `test_driver` input (`click`, action sequences, `send_keys`):
   trusted pointer, mouse and key events go to the target element, with user activation.
   It has no hit testing, text editing or Tab navigation, which need bb-engine. See
@@ -28,6 +32,21 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The History API (HTML §7.2.4) over a joint session history (§7.4.1):
+  - `history.length`, `state`, `scrollRestoration`, `go()`, `back()`, `forward()`,
+    `pushState()` and `replaceState()`, with SecurityError for URLs the document can't
+    take and for a document that isn't fully active;
+  - fragment navigations (`location.hash`, links to `#…`) at once, with `hashchange`;
+  - traversals in a task, with `popstate` and `hashchange` for entries of the same
+    document;
+  - frame navigations as steps of the page's history: a traversal reloads a frame's
+    earlier document;
+  - PopStateEvent and HashChangeEvent;
+  - Location setters for `protocol` (SyntaxError for a non-scheme), `host`, `hostname`,
+    `port`, `pathname`, `search` and `hash`, and `location.replace()` replacing the entry.
+
+  In the browser, Back and Forward between entries a page made traverse the page's own
+  history, and the address bar follows `pushState()` and fragment changes.
 - PointerEvent (Pointer Events §4.1) and InputEvent (UI Events §5.5) interfaces. A click in
   the browser fires `pointerdown` and `pointerup` (mouse, pointer id 1, primary) before
   `mousedown` and `mouseup`; canceling `pointerdown` suppresses the two mouse events but not
@@ -388,6 +407,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A window's event loop runs one frame navigation per call (the next one waits, as
+  navigations take network time) and at most 10,000 tasks, so a page that keeps queueing
+  work (a frame that reloads itself in a loop) no longer starves its timers and the
+  browser.
 - `window.open()` chooses and opens from the entry global's document (HTML §7.2.2.1 step
   2), not the immediate caller's, so a call made across windows consumes the right
   window's user activation (bb-js now reports the entry realm).

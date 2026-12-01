@@ -107,6 +107,10 @@ pub struct Nav {
     pub position: Cell<(f64, f64)>,
     /// HTML §7.3.1.1 "is popup".
     pub popup: Cell<bool>,
+    /// Its session history entries (HTML §7.4.1.1; see `history.rs`).
+    pub entries: RefCell<Vec<crate::history::Entry>>,
+    /// A top-level traversable's joint session history (unused for a frame's).
+    pub joint: Rc<crate::history::Joint>,
 }
 
 static NEXT_NAV: AtomicU64 = AtomicU64::new(1);
@@ -129,6 +133,8 @@ impl Nav {
             size: Cell::new((None, None)),
             position: Cell::new((0.0, 0.0)),
             popup: Cell::new(false),
+            entries: RefCell::default(),
+            joint: Rc::default(),
         });
         NAVS.with(|m| {
             let mut m = m.borrow_mut();
@@ -192,6 +198,17 @@ pub struct FrameState {
     pub window_scope: bool,
     /// The window's document is its navigable's initial about:blank document (HTML §7.1.4).
     pub initial_blank: bool,
+    /// The window's document's identity in session history entries.
+    pub doc_id: u64,
+    /// HTML §7.2.4 the History object's state (its deserialized classic history API state).
+    pub history_state: Value,
+}
+
+static NEXT_DOC: AtomicU64 = AtomicU64::new(1);
+
+/// A new document identity (`FrameState::doc_id`).
+pub fn new_doc_id() -> u64 {
+    NEXT_DOC.fetch_add(1, Ordering::Relaxed)
 }
 
 impl Default for FrameState {
@@ -214,6 +231,8 @@ impl Default for FrameState {
             last_activation: f64::INFINITY,
             window_scope: false,
             initial_blank: false,
+            doc_id: new_doc_id(),
+            history_state: Value::Null,
         }
     }
 }
@@ -221,6 +240,9 @@ impl Default for FrameState {
 impl FrameState {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
         out.extend(self.nav.proxy.get());
+        if let Value::Object(o) = &self.history_state {
+            out.push(*o);
+        }
         for r in &self.remotes {
             out.push(r.window);
             out.extend(r.location);
@@ -571,20 +593,39 @@ fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &s
     Ok(Value::Undefined)
 }
 
-/// Navigate window `t` to `url`: a frame's parent loads it in a task; the top window's
-/// navigation is the embedder's.
+/// Navigate window `t` to `url` (HTML §7.4.2.2, history handling "auto"): see
+/// [`navigate_with`].
 pub fn navigate(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url) {
+    navigate_with(vm, source, t, url, false, false)
+}
+
+/// HTML §7.4.2.2 "navigate" window `t` to `url`, replacing its current session history
+/// entry if `replace`. A URL that differs from the document's only in its fragment is a
+/// fragment navigation, done at once (not for a `reload`). Otherwise a frame's parent loads
+/// it in a task, and the top window's navigation is the embedder's.
+pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bool, reload: bool) {
     if t.frames.borrow().destroyed {
         return;
     }
+    // "auto" becomes "replace" while the document isn't completely loaded, and for its own
+    // URL (§7.4.2.2 steps 11 and 13).
+    let replace = replace
+        || reload
+        || t.ready_state.get() != ReadyState::Complete
+        || (*t.url.borrow() == url && same_origin(source, t));
+    if !reload && crate::history::is_fragment_navigation(t, &url) {
+        crate::history::fragment_navigate(t, url, replace);
+        return;
+    }
+    let handling = if replace { crate::history::Handling::Replace } else { crate::history::Handling::Push };
     match parent_of(t) {
         Some((p, container)) => {
             let target = navigation_target(vm, source, url);
-            p.tasks.borrow_mut().push_back(Task::Navigate(container, target))
+            p.tasks.borrow_mut().push_back(Task::Navigate(container, target, handling))
         }
         None if t.frames.borrow().nav.auxiliary.get() => {
             let target = navigation_target(vm, source, url);
-            t.tasks.borrow_mut().push_back(Task::NavigateTop(target))
+            t.tasks.borrow_mut().push_back(Task::NavigateTop(target, handling))
         }
         None => *t.pending_navigation.borrow_mut() = Some(url.href()),
     }
@@ -598,12 +639,13 @@ pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
     }
     let snapshot = target.frames.borrow().blob_document.clone();
     if let (Some((parent, container)), Some((url, document))) = (parent_of(target), snapshot) {
-        parent
-            .tasks
-            .borrow_mut()
-            .push_back(Task::Navigate(container, NavTarget::Blob { url, document: Some(document) }));
+        parent.tasks.borrow_mut().push_back(Task::Navigate(
+            container,
+            NavTarget::Blob { url, document: Some(document) },
+            crate::history::Handling::Replace,
+        ));
     } else {
-        navigate(vm, source, target, target.url.borrow().clone());
+        navigate_with(vm, source, target, target.url.borrow().clone(), true, true);
     }
 }
 
@@ -703,7 +745,8 @@ pub fn submit_now(
         NavTarget::Url(submission.url)
     };
     let realm = parent.frames.borrow().realm;
-    vm.try_in_realm(realm, |vm| navigate_now(vm, &parent, container, request)).unwrap_or(Ok(()))
+    vm.try_in_realm(realm, |vm| navigate_now(vm, &parent, container, request, crate::history::Handling::Push))
+        .unwrap_or(Ok(()))
 }
 
 /// What a frame navigates to.
@@ -1110,6 +1153,7 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
     let nav = Nav::new();
     let Some(child) = create_host(vm, h, Some(container), nav.clone(), url, origin(h)) else { return Ok(()) };
     child.frames.borrow_mut().initial_blank = true;
+    crate::history::document_shown(&child, crate::history::Handling::Push);
     h.frames.borrow_mut().children.push(Child { container, nav, host: child.clone() });
     let realm = child.frames.borrow().realm;
     vm.try_in_realm(realm, |vm| {
@@ -1138,13 +1182,16 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
         _ => None,
     };
     match target {
-        Some(t) => h.tasks.borrow_mut().push_back(Task::Navigate(container, t)),
+        Some(t) => {
+            h.tasks.borrow_mut().push_back(Task::Navigate(container, t, crate::history::Handling::Push))
+        }
         // "If url matches about:blank and initialInsertion is true, run the iframe load
         // event steps"; later changes navigate to about:blank.
         None if initial => load_event(vm, h, container),
         None => h.tasks.borrow_mut().push_back(Task::Navigate(
             container,
             NavTarget::Url(Url::parse("about:blank").expect("about:blank parses")),
+            crate::history::Handling::Push,
         )),
     }
     Ok(())
@@ -1247,7 +1294,13 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
 
 /// Run a frame navigation task: fetch the document, make a new window for it in place of
 /// the frame's current one, parse it (running its scripts), and fire the load events.
-pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, container: NodeId, target: NavTarget) -> JsResult<()> {
+pub fn navigate_now(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    container: NodeId,
+    target: NavTarget,
+    handling: crate::history::Handling,
+) -> JsResult<()> {
     if child_of(h, container).is_none() {
         return Ok(());
     }
@@ -1261,7 +1314,7 @@ pub fn navigate_now(vm: &mut Vm, h: &Rc<Host>, container: NodeId, target: NavTar
         "iframe"
     };
     let (document, controller) = load(vm, h, target, destination);
-    install_document(vm, h, container, document, snapshot, controller);
+    install_document(vm, h, container, document, snapshot, controller, handling);
     Ok(())
 }
 
@@ -1277,7 +1330,15 @@ pub fn install(
     body: Vec<u8>,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
-    install_document(vm, h, container, (url, content_type.to_string(), body, origin), None, None)
+    install_document(
+        vm,
+        h,
+        container,
+        (url, content_type.to_string(), body, origin),
+        None,
+        None,
+        crate::history::Handling::Push,
+    )
 }
 
 pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
@@ -1289,6 +1350,7 @@ fn install_document(
     (url, content_type, body, origin): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
     controller: Option<(u64, String)>,
+    handling: crate::history::Handling,
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
@@ -1305,6 +1367,7 @@ fn install_document(
         }
     };
     if let Some(old) = old {
+        crate::history::document_shown(&child, crate::history::handling_for(&old, handling));
         carry_over(vm, &old, &child);
         destroy(vm, &old);
     }

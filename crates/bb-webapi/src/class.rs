@@ -183,6 +183,9 @@ interfaces! {
     SubmitEvent: Event;
     ToggleEvent: Event;
     PageTransitionEvent: Event;
+    PopStateEvent: Event;
+    HashChangeEvent: Event;
+    History: None;
     CustomElementRegistry: None;
     ElementInternals: None;
     ValidityState: None;
@@ -413,6 +416,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::SubmitEvent => (crate::events::event_ctor, 1),
         C::ToggleEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
+        C::PopStateEvent | C::HashChangeEvent => (crate::events::event_ctor, 1),
         C::MessageEvent => (crate::events::event_ctor, 1),
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
@@ -652,6 +656,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::SubmitEvent => crate::events::setup_submit_event(vm, proto),
         C::ToggleEvent => crate::events::setup_toggle_event(vm, proto),
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
+        C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
+        C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
+        C::History => crate::history::setup(vm, proto),
         C::CustomElementRegistry => crate::ce::setup_registry(vm, proto),
         C::ElementInternals => crate::internals::setup_internals(vm, proto),
         C::ValidityState => crate::internals::setup_validity_state(vm, proto),

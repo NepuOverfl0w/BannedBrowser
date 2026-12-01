@@ -954,6 +954,23 @@ impl Page {
         Url::parse(&to).ok()
     }
 
+    /// Changes the page's scripts made to its session history (`pushState()`,
+    /// `replaceState()`, fragment navigations, traversals): its top-level URL now, and
+    /// whether a new entry was added.
+    pub fn take_script_history(&mut self) -> Vec<(Url, bool)> {
+        let Some(w) = self.script.as_ref() else { return Vec::new() };
+        let Some(e) = w.host.embedder.as_any().and_then(|a| a.downcast_ref::<script::PageEmbedder>()) else {
+            return Vec::new();
+        };
+        std::mem::take(&mut *e.history_changes.borrow_mut())
+    }
+
+    /// Move through the page's own session history by `delta` (Back and Forward between
+    /// entries its scripts made): HTML §7.4.6.1 "traverse the history by a delta".
+    pub fn traverse_history(&mut self, delta: i64) {
+        self.with_window(|w| w.traverse_history(delta));
+    }
+
     /// URLs the page's scripts opened with window.open, for the browser to show in new tabs.
     pub fn take_script_popups(&mut self) -> Vec<Url> {
         let Some(w) = self.script.as_ref() else { return Vec::new() };
