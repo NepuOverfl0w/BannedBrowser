@@ -225,6 +225,18 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::FormDataEvent => vec![("formData", 'F', Value::Undefined)],
         C::SubmitEvent => vec![("submitter", 'n', Value::Null)],
         C::PageTransitionEvent => vec![("persisted", 'b', Value::Bool(false))],
+        // UI Events §5.7.1 CompositionEventInit; §A.2.2 TextEvent (legacy, same data).
+        C::CompositionEvent | C::TextEvent => [ui, vec![("data", 's', js(""))]].concat(),
+        // HTML §6.11.5 DragEventInit.
+        C::DragEvent => [init_fields(C::MouseEvent), vec![("dataTransfer", 'n', Value::Null)]].concat(),
+        // HTML §12.2.1 StorageEventInit.
+        C::StorageEvent => vec![
+            ("key", 'S', Value::Null),
+            ("newValue", 'S', Value::Null),
+            ("oldValue", 'S', Value::Null),
+            ("storageArea", 'n', Value::Null),
+            ("url", 's', js("")),
+        ],
         // HTML §7.4.6.5 PopStateEventInit and §7.4.6.6 HashChangeEventInit.
         C::PopStateEvent => {
             vec![("state", 'a', Value::Null), ("hasUAVisualTransition", 'b', Value::Bool(false))]
@@ -354,6 +366,13 @@ pub fn create_event(vm: &mut Vm, c: NativeCall) -> R {
         "mouseevent" | "mouseevents" => C::MouseEvent,
         "keyboardevent" => C::KeyboardEvent,
         "focusevent" => C::FocusEvent,
+        "compositionevent" => C::CompositionEvent,
+        "textevent" => C::TextEvent,
+        "dragevent" => C::DragEvent,
+        "storageevent" => C::StorageEvent,
+        "beforeunloadevent" => C::BeforeUnloadEvent,
+        "messageevent" => C::MessageEvent,
+        "hashchangeevent" => C::HashChangeEvent,
         _ => return throw(vm, "NotSupportedError", &format!("unknown event interface '{name}'")),
     };
     let h = host(vm)?;
@@ -691,6 +710,55 @@ pub fn setup_input_event(vm: &mut Vm, proto: ObjRef) {
     });
 }
 
+/// CompositionEvent and TextEvent (UI Events §5.7, §A.2.2), DragEvent (HTML §6.11.5),
+/// StorageEvent (HTML §12.2.1) and BeforeUnloadEvent (HTML §7.1.8.3): their own fields and
+/// legacy init methods.
+pub fn setup_more_events(vm: &mut Vm, proto: ObjRef, c: C) {
+    let parent = match c {
+        C::CompositionEvent | C::TextEvent => C::UIEvent,
+        C::DragEvent => C::MouseEvent,
+        _ => C::Event,
+    };
+    let inherited: Vec<&str> = init_fields(parent).into_iter().map(|(n, _, _)| n).collect();
+    define_fields(vm, proto, c, &inherited);
+    match c {
+        C::CompositionEvent => {
+            op(vm, proto, "initCompositionEvent", 1, |vm, c| {
+                legacy_init(vm, &c, &[("view", 'n'), ("data", 's')])
+            });
+        }
+        C::TextEvent => {
+            op(vm, proto, "initTextEvent", 1, |vm, c| legacy_init(vm, &c, &[("view", 'n'), ("data", 's')]));
+        }
+        C::StorageEvent => {
+            op(vm, proto, "initStorageEvent", 1, |vm, c| {
+                legacy_init(
+                    vm,
+                    &c,
+                    &[("key", 'S'), ("oldValue", 'S'), ("newValue", 'S'), ("url", 's'), ("storageArea", 'n')],
+                )
+            });
+        }
+        // returnValue is a DOMString here (Event's own is a boolean).
+        C::BeforeUnloadEvent => attr(
+            vm,
+            proto,
+            "returnValue",
+            |vm, c| {
+                let o = event_obj(vm, &c.this)?;
+                Ok(get_field(vm, o, "beforeUnloadReturnValue").unwrap_or_else(|| js("")))
+            },
+            Some(|vm, c| {
+                let v = rstr(vm, &c.arg(0))?;
+                let o = event_obj(vm, &c.this)?;
+                set_field(vm, o, "beforeUnloadReturnValue", js(&v));
+                Ok(Value::Undefined)
+            }),
+        ),
+        _ => {}
+    }
+}
+
 /// UI Events §5.3 FocusEvent: relatedTarget.
 pub fn setup_focus_event(vm: &mut Vm, proto: ObjRef) {
     define_fields(vm, proto, C::FocusEvent, &["detail", "view"]);
@@ -804,8 +872,28 @@ fn target_of(vm: &mut Vm, h: &Host, this: &Value) -> JsResult<ObjRef> {
     }
 }
 
-/// DOM §2.7 "flatten more" of the options argument: (capture, once, passive, signal).
-type ListenerOptions = (bool, bool, bool, Option<ObjRef>);
+/// DOM §2.7 "flatten more" of the options argument: (capture, once, passive (None: not
+/// given), signal).
+type ListenerOptions = (bool, bool, Option<bool>, Option<ObjRef>);
+
+/// DOM §2.10 "default passive value" for an event `ty` and target `t`: true for touchstart,
+/// touchmove, wheel and mousewheel at a Window, a Document, or a document's document element
+/// or body element.
+fn default_passive(vm: &Vm, h: &Host, ty: &str, t: ObjRef) -> bool {
+    if !matches!(ty, "touchstart" | "touchmove" | "wheel" | "mousewheel") {
+        return false;
+    }
+    if Some(t) == h.window.get() {
+        return true;
+    }
+    let Some(n) = node_of(vm, &Value::Object(t)) else { return false };
+    if n.id == bb_dom::Document::ROOT {
+        return true;
+    }
+    h.docs.try_borrow().is_ok_and(|docs| {
+        docs.get(n.doc as usize).is_some_and(|d| d.document_element() == Some(n.id) || d.body() == Some(n.id))
+    })
+}
 
 fn listener_options(vm: &mut Vm, v: &Value, full: bool) -> JsResult<ListenerOptions> {
     match v {
@@ -813,7 +901,7 @@ fn listener_options(vm: &mut Vm, v: &Value, full: bool) -> JsResult<ListenerOpti
             let cap = dict_get(vm, v, "capture")?;
             let cap = vm.to_boolean(&cap);
             if !full {
-                return Ok((cap, false, false, None));
+                return Ok((cap, false, None, None));
             }
             let once = dict_get(vm, v, "once")?;
             let passive = dict_get(vm, v, "passive")?;
@@ -824,9 +912,11 @@ fn listener_options(vm: &mut Vm, v: &Value, full: bool) -> JsResult<ListenerOpti
                     _ => return vm.type_error("signal is not an AbortSignal"),
                 },
             };
-            Ok((cap, vm.to_boolean(&once), vm.to_boolean(&passive), signal))
+            // An absent `passive` gets the "default passive value" (`default_passive`).
+            let passive = (!passive.is_undefined()).then(|| vm.to_boolean(&passive));
+            Ok((cap, vm.to_boolean(&once), passive, signal))
         }
-        v => Ok((vm.to_boolean(v), false, false, None)),
+        v => Ok((vm.to_boolean(v), false, None, None)),
     }
 }
 
@@ -853,6 +943,7 @@ pub fn setup_event_target(vm: &mut Vm, proto: ObjRef) {
             }
             return vm.type_error("the listener must be an object");
         }
+        let passive = passive.unwrap_or_else(|| default_passive(vm, &h, &ty, t));
         let mut ls = h.listeners.borrow_mut();
         let list = ls.entry(t).or_default();
         if list

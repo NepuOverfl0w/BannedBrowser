@@ -42,6 +42,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CompositionEvent, TextEvent, DragEvent, StorageEvent and BeforeUnloadEvent, with
+  their init dictionaries and legacy init methods. `document.createEvent()` knows them
+  and MessageEvent and HashChangeEvent.
 - Attributes of processing instructions (DOM §4.13):
   - `getAttribute()`, `hasAttribute()`, `getAttributeNames()`, `hasAttributes()`,
     `setAttribute()`, `removeAttribute()` and `toggleAttribute()` on
@@ -482,6 +485,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- touchstart, touchmove, wheel and mousewheel listeners added to a window, a document,
+  its root element or its body without a `passive` option are passive (DOM §2.10
+  "default passive value").
 - XHR's `responseText` and text `response` decode with the response's charset, or
   `overrideMimeType()`'s (XHR §3.6.9), not always UTF-8: 180 WPT encoding keys.
 - `fetch()` and XHR reject about: URLs and URLs of schemes no fetch is defined for

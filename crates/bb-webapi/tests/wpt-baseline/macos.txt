@@ -606,12 +606,6 @@ dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <I
 dom/events/Event-dispatch-throwing-multiple-globals.html	exception thrown in event listener function should result in error event on listener's global
 dom/events/Event-dispatch-throwing-multiple-globals.html	exception thrown in event listener interface object should result in error event on listener's global
 dom/events/Event-initEvent.html	First parameter to initEvent should be mandatory.
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (argument with default values)
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (argument with non-default values)
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (empty argument)
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (no argument)
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (null argument)
-dom/events/Event-subclasses-constructors.html	CompositionEvent constructor (undefined argument)
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with default values)
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with non-default values)
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (empty argument)
@@ -637,15 +631,8 @@ dom/events/EventListener-invoke-legacy.html	Legacy listener of transitionend
 dom/events/EventListener-invoke-legacy.html	Listener of animationend
 dom/events/EventListener-invoke-legacy.html	Listener of animationstart
 dom/events/EventListener-invoke-legacy.html	Listener of transitionend
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (BeforeUnloadEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (CompositionEvent).
 dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (DeviceMotionEvent).
 dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (DeviceOrientationEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (DragEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (HashChangeEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (MessageEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (StorageEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (TextEvent).
 dom/events/click-on-absolute-pseudo.html	Click on pseudo-element that disappears on mousedown
 dom/events/event-global-event-targets.html	window.event is set when dispatching on Performance
 dom/events/event-global-extra.window.js	Listener from a different global
@@ -725,38 +712,6 @@ dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Syntheti
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchstart event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic wheel event with interface WheelEvent is not cancelable
 dom/events/passive-by-default-non-node.html	wheel listeners on Performance are not passive by default
-dom/events/passive-by-default.html	mousewheel listener is passive by default for HTMLBodyElement
-dom/events/passive-by-default.html	mousewheel listener is passive by default for HTMLDocument
-dom/events/passive-by-default.html	mousewheel listener is passive by default for HTMLHtmlElement
-dom/events/passive-by-default.html	mousewheel listener is passive by default for Window
-dom/events/passive-by-default.html	mousewheel listener is passive with {passive:undefined} for HTMLBodyElement
-dom/events/passive-by-default.html	mousewheel listener is passive with {passive:undefined} for HTMLDocument
-dom/events/passive-by-default.html	mousewheel listener is passive with {passive:undefined} for HTMLHtmlElement
-dom/events/passive-by-default.html	mousewheel listener is passive with {passive:undefined} for Window
-dom/events/passive-by-default.html	touchmove listener is passive by default for HTMLBodyElement
-dom/events/passive-by-default.html	touchmove listener is passive by default for HTMLDocument
-dom/events/passive-by-default.html	touchmove listener is passive by default for HTMLHtmlElement
-dom/events/passive-by-default.html	touchmove listener is passive by default for Window
-dom/events/passive-by-default.html	touchmove listener is passive with {passive:undefined} for HTMLBodyElement
-dom/events/passive-by-default.html	touchmove listener is passive with {passive:undefined} for HTMLDocument
-dom/events/passive-by-default.html	touchmove listener is passive with {passive:undefined} for HTMLHtmlElement
-dom/events/passive-by-default.html	touchmove listener is passive with {passive:undefined} for Window
-dom/events/passive-by-default.html	touchstart listener is passive by default for HTMLBodyElement
-dom/events/passive-by-default.html	touchstart listener is passive by default for HTMLDocument
-dom/events/passive-by-default.html	touchstart listener is passive by default for HTMLHtmlElement
-dom/events/passive-by-default.html	touchstart listener is passive by default for Window
-dom/events/passive-by-default.html	touchstart listener is passive with {passive:undefined} for HTMLBodyElement
-dom/events/passive-by-default.html	touchstart listener is passive with {passive:undefined} for HTMLDocument
-dom/events/passive-by-default.html	touchstart listener is passive with {passive:undefined} for HTMLHtmlElement
-dom/events/passive-by-default.html	touchstart listener is passive with {passive:undefined} for Window
-dom/events/passive-by-default.html	wheel listener is passive by default for HTMLBodyElement
-dom/events/passive-by-default.html	wheel listener is passive by default for HTMLDocument
-dom/events/passive-by-default.html	wheel listener is passive by default for HTMLHtmlElement
-dom/events/passive-by-default.html	wheel listener is passive by default for Window
-dom/events/passive-by-default.html	wheel listener is passive with {passive:undefined} for HTMLBodyElement
-dom/events/passive-by-default.html	wheel listener is passive with {passive:undefined} for HTMLDocument
-dom/events/passive-by-default.html	wheel listener is passive with {passive:undefined} for HTMLHtmlElement
-dom/events/passive-by-default.html	wheel listener is passive with {passive:undefined} for Window
 dom/events/relatedTarget.window.js	Reset targets before activation behavior
 dom/events/relatedTarget.window.js	Reset targets on early return
 dom/events/relatedTarget.window.js	Retarget a shadow-tree relatedTarget
@@ -908,65 +863,23 @@ dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html	Javasc
 dom/nodes/Document-contentType/contentType/contenttype_jpg.html	JPG document.contentType === 'image/jpeg'
 dom/nodes/Document-contentType/contentType/contenttype_png.html	PNG document.contentType === 'image/png'
 dom/nodes/Document-contentType/contentType/contenttype_txt.html	TXT document.contentType === 'text/plain'
-dom/nodes/Document-createEvent.https.html	BEFOREUNLOADEVENT should be an alias for BeforeUnloadEvent.
-dom/nodes/Document-createEvent.https.html	BeforeUnloadEvent should be an alias for BeforeUnloadEvent.
-dom/nodes/Document-createEvent.https.html	COMPOSITIONEVENT should be an alias for CompositionEvent.
-dom/nodes/Document-createEvent.https.html	CompositionEvent should be an alias for CompositionEvent.
 dom/nodes/Document-createEvent.https.html	DEVICEMOTIONEVENT should be an alias for DeviceMotionEvent.
 dom/nodes/Document-createEvent.https.html	DEVICEORIENTATIONEVENT should be an alias for DeviceOrientationEvent.
-dom/nodes/Document-createEvent.https.html	DRAGEVENT should be an alias for DragEvent.
 dom/nodes/Document-createEvent.https.html	DeviceMotionEvent should be an alias for DeviceMotionEvent.
 dom/nodes/Document-createEvent.https.html	DeviceOrientationEvent should be an alias for DeviceOrientationEvent.
-dom/nodes/Document-createEvent.https.html	DragEvent should be an alias for DragEvent.
-dom/nodes/Document-createEvent.https.html	HASHCHANGEEVENT should be an alias for HashChangeEvent.
-dom/nodes/Document-createEvent.https.html	HashChangeEvent should be an alias for HashChangeEvent.
-dom/nodes/Document-createEvent.https.html	MESSAGEEVENT should be an alias for MessageEvent.
-dom/nodes/Document-createEvent.https.html	MessageEvent should be an alias for MessageEvent.
-dom/nodes/Document-createEvent.https.html	STORAGEEVENT should be an alias for StorageEvent.
-dom/nodes/Document-createEvent.https.html	StorageEvent should be an alias for StorageEvent.
-dom/nodes/Document-createEvent.https.html	TEXTEVENT should be an alias for TextEvent.
 dom/nodes/Document-createEvent.https.html	TOUCHEVENT should be an alias for TouchEvent.
-dom/nodes/Document-createEvent.https.html	TextEvent should be an alias for TextEvent.
 dom/nodes/Document-createEvent.https.html	TouchEvent should be an alias for TouchEvent.
-dom/nodes/Document-createEvent.https.html	beforeunloadevent should be an alias for BeforeUnloadEvent.
-dom/nodes/Document-createEvent.https.html	compositionevent should be an alias for CompositionEvent.
-dom/nodes/Document-createEvent.https.html	createEvent('BEFOREUNLOADEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('BeforeUnloadEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('COMPOSITIONEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('CompositionEvent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('DEVICEMOTIONEVENT') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('DEVICEORIENTATIONEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('DRAGEVENT') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('DeviceMotionEvent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('DeviceOrientationEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('DragEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('HASHCHANGEEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('HashChangeEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('MESSAGEEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('MessageEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('STORAGEEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('StorageEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('TEXTEVENT') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('TOUCHEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('TextEvent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('TouchEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('beforeunloadevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('compositionevent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('devicemotionevent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('deviceorientationevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('dragevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('hashchangeevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('messageevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('storageevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('textevent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('touchevent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	devicemotionevent should be an alias for DeviceMotionEvent.
 dom/nodes/Document-createEvent.https.html	deviceorientationevent should be an alias for DeviceOrientationEvent.
-dom/nodes/Document-createEvent.https.html	dragevent should be an alias for DragEvent.
-dom/nodes/Document-createEvent.https.html	hashchangeevent should be an alias for HashChangeEvent.
-dom/nodes/Document-createEvent.https.html	messageevent should be an alias for MessageEvent.
-dom/nodes/Document-createEvent.https.html	storageevent should be an alias for StorageEvent.
-dom/nodes/Document-createEvent.https.html	textevent should be an alias for TextEvent.
 dom/nodes/Document-createEvent.https.html	touchevent should be an alias for TouchEvent.
 dom/nodes/Document-createProcessingInstruction.html	Should get a ProcessingInstruction for target ":" and data "x".
 dom/nodes/Document-createProcessingInstruction.html	Should get a ProcessingInstruction for target "xml:fail" and data "x".

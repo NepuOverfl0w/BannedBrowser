@@ -133,6 +133,11 @@ interfaces! {
     MouseEvent: UIEvent;
     PointerEvent: MouseEvent;
     InputEvent: UIEvent;
+    CompositionEvent: UIEvent;
+    TextEvent: UIEvent;
+    DragEvent: MouseEvent;
+    StorageEvent: Event;
+    BeforeUnloadEvent: Event;
     KeyboardEvent: UIEvent;
     FocusEvent: UIEvent;
     ErrorEvent: Event;
@@ -386,6 +391,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
             (crate::events::event_ctor, 1)
         }
         C::PointerEvent | C::InputEvent => (crate::events::event_ctor, 1),
+        C::CompositionEvent | C::DragEvent | C::StorageEvent => (crate::events::event_ctor, 1),
         C::Text => (crate::dom::text_ctor, 0),
         C::Comment => (crate::dom::comment_ctor, 0),
         C::DocumentFragment => (crate::dom::fragment_ctor, 0),
@@ -671,6 +677,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PointerEvent => crate::events::setup_pointer_event(vm, proto),
         C::InputEvent => crate::events::setup_input_event(vm, proto),
         C::FocusEvent => crate::events::setup_focus_event(vm, proto),
+        C::CompositionEvent | C::TextEvent | C::DragEvent | C::StorageEvent | C::BeforeUnloadEvent => {
+            crate::events::setup_more_events(vm, proto, c)
+        }
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),
         C::Window => {

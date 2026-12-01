@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,261,224 / 1,273,441 subtests (99.0 %), 4,399 / 6,282 files fully passing**
-(12,443 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+**Web API WPT: 1,261,311 / 1,273,441 subtests (99.0 %), 4,400 / 6,282 files fully passing**
+(12,356 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
 subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
@@ -115,7 +115,7 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 56,414 / 61,095 | 4,681 (ranges 3,702, nodes 402, ranges/tentative 189, events 151) |
+| `dom/` | 56,501 / 61,095 | 4,594 (ranges 3,702, nodes 360, ranges/tentative 189, events 106) |
 | `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
 | `custom-elements/` | 4,287 / 4,807 | 520 (reactions 64, scoped registries across frames and in template contents 143) |
