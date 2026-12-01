@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,253,930 / 1,267,791 subtests (98.9 %), 4,352 / 6,282 files fully passing**
-(14,086 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
+**Web API WPT: 1,253,940 / 1,267,792 subtests (98.9 %), 4,354 / 6,282 files fully passing**
+(14,078 known failures on Linux; `fullscreen/` joined the run). The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
 subtest names that contain URLs changed). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
@@ -122,7 +122,7 @@ directories count more subtests than before. The failures are in
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,538 / 5,953 | 415 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
-| `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
+| `workers/` | 1,152 / 1,538 | 386 (modules, importScripts, onerror, cookies in the runner) |
 | `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 940 / 1,156 | 216 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
 | `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
@@ -202,7 +202,7 @@ full. The main gaps behind the failures above:
   slows the real-time part of the pages' clock (as wptrunner's multiplier lengthens the
   harness's timeouts), so they pass there too. Inline caches or a JIT (milestone D's
   remaining work) are the real fix.
-* **Workers:** module worker failures, SharedWorker `extendedLifetime`, data: workers'
+* **Workers:** module worker failures, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64

@@ -30,6 +30,11 @@ type R = JsResult<Value>;
 /// Network access a worker thread can use (the embedder's client, which is `Send`).
 pub trait WorkerNet: Send + Sync {
     fn fetch(&self, req: HttpRequest) -> Result<HttpResponse, String>;
+    /// How fast workers' clocks run against real time. A test runner that slows its pages'
+    /// clocks on a slow machine slows its workers' by as much, so they agree.
+    fn clock_rate(&self) -> f64 {
+        1.0
+    }
 }
 
 /// Worker threads alive in the process; past [`MAX_WORKERS`] a new Worker only gets an
@@ -732,6 +737,8 @@ type FetchCompletion = (u64, Result<HttpResponse, String>);
 pub(crate) struct WorkerEmbedder {
     net: Option<Arc<dyn WorkerNet>>,
     start: Instant,
+    /// `WorkerNet::clock_rate`.
+    rate: f64,
     origin_ms: f64,
     ua: String,
     wake: Waker,
@@ -753,9 +760,11 @@ impl WorkerEmbedder {
         script_credentials: crate::net::Credentials,
     ) -> Self {
         let (fetch_tx, fetch_rx) = channel();
+        let rate = net.as_ref().map_or(1.0, |n| n.clock_rate());
         WorkerEmbedder {
             net,
             start: Instant::now(),
+            rate,
             origin_ms,
             ua,
             wake,
@@ -827,7 +836,7 @@ impl Embedder for WorkerEmbedder {
         self.script_request(url, self.script_credentials.clone(), None)
     }
     fn now_ms(&self) -> f64 {
-        self.start.elapsed().as_secs_f64() * 1000.0
+        self.start.elapsed().as_secs_f64() * 1000.0 * self.rate
     }
     fn time_origin_ms(&self) -> f64 {
         self.origin_ms

@@ -242,6 +242,10 @@ impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req)
     }
+    /// Workers' clocks slow down with the pages' (`TestEmbedder::now_ms`).
+    fn clock_rate(&self) -> f64 {
+        1.0 / timeout_multiplier()
+    }
 }
 
 /// Requests use the pinned WPT server, apart from our generated worker wrappers and data:.

@@ -14058,14 +14058,6 @@ workers/semantics/xhr/001.html	async XMLHttpRequest in dedicated worker
 workers/semantics/xhr/002.html	sync XMLHttpRequest in dedicated worker
 workers/semantics/xhr/003.html	async XMLHttpRequest in shared worker
 workers/semantics/xhr/004.html	sync XMLHttpRequest in shared worker
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: default to extended in classic
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: default to extended in module
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: extended to default in classic
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: extended to default in module
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: false to true in classic
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: false to true in module
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: true to false in classic
-workers/shared-worker-options-mismatch.html	Connecting to shared worker with different options should be blocked: true to false in module
 workers/shared-worker-parse-error-failure.html	*
 workers/shared-worker-parse-error-failure.html	Classic shared worker construction for script with syntax error should dispatch an event named error.
 workers/shared-worker-parse-error-failure.html	Static import on classic shared worker should dispatch an event named error.

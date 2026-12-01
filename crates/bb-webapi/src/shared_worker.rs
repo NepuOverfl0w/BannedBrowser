@@ -7,7 +7,8 @@
 //!
 //! A shared worker lives while one of the windows that connected to it does (each
 //! connection holds a token the window keeps; HTML §10.2.3 "closing orphan workers"), or
-//! until it calls `close()`.
+//! until it calls `close()`. One made with `extendedLifetime` outlives its last window for
+//! a while (`EXTENDED_LIFETIME`), so a page navigating between documents finds it again.
 
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,6 +32,10 @@ type R = JsResult<Value>;
 /// How often a shared worker with nothing to do checks that a window still holds it.
 const OWNER_CHECK: Duration = Duration::from_millis(250);
 
+/// How long a shared worker made with `extendedLifetime: true` stays after its last window
+/// went away (HTML leaves the time to the user agent), in its own clock's milliseconds.
+const EXTENDED_LIFETIME_MS: f64 = 10_000.0;
+
 /// A connection on its way to a shared worker: the inside port, the way back to the
 /// SharedWorker object's window, and that window's token.
 pub(crate) struct Connect {
@@ -52,6 +57,8 @@ struct Entry {
     name: String,
     module: bool,
     credentials: String,
+    /// SharedWorkerOptions `extendedLifetime`.
+    extended: bool,
     tx: Sender<ToShared>,
     /// Set once the worker stops (closing, or every window left).
     closing: Arc<AtomicBool>,
@@ -85,7 +92,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let href = rstr(vm, &c.arg(0))?;
     // (DOMString or SharedWorkerOptions): a string is the name.
     let opts = c.arg(1);
-    let (name, module, credentials) = match &opts {
+    let (name, module, credentials, extended) = match &opts {
         Value::Undefined | Value::Null | Value::Object(_) => {
             let credentials = crate::worker::worker_credentials(vm, &opts)?;
             let name = match dict_get(vm, &opts, "name")? {
@@ -100,9 +107,11 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     other => return vm.type_error(&format!("'{other}' is not a WorkerType")),
                 },
             };
-            (name, module, credentials)
+            let extended = dict_get(vm, &opts, "extendedLifetime")?;
+            let extended = vm.to_boolean(&extended);
+            (name, module, credentials, extended)
         }
-        v => (rstr(vm, v)?, false, "same-origin".to_string()),
+        v => (rstr(vm, v)?, false, "same-origin".to_string(), false),
     };
     let h = host(vm)?;
     let base = crate::host::base_url(&h, 0);
@@ -149,9 +158,13 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     mgr.retain(|e| !e.closing.load(Ordering::SeqCst));
     let found = mgr.iter().position(|e| e.origin == origin && e.url == url.href() && e.name == name);
     let connect = match found {
-        // Another type or credentials mode than the running worker's: an error event, and
-        // no connection.
-        Some(i) if mgr[i].module != module || mgr[i].credentials != credentials => {
+        // Another type, credentials mode or lifetime than the running worker's: an error
+        // event, and no connection.
+        Some(i)
+            if mgr[i].module != module
+                || mgr[i].credentials != credentials
+                || mgr[i].extended != extended =>
+        {
             drop(mgr);
             h.workers.borrow_mut().shared.push(handle(never()));
             error(&h);
@@ -217,6 +230,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         closing: closing.clone(),
         first: connect,
         partition,
+        extended,
     };
     if !crate::worker::reserve_thread() {
         drop(mgr);
@@ -236,7 +250,16 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         error(&h);
         return Ok(Value::Object(o));
     }
-    mgr.push(Entry { origin, url: url.href(), name, module, credentials, tx, closing: closing.clone() });
+    mgr.push(Entry {
+        origin,
+        url: url.href(),
+        name,
+        module,
+        credentials,
+        extended,
+        tx,
+        closing: closing.clone(),
+    });
     drop(mgr);
     h.workers.borrow_mut().shared.push(handle(closing));
     // "run a worker": the outside port's message queue is enabled.
@@ -319,6 +342,7 @@ struct SharedStart {
     closing: Arc<AtomicBool>,
     first: Connect,
     partition: String,
+    extended: bool,
 }
 
 /// Leave the manager's list (under its lock, so no connection is sent to a worker that is
@@ -384,6 +408,8 @@ fn run_shared(s: SharedStart) {
         w.run_script(&src);
     }
     let mut owners: Vec<Weak<()>> = Vec::new();
+    // When the last window went away, for a worker with an extended lifetime.
+    let mut orphaned: Option<f64> = None;
     links.clear();
     connect(&mut w, s.first, &mut owners, &mut links);
     loop {
@@ -414,8 +440,17 @@ fn run_shared(s: SharedStart) {
             Ok(ToShared::Wake) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
         }
-        // HTML §10.2.3: a worker no window holds closes.
+        // HTML §10.2.3: a worker no window holds closes (an extended one after a while).
         owners.retain(|o| o.strong_count() > 0);
+        if owners.is_empty() && s.extended {
+            let now = emb.now_ms();
+            if now - *orphaned.get_or_insert(now) < EXTENDED_LIFETIME_MS {
+                continue;
+            }
+        }
+        if !owners.is_empty() {
+            orphaned = None;
+        }
         if owners.is_empty() {
             let late = leave_manager(&s.closing, &s.rx);
             if late.is_empty() {

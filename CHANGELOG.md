@@ -28,7 +28,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   `WPT_TIMEOUT_MULTIPLIER` scales the runner's real-time waits for workers and fixture
   requests on slow machines (CI uses 3), and slows the real-time part of the pages'
   clock by as much: CPU-heavy tests such as the NodeList `length`-tampering loops no
-  longer hit testharness.js's timeout on CI's slower runners.
+  longer hit testharness.js's timeout on CI's slower runners. Workers' clocks slow down
+  with the pages' (`WorkerNet::clock_rate`), so a worker's `performance.now()` stays
+  behind its page's.
 
 ### Performance
 - Host property access is about 20 % faster in hot loops: node wrappers are found through
@@ -40,6 +42,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- SharedWorker's `extendedLifetime` option (HTML §10.2.6.4): such a worker outlives its last
+  window for ten seconds, so a page that navigates finds it again. A request with another
+  lifetime than the running worker's gets an error event, as another type would (8
+  subtests of `shared-worker-options-mismatch.html`). The extendedLifetime WPT tests used
+  to pass only when the worker hadn't closed yet.
 - The Fullscreen API (Fullscreen Living Standard): `Element.requestFullscreen()` with its
   options, `Document.exitFullscreen()`, `fullscreenElement` (on documents and shadow roots,
   retargeted), `fullscreenEnabled`, `fullscreen`, the `fullscreenchange`/`fullscreenerror`
