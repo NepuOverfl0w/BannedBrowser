@@ -702,7 +702,8 @@ impl Document {
     /// DOM §4.9 "defined" (CSS `:defined`): the element's custom element state is
     /// "uncustomized" or "custom". The host records the states it sets; an element it hasn't
     /// recorded is undefined if it could be a custom element (an HTML element with a valid
-    /// custom element name or an `is` attribute), else uncustomized.
+    /// custom element name, which none of HTML §4.13.2's reserved names is, or an `is`
+    /// attribute), else uncustomized.
     pub fn is_defined(&self, id: NodeId) -> bool {
         if let Some(&d) = self.custom_defined.get(&id) {
             return d;
@@ -711,8 +712,19 @@ impl Document {
         if e.ns != Namespace::Html {
             return true;
         }
+        const RESERVED: [&str; 8] = [
+            "annotation-xml",
+            "color-profile",
+            "font-face",
+            "font-face-src",
+            "font-face-uri",
+            "font-face-format",
+            "font-face-name",
+            "missing-glyph",
+        ];
         let n = e.name.as_str();
-        let custom = n.starts_with(|c: char| c.is_ascii_lowercase()) && n.contains('-');
+        let custom =
+            n.starts_with(|c: char| c.is_ascii_lowercase()) && n.contains('-') && !RESERVED.contains(&n);
         !(custom || e.has_attr("is"))
     }
 
@@ -802,6 +814,9 @@ impl Document {
     }
 
     pub fn mark_style_dirty(&mut self, id: NodeId) {
+        // A style-affecting change (a flag, custom element state) is a mutation too: caches
+        // keyed on the generation must see it.
+        self.generation += 1;
         self.nodes[id.index()].flags |= NodeFlags::STYLE_DIRTY;
         let mut cur = self.nodes[id.index()].parent;
         while let Some(p) = cur {

@@ -188,6 +188,24 @@ pub fn removed(vm: &mut Vm, h: &Host, doc: u32) {
     }
 }
 
+/// HTML §6.6.4 "focus fixup rule" for document `doc`: a focused element that is no longer
+/// a focusable area (disconnected, disabled, inert or not being rendered) loses focus to
+/// the viewport, with the blur events. Returns whether it did.
+pub fn fixup(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<bool> {
+    let focused = with_doc(vm, h, doc, |document| document.focused())?;
+    let Some(node) = focused else { return Ok(false) };
+    let focusable =
+        with_doc(vm, h, doc, |document| document.is_focusable(node) && document.is_connected(node))?;
+    if focusable && rendered(vm, h, NodeRef { doc, id: node })? {
+        return Ok(false);
+    }
+    update(vm, h, doc, focused, None)?;
+    if doc == h.main() {
+        request(h, None, true);
+    }
+    Ok(true)
+}
+
 /// HTML §6.6 moving steps: preserve focus synchronously; a moved focused area
 /// which becomes inert, disabled or non-rendered is fixed up in a later task.
 pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
@@ -208,18 +226,7 @@ pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
                 _ => return Ok(Value::Undefined),
             };
             let h = host(vm)?;
-            let focused = with_doc(vm, &h, doc, |document| document.focused())?;
-            if let Some(node) = focused {
-                let focusable = with_doc(vm, &h, doc, |document| {
-                    document.is_focusable(node) && document.is_connected(node)
-                })?;
-                if !focusable || !rendered(vm, &h, NodeRef { doc, id: node })? {
-                    update(vm, &h, doc, focused, None)?;
-                    if doc == h.main() {
-                        request(&h, None, true);
-                    }
-                }
-            }
+            fixup(vm, &h, doc)?;
             Ok(Value::Undefined)
         },
         false,

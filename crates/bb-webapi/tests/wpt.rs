@@ -96,6 +96,9 @@ struct TestEmbedder {
     partition: String,
     fetch_tx: std::sync::mpsc::Sender<FixtureCompletion>,
     fetch_rx: RefCell<std::sync::mpsc::Receiver<FixtureCompletion>>,
+    /// The last document styled for getComputedStyle: (document address, generation, node
+    /// count, its sheets' markup) and its styles.
+    styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap)>>,
 }
 
 type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
@@ -110,7 +113,66 @@ impl TestEmbedder {
             partition,
             fetch_tx,
             fetch_rx: RefCell::new(fetch_rx),
+            styles: RefCell::new(None),
         }
+    }
+
+    /// The document's style sheets: `<style>` elements and stylesheet links (fetched from
+    /// the fixtures), each scoped to its shadow tree (CSS Scoping §3). No `@import`s.
+    fn author_sheets(doc: &bb_dom::Document) -> Vec<bb_style::Sheet> {
+        let base = Url::parse(&doc.url).ok();
+        let mut out = Vec::new();
+        for n in doc.shadow_including_descendants(bb_dom::Document::ROOT) {
+            let Some(e) = doc.element(n) else { continue };
+            if e.ns != bb_dom::Namespace::Html {
+                continue;
+            }
+            let css = if e.name == "style" {
+                Some(doc.text_content(n))
+            } else if e.name == "link" {
+                let rel = e.attr("rel").unwrap_or("").to_ascii_lowercase();
+                let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
+                let url =
+                    e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
+                match url {
+                    Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
+                        serve(get_request(url))
+                            .ok()
+                            .filter(|r| (200..300).contains(&r.status))
+                            .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            if let Some(css) = css {
+                out.push(bb_style::Sheet {
+                    origin: bb_style::Origin::Author,
+                    stylesheet: Rc::new(bb_css::Stylesheet::parse(&css)),
+                    media: e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default(),
+                    scope: doc.containing_shadow_root(n),
+                });
+            }
+        }
+        out
+    }
+}
+
+/// A GET request for a fixture.
+fn get_request(url: Url) -> bb_webapi::net::HttpRequest {
+    bb_webapi::net::HttpRequest {
+        method: "GET".into(),
+        url,
+        headers: Vec::new(),
+        body: None,
+        credentials: bb_webapi::net::Credentials::Include,
+        allowed_origin: None,
+        redirect: bb_webapi::net::RedirectMode::Follow,
+        cache: bb_webapi::net::CacheMode::Default,
+        referrer: None,
+        referrer_policy: String::new(),
+        keepalive: false,
     }
 }
 
@@ -177,6 +239,30 @@ impl Embedder for TestEmbedder {
     }
     fn poll_fetches(&self) -> Vec<FixtureCompletion> {
         self.fetch_rx.borrow().try_iter().collect()
+    }
+    /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), without
+    /// layout: values that need used sizes stay as computed. bb-engine answers with layout.
+    fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
+        let signature: String = doc
+            .shadow_including_descendants(bb_dom::Document::ROOT)
+            .into_iter()
+            .filter(|&n| doc.is_html(n, "style") || doc.is_html(n, "link"))
+            .map(|n| format!("{}\u{1}{:?}\u{1}", doc.text_content(n), doc.attr(n, "href")))
+            .collect();
+        let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
+        let mut cache = self.styles.borrow_mut();
+        if cache.as_ref().is_none_or(|(k, _)| *k != key) {
+            let (w, h) = (800.0, 600.0);
+            let media = bb_css::MediaContext { width: w, height: h, dark: false, print: false, dppx: 1.0 };
+            let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
+            sheets.push(bb_style::ua_scripting_sheet());
+            sheets.extend(Self::author_sheets(doc));
+            let env = bb_style::StyleEnv { viewport: (w, h), ..Default::default() };
+            let styles = bb_style::Stylist::new(&sheets, media).compute(doc, &env);
+            *cache = Some((key, styles));
+        }
+        let Some((_, styles)) = cache.as_ref() else { return Vec::new() };
+        styles.get(node).map(|st| bb_style::computed::css_values(st, None)).unwrap_or_default()
     }
     fn storage_partition(&self) -> String {
         self.partition.clone()
@@ -722,7 +808,12 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             }
             continue;
         }
-        // Idle: jump to the next timer (or give up after a minute of virtual time).
+        // Idle: a rendering update first (its steps besides animation frames, such as the
+        // focus fixup rule, can queue work), then jump to the next timer (or give up after
+        // a minute of virtual time).
+        if w.run_animation_frames() {
+            continue;
+        }
         match w.next_timer_due() {
             Some(t) if t < 60_000.0 => {
                 let now = emb.now_ms();

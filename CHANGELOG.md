@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner answers `getComputedStyle` from bb-style's cascade (UA sheets and the
+  document's own `<style>` and stylesheet links; no layout), so `:defined`, `:state()`
+  and other selector tests that read styles run. An idle page gets a rendering update
+  before virtual time skips ahead.
 - WPT now covers `fullscreen/`. The runner's `sub` pipe fills in wptserve's hosts and ports
   (`{{hosts[alt][]}}`, `{{domains[www1]}}`, `{{ports[http][1]}}`, …), so cross-origin
   frames in substituted tests load as distinct origins instead of failing on an
@@ -42,6 +46,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The rendering update runs the focus fixup rule (HTML §6.6.4): a focused element that a
+  style change hid (or that became inert or disabled) loses focus, with `blur`.
+- `Document::generation` changes with style-affecting state (custom element
+  definedness, custom states, node flags), so cached styles see an upgrade; reserved
+  names such as `font-face` are `:defined` (HTML §4.13.2).
 - A custom element that becomes connected in any document gets its `connectedCallback`,
   not only in a window's document (DOM §4.2.3 insert step 7.7); only upgrades need a
   registry.

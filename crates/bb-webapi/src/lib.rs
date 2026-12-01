@@ -271,6 +271,23 @@ impl Window {
     /// window: the fullscreen steps (Fullscreen §2), then the animation frame callbacks.
     pub fn run_animation_frames(&mut self) -> bool {
         let mut ran = false;
+        // HTML §8.1.7.3 "update the rendering": the focus fixup rule for each document
+        // (a focused element a style change hid loses focus).
+        for h in frames::family(&self.host) {
+            let realm = h.frames.borrow().realm;
+            let main = h.main();
+            let focused =
+                h.docs.try_borrow().ok().and_then(|d| d.get(main as usize).and_then(|d| d.focused()));
+            if focused.is_none() {
+                continue;
+            }
+            self.vm.try_in_realm(realm, |vm| {
+                begin_task(vm);
+                let r = focus::fixup(vm, &h, main);
+                ran |= r.as_ref().is_ok_and(|&fixed| fixed);
+                end_task(vm, &h, r.map(|_| ()));
+            });
+        }
         for h in frames::family(&self.host) {
             if !h.fullscreen.borrow().has_pending() {
                 continue;

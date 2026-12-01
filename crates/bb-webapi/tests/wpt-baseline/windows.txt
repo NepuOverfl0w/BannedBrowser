@@ -188,32 +188,6 @@ custom-elements/parser/parser-sets-attributes-after-built-in-constructor.html	*
 custom-elements/parser/serializing-html-fragments-customized-builtins.html	"is" value should be serialized if the custom element has no "is" content attribute
 custom-elements/perform-microtask-checkpoint-before-construction.html	HTML parser must perform a microtask checkpoint before constructing a custom element
 custom-elements/perform-microtask-checkpoint-before-construction.html	HTML parser must perform a microtask checkpoint before constructing a custom element during the adoption agency algorithm
-custom-elements/pseudo-class-defined-customized-builtins.html	<abbr is="my-abbr"> should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	<p is=""> should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	Upgraded createElement("abbr", is:"my-abbr") should be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	Upgraded createElementNS("http://www.w3.org/1999/xhtml", "abbr", is:"my-abbr") should be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElement("abbr", is:"my-abbr") should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElement("p", is:"") should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElementNS("http://www.w3.org/1999/xhtml", "abbr", is:"my-abbr") should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElementNS("http://www.w3.org/1999/xhtml", "p", is:"") should not be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElementNS("http://www.w3.org/2000/svg", "abbr", is:"my-abbr") should be :defined
-custom-elements/pseudo-class-defined-customized-builtins.html	createElementNS("http://www.w3.org/2000/svg", "p", is:"") should be :defined
-custom-elements/pseudo-class-defined.html	<a-a> should not be :defined
-custom-elements/pseudo-class-defined.html	<div> should be :defined
-custom-elements/pseudo-class-defined.html	<font-face> should be :defined
-custom-elements/pseudo-class-defined.html	Upgraded createElement("a-a") should be :defined
-custom-elements/pseudo-class-defined.html	Upgraded createElementNS("http://www.w3.org/1999/xhtml", "a-a") should be :defined
-custom-elements/pseudo-class-defined.html	Without browsing context: createElement("font-face") should be :defined
-custom-elements/pseudo-class-defined.html	Without browsing context: createElementNS("http://www.w3.org/1999/xhtml", "font-face") should be :defined
-custom-elements/pseudo-class-defined.html	createElement("a-a") should not be :defined
-custom-elements/pseudo-class-defined.html	createElement("div") should be :defined
-custom-elements/pseudo-class-defined.html	createElement("font-face") should be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/1999/xhtml", "a-a") should not be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/1999/xhtml", "div") should be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/1999/xhtml", "font-face") should be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/2000/svg", "a-a") should be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/2000/svg", "div") should be :defined
-custom-elements/pseudo-class-defined.html	createElementNS("http://www.w3.org/2000/svg", "font-face") should be :defined
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it adds the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
@@ -307,19 +281,8 @@ custom-elements/registries/scoped-registry-initialize-upgrades.html	XHTMLDocumen
 custom-elements/registries/template.window.js	Serializing a scoped registry ShadowRoot with a scoped registry host (document)
 custom-elements/registries/upgrade.html	Elements inside a template contents DocumentFragment node
 custom-elements/state/state-css-selector-nth-of.html	state selector has influence on nth-of when state is applied
-custom-elements/state/state-css-selector-nth-of.html	state selector only applies on given ident
 custom-elements/state/state-css-selector-nth-of.html	style is invalided on clear()
 custom-elements/state/state-css-selector-shadow-dom.html	*
-custom-elements/state/state-css-selector.html	state selector has influence when state is applied
-custom-elements/state/state-css-selector.html	state selector has no influence on sibling selectors when not applied
-custom-elements/state/state-css-selector.html	state selector has no influence when state is not applied
-custom-elements/state/state-css-selector.html	state selector influences has() when state is applied
-custom-elements/state/state-css-selector.html	state selector influences siblings when state is applied
-custom-elements/state/state-css-selector.html	state selector only applies on given ident
-custom-elements/state/state-css-selector.html	state selector only applies to has() on given ident
-custom-elements/state/state-css-selector.html	state selector only applies to siblings on given ident
-custom-elements/state/state-css-selector.html	states added multiple times counts as one
-custom-elements/state/state-css-selector.html	style is invalided on clear()
 custom-elements/state/state-pseudo-class.html	:state(foo) and ::part()
 custom-elements/state/state-pseudo-class.html	:state(foo) and :host()
 custom-elements/state/state-pseudo-class.html	:state(foo) serialization
@@ -767,24 +730,11 @@ dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an element
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog into a ShadowRoot updates :focus-within
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog into a slotted position updates :focus-within on the slot and host
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog out of a ShadowRoot updates :focus-within
-dom/nodes/moveBefore/fire-focusin-focusout.html	Don't fire focusin and then correct when moving to a tree that is made inert using style
-dom/nodes/moveBefore/focus-preserve.html	Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent
-dom/nodes/moveBefore/focus-preserve.html	Focus is fixed up after moveBefore() moves the focused element into a hidden parent
 dom/nodes/moveBefore/focus-preserve.html	moveBefore() preserves focus and a backward selection in a text input
-dom/nodes/moveBefore/focus-within.html	:focus-within should be eventually up to date when moving to a subtree that would become inert via style
 dom/nodes/moveBefore/hover-style-update.html	Element loses hover when moved to different position
 dom/nodes/moveBefore/hover-style-update.html	Hover works immediately after moved
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
 dom/nodes/moveBefore/modal-dialog.html	when reparenting a modal dialog, the dialog should stay modal
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	.a + .b on the next siblings in the old and new parents
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:empty on the old and new parents when moving a Text node
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:empty on the old and new parents when moving an element
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:first-child on siblings in the old and new parents
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:first-child when reordering children of the same parent
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:has(> .marked) on the old and new parents
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:last-child on siblings in the old and new parents
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:nth-child(2) on later siblings in the old and new parents
-dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html	:nth-last-child(2) on earlier siblings in the old and new parents
 dom/nodes/moveBefore/moveBefore-dir.html	moveBefore() correctly updates the computed dir for moved nodes
 dom/nodes/moveBefore/moveBefore-from-light-to-shadow.html	moveBefore-from-light-to-shadow
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
@@ -793,7 +743,6 @@ dom/nodes/moveBefore/moveBefore-image-map.html	An image stops using a map that i
 dom/nodes/moveBefore/moveBefore-into-display-none.html	moveBefore() into a display: none parent stops rendering the moved node
 dom/nodes/moveBefore/moveBefore-name-map.html	moveBefore() correctly updates name map ordering in document
 dom/nodes/moveBefore/moveBefore-name-map.html	moveBefore() correctly updates name map when moving into shadow root
-dom/nodes/moveBefore/moveBefore-selector-matching.html	moveBefore() should invalidate target when descendant selector changes
 dom/nodes/moveBefore/moveBefore-shadow-inside.html	moveBefore-shadow-inside
 dom/nodes/moveBefore/moveBefore-shadow-root.html	moveBefore() into ShadowRoot, shadow host, and <slot> invalidates style and detaches unslotted elements
 dom/nodes/moveBefore/moveBefore-shadow-root.html	moveBefore() of <slot> within the same shadow tree preserves state on the slot, fallback content, and assigned nodes
@@ -803,7 +752,6 @@ dom/nodes/moveBefore/moveBefore-size-query.html	moveBefore() between different s
 dom/nodes/moveBefore/nonce.html	Element nonce content attribute is not cleared after move
 dom/nodes/moveBefore/pointer-events.html	Pointer capture should not be released when moving
 dom/nodes/moveBefore/popover-preserve.html	when reparenting an open popover, it shouldn't be closed automatically
-dom/nodes/moveBefore/preserve-render-blocking-style.html	A moved script should keep its render-blocking state
 dom/nodes/moveBefore/relevant-mutations.html	*
 dom/nodes/moveBefore/relevant-mutations.html	Moving <img> into a <picture> triggers a relevant mutation on the <img>, loading <source>
 dom/nodes/moveBefore/relevant-mutations.html	Moving <source> out of <picture> triggers a relevant mutation on sibling <img>
@@ -3731,11 +3679,9 @@ fullscreen/api/permission.tentative.https.html	Querying "fullscreen" permission 
 fullscreen/api/permission.tentative.https.html	Querying "fullscreen" permission with "allowWithoutGesture" false is unsupported
 fullscreen/api/permission.tentative.https.html	Set and query "fullscreen" permission with "allowWithoutGesture" true
 fullscreen/model/move-to-fullscreen-iframe.html	Moving fullscreen document's body into a fullscreen iframe
-fullscreen/rendering/fullscreen-css-invalidation.html	Invalidate :fullscreen based style
 fullscreen/rendering/fullscreen-css-transition.html	Transitions should not be stopped by going fullscreen
 fullscreen/rendering/fullscreen-root-block-scroll.html	fullscreen root block scrolling
 fullscreen/rendering/fullscreen-root-block-size.html	fullscreen root block sizing
-fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: margin:0!important and box-sizing:border-box!important apply to fullscreen element
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain applies to fullscreen element when author has no :fullscreen override
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain is not !important - author can override
 fullscreen/rendering/ua-style-iframe.html	User-agent levels style sheet defaults for iframe
@@ -4131,27 +4077,11 @@ html/canvas/element/2d.text-root-font-relative-units.html	font: save and restore
 html/canvas/element/canvas-context/2d.canvas.context.extraargs.create.html	The 2D context doesn't throw with extra getContext arguments (new context)
 html/canvas/element/canvas-context/2d.canvas.context.invalid.args.html	Calling getContext with invalid arguments.
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.decimal.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.em.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.exp.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.hex.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.octal.html	Parsing of non-negative integers
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.percent.html	Parsing of non-negative integers
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.plus.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.space.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.trailingjunk.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.whitespace.html	Parsing of non-negative integers
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.zero.html	Parsing of non-negative integers
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.decimal.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.em.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.exp.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.hex.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.octal.html	Parsing of non-negative integers in setAttribute
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.percent.html	Parsing of non-negative integers in setAttribute
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.plus.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.space.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.trailingjunk.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.whitespace.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.zero.html	Parsing of non-negative integers in setAttribute
 html/canvas/element/color-type/2d.color.type.u8p3.to.u8srgb.to.u8p3.html	test srgb unorm8 canvas storing 8-bit display-p3 data accurately
 html/canvas/element/color-type/2d.color.type.u8srgb.to.u8p3.to.u8srgb.html	test display-p3 unorm8 canvas not storing 8-bit srgb data accurately
 html/canvas/element/compositing/2d.composite.canvas.clear.html	Canvas test: 2d.composite.canvas.clear
@@ -4171,11 +4101,6 @@ html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.html	ctx.fil
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.transparency.html	ctx.fillStyle with color objects has transparency
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html	color-mix works as color input with currentcolor
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html	color-mix works as color input
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.basic.html	currentColor is computed from the canvas element
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.changed.html	currentColor is computed when the attribute is set, not when it is painted
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.inherited.html	currentColor should take into account color inherited from ancestor elements
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.notcached.html	Setting fillStyle to currentColor always re-computes it
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.current.stylesheet.html	currentColor should take into account color set by CSS stylesheet
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-2.html	Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-2
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-3.html	Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-3
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.invalid.css-color-4-hsl-4.html	Canvas test: 2d.fillStyle.parse.invalid.css-color-4-hsl-4
@@ -4212,7 +4137,6 @@ html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zerowidth.html	Ca
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.html	ctx.strokeStyle works with color objects
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.transparency.html	ctx.strokeStyle with color objects has transparency
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colormix.html	color-mix works as color input
-html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.parse.current.notcached.html	Setting strokeStyle to currentColor always re-computes it
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.relativecolor.html	Relative color works as color input
 html/canvas/element/filters/2d.filter.canvasFilterObject.blur.exceptions.tentative.html	Test exceptions on gaussianBlur filter
 html/canvas/element/filters/2d.filter.canvasFilterObject.colorMatrix.tentative.html	Test the functionality of ColorMatrix filters
@@ -4594,7 +4518,6 @@ html/canvas/element/manual/drawing-paths-to-the-canvas/drawFocusIfNeeded_002.htm
 html/canvas/element/manual/drawing-paths-to-the-canvas/drawFocusIfNeeded_003.html	drawFocusIfNeeded does not draw a focus ring if the element is not a descendant of the context.
 html/canvas/element/manual/drawing-paths-to-the-canvas/drawFocusIfNeeded_004.html	drawFocusIfNeeded does draw a focus ring if the element is in focus.
 html/canvas/element/manual/drawing-paths-to-the-canvas/drawFocusIfNeeded_005.html	drawFocusIfNeeded does draw a focus ring if the element is in focus and the user activated a particular focus ring.
-html/canvas/element/manual/fill-and-stroke-styles/2d.fillStyle.parse.current.notrendered.html	currentColor is computed from the canvas element even when element is not rendered
 html/canvas/element/manual/fill-and-stroke-styles/pattern-from-canvas-cross-origin-taint.https.sub.html	Tainting check for a tainted canvas in canvas pattern
 html/canvas/element/manual/fill-and-stroke-styles/pattern-from-image-cross-origin-taint.https.sub.html	Tainting check for cross origin image in canvas pattern
 html/canvas/element/manual/fill-and-stroke-styles/pattern-from-img-cross-origin-taint.https.sub.html	Tainting check for cross origin image in canvas pattern
@@ -7341,8 +7264,6 @@ shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking non-focusab
 shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking slotted content in a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-scroll-under-delegatesFocus.html	*
 shadow-dom/focus/focus-scroll-under-delegatesFocus.html	delegatesFocus shouldn't cause extra focus steps
-shadow-dom/focus/focus-shadowhost-display-none.html	when shadow host itself is focused, it should match display:none, lose focus then becomes display:block again.
-shadow-dom/focus/focus-shadowhost-display-none.html	when shadow host with delegatesFocus=true has focused element inside the shadow, it should also match display:none, then lose focus and become display:block again.
 shadow-dom/focus/focus-slot-box-generated-tabindex-0.html	slot with tabindex=0 that generates a box should be focusable
 shadow-dom/focus/focus-tab-on-shadow-host.html	:focus should be applied to the host and :focus-visible should be applied to the child node when the focus is moved by <tab>
 shadow-dom/focus/focus-tabindex-order-shadow-negative-delegatesFocus.html	Order when all tabindex=-1 is and delegatesFocus = true

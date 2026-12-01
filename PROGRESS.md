@@ -105,8 +105,9 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,265,951 / 1,273,937 subtests (99.4 %), 4,442 / 6,282 files fully passing**
-(8,209 known failures on Linux). Nodes now move between frames' documents, so
+**Web API WPT: 1,266,030 / 1,273,937 subtests (99.4 %), 4,475 / 6,282 files fully passing**
+(8,130 known failures on Linux). The runner now answers `getComputedStyle` from
+bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
 wptserve's hosts and ports in substituted tests, so their cross-origin frames load (and
@@ -117,20 +118,20 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 60,898 / 61,591 | 693 (ranges/tentative 189, nodes 144, events 109, scrolling events 96, `moveBefore` 82, ranges 19) |
-| `html/` (canvas, details, constraints) | 2,957 / 4,950 | 1,993 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
+| `dom/` | 60,913 / 61,591 | 678 (ranges/tentative 189, nodes 144, events 109, scrolling events 96, `moveBefore` 67, ranges 19) |
+| `html/` (canvas, details, constraints) | 2,980 / 4,950 | 1,970 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 453 / 2,748 | 2,295 (streaming HTML insertion, Sanitizer, `setHTML`, cross-frame parsers) |
-| `custom-elements/` | 4,517 / 4,807 | 290 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, `:defined` 26) |
+| `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,630 / 5,953 | 323 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
-| `shadow-dom/` | 14,502 / 14,986 | 484 (reference-target 123, focus navigation by Tab, scrolling) |
+| `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,152 / 1,538 | 386 (modules, importScripts, onerror, cookies in the runner) |
 | `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 945 / 1,156 | 211 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
 | `streams/` | 5,601 / 5,755 | 154 (transferable streams) |
 | `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
-| `fullscreen/` | 221 / 248 | 27 (popovers, `::backdrop`, SVG interfaces, computed styles in the runner) |
+| `fullscreen/` | 223 / 248 | 25 (popovers, `::backdrop`, SVG interfaces, layout in the runner) |
 | `url/` | 11,073 / 11,109 | 36 |
 | `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
@@ -172,9 +173,9 @@ full. The main gaps behind the failures above:
   yet (`Embedder::fullscreen` is false there, so requests fail) and the top layer isn't
   painted above other content. No popovers, `<dialog>` modality or `::backdrop`; no
   SVG element interfaces (`SVGSVGElement`, …). Three tests expect every iframe to need
-  `allowfullscreen`, against the standard's `'self'` default. The runner has no
-  computed styles (rendering tests) and runs the rendering update only when no task is
-  queued, so a test that waits for events through a chain of messages times out.
+  `allowfullscreen`, against the standard's `'self'` default. The runner has computed
+  styles but no layout (rendering tests), and runs the rendering update only when no
+  task is queued, so a test that waits for events through a chain of messages times out.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *The HTML Sanitizer and the HTML insertion methods* (`setHTML`, `appendHTML`, …,
     `Document.parseHTML`, their Unsafe forms, then the streaming methods). In the current

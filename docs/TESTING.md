@@ -50,7 +50,12 @@
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight. A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
-  round, so its harness timeout can fire.
+  round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
+  rendering update (its focus fixup can fire `blur`).
+* **Styles.** `getComputedStyle` comes from bb-style's cascade: the UA sheets plus the
+  document's `<style>` elements and stylesheet links (fetched from the fixtures, no
+  `@import`), at an 800×600 viewport. There is no layout, so values that need used sizes
+  stay as computed, and geometry and `elementFromPoint` have no answers.
 * **test_driver.** The runner serves its own `resources/testdriver-vendor.js`
   (`crates/bb-webapi/tests/support/`). It emulates WebDriver input with
   `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event; bb-webapi

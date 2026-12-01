@@ -56,3 +56,42 @@ fn moving_a_focused_node_clears_every_old_host_focus_flag() {
     "#,
     );
 }
+
+/// An embedder whose computed style hides elements with a `hidden-by-style` class.
+struct Styled;
+
+impl Embedder for Styled {
+    fn fetch_script(&self, _: &Url) -> Result<String, String> {
+        Err("offline".into())
+    }
+    fn now_ms(&self) -> f64 {
+        0.0
+    }
+    fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
+        let hidden = doc.attr(node, "class") == Some("hidden-by-style");
+        vec![("display".into(), if hidden { "none" } else { "block" }.into())]
+    }
+}
+
+#[test]
+fn the_rendering_update_blurs_a_focused_element_that_stopped_being_rendered() {
+    let mut window = Window::new(Url::parse("https://example.test/").unwrap(), Rc::new(Styled));
+    window.load_html("<!doctype html><body><button id=b>x</button></body>");
+    let run = |w: &mut Window, s: &str| match w.vm.run_script(s) {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        Ok(v) => format!("{v:?}"),
+        Err(e) => panic!("{}", w.vm.describe(&e)),
+    };
+    run(
+        &mut window,
+        "var log = []; b.onblur = () => log.push('blur'); b.focus(); b.className = 'hidden-by-style'; ''",
+    );
+    // HTML §6.6.4 focus fixup rule, run by the rendering update (§8.1.7.3).
+    assert_eq!(run(&mut window, "[document.activeElement === b, log.join()].join()"), "true,");
+    assert!(window.run_animation_frames());
+    assert_eq!(
+        run(&mut window, "[document.activeElement === document.body, log.join()].join()"),
+        "true,blur"
+    );
+    assert!(!window.run_animation_frames());
+}
