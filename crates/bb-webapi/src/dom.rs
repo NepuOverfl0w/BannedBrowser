@@ -1793,6 +1793,7 @@ pub fn setup_text(vm: &mut Vm, proto: ObjRef) {
 }
 
 pub fn setup_pi(vm: &mut Vm, proto: ObjRef) {
+    crate::pi_attrs::setup(vm, proto);
     attr(
         vm,
         proto,

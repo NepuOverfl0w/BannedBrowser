@@ -42,6 +42,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Attributes of processing instructions (DOM §4.13):
+  - `getAttribute()`, `hasAttribute()`, `getAttributeNames()`, `hasAttributes()`,
+    `setAttribute()`, `removeAttribute()` and `toggleAttribute()` on
+    ProcessingInstruction.
+  - Attributes are the data's pseudo-attributes (xml-stylesheet's PseudoAtts, with
+    character and predefined entity references; malformed data has none) and are
+    written back as `name="value"` with `&"<>` escaped, through "replace data".
+  - Names must match XML's Name and values XML's Char (InvalidCharacterError).
 - Element's ARIAMixin (WAI-ARIA §10.1):
   - `role` and the `aria*` attributes reflect their content attributes as nullable
     strings, so setting them runs custom element reactions like any attribute change.
