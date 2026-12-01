@@ -186,6 +186,8 @@ interfaces! {
     PopStateEvent: Event;
     HashChangeEvent: Event;
     History: None;
+    Location: None;
+    DOMStringList: None;
     CustomElementRegistry: None;
     ElementInternals: None;
     ValidityState: None;
@@ -659,6 +661,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
         C::History => crate::history::setup(vm, proto),
+        C::DOMStringList => crate::window::setup_string_list(vm, proto),
         C::CustomElementRegistry => crate::ce::setup_registry(vm, proto),
         C::ElementInternals => crate::internals::setup_internals(vm, proto),
         C::ValidityState => crate::internals::setup_validity_state(vm, proto),

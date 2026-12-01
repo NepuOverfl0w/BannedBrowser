@@ -419,6 +419,9 @@ fn remote_window(vm: &mut Vm, acc: &Rc<Host>, nav: &Rc<Nav>) -> R {
     }
     let id = acc.frames.borrow().remotes.len() as u64;
     let o = vm.new_host_object(None, CROSS_ORIGIN_WINDOW, id, true);
+    // HTML §7.2.3.2-4: an immutable (null) prototype, and preventExtensions fails.
+    vm.heap.obj_mut(o).immutable_proto = true;
+    vm.heap.obj_mut(o).refuse_prevent_extensions = true;
     for name in ["window", "self", "frames"] {
         attr(vm, o, name, |_, c| Ok(c.this.clone()), None);
     }
@@ -529,6 +532,9 @@ fn remote_location_get(vm: &mut Vm, c: NativeCall) -> R {
         return Ok(Value::Object(l));
     }
     let o = vm.new_host_object(None, CROSS_ORIGIN_LOCATION, id as u64, true);
+    // HTML §7.2.4 Location: an immutable (null) prototype, and preventExtensions fails.
+    vm.heap.obj_mut(o).immutable_proto = true;
+    vm.heap.obj_mut(o).refuse_prevent_extensions = true;
     attr(
         vm,
         o,

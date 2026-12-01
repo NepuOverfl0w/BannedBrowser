@@ -607,7 +607,7 @@ impl HostExotic for Exotic {
         if class == crate::window::WINDOW_PROPERTIES {
             return crate::window::properties_get_own(vm, k);
         }
-        if class == C::DOMRectList as u32 {
+        if class == C::DOMRectList as u32 || class == C::DOMStringList as u32 {
             let PropKey::Index(i) = k else { return Ok(None) };
             return Ok(crate::css::rect_list_get(vm, o, *i).map(index_desc));
         }
@@ -674,7 +674,7 @@ impl HostExotic for Exotic {
         if class == crate::window::WINDOW_PROPERTIES {
             return crate::window::properties_keys(vm);
         }
-        if class == C::DOMRectList as u32 {
+        if class == C::DOMRectList as u32 || class == C::DOMStringList as u32 {
             return Ok((0..crate::css::rect_list_len(vm, o) as u32).map(PropKey::Index).collect());
         }
         if class == C::FileList as u32 {
@@ -724,6 +724,7 @@ impl HostExotic for Exotic {
             return crate::frames::exotic_refuse(vm);
         }
         if class == C::DOMRectList as u32
+            || class == C::DOMStringList as u32
             || class == C::FileList as u32
             || class == C::DataTransferItemList as u32
         {
@@ -774,7 +775,7 @@ impl HostExotic for Exotic {
         if class == crate::frames::CROSS_ORIGIN_WINDOW || class == crate::frames::CROSS_ORIGIN_LOCATION {
             return crate::frames::exotic_refuse(vm);
         }
-        if class == C::DOMRectList as u32 {
+        if class == C::DOMRectList as u32 || class == C::DOMStringList as u32 {
             return Ok(match k {
                 PropKey::Index(i) => Some(*i as usize >= crate::css::rect_list_len(vm, o)),
                 _ => None,
@@ -825,6 +826,7 @@ impl HostExotic for Exotic {
             return crate::frames::exotic_set(vm, class, k);
         }
         if class == C::DOMRectList as u32
+            || class == C::DOMStringList as u32
             || class == C::FileList as u32
             || class == C::DataTransferItemList as u32
         {

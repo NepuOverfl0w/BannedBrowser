@@ -127,6 +127,9 @@ pub enum ToClient {
         id: u64,
         outcome: FetchOutcome,
     },
+    /// Messages whose tasks the client queues together, in this order (a page must not see
+    /// a state between them).
+    Batch(Vec<ToClient>),
 }
 
 /// Handle Fetch's result for the fetch that asked.
@@ -327,10 +330,16 @@ impl Manager {
     }
     /// Update Worker State.
     fn set_state(&mut self, worker: u64, state: State) {
-        let Some(w) = self.worker_mut(worker) else { return };
+        if let Some((key, info)) = self.change_state(worker, state) {
+            self.broadcast(&key, || ToClient::WorkerState(info.clone()));
+        }
+    }
+    /// Update Worker State without telling the clients yet: the worker's storage key and
+    /// the state message to send them.
+    fn change_state(&mut self, worker: u64, state: State) -> Option<(String, WorkerInfo)> {
+        let w = self.worker_mut(worker)?;
         w.state = state;
         let (key, info) = (w.key.clone(), WorkerInfo { id: w.id, script_url: w.script_url.clone(), state });
-        self.broadcast(&key, || ToClient::WorkerState(info.clone()));
         if state == State::Redundant {
             if let Some(w) = self.worker_mut(worker) {
                 if let Some(tx) = w.running.take() {
@@ -338,6 +347,7 @@ impl Manager {
                 }
             }
         }
+        Some((key, info))
     }
     fn client_link(&self, id: &str) -> Option<ClientLink> {
         self.clients.iter().find(|c| c.id == id).map(|c| c.link.clone())
@@ -1258,6 +1268,11 @@ pub fn poll(vm: &mut Vm, h: &Rc<Host>) -> bool {
 
 fn handle(vm: &mut Vm, h: &Rc<Host>, m: ToClient) -> JsResult<()> {
     match m {
+        ToClient::Batch(messages) => {
+            for m in messages {
+                handle(vm, h, m)?;
+            }
+        }
         ToClient::Job { job, result } => {
             let Some((resolve, reject)) = h.sw.borrow_mut().jobs.remove(&job) else { return Ok(()) };
             match result {
@@ -1773,13 +1788,26 @@ impl Thread {
         let ok = self.extendable(C::InstallEvent, "install");
         let mut m = lock();
         if !ok || m.reg(reg).is_none_or(|r| r.installing != Some(self.worker)) {
-            m.set_state(self.worker, State::Redundant);
+            // Install step 13: Update Worker State (redundant), then Update Registration
+            // State (installing: null); their client tasks are queued together.
+            let state = m.change_state(self.worker, State::Redundant);
             if let Some(r) = m.reg_mut(reg) {
                 if r.installing == Some(self.worker) {
                     r.installing = None;
                 }
             }
-            m.registration_changed(reg);
+            let registration = m.reg(reg).map(|r| (r.key.clone(), m.reg_info(r)));
+            match (state, registration) {
+                (Some((key, worker)), Some((_, info))) => m.broadcast(&key, || {
+                    ToClient::Batch(vec![
+                        ToClient::WorkerState(worker.clone()),
+                        ToClient::Registration(info.clone()),
+                    ])
+                }),
+                (Some((key, worker)), None) => m.broadcast(&key, || ToClient::WorkerState(worker.clone())),
+                (None, Some((key, info))) => m.broadcast(&key, || ToClient::Registration(info.clone())),
+                (None, None) => {}
+            }
             if newest_was_none {
                 m.regs.retain(|r| r.id != reg || r.waiting.is_some() || r.active.is_some());
             }

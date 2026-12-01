@@ -98,15 +98,15 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-01 with the History API (Linux). The run now includes `html/browsers/`
+Measured 2026-12-01 with the History API and the Location interface (Linux). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,253,650 / 1,267,584 subtests (98.9 %), 4,267 / 6,192 files fully passing**
-(14,163 known failures on Linux; `html/browsers/history/` joined the run). Since the runner
+**Web API WPT: 1,253,695 / 1,267,580 subtests (98.9 %), 4,274 / 6,192 files fully passing**
+(14,115 known failures on Linux; `html/browsers/history/` joined the run). Since the runner
 emulates `test_driver` input, tests that click or press keys run in full, so some
 directories count more subtests than before. The failures are in
 `target/wpt-failures.txt` after a run (CI uploads it).
@@ -121,8 +121,8 @@ directories count more subtests than before. The failures are in
 | `fetch/` | 5,553 / 6,007 | 454 (basic, request, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 9,096 / 9,586 | 490 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,144 / 1,538 | 394 (modules, importScripts, onerror, cookies in the runner) |
-| `html/browsers/history/` | 347 / 521 | 174 (Location as an interface, `ancestorOrigins`, scrolling to fragments, rate limits) |
-| `html/browsers/` (others) | 939 / 1,156 | 217 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
+| `html/browsers/history/` | 391 / 521 | 130 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
+| `html/browsers/` (others) | 940 / 1,156 | 216 (named access, window reuse, `history`, `matchMedia`, cross-frame nodes) |
 | `encoding/` | 1,152,203 / 1,152,410 | 207 (legacy multi-byte decoders) |
 | `streams/` | 5,601 / 5,756 | 155 (transferable streams) |
 | `html/user-activation/` | 26 / 90 | 64 (Fullscreen API, History and Navigation APIs) |
@@ -154,10 +154,9 @@ full. The main gaps behind the failures above:
 * **Frames:** `javascript:` URLs in frames.
 * **History:** a traversal to another top-level document goes to the browser, which
   reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a
-  frame's own navigation made. Location isn't a real interface yet (no Location
-  constructor, no immutable prototype, no `ancestorOrigins`). The Navigation API, scroll
-  restoration and scrolling to a fragment (the engine has no fragment scrolling) are
-  missing.
+  frame's own navigation made. `ancestorOrigins` doesn't count `<object>` documents, which
+  don't load yet, and `document.domain` is missing. The Navigation API, scroll restoration
+  and scrolling to a fragment (the engine has no fragment scrolling) are missing.
 * **Windows:** in the browser window, popups open as ordinary tabs that their opener can't
   script (`window.open` returns null there), so sign-in flows that talk to their popup
   don't work yet. A window's initial about:blank Window isn't literally reused: its
@@ -190,9 +189,10 @@ full. The main gaps behind the failures above:
   followed by the Fetch layer; navigations the browser starts itself (links, history)
   still have the embedder follow them.
 * **Script speed:** CPU-heavy tests such as `NodeList-static-length-getter-tampered-*` take
-  about 20 s here (their limit is 60 s) and can time out on a loaded CI runner. Host property
-  access got about 20 % faster; inline caches or a JIT (milestone D's remaining work) are
-  the real fix.
+  about 20 s here (their limit is 60 s); on CI's slower runners, `WPT_TIMEOUT_MULTIPLIER`
+  slows the real-time part of the pages' clock (as wptrunner's multiplier lengthens the
+  harness's timeouts), so they pass there too. Inline caches or a JIT (milestone D's
+  remaining work) are the real fix.
 * **Workers:** module worker failures, SharedWorker `extendedLifetime`, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.

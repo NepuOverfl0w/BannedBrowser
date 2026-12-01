@@ -61,7 +61,9 @@
   console output and each file's start and finish (with its duration), `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
   leaving a core to the fixture server and the tests' helper threads),
   `WPT_TIMEOUT_MULTIPLIER=n` scales the runner's 20-second real-time wait for workers and
-  fixture requests (like wptrunner's `--timeout-multiplier`; CI uses 3), and `PYTHON=`
+  fixture requests, and slows the real-time part of the pages' clock by as much, so a
+  CPU-heavy test meets testharness.js's timeouts as on a typical machine (like wptrunner's
+  `--timeout-multiplier`; CI uses 3), and `PYTHON=`
   picks the interpreter for the fixture server.
 * `cargo test -p bb-webapi --test tree_script_on` runs the `#script-on` tree-construction
   cases; `--test wpt_fixture_server` tests the fixture bridge itself.

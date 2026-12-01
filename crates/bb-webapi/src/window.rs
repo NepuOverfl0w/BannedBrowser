@@ -649,8 +649,95 @@ fn set_location_part(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
     navigate_location(vm, &copy.href(), false)
 }
 
+/// WebIDL §3.7.6 [LegacyUnforgeable] members, and the rest of a Location object's creation
+/// (HTML §7.2.4): its members can't be reconfigured; `valueOf` is %Object.prototype.valueOf%
+/// and `@@toPrimitive` undefined, both fixed; its prototype is immutable and it stays
+/// extensible.
+fn unforgeable(vm: &mut Vm, loc: ObjRef) {
+    use bb_js::vm::heap::{Prop, Slot};
+    for key in vm.heap.obj(loc).props.keys() {
+        if let Some(p) = vm.heap.obj_mut(loc).props.get_mut(&key) {
+            p.configurable = false;
+            if matches!(p.slot, Slot::Data(_)) {
+                p.writable = false;
+            }
+        }
+    }
+    let object_proto = vm.realm.object_proto;
+    let value_of = vm.get(object_proto, &PropKey::lit("valueOf")).unwrap_or(Value::Undefined);
+    let to_primitive = PropKey::Sym(vm.realm.sym_to_primitive.clone());
+    let o = vm.heap.obj_mut(loc);
+    o.props.insert(PropKey::lit("valueOf"), Prop::data(value_of, false, false, false));
+    o.props.insert(to_primitive, Prop::data(Value::Undefined, false, false, false));
+    o.immutable_proto = true;
+    o.refuse_prevent_extensions = true;
+}
+
+/// HTML §7.2.4 Location's ancestorOrigins: the origins of the documents of the window's
+/// ancestors, nearest first, fixed when the Location was made. From a frame whose
+/// container had `referrerpolicy="no-referrer"` up, they read "null".
+fn ancestor_origins(vm: &mut Vm, _c: NativeCall) -> R {
+    let h = host(vm)?;
+    if let Some(o) = h.misc.borrow().get("ancestorOrigins").copied() {
+        return Ok(Value::Object(o));
+    }
+    let mut list = Vec::new();
+    let mut masked = false;
+    let mut cur = crate::frames::parent_of(&h);
+    while let Some((parent, container)) = cur {
+        let policy = with_doc(vm, &parent, 0, |d| {
+            d.is_html(container, "iframe")
+                .then(|| d.attr(container, "referrerpolicy").map(str::to_ascii_lowercase))
+        })?;
+        masked |= policy.flatten().as_deref() == Some("no-referrer");
+        let origin = if masked { "null".to_string() } else { crate::frames::origin(&parent).serialize() };
+        list.push(js(&origin));
+        cur = crate::frames::parent_of(&parent);
+    }
+    let proto = h.proto(C::DOMStringList);
+    let o = vm.new_host_object(Some(proto), C::DOMStringList as u32, 0, true);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots = list;
+    }
+    h.misc.borrow_mut().insert("ancestorOrigins", o);
+    Ok(Value::Object(o))
+}
+
+/// DOMStringList (HTML §2.7.5): a list of strings with indexed properties (kept in its slots,
+/// served by the collections' exotic hooks), `length`, `item()` and `contains()`.
+pub fn setup_string_list(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "length",
+        |vm, c| {
+            this_of(vm, &c.this, C::DOMStringList)?;
+            let Value::Object(o) = c.this else { return Ok(Value::Number(0.0)) };
+            Ok(Value::Number(vm.host_obj(o).map_or(0, |h| h.slots.len()) as f64))
+        },
+        None,
+    );
+    op(vm, proto, "item", 1, |vm, c| {
+        this_of(vm, &c.this, C::DOMStringList)?;
+        let i = vm.to_uint32(&c.arg(0))? as usize;
+        let Value::Object(o) = c.this else { return Ok(Value::Null) };
+        Ok(vm.host_obj(o).and_then(|h| h.slots.get(i).cloned()).unwrap_or(Value::Null))
+    });
+    op(vm, proto, "contains", 1, |vm, c| {
+        this_of(vm, &c.this, C::DOMStringList)?;
+        let s = rstr(vm, &c.arg(0))?;
+        let Value::Object(o) = c.this else { return Ok(Value::Bool(false)) };
+        let found = vm.host_obj(o).is_some_and(|h| {
+            h.slots.iter().any(|v| matches!(v, Value::String(x) if bb_js::vm::to_rust(x) == s))
+        });
+        Ok(Value::Bool(found))
+    });
+}
+
 fn install_location(vm: &mut Vm, g: ObjRef) {
-    let loc = vm.new_object();
+    // HTML §7.2.4: a Location platform object whose members are its own ([LegacyUnforgeable]).
+    let proto = host(vm).ok().map(|h| h.proto(C::Location));
+    let loc = vm.new_host_object(proto, C::Location as u32, 0, false);
     for part in ["protocol", "host", "hostname", "port", "pathname", "search", "hash", "origin"] {
         let f: bb_js::vm::heap::NativeFn = match part {
             "protocol" => |vm, _| url_part(vm, "protocol"),
@@ -699,6 +786,8 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, loc, "toString", 0, |vm, _| url_part(vm, "href"));
+    attr(vm, loc, "ancestorOrigins", ancestor_origins, None);
+    unforgeable(vm, loc);
     attr(
         vm,
         g,

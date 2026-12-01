@@ -648,6 +648,12 @@ pub struct Object {
     /// [[IsHTMLDDA]] (§B.3.6): `typeof` is "undefined", ToBoolean is false, and it is
     /// loosely equal to undefined and null. Hosts set it on `document.all`.
     pub html_dda: bool,
+    /// An immutable prototype exotic object (§10.4.7): [[SetPrototypeOf]] only succeeds
+    /// with its current prototype. %Object.prototype% is one; hosts make others (HTML's
+    /// Location).
+    pub immutable_proto: bool,
+    /// [[PreventExtensions]] returns false (HTML §7.2.4 Location, §7.2.3 WindowProxy).
+    pub refuse_prevent_extensions: bool,
 }
 
 impl Object {
@@ -659,6 +665,8 @@ impl Object {
             kind,
             private: Vec::new(),
             html_dda: false,
+            immutable_proto: false,
+            refuse_prevent_extensions: false,
         }
     }
     pub fn is_callable(&self) -> bool {

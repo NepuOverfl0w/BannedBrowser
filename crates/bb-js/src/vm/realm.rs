@@ -199,6 +199,8 @@ pub fn init(vm: &mut Vm) {
     let h = &mut vm.heap;
     let object_proto = h.alloc(Object::new(None, Kind::Ordinary));
     vm.realm.object_proto = object_proto;
+    // %Object.prototype% is an immutable prototype exotic object (§10.4.7) in every realm.
+    vm.heap.obj_mut(object_proto).immutable_proto = true;
     let function_proto = vm.heap.alloc(Object::new(
         Some(object_proto),
         Kind::Native(Box::new(Native {

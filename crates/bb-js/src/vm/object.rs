@@ -158,7 +158,7 @@ impl Vm {
             return Ok(false);
         }
         // Immutable prototype exotic objects (%Object.prototype%, §10.4.7).
-        if o == self.realm.object_proto {
+        if o == self.realm.object_proto || self.heap.obj(o).immutable_proto {
             return Ok(false);
         }
         let mut p = v;
@@ -188,6 +188,9 @@ impl Vm {
     pub fn prevent_extensions(&mut self, o: ObjRef) -> JsResult<bool> {
         if self.is_namespace(o) {
             return Ok(true);
+        }
+        if self.heap.obj(o).refuse_prevent_extensions {
+            return Ok(false);
         }
         if self.is_proxy(o) {
             return self.proxy_prevent_extensions(o);

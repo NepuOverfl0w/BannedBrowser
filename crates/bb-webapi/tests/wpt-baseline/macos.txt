@@ -1,9 +1,4 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	Blob URL created in a cross-partition context can fetch itself in a same-partition context.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
@@ -9695,41 +9690,21 @@ html/browsers/history/the-location-interface/location-ancestor-origins-csp-sandb
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list after iframe is removed and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list when iframe navigated away and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-new-object.html	location.ancestorOrigins new object semantics
+html/browsers/history/the-location-interface/location-ancestor-origins-object.sub.html	*
 html/browsers/history/the-location-interface/location-ancestor-origins-object.sub.html	<object> inside a cross-origin iframe includes the iframe's ancestor origins
 html/browsers/history/the-location-interface/location-ancestor-origins-object.sub.html	iframe inside a cross-origin <object> includes the <object>'s ancestor origins
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 301 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 302 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 307 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after cross-origin 308 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 301 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 302 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 307 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	no-referrer masks ancestorOrigins after same-origin 308 redirect
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 301 redirect for iframe of cross-origin
 html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 301 redirect for iframe of same-origin
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 302 redirect for iframe of cross-origin
 html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 302 redirect for iframe of same-origin
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 307 redirect for iframe of cross-origin
 html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 307 redirect for iframe of same-origin
-html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 308 redirect for iframe of cross-origin
 html/browsers/history/the-location-interface/location-ancestor-origins-redirect-still-mask.sub.html	testing referrerpolicy="same-origin" masking after 308 redirect for iframe of same-origin
 html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-snapshot.html	location.ancestorOrigins snapshot timing of referrerpolicy
-html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-snapshot.html	location.ancestorOrigins snapshot timing of referrerpolicy 1
-html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	<frame> with referrerpolicy='no-referrer' does not mask initial about:blank ancestorOrigins
+html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	*
 html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	<object> with referrerpolicy='no-referrer' ancestorOrigins must strictly equal [window.origin]
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank -> B1 -> B2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank, that set iframe referrer policy=no-referrer -> B1 -> B2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test same-origin referrer policy, A1 -> B1 -> A2 iframe attribute same-origin -> B2
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that loosening policy in policy container has no effect.
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute does not impact the hiding/non-hiding when creating a grandchild browsing context (keep origins)
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute of B1 before creation of B2 does not impact the hiding/non-hiding when creating a grandchild browsing context (keep null)
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that tightening policy using meta, does not affect list
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	about:blank's location.ancestorOrigin policy=no-referrer
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	about:blank's location.ancestorOrigin policy=null
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test A1 -> A2 (no-referrer in response header) -> B1 -> C1
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test A1 -> B1 (no-referrer in response header) -> C1 -> B2
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test default referrer policy, A1 -> B1 -> A2
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test no-referrer attribute on iframe for iframe containing B1
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test of toggle of masked at first origin != parentDocOrigin, A1 -> B1 -> B2 -> A2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test sandboxed iframe in A1, A1 iframe attribute sandbox -> C1 -> B1 -> C2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test toggle of masked A1 -> B1 iframe for A2 sets no-referrer -> A2
@@ -9737,29 +9712,15 @@ html/browsers/history/the-location-interface/location-encoding-parse.html	locati
 html/browsers/history/the-location-interface/location-encoding-parse.html	location.href setter should use document encoding (windows-1252)
 html/browsers/history/the-location-interface/location-encoding-parse.html	location.replace() should use document encoding (windows-1252)
 html/browsers/history/the-location-interface/location-hash-setter-empty-string.html	Location hash setter with the empty string
-html/browsers/history/the-location-interface/location-non-configurable-toString-valueOf.html	'toString' redefinition with accessor fails
-html/browsers/history/the-location-interface/location-non-configurable-toString-valueOf.html	'valueOf' redefinition with accessor fails
-html/browsers/history/the-location-interface/location-prevent-extensions.html	Object.preventExtensions throws a TypeError
-html/browsers/history/the-location-interface/location-prevent-extensions.html	Reflect.preventExtensions returns false
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to %09ht%09%0AtP (percent-encoded here for clarity)
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to ht%0Atp (percent-encoded here for clarity)
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to http%0A (percent-encoded here for clarity)
-html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'toString' accessor property is defined
-html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'toString' data property is created via [[Set]]
-html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'valueOf' accessor property is defined
-html/browsers/history/the-location-interface/location-prototype-no-toString-valueOf.html	'valueOf' data property is created via [[Set]]
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
 html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
 html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to its original value via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
 html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype is null
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype must still be its original value
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin.sub.html	Cross-origin: the prototype must still be null
-html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
+html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Object.setPrototypeOf should throw a TypeError
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Reflect.setPrototypeOf should return false
@@ -9768,11 +9729,6 @@ html/browsers/history/the-location-interface/location-prototype-setting-goes-cro
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype must still be null
 html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	*
 html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	Same-origin-domain prerequisite check: the original prototype is accessible
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	Same-origin-domain: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via Object.setPrototypeOf should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via Reflect.setPrototypeOf should return false
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: setting the prototype to an empty object via __proto__ should throw a TypeError
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin.html	Same-origin: the prototype must still be its original value
 html/browsers/history/the-location-interface/location-replace-cross-site.html	*
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe that is not completely loaded
@@ -9786,9 +9742,6 @@ html/browsers/history/the-location-interface/location-replace-cross-site.html	lo
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a same-origin iframe to a cross-site URL
 html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier
 html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier 1
-html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier 5
-html/browsers/history/the-location-interface/location-symbol-toprimitive.html	Location Symbol.toPrimitive
-html/browsers/history/the-location-interface/location-valueof.html	Location valueOf
 html/browsers/history/the-location-interface/location_hash.html	Setting location.hash on srcdoc iframe
 html/browsers/history/the-location-interface/location_reload_javascript_url.html	location_reload_javascript_url
 html/browsers/history/the-location-interface/location_replace_session_history.html	*
@@ -9890,7 +9843,6 @@ html/browsers/the-window-object/open-close/script-closable.html	Window created b
 html/browsers/the-window-object/open-close/script-closable.html	Window created by script with noopener is script-closable
 html/browsers/the-window-object/open-close/script-closable.html	Window created by script with opener is script-closable
 html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Document target, forwarding trap, [LegacyUnforgeable] "location" attribute
-html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Location target, no trap, [LegacyUnforgeable] "hash" attribute
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.matchMedia is accessed from a different origin.
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.onmousewheel is accessed from a different origin.
 html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 1 (named access)

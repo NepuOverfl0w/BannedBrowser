@@ -20,7 +20,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - WPT now covers `html/browsers/the-window-object`, `html/browsers/windows`,
   `html/browsers/the-windowproxy-exotic-object` and `html/user-activation`.
   `WPT_TIMEOUT_MULTIPLIER` scales the runner's real-time waits for workers and fixture
-  requests on slow machines (CI uses 3).
+  requests on slow machines (CI uses 3), and slows the real-time part of the pages'
+  clock by as much: CPU-heavy tests such as the NodeList `length`-tampering loops no
+  longer hit testharness.js's timeout on CI's slower runners.
 
 ### Performance
 - Host property access is about 20 % faster in hot loops: node wrappers are found through
@@ -32,6 +34,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Location is a real interface (HTML §7.2.4). The object has its members as its own
+  [LegacyUnforgeable] properties, plus fixed `valueOf` and `@@toPrimitive`. Its prototype
+  is immutable and it refuses `preventExtensions()`; cross-origin Location and Window
+  wrappers do the same. `location.ancestorOrigins` lists the ancestors' origins, as "null"
+  from an iframe with `referrerpolicy="no-referrer"` up, in a new DOMStringList.
 - The History API (HTML §7.2.4) over a joint session history (§7.4.1):
   - `history.length`, `state`, `scrollRestoration`, `go()`, `back()`, `forward()`,
     `pushState()` and `replaceState()`, with SecurityError for URLs the document can't
@@ -407,6 +414,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A service worker whose install fails tells its clients that it became redundant and that
+  their registration changed in one message, so a page never sees one without the other
+  (a flaky `waitUntil()` rejection test).
+- `Object.prototype` is an immutable prototype exotic object in every realm (a frame's
+  too), not only the first (ECMAScript §10.4.7).
 - A window's event loop runs one frame navigation per call (the next one waits, as
   navigations take network time) and at most 10,000 tasks, so a page that keeps queueing
   work (a frame that reloads itself in a loop) no longer starves its timers and the

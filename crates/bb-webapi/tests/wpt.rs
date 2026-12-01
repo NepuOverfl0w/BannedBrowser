@@ -59,7 +59,8 @@ const DIRS: &[&str] = &[
     "html/browsers/history",
 ];
 
-/// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits.
+/// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
+/// real-time part of the pages' clock by as much (see `TestEmbedder::now_ms`).
 fn timeout_multiplier() -> f64 {
     std::env::var("WPT_TIMEOUT_MULTIPLIER")
         .ok()
@@ -87,6 +88,8 @@ add_completion_callback(function (tests, status) {
 struct TestEmbedder {
     clock: Rc<Cell<f64>>,
     start: std::time::Instant,
+    /// WPT_TIMEOUT_MULTIPLIER, read once (`now_ms` is hot).
+    slowness: f64,
     /// Each test file runs as if in a fresh profile (the runner runs files in parallel, so
     /// they must not share service worker registrations); its frames share it.
     partition: String,
@@ -99,7 +102,14 @@ type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 impl TestEmbedder {
     fn new(clock: Rc<Cell<f64>>, start: std::time::Instant, partition: String) -> Self {
         let (fetch_tx, fetch_rx) = std::sync::mpsc::channel();
-        Self { clock, start, partition, fetch_tx, fetch_rx: RefCell::new(fetch_rx) }
+        Self {
+            clock,
+            start,
+            slowness: timeout_multiplier(),
+            partition,
+            fetch_tx,
+            fetch_rx: RefCell::new(fetch_rx),
+        }
     }
 }
 
@@ -180,8 +190,13 @@ impl Embedder for TestEmbedder {
         // even though its virtual clock is shared with the parent.
         Some(Rc::new(Self::new(self.clock.clone(), self.start, self.partition.clone())))
     }
+    /// Real time counts so that CPU-heavy tests (a long synchronous loop) meet the
+    /// harness's timeouts as on a typical machine: on one WPT_TIMEOUT_MULTIPLIER times
+    /// slower, a real millisecond is 1/multiplier of one. This is what wptrunner's
+    /// --timeout-multiplier does to testharness.js's timeouts, without moving them past
+    /// the runner's virtual-time limit below.
     fn now_ms(&self) -> f64 {
-        self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0
+        self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0 / self.slowness
     }
     fn worker_net(&self) -> Option<std::sync::Arc<dyn bb_webapi::worker::WorkerNet>> {
         Some(std::sync::Arc::new(FileNet))
