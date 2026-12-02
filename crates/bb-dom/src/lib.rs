@@ -739,6 +739,11 @@ impl Document {
         self.custom_is.insert(id, is.to_string());
     }
 
+    /// Forget element `id`'s `is` value (it isn't a customized built-in element).
+    pub fn clear_is_value(&mut self, id: NodeId) {
+        self.custom_is.remove(&id);
+    }
+
     /// Record whether element `id` is defined (its custom element state changed).
     pub fn set_defined(&mut self, id: NodeId, defined: bool) {
         if self.custom_defined.insert(id, defined) != Some(defined) {

@@ -46,6 +46,24 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The HTML Sanitizer and the HTML insertion methods (HTML §8.5.2, §8.6):
+  - The Sanitizer interface: its configuration is canonicalized and validated, `get()`
+    sorts it, and `allowElement()`, `removeElement()`, `replaceElementWithChildren()`,
+    `allowAttribute()`, `removeAttribute()`, the processing instruction methods,
+    `setComments()`, `setDataAttributes()`, `setJavascriptURLs()` and `removeUnsafe()`
+    change it as the standard says.
+  - The built-in safe default configuration (each HTML element's sanitization category,
+    and the MathML and SVG table) and the safe baseline.
+  - `setHTML()`, `appendHTML()`, `prependHTML()` and their Unsafe forms on Element and
+    ShadowRoot; `beforeHTML()`, `afterHTML()`, `replaceWithHTML()` and their Unsafe forms on
+    Element and CharacterData; options to `Document.parseHTML()` and `parseHTMLUnsafe()`.
+  - The safe methods always remove script-capable markup. The Unsafe ones sanitize only
+    with a `sanitizer`, and run inserted scripts only with `runScripts` (a script the end
+    of the input closed never runs).
+  - The parsed tree is sanitized before its nodes reach the page, so removed elements
+    run no constructors and load nothing. Text on both sides of a removed element merges,
+    as the parser would.
+  - The streaming methods and Trusted Types are missing.
 - DeviceOrientationEvent and DeviceMotionEvent (Device Orientation §4.1–4.2, in secure
   contexts), with DeviceMotionEventAcceleration and DeviceMotionEventRotationRate made
   from the init dictionaries; `document.createEvent()` knows them. There are no sensors,

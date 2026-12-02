@@ -68,16 +68,12 @@ pub fn dom_parser_ctor(vm: &mut Vm, c: NativeCall) -> R {
     Ok(Value::Object(vm.new_host_object(Some(proto), C::DOMParser as u32, 0, false)))
 }
 
-/// HTML §8.4.2 `Document.parseHTMLUnsafe(html)`: a new HTML document, declarative shadow
-/// roots allowed (scripts don't run: it has no browsing context).
-pub fn setup_document_statics(vm: &mut Vm, ctor: ObjRef) {
-    op(vm, ctor, "parseHTMLUnsafe", 1, |vm, c| {
-        let text = rstr(vm, &c.arg(0))?;
-        let h = host(vm)?;
-        let idx = install(&h, bb_html::parse_document_with_shadow_roots(&text), "text/html", "about:blank");
-        mark_scripts_started(&h, idx);
-        wrap(vm, &h, NodeRef { doc: idx, id: Document::ROOT })
-    });
+/// A document `Document.parseHTML()` or `parseHTMLUnsafe()` parsed (HTML §8.5.2): an HTML
+/// document at about:blank whose scripts never run (it has no browsing context).
+pub fn install_parsed_html(vm: &mut Vm, h: &Host, doc: Document) -> JsResult<Value> {
+    let idx = install(h, doc, "text/html", "about:blank");
+    mark_scripts_started(h, idx);
+    wrap(vm, h, NodeRef { doc: idx, id: Document::ROOT })
 }
 
 pub fn setup_dom_parser(vm: &mut Vm, proto: ObjRef) {

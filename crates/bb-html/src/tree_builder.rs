@@ -276,6 +276,9 @@ pub struct TreeBuilder {
     pending_script: Option<NodeId>,
     /// Parse error count (tree construction errors).
     pub errors: usize,
+    /// Script elements end-of-file closed in text mode: their "already started" is set
+    /// (HTML §13.2.6.4.8), so they never run.
+    pub eof_scripts: Vec<NodeId>,
     /// The document's "allow declarative shadow roots" (HTML §13.2.6.4.4: `<template
     /// shadowrootmode>` attaches a shadow root).
     allow_shadow_roots: bool,
@@ -314,6 +317,7 @@ impl TreeBuilder {
             stopped: false,
             pending_script: None,
             errors: 0,
+            eof_scripts: Vec::new(),
             allow_shadow_roots: false,
             shadow_disabled: Vec::new(),
             custom_definitions: Vec::new(),
@@ -458,6 +462,19 @@ impl TreeBuilder {
         context_name: &str,
         allow_shadow_roots: bool,
     ) -> (Document, NodeId) {
+        let (doc, root, _) =
+            Self::parse_fragment_scripts(input, context_ns, context_name, allow_shadow_roots);
+        (doc, root)
+    }
+
+    /// `parse_fragment_with`, also returning the script elements the end of the input
+    /// closed (already started: they must never run).
+    pub fn parse_fragment_scripts(
+        input: &str,
+        context_ns: Namespace,
+        context_name: &str,
+        allow_shadow_roots: bool,
+    ) -> (Document, NodeId, Vec<NodeId>) {
         let mut tb = TreeBuilder::new(input);
         tb.allow_shadow_roots = allow_shadow_roots;
         let ctx = tb.doc.create_element(context_ns, context_name, Vec::new());
@@ -485,7 +502,7 @@ impl TreeBuilder {
             let token = tb.tokenizer.next_token();
             tb.dispatch_token(token);
         }
-        (tb.doc, root)
+        (tb.doc, root, tb.eof_scripts)
     }
 
     fn error(&mut self) {
@@ -2060,6 +2077,12 @@ impl TreeBuilder {
             Tok::Chars(s) => self.insert_chars(&s),
             Tok::Eof => {
                 self.error();
+                // §13.2.6.4.8: a script element the end of file closes is already started.
+                if let Some(&cur) = self.open.last() {
+                    if self.doc.is_html(cur, "script") {
+                        self.eof_scripts.push(cur);
+                    }
+                }
                 self.pop();
                 let m = self.original_mode;
                 self.reprocess(m, Tok::Eof);

@@ -410,31 +410,13 @@ fn get_html(vm: &mut Vm, c: NativeCall) -> R {
     Ok(js(&serialize(vm, &h, n, ser, &roots)?))
 }
 
-/// HTML §8.4.1 "unsafely set HTML": parse with declarative shadow roots allowed, then
-/// replace all of `target`'s children.
-fn set_html_unsafe(vm: &mut Vm, h: &Host, target: NodeRef, context: NodeRef, html: &str) -> JsResult<()> {
-    crate::ce::with_reactions(vm, h, |vm| {
-        let previous = h.ce.borrow_mut().parse_target.replace(target);
-        let frag = crate::html::parse_fragment_shadow(vm, h, target.doc, context, html);
-        h.ce.borrow_mut().parse_target = previous;
-        crate::tree::replace_all(vm, h, Some(frag?), target)
-    })
-}
-
-fn element_set_html_unsafe(vm: &mut Vm, c: NativeCall) -> R {
-    let html = rstr(vm, &c.arg(0))?;
-    let (h, n) = this_node(vm, &c.this, C::Element)?;
-    let target = with_doc(vm, &h, n.doc, |d| d.template_of(n.id))?.map_or(n, |t| n.with(t));
-    set_html_unsafe(vm, &h, target, n, &html)?;
-    Ok(Value::Undefined)
-}
-
 pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "attachShadow", 1, attach_shadow);
     attr(vm, proto, "shadowRoot", shadow_root_get, None);
     attr(vm, proto, "assignedSlot", assigned_slot_get, None);
     op(vm, proto, "getHTML", 0, get_html);
-    op(vm, proto, "setHTMLUnsafe", 1, element_set_html_unsafe);
+    crate::html_insert::setup_into(vm, proto, C::Element);
+    crate::html_insert::setup_beside(vm, proto, C::Element);
 }
 
 pub fn setup_text(vm: &mut Vm, proto: ObjRef) {
@@ -547,12 +529,7 @@ pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
         }),
     );
     op(vm, proto, "getHTML", 0, get_html);
-    op(vm, proto, "setHTMLUnsafe", 1, |vm, c| {
-        let html = rstr(vm, &c.arg(0))?;
-        let (h, n, i) = root_this(vm, &c)?;
-        set_html_unsafe(vm, &h, n, n.with(i.host), &html)?;
-        Ok(Value::Undefined)
-    });
+    crate::html_insert::setup_into(vm, proto, C::ShadowRoot);
     crate::events::setup_named_handlers(vm, proto, &["onslotchange"]);
 }
 

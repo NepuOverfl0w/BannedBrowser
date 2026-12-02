@@ -178,6 +178,7 @@ interfaces! {
     TreeWalker: None;
     Selection: None;
     DOMParser: None;
+    Sanitizer: None;
     XMLSerializer: None;
     Blob: None;
     File: Blob;
@@ -419,6 +420,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::MutationObserver => (crate::mutation::observer_ctor, 1),
         C::Range => (crate::range::range_ctor, 0),
         C::DOMParser => (crate::xml::dom_parser_ctor, 0),
+        C::Sanitizer => (crate::sanitizer::sanitizer_ctor, 0),
         C::Blob => (crate::blob::blob_ctor, 0),
         C::File => (crate::blob::file_ctor, 2),
         C::DataTransfer => (crate::data_transfer::ctor, 0),
@@ -648,7 +650,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Node => crate::dom::setup_node(vm, proto, ctor),
         C::Document => {
             crate::dom::setup_document(vm, proto);
-            crate::xml::setup_document_statics(vm, ctor);
+            crate::html_insert::setup_document_statics(vm, ctor);
         }
         // HTML §4.12.1 `HTMLScriptElement.supports(type)`: the script types this engine runs.
         C::HTMLScriptElement => {
@@ -660,7 +662,10 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::DocumentType => crate::dom::setup_doctype(vm, proto),
         C::DocumentFragment => crate::dom::setup_fragment(vm, proto),
-        C::CharacterData => crate::dom::setup_chardata(vm, proto),
+        C::CharacterData => {
+            crate::dom::setup_chardata(vm, proto);
+            crate::html_insert::setup_beside(vm, proto, C::CharacterData);
+        }
         C::Text => {
             crate::dom::setup_text(vm, proto);
             crate::shadow::setup_text(vm, proto);
@@ -759,6 +764,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::TreeWalker => crate::traversal::setup_tree_walker(vm, proto),
         C::Selection => crate::selection::setup_selection(vm, proto),
         C::DOMParser => crate::xml::setup_dom_parser(vm, proto),
+        C::Sanitizer => crate::sanitizer::setup_sanitizer(vm, proto),
         C::Blob => crate::blob::setup_blob(vm, proto),
         C::File => crate::blob::setup_file(vm, proto),
         C::FileList => crate::file_list::setup(vm, proto),

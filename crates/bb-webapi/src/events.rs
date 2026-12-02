@@ -1508,7 +1508,7 @@ fn not_fully_active(vm: &mut Vm, f: &Value) -> bool {
 
 // ---- event handlers (HTML §8.1.8) ----
 
-const HANDLERS: &[&str] = &[
+pub(crate) const HANDLERS: &[&str] = &[
     "onabort",
     "onauxclick",
     "onbeforeinput",
@@ -1595,7 +1595,7 @@ const HANDLERS: &[&str] = &[
 ];
 
 /// WindowEventHandlers (HTML §8.1.8.2): on the window, and reflected by body/frameset.
-const WINDOW_HANDLERS: &[&str] = &[
+pub(crate) const WINDOW_HANDLERS: &[&str] = &[
     "onafterprint",
     "onbeforeprint",
     "onbeforeunload",
@@ -1616,7 +1616,8 @@ const WINDOW_HANDLERS: &[&str] = &[
 
 /// Body/frameset handlers that are the window's (HTML §8.1.8.2 "Window-reflecting body
 /// element event handler set").
-const BODY_TO_WINDOW: &[&str] = &["onblur", "onerror", "onfocus", "onload", "onresize", "onscroll"];
+pub(crate) const BODY_TO_WINDOW: &[&str] =
+    &["onblur", "onerror", "onfocus", "onload", "onresize", "onscroll"];
 
 /// Event handler IDL attributes `names` (e.g. XMLHttpRequest's `onload`).
 pub fn setup_named_handlers(vm: &mut Vm, proto: ObjRef, names: &[&str]) {

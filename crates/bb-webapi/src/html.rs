@@ -356,11 +356,44 @@ fn parse_fragment_scripts(
     if !crate::dom::is_html_doc(h, doc) {
         return crate::xml::parse_fragment(vm, h, doc, context, markup);
     }
+    parse_html_fragment(vm, h, doc, context, markup, scripts_run, shadow_roots, None)
+}
+
+/// HTML §8.5.2 "fragment parsing algorithm steps" for the HTML insertion methods (not the
+/// legacy ones): the HTML fragment parser even in an XML document, declarative shadow roots
+/// allowed, the result sanitized with `sanitizer` if there is one (see `sanitizer.rs`), and
+/// its scripts able to run when inserted if `run_scripts`.
+pub fn parse_fragment_for_insertion(
+    vm: &mut Vm,
+    h: &Host,
+    doc: u32,
+    context: NodeRef,
+    markup: &str,
+    run_scripts: bool,
+    sanitizer: Option<&crate::sanitizer::Config>,
+) -> JsResult<NodeRef> {
+    parse_html_fragment(vm, h, doc, context, markup, run_scripts, true, sanitizer)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn parse_html_fragment(
+    vm: &mut Vm,
+    h: &Host,
+    doc: u32,
+    context: NodeRef,
+    markup: &str,
+    scripts_run: bool,
+    shadow_roots: bool,
+    sanitizer: Option<&crate::sanitizer::Config>,
+) -> JsResult<NodeRef> {
     let (ns, name) = with_doc(vm, h, context.doc, |d| {
         d.element(context.id).map_or((Namespace::Html, "body".to_string()), |e| (e.ns, e.name.clone()))
     })?;
-    let (src, root) =
-        bb_html::tree_builder::TreeBuilder::parse_fragment_with(markup, ns, &name, shadow_roots);
+    let (mut src, root, eof_scripts) =
+        bb_html::tree_builder::TreeBuilder::parse_fragment_scripts(markup, ns, &name, shadow_roots);
+    if let Some(config) = sanitizer {
+        crate::sanitizer::sanitize(&mut src, root, config);
+    }
     let before = with_doc(vm, h, doc, |d| d.len())?;
     let (frag, pairs) = with_doc_mut(vm, h, doc, |d| {
         let frag = d.create_fragment();
@@ -373,16 +406,16 @@ fn parse_fragment_scripts(
         }
         (frag, all)
     })?;
+    // Scripts stay unable to run unless asked for; the ones the end of the input closed
+    // never run (they are already started).
     let scripts: Vec<u64> = with_doc(vm, h, doc, |d| {
         pairs
             .iter()
-            .filter(|(_, new)| d.is_html(*new, "script"))
+            .filter(|(old, new)| d.is_html(*new, "script") && (!scripts_run || eof_scripts.contains(old)))
             .map(|(_, new)| NodeRef { doc, id: *new }.pack())
             .collect()
     })?;
-    if !scripts_run {
-        h.started_scripts.borrow_mut().extend(scripts);
-    }
+    h.started_scripts.borrow_mut().extend(scripts);
     // The parser appended their attributes: details elements' steps run.
     crate::details::parsed(vm, h, doc, before);
     let fragment = NodeRef { doc, id: frag };

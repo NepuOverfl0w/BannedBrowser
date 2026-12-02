@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,266,317 / 1,273,937 subtests (99.4 %), 4,496 / 6,282 files fully passing**
-(7,843 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,266,967 / 1,273,937 subtests (99.5 %), 4,504 / 6,282 files fully passing**
+(7,189 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -120,12 +120,12 @@ directories count more subtests than before. The failures are in
 |---|---|---|
 | `dom/` | 60,951 / 61,591 | 640 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
 | `html/` (canvas, details, constraints) | 2,980 / 4,950 | 1,970 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
-| `domparsing/` | 535 / 2,748 | 2,213 (streaming HTML insertion, Sanitizer, `setHTML`) |
+| `domparsing/` | 1,185 / 2,748 | 1,563 (the streaming HTML insertion methods, Trusted Types) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
 | `service-workers/` | 1,344 / 2,115 | 771 (navigation preload, static routes, `WindowClient.navigate`) |
 | `fetch/` | 5,670 / 5,953 | 283 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
-| `workers/` | 1,237 / 1,538 | 301 (modules, importScripts errors, onerror, cookies in the runner) |
+| `workers/` | 1,241 / 1,538 | 297 (modules, importScripts errors, onerror, cookies in the runner) |
 | `html/browsers/history/` | 393 / 521 | 128 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 947 / 1,156 | 209 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
@@ -153,8 +153,8 @@ full. The main gaps behind the failures above:
   styles loaded by elements yet); CSP, module script integrity, `document.domain`, iframe
   sandboxing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
-  range geometry (`getClientRects`); streaming HTML insertion,
-  the Sanitizer and `setHTML`; scoped registries in template contents (which share their
+  range geometry (`getClientRects`); the streaming HTML insertion methods
+  (`streamHTML()` and the rest) and Trusted Types; scoped registries in template contents (which share their
   document's arena here rather than having an inert document of their own); `adoptedStyleSheets` and the
   CSSOM stylesheet APIs.
 * **Frames:** `javascript:` URLs in frames. Image requests and canvas contexts stay with
@@ -177,12 +177,11 @@ full. The main gaps behind the failures above:
   styles but no layout (rendering tests), and runs the rendering update only when no
   task is queued, so a test that waits for events through a chain of messages times out.
 * **Planned larger pieces of work** (scoped 2026-11-30):
-  * *The HTML Sanitizer and the HTML insertion methods* (`setHTML`, `appendHTML`, …,
-    `Document.parseHTML`, their Unsafe forms, then the streaming methods). In the current
-    HTML standard (§8.5.2, §8.6) sanitization runs inside tree construction: elements are
-    kept, removed or replaced with their children as they are parsed, through the adoption
-    agency algorithm and an insertion target redirection map, so it is a `bb-html` tree
-    builder change, plus the built-in default lists taken from every element's definition.
+  * *The streaming HTML insertion methods* (`streamHTML()`, `streamAppendHTML()`, …, HTML
+    §8.5.3): a fragment parser that takes its input in chunks from a WritableStream and
+    inserts as it goes, with the sanitizer inside tree construction (HTML §13.2.6, the
+    insertion target redirection map) rather than over the finished tree as
+    `sanitizer.rs` does for the non-streaming methods.
 * **Layout queries:** overflow scrolling and `scrollIntoView`, exact `offsetParent` and inline
   `getClientRects`; focus reveal handles document and frame viewports but not
   overflow-scroll containers. Dialog/popover autofocus scopes and CSS reading-flow order.
