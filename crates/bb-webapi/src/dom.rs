@@ -1666,6 +1666,7 @@ pub fn setup_chardata(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     op(vm, proto, "substringData", 2, |vm, c| {
+        crate::idl::require(vm, &c, 2)?;
         let off = to_ulong(vm, &c.arg(0))?;
         let count = to_ulong(vm, &c.arg(1))?;
         let (_, _, d) = cd_this(vm, &c)?;

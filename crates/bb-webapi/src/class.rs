@@ -608,6 +608,16 @@ pub fn install_scope(vm: &mut Vm, h: &Host, scope: Scope) {
         return;
     }
     crate::traversal::install_node_filter(vm);
+    // WebIDL §3.7.3 [LegacyWindowAlias]: more names for interface objects, on Window only
+    // (URL's webkitURL; Geometry §5–6's SVG names; WebKitCSSMatrix is set with DOMMatrix).
+    for (alias, c) in [
+        ("webkitURL", C::URL),
+        ("SVGPoint", C::DOMPoint),
+        ("SVGRect", C::DOMRect),
+        ("SVGMatrix", C::DOMMatrix),
+    ] {
+        bb_js::vm::realm::value(vm, g, alias, Value::Object(ctors[c as usize]));
+    }
     crate::window::install_window_properties(vm, h);
     // The global object is the Window (HTML §7.2); its prototype chain is Window's.
     vm.heap.obj_mut(g).proto = Some(protos[C::Window as usize]);

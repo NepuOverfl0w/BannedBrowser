@@ -151,3 +151,17 @@ fn a_node_of_another_document_is_adopted_where_insertion_puts_it() {
            && back === q && q.parentNode === owner",
     );
 }
+
+#[test]
+fn webidl_argument_counts_default_tojson_and_window_aliases() {
+    check(
+        "var e = []; for (var f of [() => new URLSearchParams().get(), () => URL.canParse(), () => document.createTextNode('x').substringData(1)]) {\
+           try { f(); e.push('ok'); } catch (x) { e.push(x.name); } }\
+         var j = new DOMRect(1, 2, NaN, 4).toJSON();\
+         e.join() === 'TypeError,TypeError,TypeError'\
+           && Object.keys(j).join() === 'x,y,width,height,top,right,bottom,left'\
+           && Number.isNaN(j.left) && Number.isNaN(new DOMRect(1, 2, NaN, 4).right) && j.top === 2\
+           && webkitURL === URL && SVGMatrix === DOMMatrix && SVGPoint === DOMPoint && SVGRect === DOMRect\
+           && DOMMatrix.fromMatrix.length === 0 && Object.keys(new DOMPoint(1).toJSON()).join() === 'x,y,z,w'",
+    );
+}

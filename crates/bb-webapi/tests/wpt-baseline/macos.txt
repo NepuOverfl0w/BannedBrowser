@@ -20,27 +20,6 @@ FileAPI/url/url-lifetime.html	Terminating worker revokes its URLs
 css/geometry/DOMRectList.html	DOMRectList indexed getter
 css/geometry/DOMRectList.html	DOMRectList item()
 css/geometry/DOMRectList.html	DOMRectList length
-css/geometry/idlharness.any.js	DOMMatrix interface: calling setMatrixValue(DOMString) on new DOMMatrix() with too few arguments must throw TypeError
-css/geometry/idlharness.any.js	DOMMatrix interface: legacy window alias
-css/geometry/idlharness.any.js	DOMMatrix interface: operation fromMatrix(optional DOMMatrixInit)
-css/geometry/idlharness.any.js	DOMMatrixReadOnly interface: default toJSON operation on new DOMMatrixReadOnly()
-css/geometry/idlharness.any.js	DOMMatrixReadOnly interface: operation fromMatrix(optional DOMMatrixInit)
-css/geometry/idlharness.any.js	DOMPoint interface: legacy window alias
-css/geometry/idlharness.any.js	DOMPointReadOnly interface: default toJSON operation on new DOMPoint()
-css/geometry/idlharness.any.js	DOMPointReadOnly interface: default toJSON operation on new DOMPointReadOnly()
-css/geometry/idlharness.any.js	DOMQuad interface: default toJSON operation on new DOMQuad()
-css/geometry/idlharness.any.js	DOMRect interface: legacy window alias
-css/geometry/idlharness.any.js	DOMRectList interface: calling item(unsigned long) on [object DOMRectList] with too few arguments must throw TypeError
-css/geometry/idlharness.any.js	DOMRectReadOnly interface: default toJSON operation on new DOMRect()
-css/geometry/idlharness.any.js	DOMRectReadOnly interface: default toJSON operation on new DOMRectReadOnly()
-css/geometry/idlharness.any.js#worker	DOMMatrix interface: operation fromMatrix(optional DOMMatrixInit)
-css/geometry/idlharness.any.js#worker	DOMMatrixReadOnly interface: default toJSON operation on new DOMMatrixReadOnly()
-css/geometry/idlharness.any.js#worker	DOMMatrixReadOnly interface: operation fromMatrix(optional DOMMatrixInit)
-css/geometry/idlharness.any.js#worker	DOMPointReadOnly interface: default toJSON operation on new DOMPoint()
-css/geometry/idlharness.any.js#worker	DOMPointReadOnly interface: default toJSON operation on new DOMPointReadOnly()
-css/geometry/idlharness.any.js#worker	DOMQuad interface: default toJSON operation on new DOMQuad()
-css/geometry/idlharness.any.js#worker	DOMRectReadOnly interface: default toJSON operation on new DOMRect()
-css/geometry/idlharness.any.js#worker	DOMRectReadOnly interface: default toJSON operation on new DOMRectReadOnly()
 custom-elements/CustomElementRegistry-getName.html	customElements.getName must throw when the element interface is not a constructor
 custom-elements/Document-createElement-customized-builtins.html	document.createElement()'s second argument is to be ignored when it's a string
 custom-elements/Document-createElement.html	document.createElement must report a NotSupportedError when the element is adopted into a the document of the template elements during construction
@@ -532,8 +511,6 @@ dom/lists/DOMTokenList-coverage-for-attributes.html	link.sizes in http://www.w3.
 dom/lists/DOMTokenList-coverage-for-attributes.html	output.htmlFor in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/nodes/CharacterData-appendData.html	Comment.appendData()
 dom/nodes/CharacterData-appendData.html	Text.appendData()
-dom/nodes/CharacterData-substringData.html	Comment.substringData() with too few arguments
-dom/nodes/CharacterData-substringData.html	Text.substringData() with too few arguments
 dom/nodes/CharacterData-surrogates.html	Comment.deleteData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.insertData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.replaceData() splitting and creating surrogate pairs
@@ -7482,23 +7459,6 @@ streams/transform-streams/general.any.js#serviceworker	terminate() should abort 
 streams/transform-streams/general.any.js#sharedworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#worker	terminate() should abort writable immediately after readable.cancel()
 url/data-uri-fragment.html	Data URI parsing of fragments
-url/idlharness.any.js	URL interface: calling canParse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
-url/idlharness.any.js	URL interface: calling parse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
-url/idlharness.any.js	URL interface: legacy window alias
-url/idlharness.any.js	URLSearchParams interface: calling append(USVString, USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js	URLSearchParams interface: calling delete(USVString, optional USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js	URLSearchParams interface: calling get(USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js	URLSearchParams interface: calling getAll(USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js	URLSearchParams interface: calling has(USVString, optional USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js	URLSearchParams interface: calling set(USVString, USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URL interface: calling canParse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URL interface: calling parse(USVString, optional USVString) on new URL("http://foo") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling append(USVString, USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling delete(USVString, optional USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling get(USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling getAll(USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling has(USVString, optional USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
-url/idlharness.any.js#worker	URLSearchParams interface: calling set(USVString, USVString) on new URLSearchParams("hi=there&thank=you") with too few arguments must throw TypeError
 url/javascript-urls.window.js	*
 url/javascript-urls.window.js	javascript: URL containing a JavaScript string split over path and query
 url/javascript-urls.window.js	javascript: URL containing a JavaScript string split over path and query and has a U+000A in scheme

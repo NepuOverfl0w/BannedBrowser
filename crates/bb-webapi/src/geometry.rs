@@ -380,7 +380,7 @@ pub fn setup_point_readonly(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         let (_, p) = point_of(vm, &c.this)?;
         let o = vm.new_object();
         for (k, v) in ["x", "y", "z", "w"].iter().zip(p) {
-            bb_js::vm::realm::value(vm, o, k, Value::Number(v));
+            crate::idl::json_field(vm, o, k, Value::Number(v))?;
         }
         Ok(Value::Object(o))
     });
@@ -582,7 +582,7 @@ pub fn setup_quad(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         let pts = quad_points(vm, &c.this)?;
         let o = vm.new_object();
         for (k, p) in ["p1", "p2", "p3", "p4"].iter().zip(pts) {
-            bb_js::vm::realm::value(vm, o, k, Value::Object(p));
+            crate::idl::json_field(vm, o, k, Value::Object(p))?;
         }
         Ok(Value::Object(o))
     });
@@ -920,10 +920,10 @@ pub fn setup_matrix_readonly(vm: &mut Vm, proto: ObjRef, ctor: ObjRef, worker: b
         let (_, m) = matrix_of(vm, &c.this)?;
         let o = vm.new_object();
         for (name, col, row) in FIELDS {
-            bb_js::vm::realm::value(vm, o, name, Value::Number(m.m[col][row]));
+            crate::idl::json_field(vm, o, name, Value::Number(m.m[col][row]))?;
         }
-        bb_js::vm::realm::value(vm, o, "is2D", Value::Bool(m.is_2d));
-        bb_js::vm::realm::value(vm, o, "isIdentity", Value::Bool(m.is_identity()));
+        crate::idl::json_field(vm, o, "is2D", Value::Bool(m.is_2d))?;
+        crate::idl::json_field(vm, o, "isIdentity", Value::Bool(m.is_identity()))?;
         Ok(Value::Object(o))
     });
     if !worker {
@@ -958,10 +958,12 @@ pub fn setup_matrix_readonly(vm: &mut Vm, proto: ObjRef, ctor: ObjRef, worker: b
         ("fromFloat32Array", from_f32),
         ("fromFloat64Array", from_f64),
     ] {
+        // fromMatrix's dictionary argument is optional (length 0).
+        let len = if name == "fromMatrix" { 0 } else { 1 };
         let f = bb_js::vm::realm::native_with(
             vm,
             name,
-            1,
+            len,
             f,
             false,
             vec![Value::Number(C::DOMMatrixReadOnly as u32 as f64)],
@@ -1041,6 +1043,7 @@ pub fn setup_matrix(vm: &mut Vm, proto: ObjRef, ctor: ObjRef, worker: bool) {
         let g = vm.realm.global;
         bb_js::vm::realm::value(vm, g, "WebKitCSSMatrix", Value::Object(ctor));
         op(vm, proto, "setMatrixValue", 1, |vm, c| {
+            crate::idl::require(vm, &c, 1)?;
             let s = rstr(vm, &c.arg(0))?;
             let (o, _) = matrix_of(vm, &c.this)?;
             match parse_transform_list(&s) {
@@ -1064,10 +1067,11 @@ pub fn setup_matrix(vm: &mut Vm, proto: ObjRef, ctor: ObjRef, worker: bool) {
             "fromFloat32Array" => from_f32,
             _ => from_f64,
         };
+        let len = if name == "fromMatrix" { 0 } else { 1 };
         let f = bb_js::vm::realm::native_with(
             vm,
             name,
-            1,
+            len,
             f,
             false,
             vec![Value::Number(C::DOMMatrix as u32 as f64)],

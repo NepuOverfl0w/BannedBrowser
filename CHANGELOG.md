@@ -46,6 +46,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WebIDL details: URL, URLSearchParams, `DOMMatrix.setMatrixValue()`,
+  `DOMRectList.item()` and `CharacterData.substringData()` throw a TypeError when called
+  with too few arguments; default `toJSON()` results of the geometry interfaces have
+  enumerable properties (and DOMRect's edges are NaN when a size is, as its getters now
+  are too); `DOMMatrix.fromMatrix.length` is 0; and the `[LegacyWindowAlias]` names
+  `webkitURL`, `SVGPoint`, `SVGRect` and `SVGMatrix` exist on Window.
 - A DOMParser makes its documents in its own window's realm, with that window's document
   URL (HTML §8.5.1), whichever frame's `parseFromString` is called on it; DOMParser and
   XMLSerializer objects work with any frame's methods.

@@ -564,17 +564,25 @@ fn rect_field(vm: &mut Vm, c: NativeCall) -> R {
         Some(Value::Number(n)) => *n as usize,
         _ => 0,
     };
-    let [x, y, w, h] = r;
-    Ok(Value::Number(match which {
+    Ok(Value::Number(rect_value(r, which)))
+}
+
+/// DOMRectReadOnly field `which` (x, y, width, height, top, right, bottom, left; Geometry
+/// §4): the edges are the min or max of a coordinate and the coordinate plus the size,
+/// NaN when either is (unlike `f64::min`, which skips a NaN).
+fn rect_value([x, y, w, h]: [f64; 4], which: usize) -> f64 {
+    let min = |a: f64, b: f64| if a.is_nan() || b.is_nan() { f64::NAN } else { a.min(b) };
+    let max = |a: f64, b: f64| if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) };
+    match which {
         0 => x,
         1 => y,
         2 => w,
         3 => h,
-        4 => y.min(y + h),
-        5 => x.max(x + w),
-        6 => y.max(y + h),
-        _ => x.min(x + w),
-    }))
+        4 => min(y, y + h),
+        5 => max(x, x + w),
+        6 => max(y, y + h),
+        _ => min(x, x + w),
+    }
 }
 
 pub fn setup_rect_readonly(vm: &mut Vm, proto: ObjRef) {
@@ -584,18 +592,9 @@ pub fn setup_rect_readonly(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "toJSON", 0, |vm, c| {
         let (_, r) = rect_of(vm, &c)?;
         let o = vm.new_object();
-        let [x, y, w, h] = r;
-        for (k, v) in [
-            ("x", x),
-            ("y", y),
-            ("width", w),
-            ("height", h),
-            ("top", y),
-            ("right", x + w),
-            ("bottom", y + h),
-            ("left", x),
-        ] {
-            bb_js::vm::realm::value(vm, o, k, Value::Number(v));
+        // WebIDL §3.7.7 default toJSON: each attribute's value, as its getter returns it.
+        for (i, k) in ["x", "y", "width", "height", "top", "right", "bottom", "left"].iter().enumerate() {
+            crate::idl::json_field(vm, o, k, Value::Number(rect_value(r, i)))?;
         }
         Ok(Value::Object(o))
     });
@@ -631,6 +630,7 @@ pub fn setup_rect(vm: &mut Vm, proto: ObjRef) {
 /// whose indices come from `rect_list_get` (the collections' exotic hooks).
 pub fn setup_rect_list(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "item", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let i = to_ulong(vm, &c.arg(0))?;
         this_of(vm, &c.this, C::DOMRectList)?;
         let Value::Object(o) = c.this else { return Ok(Value::Null) };

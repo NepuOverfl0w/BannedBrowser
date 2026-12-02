@@ -1,9 +1,9 @@
 //! Defining WebIDL members (WebIDL §3.7.4–3.7.6): operations, attributes and constants
 //! are all enumerable, unlike ECMAScript built-ins.
 
-use bb_js::vm::heap::{NativeFn, ObjRef, Prop, Slot};
+use bb_js::vm::heap::{NativeCall, NativeFn, ObjRef, Prop, Slot};
 use bb_js::vm::{realm, PropKey};
-use bb_js::{Value, Vm};
+use bb_js::{JsResult, Value, Vm};
 
 /// A regular operation: writable, enumerable, configurable.
 pub fn op(vm: &mut Vm, on: ObjRef, name: &str, len: u32, f: NativeFn) -> ObjRef {
@@ -13,6 +13,22 @@ pub fn op(vm: &mut Vm, on: ObjRef, name: &str, len: u32, f: NativeFn) -> ObjRef 
         Prop { slot: Slot::Data(Value::Object(m)), writable: true, enumerable: true, configurable: true },
     );
     m
+}
+
+/// WebIDL's overload resolution algorithm: an operation called with fewer arguments than
+/// its shortest overload takes throws a TypeError (before converting any of them).
+pub fn require(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<()> {
+    if c.args.len() < n {
+        let s = if n == 1 { "" } else { "s" };
+        return vm.type_error(&format!("{n} argument{s} required, but only {} present", c.args.len()));
+    }
+    Ok(())
+}
+
+/// WebIDL §3.7.7 default toJSON: `name` as an enumerable data property of the result
+/// (CreateDataProperty).
+pub fn json_field(vm: &mut Vm, o: ObjRef, name: &str, v: Value) -> JsResult<()> {
+    vm.create_data_property_or_throw(o, PropKey::named(name), v)
 }
 
 /// WebIDL §3.7 [Unscopable]: a null-prototype object of enumerable boolean entries.

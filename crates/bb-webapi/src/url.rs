@@ -180,8 +180,12 @@ pub fn setup_url(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             },
         );
     }
-    op(vm, ctor, "canParse", 1, |vm, c| Ok(Value::Bool(api_parse(vm, &c.arg(0), &c.arg(1))?.is_some())));
+    op(vm, ctor, "canParse", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        Ok(Value::Bool(api_parse(vm, &c.arg(0), &c.arg(1))?.is_some()))
+    });
     op(vm, ctor, "parse", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let Some(u) = api_parse(vm, &c.arg(0), &c.arg(1))? else { return Ok(Value::Null) };
         let h = host(vm)?;
         Ok(Value::Object(new_url(vm, &h, None, &u)))
@@ -312,6 +316,7 @@ pub fn setup_params(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     op(vm, proto, "append", 2, |vm, c| {
+        crate::idl::require(vm, &c, 2)?;
         let k = rstr(vm, &c.arg(0))?;
         let v = rstr(vm, &c.arg(1))?;
         let (o, mut l) = params(vm, &c)?;
@@ -320,6 +325,7 @@ pub fn setup_params(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "delete", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let (k, v) = kv_arg(vm, &c)?;
         let (o, mut l) = params(vm, &c)?;
         l.retain(|(n, x)| !(n == &k && v.as_ref().is_none_or(|v| v == x)));
@@ -327,22 +333,26 @@ pub fn setup_params(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "get", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let k = rstr(vm, &c.arg(0))?;
         let (_, l) = params(vm, &c)?;
         Ok(l.into_iter().find(|(n, _)| *n == k).map_or(Value::Null, |(_, v)| js(&v)))
     });
     op(vm, proto, "getAll", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let k = rstr(vm, &c.arg(0))?;
         let (_, l) = params(vm, &c)?;
         let vals = l.into_iter().filter(|(n, _)| *n == k).map(|(_, v)| js(&v)).collect();
         Ok(Value::Object(vm.new_array(vals)))
     });
     op(vm, proto, "has", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let (k, v) = kv_arg(vm, &c)?;
         let (_, l) = params(vm, &c)?;
         Ok(Value::Bool(l.iter().any(|(n, x)| n == &k && v.as_ref().is_none_or(|v| v == x))))
     });
     op(vm, proto, "set", 2, |vm, c| {
+        crate::idl::require(vm, &c, 2)?;
         let k = rstr(vm, &c.arg(0))?;
         let v = rstr(vm, &c.arg(1))?;
         let (o, l) = params(vm, &c)?;

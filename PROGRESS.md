@@ -105,8 +105,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,266,263 / 1,273,937 subtests (99.4 %), 4,490 / 6,282 files fully passing**
-(7,897 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,266,303 / 1,273,937 subtests (99.4 %), 4,495 / 6,282 files fully passing**
+(7,857 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -118,7 +118,7 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 60,935 / 61,591 | 656 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
+| `dom/` | 60,937 / 61,591 | 654 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
 | `html/` (canvas, details, constraints) | 2,980 / 4,950 | 1,970 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
 | `domparsing/` | 535 / 2,748 | 2,213 (streaming HTML insertion, Sanitizer, `setHTML`) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
@@ -132,9 +132,9 @@ directories count more subtests than before. The failures are in
 | `streams/` | 5,601 / 5,755 | 154 (transferable streams) |
 | `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
 | `fullscreen/` | 223 / 248 | 25 (popovers, `::backdrop`, SVG interfaces, layout in the runner) |
-| `url/` | 11,073 / 11,109 | 36 |
+| `url/` | 11,090 / 11,109 | 19 |
 | `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
-| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,242 / 2,339 | 97 |
+| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,263 / 2,339 | 76 |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
 87/87, html5lib tokenizer 7046/7046, WPT tree construction 1959/1959 (+ 14/14 script-on),
