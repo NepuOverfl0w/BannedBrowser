@@ -46,6 +46,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- DeviceOrientationEvent and DeviceMotionEvent (Device Orientation §4.1–4.2, in secure
+  contexts), with DeviceMotionEventAcceleration and DeviceMotionEventRotationRate made
+  from the init dictionaries; `document.createEvent()` knows them. There are no sensors,
+  so the browser never fires them, and `requestPermission()` is missing.
 - WebIDL details: URL, URLSearchParams, `DOMMatrix.setMatrixValue()`,
   `DOMRectList.item()` and `CharacterData.substringData()` throw a TypeError when called
   with too few arguments; default `toJSON()` results of the geometry interfaces have

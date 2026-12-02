@@ -137,6 +137,10 @@ interfaces! {
     TextEvent: UIEvent;
     DragEvent: MouseEvent;
     StorageEvent: Event;
+    DeviceOrientationEvent: Event;
+    DeviceMotionEvent: Event;
+    DeviceMotionEventAcceleration: None;
+    DeviceMotionEventRotationRate: None;
     BeforeUnloadEvent: Event;
     KeyboardEvent: UIEvent;
     FocusEvent: UIEvent;
@@ -392,6 +396,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         }
         C::PointerEvent | C::InputEvent => (crate::events::event_ctor, 1),
         C::CompositionEvent | C::DragEvent | C::StorageEvent => (crate::events::event_ctor, 1),
+        C::DeviceOrientationEvent | C::DeviceMotionEvent => (crate::events::event_ctor, 1),
         C::Text => (crate::dom::text_ctor, 0),
         C::Comment => (crate::dom::comment_ctor, 0),
         C::DocumentFragment => (crate::dom::fragment_ctor, 0),
@@ -525,6 +530,19 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
 }
 
 /// Interfaces exposed on a Window (all but the worker-only ones).
+/// Interfaces exposed only in secure contexts (WebIDL [SecureContext]); the window's URL
+/// stands for its context's.
+fn secure_context_only(c: C) -> bool {
+    // Device Orientation §4.1–4.3.
+    matches!(
+        c,
+        C::DeviceOrientationEvent
+            | C::DeviceMotionEvent
+            | C::DeviceMotionEventAcceleration
+            | C::DeviceMotionEventRotationRate
+    )
+}
+
 fn exposed_in_window(c: C) -> bool {
     !matches!(
         c,
@@ -575,7 +593,8 @@ pub fn install_scope(vm: &mut Vm, h: &Host, scope: Scope) {
             .insert(PropKey::lit("prototype"), Prop::data(Value::Object(proto), false, false, false));
         vm.heap.obj_mut(proto).props.insert(PropKey::lit("constructor"), Prop::method(Value::Object(ctor)));
         realm::to_string_tag(vm, proto, name(c));
-        let exposed = if worker { exposed_in_worker(c, scope) } else { exposed_in_window(c) };
+        let exposed = if worker { exposed_in_worker(c, scope) } else { exposed_in_window(c) }
+            && (!secure_context_only(c) || crate::service_worker::potentially_trustworthy(&h.url.borrow()));
         if exposed {
             realm::value(vm, g, name(c), Value::Object(ctor));
         }
@@ -689,6 +708,10 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::FocusEvent => crate::events::setup_focus_event(vm, proto),
         C::CompositionEvent | C::TextEvent | C::DragEvent | C::StorageEvent | C::BeforeUnloadEvent => {
             crate::events::setup_more_events(vm, proto, c)
+        }
+        C::DeviceOrientationEvent | C::DeviceMotionEvent => crate::events::setup_simple_event(vm, proto, c),
+        C::DeviceMotionEventAcceleration | C::DeviceMotionEventRotationRate => {
+            crate::events::setup_device_motion_values(vm, proto, c)
         }
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),

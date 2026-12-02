@@ -321,8 +321,6 @@ dom/events/EventListener-invoke-legacy.html	Legacy listener of transitionend
 dom/events/EventListener-invoke-legacy.html	Listener of animationend
 dom/events/EventListener-invoke-legacy.html	Listener of animationstart
 dom/events/EventListener-invoke-legacy.html	Listener of transitionend
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (DeviceMotionEvent).
-dom/events/EventTarget-dispatchEvent.html	If the event's initialized flag is not set, an InvalidStateError must be thrown (DeviceOrientationEvent).
 dom/events/click-on-absolute-pseudo.html	Click on pseudo-element that disappears on mousedown
 dom/events/event-global-event-targets.html	window.event is set when dispatching on Performance
 dom/events/event-global-extra.window.js	Listener from a different global
@@ -555,23 +553,11 @@ dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html	Javasc
 dom/nodes/Document-contentType/contentType/contenttype_jpg.html	JPG document.contentType === 'image/jpeg'
 dom/nodes/Document-contentType/contentType/contenttype_png.html	PNG document.contentType === 'image/png'
 dom/nodes/Document-contentType/contentType/contenttype_txt.html	TXT document.contentType === 'text/plain'
-dom/nodes/Document-createEvent.https.html	DEVICEMOTIONEVENT should be an alias for DeviceMotionEvent.
-dom/nodes/Document-createEvent.https.html	DEVICEORIENTATIONEVENT should be an alias for DeviceOrientationEvent.
-dom/nodes/Document-createEvent.https.html	DeviceMotionEvent should be an alias for DeviceMotionEvent.
-dom/nodes/Document-createEvent.https.html	DeviceOrientationEvent should be an alias for DeviceOrientationEvent.
 dom/nodes/Document-createEvent.https.html	TOUCHEVENT should be an alias for TouchEvent.
 dom/nodes/Document-createEvent.https.html	TouchEvent should be an alias for TouchEvent.
-dom/nodes/Document-createEvent.https.html	createEvent('DEVICEMOTIONEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('DEVICEORIENTATIONEVENT') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('DeviceMotionEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('DeviceOrientationEvent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('TOUCHEVENT') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('TouchEvent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('devicemotionevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	createEvent('deviceorientationevent') should be initialized correctly.
 dom/nodes/Document-createEvent.https.html	createEvent('touchevent') should be initialized correctly.
-dom/nodes/Document-createEvent.https.html	devicemotionevent should be an alias for DeviceMotionEvent.
-dom/nodes/Document-createEvent.https.html	deviceorientationevent should be an alias for DeviceOrientationEvent.
 dom/nodes/Document-createEvent.https.html	touchevent should be an alias for TouchEvent.
 dom/nodes/Document-getElementById.html	Calling document.getElementById with an empty string argument.
 dom/nodes/Document-importNode.html	Import an Attr node with namespace/prefix correctly.

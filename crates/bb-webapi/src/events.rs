@@ -237,6 +237,22 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ("storageArea", 'n', Value::Null),
             ("url", 's', js("")),
         ],
+        // Device Orientation §4.1 DeviceOrientationEventInit (N: double?, null by default).
+        C::DeviceOrientationEvent => vec![
+            ("absolute", 'b', Value::Bool(false)),
+            ("alpha", 'N', Value::Null),
+            ("beta", 'N', Value::Null),
+            ("gamma", 'N', Value::Null),
+        ],
+        // Device Orientation §4.2 DeviceMotionEventInit: A and T are the acceleration and
+        // rotation rate dictionaries, which become DeviceMotionEventAcceleration and
+        // DeviceMotionEventRotationRate objects (null when absent).
+        C::DeviceMotionEvent => vec![
+            ("acceleration", 'A', Value::Null),
+            ("accelerationIncludingGravity", 'A', Value::Null),
+            ("interval", 'd', Value::Number(0.0)),
+            ("rotationRate", 'T', Value::Null),
+        ],
         // HTML §7.4.6.5 PopStateEventInit and §7.4.6.6 HashChangeEventInit.
         C::PopStateEvent => {
             vec![("state", 'a', Value::Null), ("hasUAVisualTransition", 'b', Value::Bool(false))]
@@ -273,6 +289,47 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
 }
 
 /// Event and subclass constructors (DOM §2.5 "inner event creation steps").
+/// A WebIDL `double?` dictionary member: null (or undefined) stays null; anything else must
+/// be a finite number.
+fn nullable_double(vm: &mut Vm, v: &Value, name: &str) -> R {
+    if v.is_nullish() {
+        return Ok(Value::Null);
+    }
+    let n = vm.to_number(v)?;
+    if !n.is_finite() {
+        return vm.type_error(&format!("{name} must be a finite number"));
+    }
+    Ok(Value::Number(n))
+}
+
+/// DeviceMotionEventAcceleration (x, y, z) and DeviceMotionEventRotationRate (alpha, beta,
+/// gamma), Device Orientation §4.2: read-only values a DeviceMotionEvent made from its init
+/// dictionary, in the object's slots.
+pub fn setup_device_motion_values(vm: &mut Vm, proto: ObjRef, c: C) {
+    let names =
+        if c == C::DeviceMotionEventAcceleration { ["x", "y", "z"] } else { ["alpha", "beta", "gamma"] };
+    for (i, n) in names.iter().enumerate() {
+        attr_with(
+            vm,
+            proto,
+            n,
+            |vm, c| {
+                let s = callee_slots(vm, c.callee);
+                let (class, i) = match (s.first(), s.get(1)) {
+                    (Some(Value::Number(k)), Some(Value::Number(i))) => (*k as u32, *i as usize),
+                    _ => return Ok(Value::Undefined),
+                };
+                let class = crate::class::from_u32(class).unwrap_or(C::DeviceMotionEventAcceleration);
+                this_of(vm, &c.this, class)?;
+                let Value::Object(o) = c.this else { return Ok(Value::Null) };
+                Ok(slot(vm, o, i))
+            },
+            None,
+            vec![Value::Number(c as u32 as f64), Value::Number(i as f64)],
+        );
+    }
+}
+
 pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Failed to construct: use 'new'") };
     if c.args.is_empty() {
@@ -322,6 +379,27 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 }
                 Value::Number(n as f32 as f64)
             }
+            ('N', _) => nullable_double(vm, &v, name)?,
+            ('A', _) | ('T', _) => {
+                let (class, names) = if kind == 'A' {
+                    (C::DeviceMotionEventAcceleration, ["x", "y", "z"])
+                } else {
+                    (C::DeviceMotionEventRotationRate, ["alpha", "beta", "gamma"])
+                };
+                if !matches!(v, Value::Object(_) | Value::Null) {
+                    return vm.type_error(&format!("{name} must be a dictionary"));
+                }
+                let mut values = Vec::with_capacity(3);
+                for n in names {
+                    let x = dict_get(vm, &v, n)?;
+                    values.push(nullable_double(vm, &x, n)?);
+                }
+                let o = vm.new_host_object(Some(h.proto(class)), class as u32, 0, false);
+                if let Some(ho) = vm.host_obj_mut(o) {
+                    ho.slots = values;
+                }
+                Value::Object(o)
+            }
             // DOMString?: null stays null.
             ('S', Value::Null) => Value::Null,
             ('S', _) => js(&rstr(vm, &v)?),
@@ -370,6 +448,8 @@ pub fn create_event(vm: &mut Vm, c: NativeCall) -> R {
         "textevent" => C::TextEvent,
         "dragevent" => C::DragEvent,
         "storageevent" => C::StorageEvent,
+        "deviceorientationevent" => C::DeviceOrientationEvent,
+        "devicemotionevent" => C::DeviceMotionEvent,
         "beforeunloadevent" => C::BeforeUnloadEvent,
         "messageevent" => C::MessageEvent,
         "hashchangeevent" => C::HashChangeEvent,

@@ -165,3 +165,17 @@ fn webidl_argument_counts_default_tojson_and_window_aliases() {
            && DOMMatrix.fromMatrix.length === 0 && Object.keys(new DOMPoint(1).toJSON()).join() === 'x,y,z,w'",
     );
 }
+
+#[test]
+fn device_orientation_and_motion_events_are_constructible_without_sensors() {
+    check(
+        "var o = new DeviceOrientationEvent('deviceorientation', {alpha: 1, absolute: true});\
+         var m = new DeviceMotionEvent('devicemotion', {acceleration: {x: 1}, rotationRate: {gamma: 2}, interval: 16});\
+         var bad; try { new DeviceOrientationEvent('x', {beta: NaN}); } catch (e) { bad = e.name; }\
+         var c = document.createEvent('devicemotionevent');\
+         o.alpha === 1 && o.beta === null && o.absolute === true\
+           && m.acceleration instanceof DeviceMotionEventAcceleration && m.acceleration.x === 1 && m.acceleration.y === null\
+           && m.accelerationIncludingGravity === null && m.rotationRate.gamma === 2 && m.interval === 16\
+           && bad === 'TypeError' && c instanceof DeviceMotionEvent && c.type === ''",
+    );
+}
