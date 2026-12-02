@@ -113,6 +113,8 @@ pub enum Pending {
     /// An img element's image request (HTML §4.8.4.3), for one run of "update the image
     /// data".
     Image(NodeRef, u64),
+    /// An async external classic script's fetch (HTML §4.12.1.1).
+    Script(NodeRef),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -1879,10 +1881,17 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Fetch { mode, redirect, origin, .. } => (mode.clone(), *redirect, origin.clone()),
         // XHR requests are CORS requests that follow redirects.
         Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
-        // An img without crossorigin makes a no-cors request (HTML §4.8.4.3).
-        Pending::Image(..) => ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
+        // An img without crossorigin makes a no-cors request (HTML §4.8.4.3), and so does a
+        // classic script without crossorigin (§4.12.1.1 "fetch a classic script").
+        Pending::Image(..) | Pending::Script(_) => {
+            ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
+        }
     };
-    let destination = if matches!(pending, Pending::Image(..)) { "image" } else { "" };
+    let destination = match pending {
+        Pending::Image(..) => "image",
+        Pending::Script(_) => "script",
+        _ => "",
+    };
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
         let partition = h.embedder.storage_partition();
@@ -2274,6 +2283,10 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         Pending::Xhr(x) => xhr_complete(vm, h, x, Err("opaque response".into())),
         // An image decodes from the response a service worker gave, opaque or not.
         Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, Ok(resp)),
+        Pending::Script(s) => {
+            crate::loader::script_fetched(vm, h, s, Ok(resp));
+            Ok(())
+        }
     }
 }
 
@@ -2588,8 +2601,28 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         Pending::Xhr(x) => xhr_complete(vm, h, x, result)?,
         Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, result)?,
+        Pending::Script(s) => crate::loader::script_fetched(vm, h, s, result),
     }
     Ok(())
+}
+
+/// Start an async external classic script's fetch (HTML §4.12.1.1 "fetch a classic
+/// script": no-cors, credentials included, destination "script").
+pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef) {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        headers: vec![("accept".into(), "*/*".into())],
+        body: None,
+        credentials: Credentials::Include,
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy: String::new(),
+        keepalive: false,
+    };
+    start(vm, h, req, Pending::Script(s), Value::Undefined);
 }
 
 // ---- AbortController / AbortSignal (DOM §3.1–3.2) ----

@@ -654,11 +654,11 @@ fn adopt_steps(vm: &mut Vm, h: &Host, node: NodeRef, doc: u32) -> JsResult<NodeR
         }
     }
     h.mo.borrow_mut().remap(&packed);
-    {
-        let mut started = h.started_scripts.borrow_mut();
+    for set in [&h.started_scripts, &h.unforced_scripts] {
+        let mut set = set.borrow_mut();
         for &(ok, nk) in &packed {
-            if started.remove(&ok) {
-                started.insert(nk);
+            if set.remove(&ok) {
+                set.insert(nk);
             }
         }
     }

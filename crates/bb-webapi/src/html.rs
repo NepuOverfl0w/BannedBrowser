@@ -407,7 +407,8 @@ fn parse_html_fragment(
         (frag, all)
     })?;
     // Scripts stay unable to run unless asked for; the ones the end of the input closed
-    // never run (they are already started).
+    // never run (they are already started). The fragment parser sets "force async" to false,
+    // except for scripts it parses to run (`runScripts`), which run as async ones.
     let scripts: Vec<u64> = with_doc(vm, h, doc, |d| {
         pairs
             .iter()
@@ -415,6 +416,9 @@ fn parse_html_fragment(
             .map(|(_, new)| NodeRef { doc, id: *new }.pack())
             .collect()
     })?;
+    if !scripts_run {
+        h.unforced_scripts.borrow_mut().extend(scripts.iter().copied());
+    }
     h.started_scripts.borrow_mut().extend(scripts);
     // The parser appended their attributes: details elements' steps run.
     crate::details::parsed(vm, h, doc, before);
@@ -770,7 +774,25 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "src", "src", Url);
             s(vm, &["type", "charset", "crossOrigin", "integrity", "referrerPolicy", "event"]);
             reflect(vm, proto, "htmlFor", "for", Str);
-            reflect(vm, proto, "async", "async", Bool);
+            // HTML §4.12.1 async: true when "force async" is or the attribute is present; the
+            // setter clears "force async".
+            attr(
+                vm,
+                proto,
+                "async",
+                |vm, c| {
+                    let (h, n) = this_node(vm, &c.this, C::HTMLScriptElement)?;
+                    let forced = !h.unforced_scripts.borrow().contains(&n.pack());
+                    Ok(Value::Bool(forced || with_doc(vm, &h, n.doc, |d| d.attr(n.id, "async").is_some())?))
+                },
+                Some(|vm, c| {
+                    let on = vm.to_boolean(&c.arg(0));
+                    let (h, n) = this_node(vm, &c.this, C::HTMLScriptElement)?;
+                    h.unforced_scripts.borrow_mut().insert(n.pack());
+                    crate::mutation::set_or_remove(vm, &h, n, "async", on.then_some(""))?;
+                    Ok(Value::Undefined)
+                }),
+            );
             reflect(vm, proto, "defer", "defer", Bool);
             reflect(vm, proto, "noModule", "nomodule", Bool);
             attr(vm, proto, "text", crate::dom::text_content_get, Some(crate::dom::text_content_set));

@@ -477,6 +477,9 @@ pub struct Nodes {
     pub handlers: RefCell<HashMap<(ObjRef, String), Value>>,
     /// Scripts that have "already started" (HTML §4.12.1), by packed node.
     pub started_scripts: RefCell<HashSet<u64>>,
+    /// Scripts whose "force async" is false (HTML §4.12.1): the parsers' and those an
+    /// `async` attribute or the `async` setter touched. Every other script's is true.
+    pub unforced_scripts: RefCell<HashSet<u64>>,
     /// Documents changed since their windows last laid out (see `Host::take_dirty`).
     pub dirty_docs: RefCell<HashSet<u32>>,
     /// Forms currently running validation/submit events (prevents recursive submission).
@@ -618,6 +621,7 @@ impl Nodes {
         self.listeners.borrow_mut().retain(|k, _| !gone.contains(k));
         self.handlers.borrow_mut().retain(|(k, _), _| !gone.contains(k));
         self.started_scripts.borrow_mut().retain(|&k| !dead(k));
+        self.unforced_scripts.borrow_mut().retain(|&k| !dead(k));
         self.dirty_docs.borrow_mut().retain(|d| !dead_docs.contains(d));
         self.mo.borrow_mut().release(realm, &dead);
         self.ce.borrow_mut().release(realm, &dead);
@@ -638,6 +642,7 @@ impl Host {
             listeners: RefCell::default(),
             handlers: RefCell::default(),
             started_scripts: RefCell::default(),
+            unforced_scripts: RefCell::default(),
             dirty_docs: RefCell::default(),
             submitting_forms: RefCell::new(HashSet::new()),
             input_files: RefCell::default(),
@@ -797,7 +802,7 @@ impl Host {
                     push(signal, out);
                 }
                 crate::net::Pending::Xhr(o) => out.push(*o),
-                crate::net::Pending::Image(..) => {}
+                crate::net::Pending::Image(..) | crate::net::Pending::Script(_) => {}
             }
         }
     }

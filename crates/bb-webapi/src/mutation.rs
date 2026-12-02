@@ -673,6 +673,14 @@ fn handle_change_steps(
         if matches!(local, "width" | "height") && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "canvas"))? {
             crate::canvas::size_changed(vm, h, n)?;
         }
+        // HTML §4.12.1 script attribute change steps: an async attribute added clears
+        // "force async".
+        if local == "async"
+            && old_value.is_none()
+            && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "script") && d.attr(n.id, "async").is_some())?
+        {
+            h.unforced_scripts.borrow_mut().insert(n.pack());
+        }
         // HTML §4.12.1: a src attribute set on a connected script element that hasn't
         // started prepares it.
         if local == "src" && n.doc == h.main() && !h.started_scripts.borrow().contains(&n.pack()) {

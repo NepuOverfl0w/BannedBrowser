@@ -74,3 +74,19 @@ fn unsafe_methods_sanitize_only_when_asked_and_parse_html_sanitizes() {
     );
     assert_eq!(out, "<b onclick=\"x\">a</b><!--c--> | a<i>i</i> | <p>x</p> | ");
 }
+
+#[test]
+fn force_async_is_set_on_script_made_scripts_and_cleared_by_the_parser_and_the_setter() {
+    let out = eval(
+        "var made = document.createElement('script');\
+         var d = document.createElement('div'); d.innerHTML = '<script></script>';\
+         var parsed = d.firstChild;\
+         var run = document.createElement('div'); run.setHTMLUnsafe('<script></script>', {runScripts: true});\
+         var set = document.createElement('script'); set.async = false;\
+         var attr = document.createElement('script'); attr.setAttribute('async', ''); attr.removeAttribute('async');\
+         [made.async, parsed.async, run.firstChild.async, set.async, attr.async].join()",
+    );
+    // HTML §4.12.1: "force async" starts true; parsers, the async setter and an added async
+    // attribute clear it.
+    assert_eq!(out, "true,false,true,false,false");
+}

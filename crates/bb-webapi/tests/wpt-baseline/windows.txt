@@ -988,22 +988,6 @@ domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWit
 domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe on a detached node with no default policy throws TypeError before HierarchyRequestError.
 domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe on head (parent is the html element) with no default policy throws TypeError before HierarchyRequestError.
 domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe with trusted types and no default policy throws.
-domparsing/createContextualFragment-external-scripts-async.html	External scripts from createContextualFragment() have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	ShadowRoot.appendHTMLUnsafe with { runScripts: true }: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	ShadowRoot.prependHTMLUnsafe with { runScripts: true }: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	ShadowRoot.setHTMLUnsafe with { runScripts: true }: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	afterHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	afterHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	appendHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	appendHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	beforeHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	beforeHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	prependHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	prependHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	replaceWithHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	replaceWithHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
-domparsing/html-unsafe-external-scripts-async.html	setHTMLUnsafe with { runScripts: true } on connected element: external scripts execute as async
-domparsing/html-unsafe-external-scripts-async.html	setHTMLUnsafe with { runScripts: true } on disconnected element: external scripts have async=true and execute as async once connected
 domparsing/insert_adjacent_html.html	Inserting kids of the <html> element should not do weird things with implied <body>/<head> tags
 domparsing/positional-methods-with-parser-options.html	*
 domparsing/positional-methods-with-trusted-types-no-createParserOptions.html	*
@@ -5920,24 +5904,6 @@ service-workers/service-worker/resource-timing-fetch-variants.https.html	Redirec
 service-workers/service-worker/resource-timing-fetch-variants.https.html	requestStart should never be before fetchStart
 service-workers/service-worker/resource-timing.sub.https.html	Controlled resource loads
 service-workers/service-worker/resource-timing.sub.https.html	Non-controlled resource loads
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=1
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=1&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=2
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&clone=2&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=basic&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=1
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=1&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=2
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&clone=2&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=default&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=1
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=1&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&clone=2&passThroughCache=true
-service-workers/service-worker/respond-with-body-accessed-response.https.html	test: type=opaque&passThroughCache=true
 service-workers/service-worker/same-site-cookies.https.html	*
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in a normal iframe
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by an attribute with allow-scripts and allow-same-origin flag

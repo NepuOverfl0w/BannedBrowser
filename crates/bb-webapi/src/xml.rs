@@ -158,7 +158,9 @@ pub fn mark_scripts_started(h: &Host, idx: u32) {
             .map(|x| NodeRef { doc: idx, id: x }.pack())
             .collect()
     };
-    h.started_scripts.borrow_mut().extend(scripts);
+    h.started_scripts.borrow_mut().extend(scripts.iter().copied());
+    // The parser that made them set their "force async" to false.
+    h.unforced_scripts.borrow_mut().extend(scripts);
 }
 
 /// The fragment serializing algorithm for an XML document's node: its children (or the node

@@ -46,6 +46,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- A script element's "force async" flag (HTML §4.12.1): `async` is true for scripts made
+  by script (`createElement`, `runScripts`) until the `async` setter or an added `async`
+  attribute clears it; the parsers clear it for theirs. Script-inserted async external
+  classic scripts are fetched in the background and run as soon as they arrive, not in
+  insertion order.
 - The HTML Sanitizer and the HTML insertion methods (HTML §8.5.2, §8.6):
   - The Sanitizer interface: its configuration is canonicalized and validated, `get()`
     sorts it, and `allowElement()`, `removeElement()`, `replaceElementWithChildren()`,

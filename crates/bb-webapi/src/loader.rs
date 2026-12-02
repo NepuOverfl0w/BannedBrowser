@@ -15,6 +15,21 @@ use bb_js::{JsResult, Value, Vm};
 use crate::class::C;
 use crate::host::*;
 
+/// HTML §13.2.6.4.4: the script elements the parser created (nodes `from` on of document
+/// `doc`) have "force async" false.
+pub fn mark_parser_scripts(h: &Host, doc: u32, from: usize) {
+    let scripts: Vec<u64> = {
+        let Ok(docs) = h.docs.try_borrow() else { return };
+        let Some(d) = docs.get(doc as usize) else { return };
+        (from..d.len())
+            .map(|i| NodeId(i as u32))
+            .filter(|&x| d.is_html(x, "script"))
+            .map(|x| NodeRef { doc, id: x }.pack())
+            .collect()
+    };
+    h.unforced_scripts.borrow_mut().extend(scripts);
+}
+
 /// Run the parser on the window's document until a script element closes (or until the tokenizer
 /// passes `end`, for document.write).
 fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
@@ -51,6 +66,7 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             h.dirty.set(true);
             (r, before)
         };
+        mark_parser_scripts(h, h.main(), before);
         parsed_records(vm, h, before);
         parsed_slots(vm, h, before);
         crate::details::parsed(vm, h, h.main(), before);
@@ -398,6 +414,8 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         )
     });
     let Ok((ty, src, defer, is_async, nomodule, connected, text)) = info else { return };
+    // §4.12.1.1: a script with "force async" set is async like one with the attribute.
+    let is_async = is_async || !h.unforced_scripts.borrow().contains(&s.pack());
     if !connected || s.doc != h.main() {
         return;
     }
@@ -448,6 +466,20 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         h.deferred.borrow_mut().push(s);
         return;
     }
+    // An async external classic script (its attribute or "force async"): fetched in the
+    // background, it runs as soon as it arrives, whatever the order (§4.12.1.1 step 32).
+    if !parser_inserted && is_async && ty == ScriptType::Classic {
+        let url = h.prepared_scripts.borrow().get(&s.pack()).and_then(|p| match &p.url {
+            Some(Ok(u)) if p.blob_source.is_none() && matches!(u.scheme(), "http" | "https") => {
+                Some(u.clone())
+            }
+            _ => None,
+        });
+        if let Some(url) = url {
+            crate::net::start_script(vm, h, url, s);
+            return;
+        }
+    }
     // A script-inserted external script runs when fetched, as a task.
     if !parser_inserted && src.is_some() {
         h.tasks.borrow_mut().push_back(Task::Script(s));
@@ -478,6 +510,54 @@ fn prefetch_module(vm: &mut Vm, h: &Host, s: NodeRef, src: Option<&str>, text: &
 
 /// Run a queued script element (Task::Script).
 pub fn run_script_task(vm: &mut Vm, h: &Host, s: NodeRef) {
+    execute_element(vm, h, s);
+}
+
+/// An async external script's fetch finished (`net::start_script`): run it with the
+/// response's source (decoded with its charset, else the element's or document's
+/// encoding), or fire `error` for a network error or a status that isn't ok (an opaque
+/// response's status 0 counts as fetched).
+pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::net::HttpResponse, String>) {
+    let source = match result {
+        // A no-cors script may come back opaque (a service worker's cached response: status
+        // 0 here); "fetch a classic script" checks its internal response, whose body this is.
+        Ok(r) if (200..300).contains(&r.status) || r.status == 0 => {
+            let fallback = with_doc(vm, h, s.doc, |doc| {
+                doc.attr(s.id, "charset")
+                    .and_then(|label| encoding_rs::Encoding::for_label(label.as_bytes()))
+                    .unwrap_or(doc.encoding)
+            })
+            .unwrap_or(encoding_rs::UTF_8);
+            let content_type = r
+                .headers
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+                .map(|(_, v)| v.clone())
+                .unwrap_or_default();
+            let encoding = encoding_rs::Encoding::for_bom(&r.body)
+                .map(|(e, _)| e)
+                .or_else(|| {
+                    crate::multipart::parameters(&content_type).and_then(|(_, params)| {
+                        params
+                            .into_iter()
+                            .find(|(n, _)| n == "charset")
+                            .and_then(|(_, l)| encoding_rs::Encoding::for_label(l.as_bytes()))
+                    })
+                })
+                .unwrap_or(fallback);
+            Ok(encoding.decode_with_bom_removal(&r.body).0.into_owned())
+        }
+        Ok(r) => Err(format!("HTTP {}", r.status)),
+        // The embedder may have no background network (only `fetch_script`): the script
+        // is fetched the ordinary way, in a task (which reports an error if that fails too).
+        Err(_) => {
+            h.tasks.borrow_mut().push_back(Task::Script(s));
+            return;
+        }
+    };
+    if let Some(p) = h.prepared_scripts.borrow_mut().get_mut(&s.pack()) {
+        p.blob_source = Some(source);
+    }
     execute_element(vm, h, s);
 }
 
