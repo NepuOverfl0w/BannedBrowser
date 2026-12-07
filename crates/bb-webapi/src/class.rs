@@ -665,6 +665,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::CharacterData => {
             crate::dom::setup_chardata(vm, proto);
             crate::html_insert::setup_beside(vm, proto, C::CharacterData);
+            crate::html_stream::setup_beside(vm, proto, C::CharacterData);
         }
         C::Text => {
             crate::dom::setup_text(vm, proto);

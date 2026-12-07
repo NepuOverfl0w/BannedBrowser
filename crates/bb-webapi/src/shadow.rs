@@ -417,6 +417,8 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "getHTML", 0, get_html);
     crate::html_insert::setup_into(vm, proto, C::Element);
     crate::html_insert::setup_beside(vm, proto, C::Element);
+    crate::html_stream::setup_into(vm, proto, C::Element);
+    crate::html_stream::setup_beside(vm, proto, C::Element);
 }
 
 pub fn setup_text(vm: &mut Vm, proto: ObjRef) {
@@ -530,6 +532,7 @@ pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
     );
     op(vm, proto, "getHTML", 0, get_html);
     crate::html_insert::setup_into(vm, proto, C::ShadowRoot);
+    crate::html_stream::setup_into(vm, proto, C::ShadowRoot);
     crate::events::setup_named_handlers(vm, proto, &["onslotchange"]);
 }
 

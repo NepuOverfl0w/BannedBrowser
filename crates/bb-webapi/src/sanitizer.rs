@@ -959,6 +959,18 @@ fn sanitize_children(doc: &mut Document, parent: NodeId, config: &Config) {
 
 /// Keep element `k`: drop its disallowed attributes, then sanitize what it holds.
 fn sanitize_element(doc: &mut Document, k: NodeId, config: &Config) {
+    drop_attributes(doc, k, config);
+    if let Some(t) = doc.template_of(k) {
+        sanitize_children(doc, t, config);
+    }
+    if let Some(root) = doc.shadow_root(k) {
+        sanitize_children(doc, root, config);
+    }
+    sanitize_children(doc, k, config);
+}
+
+/// Drop the attributes of element `k` that `config` doesn't allow.
+fn drop_attributes(doc: &mut Document, k: NodeId, config: &Config) {
     let Some(e) = doc.element(k) else { return };
     let (local, ns) = (e.name.clone(), ns_url(e.ns));
     let dropped: Vec<(Namespace, String)> = e
@@ -976,13 +988,37 @@ fn sanitize_element(doc: &mut Document, k: NodeId, config: &Config) {
             doc.clear_is_value(k);
         }
     }
-    if let Some(t) = doc.template_of(k) {
-        sanitize_children(doc, t, config);
+}
+
+/// A parser sanitizer configuration (HTML §13.2.4.5) for a parser that sanitizes as it
+/// inserts (the streaming methods): elements' attributes are sanitized when they are
+/// created, and each element, comment and processing instruction is kept, removed or
+/// replaced with its children as it would be inserted.
+pub struct ParserFilter(pub Config);
+
+impl bb_html::tree_builder::InsertFilter for ParserFilter {
+    fn element(&self, doc: &mut Document, el: NodeId) -> bb_html::tree_builder::FilterAction {
+        use bb_html::tree_builder::FilterAction as F;
+        drop_attributes(doc, el, &self.0);
+        let Some(e) = doc.element(el) else { return F::Keep };
+        match self.0.action(&e.name, ns_url(e.ns)) {
+            Action::Keep => F::Keep,
+            Action::Remove => F::Remove,
+            Action::ReplaceWithChildren => F::ReplaceWithChildren,
+        }
     }
-    if let Some(root) = doc.shadow_root(k) {
-        sanitize_children(doc, root, config);
+
+    fn keep(&self, doc: &Document, node: NodeId) -> bool {
+        match &doc.node(node).data {
+            NodeData::Comment(_) => self.0.comments == Some(true),
+            NodeData::ProcessingInstruction { target, .. } => self.0.allows_processing_instruction(target),
+            _ => true,
+        }
     }
-    sanitize_children(doc, k, config);
+
+    fn keep_attribute(&self, element: &str, name: &str, value: &str) -> bool {
+        self.0.allows_attribute(name, None, value, element, Some(Namespace::Html.url()))
+    }
 }
 
 /// Remove `node` from `parent`; text on its two sides becomes one Text node, as the parser

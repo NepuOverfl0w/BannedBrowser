@@ -400,6 +400,8 @@ pub struct Host {
     pub pending_popups: RefCell<Vec<Url>>,
     /// Shared objects made once (e.g. the isTrusted getter), by name.
     pub misc: RefCell<HashMap<&'static str, ObjRef>>,
+    /// The HTML streaming methods' parsers, by id (HTML §8.5.3).
+    pub html_streams: RefCell<Vec<crate::html_stream::StreamSlot>>,
     /// Set while an error is being reported, so an error in an error handler isn't again.
     pub reporting: Cell<bool>,
     pub strings: RefCell<HashMap<&'static str, String>>,
@@ -691,6 +693,7 @@ impl Host {
             pending_navigation: RefCell::new(None),
             pending_popups: RefCell::default(),
             misc: RefCell::default(),
+            html_streams: RefCell::default(),
             reporting: Cell::new(false),
             strings: RefCell::default(),
             pending: RefCell::default(),

@@ -3058,5 +3058,36 @@
     return identity.readable.object;
   }
   const isStream = (value) => RS.has(value);
-  return { classes, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
+  // A WritableStream over host algorithms (HTML §8.5.3 "stream HTML"): `write` throws to
+  // reject a write, `close` returns the close promise, `abort` aborts the host's work.
+  function writableSink(write, close, abort) {
+    return createWritableStream(
+      () => undefined,
+      (chunk) => {
+        try {
+          write(chunk);
+          return resolved(undefined);
+        } catch (e) {
+          return rejected(e);
+        }
+      },
+      () => {
+        try {
+          return close();
+        } catch (e) {
+          return rejected(e);
+        }
+      },
+      (reason) => {
+        abort(reason);
+        return resolved(undefined);
+      }
+    ).object;
+  }
+  // Streams "error a WritableStream".
+  function errorWritable(stream, e) {
+    const s = WS.get(stream);
+    if (s !== undefined && s.state === "writable") writableStreamDefaultControllerErrorIfNeeded(s.controller, e);
+  }
+  return { classes, writableSink, errorWritable, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
 });

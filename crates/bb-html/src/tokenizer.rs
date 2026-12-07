@@ -207,6 +207,12 @@ pub struct Tokenizer {
     /// Set by the tree builder: adjusted current node is not in the HTML namespace.
     pub allow_cdata: bool,
     eof_emitted: bool,
+    /// The input is still open (a streaming fragment parser, HTML §8.5.3): running out of
+    /// input waits for more instead of meaning end-of-file, until the input is closed.
+    open: bool,
+    /// The last chunk appended to open input ended in a CR (turned into LF), so a LF
+    /// starting the next chunk is the same newline.
+    pending_cr: bool,
     /// Parse errors seen (count only; messages are not needed yet).
     pub errors: usize,
 }
@@ -265,7 +271,94 @@ impl Tokenizer {
             last_start_tag: None,
             allow_cdata: false,
             eof_emitted: false,
+            open: false,
+            pending_cr: false,
             errors: 0,
+        }
+    }
+
+    /// Make the input open: the tokenizer waits at its end (see [`Tokenizer::token_ready`])
+    /// until [`Tokenizer::close_input`].
+    pub fn open_input(&mut self) {
+        self.open = true;
+    }
+
+    /// Append `text` to the end of open input (preprocessed like the rest of the input).
+    pub fn append_input(&mut self, text: &str) {
+        let mut it = text.chars().peekable();
+        if self.pending_cr && it.peek() == Some(&'\n') {
+            it.next();
+        }
+        self.pending_cr = false;
+        while let Some(c) = it.next() {
+            if c == '\r' {
+                if it.peek() == Some(&'\n') {
+                    it.next();
+                } else if it.peek().is_none() {
+                    self.pending_cr = true;
+                }
+                self.input.push('\n');
+            } else {
+                self.input.push(c);
+            }
+        }
+    }
+
+    /// Close the input (the explicit "EOF" character): its end is end-of-file again.
+    pub fn close_input(&mut self) {
+        self.open = false;
+    }
+
+    /// Whether the input is open (still waiting for more).
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// Tokenize until a token is ready: false when open input ran out first (characters
+    /// tokenized so far are queued as a token, so text shows up without waiting).
+    pub fn token_ready(&mut self) -> bool {
+        loop {
+            if !self.queue.is_empty() || self.eof_emitted {
+                return true;
+            }
+            if self.open && self.starved() {
+                self.flush_chars();
+                return !self.queue.is_empty();
+            }
+            self.step();
+        }
+    }
+
+    /// Whether the next step can't run yet because open input ended: it would consume a
+    /// character that isn't there, or look ahead past the end (HTML §13.2.5 states that
+    /// consume several characters at once), and must wait for more input.
+    fn starved(&self) -> bool {
+        use State as S;
+        let rest = &self.input[self.pos.min(self.input.len())..];
+        let prefix_of = |word: &str, ci: bool| {
+            rest.len() < word.chars().count()
+                && rest.iter().zip(word.chars()).all(|(&c, w)| c == w || (ci && c.eq_ignore_ascii_case(&w)))
+        };
+        match self.state {
+            // Acts without consuming a character.
+            S::NumericCharacterReferenceEnd => false,
+            _ if rest.is_empty() => true,
+            S::MarkupDeclarationOpen => {
+                prefix_of("--", false) || prefix_of("doctype", true) || prefix_of("[CDATA[", false)
+            }
+            S::AfterDoctypeName => prefix_of("public", true) || prefix_of("system", true),
+            S::NamedCharacterReference => {
+                // More input could make a longer entity name, or decide the character after
+                // one in an attribute value.
+                let longest = ENTITIES.iter().map(|(n, _)| n.len()).max().unwrap_or(0);
+                if rest.len() > longest {
+                    return false;
+                }
+                let have: String = rest.iter().collect();
+                ENTITIES.iter().any(|(n, _)| n.starts_with(have.as_str()))
+                    || (self.char_ref_in_attr() && ENTITIES.iter().any(|(n, _)| *n == have))
+            }
+            _ => false,
         }
     }
 
@@ -327,6 +420,11 @@ impl Tokenizer {
             }
             if self.eof_emitted {
                 return Token::Eof;
+            }
+            if self.open && self.starved() {
+                // Callers of open input ask `token_ready` first; nothing is ready.
+                self.flush_chars();
+                return self.queue.pop_front().unwrap_or_else(|| Token::Characters(Wtf8Buf::new()));
             }
             self.step();
         }

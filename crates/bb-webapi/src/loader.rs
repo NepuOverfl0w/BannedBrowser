@@ -67,11 +67,11 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             (r, before)
         };
         mark_parser_scripts(h, h.main(), before);
-        parsed_records(vm, h, before);
-        parsed_slots(vm, h, before);
+        parsed_records(vm, h, h.main(), before);
+        parsed_slots(vm, h, h.main(), before);
         crate::details::parsed(vm, h, h.main(), before);
         parsed_frames(vm, h, before);
-        crate::ce::parsed(vm, h, before);
+        crate::ce::parsed(vm, h, h.main(), before);
         match r? {
             Pause::Script(s) => return Some(s),
             Pause::CustomElement { name, is, attrs } => {
@@ -88,6 +88,8 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
                 crate::ce::inserted(vm, h, &[NodeRef { doc: h.main(), id: n }]);
                 crate::ce::leave(vm, h);
             }
+            // The document's input is never open.
+            Pause::NeedInput => return None,
         }
     }
 }
@@ -139,10 +141,10 @@ fn construct_for_parser(
 /// Slots see the nodes the parser inserted into shadow hosts and shadow trees (DOM §4.2.3
 /// "insert" steps 7.4-7.5), as a constructor may have attached a shadow root before its
 /// element's children were parsed.
-fn parsed_slots(vm: &mut Vm, h: &Host, before: usize) {
+pub(crate) fn parsed_slots(vm: &mut Vm, h: &Host, doc: u32, before: usize) {
     let parents: Vec<NodeId> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[h.main() as usize];
+        let d = &docs[doc as usize];
         if !d.has_shadow_trees() {
             return;
         }
@@ -153,12 +155,12 @@ fn parsed_slots(vm: &mut Vm, h: &Host, before: usize) {
         ps
     };
     for p in parents {
-        crate::shadow::tree_changed(vm, h, NodeRef { doc: h.main(), id: p });
+        crate::shadow::tree_changed(vm, h, NodeRef { doc, id: p });
     }
 }
 
 /// Frames for the iframes and frames the parser inserted (HTML §4.8.5).
-fn parsed_frames(vm: &mut Vm, h: &Host, before: usize) {
+pub(crate) fn parsed_frames(vm: &mut Vm, h: &Host, before: usize) {
     if !h.frames.borrow().nested {
         return;
     }
@@ -185,13 +187,13 @@ fn parsed_frames(vm: &mut Vm, h: &Host, before: usize) {
 /// Mutation records for the nodes the parser inserted (HTML §13.2.6.1 "insert an element
 /// at the adjusted insertion location" inserts each node as it is created, so each gets a
 /// childList record on its parent). New nodes are the ones past `before` in the arena.
-fn parsed_records(vm: &mut Vm, h: &Host, before: usize) {
+pub(crate) fn parsed_records(vm: &mut Vm, h: &Host, doc: u32, before: usize) {
     if !h.mo.borrow().any() {
         return;
     }
     let recs: Vec<(NodeId, NodeId, Option<NodeId>, Option<NodeId>)> = {
         let Ok(docs) = h.docs.try_borrow() else { return };
-        let d = &docs[h.main() as usize];
+        let d = &docs[doc as usize];
         (before..d.len())
             .filter_map(|i| {
                 let id = NodeId(i as u32);
@@ -204,7 +206,7 @@ fn parsed_records(vm: &mut Vm, h: &Host, before: usize) {
             })
             .collect()
     };
-    let n = |id: NodeId| NodeRef { doc: h.main(), id };
+    let n = |id: NodeId| NodeRef { doc, id };
     for (id, p, prev, next) in recs {
         if let Err(e) =
             crate::mutation::tree_record(vm, h, n(p), vec![n(id)], Vec::new(), prev.map(n), next.map(n))

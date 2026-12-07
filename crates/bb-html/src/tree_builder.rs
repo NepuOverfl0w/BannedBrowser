@@ -253,6 +253,31 @@ pub enum Pause {
     /// The element given to `provide_element` was inserted (the host runs the reactions of
     /// its insertion, as "insert an element at the adjusted insertion location" does).
     Inserted(NodeId),
+    /// The tokenizer's input is open and ran out: the host appends more (or closes it) and
+    /// pumps again (HTML §8.5.3 streaming).
+    NeedInput,
+}
+
+/// What a parser's sanitizer configuration does with an element it creates (HTML §13.2.6.1
+/// "insert an element at the adjusted insertion location").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilterAction {
+    Keep,
+    /// The element and what is parsed into it are not inserted.
+    Remove,
+    /// The element is not inserted; what is parsed into it goes where it would have gone.
+    ReplaceWithChildren,
+}
+
+/// A parser sanitizer configuration (HTML §13.2.4.5), applied as nodes are inserted.
+pub trait InsertFilter {
+    /// The action for `el`, an element just created for a token; the attributes the
+    /// configuration doesn't allow are dropped from it here.
+    fn element(&self, doc: &mut Document, el: NodeId) -> FilterAction;
+    /// Whether comment or processing instruction `node` is inserted.
+    fn keep(&self, doc: &Document, node: NodeId) -> bool;
+    /// Whether an attribute (in no namespace) of an HTML element named `element` is kept.
+    fn keep_attribute(&self, element: &str, name: &str, value: &str) -> bool;
 }
 
 pub struct TreeBuilder {
@@ -294,6 +319,18 @@ pub struct TreeBuilder {
     provided: Option<NodeId>,
     /// The provided element, once it has been used for its token.
     provided_used: Option<NodeId>,
+    /// The parser sanitizer configuration, if any.
+    filter: Option<Box<dyn InsertFilter>>,
+    /// HTML §13.2.4.5 insertion target redirection map: the root of a live fragment parser
+    /// and elements replaced with their children map to where their content goes.
+    redirect: Vec<(NodeId, (NodeId, Option<NodeId>))>,
+    /// A redirected reference child was found not to be a child of its parent any more
+    /// (HTML §13.2.6.1 "adjusted insertion location"): the host runs the invalid reference
+    /// child steps.
+    invalid_reference: std::cell::Cell<bool>,
+    /// Text nodes a live fragment parser appended text to, with their data before (the host
+    /// queues "replace data" records for the ones that existed before a run).
+    text_merges: Vec<(NodeId, String)>,
 }
 
 impl TreeBuilder {
@@ -324,7 +361,59 @@ impl TreeBuilder {
             held: None,
             provided: None,
             provided_used: None,
+            filter: None,
+            redirect: Vec::new(),
+            invalid_reference: std::cell::Cell::new(false),
+            text_merges: Vec::new(),
         }
+    }
+
+    /// Sanitize nodes as they are inserted (HTML §13.2.4.5 parser sanitizer configuration).
+    pub fn set_filter(&mut self, filter: Option<Box<dyn InsertFilter>>) {
+        self.filter = filter;
+    }
+
+    /// The text nodes a live fragment parser appended to since the last call, with their
+    /// data before.
+    pub fn take_text_merges(&mut self) -> Vec<(NodeId, String)> {
+        std::mem::take(&mut self.text_merges)
+    }
+
+    /// Whether a redirected reference child stopped being a child of its parent; clears it.
+    pub fn take_invalid_reference(&mut self) -> bool {
+        self.invalid_reference.replace(false)
+    }
+
+    /// HTML §13.4 "initialize an HTML fragment parser" for a parser that inserts into
+    /// `self.doc` itself (HTML §8.5.3 streaming): `context` is the context element, in this
+    /// document, and what is parsed into the root goes into `parent` before `reference`.
+    /// The input is open; append to it through [`TreeBuilder::tokenizer_mut`].
+    pub fn init_live_fragment(&mut self, context: NodeId, parent: NodeId, reference: Option<NodeId>) {
+        let (ns, name) = match self.doc.element(context) {
+            Some(e) => (e.ns, e.name.clone()),
+            None => (Namespace::Html, "body".to_string()),
+        };
+        self.tokenizer.open_input();
+        let root = self.setup_fragment(context, ns, &name);
+        self.redirect.push((root, (parent, reference)));
+        // The form element pointer: the nearest form element going up from the context.
+        let mut n = Some(context);
+        while let Some(x) = n {
+            if self.doc.is_html(x, "form") {
+                self.form = Some(x);
+                break;
+            }
+            n = self.doc.parent(x);
+        }
+    }
+
+    /// Abort the parser (HTML §13.2.6.5 "abort a parser" for fragment parsers): it stops.
+    /// Returns the elements that were open (the host marks the script elements among them
+    /// already started, so they never run).
+    pub fn abort(&mut self) -> Vec<NodeId> {
+        self.stopped = true;
+        self.tokenizer.close_input();
+        std::mem::take(&mut self.open)
     }
 
     /// Set the custom element names (or `is` values) whose definitions have disableShadow.
@@ -383,6 +472,9 @@ impl TreeBuilder {
         let token = match self.held.take() {
             Some(t) => t,
             None => {
+                if self.tokenizer.is_open() && !self.tokenizer.token_ready() {
+                    return Some(Pause::NeedInput);
+                }
                 let t = self.tokenizer.next_token();
                 if let Token::StartTag(tag) = &t {
                     if self.will_execute_script(tag) {
@@ -428,6 +520,11 @@ impl TreeBuilder {
     /// Whether parsing has stopped (the end of the input was processed).
     pub fn is_stopped(&self) -> bool {
         self.stopped
+    }
+
+    /// Whether the tokenizer's input is open (see [`TreeBuilder::init_live_fragment`]).
+    pub fn input_open(&self) -> bool {
+        self.tokenizer.is_open()
     }
 
     /// The tokenizer, for the insertion point (`document.write`).
@@ -478,31 +575,39 @@ impl TreeBuilder {
         let mut tb = TreeBuilder::new(input);
         tb.allow_shadow_roots = allow_shadow_roots;
         let ctx = tb.doc.create_element(context_ns, context_name, Vec::new());
-        tb.context = Some(ctx);
-        if context_ns == Namespace::Html {
-            tb.tokenizer.state = match context_name {
-                "title" | "textarea" => State::Rcdata,
-                "style" | "xmp" | "iframe" | "noembed" | "noframes" => State::Rawtext,
-                "script" => State::ScriptData,
-                "noscript" if tb.scripting => State::Rawtext,
-                "plaintext" => State::Plaintext,
-                _ => State::Data,
-            };
-        }
-        let root = tb.doc.create_html_element("html");
+        let root = tb.setup_fragment(ctx, context_ns, context_name);
         tb.doc.append_child(Document::ROOT, root);
-        tb.open.push(root);
-        if context_ns == Namespace::Html && context_name == "template" {
-            tb.template_modes.push(M::InTemplate);
-        }
-        tb.reset_insertion_mode();
         // Nearest form ancestor of the context: the context has no ancestors here.
-        tb.update_cdata_flag();
         while !tb.stopped {
             let token = tb.tokenizer.next_token();
             tb.dispatch_token(token);
         }
         (tb.doc, root, tb.eof_scripts)
+    }
+
+    /// HTML §13.4 "initialize an HTML fragment parser" steps shared by both kinds: the
+    /// tokenizer state for the context, the root `html` element (returned, not inserted)
+    /// on the stack, the template insertion mode and the insertion mode.
+    fn setup_fragment(&mut self, ctx: NodeId, context_ns: Namespace, context_name: &str) -> NodeId {
+        self.context = Some(ctx);
+        if context_ns == Namespace::Html {
+            self.tokenizer.state = match context_name {
+                "title" | "textarea" => State::Rcdata,
+                "style" | "xmp" | "iframe" | "noembed" | "noframes" => State::Rawtext,
+                "script" => State::ScriptData,
+                "noscript" if self.scripting => State::Rawtext,
+                "plaintext" => State::Plaintext,
+                _ => State::Data,
+            };
+        }
+        let root = self.doc.create_html_element("html");
+        self.open.push(root);
+        if context_ns == Namespace::Html && context_name == "template" {
+            self.template_modes.push(M::InTemplate);
+        }
+        self.reset_insertion_mode();
+        self.update_cdata_flag();
+        root
     }
 
     fn error(&mut self) {
@@ -846,9 +951,42 @@ impl TreeBuilder {
                 },
             )
         {
-            return (contents, None);
+            return self.adjusted((contents, None));
         }
-        (parent, before)
+        self.adjusted((parent, before))
+    }
+
+    /// HTML §13.2.6.1 "adjusted insertion location": a location in an element of the
+    /// insertion target redirection map goes where the map says.
+    fn adjusted(&self, location: (NodeId, Option<NodeId>)) -> (NodeId, Option<NodeId>) {
+        match self.redirect.iter().position(|(k, _)| *k == location.0) {
+            Some(i) => {
+                let (parent, reference) = self.redirect[i].1;
+                // The invalid reference child steps are for the parser's own reference child
+                // (the root's entry, the first); an element replaced with its children whose
+                // place moved just loses what is parsed into it.
+                if i == 0 && reference.is_some_and(|r| self.doc.parent(r) != Some(parent)) {
+                    self.invalid_reference.set(true);
+                }
+                (parent, reference)
+            }
+            None => location,
+        }
+    }
+
+    /// Insert an element the parser just created, as its sanitizer configuration says.
+    fn place_element(&mut self, loc: (NodeId, Option<NodeId>), el: NodeId) {
+        if let Some(f) = &self.filter {
+            match f.element(&mut self.doc, el) {
+                FilterAction::Keep => {}
+                FilterAction::Remove => return,
+                FilterAction::ReplaceWithChildren => {
+                    self.redirect.push((el, loc));
+                    return;
+                }
+            }
+        }
+        self.insert_at(loc, el);
     }
 
     fn insert_at(&mut self, (parent, before): (NodeId, Option<NodeId>), node: NodeId) {
@@ -861,13 +999,29 @@ impl TreeBuilder {
         {
             return;
         }
+        // Nor if the reference child moved away (scripts can move nodes in the tree a
+        // streaming parser inserts into).
+        if before.is_some_and(|b| self.doc.parent(b) != Some(parent)) {
+            return;
+        }
         self.doc.insert_before(parent, node, before);
     }
 
     fn insert_chars(&mut self, s: &str) {
         let (parent, before) = self.insertion_location(None);
-        if parent == Document::ROOT {
+        if parent == Document::ROOT || before.is_some_and(|b| self.doc.parent(b) != Some(parent)) {
             return;
+        }
+        if !self.redirect.is_empty() {
+            let merge = match before {
+                Some(b) => self.doc.prev_sibling(b),
+                None => self.doc.last_child(parent),
+            };
+            if let Some(m) = merge {
+                if let NodeData::Text(old) = &self.doc.node(m).data {
+                    self.text_merges.push((m, old.clone()));
+                }
+            }
         }
         match before {
             Some(b) => self.doc.insert_text_before(parent, s, b),
@@ -884,6 +1038,9 @@ impl TreeBuilder {
                 self.doc.create_processing_instruction(target, data)
             }
         };
+        if self.filter.as_ref().is_some_and(|f| !f.keep(&self.doc, c)) {
+            return;
+        }
         self.insert_at(loc, c);
     }
 
@@ -948,7 +1105,7 @@ impl TreeBuilder {
     fn insert_element(&mut self, tag: &Tag, ns: Namespace) -> NodeId {
         let loc = self.insertion_location(None);
         let el = self.create_element_for(tag, ns);
-        self.insert_at(loc, el);
+        self.place_element(loc, el);
         self.open.push(el);
         el
     }
@@ -1384,7 +1541,7 @@ impl TreeBuilder {
             Tok::Start(ref t) if t.name == "script" => {
                 let loc = self.insertion_location(None);
                 let el = self.create_element_for(t, Namespace::Html);
-                self.insert_at(loc, el);
+                self.place_element(loc, el);
                 self.open.push(el);
                 self.tokenizer.state = State::ScriptData;
                 self.original_mode = self.mode;
@@ -1403,6 +1560,18 @@ impl TreeBuilder {
                 self.frameset_ok = false;
                 self.mode = M::InTemplate;
                 self.template_modes.push(M::InTemplate);
+                // A sanitizer drops attributes from the token's element as it is created, so
+                // a dropped shadowrootmode makes an ordinary template.
+                let sanitized;
+                let t = match &self.filter {
+                    Some(f) => {
+                        let mut copy = t.clone();
+                        copy.attrs.retain(|(k, v)| f.keep_attribute("template", k, v));
+                        sanitized = copy;
+                        &sanitized
+                    }
+                    None => t,
+                };
                 let attr = |n: &str| t.attrs.iter().find(|(k, _)| k == n).map(|(_, v)| v.as_str());
                 let mode = attr("shadowrootmode").map(str::to_ascii_lowercase);
                 let open = match mode.as_deref() {
@@ -1430,7 +1599,7 @@ impl TreeBuilder {
                                 .any(|n| *n == e.name || e.attr("is") == Some(n.as_str()))
                         });
                         if disabled || !can_attach_shadow(&self.doc, host) {
-                            self.insert_at(loc, template);
+                            self.place_element(loc, template);
                             return;
                         }
                         let info = bb_dom::ShadowRootInfo {

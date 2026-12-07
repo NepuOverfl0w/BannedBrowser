@@ -5,7 +5,7 @@
 //! `Document.parseHTMLUnsafe()`. The safe forms always sanitize (with the built-in safe
 //! default unless options give a sanitizer, and never keeping script-capable markup); the
 //! Unsafe ones sanitize only when given a sanitizer, and run scripts only with
-//! `runScripts`. Sanitizing is in `sanitizer.rs`. The streaming methods are not done yet.
+//! `runScripts`. Sanitizing is in `sanitizer.rs`; the streaming methods are in `html_stream.rs`.
 
 use bb_dom::{Document, Namespace, NodeData, NodeId};
 use bb_js::vm::heap::{NativeCall, ObjRef};
@@ -21,7 +21,7 @@ type R = JsResult<Value>;
 
 /// Safe (sanitizes always, keeps no script) or Unsafe.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
+pub(crate) enum Mode {
     Safe,
     Unsafe,
 }
@@ -40,12 +40,12 @@ enum Position {
 
 /// The converted options dictionary: SetHTMLOptions (`sanitizer`, "default" when absent)
 /// or SetHTMLUnsafeOptions (`runScripts`, `sanitizer`), members in WebIDL order.
-struct Options {
-    sanitizer: Option<SanitizerInput>,
-    run_scripts: bool,
+pub(crate) struct Options {
+    pub(crate) sanitizer: Option<SanitizerInput>,
+    pub(crate) run_scripts: bool,
 }
 
-fn convert_options(vm: &mut Vm, v: &Value, mode: Mode) -> JsResult<Options> {
+pub(crate) fn convert_options(vm: &mut Vm, v: &Value, mode: Mode) -> JsResult<Options> {
     if !matches!(v, Value::Object(_) | Value::Null | Value::Undefined) {
         return vm.type_error("the options must be a dictionary");
     }
@@ -69,7 +69,7 @@ fn template_host(d: &Document, frag: NodeId) -> Option<NodeId> {
 
 /// HTML §13.4 "parser context element" of an insertion target: an element is its own, a
 /// shadow root's is its host, and template contents' is their template.
-fn context_of(d: &Document, target: NodeId) -> Option<NodeId> {
+pub(crate) fn context_of(d: &Document, target: NodeId) -> Option<NodeId> {
     if d.element(target).is_some() {
         return Some(target);
     }
@@ -79,13 +79,13 @@ fn context_of(d: &Document, target: NodeId) -> Option<NodeId> {
     template_host(d, target)
 }
 
-fn is_html_element(d: &Document, n: NodeId) -> bool {
+pub(crate) fn is_html_element(d: &Document, n: NodeId) -> bool {
     d.is_html(n, "html")
 }
 
 /// HTML §8.5.2 "parent for HTML insertion": the parent (None if there is none) when it is
 /// an element other than a template, a shadow root or template contents.
-fn parent_for_insertion(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<NodeRef>> {
+pub(crate) fn parent_for_insertion(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<NodeRef>> {
     let kind = with_doc(vm, h, n.doc, |d| {
         let p = d.parent(n.id)?;
         let ok = if d.is_html(p, "template") {

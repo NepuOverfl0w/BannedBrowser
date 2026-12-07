@@ -969,10 +969,10 @@ fn parser_registry(h: &Host, d: &bb_dom::Document, n: NodeRef, top_parent: Optio
 /// Elements the HTML parser created (arena indices from `before`) get their registries and
 /// data, and are upgraded if defined (HTML §13.2.6.1 "create an element for a token",
 /// approximated).
-pub fn parsed(vm: &mut Vm, h: &Host, before: usize) {
-    let _ = with_doc(vm, h, h.main(), |d| {
+pub fn parsed(vm: &mut Vm, h: &Host, doc: u32, before: usize) {
+    let _ = with_doc(vm, h, doc, |d| {
         for i in before..d.len() {
-            parser_registry(h, d, NodeRef { doc: h.main(), id: NodeId(i as u32) }, None);
+            parser_registry(h, d, NodeRef { doc, id: NodeId(i as u32) }, None);
         }
     });
     if h.ce.borrow().defs.is_empty() {
@@ -980,9 +980,9 @@ pub fn parsed(vm: &mut Vm, h: &Host, before: usize) {
         return;
     }
     enter(h);
-    let _ = with_doc(vm, h, h.main(), |d| {
+    let _ = with_doc(vm, h, doc, |d| {
         for i in before..d.len() {
-            let n = NodeRef { doc: h.main(), id: NodeId(i as u32) };
+            let n = NodeRef { doc, id: NodeId(i as u32) };
             if d.element(n.id).is_some() && d.is_connected(n.id) {
                 ensure(h, d, n);
                 try_upgrade(h, d, n);

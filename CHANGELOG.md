@@ -46,6 +46,17 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The streaming HTML insertion methods (HTML §8.5.3): `streamHTML()`,
+  `streamAppendHTML()`, `streamPrependHTML()`, `streamBeforeHTML()`, `streamAfterHTML()`,
+  `streamReplaceWithHTML()` and their Unsafe forms return a WritableStream whose strings
+  are parsed and inserted as they arrive. The fragment parser inserts straight into the
+  target, through the insertion target redirection map, and sanitizes as it inserts;
+  the stream errors with a "HierarchyRequestError" once its reference child moves away.
+  Text added to an existing Text node queues a characterData record, nodes the sanitizer
+  removed never load images, and with `runScripts` scripts run as they close (external
+  defer and module scripts once the stream closes). bb-html's tokenizer can take open
+  input: it waits at the end of what it has (also inside markup declarations, DOCTYPE
+  keywords and character references) instead of treating it as end-of-file.
 - A script element's "force async" flag (HTML §4.12.1): `async` is true for scripts made
   by script (`createElement`, `runScripts`) until the `async` setter or an added `async`
   attribute clears it; the parsers clear it for theirs. Script-inserted async external

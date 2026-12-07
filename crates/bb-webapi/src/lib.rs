@@ -36,6 +36,7 @@ pub mod history;
 pub mod host;
 pub mod html;
 mod html_insert;
+mod html_stream;
 pub mod idl;
 pub mod image;
 pub mod importmap;
