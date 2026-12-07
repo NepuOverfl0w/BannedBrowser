@@ -6,6 +6,7 @@
 //! cache that never shrinks), which lets shaped faces borrow `'static` data.
 
 pub mod edit;
+mod woff;
 
 use rustc_hash::FxHashMap;
 use rustybuzz::ttf_parser;
@@ -251,6 +252,43 @@ pub struct FontSystem {
     outline_cache: FxHashMap<(FontId, u16), Arc<Outline>>,
     /// Families registered from web fonts (`@font-face`), name → faces.
     web_fonts: FxHashMap<String, Vec<FontId>>,
+    /// Faces added for font scopes, by (family, weight, italic, data hash): the same font
+    /// loaded again reuses its face.
+    scoped_faces: FxHashMap<(String, u16, bool, u64), FontId>,
+    /// Font lists resolved in a scope, by (families, weight, italic, scope id).
+    scoped_cache: FxHashMap<(Vec<String>, u16, bool, u64), FontList>,
+}
+
+/// Web fonts that one document or worker added (CSS Font Loading: its FontFaceSet's loaded
+/// faces), by lowercased family name. Families here hide other fonts of the same name for
+/// the text that resolves in this scope. Each change makes a new scope (with a new id).
+#[derive(Debug, Clone, Default)]
+pub struct FontScope {
+    families: FxHashMap<String, Vec<FontId>>,
+    id: u64,
+}
+
+impl FontScope {
+    /// A scope with `faces` as (family, face).
+    pub fn new(faces: impl IntoIterator<Item = (String, FontId)>) -> FontScope {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let mut families: FxHashMap<String, Vec<FontId>> = FxHashMap::default();
+        for (family, face) in faces {
+            let list = families.entry(family.to_ascii_lowercase()).or_default();
+            if !list.contains(&face) {
+                list.push(face);
+            }
+        }
+        FontScope { families, id: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.families.is_empty()
+    }
+
+    fn has_any(&self, families: &[String]) -> bool {
+        families.iter().any(|f| self.families.contains_key(&f.to_ascii_lowercase()))
+    }
 }
 
 static GLOBAL: OnceLock<Mutex<FontSystem>> = OnceLock::new();
@@ -325,6 +363,8 @@ impl FontSystem {
             shape_cache: FxHashMap::default(),
             outline_cache: FxHashMap::default(),
             web_fonts: FxHashMap::default(),
+            scoped_faces: FxHashMap::default(),
+            scoped_cache: FxHashMap::default(),
         }
     }
 
@@ -401,16 +441,52 @@ impl FontSystem {
         Some(id)
     }
 
+    /// Add a web font's file (TrueType/OpenType, or WOFF 1.0) as a face of `family` with
+    /// the given weight and style, for a [`FontScope`] (CSS Font Loading's FontFace). None
+    /// when the data isn't a usable font. Loading the same data again gives the same face.
+    pub fn add_web_face(&mut self, family: &str, bytes: &[u8], weight: u16, italic: bool) -> Option<FontId> {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = rustc_hash::FxHasher::default();
+        bytes.hash(&mut hasher);
+        let key = (family.to_string(), weight, italic, hasher.finish());
+        if let Some(f) = self.scoped_faces.get(&key) {
+            return Some(*f);
+        }
+        let sfnt = if bytes.starts_with(b"wOFF") { woff::decode(bytes)? } else { bytes.to_vec() };
+        let id = self.register_bytes(sfnt, 0, family.to_string(), weight, italic)?;
+        self.scoped_faces.insert(key, id);
+        Some(id)
+    }
+
+    /// The face of `faces` that best matches `weight` and `italic` (CSS Fonts §5.2, simplified
+    /// to style first, then the nearest weight).
+    fn best_of(&self, faces: &[FontId], weight: u16, italic: bool) -> Option<FontId> {
+        faces
+            .iter()
+            .min_by_key(|f| {
+                let face = &self.faces[f.0 as usize];
+                (face.italic != italic) as i32 * 1000 + (face.weight as i32 - weight as i32).abs()
+            })
+            .copied()
+    }
+
+    fn query_in(
+        &mut self,
+        scope: Option<&FontScope>,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> Option<FontId> {
+        if let Some(faces) = scope.and_then(|s| s.families.get(&family.to_ascii_lowercase())) {
+            return self.best_of(faces, weight, italic);
+        }
+        self.query(family, weight, italic)
+    }
+
     fn query(&mut self, family: &str, weight: u16, italic: bool) -> Option<FontId> {
         if let Some(faces) = self.web_fonts.get(&family.to_ascii_lowercase()) {
             let faces = faces.clone();
-            return faces
-                .iter()
-                .min_by_key(|f| {
-                    let face = &self.faces[f.0 as usize];
-                    (face.italic != italic) as i32 * 1000 + (face.weight as i32 - weight as i32).abs()
-                })
-                .copied();
+            return self.best_of(&faces, weight, italic);
         }
         let style = if italic { fontdb::Style::Italic } else { fontdb::Style::Normal };
         let q = fontdb::Query {
@@ -429,6 +505,41 @@ impl FontSystem {
         if let Some(l) = self.list_cache.get(&key) {
             return l.clone();
         }
+        let list = self.resolve_uncached(None, families, weight, italic);
+        self.list_cache.insert(key, list.clone());
+        list
+    }
+
+    /// Resolve a `font-family` list with `scope`'s web fonts first (for its families).
+    pub fn resolve_in(
+        &mut self,
+        scope: Option<&FontScope>,
+        families: &[String],
+        weight: u16,
+        italic: bool,
+    ) -> FontList {
+        let Some(scope) = scope.filter(|s| s.has_any(families)) else {
+            return self.resolve(families, weight, italic);
+        };
+        let key = (families.to_vec(), weight, italic, scope.id);
+        if let Some(l) = self.scoped_cache.get(&key) {
+            return l.clone();
+        }
+        if self.scoped_cache.len() > 4096 {
+            self.scoped_cache.clear();
+        }
+        let list = self.resolve_uncached(Some(scope), families, weight, italic);
+        self.scoped_cache.insert(key, list.clone());
+        list
+    }
+
+    fn resolve_uncached(
+        &mut self,
+        scope: Option<&FontScope>,
+        families: &[String],
+        weight: u16,
+        italic: bool,
+    ) -> FontList {
         let mut faces = Vec::new();
         let push = |f: Option<FontId>, faces: &mut Vec<FontId>| {
             if let Some(f) = f {
@@ -449,7 +560,7 @@ impl FontSystem {
                     }
                 }
             } else {
-                let direct = self.query(fam, weight, italic);
+                let direct = self.query_in(scope, fam, weight, italic);
                 if direct.is_some() {
                     push(direct, &mut faces);
                 } else {
@@ -481,9 +592,7 @@ impl FontSystem {
         if faces.is_empty() {
             log::error!("no usable fonts found on this system");
         }
-        let list = FontList { faces: faces.into(), weight, italic };
-        self.list_cache.insert(key, list.clone());
-        list
+        FontList { faces: faces.into(), weight, italic }
     }
 
     pub fn metrics(&self, f: FontId) -> Metrics {

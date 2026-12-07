@@ -225,6 +225,8 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::FormDataEvent => vec![("formData", 'F', Value::Undefined)],
         C::SubmitEvent => vec![("submitter", 'n', Value::Null)],
         C::PageTransitionEvent => vec![("persisted", 'b', Value::Bool(false))],
+        // CSS Font Loading §3.1 FontFaceSetLoadEventInit.
+        C::FontFaceSetLoadEvent => vec![("fontfaces", 'a', Value::Undefined)],
         // UI Events §5.7.1 CompositionEventInit; §A.2.2 TextEvent (legacy, same data).
         C::CompositionEvent | C::TextEvent => [ui, vec![("data", 's', js(""))]].concat(),
         // HTML §6.11.5 DragEventInit.

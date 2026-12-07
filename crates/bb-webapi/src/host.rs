@@ -444,6 +444,8 @@ pub struct Host {
     pub broadcasts: RefCell<Vec<crate::port::BroadcastState>>,
     /// Canvases' 2D contexts and the canvas API objects' data.
     pub canvas: RefCell<crate::canvas::CanvasState>,
+    /// CSS Font Loading: FontFaces and FontFaceSets.
+    pub fonts: RefCell<crate::fonts::FontState>,
     /// The window's place among the page's windows (frames).
     pub frames: RefCell<crate::frames::FrameState>,
     /// HTML §7.2.2 the window's current event.
@@ -716,6 +718,7 @@ impl Host {
             ports: RefCell::default(),
             broadcasts: RefCell::default(),
             canvas: RefCell::default(),
+            fonts: RefCell::default(),
             frames: RefCell::default(),
             current_event: Cell::new(None),
             toggles: RefCell::default(),
@@ -788,6 +791,7 @@ impl Host {
         crate::port::trace(self, out);
         crate::port::trace_broadcasts(self, out);
         self.canvas.borrow().trace(out);
+        self.fonts.borrow().trace(out);
         self.frames.borrow().trace(out);
         out.extend(self.current_event.get());
         for v in self.blob_urls.borrow().values() {
@@ -806,6 +810,7 @@ impl Host {
                 }
                 crate::net::Pending::Xhr(o) => out.push(*o),
                 crate::net::Pending::Image(..) | crate::net::Pending::Script(_) => {}
+                crate::net::Pending::Font(r) => out.push(r.1),
             }
         }
     }

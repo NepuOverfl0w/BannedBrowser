@@ -19,3 +19,4 @@ unicode-segmentation.workspace = true
 unicode-bidi.workspace = true
 log.workspace = true
 rustc-hash.workspace = true
+flate2.workspace = true

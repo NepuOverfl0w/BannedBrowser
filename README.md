@@ -197,7 +197,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | test262 execution | **48803 / 48803 (100 %)** |
 | Unicode NormalizationTest (UAX #15) | **all lines + every other code point** |
 | Public Suffix List tests | **78 / 78 (100 %)** |
-| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `fetch/`, `encoding/`, `workers/`, `html/canvas/element/`, `html/canvas/offscreen/`, `shadow-dom/`, …) | **1270931 / 1276503 subtests (99.6 %)**, 6210 / 8397 files (2026-12-07; the 100 % gate still fails) |
+| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `fetch/`, `encoding/`, `workers/`, `html/canvas/element/`, `html/canvas/offscreen/`, `shadow-dom/`, …) | **1271003 / 1276502 subtests (99.6 %)**, 6283 / 8397 files (2026-12-07; the 100 % gate still fails) |
 
 ## 🏗 Architecture
 

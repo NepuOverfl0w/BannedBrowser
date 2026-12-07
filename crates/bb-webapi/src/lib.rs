@@ -27,6 +27,7 @@ pub mod events;
 pub mod exception;
 mod file_list;
 pub mod focus;
+pub mod fonts;
 pub mod form_submission;
 pub mod forms;
 pub mod frames;

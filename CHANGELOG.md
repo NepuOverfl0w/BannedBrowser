@@ -46,6 +46,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The CSS Font Loading API in windows and workers: FontFace (family, the ten descriptors
+  with their CSS Fonts grammars, string `src` lists of url()/local() and binary sources,
+  `status`, `loaded`, `load()`), FontFaceSet (`document.fonts`, `self.fonts` and
+  constructed sets: setlike members, `add`/`delete`/`clear`, `ready`, `status`, `check()`,
+  `load()`, loading/loadingdone/loadingerror events) and FontFaceSetLoadEvent. Font URLs
+  are fetched as CORS requests with destination "font"; TrueType/OpenType and WOFF 1.0
+  data load into the font system. Canvas text resolves families in the loaded faces of
+  its document's (or worker's) FontFaceSet first, so a page's web fonts don't leak into
+  other pages. WPT fetches `fonts/` for the canvas tests.
 - OffscreenCanvas in windows and workers (HTML §4.12.5.3): the constructor, `width`/`height`
   (a new size resets a 2D context), `getContext("2d" | "bitmaprenderer")` with
   OffscreenCanvasRenderingContext2D (the canvas element context's members over the same

@@ -1063,6 +1063,9 @@ pub struct Context2D {
     /// (sRGB CSS colors) are converted to it as they paint; images are converted by the
     /// caller before they are drawn.
     pub color_space: ColorSpace,
+    /// The web fonts its text may use (CSS Font Loading: the canvas's document's or
+    /// worker's FontFaceSet), set by the embedder before text operations.
+    pub fonts: Option<Arc<bb_text::FontScope>>,
 }
 
 impl Context2D {
@@ -1075,6 +1078,7 @@ impl Context2D {
             opaque: false,
             float16: false,
             color_space: ColorSpace::Srgb,
+            fonts: None,
         }
     }
 
@@ -1663,7 +1667,7 @@ impl Context2D {
         let f =
             parse_font(&self.state.font).unwrap_or_else(|| parse_font("10px sans-serif").unwrap_or_default());
         let mut fs = bb_text::FontSystem::lock();
-        let list = fs.resolve(&f.families, f.weight, f.italic);
+        let list = fs.resolve_in(self.fonts.as_deref(), &f.families, f.weight, f.italic);
         (list, f.size)
     }
 

@@ -370,6 +370,23 @@ fn with_ctx<T>(vm: &mut Vm, c: &NativeCall, draw: bool, f: impl FnOnce(&mut Cont
     }
 }
 
+/// `with_ctx` for text: the context first takes the web fonts its canvas may use (the
+/// FontFaceSet of the canvas's document, or of the global for an OffscreenCanvas).
+fn with_text_ctx<T>(
+    vm: &mut Vm,
+    c: &NativeCall,
+    draw: bool,
+    f: impl FnOnce(&mut Context2D) -> T,
+) -> JsResult<T> {
+    let (h, key, _) = ctx_key(vm, c)?;
+    let element = (key & crate::offscreen::OFFSCREEN == 0).then(|| NodeRef::unpack(key));
+    let scope = crate::fonts::scope_for(&h, element);
+    with_ctx(vm, c, draw, |x| {
+        x.fonts = scope;
+        f(x)
+    })
+}
+
 /// `unrestricted double` arguments as f32: None if any is not finite (the many methods
 /// that do nothing then).
 fn finite_args(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<Option<Vec<f32>>> {
@@ -1038,7 +1055,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     }
     op(vm, proto, "measureText", 1, |vm, c| {
         let s = rstr(vm, &c.arg(0))?;
-        let m = with_ctx(vm, &c, false, |x| x.measure_text(&s))?;
+        let m = with_text_ctx(vm, &c, false, |x| x.measure_text(&s))?;
         let h = host(vm)?;
         let o = vm.new_host_object(Some(h.proto(C::TextMetrics)), C::TextMetrics as u32, 0, false);
         let vals = [
@@ -1343,7 +1360,7 @@ fn text_op(vm: &mut Vm, c: &NativeCall, stroke: bool) -> R {
         Value::Undefined => None,
         v => Some(vm.to_number(&v)? as f32),
     };
-    with_ctx(vm, c, true, |cx| cx.text(&s, x, y, max, stroke))?;
+    with_text_ctx(vm, c, true, |cx| cx.text(&s, x, y, max, stroke))?;
     Ok(Value::Undefined)
 }
 

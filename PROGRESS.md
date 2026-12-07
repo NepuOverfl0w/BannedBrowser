@@ -21,14 +21,14 @@ notes written between `e98db80` and `53317d4`, with the measurements taken at ea
 | E2–M | Planned in the order below |
 
 **CI is red, by design of the test bar.** Since `766fd77` (2026-11-29) the Web API WPT test
-fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,600 still
+fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,500 still
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,801 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,727 entries on Linux), so a
 regression still turns a step red. One file is flaky and stays out of the baseline:
 `service-workers/service-worker/skip-waiting-using-registration.https.html` sometimes never
-completes in a full run (seen on macOS CI and once locally) but passes alone, under CPU
+completes in a full run (seen on macOS CI and in two of four local full runs) but passes alone, under CPU
 load and in loaded runs of its whole directory; its cause isn't found yet.
 
 ## Milestone E: what works
@@ -78,7 +78,8 @@ Implementation breadth, not a conformance claim; the failing subtests are under
   with `load`/`error`, `complete`, natural size, `decode()` and the load event delay.
 * **Canvas, geometry and streams:** software Canvas 2D/Path2D/ImageData/ImageBitmap, PNG
   export, OffscreenCanvas (windows and workers, placeholder canvases) and
-  ImageBitmapRenderingContext, Geometry Interfaces/DOMMatrix; readable (byte streams and BYOB too), writable and
+  ImageBitmapRenderingContext, the CSS Font Loading API (FontFace, `document.fonts` and
+  `self.fonts`; canvas text uses their loaded faces), Geometry Interfaces/DOMMatrix; readable (byte streams and BYOB too), writable and
   transform streams. `WebAssembly.Memory` (32-bit, fixed-length growth, shared memory) exists;
   WebAssembly modules don't run yet.
 * **Components:** custom elements with reactions, `:defined`, ElementInternals and
@@ -102,7 +103,8 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-07 with OffscreenCanvas (Linux). The run now includes `html/canvas/offscreen/`
+Measured 2026-12-07 with OffscreenCanvas and the CSS Font Loading API (Linux; the flaky
+service-worker file below didn't complete). The run now includes `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -111,8 +113,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,270,931 / 1,276,503 subtests (99.6 %), 6,210 / 8,397 files fully passing**
-(5,801 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,271,003 / 1,276,502 subtests (99.6 %), 6,283 / 8,397 files fully passing**
+(5,727 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -125,8 +127,8 @@ directories count more subtests than before. The failures are in
 | Area | Passing | Not passing |
 |---|---|---|
 | `dom/` | 60,951 / 61,591 | 640 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
-| `html/` (canvas, details, constraints) | 3,686 / 4,957 | 1,271 (drawElementImage 279, ImageBitmap 268 (video and SVG sources), canvas text 255, wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
-| `html/canvas/offscreen/` | 1,856 / 2,559 | 703 (text 371, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
+| `html/` (canvas, details, constraints) | 3,688 / 4,957 | 1,269 (drawElementImage 279, ImageBitmap 268 (video and SVG sources), canvas text 253 (tentative TextMetrics/ShapedText APIs, `@font-face` rules), wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
+| `html/canvas/offscreen/` | 1,928 / 2,559 | 631 (text 299, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,547 / 2,748 | 201 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
 | `service-workers/` | 1,362 / 2,115 | 753 (navigation preload, static routes, `WindowClient.navigate`) |
@@ -198,7 +200,9 @@ full. The main gaps behind the failures above:
   http images on https pages; `<picture>`, `sizes`, lazy loading and `crossorigin` images.
 * **Canvas:** CSS Color 4's `color()` and other wide-gamut colour syntax (bb-css has
   sRGB colours only, so canvas styles can't name colours outside sRGB), HDR (`toneMapping`,
-  `globalHDRHeadroom`), float16 ImageData (`pixelFormat`), text metrics and fonts, filters,
+  `globalHDRHeadroom`), float16 ImageData (`pixelFormat`), the tentative TextMetrics/ShapedText
+  APIs and `wordSpacing`/`fontKerning` &c., CSS-connected font faces (`@font-face` rules
+  aren't in `document.fonts` and don't load; neither does layout use them), WOFF2, filters,
   layers, blob URLs in images and frames (so `convertToBlob()` results can't be shown in
   an img), JPEG/WebP encoding (`toBlob`/`convertToBlob` write PNG). A placeholder canvas
   takes its OffscreenCanvas's frames only while both are in the same agent (not once the

@@ -115,6 +115,8 @@ pub enum Pending {
     Image(NodeRef, u64),
     /// An async external classic script's fetch (HTML §4.12.1.1).
     Script(NodeRef),
+    /// One `src` URL of a FontFace (CSS Font Loading §2.2).
+    Font(Box<crate::fonts::FontRequest>),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -1361,6 +1363,32 @@ pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: 
     start(vm, h, req, Pending::Image(n, generation), Value::Undefined);
 }
 
+/// Fetch a font (CSS Fonts §4.8.2 "font fetching requirements"): a CORS request with
+/// destination "font" and same-origin credentials.
+pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRequest) {
+    let credentials = match crate::frames::origin(h) {
+        crate::frames::FrameOrigin::Tuple(o) => Credentials::SameOrigin(o),
+        _ => Credentials::Omit,
+    };
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        headers: vec![(
+            "accept".into(),
+            "application/font-woff2;q=1.0,application/font-woff;q=0.9,*/*;q=0.8".into(),
+        )],
+        body: None,
+        credentials,
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy: String::new(),
+        keepalive: false,
+    };
+    start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
+}
+
 fn client_referrer(h: &Host) -> Option<Url> {
     if matches!(crate::frames::origin(h), crate::frames::FrameOrigin::Opaque(_)) {
         return None;
@@ -1886,10 +1914,12 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Image(..) | Pending::Script(_) => {
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
+        Pending::Font(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
     };
     let destination = match pending {
         Pending::Image(..) => "image",
         Pending::Script(_) => "script",
+        Pending::Font(_) => "font",
         _ => "",
     };
     if matches!(req.url.scheme(), "http" | "https") {
@@ -2287,6 +2317,8 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             crate::loader::script_fetched(vm, h, s, Ok(resp));
             Ok(())
         }
+        // A font is a CORS request: an opaque response is a network error.
+        Pending::Font(r) => crate::fonts::fetched(vm, h, *r, Err("opaque response".into())),
     }
 }
 
@@ -2602,6 +2634,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         Pending::Xhr(x) => xhr_complete(vm, h, x, result)?,
         Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, result)?,
         Pending::Script(s) => crate::loader::script_fetched(vm, h, s, result),
+        Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
     }
     Ok(())
 }

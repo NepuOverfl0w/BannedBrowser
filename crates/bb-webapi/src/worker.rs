@@ -989,6 +989,7 @@ pub fn setup_service_worker_global(vm: &mut Vm, g: ObjRef) {
 
 /// WorkerGlobalScope's members (HTML §10.2.1.1, §10.3).
 fn setup_global_common(vm: &mut Vm, g: ObjRef) {
+    crate::fonts::setup_worker_global(vm, g);
     // HTML §10.2.1.1: WorkerGlobalScope's common event handler attributes,
     // shared by dedicated and shared workers, are real event listeners.
     crate::events::setup_named_handlers(

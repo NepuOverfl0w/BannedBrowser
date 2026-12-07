@@ -330,6 +330,7 @@ dependencies = [
 name = "bb-text"
 version = "0.2.0-dev"
 dependencies = [
+ "flate2",
  "fontdb",
  "log",
  "rustc-hash",
@@ -371,6 +372,7 @@ dependencies = [
  "bb-net",
  "bb-paint",
  "bb-style",
+ "bb-text",
  "bb-url",
  "bb-xml",
  "encoding_rs",

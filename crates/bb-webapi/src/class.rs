@@ -237,6 +237,9 @@ interfaces! {
     OffscreenCanvas: EventTarget;
     OffscreenCanvasRenderingContext2D: None;
     ImageBitmapRenderingContext: None;
+    FontFace: None;
+    FontFaceSet: EventTarget;
+    FontFaceSetLoadEvent: Event;
 }
 
 pub fn name(c: C) -> &'static str {
@@ -446,6 +449,9 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::ImageData => (crate::canvas::image_data_ctor, 2),
         C::Path2D => (crate::canvas::path2d_ctor, 0),
         C::OffscreenCanvas => (crate::offscreen::ctor, 2),
+        C::FontFace => (crate::fonts::font_face_ctor, 2),
+        C::FontFaceSet => (crate::fonts::font_face_set_ctor, 1),
+        C::FontFaceSetLoadEvent => (crate::events::event_ctor, 1),
         C::XMLSerializer => (crate::xml::xml_serializer_ctor, 0),
         C::StaticRange => (crate::range::static_range_ctor, 1),
         C::CustomElementRegistry => (crate::ce::registry_ctor, 0),
@@ -531,6 +537,9 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::OffscreenCanvas
             | C::OffscreenCanvasRenderingContext2D
             | C::ImageBitmapRenderingContext
+            | C::FontFace
+            | C::FontFaceSet
+            | C::FontFaceSetLoadEvent
             | C::DOMRectReadOnly
             | C::DOMRect
             | C::DOMPointReadOnly
@@ -660,6 +669,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Node => crate::dom::setup_node(vm, proto, ctor),
         C::Document => {
             crate::dom::setup_document(vm, proto);
+            crate::fonts::setup_document(vm, proto);
             crate::html_insert::setup_document_statics(vm, ctor);
         }
         // HTML §4.12.1 `HTMLScriptElement.supports(type)`: the script types this engine runs.
@@ -809,6 +819,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::OffscreenCanvas => crate::offscreen::setup_offscreen(vm, proto),
         C::ImageBitmapRenderingContext => crate::offscreen::setup_renderer(vm, proto),
+        C::FontFace => crate::fonts::setup_font_face(vm, proto),
+        C::FontFaceSet => crate::fonts::setup_font_face_set(vm, proto),
+        C::FontFaceSetLoadEvent => crate::fonts::setup_load_event(vm, proto),
         C::CanvasGradient => crate::canvas::setup_gradient(vm, proto),
         C::CanvasPattern => crate::canvas::setup_pattern(vm, proto),
         C::ImageData => crate::canvas::setup_image_data(vm, proto),
