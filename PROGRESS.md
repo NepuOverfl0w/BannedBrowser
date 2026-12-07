@@ -26,7 +26,10 @@ don't. Every push since then has failed that one test on all three OSes; all oth
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
 known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,801 entries on Linux), so a
-regression still turns a step red.
+regression still turns a step red. One file is flaky and stays out of the baseline:
+`service-workers/service-worker/skip-waiting-using-registration.https.html` sometimes never
+completes in a full run (seen on macOS CI and once locally) but passes alone, under CPU
+load and in loaded runs of its whole directory; its cause isn't found yet.
 
 ## Milestone E: what works
 
