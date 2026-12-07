@@ -124,8 +124,8 @@ pub enum Pending {
     /// An XMLHttpRequest object.
     Xhr(ObjRef),
     /// An img element's image request (HTML §4.8.4.3), for one run of "update the image
-    /// data".
-    Image(NodeRef, u64),
+    /// data"; true for a CORS request (the element has a crossorigin attribute).
+    Image(NodeRef, u64, bool),
     /// An async external classic script's fetch (HTML §4.12.1.1).
     Script(NodeRef),
     /// One `src` URL of a FontFace (CSS Font Loading §2.2).
@@ -1384,15 +1384,24 @@ fn allowed_origin_for(h: &Host, mode: &str) -> Option<bb_url::Origin> {
 
 /// Start img `n`'s image request (HTML §4.8.4.3 step 23ff: a potential-CORS request with
 /// destination "image"; without crossorigin, no-cors with credentials), for run
-/// `generation` of "update the image data".
-pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: NodeRef, generation: u64) {
+/// `generation` of "update the image data". `cors` is the crossorigin attribute's
+/// credentials mode (HTML §2.5.4 "create a potential-CORS request").
+pub fn start_image(
+    vm: &mut Vm,
+    h: &Host,
+    url: Url,
+    referrer_policy: String,
+    cors: Option<&str>,
+    n: NodeRef,
+    generation: u64,
+) {
     let req = HttpRequest {
         method: "GET".into(),
         url,
         // Fetch §4.1 main fetch step 12 (the image destination's Accept).
         headers: vec![("accept".into(), "image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5".into())],
         body: None,
-        credentials: Credentials::Include,
+        credentials: cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
         allowed_origin: None,
         redirect: RedirectMode::Follow,
         cache: CacheMode::Default,
@@ -1400,7 +1409,7 @@ pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: 
         referrer_policy,
         keepalive: false,
     };
-    start(vm, h, req, Pending::Image(n, generation), Value::Undefined);
+    start(vm, h, req, Pending::Image(n, generation, cors.is_some()), Value::Undefined);
 }
 
 /// A service worker's navigation preload fetch (Service Workers §4.5 Handle Fetch step 22):
@@ -2039,6 +2048,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
         // An img without crossorigin makes a no-cors request (HTML §4.8.4.3), and so does a
         // classic script without crossorigin (§4.12.1.1 "fetch a classic script").
+        Pending::Image(_, _, true) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
         Pending::Image(..) | Pending::Script(_) => {
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
@@ -2476,11 +2486,16 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
     if !opaque {
         // Anything but an opaque response: everything but the fetch() response's type is as
         // for a network response.
-        let is_fetch = matches!(h.pending.borrow().get(&id), Some(Pending::Fetch { .. }));
-        if !is_fetch {
+        // An image's CORS state is the worker's response type, not the request's own
+        // (a no-cors request answered with a basic or cors response is not tainted).
+        let own_type =
+            matches!(h.pending.borrow().get(&id), Some(Pending::Fetch { .. } | Pending::Image(..)));
+        if !own_type {
             return complete(vm, h, id, Ok(resp));
         }
     }
+    h.requests.borrow_mut().remove(&id);
+    h.fetch_meta.borrow_mut().remove(&id);
     h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
@@ -2521,8 +2536,18 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
         // XHR requests are CORS requests: an opaque response is a network error.
         Pending::Xhr(x) => xhr_complete(vm, h, x, Err("opaque response".into())),
-        // An image decodes from the response a service worker gave, opaque or not.
-        Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, Ok(resp)),
+        // An image decodes from the response a service worker gave. An opaque one (to a
+        // no-cors request) makes it CORS-cross-origin (HTML §2.5.4); for a CORS request an
+        // opaque response is a network error (Fetch §4.3 HTTP fetch step 5.3). A failed
+        // body is a network error for an element.
+        Pending::Image(n, generation, cors) => {
+            let result = match resp.body_error.clone() {
+                Some(e) => Err(e),
+                None if cors && opaque => Err("opaque response".to_string()),
+                None => Ok(resp),
+            };
+            crate::image::fetched(vm, h, n, generation, result, opaque)
+        }
         Pending::Script(s) => {
             crate::loader::script_fetched(vm, h, s, Ok(resp));
             Ok(())
@@ -2854,7 +2879,11 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             }
         }
         Pending::Xhr(x) => xhr_complete(vm, h, x, result)?,
-        Pending::Image(n, generation) => crate::image::fetched(vm, h, n, generation, result)?,
+        // An opaque-tainted response makes the image CORS-cross-origin (HTML §2.5.4).
+        Pending::Image(n, generation, _) => {
+            let cross = tainting == Some(crate::cors::Tainting::Opaque);
+            crate::image::fetched(vm, h, n, generation, result, cross)?
+        }
         Pending::Script(s) => crate::loader::script_fetched(vm, h, s, result),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
     }

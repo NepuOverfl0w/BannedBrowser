@@ -9,10 +9,12 @@
 //! bb-image, and `load` or `error` fires at the element. Images whose requests
 //! are in flight delay the document's load event (§8.4.? "delay the load event").
 //!
+//! A `crossorigin` attribute makes the request a CORS request (HTML §2.5.4); an image from
+//! an opaque response is CORS-cross-origin and taints the canvases it is drawn on.
+//!
 //! Not implemented: `<picture>` sources, `sizes`-based srcset selection (a srcset's 1x or
 //! first candidate is used), the list of available images, lazy loading, and the pending
-//! request (a new request replaces the current one at once), and CORS-mode image requests
-//! (`crossorigin`).
+//! request (a new request replaces the current one at once).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -48,6 +50,8 @@ pub struct Request {
     pub pixels: Option<Rc<Vec<u8>>>,
     /// The pixels' colour space (None: sRGB).
     pub profile: Option<Arc<bb_image::color::Profile>>,
+    /// The image is CORS-cross-origin (HTML §2.5.4): drawing it taints a canvas.
+    pub cross_origin: bool,
     /// Which run of "update the image data" this is (a later run supersedes the task).
     generation: u64,
     /// decode() promises waiting for this request: (resolve, reject).
@@ -138,6 +142,7 @@ pub fn update(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
         height: 0,
         pixels: None,
         profile: None,
+        cross_origin: false,
         generation,
         decodes: Vec::new(),
         failure: None,
@@ -147,6 +152,7 @@ pub fn update(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     request.height = 0;
     request.pixels = None;
     request.profile = None;
+    request.cross_origin = false;
     request.failure = None;
     match url {
         Some(Ok(url)) => {
@@ -221,12 +227,30 @@ pub fn run_load(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, generation: u64) -> JsRes
         finish_waiting_load(vm, h);
         return Ok(());
     };
-    if let Some(decoded) = h.embedder.image_bitmap(&url) {
-        return finish(vm, h, n, generation, Some(decoded));
+    // HTML §2.5.4: the crossorigin attribute's state (missing: no CORS; "use-credentials":
+    // include credentials; anything else is the anonymous state).
+    let (policy, cors) = with_doc(vm, h, n.doc, |d| {
+        let policy = d.attr(n.id, "referrerpolicy").unwrap_or("").to_ascii_lowercase();
+        let cors = d.attr(n.id, "crossorigin").map(|v| {
+            if v.eq_ignore_ascii_case("use-credentials") {
+                "include"
+            } else {
+                "same-origin"
+            }
+        });
+        (policy, cors)
+    })?;
+    // An image the embedder already decoded came without CORS: usable unless the
+    // element asks for a CORS request or a service worker controls the window (its
+    // requests go to the worker), and CORS-cross-origin unless its origin is ours.
+    if cors.is_none() && !crate::service_worker::controlled(h) {
+        if let Some(decoded) = h.embedder.image_bitmap(&url) {
+            let cross = url.scheme() != "data"
+                && !crate::frames::FrameOrigin::of_url(&url).same(&crate::frames::origin(h));
+            return finish(vm, h, n, generation, Some(decoded), cross);
+        }
     }
-    let policy =
-        with_doc(vm, h, n.doc, |d| d.attr(n.id, "referrerpolicy").unwrap_or("").to_ascii_lowercase())?;
-    crate::net::start_image(vm, h, url, policy, n, generation);
+    crate::net::start_image(vm, h, url, policy, cors, n, generation);
     Ok(())
 }
 
@@ -238,6 +262,7 @@ pub fn fetched(
     n: NodeRef,
     generation: u64,
     result: Result<crate::net::HttpResponse, String>,
+    cross_origin: bool,
 ) -> JsResult<()> {
     let decoded = match result {
         // An opaque response (a cross-origin no-cors image a service worker passed on) hides
@@ -247,7 +272,7 @@ pub fn fetched(
         }
         _ => None,
     };
-    finish(vm, h, n, generation, decoded)
+    finish(vm, h, n, generation, decoded, cross_origin)
 }
 
 /// The request of run `generation` is done: it becomes complete or broken, `load` or `error`
@@ -258,6 +283,7 @@ fn finish(
     n: NodeRef,
     generation: u64,
     decoded: Option<bb_image::Image>,
+    cross_origin: bool,
 ) -> JsResult<()> {
     let mut outcome = None;
     {
@@ -272,6 +298,7 @@ fn finish(
                     r.height = img.height;
                     r.pixels = Some(Rc::new(img.pixels().to_vec()));
                     r.profile = img.profile;
+                    r.cross_origin = cross_origin;
                     outcome = Some((true, decodes));
                 }
                 _ => {

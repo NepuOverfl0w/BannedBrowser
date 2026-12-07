@@ -88,6 +88,11 @@ fn index(key: u64) -> usize {
     (key & !OFFSCREEN) as usize
 }
 
+/// The key of the OffscreenCanvas that placeholder canvas `n` shows, if any.
+pub(crate) fn placeholder_key(st: &crate::canvas::CanvasState, n: NodeRef) -> Option<u64> {
+    st.offscreens.iter().position(|o| o.placeholder == Some(n)).map(|i| OFFSCREEN | i as u64)
+}
+
 /// WebIDL §3.2.4.8 ConvertToInt for `[EnforceRange] unsigned long long`.
 fn enforce_range(vm: &mut Vm, v: &Value) -> JsResult<u64> {
     let x = vm.to_number(v)?;
@@ -295,7 +300,14 @@ pub fn setup_offscreen(vm: &mut Vm, proto: ObjRef) {
             }
         };
         match taken {
-            Some(t) => Ok(crate::canvas::bitmap_object(vm, &h, t)),
+            Some(t) => {
+                let bitmap = crate::canvas::bitmap_object(vm, &h, t);
+                // The ImageBitmap's origin-clean flag is the canvas's.
+                if h.canvas.borrow().tainted.contains(&key) {
+                    crate::canvas::taint_bitmap(vm, &h, &bitmap);
+                }
+                Ok(bitmap)
+            }
             None => throw(vm, "InvalidStateError", "the OffscreenCanvas has no context or is detached"),
         }
     });
@@ -310,6 +322,8 @@ pub fn setup_offscreen(vm: &mut Vm, proto: ObjRef) {
         drop(st);
         let r = if detached {
             throw(vm, "InvalidStateError", "the OffscreenCanvas is detached")
+        } else if let Err(e) = crate::canvas::check_clean(vm, &h, key) {
+            Err(e)
         } else {
             match output(&h, key) {
                 Ok((b, _)) => {
@@ -389,6 +403,14 @@ pub fn setup_renderer(vm: &mut Vm, proto: ObjRef) {
             v => match vm.host_data(&v) {
                 Some((class, id)) if class == C::ImageBitmap as u32 => {
                     let taken = h.canvas.borrow_mut().bitmaps.get_mut(id as usize).and_then(Option::take);
+                    // The output bitmap's origin-clean flag becomes the ImageBitmap's.
+                    let mut st = h.canvas.borrow_mut();
+                    if st.tainted_bitmaps.contains(&id) {
+                        st.tainted.insert(key);
+                    } else {
+                        st.tainted.remove(&key);
+                    }
+                    drop(st);
                     match taken {
                         Some(t) => Some(t),
                         None => return throw(vm, "InvalidStateError", "the ImageBitmap is detached"),
@@ -398,6 +420,10 @@ pub fn setup_renderer(vm: &mut Vm, proto: ObjRef) {
             },
         };
         let mut st = h.canvas.borrow_mut();
+        // A blank output bitmap is origin-clean.
+        if bitmap.is_none() {
+            st.tainted.remove(&key);
+        }
         if let Some(r) = st.renderers.get_mut(&key) {
             r.bitmap = bitmap;
         }

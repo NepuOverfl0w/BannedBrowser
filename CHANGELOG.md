@@ -46,6 +46,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CORS-mode image requests and canvas origin-clean flags (HTML §2.5.4, §4.12.5): an img
+  with `crossorigin` makes a CORS request (a failed CORS check is a load error), and an
+  image from an opaque response (a cross-origin no-cors image, or a service worker's
+  opaque answer) is CORS-cross-origin. Drawing it, a pattern made from it or a tainted
+  canvas or ImageBitmap taints a canvas; then `getImageData()`, `toDataURL()`, `toBlob()`
+  and `convertToBlob()` throw a SecurityError, ImageBitmaps made from it carry the flag,
+  and they can't be cloned or transferred. A page controlled by a service worker sends its
+  images to the worker rather than using images the embedder already decoded.
 - Fetch Metadata request headers (Fetch Metadata §2): `Sec-Fetch-Site`, `Sec-Fetch-Mode`
   and `Sec-Fetch-Dest` on requests to potentially trustworthy URLs, from `fetch()`, XHR,
   images, scripts, fonts, navigation preloads and frame navigations; the site is the least

@@ -1324,6 +1324,11 @@ fn deliver(worker: u64, msg: ToSw) -> bool {
 /// Handle Fetch (Service Workers Appendix A), the client's side: a request of a controlled
 /// client goes to its controller, which answers with a [`ToClient::Fetch`]. False when
 /// the request goes to the network directly (no controller, or not an HTTP(S) request).
+/// Whether a service worker controls the window (its requests go to the worker).
+pub(crate) fn controlled(h: &Host) -> bool {
+    h.sw.borrow().controller.is_some()
+}
+
 pub fn intercept(
     h: &Host,
     id: u64,

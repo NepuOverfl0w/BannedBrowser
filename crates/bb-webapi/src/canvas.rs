@@ -9,7 +9,7 @@
 //! images keep their own (their colour profile) until they are drawn or made into a
 //! pattern, and ImageData converts on the way in and out.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -50,6 +50,11 @@ pub struct CanvasState {
     pub renderers: HashMap<u64, crate::offscreen::Renderer>,
     /// Placeholder canvas elements (their control went to an OffscreenCanvas), by element.
     pub placeholders: HashMap<u64, crate::offscreen::Placeholder>,
+    /// HTML §4.12.5 origin-clean flags that are false: canvases (element or OffscreenCanvas
+    /// keys), ImageBitmaps and CanvasPatterns (by id) that hold CORS-cross-origin pixels.
+    pub tainted: HashSet<u64>,
+    pub tainted_bitmaps: HashSet<u64>,
+    pub tainted_patterns: HashSet<u64>,
 }
 
 impl CanvasState {
@@ -307,6 +312,7 @@ pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
     // HTML §4.12.5 toDataURL(type, quality): PNG (other types fall back to it).
     op(vm, proto, "toDataURL", 0, |vm, c| {
         let (h, n) = this_node(vm, &c.this, C::HTMLCanvasElement)?;
+        check_element_clean(vm, &h, n)?;
         let png = png_of(vm, &h, n)?;
         match png {
             None => Ok(js("data:,")),
@@ -320,6 +326,7 @@ pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
             return vm.type_error("toBlob needs a callback");
         }
         let (h, n) = this_node(vm, &c.this, C::HTMLCanvasElement)?;
+        check_element_clean(vm, &h, n)?;
         let blob = match png_of(vm, &h, n)? {
             Some(b) => Value::Object(crate::blob::new_blob(vm, &h, b, "image/png", None, None)),
             None => Value::Null,
@@ -327,6 +334,17 @@ pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
         h.tasks.borrow_mut().push_back(crate::host::Task::Call(cb, Value::Undefined, vec![blob]));
         Ok(Value::Undefined)
     });
+}
+
+/// A canvas element's pixels may be read (its own context's, or its OffscreenCanvas's for
+/// a placeholder).
+fn check_element_clean(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    let offscreen = crate::offscreen::placeholder_key(&h.canvas.borrow(), n);
+    check_clean(vm, h, n.pack())?;
+    match offscreen {
+        Some(k) => check_clean(vm, h, k),
+        None => Ok(()),
+    }
 }
 
 /// The canvas's bitmap as PNG (None for a zero-sized canvas).
@@ -484,6 +502,11 @@ fn style_set(vm: &mut Vm, c: &NativeCall, stroke: bool) -> R {
         if cls == C::CanvasPattern as u32 {
             let p = h.canvas.borrow().patterns.get(id as usize).cloned();
             if let Some(p) = p {
+                // A pattern that isn't origin-clean taints the canvas when set as a style.
+                if h.canvas.borrow().tainted_patterns.contains(&id) {
+                    let (_, key, _) = ctx_key(vm, c)?;
+                    h.canvas.borrow_mut().tainted.insert(key);
+                }
                 with_ctx(vm, c, false, |ctx| {
                     let s = Style::Pattern(Arc::new(p));
                     if stroke {
@@ -625,6 +648,51 @@ fn image_source_tagged(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Tagg
             .map(|img| (Bitmap::from_data(img.width, img.height, img.pixels().to_vec()), img.profile)));
     }
     vm.type_error("the image is not an image or canvas element")
+}
+
+/// Whether an image source is origin-clean (HTML §4.12.5.1.15 "the image argument is not
+/// origin-clean": a CORS-cross-origin image, or a canvas or ImageBitmap whose origin-clean
+/// flag is false).
+pub(crate) fn source_clean(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<bool> {
+    let Some(n) = crate::host::node_of(vm, v) else {
+        return Ok(match vm.host_data(v) {
+            Some((cls, id)) if cls == C::ImageBitmap as u32 => {
+                !h.canvas.borrow().tainted_bitmaps.contains(&id)
+            }
+            Some((cls, id)) if cls == C::OffscreenCanvas as u32 => !h.canvas.borrow().tainted.contains(&id),
+            _ => true,
+        });
+    };
+    let (is_canvas, is_img, src) = with_doc(vm, h, n.doc, |d| {
+        (d.is_html(n.id, "canvas"), d.is_html(n.id, "img"), d.attr(n.id, "src").map(str::to_string))
+    })?;
+    if is_canvas {
+        let st = h.canvas.borrow();
+        // A placeholder canvas shows its OffscreenCanvas's frames.
+        let offscreen = crate::offscreen::placeholder_key(&st, n);
+        return Ok(!st.tainted.contains(&n.pack()) && offscreen.is_none_or(|k| !st.tainted.contains(&k)));
+    }
+    if is_img {
+        if n.doc == h.main() {
+            return Ok(!h.images.borrow().get(n).is_some_and(|r| r.cross_origin));
+        }
+        // Another document's img: its image came without CORS.
+        let base = crate::host::base_url(h, n.doc);
+        let url = src.and_then(|s| bb_url::Url::parse_with_base(&s, Some(&base)).ok());
+        return Ok(url.is_none_or(|u| {
+            u.scheme() == "data" || crate::frames::FrameOrigin::of_url(&u).same(&crate::frames::origin(h))
+        }));
+    }
+    Ok(true)
+}
+
+/// A read of a canvas's pixels (getImageData, toDataURL, toBlob, convertToBlob) throws a
+/// SecurityError when its origin-clean flag is false.
+pub(crate) fn check_clean(vm: &mut Vm, h: &Host, key: u64) -> JsResult<()> {
+    if h.canvas.borrow().tainted.contains(&key) {
+        return throw(vm, "SecurityError", "the canvas has been tainted by cross-origin data");
+    }
+    Ok(())
 }
 
 pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
@@ -796,6 +864,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         let (h, _, _) = ctx_key(vm, &c)?;
         let space = with_ctx(vm, &c, false, |x| (x.color_space, x.float16))?;
         let img = image_source(vm, &h, &c.arg(0), space)?;
+        let clean = source_clean(vm, &h, &c.arg(0))?;
         let rep = match c.arg(1) {
             Value::Null => String::new(),
             v => rstr(vm, &v)?,
@@ -816,7 +885,11 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
                 repeat_y: ry,
                 transform: Matrix::IDENTITY,
             });
-            st.patterns.len() as u64 - 1
+            let id = st.patterns.len() as u64 - 1;
+            if !clean {
+                st.tainted_patterns.insert(id);
+            }
+            id
         };
         let o = vm.new_host_object(Some(h.proto(C::CanvasPattern)), C::CanvasPattern as u32, id, false);
         Ok(Value::Object(o))
@@ -1171,6 +1244,11 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             _ => (v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]),
         };
         with_ctx(vm, &c, true, |x| x.draw_image(&img, sx, sy, sw, sh, dx, dy, dw, dh))?;
+        // Step 6 of the drawImage steps: a source that isn't origin-clean taints the canvas.
+        if !source_clean(vm, &h, &c.arg(0))? {
+            let (_, key, _) = ctx_key(vm, &c)?;
+            h.canvas.borrow_mut().tainted.insert(key);
+        }
         Ok(Value::Undefined)
     });
     // Pixel manipulation (HTML §4.12.5.1.16).
@@ -1202,6 +1280,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         if a[2] == 0 || a[3] == 0 {
             return throw(vm, "IndexSizeError", "the size is zero");
         }
+        let (h, key, _) = ctx_key(vm, &c)?;
+        check_clean(vm, &h, key)?;
         let (mut sx, mut sy, mut sw, mut sh) = (a[0], a[1], a[2], a[3]);
         if sw < 0 {
             sx += sw;
@@ -1906,6 +1986,13 @@ pub(crate) fn bitmap_object(vm: &mut Vm, h: &Host, b: Tagged) -> Value {
     Value::Object(vm.new_host_object(Some(h.proto(C::ImageBitmap)), C::ImageBitmap as u32, id, false))
 }
 
+/// Clear an ImageBitmap's origin-clean flag.
+pub(crate) fn taint_bitmap(vm: &Vm, h: &Host, bitmap: &Value) {
+    if let Some((_, id)) = vm.host_data(bitmap) {
+        h.canvas.borrow_mut().tainted_bitmaps.insert(id);
+    }
+}
+
 /// An ImageBitmap's pixels (None once closed).
 pub(crate) fn bitmap_pixels(h: &Host, id: u64) -> Option<Tagged> {
     h.canvas.borrow().bitmaps.get(id as usize).and_then(|b| b.clone())
@@ -1971,6 +2058,8 @@ pub fn create_image_bitmap(vm: &mut Vm, c: NativeCall) -> R {
     let r = (|| -> JsResult<Value> {
         let h = host(vm)?;
         let src = bitmap_source(vm, &h, &c.arg(0))?;
+        // The bitmap's origin-clean flag is the source's (HTML §8.10 createImageBitmap).
+        let clean = source_clean(vm, &h, &c.arg(0))?;
         let crop = if c.args.len() >= 5 {
             let mut a = [0i64; 4];
             for (i, s) in a.iter_mut().enumerate() {
@@ -2035,7 +2124,11 @@ pub fn create_image_bitmap(vm: &mut Vm, c: NativeCall) -> R {
         }
         ctx.state.composite = Composite::Copy;
         ctx.draw_image(&src, sx as f32, sy as f32, sw as f32, sh as f32, 0.0, 0.0, ow as f32, oh as f32);
-        Ok(bitmap_object(vm, &h, (ctx.bitmap, profile)))
+        let bitmap = bitmap_object(vm, &h, (ctx.bitmap, profile));
+        if !clean {
+            taint_bitmap(vm, &h, &bitmap);
+        }
+        Ok(bitmap)
     })();
     match r {
         Ok(v) => vm.call(&resolve, Value::Undefined, vec![v])?,
@@ -2054,6 +2147,10 @@ pub(crate) fn serialize_bitmap(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js:
         return None;
     }
     let h = host(vm).ok()?;
+    // HTML §8.10 serialization steps 1: a bitmap that isn't origin-clean can't be cloned.
+    if h.canvas.borrow().tainted_bitmaps.contains(&id) {
+        return Some(throw(vm, "DataCloneError", "the ImageBitmap is not origin-clean"));
+    }
     let Some((b, profile)) = bitmap_pixels(&h, id) else {
         return Some(throw(vm, "DataCloneError", "the ImageBitmap is detached"));
     };
@@ -2097,6 +2194,10 @@ pub(crate) fn transfer_bitmap(vm: &mut Vm, o: ObjRef) -> Option<JsResult<Box<dyn
         Ok(h) => h,
         Err(e) => return Some(Err(e)),
     };
+    // HTML §8.10 transfer steps 1: a bitmap that isn't origin-clean can't be transferred.
+    if h.canvas.borrow().tainted_bitmaps.contains(&id) {
+        return Some(throw(vm, "DataCloneError", "the ImageBitmap is not origin-clean"));
+    }
     let taken = h.canvas.borrow_mut().bitmaps.get_mut(id as usize).and_then(Option::take);
     Some(match taken {
         Some((b, p)) => Ok(Box::new(TransferredBitmap(b, p))),
