@@ -1189,6 +1189,7 @@ pub(crate) fn blob_response(
             ("content-type".into(), content_type),
         ],
         body: bytes,
+        body_error: None,
     })
 }
 

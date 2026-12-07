@@ -91,6 +91,7 @@ fn serve(req: HttpRequest) -> HttpResponse {
         status_text: "OK".into(),
         headers,
         body: format!("body of {path}").into_bytes(),
+        body_error: None,
     }
 }
 

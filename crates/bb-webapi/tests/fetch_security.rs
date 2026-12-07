@@ -26,6 +26,7 @@ impl Embedder for Recording {
             status_text: "OK".into(),
             headers: vec![],
             body: vec![],
+            body_error: None,
         })
     }
 }

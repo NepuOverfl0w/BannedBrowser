@@ -92,6 +92,9 @@ pub struct HttpResponse {
     pub status_text: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// The body failed after the head arrived (Fetch: the response's body stream errors
+    /// once `body`, what arrived, is read).
+    pub body_error: Option<String>,
 }
 
 /// A request in flight, and what its completion settles.
@@ -760,6 +763,15 @@ fn headers_iterator_next(vm: &mut Vm, call: NativeCall) -> R {
 // ---- bodies ----
 
 /// Extract a body (Fetch §5.1 BodyInit): bytes and its default Content-Type.
+/// The interface of a platform object, whatever its realm (WebIDL interface types don't
+/// depend on the realm; `host_data` only sees objects this realm may unwrap).
+fn platform_class(vm: &Vm, v: &Value) -> Option<u32> {
+    match v {
+        Value::Object(o) => vm.host_obj(*o).map(|h| h.class),
+        _ => None,
+    }
+}
+
 fn extract_body(vm: &mut Vm, v: &Value) -> JsResult<Option<(Vec<u8>, Option<String>)>> {
     match v {
         Value::Undefined | Value::Null => Ok(None),
@@ -770,13 +782,13 @@ fn extract_body(vm: &mut Vm, v: &Value) -> JsResult<Option<(Vec<u8>, Option<Stri
             if let Some((b, ty, _)) = crate::blob::blob_data(vm, v) {
                 return Ok(Some((b, (!ty.is_empty()).then_some(ty))));
             }
-            if let (Some((c, _)), Value::Object(o)) = (vm.host_data(v), v) {
+            if let (Some(c), Value::Object(o)) = (platform_class(vm, v), v) {
                 if c == C::FormData as u32 {
                     let (b, ty) = crate::blob::multipart_body(vm, *o);
                     return Ok(Some((b, Some(ty))));
                 }
             }
-            if vm.host_data(v).is_some_and(|(c, _)| c == C::URLSearchParams as u32) {
+            if platform_class(vm, v).is_some_and(|c| c == C::URLSearchParams as u32) {
                 let s = rstr(vm, v)?;
                 return Ok(Some((
                     s.into_bytes(),
@@ -805,6 +817,10 @@ const R_REDIRECTED: usize = 7;
 /// An opaque response's internal body (Fetch §2.2.6): hidden from script, but what an img
 /// decodes and the Cache API stores (Null otherwise).
 const R_INTERNAL_BODY: usize = 8;
+/// An opaque or opaque-redirect response's internal header list (a Headers object) and
+/// status: hidden from script, but a navigation follows an opaque-redirect's Location.
+const R_INTERNAL_HEADERS: usize = 9;
+const R_INTERNAL_STATUS: usize = 10;
 
 fn new_response(
     vm: &mut Vm,
@@ -835,9 +851,17 @@ fn new_response(
     } else {
         Value::Object(vm.new_array_buffer(resp.body.clone()))
     };
+    // A body that failed after the head: a stream of what arrived that then errors.
+    let body = match &resp.body_error {
+        Some(e) if !opaque && !body.is_nullish() => {
+            crate::streams::erroring(vm, resp.body.clone(), e).unwrap_or(body)
+        }
+        _ => body,
+    };
     let url = if ty == "opaque" { String::new() } else { resp.url.href_without_fragment() };
-    let internal =
-        if ty == "opaque" { Value::Object(vm.new_array_buffer(resp.body.clone())) } else { Value::Null };
+    let internal = if opaque { Value::Object(vm.new_array_buffer(resp.body.clone())) } else { Value::Null };
+    let internal_headers =
+        if opaque { Value::Object(new_headers(vm, h, &resp.headers, "immutable")) } else { Value::Null };
     new_obj(
         vm,
         h,
@@ -853,6 +877,8 @@ fn new_response(
             js(ty),
             Value::Bool(!opaque && redirected),
             internal,
+            internal_headers,
+            Value::Number(resp.status as f64),
         ],
     )
 }
@@ -1205,7 +1231,7 @@ pub fn setup_response(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         }
         in_receiver_realm(vm, o, |vm| {
             let h = host(vm)?;
-            let mut slots: Vec<Value> = (0..=R_INTERNAL_BODY).map(|i| slot(vm, o, i)).collect();
+            let mut slots: Vec<Value> = (0..=R_INTERNAL_STATUS).map(|i| slot(vm, o, i)).collect();
             if let Value::Object(hd) = slots[R_HEADERS].clone() {
                 let l = header_list(vm, hd)?;
                 let g = guard_of(vm, hd)?;
@@ -1321,6 +1347,10 @@ const Q_KEEPALIVE: usize = 15;
 /// Fetch §2.2.5 destination: "" for script-made requests (the Request constructor's new
 /// request doesn't copy it); a FetchEvent's request carries the fetch's.
 const Q_DESTINATION: usize = 16;
+/// Fetch §2.2.5 the reload-navigation and history-navigation flags (unset slots read as
+/// false: script-made requests never have them).
+const Q_RELOAD_NAVIGATION: usize = 17;
+const Q_HISTORY_NAVIGATION: usize = 18;
 
 pub(crate) fn credentials_for(h: &Host, mode: &str) -> Credentials {
     match mode {
@@ -1361,6 +1391,26 @@ pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: 
         keepalive: false,
     };
     start(vm, h, req, Pending::Image(n, generation), Value::Undefined);
+}
+
+/// A service worker's navigation preload fetch (Service Workers §4.5 Handle Fetch step 22):
+/// the navigation's request, settling `resolve`/`reject` with its Response.
+pub fn start_navigation_preload(vm: &mut Vm, h: &Host, mut req: HttpRequest, resolve: Value, reject: Value) {
+    // A navigation request's redirect mode is "manual": a redirect is an opaque-redirect
+    // response, which the navigation follows.
+    req.redirect = RedirectMode::Manual;
+    let pending = Pending::Fetch {
+        resolve,
+        reject,
+        signal: Value::Undefined,
+        mode: "navigate".into(),
+        url: Box::new(req.url.clone()),
+        origin: crate::frames::origin(h),
+        head: req.method == "HEAD",
+        redirect: req.redirect,
+        integrity: String::new(),
+    };
+    start(vm, h, req, pending, Value::Undefined);
 }
 
 /// Fetch a font (CSS Fonts §4.8.2 "font fetching requirements"): a CORS request with
@@ -1449,7 +1499,8 @@ fn request_init(vm: &mut Vm, value: &Value) -> JsResult<RequestInit> {
     ));
     init.body = if body.is_nullish()
         || buffer_source
-        || vm.host_data(&body).is_some_and(|(class, _)| {
+        // WebIDL §3.2.25: interface types match platform objects of any realm.
+        || platform_class(vm, &body).is_some_and(|class| {
             crate::class::implements(class, C::Blob)
                 || class == C::FormData as u32
                 || class == C::URLSearchParams as u32
@@ -1807,6 +1858,26 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
             vec![Value::Number(i as f64)],
         );
     }
+    // Fetch §5.4 isReloadNavigation and isHistoryNavigation.
+    for (name, i) in
+        [("isReloadNavigation", Q_RELOAD_NAVIGATION), ("isHistoryNavigation", Q_HISTORY_NAVIGATION)]
+    {
+        attr_with(
+            vm,
+            proto,
+            name,
+            |vm, c| {
+                let o = obj_of(vm, &c.this, C::Request)?;
+                let i = match callee_slots(vm, c.callee).first() {
+                    Some(Value::Number(n)) => *n as usize,
+                    _ => 0,
+                };
+                Ok(Value::Bool(matches!(slot(vm, o, i), Value::Bool(true))))
+            },
+            None,
+            vec![Value::Number(i as f64)],
+        );
+    }
     attr(
         vm,
         proto,
@@ -1930,6 +2001,9 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
                 h.requests.borrow_mut().insert(id, state);
             }
             Err(e) => {
+                // A network error (e.g. a cross-origin no-cors request that doesn't follow
+                // redirects, Fetch §4.1 main fetch step 12): the request still settles.
+                h.pending.borrow_mut().insert(id, pending);
                 h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(Err(e))));
                 return;
             }
@@ -2087,6 +2161,8 @@ pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, dest
 /// its type when it is opaque ("opaque" or "opaqueredirect").
 pub struct Responded {
     pub response: HttpResponse,
+    /// The response's type when it is a filtered response ("basic", "cors", "opaque" or
+    /// "opaqueredirect"): the client keeps it (Handle Fetch gives it as it is).
     pub opaque: Option<String>,
 }
 
@@ -2118,7 +2194,10 @@ pub fn take_response(
         "opaqueredirect" if redirect != RedirectMode::Manual => {
             Some("an opaque-redirect response for a request that doesn't redirect manually")
         }
-        _ if redirect != RedirectMode::Follow && redirected => {
+        // A navigation's redirect mode is "manual", yet a worker's redirected response to
+        // it makes a document at the final URL (as browsers and WPT's navigation-redirect
+        // tests do), so only other requests refuse one.
+        _ if redirect != RedirectMode::Follow && redirected && mode != "navigate" => {
             Some("a redirected response for a request that doesn't follow redirects")
         }
         _ => None,
@@ -2135,15 +2214,17 @@ pub fn take_response(
     if used || (is_stream && crate::streams::unusable(vm, &body)?) {
         return Ok(Err("the response body was already used".into()));
     }
-    let headers = match slot(vm, o, R_HEADERS) {
-        Value::Object(hd) => header_list(vm, hd)?,
+    // An opaque (or opaque-redirect) response goes on with its internal response.
+    let headers = match (slot(vm, o, R_INTERNAL_HEADERS), slot(vm, o, R_HEADERS)) {
+        (Value::Object(hd), _) | (_, Value::Object(hd)) => header_list(vm, hd)?,
         _ => Vec::new(),
     };
     let url = rstr(vm, &slot(vm, o, R_URL))?;
-    let status = match slot(vm, o, R_STATUS) {
-        Value::Number(n) => n as u16,
-        _ => 200,
-    };
+    let status =
+        match (slot(vm, o, R_INTERNAL_HEADERS), slot(vm, o, R_INTERNAL_STATUS), slot(vm, o, R_STATUS)) {
+            (Value::Object(_), Value::Number(n), _) | (_, _, Value::Number(n)) => n as u16,
+            _ => 200,
+        };
     let head = Responded {
         response: HttpResponse {
             // Fetch §4.1 main fetch: an empty URL list becomes the request's.
@@ -2152,8 +2233,11 @@ pub fn take_response(
             status_text: rstr(vm, &slot(vm, o, R_STATUS_TEXT))?,
             headers,
             body: Vec::new(),
+            body_error: None,
         },
-        opaque: matches!(ty.as_str(), "opaque" | "opaqueredirect").then_some(ty),
+        // Fetch §4.1 main fetch step 14: a response that isn't filtered ("default", made by
+        // script) takes the request's response tainting; filtered ones keep their type.
+        opaque: (ty != "default").then_some(ty),
     };
     if body.is_nullish() {
         return Ok(Ok(RespondedBody::Ready(head)));
@@ -2236,6 +2320,14 @@ pub fn snapshot_response(
     if let Err(e) = check(&snap) {
         return Ok(Err(e));
     }
+    // An opaque or opaque-redirect response is stored with its internal response (Cache
+    // API: what is stored is the response, not the filtered view the checks above see).
+    if let Value::Object(hd) = slot(vm, o, R_INTERNAL_HEADERS) {
+        snap.headers = header_list(vm, hd)?;
+        if let Value::Number(n) = slot(vm, o, R_INTERNAL_STATUS) {
+            snap.status = n as u16;
+        }
+    }
     if body.is_nullish() {
         return Ok(Ok(Snapshot::Ready(snap)));
     }
@@ -2258,6 +2350,7 @@ pub fn response_from_snapshot(vm: &mut Vm, h: &Host, s: &ResponseSnapshot) -> Ob
         status_text: s.status_text.clone(),
         headers: s.headers.clone(),
         body: s.body.clone().unwrap_or_default(),
+        body_error: None,
     };
     let r = new_response(vm, h, None, &resp, &s.ty, s.redirected);
     if s.ty == "opaque" && s.body.is_none() {
@@ -2289,16 +2382,46 @@ pub fn responded_body(vm: &Vm, bytes: &Value) -> Vec<u8> {
     typed_bytes(vm, bytes)
 }
 
-/// Finish fetch `id` with a service worker's opaque (or opaque-redirect) response.
+/// Finish fetch `id` with a service worker's response of type `ty`: the response keeps its
+/// type (Fetch §4.3 HTTP fetch step 5).
 pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, ty: &str) -> JsResult<()> {
+    let opaque = matches!(ty, "opaque" | "opaqueredirect");
+    if !opaque {
+        // Anything but an opaque response: everything but the fetch() response's type is as
+        // for a network response.
+        let is_fetch = matches!(h.pending.borrow().get(&id), Some(Pending::Fetch { .. }));
+        if !is_fetch {
+            return complete(vm, h, id, Ok(resp));
+        }
+    }
     h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
-        Pending::Fetch { resolve, reject, signal, integrity, .. } => {
+        Pending::Fetch { resolve, reject, signal, integrity, url, redirect, .. } => {
             if let Value::Object(s) = signal {
                 if signal_aborted(vm, s) {
                     return Ok(());
                 }
+            }
+            // Fetch §4.3 HTTP fetch step 6.2 "error": a redirect status rejects.
+            if !opaque
+                && matches!(resp.status, 301 | 302 | 303 | 307 | 308)
+                && redirect == RedirectMode::Error
+            {
+                let error = vm.error(bb_js::vm::ErrorKind::Type, "redirect forbidden by redirect mode");
+                vm.call(&reject, Value::Undefined, vec![error])?;
+                return Ok(());
+            }
+            if !opaque {
+                if !integrity.is_empty() && !crate::integrity::matches(&resp.body, &integrity) {
+                    let error =
+                        vm.error(bb_js::vm::ErrorKind::Type, "response integrity verification failed");
+                    vm.call(&reject, Value::Undefined, vec![error])?;
+                    return Ok(());
+                }
+                let redirected = url.href_without_fragment() != resp.url.href_without_fragment();
+                let r = new_response(vm, h, None, &resp, ty, redirected);
+                return vm.call(&resolve, Value::Undefined, vec![Value::Object(r)]).map(|_| ());
             }
             // Opaque responses can't satisfy an integrity requirement (Fetch §4.1).
             if !integrity.is_empty() {
@@ -2551,6 +2674,14 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
     };
     h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
+    // Only fetch() exposes a body that fails after the head; for XHR, elements and fonts
+    // the response is a network error.
+    let result = match result {
+        Ok(r) if r.body_error.is_some() && !matches!(p, Pending::Fetch { .. }) => {
+            Err(r.body_error.unwrap_or_default())
+        }
+        r => r,
+    };
     match p {
         Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect, integrity } => {
             if let Value::Object(s) = signal {

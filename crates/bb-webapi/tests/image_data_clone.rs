@@ -28,6 +28,7 @@ impl bb_webapi::worker::WorkerNet for Offline {
             status_text: "OK".into(),
             headers: vec![("Content-Type".into(), "text/javascript".into())],
             body: b"onmessage=function(e){var v=e.data;v[0].data[0]=77;postMessage(v);close()}".to_vec(),
+            body_error: None,
         })
     }
 }

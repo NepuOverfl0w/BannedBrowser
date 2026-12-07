@@ -28,6 +28,7 @@ impl Embedder for Offline {
             status_text: "OK".into(),
             headers: vec![("Content-Type".into(), "text/html;charset=UTF-8".into())],
             body: b"<!doctype html><p>network document</p>".to_vec(),
+            body_error: None,
         })
     }
 }

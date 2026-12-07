@@ -222,6 +222,10 @@ impl Embedder for TestEmbedder {
         if !(200..300).contains(&response.status) {
             return Err(format!("script {url}: HTTP {}", response.status));
         }
+        // A body that broke off is a network error for a script.
+        if let Some(e) = response.body_error {
+            return Err(format!("script {url}: {e}"));
+        }
         Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
@@ -347,6 +351,7 @@ fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRespons
             status_text: if status == 200 { "OK" } else { "Bad Request" }.to_string(),
             headers: vec![("content-type".into(), ct)],
             body,
+            body_error: None,
         });
     }
     let mut path = req.url.pathname();
@@ -358,6 +363,7 @@ fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRespons
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: include_bytes!("support/testdriver-vendor.js").to_vec(),
+            body_error: None,
         });
     }
     // wptserve's alias for the WebIDL parser idlharness.js loads.
@@ -413,6 +419,7 @@ fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRespons
         status_text: status_text.to_string(),
         headers,
         body,
+        body_error: None,
     })
 }
 

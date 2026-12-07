@@ -32,6 +32,7 @@ impl Embedder for Network {
                 ("access-control-allow-credentials".into(), "true".into()),
             ],
             body: vec![],
+            body_error: None,
         };
         self.requests.borrow_mut().push(request);
         Ok(response)

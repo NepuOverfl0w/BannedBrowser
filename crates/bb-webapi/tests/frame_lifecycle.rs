@@ -28,6 +28,7 @@ impl Embedder for Fixtures {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/html".into())],
             body,
+            body_error: None,
         })
     }
     fn decode_html(

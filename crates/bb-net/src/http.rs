@@ -336,9 +336,34 @@ fn read_fields(r: &mut Reader, allow_eof: bool) -> NetResult<Headers> {
     Ok(headers)
 }
 
+/// Decode a chunked body into `out`: Ok(true) when it ended properly, Ok(false) when it
+/// broke off (a malformed chunk, truncated data), and Err for a malformed trailer section,
+/// which is a protocol violation like a bad header field.
 fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<bool> {
+    match chunks(r, out, progress) {
+        Ok(Chunks::Trailers) => {
+            // Validate even though HTTP/1 trailer exposure is not implemented.
+            read_fields(r, false)?;
+            Ok(true)
+        }
+        Ok(Chunks::Truncated) => Ok(false),
+        Err(e) => {
+            log::debug!("chunked body failed: {e}");
+            Ok(false)
+        }
+    }
+}
+
+enum Chunks {
+    /// The last (zero-size) chunk arrived; the trailer section follows.
+    Trailers,
+    /// The connection ended first.
+    Truncated,
+}
+
+fn chunks(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<Chunks> {
     loop {
-        let Some(line) = r.read_line(4096)? else { return Ok(false) };
+        let Some(line) = r.read_line(4096)? else { return Ok(Chunks::Truncated) };
         let text = String::from_utf8_lossy(&line);
         let size_str = text.split(';').next().unwrap_or("").trim();
         if size_str.is_empty() {
@@ -347,12 +372,10 @@ fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(us
         let size = usize::from_str_radix(size_str, 16)
             .map_err(|_| NetError::new(NetErrorKind::Protocol, format!("bad chunk size {size_str:?}")))?;
         if size == 0 {
-            // Validate even though HTTP/1 trailer exposure is not implemented.
-            let _trailers = read_fields(r, false)?;
-            return Ok(true);
+            return Ok(Chunks::Trailers);
         }
         if !r.read_exact_into(size, out, progress)? {
-            return Ok(false);
+            return Ok(Chunks::Truncated);
         }
         // CRLF after chunk data (read lazily by the next read_line).
         if r.available().is_empty() {
@@ -789,13 +812,15 @@ fn exchange(
         reusable = false;
         true
     } else if chunked {
+        // A body that breaks after the head (a malformed chunk, a reset) ends early: the
+        // response is still the response, with what arrived (Fetch: its body errors). A
+        // malformed trailer section is a protocol error.
         decode_chunked(&mut r, &mut body, &mut progress).map_err(|e| (e, true))?
     } else if let Some(len) = total_len {
-        r.read_exact_into(len as usize, &mut body, &mut progress).map_err(|e| (e, true))?
+        r.read_exact_into(len as usize, &mut body, &mut progress).unwrap_or(false)
     } else {
         reusable = false;
-        r.read_to_end_into(&mut body, &mut progress).map_err(|e| (e, true))?;
-        true
+        r.read_to_end_into(&mut body, &mut progress).is_ok()
     };
     let leftover = !r.available().is_empty();
     drop(r);

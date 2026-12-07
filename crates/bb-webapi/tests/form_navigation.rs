@@ -34,6 +34,7 @@ impl Embedder for Network {
             status_text: "OK".into(),
             headers: vec![("Content-Type".into(), "text/plain; charset=UTF-8".into())],
             body: text.into_bytes(),
+            body_error: None,
         })
     }
 }

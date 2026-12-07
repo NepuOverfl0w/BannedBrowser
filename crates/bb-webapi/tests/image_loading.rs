@@ -30,7 +30,14 @@ impl Embedder for Host {
             "/text.png" => (200, b"not an image".to_vec()),
             _ => (404, Vec::new()),
         };
-        Ok(HttpResponse { url: request.url, status, status_text: String::new(), headers: Vec::new(), body })
+        Ok(HttpResponse {
+            url: request.url,
+            status,
+            status_text: String::new(),
+            headers: Vec::new(),
+            body,
+            body_error: None,
+        })
     }
 }
 

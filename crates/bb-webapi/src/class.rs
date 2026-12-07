@@ -240,6 +240,7 @@ interfaces! {
     FontFace: None;
     FontFaceSet: EventTarget;
     FontFaceSetLoadEvent: Event;
+    NavigationPreloadManager: None;
 }
 
 pub fn name(c: C) -> &'static str {
@@ -487,7 +488,11 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
         | C::FetchEvent => return scope == Scope::ServiceWorker,
         // [Exposed=(Window,Worker)] (§3.1, §3.2, §5.4, §5.5); the container is only on
         // windows here.
-        C::ServiceWorker | C::ServiceWorkerRegistration | C::Cache | C::CacheStorage => return true,
+        C::ServiceWorker
+        | C::ServiceWorkerRegistration
+        | C::NavigationPreloadManager
+        | C::Cache
+        | C::CacheStorage => return true,
         // File API §6.2: [Exposed=(DedicatedWorker,SharedWorker)].
         C::FileReaderSync => return scope != Scope::ServiceWorker,
         _ => {}
@@ -802,6 +807,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::SharedWorker => crate::shared_worker::setup_shared_worker(vm, proto),
         C::ServiceWorker => crate::service_worker::setup_service_worker(vm, proto),
         C::ServiceWorkerRegistration => crate::service_worker::setup_registration(vm, proto),
+        C::NavigationPreloadManager => crate::service_worker::setup_navigation_preload(vm, proto),
         C::ServiceWorkerContainer => crate::service_worker::setup_container(vm, proto),
         C::Client => crate::service_worker::setup_client(vm, proto),
         C::WindowClient => crate::service_worker::setup_window_client(vm, proto),

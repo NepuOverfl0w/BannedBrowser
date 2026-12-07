@@ -1399,7 +1399,7 @@ fn install_document(
     container: NodeId,
     (url, content_type, body, origin): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
-    controller: Option<(u64, String)>,
+    controller: Controller,
     handling: crate::history::Handling,
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
@@ -1513,9 +1513,9 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
     }
 }
 
-/// A frame document's controller: the service worker that handled its navigation and the
-/// client id reserved for it.
-pub(crate) type Controller = Option<(u64, String)>;
+/// A frame document's controller and client: the service worker that handled its navigation
+/// (if one did) and the client id reserved for it.
+pub(crate) type Controller = Option<(Option<u64>, String)>;
 
 /// Fetch a frame's document: (URL, content type, body, origin), and its controller.
 pub(crate) fn load(
@@ -1570,26 +1570,77 @@ pub(crate) fn load(
 fn load_request(
     vm: &mut Vm,
     h: &Host,
-    req: crate::net::HttpRequest,
+    mut req: crate::net::HttpRequest,
     destination: &str,
 ) -> (LoadedDocument, Controller) {
     use crate::service_worker::FetchOutcome;
     let html = "text/html".to_string();
-    let u = req.url.clone();
+    let mut u = req.url.clone();
     // Handle Fetch: a registration whose scope covers the URL gets the navigation first,
-    // and the document it leads to is its client.
-    let (result, controller) =
-        match crate::service_worker::handle_navigation(&h.embedder.storage_partition(), &req, destination) {
-            Some((worker, client, FetchOutcome::Respond(r, None))) => (Ok(*r), Some((worker, client))),
-            Some((_, _, FetchOutcome::Respond(_, Some(ty)))) => {
+    // and the document it leads to is its client. A worker's opaque-redirect response is
+    // followed (Fetch §4.3 HTTP fetch step 6: a navigation's redirect mode is "manual"),
+    // and the request at its Location is offered to service workers again.
+    let mut hops = 0;
+    // The client reserved by a worker that handled an earlier same-origin hop.
+    let mut reserved: Option<String> = None;
+    let (result, controller) = loop {
+        // A navigation request's redirect mode is "manual" (HTML "create navigation params
+        // by fetching"); the network fallback below follows redirects itself.
+        let mut offered = req.clone();
+        offered.redirect = crate::net::RedirectMode::Manual;
+        let outcome = crate::service_worker::handle_navigation(
+            &h.embedder.storage_partition(),
+            &offered,
+            destination,
+            reserved.clone(),
+        );
+        let kept = reserved.clone().map(|id| (None, id));
+        break match outcome {
+            Some((_, client, FetchOutcome::Respond(r, Some(ty)))) if ty == "opaqueredirect" => {
+                reserved = Some(client);
+                let location = r
+                    .headers
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case("location"))
+                    .and_then(|(_, v)| Url::parse_with_base(v, Some(&req.url)).ok());
+                match location {
+                    // No Location: the redirect response itself is the document.
+                    None => (Ok(*r), reserved.clone().map(|id| (None, id))),
+                    Some(_) if hops >= 20 => (Err("too many redirects".to_string()), None),
+                    Some(next) => {
+                        hops += 1;
+                        // Fetch §4.4 HTTP-redirect fetch step 12: 301/302 POST and 303
+                        // non-HEAD become GET without a body.
+                        if (matches!(r.status, 301 | 302) && req.method == "POST")
+                            || (r.status == 303 && req.method != "HEAD")
+                        {
+                            req.method = "GET".into();
+                            req.body = None;
+                            req.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("content-type"));
+                        }
+                        // A redirect to another origin discards the reserved client.
+                        if next.origin() != req.url.origin() {
+                            reserved = None;
+                        }
+                        req.url = next;
+                        u = req.url.clone();
+                        continue;
+                    }
+                }
+            }
+            // Fetch §4.3 HTTP fetch step 5.5: an opaque response to a navigation is a
+            // network error; other types make the document.
+            Some((_, _, FetchOutcome::Respond(_, Some(ty)))) if ty == "opaque" => {
                 (Err(format!("a service worker answered a navigation with an {ty} response")), None)
             }
+            Some((worker, client, FetchOutcome::Respond(r, _))) => (Ok(*r), Some((Some(worker), client))),
             Some((_, _, FetchOutcome::Error(e))) => (Err(e), None),
             Some((worker, client, FetchOutcome::Fallback)) => {
-                (crate::net::fetch_now_navigate(vm, h, req), Some((worker, client)))
+                (crate::net::fetch_now_navigate(vm, h, req), Some((Some(worker), client)))
             }
-            None => (crate::net::fetch_now_navigate(vm, h, req), None),
+            None => (crate::net::fetch_now_navigate(vm, h, req), kept),
         };
+    };
     // A navigation that ends up at another origin doesn't make the worker's client there.
     let controller = match &result {
         Ok(r) if r.url.origin() == u.origin() => controller,

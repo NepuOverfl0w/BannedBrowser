@@ -26,6 +26,7 @@ impl Embedder for Network {
             status_text: "OK".into(),
             headers: vec![],
             body: b"response".to_vec(),
+            body_error: None,
         };
         self.0.borrow_mut().push(request);
         Ok(response)

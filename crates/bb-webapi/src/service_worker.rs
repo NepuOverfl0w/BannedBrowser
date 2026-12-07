@@ -213,6 +213,9 @@ struct Reg {
     key: String,
     scope: String,
     update_via_cache: String,
+    /// §3.6 navigation preload: enabled, and the Service-Worker-Navigation-Preload value.
+    nav_preload: bool,
+    nav_preload_header: String,
     installing: Option<u64>,
     waiting: Option<u64>,
     active: Option<u64>,
@@ -394,6 +397,8 @@ pub struct SwHost {
     jobs: HashMap<u64, (Value, Value)>,
     /// ServiceWorkerRegistration and ServiceWorker objects, by id (one per id per realm).
     regs: HashMap<u64, ObjRef>,
+    /// NavigationPreloadManager objects, by registration id ([SameObject]).
+    nav_preload: HashMap<u64, ObjRef>,
     workers: HashMap<u64, ObjRef>,
     /// What this client last heard of each registration it has an object for.
     reg_infos: HashMap<u64, RegInfo>,
@@ -461,6 +466,7 @@ impl SwHost {
             }
         }
         out.extend(self.regs.values());
+        out.extend(self.nav_preload.values());
         out.extend(self.workers.values());
         out.extend(self.container);
         if let Some((p, resolve)) = &self.ready {
@@ -535,20 +541,23 @@ pub fn handle_navigation(
     partition: &str,
     req: &crate::net::HttpRequest,
     destination: &str,
+    reserved: Option<String>,
 ) -> Option<(u64, String, FetchOutcome)> {
     if !matches!(req.url.scheme(), "http" | "https") {
         return None;
     }
     let key = format!("{} {}", req.url.origin().serialize(), partition);
     let worker = lock().match_registration(&key, &req.url.href())?.active?;
-    let resulting = format!("client-{}", next_id());
+    // HTML "create navigation params by fetching": the reserved client of an earlier hop
+    // of the same navigation (a same-origin redirect) stays the resulting client.
+    let resulting = reserved.unwrap_or_else(|| format!("client-{}", next_id()));
     let (tx, rx) = channel();
     let link = ClientLink { tx, wake: None, pending: Arc::new(AtomicUsize::new(0)) };
     let job = FetchJob {
         id: 0,
         request: req.clone(),
         mode: "navigate".into(),
-        redirect: crate::net::RedirectMode::Follow,
+        redirect: req.redirect,
         client_id: String::new(),
         resulting_client_id: resulting.clone(),
         destination: destination.into(),
@@ -566,8 +575,10 @@ pub fn handle_navigation(
 
 /// A document created by a navigation that `worker` handled is its client from the start
 /// (HTML: the reserved client's active service worker), with no controllerchange.
-pub fn set_initial_controller(h: &Host, worker: u64, client_id: String) {
+pub fn set_initial_controller(h: &Host, worker: Option<u64>, client_id: String) {
     let id = ensure_client_as(h, Some(client_id));
+    // An uncontrolled document still takes the client id reserved for it.
+    let Some(worker) = worker else { return };
     let info = {
         let mut m = lock();
         let Some(w) = m.worker(worker) else { return };
@@ -883,6 +894,8 @@ fn start_job(req: JobReq) {
                 key: key.clone(),
                 scope: scope.clone(),
                 update_via_cache: update_via_cache.clone(),
+                nav_preload: false,
+                nav_preload_header: "true".into(),
                 installing: None,
                 waiting: None,
                 active: None,
@@ -1120,7 +1133,111 @@ pub fn setup_registration(vm: &mut Vm, proto: ObjRef) {
         };
         resolved(vm, Value::Bool(found))
     });
+    // §3.2.4 navigationPreload: the registration's NavigationPreloadManager.
+    attr(
+        vm,
+        proto,
+        "navigationPreload",
+        |vm, c| {
+            let (_, id) = this_of(vm, &c.this, C::ServiceWorkerRegistration)?;
+            let h = host(vm)?;
+            let existing = h.sw.borrow().nav_preload.get(&id).copied();
+            let o = match existing {
+                Some(o) => o,
+                None => {
+                    let o = vm.new_host_object(
+                        Some(h.proto(C::NavigationPreloadManager)),
+                        C::NavigationPreloadManager as u32,
+                        id,
+                        false,
+                    );
+                    h.sw.borrow_mut().nav_preload.insert(id, o);
+                    o
+                }
+            };
+            Ok(Value::Object(o))
+        },
+        None,
+    );
     crate::events::setup_named_handlers(vm, proto, &["onupdatefound"]);
+}
+
+/// The registration of a NavigationPreloadManager method's `this`, with an active worker
+/// (§3.6.1–3.6.3: InvalidStateError without one).
+fn preload_reg(vm: &mut Vm, c: &NativeCall) -> JsResult<Result<u64, Value>> {
+    let (_, id) = this_of(vm, &c.this, C::NavigationPreloadManager)?;
+    let has_active = lock().reg(id).is_some_and(|r| r.active.is_some());
+    if has_active {
+        Ok(Ok(id))
+    } else {
+        Ok(Err(rejected(vm, "InvalidStateError", "the registration has no active worker")?))
+    }
+}
+
+/// NavigationPreloadManager (§3.6).
+pub fn setup_navigation_preload(vm: &mut Vm, proto: ObjRef) {
+    for (name, enable) in [("enable", true), ("disable", false)] {
+        let f: bb_js::vm::heap::NativeFn =
+            if enable { |vm, c| set_preload(vm, &c, true) } else { |vm, c| set_preload(vm, &c, false) };
+        op(vm, proto, name, 0, f);
+    }
+    // §3.6.3 setHeaderValue(value): a ByteString that is a valid header value.
+    op(vm, proto, "setHeaderValue", 1, |vm, c| {
+        // WebIDL §3.7.6: a promise-returning operation rejects instead of throwing.
+        if c.args.is_empty() {
+            return rejected(vm, "TypeError", "1 argument required, but only 0 present");
+        }
+        let (_, id) = this_of(vm, &c.this, C::NavigationPreloadManager)?;
+        let v = match vm.to_string(&c.arg(0)) {
+            Ok(v) => v,
+            Err(e) => {
+                let (p, _, reject) = new_promise(vm);
+                vm.call(&reject, Value::Undefined, vec![e])?;
+                return Ok(Value::Object(p));
+            }
+        };
+        if v.iter().any(|&u| u > 0xFF) {
+            return rejected(vm, "TypeError", "the header value isn't a ByteString");
+        }
+        let value: String = v.iter().map(|&u| u as u8 as char).collect();
+        let valid = !value.starts_with([' ', '\t'])
+            && !value.ends_with([' ', '\t'])
+            && !value.contains(['\0', '\r', '\n']);
+        if !valid {
+            return rejected(vm, "TypeError", "not a valid header value");
+        }
+        let _ = id;
+        let r = match preload_reg(vm, &c)? {
+            Ok(id) => id,
+            Err(p) => return Ok(p),
+        };
+        if let Some(reg) = lock().reg_mut(r) {
+            reg.nav_preload_header = value;
+        }
+        resolved(vm, Value::Undefined)
+    });
+    // §3.6.4 getState(): {enabled, headerValue}.
+    op(vm, proto, "getState", 0, |vm, c| {
+        let (_, id) = this_of(vm, &c.this, C::NavigationPreloadManager)?;
+        let (enabled, header) = lock()
+            .reg(id)
+            .map_or((false, "true".to_string()), |r| (r.nav_preload, r.nav_preload_header.clone()));
+        let o = vm.new_object();
+        vm.create_data_property(o, bb_js::vm::PropKey::lit("enabled"), Value::Bool(enabled))?;
+        vm.create_data_property(o, bb_js::vm::PropKey::lit("headerValue"), js(&header))?;
+        resolved(vm, Value::Object(o))
+    });
+}
+
+fn set_preload(vm: &mut Vm, c: &NativeCall, on: bool) -> R {
+    let id = match preload_reg(vm, c)? {
+        Ok(id) => id,
+        Err(p) => return Ok(p),
+    };
+    if let Some(reg) = lock().reg_mut(id) {
+        reg.nav_preload = on;
+    }
+    resolved(vm, Value::Undefined)
 }
 
 // ---- ServiceWorker (§3.1) ----
@@ -1538,6 +1655,9 @@ fn fetch_main_script(
     if !(200..300).contains(&r.status) {
         return Err(type_error(&format!("the script's response was HTTP {}", r.status)));
     }
+    if let Some(e) = &r.body_error {
+        return Err(type_error(&format!("couldn't fetch the script: {e}")));
+    }
     let header = |n: &str| r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(n)).map(|(_, v)| v.clone());
     if !javascript_mime(&header("content-type").unwrap_or_default()) {
         return Err(("SecurityError".into(), "the script's MIME type isn't JavaScript".into()));
@@ -1941,6 +2061,26 @@ impl Thread {
         h.sw.borrow_mut().extend.retain(|x| x.0 != e || x.1 > 0);
     }
 
+    /// Handle Fetch step 22 (navigation preload): with preload enabled, a navigation's
+    /// request also goes to the network at once, with the Service-Worker-Navigation-Preload
+    /// header; the FetchEvent's preloadResponse is the promise of its response.
+    fn preload(reg: u64, vm: &mut Vm, h: &Rc<Host>, job: &FetchJob) -> Option<ObjRef> {
+        if job.mode != "navigate" {
+            return None;
+        }
+        let header = {
+            let m = lock();
+            let r = m.reg(reg)?;
+            r.nav_preload.then(|| r.nav_preload_header.clone())?
+        };
+        let mut req = job.request.clone();
+        req.headers.push(("Service-Worker-Navigation-Preload".into(), header));
+        let p = vm.new_promise(None);
+        let (resolve, reject) = vm.create_resolving_functions(p);
+        crate::net::start_navigation_preload(vm, h, req, resolve, reject);
+        Some(p)
+    }
+
     /// Handle Fetch (Appendix A), the service worker's side: fire a FetchEvent; without
     /// respondWith() the request goes to the network, or fails if the event was canceled.
     fn fetch(&mut self, mut job: FetchJob) {
@@ -1949,10 +2089,26 @@ impl Thread {
         let vm = &mut self.w.vm;
         vm.terminated = false;
         vm.fuel = Some(crate::SCRIPT_FUEL);
+        // Fetch §4.1 main fetch step 7: the request's referrer is determined (its policy
+        // applied) before HTTP fetch offers the request to a service worker.
+        // Step 8: an empty referrer policy becomes the policy container's (the default,
+        // strict-origin-when-cross-origin: documents' own policies aren't tracked yet).
+        if job.request.referrer_policy.is_empty() {
+            job.request.referrer_policy = "strict-origin-when-cross-origin".into();
+        }
+        let policy = bb_url::referrer::Policy::parse(&job.request.referrer_policy).unwrap_or_default();
+        job.request.referrer = job
+            .request
+            .referrer
+            .take()
+            .and_then(|r| bb_url::referrer::determine(&r, &job.request.url, policy));
         let request = crate::net::request_object(vm, &h, &job.request, &job.mode, &job.destination);
         let e = crate::events::trusted_event(vm, &h, C::FetchEvent, "fetch", false, true);
         let (handled, resolve, reject) = new_promise(vm);
-        let preload = resolved(vm, Value::Undefined).unwrap_or_default();
+        let preload = match Self::preload(self.reg, vm, &h, &job) {
+            Some(p) => Value::Object(p),
+            None => resolved(vm, Value::Undefined).unwrap_or_default(),
+        };
         crate::events::set_field(vm, e, "request", Value::Object(request));
         crate::events::set_field(vm, e, "preloadResponse", preload);
         crate::events::set_field(vm, e, "clientId", js(&job.client_id));

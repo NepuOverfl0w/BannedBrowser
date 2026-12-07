@@ -823,6 +823,9 @@ impl WorkerEmbedder {
         if !(200..300).contains(&response.status) {
             return Err(format!("HTTP {}", response.status));
         }
+        if let Some(e) = &response.body_error {
+            return Err(e.clone());
+        }
         // Embedders must enforce this before every hop; also reject a
         // disallowed final URL before any source can execute.
         if url.scheme() != "data"
@@ -1105,6 +1108,9 @@ fn fetch_imported_script(vm: &Vm, h: &Host, url: &Url) -> Result<String, String>
     };
     if !(200..300).contains(&response.status) {
         return Err(format!("HTTP {}", response.status));
+    }
+    if let Some(e) = &response.body_error {
+        return Err(e.clone());
     }
     let content_type = response
         .headers

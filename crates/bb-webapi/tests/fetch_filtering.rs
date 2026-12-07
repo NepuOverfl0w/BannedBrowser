@@ -39,6 +39,7 @@ impl Embedder for Network {
                 ("Content-Type".into(), "text/plain".into()),
             ],
             body: b"secret payload".to_vec(),
+            body_error: None,
         };
         let mut response = response;
         if redirect {

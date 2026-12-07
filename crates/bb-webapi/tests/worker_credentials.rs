@@ -49,6 +49,7 @@ impl WorkerNet for Network {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: source.into_bytes(),
+            body_error: None,
         };
         self.requests.lock().unwrap().push(request);
         Ok(response)

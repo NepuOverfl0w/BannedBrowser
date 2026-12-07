@@ -104,7 +104,9 @@ fn matches(q: &CachedRequest, req: &CachedRequest, resp: Option<&ResponseSnapsho
         return false;
     }
     let Some(resp) = resp else { return true };
-    if o.ignore_vary {
+    // The Vary header is read from the response's header list, which an opaque (or
+    // opaque-redirect) response hides; its stored internal headers don't count.
+    if o.ignore_vary || matches!(resp.ty.as_str(), "opaque" | "opaqueredirect") {
         return true;
     }
     let Some(vary) = header(&resp.headers, "vary") else { return true };

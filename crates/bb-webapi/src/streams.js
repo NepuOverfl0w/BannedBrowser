@@ -2880,6 +2880,23 @@
 
   // A byte stream of the given Uint8Array chunks (bodies, Blob.stream(): Fetch's "set up
   // with byte reading support").
+  // A body whose network data failed after the head: the bytes that arrived, then a
+  // TypeError (Fetch §4.6 HTTP-network fetch: the stream errors).
+  function erroringChunks(chunks, message) {
+    let i = 0;
+    const s = createReadableByteStream(
+      () => undefined,
+      () => {
+        while (i < chunks.length && chunks[i].byteLength === 0) i++;
+        if (i < chunks.length) readableByteStreamControllerEnqueue(s.controller, chunks[i++]);
+        else readableByteStreamControllerError(s.controller, new TypeError(message));
+        return resolved(undefined);
+      },
+      () => resolved(undefined)
+    );
+    return s;
+  }
+
   function fromChunks(chunks) {
     let i = 0;
     const s = createReadableByteStream(
@@ -3089,5 +3106,5 @@
     const s = WS.get(stream);
     if (s !== undefined && s.state === "writable") writableStreamDefaultControllerErrorIfNeeded(s.controller, e);
   }
-  return { classes, writableSink, errorWritable, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
+  return { classes, writableSink, errorWritable, erroringChunks, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
 });

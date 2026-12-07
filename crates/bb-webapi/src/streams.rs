@@ -133,6 +133,15 @@ pub fn from_chunks(vm: &mut Vm, chunks: Vec<Vec<u8>>) -> R {
     vm.call(&f, Value::Undefined, vec![Value::Object(list)])
 }
 
+/// A ReadableStream of `bytes` that then errors with a TypeError (a body that failed after
+/// the response's head arrived).
+pub fn erroring(vm: &mut Vm, bytes: Vec<u8>, message: &str) -> R {
+    let f = helper(vm, "erroringChunks")?;
+    let chunk = crate::net::uint8_array(vm, bytes)?;
+    let list = vm.new_array(vec![chunk]);
+    vm.call(&f, Value::Undefined, vec![Value::Object(list), crate::host::js(message)])
+}
+
 /// File API §3.3.5: a default stream of UTF-8 text, decoded on pull rather than
 /// materializing the full text up front. Native decoder state carries partial
 /// sequences/BOMs between chunks and is traced through the private callback.

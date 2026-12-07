@@ -36,6 +36,7 @@ impl Embedder for Network {
                 ("x-internal".into(), "hidden".into()),
             ],
             body: b"internal response bytes".to_vec(),
+            body_error: None,
         };
         self.requests.borrow_mut().push(request);
         Ok(response)

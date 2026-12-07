@@ -46,6 +46,7 @@ impl Embedder for Pages {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/html".into())],
             body: body.as_bytes().to_vec(),
+            body_error: None,
         })
     }
     fn open_auxiliary(&self, url: &Url, activated: bool) -> OpenDisposition {

@@ -33,6 +33,7 @@ impl bb_webapi::worker::WorkerNet for Offline {
             status_text: "OK".into(),
             headers: vec![("Content-Type".into(), "text/javascript".into())],
             body,
+            body_error: None,
         })
     }
 }

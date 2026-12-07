@@ -26,6 +26,7 @@ impl Embedder for Pages {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/html".into())],
             body: b"<!doctype html><iframe></iframe>".to_vec(),
+            body_error: None,
         })
     }
 }

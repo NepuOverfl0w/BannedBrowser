@@ -41,6 +41,7 @@ impl Network {
                     status_text: "OK".into(),
                     headers: vec![],
                     body: vec![],
+                    body_error: None,
                 })
             } else {
                 Err("transport failure".into())

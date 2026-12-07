@@ -74,6 +74,36 @@ impl WorkerNet for Network {
                    }\
                  };",
             ),
+            "/app/typed.js" => (
+                "text/javascript",
+                "onactivate = function(e) { e.waitUntil(clients.claim()); };\
+                 onfetch = function(e) {\
+                   var path = new URL(e.request.url).pathname;\
+                   if (path === '/app/pre') {\
+                     e.respondWith(e.preloadResponse.then(function(r) { return r || new Response('none'); }));\
+                   } else if (path === '/app/same-basic') {\
+                     e.respondWith(fetch('/app/net.txt'));\
+                   } else if (path === '/app/referrer') {\
+                     e.respondWith(new Response(e.request.referrer + ' ' + e.request.referrerPolicy));\
+                   }\
+                 };",
+            ),
+            // Echoes the navigation preload header.
+            "/app/pre" => {
+                let value = request
+                    .headers
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case("service-worker-navigation-preload"))
+                    .map_or("no header".to_string(), |(_, v)| v.clone());
+                return Ok(HttpResponse {
+                    url: request.url,
+                    status: 200,
+                    status_text: "OK".into(),
+                    headers: vec![("content-type".into(), "text/html".into())],
+                    body: value.into_bytes(),
+                    body_error: None,
+                });
+            }
             "/app/net.txt" => ("text/plain", "network"),
             "/app/text.js" => ("text/plain", "onmessage = function() {};"),
             _ => {
@@ -82,7 +112,7 @@ impl WorkerNet for Network {
                     status: 404,
                     status_text: "Not Found".into(),
                     headers: Vec::new(),
-                    body: Vec::new(),
+                    body: Vec::new(), body_error: None,
                 })
             }
         };
@@ -92,6 +122,7 @@ impl WorkerNet for Network {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), ty.into())],
             body: body.as_bytes().to_vec(),
+            body_error: None,
         })
     }
 }
@@ -395,4 +426,39 @@ fn a_frame_navigation_goes_through_the_service_worker_and_is_controlled() {
          navigator.serviceWorker.register('fetcher.js');",
     );
     assert_eq!(wait_for(&mut w, "result"), "navigate iframe true https://example.test/app/fetcher.js");
+}
+
+#[test]
+fn responses_keep_their_type_referrers_are_determined_and_navigations_preload() {
+    let mut w = window("https://example.test/app/page.html", "preload");
+    run(
+        &mut w,
+        "var result;\
+         navigator.serviceWorker.oncontrollerchange = async function() {\
+           try {\
+             var r = [];\
+             var reg = await navigator.serviceWorker.ready;\
+             var np = reg.navigationPreload;\
+             r.push(np === reg.navigationPreload);\
+             await np.setHeaderValue('hello');\
+             await np.enable();\
+             var st = await np.getState(); r.push(st.enabled, st.headerValue);\
+             await np.setHeaderValue('a\\nb').catch(function(e) { r.push(e.name); });\
+             await np.setHeaderValue().catch(function(e) { r.push(e.name); });\
+             r.push((await fetch('same-basic')).type);\
+             r.push(await (await fetch('referrer', { referrerPolicy: 'no-referrer' })).text());\
+             r.push(await (await fetch('referrer')).text());\
+             var f = document.createElement('iframe');\
+             f.onload = function() { r.push(f.contentDocument.body.textContent); result = r.join('|'); };\
+             f.src = 'pre';\
+             document.body.appendChild(f);\
+           } catch (e) { result = 'failed: ' + e; }\
+         };\
+         navigator.serviceWorker.register('typed.js');",
+    );
+    assert_eq!(
+        wait_for(&mut w, "result"),
+        "true|true|hello|TypeError|TypeError|basic| no-referrer|\
+         https://example.test/app/page.html strict-origin-when-cross-origin|hello"
+    );
 }

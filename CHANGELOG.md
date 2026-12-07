@@ -46,6 +46,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Service worker navigation preload (Service Workers §3.6, Handle Fetch step 22):
+  `registration.navigationPreload` (`enable()`, `disable()`, `setHeaderValue()`,
+  `getState()`, in windows and workers), and a navigation's `FetchEvent.preloadResponse`:
+  the worker's thread fetches the navigation with `Service-Worker-Navigation-Preload` and
+  manual redirects. A worker's opaque-redirect answer to a frame navigation is followed
+  (each hop offered to service workers again). `Request.isReloadNavigation` and
+  `isHistoryNavigation` exist (false for script-made requests).
+- Error after response: a body that breaks after the response head (a malformed chunk, a
+  connection closing early) no longer fails the whole request. bb-net returns the head
+  and what arrived, marked incomplete (and doesn't cache it); fetch() resolves, and its
+  body stream errors with a TypeError after those bytes. XHR, scripts, workers' scripts,
+  images and fonts treat it as a network error.
 - CSS-connected font faces (CSS Font Loading §2.3): a document's `@font-face` rules (in its
   `<style>` sheets) are FontFaces at the start of `document.fonts`, which `add()` refuses,
   `delete()` keeps and `clear()` leaves. One starts loading once an element with text uses
@@ -611,6 +623,24 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Service workers: a FetchEvent's request has its referrer determined by its referrer
+  policy (and an empty policy becomes strict-origin-when-cross-origin), as main fetch does
+  before HTTP fetch. A worker's `basic`, `cors`, `opaque` and `opaqueredirect` responses
+  reach the page with that type (only script-made `default` responses take the request's
+  tainting), with redirect mode `error` still rejecting redirects; a navigation refuses
+  only opaque answers. Navigation requests offered to a worker have redirect mode
+  `manual`.
+- A fetch whose request couldn't start (a cross-origin no-cors request that doesn't follow
+  redirects, Fetch §4.1 main fetch step 12) now rejects instead of never settling.
+- Frame navigations through service workers: each redirect hop a worker answers with an
+  opaque redirect keeps the client reserved by an earlier same-origin hop (HTML "create
+  navigation params by fetching"), so the document takes that client id even when it ends
+  up uncontrolled. The Cache API stores an opaque or opaque-redirect response with its
+  internal headers and status (a cached opaque redirect still has its Location), while
+  Vary matching still ignores them.
+- A Blob, FormData or URLSearchParams from another realm (a parent window's, passed to a
+  frame's `fetch()`/`Request`) is used as a body instead of being stringified: WebIDL
+  interface checks no longer depend on the object's realm there.
 - Service worker messages to the windows of one page now run in the order the manager sent
   them, as tasks of their shared event loop. Before, each window drained its own channel,
   so a frame's `controllerchange` could run before its parent saw the registration's new

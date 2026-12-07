@@ -69,3 +69,32 @@ fn read_request(stream: &std::net::TcpStream) {
         }
     }
 }
+
+/// A body that breaks after the head (a malformed chunk, or the connection closing short of
+/// Content-Length) still gives the response: its head and the bytes that arrived, marked
+/// incomplete, so the Fetch layer can error the body stream (and not cache it).
+#[test]
+fn bodies_that_break_after_the_head_are_incomplete_responses() {
+    let cases: [&[u8]; 2] = [
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\nzz\r\n",
+        b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nhello",
+    ];
+    for reply in cases {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            read_request(&s);
+            s.write_all(reply).unwrap();
+        });
+        let client = Client::new(ClientConfig { no_proxy_env: true, ..Default::default() });
+        let mut request = Request::get(Url::parse(&format!("http://{addr}/")).unwrap());
+        request.timeout = Duration::from_secs(5);
+        let response = client.fetch(request).expect("the head arrived");
+        assert_eq!(response.status, 200);
+        assert!(!response.complete);
+        assert_eq!(response.body, b"hello");
+        server.join().unwrap();
+    }
+}

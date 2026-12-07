@@ -33,6 +33,7 @@ impl Embedder for Pages {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/html".into())],
             body: body.into_bytes(),
+            body_error: None,
         })
     }
     fn url_changed(&self, url: &Url, push: bool) {

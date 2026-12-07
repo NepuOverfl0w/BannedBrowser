@@ -202,6 +202,7 @@ fn http(
         status: resp.status,
         status_text: resp.status_text,
         headers: resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        body_error: (!resp.complete).then(|| "the response body ended early".to_string()),
         body: resp.body,
     })
 }
@@ -346,6 +347,10 @@ impl bb_webapi::Embedder for PageEmbedder {
         let resp = self.client.fetch(req).map_err(|e| e.to_string())?;
         if !(200..300).contains(&resp.status) {
             return Err(format!("HTTP {}", resp.status));
+        }
+        // A body that broke off is a network error for a script.
+        if !resp.complete {
+            return Err("the script's body ended early".into());
         }
         // HTML §4.12.1.1: classic scripts default to UTF-8 (a BOM wins).
         let (text, _, _) = encoding_rs::UTF_8.decode(&resp.body);

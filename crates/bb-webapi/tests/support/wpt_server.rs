@@ -102,5 +102,6 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
         status_text: response.status_text,
         headers: response.headers.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
         body: response.body,
+        body_error: (!response.complete).then(|| "the response body ended early".to_string()),
     })
 }

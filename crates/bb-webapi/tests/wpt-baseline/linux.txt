@@ -1,4 +1,9 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
+FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
@@ -1452,14 +1457,6 @@ fetch/api/request/request-consume-empty.any.js#sharedworker	Consume empty FormDa
 fetch/api/request/request-consume-empty.any.js#worker	Consume empty FormData request body as text
 fetch/api/request/request-reset-attributes.https.html	Request.isHistoryNavigation is reset with non-empty RequestInit
 fetch/api/request/request-reset-attributes.https.html	Request.isReloadNavigation is reset with non-empty RequestInit
-fetch/api/request/request-structure.any.js	Check isHistoryNavigation attribute
-fetch/api/request/request-structure.any.js	Check isReloadNavigation attribute
-fetch/api/request/request-structure.any.js#serviceworker	Check isHistoryNavigation attribute
-fetch/api/request/request-structure.any.js#serviceworker	Check isReloadNavigation attribute
-fetch/api/request/request-structure.any.js#sharedworker	Check isHistoryNavigation attribute
-fetch/api/request/request-structure.any.js#sharedworker	Check isReloadNavigation attribute
-fetch/api/request/request-structure.any.js#worker	Check isHistoryNavigation attribute
-fetch/api/request/request-structure.any.js#worker	Check isReloadNavigation attribute
 fetch/api/response/response-consume-empty.any.js	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#serviceworker	Consume empty FormData response body as text
 fetch/api/response/response-consume-empty.any.js#sharedworker	Consume empty FormData response body as text
@@ -4013,38 +4010,6 @@ service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when respondWith() is not called for a sub-resource request
 service-workers/service-worker/fetch-event-handled.https.html	FetchEvent.handled should resolve when the promise provided to respondWith() is resolved
 service-workers/service-worker/fetch-event-handled.https.html	global cleanup
-service-workers/service-worker/fetch-event-redirect.https.html	Non-navigation, follow redirect, cors mode Request redirected to cors without credentials should succeed interception and response should be redirected
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer URL with "no-referrer" - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer when a member of RequestInit is present with an HTTP request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer when a member of RequestInit is present with an HTTP request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "" - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "" - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "no-referrer-when-downgrade" and an HTTP request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "no-referrer-when-downgrade" and an HTTP request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "same-origin" and cross origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "same-origin" and cross origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin" and a HTTP request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin" and a HTTP request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin-when-cross-origin" and a HTTP request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with no referrer with "strict-origin-when-cross-origin" and a HTTP request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the default referrer policy
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer URL when a member of RequestInit is present - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer URL when a member of RequestInit is present - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin  with "strict-origin" and a HTTPS cross origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin  with "strict-origin" and a HTTPS cross origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a cross origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a cross origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a same origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin" and a same origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin-when-cross-origin" and a cross origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "origin-when-cross-origin" and a cross origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin" and a same origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin" and a same origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin-when-cross-origin" and a HTTPS cross origin request - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer origin with "strict-origin-when-cross-origin" and a HTTPS cross origin request - Default Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer with "" - Custom Referrer
-service-workers/service-worker/fetch-event-referrer-policy.https.html	Service Worker should respond to fetch with the referrer with "" - Default Referrer
 service-workers/service-worker/fetch-event-respond-with-partial-stream.https.html	*
 service-workers/service-worker/fetch-event-respond-with-partial-stream.https.html	respondWith() streams data to an intercepted fetch()
 service-workers/service-worker/fetch-event-respond-with-readable-stream.https.html	*
@@ -4059,8 +4024,6 @@ service-workers/service-worker/fetch-event.https.h2.html	Cloning the request aft
 service-workers/service-worker/fetch-event.https.h2.html	Network fallback for streaming upload.
 service-workers/service-worker/fetch-event.https.h2.html	Running clone() in the service worker does not prevent network fallback, and the service worker can read the request body via the clone.
 service-workers/service-worker/fetch-event.https.h2.html	When the streaming request body is used, network fallback fails.
-service-workers/service-worker/fetch-event.https.html	FetchEvent#body is a blob
-service-workers/service-worker/fetch-event.https.html	FetchEvent#body is a blob and is passed to network fallback
 service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is false (with history.go(0))
 service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is false (with location.reload)
 service-workers/service-worker/fetch-event.https.html	FetchEvent#request.isHistoryNavigation is true (POST + history.go(-1))
@@ -4123,12 +4086,6 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"same-origin" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"same-origin" should succeed.
@@ -4141,29 +4098,18 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"no-cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"same-origin" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?" mode:"same-origin" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3F&mode=same-origin&credentials=same-origin&" mode:"no-cors" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"cors" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3D*&mode=cors&credentials=omit&" mode:"no-cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"same-origin" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"omit" should succeed.
-service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=*" mode:"cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
 service-workers/service-worker/fetch-waits-for-activate.https.html	*
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
@@ -4258,54 +4204,25 @@ service-workers/service-worker/navigation-headers.https.html	POST Navigation, sa
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with service worker that changes the request sets correct sec-fetch headers.
-service-workers/service-worker/navigation-preload/chunked-encoding.https.html	Navigation Preload must work with chunked encoding.
-service-workers/service-worker/navigation-preload/content-encoding.https.html	Navigation Preload must work with content encoding.
-service-workers/service-worker/navigation-preload/empty-preload-response-body.https.html	Navigation Preload empty response body.
-service-workers/service-worker/navigation-preload/get-state.https.html	*
-service-workers/service-worker/navigation-preload/get-state.https.html	getState
-service-workers/service-worker/navigation-preload/get-state.https.html	getState from a worker
-service-workers/service-worker/navigation-preload/get-state.https.html	no active worker
-service-workers/service-worker/navigation-preload/navigationPreload.https.html	The navigationPreload attribute must return service worker registration's NavigationPreloadManager object.
-service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload no-location redirect response with body.
-service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload no-location redirect response.
-service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload redirect response.
-service-workers/service-worker/navigation-preload/redirect.https.html	Navigation Preload redirect to the same scope.
 service-workers/service-worker/navigation-preload/request-headers.https.html	Navigation Preload request headers.
 service-workers/service-worker/navigation-preload/resource-timing.https.html	Navigation Preload Resource Timing.
 service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Lax).
 service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (None).
 service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Strict).
-service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Set up a service worker for navigation preload tests.
-service-workers/service-worker/navigation-preload/samesite-iframe.https.html	*
-service-workers/service-worker/navigation-preload/samesite-iframe.https.html	Navigation Preload for same site iframe
 service-workers/service-worker/navigation-redirect-body.https.html	Navigation redirection must clear body
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect with CacheStorage
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect with clone
-service-workers/service-worker/navigation-redirect-to-http.https.html	Verify Service Worker can receive HTTP opaqueredirect response.
-service-workers/service-worker/navigation-redirect.https.html?client	No location redirect response via Cache.
-service-workers/service-worker/navigation-redirect.https.html?client	No location redirect response.
 service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to other-origin scope.
 service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope with a hash fragment.
 service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope with different hash fragments.
 service-workers/service-worker/navigation-redirect.https.html?client	Normal redirect to same-origin scope.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to other-origin in-scope with opaque redirect response which is passed through Cache.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to other-origin in-scope with opaque redirect response.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin other-scope with opaque redirect response which is passed through Cache.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin other-scope with opaque redirect response.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin out-scope with opaque redirect response which is passed through Cache.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin out-scope with opaque redirect response.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin same-scope with opaque redirect response which is passed through Cache.
-service-workers/service-worker/navigation-redirect.https.html?client	Redirect to same-origin same-scope with opaque redirect response.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin and back to same-origin.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to other-origin in-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin other-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with a hash fragment.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope with different hash fragments.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fallbacked redirect to same-origin same-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to other-origin in-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin other-scope.
-service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched redirect to same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-fetched response from different URL, same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to other-origin in-scope.
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to other-origin out-scope.

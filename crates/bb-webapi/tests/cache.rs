@@ -23,6 +23,7 @@ impl WorkerNet for Network {
             status_text: "OK".into(),
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: body.as_bytes().to_vec(),
+            body_error: None,
         })
     }
 }
@@ -54,6 +55,7 @@ impl Embedder for Host {
             status_text: if status == 200 { "OK" } else { "Not Found" }.into(),
             headers: vec![("content-type".into(), "text/plain".into())],
             body: body.as_bytes().to_vec(),
+            body_error: None,
         })
     }
 }
