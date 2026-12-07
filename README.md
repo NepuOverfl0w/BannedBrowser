@@ -169,7 +169,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Frames: `<frameset>`, `<iframe>` (src/srcdoc), link targets, per-frame scrolling, frame navigations in history | ✅ |
 | SVG | 📋 |
 | JavaScript engine | ✅ our own `bb-js`: all of test262 (`language`, `built-ins`, `annexB`) |
-| Web APIs for scripts | 🚧 DOM, events, timers, fetch/XHR, storage, XML, files, dedicated/shared/module workers, import maps, messaging, Canvas 2D, geometry, custom elements/ElementInternals, streams/BYOB, Shadow DOM and scoped styles. Frames have their own script realms, input and layout queries. Focus supports preventScroll, autofocus, shadow/slot Tab order and focus-visible. See [PROGRESS.md](PROGRESS.md) for the remaining gaps; this is not full Web API conformance. |
+| Web APIs for scripts | 🚧 DOM, events, timers, fetch/XHR, storage, XML, files, dedicated/shared/module workers, import maps, messaging, Canvas 2D and OffscreenCanvas, geometry, custom elements/ElementInternals, streams/BYOB, Shadow DOM and scoped styles. Frames have their own script realms, input and layout queries. Focus supports preventScroll, autofocus, shadow/slot Tab order and focus-visible. See [PROGRESS.md](PROGRESS.md) for the remaining gaps; this is not full Web API conformance. |
 
 </details>
 
@@ -197,7 +197,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | test262 execution | **48803 / 48803 (100 %)** |
 | Unicode NormalizationTest (UAX #15) | **all lines + every other code point** |
 | Public Suffix List tests | **78 / 78 (100 %)** |
-| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `fetch/`, `encoding/`, `workers/`, `html/canvas/element/`, `shadow-dom/`, …) | **1269042 / 1273937 subtests (99.6 %)**, 4536 / 6282 files (2026-12-07; the 100 % gate still fails) |
+| WPT Web API tests (`dom/`, `domparsing/`, `FileAPI/`, `fetch/`, `encoding/`, `workers/`, `html/canvas/element/`, `html/canvas/offscreen/`, `shadow-dom/`, …) | **1270931 / 1276503 subtests (99.6 %)**, 6210 / 8397 files (2026-12-07; the 100 % gate still fails) |
 
 ## 🏗 Architecture
 

@@ -120,6 +120,14 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         _ => Some(rstr(vm, &c.arg(0))?),
     };
     let (h, n) = this_node(vm, &c.this, C::Element)?;
+    // HTML §4.12.5: a placeholder canvas's size belongs to its OffscreenCanvas.
+    if matches!(name.as_str(), "width" | "height") && h.canvas.borrow().placeholders.contains_key(&n.pack()) {
+        return crate::exception::throw(
+            vm,
+            "InvalidStateError",
+            "the canvas is a placeholder for an OffscreenCanvas",
+        );
+    }
     crate::mutation::set_or_remove(vm, &h, n, &name, v.as_deref())?;
     Ok(Value::Undefined)
 }

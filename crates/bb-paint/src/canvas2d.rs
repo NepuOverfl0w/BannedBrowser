@@ -1109,6 +1109,15 @@ impl Context2D {
 
     /// Setting the canvas's width or height: a new transparent bitmap and the initial state.
     pub fn reset(&mut self, w: u32, h: u32) {
+        self.clear_bitmap(w, h);
+        self.state = State::default();
+        self.stack.clear();
+        self.path = CanvasPath::new();
+    }
+
+    /// A new `w`×`h` bitmap, transparent black (opaque black for an opaque context), with
+    /// the drawing state kept (OffscreenCanvas transferToImageBitmap()).
+    pub fn clear_bitmap(&mut self, w: u32, h: u32) {
         self.bitmap = Bitmap::new(w, h);
         if self.float16 {
             self.bitmap.wide = Some(vec![0.0; self.bitmap.data.len()]);
@@ -1118,9 +1127,6 @@ impl Context2D {
                 self.bitmap.set_px(i, [0.0, 0.0, 0.0, 255.0]);
             }
         }
-        self.state = State::default();
-        self.stack.clear();
-        self.path = CanvasPath::new();
     }
 
     pub fn save(&mut self) {

@@ -46,6 +46,7 @@ pub mod loader;
 mod multipart;
 pub mod mutation;
 pub mod net;
+pub mod offscreen;
 mod pi_attrs;
 pub mod port;
 pub mod range;
@@ -318,6 +319,11 @@ impl Window {
                     end_task(vm, &h, r);
                 });
             }
+        }
+        // HTML §4.12.5.3: OffscreenCanvas objects push their bitmaps to their placeholder
+        // canvases in the rendering update.
+        for h in frames::family(&self.host) {
+            offscreen::push_frames(&h);
         }
         ran
     }

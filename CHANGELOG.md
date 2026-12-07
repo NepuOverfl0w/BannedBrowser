@@ -46,6 +46,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- OffscreenCanvas in windows and workers (HTML §4.12.5.3): the constructor, `width`/`height`
+  (a new size resets a 2D context), `getContext("2d" | "bitmaprenderer")` with
+  OffscreenCanvasRenderingContext2D (the canvas element context's members over the same
+  drawing model), `transferToImageBitmap()`, `convertToBlob()` (PNG), transfer to workers
+  (the original is detached), and `transferControlToOffscreen()`: the canvas element becomes
+  a placeholder that shows the OffscreenCanvas's bitmap from each rendering update, and its
+  `width`/`height` setters throw. OffscreenCanvases are image sources for `drawImage()`,
+  patterns and `createImageBitmap()`. ImageBitmapRenderingContext for canvas elements and
+  OffscreenCanvases (`transferFromImageBitmap()`, `alpha: false`). Workers also get
+  CanvasGradient, CanvasPattern and TextMetrics. The 2D context reads every
+  CanvasRenderingContext2DSettings member in WebIDL order. WPT now covers
+  `html/canvas/offscreen/`.
 - Wide-gamut canvases and colour-managed images: bb-image reads ICC profiles' matrix/TRC
   model (RGB and grey; `curv` and `para` curves) from PNG `iCCP` (and `gAMA` with `cHRM`),
   JPEG and WebP, converts page images to sRGB, and keeps the profile for canvases. Canvas

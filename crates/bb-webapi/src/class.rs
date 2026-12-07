@@ -234,6 +234,9 @@ interfaces! {
     TextMetrics: None;
     Path2D: None;
     ImageBitmap: None;
+    OffscreenCanvas: EventTarget;
+    OffscreenCanvasRenderingContext2D: None;
+    ImageBitmapRenderingContext: None;
 }
 
 pub fn name(c: C) -> &'static str {
@@ -442,6 +445,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::BroadcastChannel => (crate::port::broadcast_channel_ctor, 1),
         C::ImageData => (crate::canvas::image_data_ctor, 2),
         C::Path2D => (crate::canvas::path2d_ctor, 0),
+        C::OffscreenCanvas => (crate::offscreen::ctor, 2),
         C::XMLSerializer => (crate::xml::xml_serializer_ctor, 0),
         C::StaticRange => (crate::range::static_range_ctor, 1),
         C::CustomElementRegistry => (crate::ce::registry_ctor, 0),
@@ -521,6 +525,12 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::ImageData
             | C::Path2D
             | C::ImageBitmap
+            | C::CanvasGradient
+            | C::CanvasPattern
+            | C::TextMetrics
+            | C::OffscreenCanvas
+            | C::OffscreenCanvasRenderingContext2D
+            | C::ImageBitmapRenderingContext
             | C::DOMRectReadOnly
             | C::DOMRect
             | C::DOMPointReadOnly
@@ -794,7 +804,11 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::MessageChannel => crate::port::setup_message_channel(vm, proto),
         C::MessagePort => crate::port::setup_message_port(vm, proto),
         C::BroadcastChannel => crate::port::setup_broadcast_channel(vm, proto),
-        C::CanvasRenderingContext2D => crate::canvas::setup_context(vm, proto),
+        C::CanvasRenderingContext2D | C::OffscreenCanvasRenderingContext2D => {
+            crate::canvas::setup_context(vm, proto)
+        }
+        C::OffscreenCanvas => crate::offscreen::setup_offscreen(vm, proto),
+        C::ImageBitmapRenderingContext => crate::offscreen::setup_renderer(vm, proto),
         C::CanvasGradient => crate::canvas::setup_gradient(vm, proto),
         C::CanvasPattern => crate::canvas::setup_pattern(vm, proto),
         C::ImageData => crate::canvas::setup_image_data(vm, proto),

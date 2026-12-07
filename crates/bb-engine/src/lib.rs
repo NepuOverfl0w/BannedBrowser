@@ -1034,18 +1034,16 @@ impl Page {
         }
         self.canvas_gen = st.generation;
         self.canvas_images.clear();
-        for (&k, ctx) in &st.contexts {
-            let n = bb_webapi::NodeRef::unpack(k);
-            if n.doc != 0 || ctx.bitmap.w == 0 || ctx.bitmap.h == 0 {
+        for (n, bitmap, profile) in st.element_bitmaps() {
+            if n.doc != 0 || bitmap.w == 0 || bitmap.h == 0 {
                 continue;
             }
-            let space = ctx.color_space;
             let mut img = bb_image::Image {
-                width: ctx.bitmap.w,
-                height: ctx.bitmap.h,
-                frames: vec![bb_image::Frame { pixels: Arc::new(ctx.bitmap.data.clone()), delay_ms: 0 }],
+                width: bitmap.w,
+                height: bitmap.h,
+                frames: vec![bb_image::Frame { pixels: Arc::new(bitmap.data), delay_ms: 0 }],
                 // A wide-gamut canvas is shown in sRGB.
-                profile: (space != bb_image::color::ColorSpace::Srgb).then(|| space.profile().clone()),
+                profile,
             };
             img.to_srgb();
             self.canvas_images.insert(n.id, Arc::new(img));

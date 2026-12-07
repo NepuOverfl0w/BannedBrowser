@@ -44,11 +44,41 @@ pub struct CanvasState {
     pub bitmaps: Vec<Option<Tagged>>,
     /// Bumped by each drawing operation (the embedder repaints).
     pub generation: u64,
+    /// OffscreenCanvas objects, by `key & !OFFSCREEN` (see crate::offscreen).
+    pub offscreens: Vec<crate::offscreen::Offscreen>,
+    /// ImageBitmapRenderingContexts' output bitmaps, by their canvas's key (None: blank).
+    pub renderers: HashMap<u64, crate::offscreen::Renderer>,
+    /// Placeholder canvas elements (their control went to an OffscreenCanvas), by element.
+    pub placeholders: HashMap<u64, crate::offscreen::Placeholder>,
 }
 
 impl CanvasState {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
         out.extend(self.objects.values());
+    }
+
+    /// What each canvas element of the window's documents shows (HTML §4.12.5): its 2D
+    /// context's bitmap, its ImageBitmapRenderingContext's bitmap, or a placeholder
+    /// canvas's last frame from its OffscreenCanvas; with the pixels' colour space.
+    pub fn element_bitmaps(&self) -> Vec<(NodeRef, Bitmap, Option<Arc<Profile>>)> {
+        let elements = |k: &u64| k & crate::offscreen::OFFSCREEN == 0;
+        let mut out: Vec<_> = self
+            .contexts
+            .iter()
+            .filter(|(k, _)| elements(k))
+            .map(|(&k, c)| (NodeRef::unpack(k), c.bitmap.clone(), space_profile(c.color_space)))
+            .collect();
+        for (&k, r) in self.renderers.iter().filter(|(k, _)| elements(k)) {
+            if let Some((b, p)) = r.output() {
+                out.push((NodeRef::unpack(k), b, p));
+            }
+        }
+        for (&k, p) in &self.placeholders {
+            if let Some((b, profile)) = &p.frame {
+                out.push((NodeRef::unpack(k), b.clone(), profile.clone()));
+            }
+        }
+        out
     }
 }
 
@@ -56,7 +86,7 @@ impl CanvasState {
 pub type Tagged = (Bitmap, Option<Arc<Profile>>);
 
 /// The profile of a predefined colour space (None for sRGB).
-fn space_profile(s: ColorSpace) -> Option<Arc<Profile>> {
+pub(crate) fn space_profile(s: ColorSpace) -> Option<Arc<Profile>> {
     (s != ColorSpace::Srgb).then(|| s.profile().clone())
 }
 
@@ -104,15 +134,15 @@ fn color_space_arg(vm: &mut Vm, dict: &Value) -> JsResult<Option<ColorSpace>> {
 }
 
 // Context slots: canvas element, fill style object, stroke style object.
-const X_CANVAS: usize = 0;
-const X_FILL: usize = 1;
-const X_STROKE: usize = 2;
+pub(crate) const X_CANVAS: usize = 0;
+pub(crate) const X_FILL: usize = 1;
+pub(crate) const X_STROKE: usize = 2;
 
-fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
+pub(crate) fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
     vm.host_obj(o).and_then(|h| h.slots.get(i).cloned()).unwrap_or(Value::Undefined)
 }
 
-fn set_slot(vm: &mut Vm, o: ObjRef, i: usize, v: Value) {
+pub(crate) fn set_slot(vm: &mut Vm, o: ObjRef, i: usize, v: Value) {
     if let Some(h) = vm.host_obj_mut(o) {
         if h.slots.len() <= i {
             h.slots.resize(i + 1, Value::Null);
@@ -162,51 +192,117 @@ pub fn bitmap_of(h: &Host, n: NodeRef) -> Option<Bitmap> {
     h.canvas.borrow().contexts.get(&n.pack()).map(|c| c.bitmap.clone())
 }
 
+/// A canvas element's output bitmap and its colour space (HTML §4.12.5): its context's
+/// bitmap, a placeholder's last frame, or transparent black of the canvas's size.
+fn element_output(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Tagged> {
+    let key = n.pack();
+    {
+        let st = h.canvas.borrow();
+        if let Some(p) = st.placeholders.get(&key) {
+            return Ok(p.frame.clone().unwrap_or_else(|| (Bitmap::new(p.width, p.height), None)));
+        }
+        if let Some(c) = st.contexts.get(&key) {
+            return Ok((c.bitmap.clone(), space_profile(c.color_space)));
+        }
+    }
+    let (w, ht) = canvas_size(vm, h, n)?;
+    let out = h.canvas.borrow().renderers.get(&key).and_then(|r| r.output());
+    Ok(out.unwrap_or_else(|| (Bitmap::new(w, ht), None)))
+}
+
+/// A new 2D context of class `class` (CanvasRenderingContext2D or
+/// OffscreenCanvasRenderingContext2D) for the canvas with key `key` (HTML §4.12.5.1 "2D
+/// context creation algorithm": its CanvasRenderingContext2DSettings).
+pub(crate) fn new_2d_context(
+    vm: &mut Vm,
+    h: &Host,
+    key: u64,
+    canvas: Value,
+    options: &Value,
+    (w, ht): (u32, u32),
+    class: C,
+) -> JsResult<ObjRef> {
+    let alpha = match dict_get(vm, options, "alpha")? {
+        Value::Undefined => true,
+        v => vm.to_boolean(&v),
+    };
+    let space = color_space_arg(vm, options)?.unwrap_or_default();
+    // CanvasColorType: "unorm8" (the default) or "float16".
+    let float16 = match dict_get(vm, options, "colorType")? {
+        Value::Undefined => false,
+        v => match rstr(vm, &v)?.as_str() {
+            "unorm8" => false,
+            "float16" => true,
+            other => return vm.type_error(&format!("'{other}' is not a CanvasColorType")),
+        },
+    };
+    // The rest of the dictionary's members, in WebIDL order (their getters run); neither
+    // changes how this implementation draws.
+    for member in ["desynchronized", "willReadFrequently"] {
+        let v = dict_get(vm, options, member)?;
+        vm.to_boolean(&v);
+    }
+    let mut ctx = Context2D::new(w, ht);
+    ctx.opaque = !alpha;
+    ctx.float16 = float16;
+    ctx.color_space = space;
+    ctx.reset(w, ht);
+    let o = vm.new_host_object(Some(h.proto(class)), class as u32, key, false);
+    set_slot(vm, o, X_CANVAS, canvas);
+    set_slot(vm, o, X_FILL, Value::Null);
+    set_slot(vm, o, X_STROKE, Value::Null);
+    let mut st = h.canvas.borrow_mut();
+    st.contexts.insert(key, ctx);
+    st.objects.insert(key, o);
+    Ok(o)
+}
+
 pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
-    // HTML §4.12.5 getContext(contextId, options).
+    // HTML §4.12.5 getContext(contextId, options): "2d" and "bitmaprenderer" (WebGL and
+    // WebGPU aren't supported: null); null for another kind than the canvas already has.
     op(vm, proto, "getContext", 1, |vm, c| {
         let id = rstr(vm, &c.arg(0))?;
         let (h, n) = this_node(vm, &c.this, C::HTMLCanvasElement)?;
-        if id != "2d" {
-            return Ok(Value::Null);
-        }
         let key = n.pack();
-        if let Some(o) = h.canvas.borrow().objects.get(&key).copied() {
-            return Ok(Value::Object(o));
+        if h.canvas.borrow().placeholders.contains_key(&key) {
+            return throw(vm, "InvalidStateError", "the canvas's control went to an OffscreenCanvas");
         }
-        let alpha = match dict_get(vm, &c.arg(1), "alpha")? {
-            Value::Undefined => true,
-            v => vm.to_boolean(&v),
+        let existing = h.canvas.borrow().objects.get(&key).copied();
+        if let Some(o) = existing {
+            let class = vm.host_obj(o).map(|x| x.class);
+            let same = match id.as_str() {
+                "2d" => class == Some(C::CanvasRenderingContext2D as u32),
+                "bitmaprenderer" => class == Some(C::ImageBitmapRenderingContext as u32),
+                _ => false,
+            };
+            return Ok(if same { Value::Object(o) } else { Value::Null });
+        }
+        match id.as_str() {
+            "2d" => {
+                let size = canvas_size(vm, &h, n)?;
+                new_2d_context(vm, &h, key, c.this.clone(), &c.arg(1), size, C::CanvasRenderingContext2D)
+                    .map(Value::Object)
+            }
+            "bitmaprenderer" => {
+                crate::offscreen::new_renderer(vm, &h, key, c.this.clone(), &c.arg(1)).map(Value::Object)
+            }
+            _ => Ok(Value::Null),
+        }
+    });
+    // HTML §4.12.5 transferControlToOffscreen(): the canvas becomes a placeholder for a new
+    // OffscreenCanvas of its size.
+    op(vm, proto, "transferControlToOffscreen", 0, |vm, c| {
+        let (h, n) = this_node(vm, &c.this, C::HTMLCanvasElement)?;
+        let key = n.pack();
+        let busy = {
+            let st = h.canvas.borrow();
+            st.objects.contains_key(&key) || st.placeholders.contains_key(&key)
         };
-        let space = color_space_arg(vm, &c.arg(1))?.unwrap_or_default();
-        // CanvasColorType: "unorm8" (the default) or "float16".
-        let float16 = match dict_get(vm, &c.arg(1), "colorType")? {
-            Value::Undefined => false,
-            v => match rstr(vm, &v)?.as_str() {
-                "unorm8" => false,
-                "float16" => true,
-                other => return vm.type_error(&format!("'{other}' is not a CanvasColorType")),
-            },
-        };
-        let (w, ht) = canvas_size(vm, &h, n)?;
-        let mut ctx = Context2D::new(w, ht);
-        ctx.opaque = !alpha;
-        ctx.float16 = float16;
-        ctx.color_space = space;
-        ctx.reset(w, ht);
-        let o = vm.new_host_object(
-            Some(h.proto(C::CanvasRenderingContext2D)),
-            C::CanvasRenderingContext2D as u32,
-            key,
-            false,
-        );
-        set_slot(vm, o, X_CANVAS, c.this.clone());
-        set_slot(vm, o, X_FILL, Value::Null);
-        set_slot(vm, o, X_STROKE, Value::Null);
-        let mut st = h.canvas.borrow_mut();
-        st.contexts.insert(key, ctx);
-        st.objects.insert(key, o);
-        Ok(Value::Object(o))
+        if busy {
+            return throw(vm, "InvalidStateError", "the canvas already has a context or an OffscreenCanvas");
+        }
+        let size = canvas_size(vm, &h, n)?;
+        crate::offscreen::transfer_control(vm, &h, n, size)
     });
     // HTML §4.12.5 toDataURL(type, quality): PNG (other types fall back to it).
     op(vm, proto, "toDataURL", 0, |vm, c| {
@@ -235,18 +331,27 @@ pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
 
 /// The canvas's bitmap as PNG (None for a zero-sized canvas).
 fn png_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<Vec<u8>>> {
-    let (w, ht) = canvas_size(vm, h, n)?;
-    if w == 0 || ht == 0 {
+    let (bmp, _) = element_output(vm, h, n)?;
+    if bmp.w == 0 || bmp.h == 0 {
         return Ok(None);
     }
-    let bmp = bitmap_of(h, n).unwrap_or_else(|| Bitmap::new(w, ht));
     Ok(Some(bmp.encode_png()))
 }
 
 // ---- the context ----
 
+/// `this` as a 2D context (CanvasRenderingContext2D or OffscreenCanvasRenderingContext2D,
+/// which share their members here): its host, canvas key and object.
 fn ctx_key(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, u64, ObjRef)> {
-    let (_, id) = this_of(vm, &c.this, C::CanvasRenderingContext2D)?;
+    let id = match vm.host_data(&c.this) {
+        Some((class, id))
+            if class == C::CanvasRenderingContext2D as u32
+                || class == C::OffscreenCanvasRenderingContext2D as u32 =>
+        {
+            id
+        }
+        _ => return vm.type_error("Illegal invocation: not a CanvasRenderingContext2D"),
+    };
     let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
     Ok((host(vm)?, id, o))
 }
@@ -462,6 +567,12 @@ fn image_source_tagged(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Tagg
             if cls == C::ImageData as u32 {
                 return vm.type_error("ImageData is not a CanvasImageSource");
             }
+            if cls == C::OffscreenCanvas as u32 {
+                return match crate::offscreen::output(h, id) {
+                    Ok(t) => Ok(Some(t)),
+                    Err(why) => throw(vm, "InvalidStateError", why),
+                };
+            }
         }
         return vm.type_error("the image is not an image, canvas or video element");
     };
@@ -469,12 +580,11 @@ fn image_source_tagged(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Tagg
         (d.is_html(n.id, "canvas"), d.is_html(n.id, "img"), d.attr(n.id, "src").map(str::to_string))
     })?;
     if is_canvas {
-        let (w, ht) = canvas_size(vm, h, n)?;
-        if w == 0 || ht == 0 {
+        let out = element_output(vm, h, n)?;
+        if out.0.w == 0 || out.0.h == 0 {
             return throw(vm, "InvalidStateError", "the canvas has no pixels");
         }
-        let space = h.canvas.borrow().contexts.get(&n.pack()).map(|c| c.color_space).unwrap_or_default();
-        return Ok(Some((bitmap_of(h, n).unwrap_or_else(|| Bitmap::new(w, ht)), space_profile(space))));
+        return Ok(Some(out));
     }
     if is_img {
         // HTML §4.12.5.1 "check the usability of the image argument": a window's img uses its
@@ -1533,7 +1643,7 @@ fn with_builder(vm: &mut Vm, c: &NativeCall, f: impl FnOnce(&mut PathBuilder)) -
 
 fn path_this_check(vm: &mut Vm, c: &NativeCall, owner: PathOwner) -> JsResult<()> {
     match owner {
-        PathOwner::Context => this_of(vm, &c.this, C::CanvasRenderingContext2D).map(|_| ()),
+        PathOwner::Context => ctx_key(vm, c).map(|_| ()),
         PathOwner::Path2D => this_of(vm, &c.this, C::Path2D).map(|_| ()),
     }
 }
@@ -1678,7 +1788,7 @@ fn round_rect_radii(vm: &mut Vm, v: &Value) -> JsResult<Option<[(f32, f32); 4]>>
 
 // ---- ImageBitmap (HTML §8.10) ----
 
-fn bitmap_object(vm: &mut Vm, h: &Host, b: Tagged) -> Value {
+pub(crate) fn bitmap_object(vm: &mut Vm, h: &Host, b: Tagged) -> Value {
     let id = {
         let mut st = h.canvas.borrow_mut();
         st.bitmaps.push(Some(b));
@@ -1688,7 +1798,7 @@ fn bitmap_object(vm: &mut Vm, h: &Host, b: Tagged) -> Value {
 }
 
 /// An ImageBitmap's pixels (None once closed).
-fn bitmap_pixels(h: &Host, id: u64) -> Option<Tagged> {
+pub(crate) fn bitmap_pixels(h: &Host, id: u64) -> Option<Tagged> {
     h.canvas.borrow().bitmaps.get(id as usize).and_then(|b| b.clone())
 }
 

@@ -35,6 +35,7 @@ const DIRS: &[&str] = &[
     "html/webappapis/structured-clone",
     "webmessaging",
     "html/canvas/element",
+    "html/canvas/offscreen",
     "url",
     "encoding",
     "fetch/api/headers",
@@ -761,6 +762,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     let mut results = None;
     let real_start = std::time::Instant::now();
     let mut busy_rounds: u64 = 0;
+    let mut last_frame = f64::NEG_INFINITY;
     // How long to wait in real time for workers and fixture-server requests. A loaded or
     // slow machine scales it by WPT_TIMEOUT_MULTIPLIER, as wptrunner's
     // --timeout-multiplier does; the tests and their own (virtual-time) timeouts are
@@ -781,6 +783,13 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             .iter()
             .any(|host| !host.pending.borrow().is_empty() || !host.keepalive_bytes.borrow().is_empty());
         if (w.has_live_workers() || network_pending) && real_start.elapsed() < real_budget {
+            // A browser keeps rendering while it waits: animation frames come every 16 ms
+            // of the page's clock (which runs in real time here too).
+            if w.has_animation_frames() && emb.now_ms() - last_frame >= 16.0 {
+                last_frame = emb.now_ms();
+                w.run_animation_frames();
+                continue;
+            }
             std::thread::sleep(std::time::Duration::from_millis(1));
             continue;
         }
@@ -801,6 +810,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             let now = emb.now_ms();
             let step = w.next_timer_due().map_or(16.0, |t| (t - now).clamp(0.0, 16.0));
             clock.set(clock.get() + step);
+            last_frame = emb.now_ms();
             w.run_animation_frames();
             if emb.now_ms() > 60_000.0 {
                 break;
