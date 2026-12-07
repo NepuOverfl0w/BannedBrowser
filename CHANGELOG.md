@@ -603,6 +603,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Service worker messages to the windows of one page now run in the order the manager sent
+  them, as tasks of their shared event loop. Before, each window drained its own channel,
+  so a frame's `controllerchange` could run before its parent saw the registration's new
+  active worker, and a test that then posted to `registration.active` reached the old,
+  redundant worker (`skip-waiting-using-registration.https.html` failed about one run in
+  ten).
 - touchstart, touchmove, wheel and mousewheel listeners added to a window, a document,
   its root element or its body without a `passive` option are passive (DOM §2.10
   "default passive value").

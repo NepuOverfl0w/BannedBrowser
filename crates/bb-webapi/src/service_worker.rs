@@ -169,15 +169,17 @@ impl Drop for FetchJob {
 /// The way to a client's event loop.
 #[derive(Clone)]
 struct ClientLink {
-    tx: Sender<ToClient>,
+    /// Messages with their place in the order of all messages to clients (see `poll`).
+    tx: Sender<(u64, ToClient)>,
     wake: Option<Waker>,
     pending: Arc<AtomicUsize>,
 }
 
 impl ClientLink {
     fn send(&self, m: ToClient) -> bool {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
         self.pending.fetch_add(1, Ordering::SeqCst);
-        if self.tx.send(m).is_err() {
+        if self.tx.send((SEQ.fetch_add(1, Ordering::SeqCst), m)).is_err() {
             crate::port::uncount(&self.pending);
             return false;
         }
@@ -384,7 +386,10 @@ pub struct SwHost {
     /// This window's client id, once it is registered as a client.
     client: Option<String>,
     owner: Option<Arc<()>>,
-    rx: Option<Receiver<ToClient>>,
+    rx: Option<Receiver<(u64, ToClient)>>,
+    /// Messages taken from `rx` that wait for an earlier message to another window of the
+    /// same event loop (see `poll`).
+    inbox: VecDeque<(u64, ToClient)>,
     /// Job promises waiting for their results: (resolve, reject).
     jobs: HashMap<u64, (Value, Value)>,
     /// ServiceWorkerRegistration and ServiceWorker objects, by id (one per id per realm).
@@ -553,7 +558,7 @@ pub fn handle_navigation(
         return Some((worker, resulting, FetchOutcome::Fallback));
     }
     let outcome = match rx.recv_timeout(EXTEND_LIMIT) {
-        Ok(ToClient::Fetch { outcome, .. }) => outcome,
+        Ok((_, ToClient::Fetch { outcome, .. })) => outcome,
         _ => FetchOutcome::Error("the service worker didn't answer the navigation".into()),
     };
     Some((worker, resulting, outcome))
@@ -1244,10 +1249,34 @@ pub fn intercept(
 
 /// Deliver what the service worker side sent this window; whether anything ran.
 pub fn poll(vm: &mut Vm, h: &Rc<Host>) -> bool {
+    // The windows of a page share one event loop, where the manager's messages to them
+    // are tasks in the order it sent them (Activate queues the registration's update
+    // before controllerchange, and a frame's controllerchange must not overtake its
+    // parent's registration update). Each window has a channel of its own, so a message
+    // waits while another window of the family has an earlier one.
+    let family = crate::frames::family(h);
+    for f in &family {
+        let mut sw = f.sw.borrow_mut();
+        let sw = &mut *sw;
+        if let Some(rx) = &sw.rx {
+            sw.inbox.extend(rx.try_iter());
+        }
+    }
+    let earliest_elsewhere = family
+        .iter()
+        .filter(|f| !Rc::ptr_eq(f, h))
+        .filter_map(|f| f.sw.try_borrow().ok().and_then(|sw| sw.inbox.front().map(|m| m.0)))
+        .min();
     let msgs: Vec<ToClient> = {
-        let sw = h.sw.borrow();
-        let Some(rx) = &sw.rx else { return false };
-        rx.try_iter().collect()
+        let mut sw = h.sw.borrow_mut();
+        let mut out = Vec::new();
+        while let Some(&(seq, _)) = sw.inbox.front() {
+            if earliest_elsewhere.is_some_and(|e| e < seq) {
+                break;
+            }
+            out.extend(sw.inbox.pop_front().map(|m| m.1));
+        }
+        out
     };
     let pending = h.workers.borrow().pending.clone();
     let mut ran = !msgs.is_empty();

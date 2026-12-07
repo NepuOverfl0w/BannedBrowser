@@ -26,10 +26,7 @@ don't. Every push since then has failed that one test on all three OSes; all oth
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
 known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,727 entries on Linux), so a
-regression still turns a step red. One file is flaky and stays out of the baseline:
-`service-workers/service-worker/skip-waiting-using-registration.https.html` sometimes never
-completes in a full run (seen on macOS CI and in two of four local full runs) but passes alone, under CPU
-load and in loaded runs of its whole directory; its cause isn't found yet.
+regression still turns a step red.
 
 ## Milestone E: what works
 
@@ -103,8 +100,7 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-07 with OffscreenCanvas and the CSS Font Loading API (Linux; the flaky
-service-worker file below didn't complete). The run now includes `html/canvas/offscreen/`
+Measured 2026-12-07 with OffscreenCanvas and the CSS Font Loading API (Linux). The run now includes `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -113,7 +109,7 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,271,003 / 1,276,502 subtests (99.6 %), 6,283 / 8,397 files fully passing**
+**Web API WPT: 1,271,005 / 1,276,503 subtests (99.6 %), 6,284 / 8,397 files fully passing**
 (5,727 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
