@@ -201,6 +201,26 @@ pub fn uint8_array(vm: &mut Vm, bytes: Vec<u8>) -> R {
 // ---- Headers (Fetch §5.2) ----
 
 /// Header names (Fetch §2.2.2 "header name": a token).
+/// Fetch §2.2.1 a method: a token.
+pub(crate) fn is_method(m: &str) -> bool {
+    valid_name(m)
+}
+
+/// Fetch §2.2.1 a forbidden method: CONNECT, TRACE or TRACK, ASCII case-insensitively.
+pub(crate) fn is_forbidden_method(m: &str) -> bool {
+    ["CONNECT", "TRACE", "TRACK"].iter().any(|f| m.eq_ignore_ascii_case(f))
+}
+
+/// Fetch §2.2.1 normalize a method: the standard methods byte-uppercased.
+pub(crate) fn normalize_method(m: &str) -> String {
+    let up = m.to_ascii_uppercase();
+    if matches!(up.as_str(), "DELETE" | "GET" | "HEAD" | "OPTIONS" | "POST" | "PUT") {
+        up
+    } else {
+        m.to_string()
+    }
+}
+
 fn valid_name(n: &str) -> bool {
     !n.is_empty() && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
 }
@@ -564,7 +584,7 @@ fn initialize_response(
 }
 
 /// WebIDL §3.2.5 ByteString (header syntax validation happens later).
-fn byte_string(vm: &mut Vm, value: &Value) -> JsResult<String> {
+pub(crate) fn byte_string(vm: &mut Vm, value: &Value) -> JsResult<String> {
     let value = rstr(vm, value)?;
     if value.chars().any(|ch| ch as u32 > 255) {
         return vm.type_error("a header ByteString must contain only byte code units");

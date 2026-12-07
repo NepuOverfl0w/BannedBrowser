@@ -1266,6 +1266,38 @@ impl UrlPattern {
     }
 }
 
+impl UrlPattern {
+    /// Whether `url` matches (match given a URL).
+    pub fn test_url(&self, url: &bb_url::Url) -> bool {
+        let values = url_components(url);
+        self.components.iter().zip(values).all(|(c, v)| c.exec(&v).is_some())
+    }
+}
+
+/// §4.1 build a URL pattern from a Web IDL value (URLPatternCompatible) given `base`: a
+/// URLPattern object's own pattern, else a new one from a dictionary (with `base` as its
+/// default baseURL) or a constructor string. Ok(Err) where creating it throws a TypeError.
+pub fn build(
+    vm: &mut Vm,
+    v: &Value,
+    base: &str,
+) -> JsResult<Result<std::sync::Arc<UrlPattern>, PatternError>> {
+    if vm.host_data(v).is_some_and(|(c, _)| c == C::URLPattern as u32) {
+        return pattern_of(vm, v).map(Ok);
+    }
+    let created = if is_dictionary(v) {
+        let mut init = init_from(vm, v)?;
+        if init.base_url.is_none() {
+            init.base_url = Some(base.to_string());
+        }
+        UrlPattern::create(Input::Init(init), None, false)
+    } else {
+        let s = crate::host::rstr(vm, v)?;
+        UrlPattern::create(Input::Str(s), Some(base.to_string()), false)
+    };
+    Ok(created.map(std::sync::Arc::new))
+}
+
 /// A URL's components as match() reads them.
 fn url_components(url: &bb_url::Url) -> [String; 8] {
     [
@@ -1362,14 +1394,14 @@ pub fn ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     let id = {
         let mut list = h.url_patterns.borrow_mut();
-        list.push(std::rc::Rc::new(pattern));
+        list.push(std::sync::Arc::new(pattern));
         list.len() as u64 - 1
     };
     let proto = proto.or_else(|| Some(h.proto(C::URLPattern)));
     Ok(Value::Object(vm.new_host_object(proto, C::URLPattern as u32, id, false)))
 }
 
-fn pattern_of(vm: &mut Vm, this: &Value) -> JsResult<std::rc::Rc<UrlPattern>> {
+fn pattern_of(vm: &mut Vm, this: &Value) -> JsResult<std::sync::Arc<UrlPattern>> {
     let (_, id) = this_of(vm, this, C::URLPattern)?;
     let h = host(vm)?;
     let p = h.url_patterns.borrow().get(id as usize).cloned();

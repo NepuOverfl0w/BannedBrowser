@@ -127,6 +127,42 @@ fn query(list: &[Entry], q: &CachedRequest, o: Options) -> Vec<usize> {
         .collect()
 }
 
+/// Handle Fetch's "cache" router source: the first response, in creation order of the storage
+/// key's caches (only the one named `cache_name` when given), whose request matches the
+/// request (Query Cache with default options).
+pub(crate) fn router_lookup(
+    key: &str,
+    cache_name: Option<&str>,
+    url: &Url,
+    method: &str,
+    headers: &[(String, String)],
+    mode: &str,
+) -> Option<ResponseSnapshot> {
+    let q = CachedRequest {
+        url: url.href(),
+        method: method.to_string(),
+        headers: headers.to_vec(),
+        mode: mode.into(),
+    };
+    with_store(|s| {
+        let caches = s.names.get(key)?;
+        for (name, id) in caches {
+            if cache_name.is_some_and(|n| n != name) {
+                continue;
+            }
+            let found = s.lists.get(id).and_then(|list| {
+                list.iter()
+                    .find(|(req, resp)| matches(&q, req, Some(resp), Options::default()))
+                    .map(|e| e.1.clone())
+            });
+            if found.is_some() {
+                return found;
+            }
+        }
+        None
+    })
+}
+
 fn vary_star(headers: &[(String, String)]) -> bool {
     header(headers, "vary").is_some_and(|v| v.split(',').any(|f| f.trim() == "*"))
 }

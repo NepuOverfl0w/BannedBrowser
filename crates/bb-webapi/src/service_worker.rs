@@ -239,6 +239,11 @@ struct WorkerRec {
     net: Option<Arc<dyn WorkerNet>>,
     ua: String,
     origin: bb_url::Origin,
+    /// The set of event types to handle contains fetch (known after the first run).
+    handles_fetch: bool,
+    evaluated: bool,
+    /// The list of router rules (§2.1), from InstallEvent.addRoutes().
+    routes: Vec<RouterRule>,
 }
 
 struct ClientRec {
@@ -551,6 +556,14 @@ pub fn handle_navigation(
     // HTML "create navigation params by fetching": the reserved client of an earlier hop
     // of the same navigation (a same-origin redirect) stays the resulting client.
     let resulting = reserved.unwrap_or_else(|| format!("client-{}", next_id()));
+    // Handle Fetch: the reserved client's active service worker is set before the router
+    // rules decide where the request goes.
+    let routed = RoutedRequest { url: &req.url, method: &req.method, mode: "navigate", destination };
+    match route(worker, &key, &routed, &req.headers) {
+        Some(Routed::Network) => return Some((worker, resulting, FetchOutcome::Fallback)),
+        Some(Routed::Response(outcome)) => return Some((worker, resulting, outcome)),
+        None => {}
+    }
     let (tx, rx) = channel();
     let link = ClientLink { tx, wake: None, pending: Arc::new(AtomicUsize::new(0)) };
     let job = FetchJob {
@@ -919,6 +932,9 @@ fn start_job(req: JobReq) {
         net,
         ua,
         origin: script.origin(),
+        handles_fetch: false,
+        evaluated: false,
+        routes: Vec::new(),
     });
     drop(m);
     let start = Start {
@@ -1348,6 +1364,20 @@ pub fn intercept(
         }
     };
     let Some(link) = lock().client_link(&client_id) else { return false };
+    // Handle Fetch: the active worker's router rules first.
+    let routed = RoutedRequest { url: &req.url, method: &req.method, mode, destination };
+    match route(worker, &storage_key(h), &routed, &req.headers) {
+        Some(Routed::Network) => return false,
+        Some(Routed::Response(outcome)) => {
+            h.sw.borrow_mut().intercepted.insert(id, req.clone());
+            if link.send(ToClient::Fetch { id, outcome }) {
+                return true;
+            }
+            h.sw.borrow_mut().intercepted.remove(&id);
+            return false;
+        }
+        None => {}
+    }
     let job = FetchJob {
         id,
         request: req.clone(),
@@ -1805,6 +1835,15 @@ fn run_thread(s: Start) {
         w.vm.run_script_at(&source, Some(&url.href())).map(|_| ())
     };
     w.vm.run_jobs();
+    // Run Service Worker: after the first evaluation, the global's event listener types are
+    // the service worker's set of event types to handle.
+    let handles_fetch = global_handles_fetch(&w.vm, &w.host);
+    if let Some(rec) = lock().worker_mut(s.worker) {
+        if !rec.evaluated {
+            rec.evaluated = true;
+            rec.handles_fetch = handles_fetch;
+        }
+    }
     if let Err(e) = ran {
         if let Some(job) = &s.job {
             let msg = describe(&mut w.vm, e);
@@ -2667,4 +2706,357 @@ pub fn setup_extendable_message_event(vm: &mut Vm, proto: ObjRef) {
             vec![js(name)],
         );
     }
+}
+
+// ---- static routing (§4.5 InstallEvent.addRoutes, Handle Fetch's router steps) ----
+
+/// A RouterSource (§4.5).
+#[derive(Clone, Debug, PartialEq)]
+enum RouterSource {
+    Network,
+    /// "cache", or a RouterSourceDict (with its cacheName when given).
+    Cache(Option<String>),
+    FetchEvent,
+    RaceNetworkAndFetchHandler,
+}
+
+/// A RouterCondition (§4.5), with its urlPattern built (Parse URL Pattern).
+#[derive(Clone, Default)]
+struct RouterCondition {
+    url_pattern: Option<Arc<crate::urlpattern::UrlPattern>>,
+    method: Option<String>,
+    mode: Option<String>,
+    destination: Option<String>,
+    /// runningStatus: true for "running".
+    running: Option<bool>,
+    or: Option<Vec<RouterCondition>>,
+    not: Option<Box<RouterCondition>>,
+}
+
+#[derive(Clone)]
+struct RouterRule {
+    condition: RouterCondition,
+    source: RouterSource,
+}
+
+const REQUEST_MODES: [&str; 4] = ["navigate", "same-origin", "no-cors", "cors"];
+const REQUEST_DESTINATIONS: [&str; 21] = [
+    "",
+    "audio",
+    "audioworklet",
+    "document",
+    "embed",
+    "font",
+    "frame",
+    "iframe",
+    "image",
+    "json",
+    "manifest",
+    "object",
+    "paintworklet",
+    "report",
+    "script",
+    "sharedworker",
+    "style",
+    "track",
+    "video",
+    "worker",
+    "xslt",
+];
+
+/// A RouterCondition dictionary (WebIDL: members in lexicographic order), with the urlPattern
+/// built against `base` (the service worker's script URL). Ok(None) where Verify Router
+/// Condition would return false because the pattern doesn't build or has regexp groups.
+fn router_condition(vm: &mut Vm, v: &Value, base: &str, depth: usize) -> JsResult<Option<RouterCondition>> {
+    if !v.is_nullish() && !matches!(v, Value::Object(_)) {
+        return vm.type_error("a RouterCondition must be a dictionary");
+    }
+    if depth > 64 {
+        return vm.type_error("the RouterCondition is nested too deeply");
+    }
+    let enum_member = |vm: &mut Vm, name: &'static str, values: &[&str]| -> JsResult<Option<String>> {
+        let x = dict_get(vm, v, name)?;
+        if x.is_undefined() {
+            return Ok(None);
+        }
+        let s = rstr(vm, &x)?;
+        if !values.contains(&s.as_str()) {
+            return vm.type_error(&format!("'{s}' is not a valid {name}"));
+        }
+        Ok(Some(s))
+    };
+    let mut c = RouterCondition::default();
+    let mut valid = true;
+    let not = dict_get(vm, v, "not")?;
+    if !not.is_undefined() {
+        match router_condition(vm, &not, base, depth + 1)? {
+            Some(n) => c.not = Some(Box::new(n)),
+            None => valid = false,
+        }
+    }
+    let or = dict_get(vm, v, "or")?;
+    if !or.is_undefined() {
+        let items = crate::host::sequence(vm, &or)?;
+        let mut list = Vec::new();
+        for item in items {
+            match router_condition(vm, &item, base, depth + 1)? {
+                Some(x) => list.push(x),
+                None => valid = false,
+            }
+        }
+        c.or = Some(list);
+    }
+    c.destination = enum_member(vm, "requestDestination", &REQUEST_DESTINATIONS)?;
+    let method = dict_get(vm, v, "requestMethod")?;
+    if !method.is_undefined() {
+        c.method = Some(crate::net::byte_string(vm, &method)?);
+    }
+    c.mode = enum_member(vm, "requestMode", &REQUEST_MODES)?;
+    c.running = enum_member(vm, "runningStatus", &["running", "not-running"])?.map(|s| s == "running");
+    let pattern = dict_get(vm, v, "urlPattern")?;
+    if !pattern.is_undefined() {
+        match crate::urlpattern::build(vm, &pattern, base)? {
+            Ok(p) if !p.has_regexp_groups() => c.url_pattern = Some(p),
+            _ => valid = false,
+        }
+    }
+    Ok(valid.then_some(c))
+}
+
+/// Verify Router Condition for the parts the conversion didn't check.
+fn verify_condition(c: &RouterCondition) -> bool {
+    let mut has = c.url_pattern.is_some();
+    if let Some(m) = &c.method {
+        if !crate::net::is_method(m) || crate::net::is_forbidden_method(m) {
+            return false;
+        }
+        has = true;
+    }
+    has |= c.mode.is_some() || c.destination.is_some() || c.running.is_some();
+    if let Some(or) = &c.or {
+        if has || !or.iter().all(verify_condition) {
+            return false;
+        }
+        has = true;
+    }
+    if let Some(not) = &c.not {
+        if has || !verify_condition(not) {
+            return false;
+        }
+        has = true;
+    }
+    has
+}
+
+/// Count Router Inner Conditions: (remaining count, quota exceeded).
+fn count_conditions(c: &RouterCondition, count: &mut u32, depth: u32) -> bool {
+    *count = count.saturating_sub(1);
+    if *count == 0 || depth == 0 {
+        return false;
+    }
+    if let Some(or) = &c.or {
+        return or.iter().all(|x| count_conditions(x, count, depth - 1));
+    }
+    if let Some(not) = &c.not {
+        return count_conditions(not, count, depth - 1);
+    }
+    true
+}
+
+/// Check Router Registration Limit.
+fn within_router_limit(rules: &[RouterRule]) -> bool {
+    let mut count = 1024;
+    rules.iter().all(|r| count_conditions(&r.condition, &mut count, 10))
+}
+
+/// What a request looks like to the router.
+struct RoutedRequest<'a> {
+    url: &'a Url,
+    method: &'a str,
+    mode: &'a str,
+    destination: &'a str,
+}
+
+/// Match Router Condition.
+fn match_condition(c: &RouterCondition, running: bool, r: &RoutedRequest) -> bool {
+    if let Some(or) = &c.or {
+        return or.iter().any(|x| match_condition(x, running, r));
+    }
+    if let Some(not) = &c.not {
+        return !match_condition(not, running, r);
+    }
+    if c.url_pattern.as_ref().is_some_and(|p| !p.test_url(r.url)) {
+        return false;
+    }
+    if c.method.as_ref().is_some_and(|m| crate::net::normalize_method(m) != r.method) {
+        return false;
+    }
+    if c.mode.as_ref().is_some_and(|m| m != r.mode) {
+        return false;
+    }
+    if c.destination.as_ref().is_some_and(|d| d != r.destination) {
+        return false;
+    }
+    c.running.is_none_or(|want| want == running)
+}
+
+/// Get Router Source for `worker`'s rules.
+fn router_source(worker: u64, r: &RoutedRequest) -> Option<RouterSource> {
+    let (rules, running) = {
+        let m = lock();
+        let w = m.worker(worker)?;
+        if w.routes.is_empty() {
+            return None;
+        }
+        (w.routes.clone(), w.running.is_some())
+    };
+    rules.iter().find(|rule| match_condition(&rule.condition, running, r)).map(|rule| rule.source.clone())
+}
+
+/// What Handle Fetch does with a request that the router sends somewhere: go to the network,
+/// or answer from a cache (None: dispatch a fetch event as usual).
+enum Routed {
+    Network,
+    Response(FetchOutcome),
+}
+
+fn route(worker: u64, key: &str, r: &RoutedRequest, headers: &[(String, String)]) -> Option<Routed> {
+    match router_source(worker, r)? {
+        RouterSource::Network => Some(Routed::Network),
+        RouterSource::Cache(name) => {
+            // A cache miss goes to the network (Handle Fetch returns its timing info).
+            let hit = crate::cache::router_lookup(key, name.as_deref(), r.url, r.method, headers, r.mode);
+            Some(match hit {
+                Some(s) => {
+                    let ty = (s.ty != "default").then(|| s.ty.clone());
+                    let resp = crate::net::HttpResponse {
+                        url: Url::parse(&s.url).unwrap_or_else(|_| r.url.clone()),
+                        status: s.status,
+                        status_text: s.status_text,
+                        headers: s.headers,
+                        body: s.body.unwrap_or_default(),
+                        body_error: None,
+                    };
+                    Routed::Response(FetchOutcome::Respond(Box::new(resp), ty))
+                }
+                None => Routed::Network,
+            })
+        }
+        // TODO(Service Workers Handle Fetch "race-network-and-fetch-handler"): the network
+        // request doesn't race the fetch event yet; the fetch event answers.
+        RouterSource::FetchEvent | RouterSource::RaceNetworkAndFetchHandler => None,
+    }
+}
+
+/// The set of event types to handle (Run Service Worker step: the global's event listener
+/// types after its first evaluation) contains fetch.
+fn global_handles_fetch(vm: &Vm, h: &Host) -> bool {
+    let g = vm.realm.global;
+    h.listeners.borrow().get(&g).is_some_and(|l| l.iter().any(|l| l.ty == "fetch" && !l.removed.get()))
+}
+
+pub fn setup_install_event(vm: &mut Vm, proto: ObjRef) {
+    // §4.5.1 addRoutes(rules).
+    op(vm, proto, "addRoutes", 1, |vm, c| {
+        this_of(vm, &c.this, C::InstallEvent)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let p = vm.new_promise(None);
+        let (resolve, reject) = vm.create_resolving_functions(p);
+        let result = (|| -> JsResult<Result<Vec<RouterRule>, &'static str>> {
+            let (_, o) = own(vm)?;
+            let base = lock().worker(o.worker).map(|w| w.script_url.clone()).unwrap_or_default();
+            let handles_fetch = lock().worker(o.worker).is_some_and(|w| w.handles_fetch);
+            let v = c.arg(0);
+            // (RouterRule or sequence<RouterRule>): an iterable object is a sequence.
+            let items = if crate::host::is_iterable(vm, &v) {
+                crate::host::sequence(vm, &v)?
+            } else {
+                vec![v.clone()]
+            };
+            let mut rules = Vec::new();
+            for item in items {
+                if !item.is_nullish() && !matches!(item, Value::Object(_)) {
+                    return vm.type_error("a RouterRule must be a dictionary");
+                }
+                let cond = dict_get(vm, &item, "condition")?;
+                if cond.is_undefined() {
+                    return vm.type_error("a RouterRule needs a condition");
+                }
+                let condition = router_condition(vm, &cond, &base, 0)?;
+                let src = dict_get(vm, &item, "source")?;
+                if src.is_undefined() {
+                    return vm.type_error("a RouterRule needs a source");
+                }
+                let source = if src.is_nullish() || matches!(src, Value::Object(_)) {
+                    let name = dict_get(vm, &src, "cacheName")?;
+                    RouterSource::Cache(if name.is_undefined() { None } else { Some(rstr(vm, &name)?) })
+                } else {
+                    match rstr(vm, &src)?.as_str() {
+                        "cache" => RouterSource::Cache(None),
+                        "fetch-event" => RouterSource::FetchEvent,
+                        "network" => RouterSource::Network,
+                        "race-network-and-fetch-handler" => RouterSource::RaceNetworkAndFetchHandler,
+                        other => return vm.type_error(&format!("'{other}' is not a RouterSourceEnum")),
+                    }
+                };
+                let Some(condition) = condition.filter(verify_condition) else {
+                    return Ok(Err("the router condition is invalid"));
+                };
+                if matches!(source, RouterSource::FetchEvent | RouterSource::RaceNetworkAndFetchHandler)
+                    && !handles_fetch
+                {
+                    return Ok(Err("the service worker has no fetch event handler"));
+                }
+                rules.push(RouterRule { condition, source });
+            }
+            Ok(Ok(rules))
+        })();
+        let rules = match result {
+            Ok(Ok(rules)) => rules,
+            Ok(Err(msg)) => {
+                let err = vm.error(bb_js::vm::ErrorKind::Type, msg);
+                vm.call(&reject, Value::Undefined, vec![err])?;
+                return Ok(Value::Object(p));
+            }
+            Err(e) if vm.terminated => return Err(e),
+            Err(e) => {
+                vm.call(&reject, Value::Undefined, vec![e])?;
+                return Ok(Value::Object(p));
+            }
+        };
+        // The event's lifetime extends until the promise settles (always fulfilled, so a
+        // failed registration doesn't fail the install).
+        let h = host(vm)?;
+        let lifetime = vm.new_promise(None);
+        let (lifetime_resolve, _) = vm.create_resolving_functions(lifetime);
+        add_lifetime_promise(vm, &h, e, Value::Object(lifetime))?;
+        let (_, o) = own(vm)?;
+        let ok = {
+            let mut m = lock();
+            match m.worker_mut(o.worker) {
+                Some(w) => {
+                    let mut all = w.routes.clone();
+                    all.extend(rules);
+                    let ok = within_router_limit(&all);
+                    if ok {
+                        w.routes = all;
+                    }
+                    ok
+                }
+                None => false,
+            }
+        };
+        let (f, arg) = if ok {
+            (resolve, Value::Undefined)
+        } else {
+            (reject, vm.error(bb_js::vm::ErrorKind::Type, "too many router conditions"))
+        };
+        h.tasks.borrow_mut().push_back(crate::host::Task::Call(f, Value::Undefined, vec![arg]));
+        h.tasks.borrow_mut().push_back(crate::host::Task::Call(
+            lifetime_resolve,
+            Value::Undefined,
+            vec![Value::Undefined],
+        ));
+        Ok(Value::Object(p))
+    });
 }

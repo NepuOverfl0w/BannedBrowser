@@ -817,6 +817,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::WindowClient => crate::service_worker::setup_window_client(vm, proto),
         C::Clients => crate::service_worker::setup_clients(vm, proto),
         C::ExtendableEvent => crate::service_worker::setup_extendable_event(vm, proto),
+        C::InstallEvent => crate::service_worker::setup_install_event(vm, proto),
         C::ExtendableMessageEvent => crate::service_worker::setup_extendable_message_event(vm, proto),
         C::FetchEvent => crate::service_worker::setup_fetch_event(vm, proto),
         C::CacheStorage => crate::cache::setup_cache_storage(vm, proto),

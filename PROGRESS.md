@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,657 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,620 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -100,7 +100,7 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-07 with OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting and URLPattern (Linux). The run now includes `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
+Measured 2026-12-07 with OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting, URLPattern and static routes (Linux). The run now includes `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,274,336 / 1,279,775 subtests (99.6 %), 6,407 / 8,427 files fully passing**
-(5,657 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,274,372 / 1,279,779 subtests (99.6 %), 6,413 / 8,427 files fully passing**
+(5,620 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -127,7 +127,7 @@ directories count more subtests than before. The failures are in
 | `html/canvas/offscreen/` | 1,962 / 2,559 | 597 (text 275, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,547 / 2,748 | 201 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
-| `service-workers/` | 1,545 / 2,115 | 570 (static routes 63, cookies in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
+| `service-workers/` | 1,581 / 2,115 | 534 (static routes 26 (racing the network, resource timing, stylesheets, `innerText`), cookies in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,678 / 5,953 | 275 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,241 / 1,538 | 297 (modules, importScripts errors, onerror, cookies in the runner) |
@@ -151,10 +151,11 @@ Public Suffix List vectors 78/78, test262 parse and execution 48803/48803 each.
 Under `AGENTS.md` rules 9–10, milestone E is unfinished until the Web API WPT runs pass in
 full. The main gaps behind the failures above:
 
-* **Service workers:** FetchEvent covers a controlled page's `fetch()`/XHR and frame
-  navigations (with navigation preload), not top-level navigations, images, scripts, styles
-  or workers' requests. No static routes, `WindowClient.navigate()`/`focus()`, or
-  persistence of registrations and caches. A CORS preflight carries no `Sec-Fetch-*`
+* **Service workers:** FetchEvent and static routes cover a controlled page's
+  `fetch()`/XHR, images, async scripts and frame navigations (with navigation preload), not
+  top-level navigations, parser-blocking scripts, styles or workers' requests. The
+  `race-network-and-fetch-handler` router source doesn't race (the fetch handler answers).
+  No `WindowClient.navigate()`/`focus()`, or persistence of registrations and caches. A CORS preflight carries no `Sec-Fetch-*`
   headers, navigations send `Origin` only for form POSTs, and
   `isHistoryNavigation`/`isReloadNavigation` are always false.
 * **Cross-origin security:** CORS covers fetch(), XHR and images with `crossorigin`
@@ -223,7 +224,7 @@ full. The main gaps behind the failures above:
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
 * **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
-  (no standard text yet); service worker static routes, which use URLPattern, aren't done.
+  (no standard text yet).
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64
   or resizable buffers.
 * **Forms:** some `pattern` regular expressions still exceed the matcher's budget; file

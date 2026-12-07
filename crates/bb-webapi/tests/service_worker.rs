@@ -88,6 +88,34 @@ impl WorkerNet for Network {
                    }\
                  };",
             ),
+            // Static routes: net.txt from the network, /app/cached from a cache, the rest
+            // from the fetch handler; invalid rules are rejected.
+            "/app/routed.js" => (
+                "text/javascript",
+                "self.results = [];\
+                 oninstall = function(e) {\
+                   var bad = [\
+                     {condition: {urlPattern: '/app/:id(\\\\d+)'}, source: 'network'},\
+                     {condition: {requestMode: 'cors', or: [{requestMode: 'cors'}]}, source: 'network'},\
+                     {condition: {}, source: 'network'},\
+                     {condition: {requestMethod: 'TRACE'}, source: 'network'},\
+                     {source: 'network'},\
+                     {condition: {requestMode: 'nope'}, source: 'network'},\
+                   ];\
+                   for (var rule of bad) {\
+                     e.addRoutes(rule).then(function() { results.push('ok'); }, function(err) { results.push(err.name); });\
+                   }\
+                   e.addRoutes({condition: {urlPattern: '/app/net.txt'}, source: 'network'});\
+                   e.waitUntil(caches.open('c').then(function(c) { return c.put('/app/cached', new Response('from cache')); })\
+                     .then(function() { return e.addRoutes({condition: {or: [{urlPattern: {pathname: '/app/cached'}}]},\
+                       source: {cacheName: 'c'}}); }));\
+                 };\
+                 onactivate = function(e) { e.waitUntil(clients.claim()); };\
+                 onfetch = function(e) {\
+                   var path = new URL(e.request.url).pathname;\
+                   e.respondWith(new Response(path === '/app/results' ? results.join(',') : 'sw'));\
+                 };",
+            ),
             // Echoes the navigation preload header.
             "/app/pre" => {
                 let value = request
@@ -426,6 +454,30 @@ fn a_frame_navigation_goes_through_the_service_worker_and_is_controlled() {
          navigator.serviceWorker.register('fetcher.js');",
     );
     assert_eq!(wait_for(&mut w, "result"), "navigate iframe true https://example.test/app/fetcher.js");
+}
+
+#[test]
+fn static_routes_send_requests_to_the_network_or_a_cache() {
+    let mut w = window("https://example.test/app/page.html", "routes");
+    run(
+        &mut w,
+        "var result;\
+         navigator.serviceWorker.oncontrollerchange = async function() {\
+           try {\
+             var r = [];\
+             for (var path of ['net.txt', 'cached', 'other', 'results']) r.push(await (await fetch(path)).text());\
+             r.push(await (await fetch('cached', {method: 'POST'})).text());\
+             result = r.join('|');\
+           } catch (e) { result = 'failed: ' + e; }\
+         };\
+         navigator.serviceWorker.register('routed.js');",
+    );
+    // A POST matches the cache rule but misses the cache (Query Cache matches GET only),
+    // so it goes to the network (an empty 404 here), not to the fetch handler.
+    assert_eq!(
+        wait_for(&mut w, "result"),
+        "network|from cache|sw|TypeError,TypeError,TypeError,TypeError,TypeError,TypeError|"
+    );
 }
 
 #[test]

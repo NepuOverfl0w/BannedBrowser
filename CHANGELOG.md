@@ -46,6 +46,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Service worker static routes (Service Workers §4.5.1 and Handle Fetch): `InstallEvent.addRoutes()`
+  with RouterRule conditions (`urlPattern`, `requestMethod`, `requestMode`,
+  `requestDestination`, `runningStatus`, `or`, `not`), Verify Router Condition and the
+  registration limit; requests and navigations that match a rule go to the network or are
+  answered from the Cache API (a named cache or all caches), or go to the fetch handler.
+  A service worker records whether it handles fetch events after its script first runs.
+  The `race-network-and-fetch-handler` source doesn't race yet: the fetch handler answers.
 - URLPattern (URL Pattern Standard): constructor strings and URLPatternInit dictionaries
   with base URLs, components canonicalized through the URL parser, `test()`, `exec()` with
   named and numbered groups, `ignoreCase` and `hasRegExpGroups`, in windows and workers.

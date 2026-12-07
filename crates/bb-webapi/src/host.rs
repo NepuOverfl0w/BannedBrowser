@@ -423,7 +423,7 @@ pub struct Host {
     /// Fetch Metadata of requests in flight: (mode, destination), by request id.
     pub fetch_meta: RefCell<HashMap<u64, crate::net::FetchMeta>>,
     /// URLPattern objects' URL patterns, by id.
-    pub url_patterns: RefCell<Vec<Rc<crate::urlpattern::UrlPattern>>>,
+    pub url_patterns: RefCell<Vec<std::sync::Arc<crate::urlpattern::UrlPattern>>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
@@ -1088,6 +1088,26 @@ pub fn js(s: &str) -> Value {
 /// ToNumber then WebIDL `unsigned long` (modulo 2^32).
 pub fn to_ulong(vm: &mut Vm, v: &Value) -> JsResult<u32> {
     vm.to_uint32(v)
+}
+
+/// WebIDL §3.2.20 a sequence<any> from an iterable object.
+pub fn sequence(vm: &mut Vm, v: &Value) -> JsResult<Vec<Value>> {
+    if !matches!(v, Value::Object(_)) {
+        return vm.type_error("the value is not a sequence");
+    }
+    let it = vm.get_iterator(v)?;
+    let mut out = Vec::new();
+    while let Some(x) = vm.iter_step(it)? {
+        out.push(x);
+    }
+    Ok(out)
+}
+
+/// Whether a value converts to a sequence (an object with a callable @@iterator).
+pub fn is_iterable(vm: &mut Vm, v: &Value) -> bool {
+    let Value::Object(o) = v else { return false };
+    let key = PropKey::Sym(vm.realm.sym_iterator.clone());
+    vm.get(*o, &key).is_ok_and(|f| vm.is_callable(&f))
 }
 
 /// A property of an options dictionary (undefined when the dictionary is undefined/null).
