@@ -4258,66 +4258,43 @@ service-workers/service-worker/srcdoc-iframe.https.html	nested sandboxed srcdoc 
 service-workers/service-worker/srcdoc-iframe.https.html	should be able to serve resource from controller for srcdoc frame
 service-workers/service-worker/static-router-cross-origin-navigation.https.html	*
 service-workers/service-worker/static-router-cross-origin-navigation.https.html	Cross-origin navigation with static router cache rule
-service-workers/service-worker/static-router-fetch-event.https.html	*
 service-workers/service-worker/static-router-fetch-event.https.html	Main resource matched the rule with fetch-event source
-service-workers/service-worker/static-router-fetch-event.https.html	Subresource load matched the rule fetch-event source
-service-workers/service-worker/static-router-invalid-rules.https.html	*
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for forbidden request method.
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for invalid ByteString request method.
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise for invalid HTTP request method.
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if not condition exceeds the depth limit
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if or condition exceeds the depth limit
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the conditon does not exist in the rule
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the number of router rules exceeds the length limit
-service-workers/service-worker/static-router-invalid-rules.https.html	addRoutes should raise if the source does not exiswt in the rule
-service-workers/service-worker/static-router-main-resource.https.html	*
 service-workers/service-worker/static-router-main-resource.https.html	Main resource fallback to the network when there is no cache entry
 service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the cache source
 service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the cache source, with specifying the cache name
 service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the condition
 service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched with the ignore case condition
-service-workers/service-worker/static-router-main-resource.https.html	Main resource load matched without the ignore case condition
-service-workers/service-worker/static-router-main-resource.https.html	Main resource load not matched with the condition
 service-workers/service-worker/static-router-main-resource.https.html	Main resource load should match the condition without not
-service-workers/service-worker/static-router-main-resource.https.html	Main resource load should not match the condition with not
 service-workers/service-worker/static-router-multiple-caches.https.html	Cache source falls back to the network when no cache has the request
 service-workers/service-worker/static-router-multiple-caches.https.html	Cache source finds a response stored only in a later cache
 service-workers/service-worker/static-router-multiple-caches.https.html	Cache source uses the first cache that contains the request
 service-workers/service-worker/static-router-multiple-caches.https.html	Cache source with a cacheName does not search other caches
 service-workers/service-worker/static-router-multiple-caches.https.html	Cache source with a cacheName finds the response in the named cache
-service-workers/service-worker/static-router-multiple-router-registrations.https.html	*
 service-workers/service-worker/static-router-multiple-router-registrations.https.html	Main reosurce load matched with the service worker having multiple rules
 service-workers/service-worker/static-router-multiple-router-registrations.https.html	Resource load matched with the rule registered in the imported service worker
 service-workers/service-worker/static-router-mutiple-conditions.https.html	*
 service-workers/service-worker/static-router-mutiple-conditions.https.html	Multiple conditions including requestDestination work with `and` operation
 service-workers/service-worker/static-router-mutiple-conditions.https.html	Multiple conditions work with `and` operation
-service-workers/service-worker/static-router-no-fetch-handler.https.html	*
 service-workers/service-worker/static-router-no-fetch-handler.https.html	The router rule is evaluated without fetch handlers in service worker
-service-workers/service-worker/static-router-no-fetch-handler.https.html	addRoutes should raise if the fetch-event source is used without onfetch
-service-workers/service-worker/static-router-no-fetch-handler.https.html	addRoutes should raise if the race-network-and-fetch-handler source is used without onfetch
-service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	*
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response while fetch() is triggered inside the fetch handler
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler while fetch() is triggered inside the fetch handler
-service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the fetch handler response is faster than the server response
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
-service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler, but not found
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse with 204 response is faster than the fetch handler
 service-workers/service-worker/static-router-request-destination.https.html	*
 service-workers/service-worker/static-router-request-destination.https.html	Subreosurce load matched with the requestMethod script condition
 service-workers/service-worker/static-router-request-destination.https.html	Subreosurce load not matched with the requestMethod script condition
-service-workers/service-worker/static-router-request-method.https.html	*
 service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod DELETE condition
 service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod GET condition
 service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod POST condition
 service-workers/service-worker/static-router-request-method.https.html	Subresource load matched with the requestMethod PUT condition
-service-workers/service-worker/static-router-subresource.https.html	*
 service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load matched with URLPattern condition via constructed object
 service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load not matched with URLPattern condition via URLPatternCompatible
 service-workers/service-worker/static-router-subresource.https.html	Subresource cross origin load not matched with URLPattern condition via string
 service-workers/service-worker/static-router-subresource.https.html	Subresource load did not match with the cache and fallback to the network
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with RequestMode condition
+service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with URLPattern condition
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with URLPattern condition via URLPatternCompatible
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with URLPattern condition via string
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with ignoreCase URLPattern condition
@@ -4325,16 +4302,11 @@ service-workers/service-worker/static-router-subresource.https.html	Subresource 
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the cache source, with specifying the cache name
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the nested `or` condition
 service-workers/service-worker/static-router-subresource.https.html	Subresource load matched with the next `or` condition
-service-workers/service-worker/static-router-subresource.https.html	Subresource load matched without ignoreCase URLPattern condition
-service-workers/service-worker/static-router-subresource.https.html	Subresource load not matched with URLPattern condition
-service-workers/service-worker/static-router-subresource.https.html	Subresource load not matched with `or` condition
 service-workers/service-worker/static-router-subresource.https.html	Subresource load should match with a file other than not
-service-workers/service-worker/static-router-subresource.https.html	Subresource load should not match with the not condition
 service-workers/service-worker/tentative/fetch-event-download-fallback.https.html	Download FetchEvent without respondWith() falls back without navigating the page.
 service-workers/service-worker/tentative/fetch-event-download-out-of-scope.https.html	Download FetchEvent fires only for URLs within the SW registration scope.
 service-workers/service-worker/tentative/fetch-event-download-respond-with.https.html	event.respondWith() is accepted for a download FetchEvent.
 service-workers/service-worker/tentative/fetch-event-download.https.html	FetchEvent fires for <a download> with destination "".
-service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	*
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource with Timing-Allow-Origin exposes router source types
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource without Timing-Allow-Origin does not expose router source types
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource fallback to the network when there is no cache entry and resource timing
@@ -5100,6 +5072,242 @@ url/urlsearchparams-foreach.any.js#worker	For-of Check
 url/urlsearchparams-foreach.any.js#worker	delete current param during iteration
 url/urlsearchparams-foreach.any.js#worker	delete every param seen during iteration
 url/urlsearchparams-foreach.any.js#worker	delete next param during iteration
+urlpattern/urlpattern-compare.tentative.any.js	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.any.js	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#serviceworker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#sharedworker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.any.js#worker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#serviceworker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#sharedworker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: hash Left: {"hash":"a"} Right: {"hash":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: hostname Left: {"hostname":"a"} Right: {"hostname":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: password Left: {"password":"a"} Right: {"password":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: "https://a.example.com/b?a" Right: "https://b.example.com/a?b"
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"*/foo"} Right: {"pathname":"*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/(123)"} Right: {"pathname":"/foo/(12)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/:b"} Right: {"pathname":"/foo/:a"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/:bar"} Right: {"pathname":"/foo/*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/a"} Right: {"pathname":"/foo/b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/b"} Right: {"pathname":"/foo/bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/bar"} Right: {"pathname":"/foo/:bar"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/(bar)"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}"} Right: {"pathname":"/foo/{bar}+"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}+"} Right: {"pathname":"/foo/{bar}?"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}/baz"} Right: {"pathname":"/foo/bar/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"/foo/{bar}?"} Right: {"pathname":"/foo/{bar}*"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo/{:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar/}?baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"foo{/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: pathname Left: {"pathname":"foo/:bar?/baz"} Right: {"pathname":"fo{o/:bar}?/baz"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: port Left: {"port":"9"} Right: {"port":"100"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: protocol Left: {"protocol":"a"} Right: {"protocol":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: search Left: {"search":"a"} Right: {"search":"b"}
+urlpattern/urlpattern-compare.tentative.https.any.js#worker	Component: username Left: {"username":"a"} Right: {"username":"b"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: "https://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: "original-scheme://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"hostname":"{:foo}.example.com"} Component: hostname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"bar"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/:foo/:bar"} Component: pathname Groups: {"foo":"baz","bar":"qux"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: "https://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: "original-scheme://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"hostname":"{:foo}.example.com"} Component: hostname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"bar"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/:foo/:bar"} Component: pathname Groups: {"foo":"baz","bar":"qux"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#serviceworker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: "https://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: "original-scheme://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"hostname":"{:foo}.example.com"} Component: hostname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"bar"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/:foo/:bar"} Component: pathname Groups: {"foo":"baz","bar":"qux"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#sharedworker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: "https://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: "original-scheme://example.com/:foo" Component: pathname Groups: {"foo":" "}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"hostname":"{:foo}.example.com"} Component: hostname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"bar"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:foo"} Component: pathname Groups: {"foo":"🍅"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:foo/:bar"} Component: pathname Groups: {"foo":"baz","bar":"qux"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
+urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
 webmessaging/Channel_postMessage_ports_readonly_array.any.js	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js#worker	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events

@@ -61,6 +61,7 @@ pub mod streams;
 pub mod traversal;
 pub mod tree;
 pub mod url;
+pub mod urlpattern;
 pub mod window;
 pub mod worker;
 pub mod xml;

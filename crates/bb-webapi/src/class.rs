@@ -167,6 +167,7 @@ interfaces! {
     XMLHttpRequestUpload: XMLHttpRequestEventTarget;
     ProgressEvent: Event;
     TextEncoder: None;
+    URLPattern: None;
     TextDecoder: None;
     Storage: None;
     MutationObserver: None;
@@ -422,6 +423,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::XMLHttpRequest => (crate::net::xhr_ctor, 0),
         C::ProgressEvent => (crate::events::event_ctor, 1),
         C::TextEncoder => (crate::net::text_encoder_ctor, 0),
+        C::URLPattern => (crate::urlpattern::ctor, 0),
         C::TextDecoder => (crate::net::text_decoder_ctor, 0),
         C::URLSearchParams => (crate::url::params_ctor, 0),
         C::MutationObserver => (crate::mutation::observer_ctor, 1),
@@ -517,6 +519,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::XMLHttpRequest
             | C::XMLHttpRequestUpload
             | C::TextEncoder
+            | C::URLPattern
             | C::TextDecoder
             | C::Blob
             | C::File
@@ -779,6 +782,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::XMLHttpRequest => crate::net::setup_xhr(vm, proto, ctor),
         C::ProgressEvent => crate::net::setup_progress_event(vm, proto),
         C::TextEncoder => crate::net::setup_text_encoder(vm, proto),
+        C::URLPattern => crate::urlpattern::setup(vm, proto),
         C::TextDecoder => crate::net::setup_text_decoder(vm, proto),
         C::Storage => crate::storage::setup_storage(vm, proto),
         C::MutationObserver => crate::mutation::setup_observer(vm, proto),

@@ -59,6 +59,7 @@ const DIRS: &[&str] = &[
     "html/user-activation",
     "html/browsers/history",
     "fullscreen",
+    "urlpattern",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

@@ -46,6 +46,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- URLPattern (URL Pattern Standard): constructor strings and URLPatternInit dictionaries
+  with base URLs, components canonicalized through the URL parser, `test()`, `exec()` with
+  named and numbered groups, `ignoreCase` and `hasRegExpGroups`, in windows and workers.
+  WPT now covers `urlpattern/`; the tentative `compareComponent()` and `generate()`
+  proposals are not implemented.
 - CORS-mode image requests and canvas origin-clean flags (HTML §2.5.4, §4.12.5): an img
   with `crossorigin` makes a CORS request (a failed CORS check is a load error), and an
   image from an opaque response (a cross-origin no-cors image, or a service worker's

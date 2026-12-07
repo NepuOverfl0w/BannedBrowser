@@ -422,6 +422,8 @@ pub struct Host {
     pub preflights: RefCell<HashMap<u64, (u64, crate::net::HttpRequest)>>,
     /// Fetch Metadata of requests in flight: (mode, destination), by request id.
     pub fetch_meta: RefCell<HashMap<u64, crate::net::FetchMeta>>,
+    /// URLPattern objects' URL patterns, by id.
+    pub url_patterns: RefCell<Vec<Rc<crate::urlpattern::UrlPattern>>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
@@ -711,6 +713,7 @@ impl Host {
             requests: RefCell::default(),
             preflights: RefCell::default(),
             fetch_meta: RefCell::default(),
+            url_patterns: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),

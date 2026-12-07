@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,449 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,657 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -55,8 +55,8 @@ Implementation breadth, not a conformance claim; the failing subtests are under
   and UTF-8 body decoding. HTTP field values are octets end to end (HTTP/1.1 and HPACK).
 * **Encoding and URLs:** TextEncoder/TextDecoder (streaming state across chunks, including
   ISO-2022-JP), encoding streams, `document.characterSet` from the byte stream, the legacy
-  query encoding for special URLs in HTML (hyperlinks and reflected URLs), URL setters and
-  URLSearchParams.
+  query encoding for special URLs in HTML (hyperlinks and reflected URLs), URL setters,
+  URLSearchParams and URLPattern (constructor strings, canonicalized components, groups).
 * **Files and forms:** Blob/File/FileReader (also synchronous reads in workers, incremental
   UTF-8 text streams), FormData and multipart parsing, blob URLs that stay resolved across
   revocation (for scripts and frame documents too), FileList over real selected file bytes,
@@ -100,7 +100,7 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-07 with OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers and canvas tainting (Linux). The run now includes `html/canvas/offscreen/`
+Measured 2026-12-07 with OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting and URLPattern (Linux). The run now includes `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,271,287 / 1,276,509 subtests (99.6 %), 6,388 / 8,397 files fully passing**
-(5,449 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,274,336 / 1,279,775 subtests (99.6 %), 6,407 / 8,427 files fully passing**
+(5,657 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -127,7 +127,7 @@ directories count more subtests than before. The failures are in
 | `html/canvas/offscreen/` | 1,962 / 2,559 | 597 (text 275, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,547 / 2,748 | 201 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
-| `service-workers/` | 1,526 / 2,115 | 589 (static routes 91, cookies in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
+| `service-workers/` | 1,545 / 2,115 | 570 (static routes 63, cookies in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,678 / 5,953 | 275 (request destinations, `only-if-cached` without a cache in the runner, body, subresource destinations, cookies in the runner) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,241 / 1,538 | 297 (modules, importScripts errors, onerror, cookies in the runner) |
@@ -138,6 +138,7 @@ directories count more subtests than before. The failures are in
 | `html/user-activation/` | 64 / 115 | 51 (Navigation API, cross-origin redirects, back/forward cache) |
 | `fullscreen/` | 223 / 248 | 25 (popovers, `::backdrop`, SVG interfaces, layout in the runner) |
 | `url/` | 11,090 / 11,109 | 19 |
+| `urlpattern/` | 3,030 / 3,266 | 236 (the tentative `compareComponent()` 200 and `generate()` 36 proposals) |
 | `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
 | `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,263 / 2,339 | 76 |
 
@@ -196,7 +197,7 @@ full. The main gaps behind the failures above:
 * **Images:** SVG images don't decode yet (bb-image has no SVG rasterizer; milestone G), so
   an SVG img is broken; ICC profiles are applied only in their matrix/TRC form (lookup-table
   profiles, such as CMYK JPEGs', aren't); no mixed-content blocking or upgrading of
-  http images on https pages; `<picture>`, `sizes`, lazy loading and `crossorigin` images.
+  http images on https pages; `<picture>`, `sizes` and lazy loading.
 * **Canvas:** CSS Color 4's `color()` and other wide-gamut colour syntax (bb-css has
   sRGB colours only, so canvas styles can't name colours outside sRGB), HDR (`toneMapping`,
   `globalHDRHeadroom`), float16 ImageData (`pixelFormat`), the tentative TextMetrics/ShapedText
@@ -221,6 +222,8 @@ full. The main gaps behind the failures above:
 * **Workers:** module worker failures, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
+* **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
+  (no standard text yet); service worker static routes, which use URLPattern, aren't done.
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64
   or resizable buffers.
 * **Forms:** some `pattern` regular expressions still exceed the matcher's budget; file

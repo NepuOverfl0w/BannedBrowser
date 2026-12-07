@@ -12,6 +12,7 @@
 
 mod host;
 pub mod idna;
+pub mod pattern;
 pub mod percent;
 pub mod port;
 pub mod referrer;
