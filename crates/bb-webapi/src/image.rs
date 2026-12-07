@@ -16,6 +16,7 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use bb_dom::NodeId;
 use bb_js::vm::heap::{NativeCall, ObjRef};
@@ -45,6 +46,8 @@ pub struct Request {
     pub height: u32,
     /// Premultiplied RGBA, once complete.
     pub pixels: Option<Rc<Vec<u8>>>,
+    /// The pixels' colour space (None: sRGB).
+    pub profile: Option<Arc<bb_image::color::Profile>>,
     /// Which run of "update the image data" this is (a later run supersedes the task).
     generation: u64,
     /// decode() promises waiting for this request: (resolve, reject).
@@ -134,6 +137,7 @@ pub fn update(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
         width: 0,
         height: 0,
         pixels: None,
+        profile: None,
         generation,
         decodes: Vec::new(),
         failure: None,
@@ -142,6 +146,7 @@ pub fn update(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     request.width = 0;
     request.height = 0;
     request.pixels = None;
+    request.profile = None;
     request.failure = None;
     match url {
         Some(Ok(url)) => {
@@ -238,7 +243,7 @@ pub fn fetched(
         // An opaque response (a cross-origin no-cors image a service worker passed on) hides
         // its status as 0; its body is still the image.
         Ok(resp) if resp.status == 0 || (200..300).contains(&resp.status) => {
-            bb_image::decode(&resp.body).ok().map(|img| (img.width, img.height, img.pixels().to_vec()))
+            bb_image::decode_tagged(&resp.body).ok()
         }
         _ => None,
     };
@@ -252,7 +257,7 @@ fn finish(
     h: &Rc<Host>,
     n: NodeRef,
     generation: u64,
-    decoded: Option<(u32, u32, Vec<u8>)>,
+    decoded: Option<bb_image::Image>,
 ) -> JsResult<()> {
     let mut outcome = None;
     {
@@ -261,11 +266,12 @@ fn finish(
         if let Some(r) = images.requests.get_mut(&n.pack()).filter(|r| r.generation == generation) {
             let decodes = std::mem::take(&mut r.decodes);
             match decoded {
-                Some((w, ht, pixels)) if w > 0 && ht > 0 => {
+                Some(img) if img.width > 0 && img.height > 0 => {
                     r.state = State::Complete;
-                    r.width = w;
-                    r.height = ht;
-                    r.pixels = Some(Rc::new(pixels));
+                    r.width = img.width;
+                    r.height = img.height;
+                    r.pixels = Some(Rc::new(img.pixels().to_vec()));
+                    r.profile = img.profile;
                     outcome = Some((true, decodes));
                 }
                 _ => {
@@ -360,10 +366,18 @@ pub fn arrived(vm: &mut Vm, h: &Host, root: NodeRef) -> JsResult<()> {
 
 /// The pixels of img `n` for a canvas (HTML §4.12.5.1.? "check the usability of the
 /// image argument"): Ok(None) when not fully decoded, InvalidStateError when broken.
-pub fn bitmap(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<(u32, u32, Rc<Vec<u8>>)>> {
-    let state = h.images.borrow().get(n).map(|r| (r.state, r.width, r.height, r.pixels.clone()));
+#[allow(clippy::type_complexity)]
+pub fn bitmap(
+    vm: &mut Vm,
+    h: &Host,
+    n: NodeRef,
+) -> JsResult<Option<(u32, u32, Rc<Vec<u8>>, Option<Arc<bb_image::color::Profile>>)>> {
+    let state =
+        h.images.borrow().get(n).map(|r| (r.state, r.width, r.height, r.pixels.clone(), r.profile.clone()));
     match state {
-        Some((State::Complete, w, ht, Some(px))) if w > 0 && ht > 0 => Ok(Some((w, ht, px))),
+        Some((State::Complete, w, ht, Some(px), profile)) if w > 0 && ht > 0 => {
+            Ok(Some((w, ht, px, profile)))
+        }
         Some((State::Broken, ..)) => crate::exception::throw(vm, "InvalidStateError", "the image is broken"),
         _ => Ok(None),
     }

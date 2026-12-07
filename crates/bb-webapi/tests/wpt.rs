@@ -298,7 +298,7 @@ impl Embedder for TestEmbedder {
         true
     }
     /// Images decode from the checkout (as a browser would have loaded them).
-    fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
+    fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         let req = bb_webapi::net::HttpRequest {
             method: "GET".into(),
             url: url.clone(),
@@ -316,8 +316,7 @@ impl Embedder for TestEmbedder {
         if r.status != 200 {
             return None;
         }
-        let img = bb_image::decode(&r.body).ok()?;
-        Some((img.width, img.height, img.pixels().to_vec()))
+        bb_image::decode_tagged(&r.body).ok()
     }
 }
 

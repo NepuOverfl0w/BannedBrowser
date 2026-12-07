@@ -3,6 +3,12 @@
 //! Wraps the allowed codecs (`png`, `zune-jpeg`, `gif`, `image-webp`) and
 //! implements BMP and ICO decoding itself. All decoders are limited in size
 //! and never panic on malformed input.
+//!
+//! Images carry their colour profile (`color`): [`decode`] converts their pixels to sRGB
+//! for display, [`decode_tagged`] keeps the encoded values and the profile, for canvases
+//! whose colour space isn't sRGB.
+
+pub mod color;
 
 use std::io::Cursor;
 use std::sync::Arc;
@@ -25,6 +31,8 @@ pub struct Image {
     pub width: u32,
     pub height: u32,
     pub frames: Vec<Frame>,
+    /// The colour space of the pixels: None for sRGB (and untagged images).
+    pub profile: Option<Arc<color::Profile>>,
 }
 
 impl Image {
@@ -43,7 +51,26 @@ impl Image {
             return None;
         }
         premultiply(&mut rgba);
-        Some(Image { width, height, frames: vec![Frame { pixels: Arc::new(rgba), delay_ms: 0 }] })
+        Some(Image {
+            width,
+            height,
+            frames: vec![Frame { pixels: Arc::new(rgba), delay_ms: 0 }],
+            profile: None,
+        })
+    }
+
+    /// Convert the pixels to sRGB (no-op for sRGB images).
+    pub fn to_srgb(&mut self) {
+        let Some(p) = self.profile.take() else { return };
+        let srgb = color::ColorSpace::Srgb.profile();
+        for f in &mut self.frames {
+            color::convert_pixels(Arc::make_mut(&mut f.pixels).as_mut_slice(), &p, srgb);
+        }
+    }
+
+    fn with_profile(mut self, p: Option<color::Profile>) -> Image {
+        self.profile = p.filter(|p| !p.is_srgb()).map(Arc::new);
+        self
     }
 }
 
@@ -87,8 +114,17 @@ fn check_dims(w: u32, h: u32) -> Result<(), DecodeError> {
     Ok(())
 }
 
-/// Sniff and decode any supported format.
+/// Sniff and decode any supported format, with pixels in sRGB (colour-managed from the
+/// image's embedded profile).
 pub fn decode(bytes: &[u8]) -> Result<Image, DecodeError> {
+    let mut img = decode_tagged(bytes)?;
+    img.to_srgb();
+    Ok(img)
+}
+
+/// Sniff and decode any supported format, keeping the encoded pixel values and the
+/// image's colour profile (`Image::profile`).
+pub fn decode_tagged(bytes: &[u8]) -> Result<Image, DecodeError> {
     let r = std::panic::catch_unwind(|| decode_inner(bytes));
     match r {
         Ok(r) => r,
@@ -119,6 +155,24 @@ pub fn decode_png(bytes: &[u8]) -> Result<Image, DecodeError> {
     dec.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = dec.read_info().map_err(|e| DecodeError::Corrupt(e.to_string()))?;
     let (w, h) = (reader.info().width, reader.info().height);
+    // PNG §11.3.2.5: an iCCP profile wins over sRGB, which wins over gAMA with cHRM.
+    let profile = {
+        let i = reader.info();
+        match (&i.icc_profile, i.srgb, i.gama_chunk, i.chrm_chunk) {
+            (Some(icc), _, _, _) => color::Profile::from_icc(icc),
+            (None, Some(_), _, _) => None,
+            (None, None, Some(g), Some(c)) => {
+                let xy = |(x, y): (png::ScaledFloat, png::ScaledFloat)| {
+                    [x.into_value() as f64, y.into_value() as f64]
+                };
+                color::Profile::from_png_chunks(
+                    g.into_value() as f64,
+                    [xy(c.white), xy(c.red), xy(c.green), xy(c.blue)],
+                )
+            }
+            _ => None,
+        }
+    };
     check_dims(w, h)?;
     let size = reader.output_buffer_size().ok_or(DecodeError::TooLarge)?;
     let mut buf = vec![0u8; size];
@@ -148,7 +202,9 @@ pub fn decode_png(bytes: &[u8]) -> Result<Image, DecodeError> {
             png::ColorType::Indexed => return Err(DecodeError::Corrupt("unexpanded palette".into())),
         }
     }
-    Image::from_rgba(w, h, rgba).ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
+    Image::from_rgba(w, h, rgba)
+        .map(|i| i.with_profile(profile))
+        .ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
 }
 
 pub fn decode_jpeg(bytes: &[u8]) -> Result<Image, DecodeError> {
@@ -163,6 +219,7 @@ pub fn decode_jpeg(bytes: &[u8]) -> Result<Image, DecodeError> {
     let info = dec.info().ok_or_else(|| DecodeError::Corrupt("no header".into()))?;
     let (w, h) = (info.width as u32, info.height as u32);
     check_dims(w, h)?;
+    let profile = dec.icc_profile().and_then(|icc| color::Profile::from_icc(&icc));
     let px = dec.decode().map_err(|e| DecodeError::Corrupt(format!("{e:?}")))?;
     let out_cs = dec.output_colorspace().unwrap_or(ColorSpace::RGBA);
     let rgba = match out_cs {
@@ -171,7 +228,9 @@ pub fn decode_jpeg(bytes: &[u8]) -> Result<Image, DecodeError> {
         ColorSpace::Luma => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
         _ => return Err(DecodeError::Corrupt(format!("unsupported JPEG colorspace {out_cs:?}"))),
     };
-    Image::from_rgba(w, h, rgba).ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
+    Image::from_rgba(w, h, rgba)
+        .map(|i| i.with_profile(profile))
+        .ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
 }
 
 /// GIF with all frames composited per the disposal methods (capped at 500 frames).
@@ -251,7 +310,7 @@ pub fn decode_gif(bytes: &[u8]) -> Result<Image, DecodeError> {
     if frames.is_empty() {
         return Err(DecodeError::Corrupt("no frames".into()));
     }
-    Ok(Image { width: w, height: h, frames })
+    Ok(Image { width: w, height: h, frames, profile: None })
 }
 
 pub fn decode_webp(bytes: &[u8]) -> Result<Image, DecodeError> {
@@ -259,6 +318,7 @@ pub fn decode_webp(bytes: &[u8]) -> Result<Image, DecodeError> {
         image_webp::WebPDecoder::new(Cursor::new(bytes)).map_err(|e| DecodeError::Corrupt(e.to_string()))?;
     let (w, h) = dec.dimensions();
     check_dims(w, h)?;
+    let profile = dec.icc_profile().ok().flatten().and_then(|icc| color::Profile::from_icc(&icc));
     let size = dec.output_buffer_size().ok_or(DecodeError::TooLarge)?;
     let mut buf = vec![0u8; size];
     dec.read_image(&mut buf).map_err(|e| DecodeError::Corrupt(e.to_string()))?;
@@ -267,7 +327,9 @@ pub fn decode_webp(bytes: &[u8]) -> Result<Image, DecodeError> {
     } else {
         buf.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect()
     };
-    Image::from_rgba(w, h, rgba).ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
+    Image::from_rgba(w, h, rgba)
+        .map(|i| i.with_profile(profile))
+        .ok_or_else(|| DecodeError::Corrupt("size mismatch".into()))
 }
 
 fn le16(b: &[u8], i: usize) -> Option<u32> {

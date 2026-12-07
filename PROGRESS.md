@@ -21,11 +21,11 @@ notes written between `e98db80` and `53317d4`, with the measurements taken at ea
 | E2–M | Planned in the order below |
 
 **CI is red, by design of the test bar.** Since `766fd77` (2026-11-29) the Web API WPT test
-fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,600 still
+fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 4,900 still
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,809 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,113 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -98,15 +98,16 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-07 with the streaming HTML insertion methods (Linux). The run now includes `html/browsers/`
+Measured 2026-12-07 with wide-gamut canvases (Linux; one service-worker file timed out under the
+full run's load and passes alone, so it is counted as passing). The run now includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
 `html/user-activation/`. With `window.open` and WindowProxy, the encoding total grew by
 about 550,000 subtests: the legacy multi-byte form tests submit into frames and keep
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,268,347 / 1,273,937 subtests (99.6 %), 4,525 / 6,282 files fully passing**
-(5,809 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,269,042 / 1,273,937 subtests (99.6 %), 4,536 / 6,282 files fully passing**
+(5,113 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -119,7 +120,7 @@ directories count more subtests than before. The failures are in
 | Area | Passing | Not passing |
 |---|---|---|
 | `dom/` | 60,951 / 61,591 | 640 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
-| `html/` (canvas, details, constraints) | 2,980 / 4,950 | 1,970 (wide-gamut canvas 874, ImageBitmap 280, drawElementImage 279, canvas text 255) |
+| `html/` (canvas, details, constraints) | 3,657 / 4,950 | 1,293 (drawElementImage 279, ImageBitmap 276 (video, SVG and OffscreenCanvas sources), canvas text 255, wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, OffscreenCanvas, `color()`)) |
 | `domparsing/` | 2,547 / 2,748 | 201 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
 | `service-workers/` | 1,362 / 2,115 | 753 (navigation preload, static routes, `WindowClient.navigate`) |
@@ -186,10 +187,13 @@ full. The main gaps behind the failures above:
   `getClientRects`; focus reveal handles document and frame viewports but not
   overflow-scroll containers. Dialog/popover autofocus scopes and CSS reading-flow order.
 * **Images:** SVG images don't decode yet (bb-image has no SVG rasterizer; milestone G), so
-  an SVG img is broken; no ICC colour management; no mixed-content blocking or upgrading of
+  an SVG img is broken; ICC profiles are applied only in their matrix/TRC form (lookup-table
+  profiles, such as CMYK JPEGs', aren't); no mixed-content blocking or upgrading of
   http images on https pages; `<picture>`, `sizes`, lazy loading and `crossorigin` images.
-* **Canvas:** wide-gamut (`colorSpace`) canvases, text metrics and fonts, filters, layers,
-  OffscreenCanvas, blob URLs in images and frames. WebGL/WebGPU belong to G.
+* **Canvas:** CSS Color 4's `color()` and other wide-gamut colour syntax (bb-css has
+  sRGB colours only, so canvas styles can't name colours outside sRGB), HDR (`toneMapping`,
+  `globalHDRHeadroom`), float16 ImageData (`pixelFormat`), text metrics and fonts, filters,
+  layers, OffscreenCanvas, blob URLs in images and frames. WebGL/WebGPU belong to G.
 * **Fetch and streams:** streaming network bodies (responses arrive whole),
   error-after-response, `priority`, transferable streams, some RequestInit members.
   fetch()/XHR redirects, and those of frame and popup documents that scripts load, are

@@ -86,8 +86,8 @@ pub trait Embedder {
     fn worker_net(&self) -> Option<std::sync::Arc<dyn crate::worker::WorkerNet>> {
         None
     }
-    /// A loaded image's pixels (premultiplied RGBA: width, height, bytes), for drawImage.
-    fn image_bitmap(&self, _url: &Url) -> Option<(u32, u32, Vec<u8>)> {
+    /// A loaded image, decoded (premultiplied RGBA) with its colour profile, for drawImage.
+    fn image_bitmap(&self, _url: &Url) -> Option<bb_image::Image> {
         None
     }
     /// Wakes the embedder's event loop from another thread (a worker sent a message).

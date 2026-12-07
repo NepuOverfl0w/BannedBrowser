@@ -1039,11 +1039,15 @@ impl Page {
             if n.doc != 0 || ctx.bitmap.w == 0 || ctx.bitmap.h == 0 {
                 continue;
             }
-            let img = bb_image::Image {
+            let space = ctx.color_space;
+            let mut img = bb_image::Image {
                 width: ctx.bitmap.w,
                 height: ctx.bitmap.h,
                 frames: vec![bb_image::Frame { pixels: Arc::new(ctx.bitmap.data.clone()), delay_ms: 0 }],
+                // A wide-gamut canvas is shown in sRGB.
+                profile: (space != bb_image::color::ColorSpace::Srgb).then(|| space.profile().clone()),
             };
+            img.to_srgb();
             self.canvas_images.insert(n.id, Arc::new(img));
         }
     }

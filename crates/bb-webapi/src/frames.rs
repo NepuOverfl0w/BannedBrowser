@@ -1061,7 +1061,7 @@ impl Embedder for FrameEmbedder {
     fn storage_partition(&self) -> String {
         self.page.storage_partition()
     }
-    fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
+    fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         self.page.image_bitmap(url)
     }
     fn waker(&self) -> Option<crate::worker::Waker> {

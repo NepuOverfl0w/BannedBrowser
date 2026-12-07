@@ -324,10 +324,11 @@ impl bb_webapi::Embedder for PageEmbedder {
             bb_webapi::OpenDisposition::Blocked
         }
     }
-    fn image_bitmap(&self, url: &Url) -> Option<(u32, u32, Vec<u8>)> {
+    fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         let ctx = self.layout.try_borrow().ok()?;
         match ctx.images.get(&url.href())? {
-            bb_layout::tree::ImageState::Ready(img) => Some((img.width, img.height, img.pixels().to_vec())),
+            // The page's images are decoded to sRGB for display.
+            bb_layout::tree::ImageState::Ready(img) => Some(bb_image::Image::clone(img)),
             _ => None,
         }
     }

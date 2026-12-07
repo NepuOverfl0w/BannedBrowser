@@ -309,6 +309,9 @@ struct Transferred {
 }
 
 pub fn transferable(vm: &Vm, o: ObjRef) -> bool {
+    if let Some(open) = crate::canvas::bitmap_transferable(vm, o) {
+        return open;
+    }
     let Some((c, id)) = vm.host_data(&Value::Object(o)) else { return false };
     if c != C::MessagePort as u32 {
         return false;
@@ -323,6 +326,9 @@ fn host_of(vm: &Vm) -> Option<Rc<Host>> {
 
 /// The transfer steps: the port is detached here and its ends move.
 pub fn transfer(vm: &mut Vm, o: ObjRef) -> JsResult<Box<dyn std::any::Any + Send>> {
+    if let Some(r) = crate::canvas::transfer_bitmap(vm, o) {
+        return r;
+    }
     let h = host(vm)?;
     let Some((_, id)) = vm.host_data(&Value::Object(o)) else { return vm.type_error("not a port") };
     let mut ports = h.ports.borrow_mut();
@@ -343,6 +349,10 @@ pub fn transfer(vm: &mut Vm, o: ObjRef) -> JsResult<Box<dyn std::any::Any + Send
 
 /// The receiving steps: a new MessagePort here with the moved ends.
 pub fn receive(vm: &mut Vm, b: Box<dyn std::any::Any + Send>) -> JsResult<Value> {
+    let b = match crate::canvas::receive_bitmap(vm, b) {
+        Ok(r) => return r,
+        Err(b) => b,
+    };
     let h = host(vm)?;
     let Ok(t) = b.downcast::<Transferred>() else { return vm.type_error("not a transferred port") };
     let t = *t;

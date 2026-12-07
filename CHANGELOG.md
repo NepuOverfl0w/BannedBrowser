@@ -46,6 +46,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Wide-gamut canvases and colour-managed images: bb-image reads ICC profiles' matrix/TRC
+  model (RGB and grey; `curv` and `para` curves) from PNG `iCCP` (and `gAMA` with `cHRM`),
+  JPEG and WebP, converts page images to sRGB, and keeps the profile for canvases. Canvas
+  contexts take `colorSpace` ("srgb", "srgb-linear", "display-p3", "display-p3-linear")
+  and `colorType: "float16"` (extended-range storage); colours, gradients, shadows, images,
+  patterns and ImageData (with its `colorSpace`) are converted to the context's space;
+  ImageBitmaps keep their image's colour space (`colorSpaceConversion: "none"` drops it)
+  and are now serializable and transferable.
 - The streaming HTML insertion methods (HTML §8.5.3): `streamHTML()`,
   `streamAppendHTML()`, `streamPrependHTML()`, `streamBeforeHTML()`, `streamAfterHTML()`,
   `streamReplaceWithHTML()` and their Unsafe forms return a WritableStream whose strings

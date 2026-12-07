@@ -11,6 +11,7 @@ use std::sync::Arc;
 use crate::canvas::Color;
 use crate::path::Point;
 use crate::raster::{blur_mask, rasterize_polys_rule, Mask};
+use bb_image::color::ColorSpace;
 
 /// A 2D affine transform [a c e; b d f; 0 0 1] (DOMMatrix 2D components).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -84,18 +85,52 @@ impl Matrix {
     }
 }
 
-/// A premultiplied RGBA8 bitmap.
+/// A premultiplied RGBA8 bitmap, optionally with an extended-range layer.
 #[derive(Clone, Debug, Default)]
 pub struct Bitmap {
     pub w: u32,
     pub h: u32,
     pub data: Vec<u8>,
+    /// Premultiplied RGBA as floats on the 0..255 scale, not clamped (a "float16" canvas's
+    /// storage, or an image converted for one). When present it is the pixels, and `data`
+    /// is its clamped, rounded view.
+    pub wide: Option<Vec<f32>>,
 }
 
 impl Bitmap {
     pub fn new(w: u32, h: u32) -> Bitmap {
         let n = (w as usize).saturating_mul(h as usize).saturating_mul(4);
-        Bitmap { w, h, data: vec![0; n] }
+        Bitmap { w, h, data: vec![0; n], wide: None }
+    }
+
+    /// A bitmap from premultiplied RGBA8.
+    pub fn from_data(w: u32, h: u32, data: Vec<u8>) -> Bitmap {
+        Bitmap { w, h, data, wide: None }
+    }
+
+    /// Premultiplied pixel `i` (a byte index of its first channel), 0..255 floats.
+    #[inline]
+    pub fn px(&self, i: usize) -> [f32; 4] {
+        match &self.wide {
+            Some(f) => [f[i], f[i + 1], f[i + 2], f[i + 3]],
+            None => [
+                self.data[i] as f32,
+                self.data[i + 1] as f32,
+                self.data[i + 2] as f32,
+                self.data[i + 3] as f32,
+            ],
+        }
+    }
+
+    /// Set premultiplied pixel `i` from 0..255 floats (clamped unless the bitmap is wide).
+    #[inline]
+    pub fn set_px(&mut self, i: usize, v: [f32; 4]) {
+        if let Some(f) = &mut self.wide {
+            f[i..i + 4].copy_from_slice(&v);
+        }
+        for k in 0..4 {
+            self.data[i + k] = v[k].round().clamp(0.0, 255.0) as u8;
+        }
     }
 
     /// Bilinear (or nearest) sample at (x, y) in pixel space, clamped to `bounds`
@@ -107,8 +142,7 @@ impl Bitmap {
             if ix < 0 || iy < 0 || ix >= self.w as i32 || iy >= self.h as i32 {
                 return [0.0; 4];
             }
-            let i = (iy as usize * self.w as usize + ix as usize) * 4;
-            [self.data[i] as f32, self.data[i + 1] as f32, self.data[i + 2] as f32, self.data[i + 3] as f32]
+            self.px((iy as usize * self.w as usize + ix as usize) * 4)
         };
         if !smooth {
             return px(x.floor() as i32, y.floor() as i32);
@@ -1022,6 +1056,13 @@ pub struct Context2D {
     pub path: CanvasPath,
     /// The canvas has no alpha channel ({ alpha: false }): it starts opaque black.
     pub opaque: bool,
+    /// The bitmap stores extended-range floats (CanvasRenderingContext2DSettings colorType
+    /// "float16"; kept as f32, which holds every half-float value).
+    pub float16: bool,
+    /// The bitmap's colour space (CanvasRenderingContext2DSettings colorSpace). Colors
+    /// (sRGB CSS colors) are converted to it as they paint; images are converted by the
+    /// caller before they are drawn.
+    pub color_space: ColorSpace,
 }
 
 impl Context2D {
@@ -1032,15 +1073,49 @@ impl Context2D {
             stack: Vec::new(),
             path: CanvasPath::new(),
             opaque: false,
+            float16: false,
+            color_space: ColorSpace::Srgb,
+        }
+    }
+
+    /// An sRGB color in the bitmap's colour space.
+    pub fn device_color(&self, c: Color) -> Color {
+        if self.color_space == ColorSpace::Srgb {
+            return c;
+        }
+        let rgb = [c.r, c.g, c.b].map(|v| v as f32 / 255.0);
+        let d = bb_image::color::convert_color(rgb, ColorSpace::Srgb.profile(), self.color_space.profile());
+        let [r, g, b] = d.map(|v| (v * 255.0).round() as u8);
+        Color::rgba(r, g, b, c.a)
+    }
+
+    /// A fill or stroke style with its colors in the bitmap's colour space.
+    fn device_style(&self, s: &Style) -> Option<Style> {
+        if self.color_space == ColorSpace::Srgb {
+            return None;
+        }
+        match s {
+            Style::Color(c) => Some(Style::Color(self.device_color(*c))),
+            Style::Gradient(g) => {
+                let mut g = (**g).clone();
+                for stop in &mut g.stops {
+                    stop.1 = self.device_color(stop.1);
+                }
+                Some(Style::Gradient(Arc::new(g)))
+            }
+            Style::Pattern(_) => None,
         }
     }
 
     /// Setting the canvas's width or height: a new transparent bitmap and the initial state.
     pub fn reset(&mut self, w: u32, h: u32) {
         self.bitmap = Bitmap::new(w, h);
+        if self.float16 {
+            self.bitmap.wide = Some(vec![0.0; self.bitmap.data.len()]);
+        }
         if self.opaque {
-            for px in self.bitmap.data.chunks_mut(4) {
-                px[3] = 255;
+            for i in (0..self.bitmap.data.len()).step_by(4) {
+                self.bitmap.set_px(i, [0.0, 0.0, 0.0, 255.0]);
             }
         }
         self.state = State::default();
@@ -1244,6 +1319,14 @@ impl Context2D {
                 }
                 let i = ((gy as u32 * bw + gx as u32) * 4) as usize;
                 let keep = 255 - c;
+                if self.bitmap.wide.is_some() {
+                    let mut p = self.bitmap.px(i).map(|v| v * keep as f32 / 255.0);
+                    if self.opaque {
+                        p[3] = 255.0;
+                    }
+                    self.bitmap.set_px(i, p);
+                    continue;
+                }
                 for k in 0..4 {
                     self.bitmap.data[i + k] = (self.bitmap.data[i + k] as u32 * keep / 255) as u8;
                 }
@@ -1292,6 +1375,64 @@ impl Context2D {
         let bounds = (sx.max(0.0), sy.max(0.0), (sx + sw).min(img.w as f32), (sy + sh).min(img.h as f32));
         let smooth = self.state.smoothing;
         self.paint(mask, &Source::Image { img, inv, bounds, smooth });
+    }
+
+    /// getImageData of a float bitmap: unpremultiplied RGBA as 0..1 floats, not clamped.
+    pub fn get_image_data_f32(&self, sx: i32, sy: i32, sw: u32, sh: u32) -> Vec<f32> {
+        let mut out = vec![0f32; (sw as usize) * (sh as usize) * 4];
+        for y in 0..sh as i32 {
+            for x in 0..sw as i32 {
+                let (gx, gy) = (sx + x, sy + y);
+                if gx < 0 || gy < 0 || gx >= self.bitmap.w as i32 || gy >= self.bitmap.h as i32 {
+                    continue;
+                }
+                let p = self.bitmap.px(((gy as u32 * self.bitmap.w + gx as u32) * 4) as usize);
+                let o = ((y as u32 * sw + x as u32) * 4) as usize;
+                if p[3] <= 0.0 {
+                    continue;
+                }
+                for k in 0..3 {
+                    out[o + k] = p[k] / p[3];
+                }
+                out[o + 3] = p[3] / 255.0;
+            }
+        }
+        out
+    }
+
+    /// putImageData of unpremultiplied 0..1 floats (see [`Context2D::put_image_data`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn put_image_data_f32(
+        &mut self,
+        data: &[f32],
+        w: u32,
+        h: u32,
+        dx: i32,
+        dy: i32,
+        dirty: (i32, i32, i32, i32),
+    ) {
+        let (mut x0, mut y0, mut x1, mut y1) = (dirty.0, dirty.1, dirty.0 + dirty.2, dirty.1 + dirty.3);
+        if x0 > x1 {
+            std::mem::swap(&mut x0, &mut x1);
+        }
+        if y0 > y1 {
+            std::mem::swap(&mut y0, &mut y1);
+        }
+        let (x0, y0) = (x0.max(0), y0.max(0));
+        let (x1, y1) = (x1.min(w as i32), y1.min(h as i32));
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let (gx, gy) = (dx + x, dy + y);
+                if gx < 0 || gy < 0 || gx >= self.bitmap.w as i32 || gy >= self.bitmap.h as i32 {
+                    continue;
+                }
+                let s = ((y as u32 * w + x as u32) * 4) as usize;
+                let Some(px) = data.get(s..s + 4) else { continue };
+                let a = if self.opaque { 1.0 } else { px[3].clamp(0.0, 1.0) };
+                let i = ((gy as u32 * self.bitmap.w + gx as u32) * 4) as usize;
+                self.bitmap.set_px(i, [px[0] * a * 255.0, px[1] * a * 255.0, px[2] * a * 255.0, a * 255.0]);
+            }
+        }
     }
 
     /// getImageData: unpremultiplied RGBA of the rectangle (outside the bitmap: transparent).
@@ -1360,6 +1501,15 @@ impl Context2D {
     /// Paint a shape with coverage `mask` from `src`: shadow first, then the shape, through
     /// the clip, with global alpha and the composite operator.
     fn paint(&mut self, mask: Option<Mask>, src: &Source) {
+        if let Source::Style(style) = src {
+            if let Some(d) = self.device_style(style) {
+                return self.paint_device(mask, &Source::Style(&d));
+            }
+        }
+        self.paint_device(mask, src)
+    }
+
+    fn paint_device(&mut self, mask: Option<Mask>, src: &Source) {
         let s = &self.state;
         let shadow = s.shadow_color.a > 0 && (s.shadow_blur > 0.0 || s.shadow_x != 0.0 || s.shadow_y != 0.0);
         if shadow {
@@ -1408,7 +1558,7 @@ impl Context2D {
         sh.x += s.shadow_x.round() as i32;
         sh.y += s.shadow_y.round() as i32;
         // Clip to the canvas.
-        let c = s.shadow_color;
+        let c = self.device_color(s.shadow_color);
         let col = [
             c.r as f32 * c.a as f32 / 255.0,
             c.g as f32 * c.a as f32 / 255.0,
@@ -1485,22 +1635,17 @@ impl Context2D {
                 let sc = if k > 0.0 { color(self, x, y) } else { [0.0; 4] };
                 let s = [sc[0] / 255.0 * k, sc[1] / 255.0 * k, sc[2] / 255.0 * k, sc[3] / 255.0 * k];
                 let i = ((y * bw + x) * 4) as usize;
-                let dpx = &self.bitmap.data[i..i + 4];
-                let d = [
-                    dpx[0] as f32 / 255.0,
-                    dpx[1] as f32 / 255.0,
-                    dpx[2] as f32 / 255.0,
-                    dpx[3] as f32 / 255.0,
-                ];
+                let d = self.bitmap.px(i).map(|v| v / 255.0);
                 let r = composite(op, s, d);
                 // The clip lerps between the old and new pixel.
+                let mut out = [0.0; 4];
                 for kk in 0..4 {
-                    let v = d[kk] + (r[kk] - d[kk]) * clip_cov;
-                    self.bitmap.data[i + kk] = (v * 255.0).round().clamp(0.0, 255.0) as u8;
+                    out[kk] = (d[kk] + (r[kk] - d[kk]) * clip_cov) * 255.0;
                 }
                 if self.opaque {
-                    self.bitmap.data[i + 3] = 255;
+                    out[3] = 255.0;
                 }
+                self.bitmap.set_px(i, out);
             }
         }
     }

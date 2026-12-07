@@ -1885,8 +1885,6 @@ html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.plus.html	P
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.decimal.html	Parsing of non-negative integers in setAttribute
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.percent.html	Parsing of non-negative integers in setAttribute
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.setAttribute.plus.html	Parsing of non-negative integers in setAttribute
-html/canvas/element/color-type/2d.color.type.u8p3.to.u8srgb.to.u8p3.html	test srgb unorm8 canvas storing 8-bit display-p3 data accurately
-html/canvas/element/color-type/2d.color.type.u8srgb.to.u8p3.to.u8srgb.html	test display-p3 unorm8 canvas not storing 8-bit srgb data accurately
 html/canvas/element/compositing/2d.composite.canvas.clear.html	Canvas test: 2d.composite.canvas.clear
 html/canvas/element/compositing/2d.composite.image.clear.html	Canvas test: 2d.composite.image.clear
 html/canvas/element/compositing/2d.composite.transparent.clear.html	Canvas test: 2d.composite.transparent.clear
@@ -1985,11 +1983,6 @@ html/canvas/element/layers/2d.layer.valid-calls.beginLayer.html	No exception rai
 html/canvas/element/layers/2d.layer.valid-calls.save-beginLayer.html	No exception raised on save() + beginLayer().
 html/canvas/element/line-styles/2d.line.cap.closed.html	Line caps are not drawn at the corners of an unclosed rectangle
 html/canvas/element/line-styles/2d.line.join.round.html	lineJoin 'round' is rendered correctly
-html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes colorSpace: 'display-p3'
-html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes colorSpace: 'display-p3-linear'
-html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes colorSpace: 'srgb-linear'
-html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes colorType: float16
-html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes colorType: unorm8
 html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes desynchronized: true
 html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes toneMapping: {mode: 'extended'}
 html/canvas/element/manual/context-attributes/getContextAttributes.html	Test context creation attributes toneMapping: {mode: 'standard'}
@@ -2344,7 +2337,6 @@ html/canvas/element/manual/filters/svg-filter-visited-link-color-taints.html	feS
 html/canvas/element/manual/filters/svg-flood-filter-visited-color-taints.html	Tainting check for visited link in SVG flood filter
 html/canvas/element/manual/filters/svg-specular-filter-visited-color-taints.html	Tainting check for visited link in SVG specular lighting filter
 html/canvas/element/manual/filters/tentative/idl-conversions/canvas-filter-sequence-conversion.html	Test pixels on CanvasFilter() various inputs to tableValues (which is a sequence)
-html/canvas/element/manual/imagebitmap/canvas-ImageBitmap-close.html	canvas-ImageBitmap-close
 html/canvas/element/manual/imagebitmap/canvas-createImageBitmap-resize.html	*
 html/canvas/element/manual/imagebitmap/canvas-createImageBitmap-resize.html	createImageBitmap from a Blob with resize option.
 html/canvas/element/manual/imagebitmap/canvas-createImageBitmap-resize.html	createImageBitmap from a HTMLCanvasElement with resize option.
@@ -2442,8 +2434,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageB
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from an ImageData imageOrientation: "from-image", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from an OffscreenCanvas imageOrientation: "flipY", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from an OffscreenCanvas imageOrientation: "from-image", and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-in-worker-transfer.html	*
-html/canvas/element/manual/imagebitmap/createImageBitmap-in-worker-transfer.html	Transfer ImageBitmap created in worker
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with ArrayBuffer image source.
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with CanvasRenderingContext2D image source.
@@ -2607,7 +2597,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Seria
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a bitmap SVGImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a vector HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a vector SVGImageElement
-html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from an HTMLCanvasElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from an HTMLVideoElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from an HTMLVideoElement from a data URL
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from an ImageBitmap
@@ -2620,7 +2609,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer 
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a bitmap SVGImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a vector HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a vector SVGImageElement
-html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from an HTMLCanvasElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from an HTMLVideoElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from an HTMLVideoElement from a data URL
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from an ImageBitmap
@@ -2639,115 +2627,6 @@ html/canvas/element/manual/shadows/shadowBlur_gaussian_tolerance.1.html	shadowBl
 html/canvas/element/manual/shadows/shadowBlur_gaussian_tolerance.1.html	shadowBlur Gaussian pixel values for no blur
 html/canvas/element/manual/shadows/shadowBlur_gaussian_tolerance.1.html	shadowBlur Gaussian pixel values for small blur
 html/canvas/element/manual/shadows/shadowBlur_gaussian_tolerance.1.html	shadowBlur Gaussian pixel values for very large blur
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3, ImageData display-p3-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3, ImageData srgb-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3, ImageData undefined
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3-linear, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3-linear, ImageData display-p3-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3-linear, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3-linear, ImageData srgb-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context display-p3-linear, ImageData undefined
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb, ImageData display-p3-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb, ImageData srgb-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb-linear, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb-linear, ImageData display-p3-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb-linear, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb-linear, ImageData srgb-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context srgb-linear, ImageData undefined
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context undefined, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context undefined, ImageData display-p3-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-color-space-settings.html	Context undefined, ImageData srgb-linear
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData srgb, cropSource=false
@@ -2764,190 +2643,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBi
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-Blob.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source display-p3, destination srgb, color 187,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source display-p3, destination srgb, color 187,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source display-p3, destination srgb, color 187,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source display-p3, destination srgb, color 187,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 187,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 187,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 187,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 187,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 255,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 255,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 255,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-ImageData.html	Source srgb, destination display-p3, color 255,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source display-p3, destination srgb, color 187,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source display-p3, destination srgb, color 187,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source display-p3, destination srgb, color 187,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source display-p3, destination srgb, color 187,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 187,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 187,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 187,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 187,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 255,0,0,204, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 255,0,0,204, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 255,0,0,255, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-canvas.html	Source srgb, destination display-p3, color 255,0,0,255, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FF0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData srgb, cropSource=false
@@ -2964,158 +2659,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBi
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FF0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-cloned.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData srgb, cropSource=false
@@ -3132,38 +2675,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBi
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, cropSource=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData srgb, cropSource=false
@@ -3229,62 +2740,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.h
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	sRGB-FF0100, Context srgb, ImageData srgb, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	sRGB-FF0100, Context srgb, ImageData srgb, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	*
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-0.7333-0-0.svg, Context display-p3, ImageData display-p3, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-0.7333-0-0.svg, Context display-p3, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-0.7333-0-0.svg, Context display-p3, ImageData srgb, scaleImage=false
@@ -3301,38 +2756,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.h
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-1-0-0.svg, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-1-0-0.svg, Context srgb, ImageData srgb, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-1-0-0.svg, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData srgb, scaleImage=false
@@ -3357,22 +2780,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.h
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000.svg, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000.svg, Context srgb, ImageData srgb, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000.svg, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context display-p3, ImageData display-p3, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context display-p3, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context display-p3, ImageData srgb, scaleImage=false
@@ -3381,72 +2788,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.h
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context srgb, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context srgb, ImageData srgb, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000.svg, Context srgb, ImageData srgb, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=false
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage.https.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3, scaleImage=true
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source display-p3, destination srgb, color 187,0,0,204
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source display-p3, destination srgb, color 187,0,0,255
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source srgb, destination display-p3, color 187,0,0,204
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source srgb, destination display-p3, color 187,0,0,255
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source srgb, destination display-p3, color 255,0,0,204
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-canvas.html	Source srgb, destination display-p3, color 255,0,0,255
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000CC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000CC.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000FF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BB0000FF.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000CCCC.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-BBBC00000000FFFF.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000CC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000FF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FF0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Adobe-RGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000CC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000CC.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000FF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BB0000FF.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000CCCC.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000CCCC.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000FFFF.png, Context display-p3, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-BBBC00000000FFFF.png, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-FF0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-FF0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-FFFF00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Display-P3-FFFF00000000FFFF.png, Context srgb, ImageData display-p3
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData display-p3
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-BE000000.jpg, Context display-p3, ImageData srgb
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-BE000000.jpg, Context srgb, ImageData display-p3
@@ -3455,22 +2796,6 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.htm
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-FF000000.jpg, Context display-p3, ImageData srgb
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData display-p3
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BB0000CC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BB0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BB0000FF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BB0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BBBC00000000CCCC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BBBC00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BBBC00000000FFFF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-BBBC00000000FFFF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FF0000CC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FF0000CC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FF0000FF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FF0000FF.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FFFF00000000CCCC.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FFFF00000000CCCC.png, Context srgb, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FFFF00000000FFFF.png, Context display-p3, ImageData display-p3
-html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-pattern-image.html	sRGB-FFFF00000000FFFF.png, Context srgb, ImageData display-p3
 html/canvas/element/manual/wide-gamut-canvas/encode-hdr.html	convertToBlob image/jpeg toneMapping=extended
 html/canvas/element/manual/wide-gamut-canvas/encode-hdr.html	convertToBlob image/jpeg toneMapping=standard
 html/canvas/element/manual/wide-gamut-canvas/encode-hdr.html	convertToBlob image/png toneMapping=extended
@@ -3510,12 +2835,9 @@ html/canvas/element/path-objects/2d.path.stroke.prune.rect.html	Zero-length line
 html/canvas/element/pixel-manipulation/2d.imageData.create1.this.html	createImageData(imgdata) should throw when called with the wrong |this|
 html/canvas/element/pixel-manipulation/2d.imageData.create1.zero.html	createImageData(null) throws TypeError
 html/canvas/element/pixel-manipulation/2d.imageData.create2.nonfinite.html	createImageData() throws TypeError if arguments are not finite
-html/canvas/element/pixel-manipulation/2d.imageData.create2.this.html	createImageData(sw, sh) should throw when called with the wrong |this|
 html/canvas/element/pixel-manipulation/2d.imageData.createImageBitmap.srgb.rgba.float16.html	Verify round-trip of 16-bit float sRGB data ImageData through ImageBitmap
 html/canvas/element/pixel-manipulation/2d.imageData.get.large.crash.html	Test that canvas crash when image data cannot be allocated.
 html/canvas/element/pixel-manipulation/2d.imageData.get.nonfinite.html	getImageData() throws TypeError if arguments are not finite
-html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.array.bounds.html	ImageData has a usable constructor
-html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.basics.html	Testing different type of ImageData constructor
 html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.pixelFormat.html	Testing ImageData constructor pixelFormat behaviors
 html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html	ImageData objects have the right properties
 html/canvas/element/pixel-manipulation/2d.imageData.put.basic.rgba.float16.html	putImageData() puts 16-bit floating point image data from getImageData() onto the canvas
@@ -3926,14 +3248,8 @@ html/user-activation/traverse-to-sameorigin.https.html?no-store	User activation 
 html/user-activation/traverse-to-sameorigin.https.html?store	*
 html/user-activation/traverse-to-sameorigin.https.html?store	User activation propagation across a traversal to a same-origin document
 html/webappapis/structured-clone/structured-clone.any.js	A subclass instance will be received as its closest transferable superclass
-html/webappapis/structured-clone/structured-clone.any.js	Array ImageBitmap object, ImageBitmap 1x1 transparent black
-html/webappapis/structured-clone/structured-clone.any.js	Array ImageBitmap object, ImageBitmap 1x1 transparent non-black
 html/webappapis/structured-clone/structured-clone.any.js	Growable SharedArrayBuffer
 html/webappapis/structured-clone/structured-clone.any.js	ImageBitmap
-html/webappapis/structured-clone/structured-clone.any.js	ImageBitmap 1x1 non-transparent non-black
-html/webappapis/structured-clone/structured-clone.any.js	ImageBitmap 1x1 transparent black
-html/webappapis/structured-clone/structured-clone.any.js	Object ImageBitmap object, ImageBitmap 1x1 transparent black
-html/webappapis/structured-clone/structured-clone.any.js	Object ImageBitmap object, ImageBitmap 1x1 transparent non-black
 html/webappapis/structured-clone/structured-clone.any.js	OffscreenCanvas
 html/webappapis/structured-clone/structured-clone.any.js#worker	A subclass instance will be received as its closest transferable superclass
 html/webappapis/structured-clone/structured-clone.any.js#worker	Growable SharedArrayBuffer
@@ -5766,24 +5082,12 @@ workers/semantics/interface-objects/003.any.js#sharedworker	The PromiseRejection
 workers/semantics/interface-objects/003.any.js#sharedworker	The WebSocket interface object should be exposed
 workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
 workers/semantics/structured-clone/dedicated.html	A subclass instance will be received as its closest transferable superclass
-workers/semantics/structured-clone/dedicated.html	Array ImageBitmap object, ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/dedicated.html	Array ImageBitmap object, ImageBitmap 1x1 transparent non-black
 workers/semantics/structured-clone/dedicated.html	Growable SharedArrayBuffer
 workers/semantics/structured-clone/dedicated.html	ImageBitmap
-workers/semantics/structured-clone/dedicated.html	ImageBitmap 1x1 non-transparent non-black
-workers/semantics/structured-clone/dedicated.html	ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/dedicated.html	Object ImageBitmap object, ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/dedicated.html	Object ImageBitmap object, ImageBitmap 1x1 transparent non-black
 workers/semantics/structured-clone/dedicated.html	OffscreenCanvas
 workers/semantics/structured-clone/shared.html	A subclass instance will be received as its closest transferable superclass
-workers/semantics/structured-clone/shared.html	Array ImageBitmap object, ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/shared.html	Array ImageBitmap object, ImageBitmap 1x1 transparent non-black
 workers/semantics/structured-clone/shared.html	Growable SharedArrayBuffer
 workers/semantics/structured-clone/shared.html	ImageBitmap
-workers/semantics/structured-clone/shared.html	ImageBitmap 1x1 non-transparent non-black
-workers/semantics/structured-clone/shared.html	ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/shared.html	Object ImageBitmap object, ImageBitmap 1x1 transparent black
-workers/semantics/structured-clone/shared.html	Object ImageBitmap object, ImageBitmap 1x1 transparent non-black
 workers/semantics/structured-clone/shared.html	OffscreenCanvas
 workers/semantics/xhr/001.html	async XMLHttpRequest in dedicated worker
 workers/semantics/xhr/002.html	sync XMLHttpRequest in dedicated worker

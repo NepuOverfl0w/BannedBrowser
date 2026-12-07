@@ -4,11 +4,16 @@
 //!
 //! A canvas's context lives in `Host::canvases`, by the element (packed node). Gradients,
 //! patterns and Path2D objects keep their Rust data in host tables by the objects' payloads.
+//!
+//! Colour spaces (HTML PredefinedColorSpace): a context's bitmap is in its `colorSpace`;
+//! images keep their own (their colour profile) until they are drawn or made into a
+//! pattern, and ImageData converts on the way in and out.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use bb_image::color::{ColorSpace, Profile};
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::vm::typed::TaKind;
 use bb_js::vm::PropKey;
@@ -35,8 +40,8 @@ pub struct CanvasState {
     pub gradients: Vec<Gradient>,
     pub patterns: Vec<Pattern>,
     pub paths: Vec<CanvasPath>,
-    /// ImageBitmaps' pixels (None once closed).
-    pub bitmaps: Vec<Option<Bitmap>>,
+    /// ImageBitmaps' pixels (None once closed or transferred).
+    pub bitmaps: Vec<Option<Tagged>>,
     /// Bumped by each drawing operation (the embedder repaints).
     pub generation: u64,
 }
@@ -44,6 +49,57 @@ pub struct CanvasState {
 impl CanvasState {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
         out.extend(self.objects.values());
+    }
+}
+
+/// Pixels with their colour space (None: sRGB).
+pub type Tagged = (Bitmap, Option<Arc<Profile>>);
+
+/// The profile of a predefined colour space (None for sRGB).
+fn space_profile(s: ColorSpace) -> Option<Arc<Profile>> {
+    (s != ColorSpace::Srgb).then(|| s.profile().clone())
+}
+
+/// Premultiplied pixels converted from their colour space to `dest`.
+fn to_space((mut b, profile): Tagged, dest: ColorSpace) -> Bitmap {
+    let from = profile.as_ref().unwrap_or(ColorSpace::Srgb.profile());
+    bb_image::color::convert_pixels(&mut b.data, from, dest.profile());
+    b
+}
+
+/// Pixels converted for drawing into a context in colour space `dest`: clipped to its gamut,
+/// or for a float16 context (`wide`) kept in extended range.
+fn to_canvas(t: Tagged, dest: ColorSpace, wide: bool) -> Bitmap {
+    if !wide && t.0.wide.is_none() {
+        return to_space(t, dest);
+    }
+    let (b, profile) = t;
+    let mut f = b.wide.unwrap_or_else(|| b.data.iter().map(|&v| v as f32).collect());
+    let from = profile.as_ref().unwrap_or(ColorSpace::Srgb.profile());
+    bb_image::color::convert_premultiplied_f32(&mut f, from, dest.profile(), !wide);
+    let mut out = Bitmap::new(b.w, b.h);
+    out.wide = Some(f);
+    for i in (0..out.data.len()).step_by(4) {
+        let p = out.px(i);
+        out.set_px(i, p);
+    }
+    if !wide {
+        out.wide = None;
+    }
+    out
+}
+
+/// A PredefinedColorSpace value (WebIDL enum conversion: other strings are a TypeError).
+fn color_space_arg(vm: &mut Vm, dict: &Value) -> JsResult<Option<ColorSpace>> {
+    match dict_get(vm, dict, "colorSpace")? {
+        Value::Undefined => Ok(None),
+        v => {
+            let name = rstr(vm, &v)?;
+            match ColorSpace::from_name(&name) {
+                Some(s) => Ok(Some(s)),
+                None => vm.type_error(&format!("'{name}' is not a PredefinedColorSpace")),
+            }
+        }
     }
 }
 
@@ -122,9 +178,21 @@ pub fn setup_canvas_element(vm: &mut Vm, proto: ObjRef) {
             Value::Undefined => true,
             v => vm.to_boolean(&v),
         };
+        let space = color_space_arg(vm, &c.arg(1))?.unwrap_or_default();
+        // CanvasColorType: "unorm8" (the default) or "float16".
+        let float16 = match dict_get(vm, &c.arg(1), "colorType")? {
+            Value::Undefined => false,
+            v => match rstr(vm, &v)?.as_str() {
+                "unorm8" => false,
+                "float16" => true,
+                other => return vm.type_error(&format!("'{other}' is not a CanvasColorType")),
+            },
+        };
         let (w, ht) = canvas_size(vm, &h, n)?;
         let mut ctx = Context2D::new(w, ht);
         ctx.opaque = !alpha;
+        ctx.float16 = float16;
+        ctx.color_space = space;
         ctx.reset(w, ht);
         let o = vm.new_host_object(
             Some(h.proto(C::CanvasRenderingContext2D)),
@@ -369,8 +437,20 @@ fn path_and_rule(
     }
 }
 
-/// An image source's pixels (HTML CanvasImageSource): a canvas, or a loaded image.
-fn image_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Bitmap>> {
+/// An image source's pixels for drawing into a context in colour space `dest` (a float16
+/// one if `wide`) (HTML CanvasImageSource).
+fn image_source(
+    vm: &mut Vm,
+    h: &Host,
+    v: &Value,
+    (dest, wide): (ColorSpace, bool),
+) -> JsResult<Option<Bitmap>> {
+    Ok(image_source_tagged(vm, h, v)?.map(|t| to_canvas(t, dest, wide)))
+}
+
+/// An image source's pixels (HTML CanvasImageSource): a canvas, or a loaded image, with
+/// their colour space.
+fn image_source_tagged(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Tagged>> {
     let Some(n) = crate::host::node_of(vm, v) else {
         if let Some((cls, id)) = vm.host_data(v) {
             if cls == C::ImageBitmap as u32 {
@@ -393,23 +473,24 @@ fn image_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Option<Bitmap>> {
         if w == 0 || ht == 0 {
             return throw(vm, "InvalidStateError", "the canvas has no pixels");
         }
-        return Ok(Some(bitmap_of(h, n).unwrap_or_else(|| Bitmap::new(w, ht))));
+        let space = h.canvas.borrow().contexts.get(&n.pack()).map(|c| c.color_space).unwrap_or_default();
+        return Ok(Some((bitmap_of(h, n).unwrap_or_else(|| Bitmap::new(w, ht)), space_profile(space))));
     }
     if is_img {
         // HTML §4.12.5.1 "check the usability of the image argument": a window's img uses its
         // current request (an img of another document has none: its src decides).
         if n.doc == h.main() {
-            return Ok(crate::image::bitmap(vm, h, n)?.map(|(w, ht, data)| Bitmap {
-                w,
-                h: ht,
-                data: data.to_vec(),
-            }));
+            return Ok(crate::image::bitmap(vm, h, n)?
+                .map(|(w, ht, data, profile)| (Bitmap::from_data(w, ht, data.to_vec()), profile)));
         }
         let base = crate::host::base_url(h, n.doc);
         let Some(url) = src.and_then(|s| bb_url::Url::parse_with_base(&s, Some(&base)).ok()) else {
             return Ok(None);
         };
-        return Ok(h.embedder.image_bitmap(&url).map(|(w, ht, data)| Bitmap { w, h: ht, data }));
+        return Ok(h
+            .embedder
+            .image_bitmap(&url)
+            .map(|img| (Bitmap::from_data(img.width, img.height, img.pixels().to_vec()), img.profile)));
     }
     vm.type_error("the image is not an image or canvas element")
 }
@@ -426,10 +507,16 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     op(vm, proto, "getContextAttributes", 0, |vm, c| {
-        let opaque = with_ctx(vm, &c, false, |ctx| ctx.opaque)?;
+        let (opaque, space, float16) =
+            with_ctx(vm, &c, false, |ctx| (ctx.opaque, ctx.color_space, ctx.float16))?;
         let o = vm.new_object();
         vm.create_data_property(o, PropKey::lit("alpha"), Value::Bool(!opaque))?;
-        vm.create_data_property(o, PropKey::lit("colorSpace"), js("srgb"))?;
+        vm.create_data_property(o, PropKey::lit("colorSpace"), js(space.name()))?;
+        vm.create_data_property(
+            o,
+            PropKey::lit("colorType"),
+            js(if float16 { "float16" } else { "unorm8" }),
+        )?;
         vm.create_data_property(o, PropKey::lit("desynchronized"), Value::Bool(false))?;
         vm.create_data_property(o, PropKey::lit("willReadFrequently"), Value::Bool(false))?;
         Ok(Value::Object(o))
@@ -575,7 +662,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "createPattern", 2, |vm, c| {
         let (h, _, _) = ctx_key(vm, &c)?;
-        let img = image_source(vm, &h, &c.arg(0))?;
+        let space = with_ctx(vm, &c, false, |x| (x.color_space, x.float16))?;
+        let img = image_source(vm, &h, &c.arg(0), space)?;
         let rep = match c.arg(1) {
             Value::Null => String::new(),
             v => rstr(vm, &v)?,
@@ -873,7 +961,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         for i in 1..n {
             v.push(vm.to_number(&c.arg(i))? as f32);
         }
-        let Some(img) = image_source(vm, &h, &c.arg(0))? else { return Ok(Value::Undefined) };
+        let space = with_ctx(vm, &c, false, |x| (x.color_space, x.float16))?;
+        let Some(img) = image_source(vm, &h, &c.arg(0), space)? else { return Ok(Value::Undefined) };
         let (iw, ih) = (img.w as f32, img.h as f32);
         let (sx, sy, sw, sh, dx, dy, dw, dh) = match n {
             3 => (0.0, 0.0, iw, ih, v[0], v[1], iw, ih),
@@ -885,18 +974,24 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     // Pixel manipulation (HTML §4.12.5.1.16).
     op(vm, proto, "createImageData", 1, |vm, c| {
-        let (w, ht) = if vm.host_data(&c.arg(0)).is_some_and(|(k, _)| k == C::ImageData as u32) {
+        let (w, ht, space) = if vm.host_data(&c.arg(0)).is_some_and(|(k, _)| k == C::ImageData as u32) {
+            // createImageData(imagedata): the same size and colour space.
             let Value::Object(o) = c.arg(0) else { return Ok(Value::Undefined) };
-            (num_slot(vm, o, 1) as u32, num_slot(vm, o, 2) as u32)
+            (num_slot(vm, o, 1) as u32, num_slot(vm, o, 2) as u32, image_data_space(vm, o))
         } else {
             let w = long(vm, &c.arg(0))?;
             let ht = long(vm, &c.arg(1))?;
+            let space = color_space_arg(vm, &c.arg(2))?;
             if w == 0 || ht == 0 {
                 return throw(vm, "IndexSizeError", "the size is zero");
             }
-            (w.unsigned_abs() as u32, ht.unsigned_abs() as u32)
+            let space = match space {
+                Some(s) => s,
+                None => with_ctx(vm, &c, false, |x| x.color_space)?,
+            };
+            (w.unsigned_abs() as u32, ht.unsigned_abs() as u32, space)
         };
-        new_image_data(vm, vec![0; (w as usize) * (ht as usize) * 4], w, ht)
+        new_image_data(vm, vec![0; (w as usize) * (ht as usize) * 4], w, ht, space)
     });
     op(vm, proto, "getImageData", 4, |vm, c| {
         let mut a = [0i64; 4];
@@ -918,8 +1013,23 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         if sw.saturating_mul(sh) > (1 << 28) {
             return throw(vm, "IndexSizeError", "the rectangle is too large");
         }
-        let data = with_ctx(vm, &c, false, |x| x.get_image_data(sx as i32, sy as i32, sw as u32, sh as u32))?;
-        new_image_data(vm, data, sw as u32, sh as u32)
+        let wanted = color_space_arg(vm, &c.arg(4))?;
+        let (sx, sy, sw, sh) = (sx as i32, sy as i32, sw as u32, sh as u32);
+        let (space, float16) = with_ctx(vm, &c, false, |x| (x.color_space, x.float16))?;
+        // The ImageData's colour space: the settings' or the context's.
+        let out = wanted.unwrap_or(space);
+        let data = if float16 {
+            // Convert before quantizing: colours outside the canvas's gamut may be inside
+            // the ImageData's.
+            let mut f = with_ctx(vm, &c, false, |x| x.get_image_data_f32(sx, sy, sw, sh))?;
+            bb_image::color::convert_straight_f32(&mut f, space.profile(), out.profile(), true);
+            f.iter().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect()
+        } else {
+            let mut data = with_ctx(vm, &c, false, |x| x.get_image_data(sx, sy, sw, sh))?;
+            bb_image::color::convert_straight(&mut data, space.profile(), out.profile());
+            data
+        };
+        new_image_data(vm, data, sw, sh, out)
     });
     op(vm, proto, "putImageData", 3, |vm, c| {
         let img = c.arg(0);
@@ -939,8 +1049,18 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         } else {
             (0, 0, w as i32, ht as i32)
         };
-        let bytes = vm.buffer_source_bytes(&slot(vm, io, 0)).unwrap_or_default();
-        with_ctx(vm, &c, true, |x| x.put_image_data(&bytes, w, ht, dx, dy, dirty))?;
+        let mut bytes = vm.buffer_source_bytes(&slot(vm, io, 0)).unwrap_or_default();
+        let from = image_data_space(vm, io);
+        with_ctx(vm, &c, true, |x| {
+            if x.float16 {
+                let mut f: Vec<f32> = bytes.iter().map(|&v| v as f32 / 255.0).collect();
+                bb_image::color::convert_straight_f32(&mut f, from.profile(), x.color_space.profile(), false);
+                x.put_image_data_f32(&f, w, ht, dx, dy, dirty)
+            } else {
+                bb_image::color::convert_straight(&mut bytes, from.profile(), x.color_space.profile());
+                x.put_image_data(&bytes, w, ht, dx, dy, dirty)
+            }
+        })?;
         Ok(Value::Undefined)
     });
 }
@@ -1218,6 +1338,7 @@ pub(crate) fn serialize_image_data(vm: &Vm, object: ObjRef) -> bb_js::vm::clone:
     bb_js::vm::clone::HostSerialization {
         data: bb_js::vm::clone::HostSer {
             class: C::ImageData as u32,
+            strings: vec![image_data_space(vm, object).name().to_string()],
             numbers: vec![num_slot(vm, object, 1), num_slot(vm, object, 2)],
             ..Default::default()
         },
@@ -1233,6 +1354,7 @@ pub(crate) fn deserialize_image_data(vm: &mut Vm, data: &bb_js::vm::clone::HostS
             Value::Undefined,
             Value::Number(data.numbers.first().copied().unwrap_or(0.0)),
             Value::Number(data.numbers.get(1).copied().unwrap_or(0.0)),
+            js(data.strings.first().map_or("srgb", String::as_str)),
         ];
     }
     Ok(Value::Object(object))
@@ -1249,14 +1371,22 @@ pub(crate) fn deserialize_image_data_fields(vm: &mut Vm, object: ObjRef, values:
     Ok(())
 }
 
-fn new_image_data(vm: &mut Vm, data: Vec<u8>, w: u32, h: u32) -> R {
+/// An ImageData's colour space (its fourth slot).
+fn image_data_space(vm: &Vm, o: ObjRef) -> ColorSpace {
+    match slot(vm, o, 3) {
+        Value::String(s) => ColorSpace::from_name(&bb_js::vm::to_rust(&s)).unwrap_or_default(),
+        _ => ColorSpace::Srgb,
+    }
+}
+
+fn new_image_data(vm: &mut Vm, data: Vec<u8>, w: u32, h: u32, space: ColorSpace) -> R {
     let host = host(vm)?;
     let buf = vm.new_array_buffer(data);
     let ctor = vm.realm.ta_ctors[TaKind::Uint8Clamped.index()];
     let arr = vm.construct(ctor, vec![Value::Object(buf)], None)?;
     let o = vm.new_host_object(Some(host.proto(C::ImageData)), C::ImageData as u32, 0, false);
     if let Some(ho) = vm.host_obj_mut(o) {
-        ho.slots = vec![arr, Value::Number(w as f64), Value::Number(h as f64)];
+        ho.slots = vec![arr, Value::Number(w as f64), Value::Number(h as f64), js(space.name())];
     }
     Ok(Value::Object(o))
 }
@@ -1286,22 +1416,29 @@ pub fn image_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
         if !c.arg(2).is_undefined() && vm.to_uint32(&c.arg(2))? as u64 != sh {
             return throw(vm, "IndexSizeError", "the height doesn't match the data");
         }
+        let space = color_space_arg(vm, &c.arg(3))?.unwrap_or_default();
         let h = host(vm)?;
         let o = vm.new_host_object(Some(h.proto(C::ImageData)), C::ImageData as u32, 0, false);
         if let Some(ho) = vm.host_obj_mut(o) {
-            ho.slots = vec![Value::Object(arr), Value::Number(sw as f64), Value::Number(sh as f64)];
+            ho.slots = vec![
+                Value::Object(arr),
+                Value::Number(sw as f64),
+                Value::Number(sh as f64),
+                js(space.name()),
+            ];
         }
         return Ok(Value::Object(o));
     }
     let sw = vm.to_uint32(&c.arg(0))?;
     let sh = vm.to_uint32(&c.arg(1))?;
+    let space = color_space_arg(vm, &c.arg(2))?.unwrap_or_default();
     if sw == 0 || sh == 0 {
         return throw(vm, "IndexSizeError", "the size is zero");
     }
     if (sw as u64) * (sh as u64) > (1 << 28) {
         return throw(vm, "IndexSizeError", "the image data is too large");
     }
-    new_image_data(vm, vec![0; sw as usize * sh as usize * 4], sw, sh)
+    new_image_data(vm, vec![0; sw as usize * sh as usize * 4], sw, sh, space)
 }
 
 pub fn setup_image_data(vm: &mut Vm, proto: ObjRef) {
@@ -1324,8 +1461,8 @@ pub fn setup_image_data(vm: &mut Vm, proto: ObjRef) {
         proto,
         "colorSpace",
         |vm, c| {
-            image_data_object(vm, &c.this)?;
-            Ok(js("srgb"))
+            let o = image_data_object(vm, &c.this)?;
+            Ok(js(image_data_space(vm, o).name()))
         },
         None,
     );
@@ -1541,7 +1678,7 @@ fn round_rect_radii(vm: &mut Vm, v: &Value) -> JsResult<Option<[(f32, f32); 4]>>
 
 // ---- ImageBitmap (HTML §8.10) ----
 
-fn bitmap_object(vm: &mut Vm, h: &Host, b: Bitmap) -> Value {
+fn bitmap_object(vm: &mut Vm, h: &Host, b: Tagged) -> Value {
     let id = {
         let mut st = h.canvas.borrow_mut();
         st.bitmaps.push(Some(b));
@@ -1551,7 +1688,7 @@ fn bitmap_object(vm: &mut Vm, h: &Host, b: Bitmap) -> Value {
 }
 
 /// An ImageBitmap's pixels (None once closed).
-fn bitmap_pixels(h: &Host, id: u64) -> Option<Bitmap> {
+fn bitmap_pixels(h: &Host, id: u64) -> Option<Tagged> {
     h.canvas.borrow().bitmaps.get(id as usize).and_then(|b| b.clone())
 }
 
@@ -1561,13 +1698,13 @@ pub fn setup_image_bitmap(vm: &mut Vm, proto: ObjRef) {
             |vm, c| {
                 let (_, id) = this_of(vm, &c.this, C::ImageBitmap)?;
                 let h = host(vm)?;
-                Ok(Value::Number(bitmap_pixels(&h, id).map_or(0.0, |b| b.w as f64)))
+                Ok(Value::Number(bitmap_pixels(&h, id).map_or(0.0, |b| b.0.w as f64)))
             }
         } else {
             |vm, c| {
                 let (_, id) = this_of(vm, &c.this, C::ImageBitmap)?;
                 let h = host(vm)?;
-                Ok(Value::Number(bitmap_pixels(&h, id).map_or(0.0, |b| b.h as f64)))
+                Ok(Value::Number(bitmap_pixels(&h, id).map_or(0.0, |b| b.0.h as f64)))
             }
         };
         attr(vm, proto, name, f, None);
@@ -1583,7 +1720,7 @@ pub fn setup_image_bitmap(vm: &mut Vm, proto: ObjRef) {
 }
 
 /// The pixels of an ImageBitmapSource (HTML §8.10 createImageBitmap step 3 by type).
-fn bitmap_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Result<Bitmap, &'static str>> {
+fn bitmap_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Result<Tagged, &'static str>> {
     if let Some((cls, id)) = vm.host_data(v) {
         if cls == C::ImageBitmap as u32 {
             return Ok(bitmap_pixels(h, id).ok_or("the ImageBitmap is closed"));
@@ -1593,16 +1730,16 @@ fn bitmap_source(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<Result<Bitmap, &'
             let (w, ht) = (num_slot(vm, o, 1) as u32, num_slot(vm, o, 2) as u32);
             let mut data = vm.buffer_source_bytes(&slot(vm, o, 0)).unwrap_or_default();
             bb_image::premultiply(&mut data);
-            return Ok(Ok(Bitmap { w, h: ht, data }));
+            return Ok(Ok((Bitmap::from_data(w, ht, data), space_profile(image_data_space(vm, o)))));
         }
         if let Some((bytes, _, _)) = crate::blob::blob_data(vm, v) {
-            return Ok(match bb_image::decode(&bytes) {
-                Ok(img) => Ok(Bitmap { w: img.width, h: img.height, data: img.pixels().to_vec() }),
+            return Ok(match bb_image::decode_tagged(&bytes) {
+                Ok(img) => Ok((Bitmap::from_data(img.width, img.height, img.pixels().to_vec()), img.profile)),
                 Err(_) => Err("the blob isn't a decodable image"),
             });
         }
     }
-    match image_source(vm, h, v)? {
+    match image_source_tagged(vm, h, v)? {
         Some(b) => Ok(Ok(b)),
         None => Ok(Err("the image isn't available")),
     }
@@ -1637,8 +1774,18 @@ pub fn create_image_bitmap(vm: &mut Vm, c: NativeCall) -> R {
         }
         let orient = dict_get(vm, &opts, "imageOrientation")?;
         let flip = !orient.is_undefined() && rstr(vm, &orient)? == "flipY";
-        let src = match src {
-            Ok(b) => b,
+        // colorSpaceConversion "none": the encoded values, without their colour profile.
+        let conversion = dict_get(vm, &opts, "colorSpaceConversion")?;
+        let convert = match conversion {
+            Value::Undefined => true,
+            v => match rstr(vm, &v)?.as_str() {
+                "default" => true,
+                "none" => false,
+                other => return vm.type_error(&format!("'{other}' is not a ColorSpaceConversion")),
+            },
+        };
+        let (src, profile) = match src {
+            Ok((b, p)) => (b, p.filter(|_| convert)),
             Err(why) => return throw(vm, "InvalidStateError", why),
         };
         // Crop (areas outside the source are transparent), then resize and flip.
@@ -1669,11 +1816,80 @@ pub fn create_image_bitmap(vm: &mut Vm, c: NativeCall) -> R {
         }
         ctx.state.composite = Composite::Copy;
         ctx.draw_image(&src, sx as f32, sy as f32, sw as f32, sh as f32, 0.0, 0.0, ow as f32, oh as f32);
-        Ok(bitmap_object(vm, &h, ctx.bitmap))
+        Ok(bitmap_object(vm, &h, (ctx.bitmap, profile)))
     })();
     match r {
         Ok(v) => vm.call(&resolve, Value::Undefined, vec![v])?,
         Err(e) => vm.call(&reject, Value::Undefined, vec![e])?,
     };
     Ok(Value::Object(p))
+}
+
+// ImageBitmap is serializable and transferable (HTML §8.10): its pixels and colour space
+// travel; a closed (detached) bitmap can't be cloned.
+
+/// The serialization steps (None: not an ImageBitmap; Err: it is closed).
+pub(crate) fn serialize_bitmap(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clone::HostSer>> {
+    let (class, id) = vm.host_data(&Value::Object(o))?;
+    if class != C::ImageBitmap as u32 {
+        return None;
+    }
+    let h = host(vm).ok()?;
+    let Some((b, profile)) = bitmap_pixels(&h, id) else {
+        return Some(throw(vm, "DataCloneError", "the ImageBitmap is detached"));
+    };
+    let mut numbers = vec![b.w as f64, b.h as f64];
+    numbers.extend(profile.map(|p| p.to_numbers()).unwrap_or_default());
+    Some(Ok(bb_js::vm::clone::HostSer { class, bytes: b.data, strings: Vec::new(), numbers }))
+}
+
+/// The deserialization steps.
+pub(crate) fn deserialize_bitmap(vm: &mut Vm, s: &bb_js::vm::clone::HostSer) -> R {
+    let h = host(vm)?;
+    let (w, ht) =
+        (s.numbers.first().copied().unwrap_or(0.0) as u32, s.numbers.get(1).copied().unwrap_or(0.0) as u32);
+    if (w as usize) * (ht as usize) * 4 != s.bytes.len() {
+        return throw(vm, "DataCloneError", "a malformed ImageBitmap");
+    }
+    let profile = s.numbers.get(2..).and_then(Profile::from_numbers).map(Arc::new);
+    Ok(bitmap_object(vm, &h, (Bitmap::from_data(w, ht, s.bytes.clone()), profile)))
+}
+
+/// A transferred ImageBitmap's pixels.
+struct TransferredBitmap(Bitmap, Option<Arc<Profile>>);
+
+pub(crate) fn bitmap_transferable(vm: &Vm, o: ObjRef) -> Option<bool> {
+    let (class, id) = vm.host_data(&Value::Object(o))?;
+    if class != C::ImageBitmap as u32 {
+        return None;
+    }
+    let h = vm.host::<Host>()?;
+    let open = h.canvas.borrow().bitmaps.get(id as usize).is_some_and(Option::is_some);
+    Some(open)
+}
+
+/// The transfer steps: the bitmap here is detached (closed) and its pixels move.
+pub(crate) fn transfer_bitmap(vm: &mut Vm, o: ObjRef) -> Option<JsResult<Box<dyn std::any::Any + Send>>> {
+    let (class, id) = vm.host_data(&Value::Object(o))?;
+    if class != C::ImageBitmap as u32 {
+        return None;
+    }
+    let h = match host(vm) {
+        Ok(h) => h,
+        Err(e) => return Some(Err(e)),
+    };
+    let taken = h.canvas.borrow_mut().bitmaps.get_mut(id as usize).and_then(Option::take);
+    Some(match taken {
+        Some((b, p)) => Ok(Box::new(TransferredBitmap(b, p))),
+        None => throw(vm, "DataCloneError", "the ImageBitmap is detached"),
+    })
+}
+
+/// The transfer-receiving steps (Err(b): not a transferred bitmap).
+pub(crate) fn receive_bitmap(
+    vm: &mut Vm,
+    b: Box<dyn std::any::Any + Send>,
+) -> Result<R, Box<dyn std::any::Any + Send>> {
+    let t = b.downcast::<TransferredBitmap>()?;
+    Ok(host(vm).map(|h| bitmap_object(vm, &h, (t.0, t.1))))
 }

@@ -157,6 +157,9 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clon
     if class == C::ImageData as u32 {
         return Some(Ok(crate::canvas::serialize_image_data(vm, o)));
     }
+    if let Some(r) = crate::canvas::serialize_bitmap(vm, o) {
+        return Some(r.map(Into::into));
+    }
     if class == C::FileList as u32 {
         let fields = vm.host_obj(o)?.slots.clone();
         return Some(Ok(bb_js::vm::clone::HostSerialization {
@@ -197,6 +200,9 @@ pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
     let h = host(vm)?;
     if s.class == C::ImageData as u32 {
         return crate::canvas::deserialize_image_data(vm, s);
+    }
+    if s.class == C::ImageBitmap as u32 {
+        return crate::canvas::deserialize_bitmap(vm, s);
     }
     if s.class == C::FileList as u32 {
         let selection = Rc::new(RefCell::new(bb_dom::SelectedFiles::default()));
