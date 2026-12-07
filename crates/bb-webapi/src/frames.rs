@@ -692,6 +692,27 @@ pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
 /// HTML §7.4 / URL §4.5: resolve the Blob entry before returning to author code.
 /// The queued document owns native bytes/origin, not an untraced managed value.
 pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
+    if matches!(url.scheme(), "http" | "https") {
+        // HTML §7.4.2.2 "navigate": the request's referrer is the initiating document (with
+        // its referrer policy), and Fetch Metadata §2.4 says how its site relates.
+        let mut headers = Vec::new();
+        if crate::service_worker::potentially_trustworthy(&url) {
+            headers.push(("Sec-Fetch-Site".into(), fetch_site(source, &origin(source), &url).into()));
+        }
+        return NavTarget::Request(Box::new(crate::net::HttpRequest {
+            method: "GET".into(),
+            url,
+            headers,
+            body: None,
+            credentials: crate::net::Credentials::Include,
+            allowed_origin: None,
+            redirect: crate::net::RedirectMode::Follow,
+            cache: crate::net::CacheMode::Default,
+            referrer: Some(source.url.borrow().clone()),
+            referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
+            keepalive: false,
+        }));
+    }
     if url.scheme() != "blob" {
         return NavTarget::Url(url);
     }
@@ -744,6 +765,29 @@ pub fn submit_form(source: &Rc<Host>, form: NodeRef, submission: crate::form_sub
     }
 }
 
+/// Fetch Metadata §2.4 `Sec-Fetch-Site` of a request from `initiator` to `url`.
+pub(crate) fn fetch_site(h: &Host, initiator: &FrameOrigin, url: &Url) -> &'static str {
+    let FrameOrigin::Tuple(o) = initiator else { return "cross-site" };
+    if FrameOrigin::of_url(url).same(initiator) {
+        return "same-origin";
+    }
+    match Url::parse(&o.serialize()) {
+        Ok(i) if h.embedder.same_site(&i, url) => "same-site",
+        _ => "cross-site",
+    }
+}
+
+/// The site after a redirect to `next` from a request whose site was `site` and whose
+/// URL was `first` (Fetch Metadata §2.4: any URL less related to the initiator lowers it;
+/// the first URL stands for the initiator here).
+fn redirected_site(h: &Host, site: &str, first: &Url, next: &Url) -> &'static str {
+    match site {
+        "same-origin" if FrameOrigin::of_url(next).same(&FrameOrigin::of_url(first)) => "same-origin",
+        "same-origin" | "same-site" if h.embedder.same_site(first, next) => "same-site",
+        _ => "cross-site",
+    }
+}
+
 pub fn submit_now(
     vm: &mut Vm,
     source: &Rc<Host>,
@@ -757,7 +801,7 @@ pub fn submit_now(
     let Some(target) = target.upgrade().and_then(|nav| nav.host()) else { return Ok(()) };
     let Some((parent, container)) = parent_of(&target) else { return Ok(()) };
     let request = if matches!(submission.url.scheme(), "http" | "https") {
-        let (method, headers, body) = match submission.post {
+        let (method, mut headers, body) = match submission.post {
             Some(post) => (
                 "POST",
                 vec![
@@ -768,6 +812,10 @@ pub fn submit_now(
             ),
             None => ("GET", Vec::new(), None),
         };
+        if crate::service_worker::potentially_trustworthy(&submission.url) {
+            headers
+                .push(("Sec-Fetch-Site".into(), fetch_site(source, &origin(source), &submission.url).into()));
+        }
         NavTarget::Request(Box::new(crate::net::HttpRequest {
             method: method.into(),
             url: submission.url,
@@ -778,7 +826,7 @@ pub fn submit_now(
             redirect: crate::net::RedirectMode::Follow,
             cache: crate::net::CacheMode::Default,
             referrer: Some(source.url.borrow().clone()),
-            referrer_policy: "strict-origin-when-cross-origin".into(),
+            referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
             keepalive: false,
         }))
     } else {
@@ -1054,6 +1102,9 @@ impl Embedder for FrameEmbedder {
     }
     fn fetch_sync(&self, req: crate::net::HttpRequest) -> Result<crate::net::HttpResponse, String> {
         self.page.fetch_sync(req)
+    }
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        self.page.same_site(a, b)
     }
     fn worker_net(&self) -> Option<std::sync::Arc<dyn crate::worker::WorkerNet>> {
         self.page.worker_net()
@@ -1583,11 +1634,21 @@ fn load_request(
     let mut hops = 0;
     // The client reserved by a worker that handled an earlier same-origin hop.
     let mut reserved: Option<String> = None;
+    // Fetch Metadata §2: a navigation's Sec-Fetch-Mode and Sec-Fetch-Dest join the
+    // Sec-Fetch-Site its initiator set (requests to potentially trustworthy URLs only).
+    let first_url = req.url.clone();
+    if req.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("sec-fetch-site")) {
+        req.headers.push(("Sec-Fetch-Mode".into(), "navigate".into()));
+        req.headers.push(("Sec-Fetch-Dest".into(), destination.into()));
+    }
     let (result, controller) = loop {
         // A navigation request's redirect mode is "manual" (HTML "create navigation params
         // by fetching"); the network fallback below follows redirects itself.
         let mut offered = req.clone();
         offered.redirect = crate::net::RedirectMode::Manual;
+        // The Sec-Fetch-* headers are the network's (forbidden request headers): a
+        // FetchEvent's request doesn't have them.
+        offered.headers.retain(|(k, _)| !k.to_ascii_lowercase().starts_with("sec-fetch-"));
         let outcome = crate::service_worker::handle_navigation(
             &h.embedder.storage_partition(),
             &offered,
@@ -1621,6 +1682,11 @@ fn load_request(
                         // A redirect to another origin discards the reserved client.
                         if next.origin() != req.url.origin() {
                             reserved = None;
+                        }
+                        for (k, v) in req.headers.iter_mut() {
+                            if k.eq_ignore_ascii_case("sec-fetch-site") {
+                                *v = redirected_site(h, v, &first_url, &next).into();
+                            }
                         }
                         req.url = next;
                         u = req.url.clone();

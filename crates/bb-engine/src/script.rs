@@ -372,6 +372,9 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn has_storage(&self) -> bool {
         true
     }
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        bb_net::cookies::same_site(a, b)
+    }
     fn storage_partition(&self) -> String {
         self.client.partition()
     }

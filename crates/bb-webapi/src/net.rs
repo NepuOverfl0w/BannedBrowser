@@ -67,6 +67,16 @@ fn cache_mode(mode: &str) -> CacheMode {
     }
 }
 
+/// What a request's Fetch Metadata headers (Fetch Metadata §2) are made from: its mode,
+/// destination, client origin, and the least related site of its URL list so far.
+#[derive(Clone)]
+pub struct FetchMeta {
+    pub mode: String,
+    pub destination: String,
+    pub client: crate::frames::FrameOrigin,
+    pub site: &'static str,
+}
+
 /// An HTTP request scripts make.
 #[derive(Clone, Debug)]
 pub struct HttpRequest {
@@ -1395,7 +1405,14 @@ pub fn start_image(vm: &mut Vm, h: &Host, url: Url, referrer_policy: String, n: 
 
 /// A service worker's navigation preload fetch (Service Workers §4.5 Handle Fetch step 22):
 /// the navigation's request, settling `resolve`/`reject` with its Response.
-pub fn start_navigation_preload(vm: &mut Vm, h: &Host, mut req: HttpRequest, resolve: Value, reject: Value) {
+pub fn start_navigation_preload(
+    vm: &mut Vm,
+    h: &Host,
+    mut req: HttpRequest,
+    destination: &str,
+    resolve: Value,
+    reject: Value,
+) {
     // A navigation request's redirect mode is "manual": a redirect is an opaque-redirect
     // response, which the navigation follows.
     req.redirect = RedirectMode::Manual;
@@ -1410,7 +1427,11 @@ pub fn start_navigation_preload(vm: &mut Vm, h: &Host, mut req: HttpRequest, res
         redirect: req.redirect,
         integrity: String::new(),
     };
-    start(vm, h, req, pending, Value::Undefined);
+    let id = start(vm, h, req, pending, Value::Undefined);
+    // The preload is the navigation's own request: its destination is the navigation's.
+    if let Some(m) = h.fetch_meta.borrow_mut().get_mut(&id) {
+        m.destination = destination.to_string();
+    }
 }
 
 /// Fetch a font (CSS Fonts §4.8.2 "font fetching requirements"): a CORS request with
@@ -1950,7 +1971,43 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
 // ---- fetch() (Fetch §5.6) ----
 
 /// Start a request; its completion is handled by `complete`.
-fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Value) {
+/// A document's referrer policy from its `<meta name=referrer>` elements (HTML §4.2.5.3:
+/// the last one with a valid value wins, legacy keywords included); None without one.
+/// (The `Referrer-Policy` response header of the document isn't kept yet.)
+pub(crate) fn document_referrer_policy(h: &Host) -> Option<String> {
+    let docs = h.docs.try_borrow().ok()?;
+    let d = docs.get(h.main() as usize)?;
+    let mut policy = None;
+    for n in d.shadow_including_descendants(bb_dom::Document::ROOT) {
+        if !d.is_html(n, "meta") || d.tree_root(n) != bb_dom::Document::ROOT {
+            continue;
+        }
+        if !d.attr(n, "name").is_some_and(|v| v.eq_ignore_ascii_case("referrer")) {
+            continue;
+        }
+        let Some(content) = d.attr(n, "content") else { continue };
+        let value = match content.trim().to_ascii_lowercase().as_str() {
+            "never" => "no-referrer".to_string(),
+            "default" => "strict-origin-when-cross-origin".to_string(),
+            "always" => "unsafe-url".to_string(),
+            "origin-when-crossorigin" => "origin-when-cross-origin".to_string(),
+            v => v.to_string(),
+        };
+        if bb_url::referrer::Policy::parse(&value).is_some() {
+            policy = Some(value);
+        }
+    }
+    policy
+}
+
+fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Value) -> u64 {
+    // Fetch §4.1 main fetch step 8: an empty referrer policy is the client's (its
+    // document's policy container's).
+    if req.referrer_policy.is_empty() {
+        if let Some(p) = document_referrer_policy(h) {
+            req.referrer_policy = p;
+        }
+    }
     // Fetch §4.1 "main fetch": an empty destination's default Accept is */*,
     // not the transport's navigation-oriented default. This is a network-list
     // default only: do not mutate the author's Request.headers or replace an
@@ -1972,7 +2029,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
                 let error = vm.error(bb_js::vm::ErrorKind::Type, "keepalive request quota exceeded");
                 let _ = vm.call(&reject, Value::Undefined, vec![error]);
             }
-            return;
+            return id;
         }
         h.keepalive_bytes.borrow_mut().insert(id, bytes);
     }
@@ -1993,6 +2050,14 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Font(_) => "font",
         _ => "",
     };
+    // Fetch Metadata §2: what Sec-Fetch-Mode and Sec-Fetch-Dest say when it is sent.
+    let meta = FetchMeta {
+        mode: mode.clone(),
+        destination: destination.to_string(),
+        client: client.clone(),
+        site: "same-origin",
+    };
+    h.fetch_meta.borrow_mut().insert(id, meta);
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
         let partition = h.embedder.storage_partition();
@@ -2005,7 +2070,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
                 // redirects, Fetch §4.1 main fetch step 12): the request still settles.
                 h.pending.borrow_mut().insert(id, pending);
                 h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(Err(e))));
-                return;
+                return id;
             }
         }
     }
@@ -2027,6 +2092,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         // main fetch's, before it); without a service worker the request goes out.
         network(h, id, req);
     }
+    id
 }
 
 /// Send request `id` to the network (also when a service worker let it through): with its
@@ -2050,7 +2116,28 @@ pub fn network(h: &Host, id: u64, req: HttpRequest) {
     send(h, id, state.outgoing());
 }
 
-fn send(h: &Host, id: u64, req: HttpRequest) {
+fn send(h: &Host, id: u64, mut req: HttpRequest) {
+    // Fetch Metadata §2 (set in HTTP-network-or-cache fetch, after the CORS steps: the
+    // headers are forbidden request headers, not author ones): Sec-Fetch-Site from the
+    // client's origin, Sec-Fetch-Mode and Sec-Fetch-Dest, for potentially trustworthy URLs.
+    // The site is the least related of every URL in the request's URL list so far, so a
+    // redirect through another site keeps the request cross-site.
+    let meta = h.fetch_meta.borrow().get(&id).cloned();
+    if let Some(FetchMeta { mode, destination, client, site: seen }) = meta {
+        let rank = |s: &str| ["same-origin", "same-site", "cross-site"].iter().position(|x| *x == s);
+        let here = crate::frames::fetch_site(h, &client, &req.url);
+        let site = if rank(here) > rank(seen) { here } else { seen };
+        if let Some(m) = h.fetch_meta.borrow_mut().get_mut(&id) {
+            m.site = site;
+        }
+        req.headers.retain(|(k, _)| !k.to_ascii_lowercase().starts_with("sec-fetch-"));
+        if crate::service_worker::potentially_trustworthy(&req.url) {
+            req.headers.push(("Sec-Fetch-Site".into(), site.into()));
+            req.headers.push(("Sec-Fetch-Mode".into(), mode));
+            let dest = if destination.is_empty() { "empty".to_string() } else { destination };
+            req.headers.push(("Sec-Fetch-Dest".into(), dest));
+        }
+    }
     if !h.embedder.start_fetch(id, req.clone()) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
     }
@@ -2665,12 +2752,16 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                 return Ok(());
             }
             crate::cors::Step::Done(r) => {
+                h.fetch_meta.borrow_mut().remove(&id);
                 tainting = Some(s.tainting);
                 redirected_flag = Some(s.redirects > 0);
                 *r
             }
         },
-        (r, _) => r,
+        (r, _) => {
+            h.fetch_meta.borrow_mut().remove(&id);
+            r
+        }
     };
     h.keepalive_bytes.borrow_mut().remove(&id);
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };

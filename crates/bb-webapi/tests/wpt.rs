@@ -272,6 +272,9 @@ impl Embedder for TestEmbedder {
     fn storage_partition(&self) -> String {
         self.partition.clone()
     }
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        bb_net::cookies::same_site(a, b)
+    }
     fn frame_embedder(
         &self,
         _: &Url,

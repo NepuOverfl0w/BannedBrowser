@@ -1,9 +1,4 @@
 FileAPI/BlobURL/cross-partition-navigation.https.html	*
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL SVG <a> element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
-FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
@@ -1489,8 +1484,10 @@ html/browsers/history/the-history-interface/007.html	history.state should reflec
 html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
 html/browsers/history/the-history-interface/007.html	popstate event should not fire after onload fires
 html/browsers/history/the-history-interface/007.html	the correct state should be restored when navigating during initial load
-html/browsers/history/the-history-interface/009.html	*
-html/browsers/history/the-history-interface/010.html	*
+html/browsers/history/the-history-interface/009.html	document.referrer should use the pushed state
+html/browsers/history/the-history-interface/009.html	document.referrer should use the replaced state
+html/browsers/history/the-history-interface/010.html	document.referrer should use the pushed state (before onload)
+html/browsers/history/the-history-interface/010.html	document.referrer should use the replaced state (before onload)
 html/browsers/history/the-history-interface/history-state-after-bfcache.window.js	history-state-after-bfcache
 html/browsers/history/the-history-interface/history_go_too_many_calls.optional.html	history go too many calls
 html/browsers/history/the-history-interface/history_go_undefined.html	history.forward() with session history
@@ -1531,11 +1528,6 @@ html/browsers/history/the-history-interface/traverse_the_history_write_onload_2.
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	cross-origin, but joined via document.domain, location cycle
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, different-window location cycle
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, same-window location cycle
-html/browsers/history/the-location-interface/assign-replace-from-iframe.html	Browser sends Referer header in iframe request when location.assign is called from an iframe
-html/browsers/history/the-location-interface/assign-replace-from-iframe.html	Browser sends Referer header in iframe request when location.replace is called from an iframe
-html/browsers/history/the-location-interface/assign-replace-from-top-to-nested-iframe.html	Browser sends Referer header in nested iframe request when location.assign is called on an iframe
-html/browsers/history/the-location-interface/assign-replace-from-top-to-nested-iframe.html	Browser sends Referer header in nested iframe request when location.replace is called on an iframe
-html/browsers/history/the-location-interface/assign-with-nested-iframe.html	Browser sends Referer header when location.assign is called in iframe document on another nested iframe element
 html/browsers/history/the-location-interface/assign_before_load.html	Assignment to location before document is completely loaded
 html/browsers/history/the-location-interface/create-script-set-location.html	*
 html/browsers/history/the-location-interface/document_location.html	Attribute getter deduplication
@@ -1608,7 +1600,6 @@ html/browsers/history/the-location-interface/no-browsing-context.window.js	Setti
 html/browsers/history/the-location-interface/per-global.window.js	Navigating from the initial about:blank must not replace window.location
 html/browsers/history/the-location-interface/per-global.window.js	Navigating from the transient about:blank must not replace window.location
 html/browsers/history/the-location-interface/reload_document_write_onload.html	Reload document with document.written content written in load event
-html/browsers/history/the-location-interface/replace-with-nested-iframe.html	Browser sends Referer header when location.replace is called in iframe document on another nested iframe element
 html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te%3Cst") must reset scroll position
 html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te%3cst") must reset scroll position
 html/browsers/history/the-location-interface/same-hash.html	Using location.assign("about:srcdoc#te<st") must reset scroll position
@@ -4037,7 +4028,6 @@ service-workers/service-worker/fetch-event.https.html	Service Worker responds to
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with string
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct cache types
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct integrity_metadata
-service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the referrer URL
 service-workers/service-worker/fetch-event.https.html	Service Worker should intercept EventSource
 service-workers/service-worker/fetch-event.https.html	XHR upload progress events for network fallback
 service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the iframe.
@@ -4139,68 +4129,24 @@ service-workers/service-worker/multipart-image.https.html	cross-origin multipart
 service-workers/service-worker/multipart-image.https.html	same-origin multipart image via SW should be readable
 service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window after it navigates.
 service-workers/service-worker/navigate-window.https.html	Clients.matchAll() should not show an old window as controlled after it navigates.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with fallback service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with navpreload service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with no service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with no service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, cross-site with service worker that changes the request sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and change-request service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and no service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect and passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and change-request service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and no service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with cross-site redirect, same-origin redirect, and passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with fallback service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with navpreload service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with no service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with no service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with passthrough service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and change-request service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and no service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with same-site redirect and passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-origin with service worker that changes the request sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with fallback service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with navpreload service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with navpreload service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with no service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with no service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	GET Navigation, same-site with service worker that changes the request sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with no service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, cross-site with service worker that changes the request sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with cross-site redirect and change-request service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with cross-site redirect, same-origin redirect, and change-request service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with fallback service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with no service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with no service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with passthrough service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with same-site redirect and change-request service worker sets correct origin and referer headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-origin with service worker that changes the request sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with fallback service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with no service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
-service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with service worker that changes the request sets correct sec-fetch headers.
 service-workers/service-worker/navigation-preload/request-headers.https.html	Navigation Preload request headers.
 service-workers/service-worker/navigation-preload/resource-timing.https.html	Navigation Preload Resource Timing.
 service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Lax).
@@ -4315,7 +4261,6 @@ service-workers/service-worker/registration-updateviacache.https.html	register-w
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-undefined
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined-then-all
-service-workers/service-worker/request-end-to-end.https.html	Test FetchEvent.request passed to onfetch
 service-workers/service-worker/resource-timing-bodySize.https.html	*
 service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	Timing allow check for subresource responses handled by Service Worker
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (cors).

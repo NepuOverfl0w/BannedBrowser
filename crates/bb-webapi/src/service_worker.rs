@@ -2077,7 +2077,7 @@ impl Thread {
         req.headers.push(("Service-Worker-Navigation-Preload".into(), header));
         let p = vm.new_promise(None);
         let (resolve, reject) = vm.create_resolving_functions(p);
-        crate::net::start_navigation_preload(vm, h, req, resolve, reject);
+        crate::net::start_navigation_preload(vm, h, req, &job.destination, resolve, reject);
         Some(p)
     }
 

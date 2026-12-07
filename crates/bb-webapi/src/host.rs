@@ -115,6 +115,12 @@ pub trait Embedder {
     }
     /// Store a cookie set through document.cookie.
     fn set_cookie(&self, _cookie: &str) {}
+    /// Whether two URLs are schemeful same-site (HTML §7.1.1: same scheme and registrable
+    /// domain). The default compares scheme and host (no Public Suffix List here); the
+    /// embedder's network layer knows registrable domains.
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        a.scheme() == b.scheme() && a.hostname() == b.hostname()
+    }
     /// An element's computed values (CSSOM §9 getComputedStyle), as (property, CSS text).
     fn computed_style(&self, _doc: &Document, _node: NodeId) -> Vec<(String, String)> {
         Vec::new()
@@ -414,6 +420,8 @@ pub struct Host {
     pub requests: RefCell<HashMap<u64, crate::cors::RequestState>>,
     /// CORS-preflight requests in flight: their id → the request waiting for them.
     pub preflights: RefCell<HashMap<u64, (u64, crate::net::HttpRequest)>>,
+    /// Fetch Metadata of requests in flight: (mode, destination), by request id.
+    pub fetch_meta: RefCell<HashMap<u64, crate::net::FetchMeta>>,
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
@@ -702,6 +710,7 @@ impl Host {
             keepalive_bytes: RefCell::default(),
             requests: RefCell::default(),
             preflights: RefCell::default(),
+            fetch_meta: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),

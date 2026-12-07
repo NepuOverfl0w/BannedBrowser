@@ -46,6 +46,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Fetch Metadata request headers (Fetch Metadata §2): `Sec-Fetch-Site`, `Sec-Fetch-Mode`
+  and `Sec-Fetch-Dest` on requests to potentially trustworthy URLs, from `fetch()`, XHR,
+  images, scripts, fonts, navigation preloads and frame navigations; the site is the least
+  related URL of the redirect chain. The document's referrer policy (`<meta
+  name=referrer>`, legacy keywords included) is the default for its requests (Fetch §4.1
+  main fetch step 8), and a frame navigation or form submission sends the source
+  document's URL as its referrer.
 - Service worker navigation preload (Service Workers §3.6, Handle Fetch step 22):
   `registration.navigationPreload` (`enable()`, `disable()`, `setHeaderValue()`,
   `getState()`, in windows and workers), and a navigation's `FetchEvent.preloadResponse`:
