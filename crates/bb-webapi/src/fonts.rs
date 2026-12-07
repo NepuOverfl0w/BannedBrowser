@@ -72,6 +72,8 @@ pub struct Face {
     /// The `src` list ([[Urls]]), for a face made from a string.
     sources: Option<Vec<Source>>,
     font: Option<bb_text::FontId>,
+    /// A CSS-connected face (§2.3): made from an `@font-face` rule of its document.
+    css: bool,
 }
 
 /// A FontFaceSet's state.
@@ -102,10 +104,17 @@ pub struct FontState {
     /// The FontFaceSet of each document (by document index; a worker uses its main index).
     by_doc: HashMap<u32, usize>,
     waiters: Vec<Waiter>,
+    /// Each document's CSS-connected faces, in rule order: (rule key, face id, object).
+    css: HashMap<u32, Vec<(String, u64, ObjRef)>>,
+    /// The document state each document's faces were last synced with: (generation, nodes).
+    synced: HashMap<u32, (u64, usize)>,
 }
 
 impl FontState {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        for faces in self.css.values() {
+            out.extend(faces.iter().map(|f| f.2));
+        }
         for s in &self.sets {
             out.extend(s.obj);
             out.extend(s.members.iter().map(|m| m.1));
@@ -399,23 +408,15 @@ pub fn font_face_ctor(vm: &mut Vm, c: NativeCall) -> R {
         }
         None => None,
     };
-    let id = {
-        let mut st = h.fonts.borrow_mut();
-        st.faces.push(Face {
-            family: family.unwrap_or_default(),
-            descriptors,
-            status: Status::Unloaded,
-            sources,
-            font: None,
-        });
-        st.faces.len() as u64 - 1
+    let face = Face {
+        family: family.unwrap_or_default(),
+        descriptors,
+        status: Status::Unloaded,
+        sources,
+        font: None,
+        css: false,
     };
-    let o = vm.new_host_object(Some(proto), C::FontFace as u32, id, false);
-    let p = vm.new_promise(None);
-    let (resolve, reject) = vm.create_resolving_functions(p);
-    set_slot(vm, o, F_LOADED, Value::Object(p));
-    set_slot(vm, o, F_RESOLVE, resolve);
-    set_slot(vm, o, F_REJECT, reject);
+    let (id, o) = new_face(vm, &h, proto, face);
     if !ok {
         // A family, descriptor or source that doesn't parse: the attributes become the
         // empty string and the face is in error.
@@ -434,6 +435,22 @@ pub fn font_face_ctor(vm: &mut Vm, c: NativeCall) -> R {
         queue_settle(vm, &h, o, decoded);
     }
     Ok(Value::Object(o))
+}
+
+/// A FontFace object for `face`, with its pending loaded promise.
+fn new_face(vm: &mut Vm, h: &Host, proto: ObjRef, face: Face) -> (u64, ObjRef) {
+    let id = {
+        let mut st = h.fonts.borrow_mut();
+        st.faces.push(face);
+        st.faces.len() as u64 - 1
+    };
+    let o = vm.new_host_object(Some(proto), C::FontFace as u32, id, false);
+    let p = vm.new_promise(None);
+    let (resolve, reject) = vm.create_resolving_functions(p);
+    set_slot(vm, o, F_LOADED, Value::Object(p));
+    set_slot(vm, o, F_RESOLVE, resolve);
+    set_slot(vm, o, F_REJECT, reject);
+    (id, o)
 }
 
 /// Decode `bytes` as face `id`'s font into the font system.
@@ -712,7 +729,9 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         "fonts",
         |vm, c| {
             let (h, n) = crate::host::this_node(vm, &c.this, C::Document)?;
-            Ok(Value::Object(set_of_doc(vm, &h, n.doc)))
+            let o = set_of_doc(vm, &h, n.doc);
+            sync_css(vm, &h, n.doc)?;
+            Ok(Value::Object(o))
         },
         None,
     );
@@ -929,12 +948,20 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "add", 1, |vm, c| {
         let (h, s, o) = this_set(vm, &c)?;
         let (id, f) = face_arg(vm, &c.arg(0))?;
+        // §3.3 step 2: a CSS-connected face belongs to its document's set only.
+        if is_css(&h, id) {
+            return throw(vm, "InvalidModificationError", "the font face comes from an @font-face rule");
+        }
         add(vm, &h, s, id, f);
         Ok(Value::Object(o))
     });
     op(vm, proto, "delete", 1, |vm, c| {
         let (h, s, _) = this_set(vm, &c)?;
         let (id, f) = face_arg(vm, &c.arg(0))?;
+        // §3.4 step 1: CSS-connected faces stay.
+        if is_css(&h, id) {
+            return Ok(Value::Bool(false));
+        }
         let removed = {
             let mut st = h.fonts.borrow_mut();
             let set = &mut st.sets[s];
@@ -954,7 +981,16 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "clear", 0, |vm, c| {
         let (h, s, _) = this_set(vm, &c)?;
-        let members = std::mem::take(&mut h.fonts.borrow_mut().sets[s].members);
+        // §3.5: clear() keeps the CSS-connected faces.
+        let members = {
+            let mut st = h.fonts.borrow_mut();
+            let st = &mut *st;
+            let all = std::mem::take(&mut st.sets[s].members);
+            let (css, rest): (Vec<_>, Vec<_>) =
+                all.into_iter().partition(|m| st.faces.get(m.0 as usize).is_some_and(|f| f.css));
+            st.sets[s].members = css;
+            rest
+        };
         for (id, f) in members {
             finish_loading(vm, &h, s, id, f, true)?;
         }
@@ -1117,6 +1153,178 @@ pub fn setup_load_event(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+}
+
+fn is_css(h: &Host, id: u64) -> bool {
+    h.fonts.borrow().faces.get(id as usize).is_some_and(|f| f.css)
+}
+
+// ---- CSS-connected faces (§2.3, §4.1) ----
+
+/// The `@font-face` rules of document `doc`'s `<style>` sheets (linked sheets aren't read
+/// here yet).
+fn css_rules(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<Vec<bb_style::FontFaceRule>> {
+    let texts = crate::host::with_doc(vm, h, doc, |d| {
+        d.shadow_including_descendants(bb_dom::Document::ROOT)
+            .into_iter()
+            .filter(|&n| d.is_html(n, "style") && d.tree_root(n) == bb_dom::Document::ROOT)
+            .map(|n| d.text_content(n))
+            .collect::<Vec<_>>()
+    })?;
+    if !texts.iter().any(|t| t.to_ascii_lowercase().contains("@font-face")) {
+        return Ok(Vec::new());
+    }
+    let sheets: Vec<bb_style::Sheet> = texts
+        .iter()
+        .map(|css| bb_style::Sheet {
+            origin: bb_style::Origin::Author,
+            stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
+            media: Default::default(),
+            scope: None,
+        })
+        .collect();
+    let media = bb_css::MediaContext { width: 800.0, height: 600.0, dark: false, print: false, dppx: 1.0 };
+    Ok(bb_style::Stylist::new(&sheets, media).font_faces)
+}
+
+/// Bring document `doc`'s set up to date with its `@font-face` rules: a CSS-connected face
+/// for each (first in the set, in rule order), and faces of removed rules leave. A face
+/// whose family an element with text uses starts loading (CSS Fonts §4.8.1: fonts load
+/// when used).
+pub(crate) fn sync_css(vm: &mut Vm, h: &Rc<Host>, doc: u32) -> JsResult<()> {
+    // Nothing to do while the document is unchanged since the last sync.
+    let Ok(state) = crate::host::with_doc(vm, h, doc, |d| (d.generation, d.len())) else { return Ok(()) };
+    if h.fonts.borrow().synced.get(&doc) == Some(&state) {
+        return Ok(());
+    }
+    h.fonts.borrow_mut().synced.insert(doc, state);
+    let rules = css_rules(vm, h, doc)?;
+    let had_any = h.fonts.borrow().css.get(&doc).is_some_and(|v| !v.is_empty());
+    if rules.is_empty() && !had_any {
+        return Ok(());
+    }
+    let set_obj = set_of_doc(vm, h, doc);
+    let set = h.fonts.borrow().by_doc[&doc];
+    let base = crate::host::base_url(h, doc);
+    let old = h.fonts.borrow_mut().css.remove(&doc).unwrap_or_default();
+    let mut current = Vec::new();
+    for r in rules {
+        let key = format!("{}\u{1}{:?}\u{1}{}\u{1}{}", r.family, r.sources, r.weight, r.italic);
+        if let Some(pos) =
+            old.iter().position(|o| o.0 == key && !current.iter().any(|c: &(String, u64, ObjRef)| c.1 == o.1))
+        {
+            current.push(old[pos].clone());
+            continue;
+        }
+        let sources = r
+            .sources
+            .iter()
+            .filter_map(|u| bb_url::Url::parse_with_base(u, Some(&base)).ok())
+            .map(|u| Source::Url(u.href()))
+            .collect();
+        let mut descriptors = DESCRIPTORS.map(|(_, d)| d.to_string());
+        descriptors[0] = if r.italic { "italic" } else { "normal" }.to_string();
+        descriptors[1] = r.weight.to_string();
+        let face = Face {
+            family: r.family.clone(),
+            descriptors,
+            status: Status::Unloaded,
+            sources: Some(sources),
+            font: None,
+            css: true,
+        };
+        let proto = h.proto(C::FontFace);
+        let (id, o) = new_face(vm, h, proto, face);
+        current.push((key, id, o));
+    }
+    // The set's members: the CSS-connected faces first, then the script-added ones.
+    {
+        let mut st = h.fonts.borrow_mut();
+        let st = &mut *st;
+        let rest: Vec<(u64, ObjRef)> = st.sets[set]
+            .members
+            .iter()
+            .filter(|m| st.faces.get(m.0 as usize).is_some_and(|f| !f.css))
+            .copied()
+            .collect();
+        let mut members: Vec<(u64, ObjRef)> = current.iter().map(|c| (c.1, c.2)).collect();
+        members.extend(rest);
+        st.sets[set].members = members;
+        st.sets[set].scope = None;
+        st.sets[set].loading.retain(|l| {
+            current.iter().any(|c| c.1 == l.0) || st.faces.get(l.0 as usize).is_some_and(|f| !f.css)
+        });
+        st.css.insert(doc, current.clone());
+    }
+    let _ = set_obj;
+    // Load the unloaded ones that text in the document uses.
+    let unloaded: Vec<(u64, ObjRef, String)> = {
+        let st = h.fonts.borrow();
+        current
+            .iter()
+            .filter_map(|c| {
+                let f = st.faces.get(c.1 as usize)?;
+                (f.status == Status::Unloaded).then(|| (c.1, c.2, f.family.to_ascii_lowercase()))
+            })
+            .collect()
+    };
+    if unloaded.is_empty() {
+        return Ok(());
+    }
+    let used = used_families(vm, h, doc)?;
+    for (id, o, family) in unloaded {
+        if used.contains(&family) {
+            load(vm, h, id, o)?;
+        }
+    }
+    Ok(())
+}
+
+/// The font families (lowercased) of the elements of document `doc` that have text.
+fn used_families(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<std::collections::HashSet<String>> {
+    crate::host::with_doc(vm, h, doc, |d| {
+        let mut out = std::collections::HashSet::new();
+        for n in d.shadow_including_descendants(bb_dom::Document::ROOT) {
+            if d.element(n).is_none() {
+                continue;
+            }
+            let has_text = d
+                .children(n)
+                .any(|c| matches!(&d.node(c).data, bb_dom::NodeData::Text(t) if !t.trim().is_empty()));
+            if !has_text {
+                continue;
+            }
+            let mut families: Vec<String> = h
+                .embedder
+                .computed_style(d, n)
+                .into_iter()
+                .filter(|(k, _)| k == "font-family")
+                .map(|(_, v)| v)
+                .collect();
+            // An embedder without styles: the element's own style attribute.
+            if families.is_empty() {
+                if let Some(style) = d.attr(n, "style") {
+                    for decl in style.split(';') {
+                        if let Some((k, v)) = decl.split_once(':') {
+                            match k.trim().to_ascii_lowercase().as_str() {
+                                "font-family" => families.push(v.to_string()),
+                                "font" => families
+                                    .extend(bb_paint::canvas2d::parse_font(v).map(|f| f.families.join(","))),
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+            }
+            for v in families {
+                for f in split_top_level(&v) {
+                    let f = f.trim();
+                    out.insert(unquote(f).unwrap_or_else(|| f.to_string()).to_ascii_lowercase());
+                }
+            }
+        }
+        out
+    })
 }
 
 // ---- canvas ----

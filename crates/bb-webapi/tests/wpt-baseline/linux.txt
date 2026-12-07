@@ -2832,12 +2832,7 @@ html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html	Image
 html/canvas/element/pixel-manipulation/2d.imageData.put.basic.rgba.float16.html	putImageData() puts 16-bit floating point image data from getImageData() onto the canvas
 html/canvas/element/pixel-manipulation/2d.imageData.put.nonfinite.html	putImageData() throws TypeError if arguments are not finite
 html/canvas/element/reset/2d.reset.state.filter.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.font_kerning.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.font_stretch.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.font_variant_caps.html	check that the state is reset
 html/canvas/element/reset/2d.reset.state.image_smoothing_quality.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.text_rendering.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.word_spacing.html	check that the state is reset
 html/canvas/element/shadows/2d.shadow.alpha.2.html	Shadow color alpha components are used
 html/canvas/element/shadows/2d.shadow.alpha.3.html	Shadows are affected by globalAlpha
 html/canvas/element/shadows/2d.shadow.alpha.4.html	Shadows with alpha components are correctly affected by globalAlpha
@@ -2865,42 +2860,12 @@ html/canvas/element/shadows/2d.shadow.stroke.cap.2.html	Shadows are drawn for st
 html/canvas/element/shadows/2d.shadow.stroke.join.2.html	Shadows are drawn for stroke joins
 html/canvas/element/shadows/2d.shadow.transform.1.html	Shadows take account of transformations
 html/canvas/element/shadows/2d.shadow.transform.2.html	Shadow offsets are not affected by transformations
-html/canvas/element/text/2d.text.draw.align.center.html	textAlign center is the center of the em squares (not the bounding box)
-html/canvas/element/text/2d.text.draw.align.end.ltr.html	textAlign end with ltr is the right edge
 html/canvas/element/text/2d.text.draw.align.end.rtl.html	textAlign end with rtl is the left edge
-html/canvas/element/text/2d.text.draw.align.left.html	textAlign left is the left of the first em square (not the bounding box)
-html/canvas/element/text/2d.text.draw.align.right.html	textAlign right is the right of the last em square (not the bounding box)
-html/canvas/element/text/2d.text.draw.align.start.ltr.html	textAlign start with ltr is the left edge
 html/canvas/element/text/2d.text.draw.align.start.rtl.html	textAlign start with rtl is the right edge
-html/canvas/element/text/2d.text.draw.baseline.alphabetic.html	Canvas test: 2d.text.draw.baseline.alphabetic
-html/canvas/element/text/2d.text.draw.baseline.bottom.html	textBaseline bottom is the bottom of the em square (not the bounding box)
-html/canvas/element/text/2d.text.draw.baseline.hanging.html	Canvas test: 2d.text.draw.baseline.hanging
 html/canvas/element/text/2d.text.draw.baseline.ideographic.html	Canvas test: 2d.text.draw.baseline.ideographic
-html/canvas/element/text/2d.text.draw.baseline.middle.html	textBaseline middle is the middle of the em square (not the bounding box)
-html/canvas/element/text/2d.text.draw.baseline.top.html	textBaseline top is the top of the em square (not the bounding box)
-html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html	fillText handles maxWidth based on line size, not bounding box size
-html/canvas/element/text/2d.text.draw.fontface.html	Canvas test: 2d.text.draw.fontface
 html/canvas/element/text/2d.text.draw.fontface.notinpage.html	@font-face fonts should work even if they are not used in the page
 html/canvas/element/text/2d.text.draw.fontface.repeat.html	Draw with the font immediately, then wait a bit until and draw again. (This crashes some version of WebKit.)
-html/canvas/element/text/2d.text.draw.space.basic.html	U+0020 is rendered the correct size (1em wide)
-html/canvas/element/text/2d.text.draw.space.collapse.end.html	Space characters at the end of a line are NOT collapsed
-html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html	Non-space characters are not converted to U+0020 and collapsed
-html/canvas/element/text/2d.text.draw.space.collapse.other.html	Space characters are converted to U+0020, and are NOT collapsed
-html/canvas/element/text/2d.text.draw.space.collapse.space.html	Space characters are converted to U+0020, and are NOT collapsed
-html/canvas/element/text/2d.text.draw.space.collapse.start.html	Space characters at the start of a line are NOT collapsed
-html/canvas/element/text/2d.text.drawing.style.absolute.spacing.html	Testing letter spacing and word spacing with absolute length
-html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html	Testing letter spacing and word spacing with font-relative length
 html/canvas/element/text/2d.text.drawing.style.fontKerning.html	Testing basic functionalities of fontKerning for canvas
-html/canvas/element/text/2d.text.drawing.style.fontKerning.with.uppercase.html	Testing basic functionalities of fontKerning for canvas
-html/canvas/element/text/2d.text.drawing.style.fontStretch.settings.html	Testing value setting of fontStretch in Canvas
-html/canvas/element/text/2d.text.drawing.style.fontVariant.settings.html	Testing basic functionalities of fontVariant for canvas
-html/canvas/element/text/2d.text.drawing.style.invalid.spacing.html	Testing letter spacing and word spacing with invalid units
-html/canvas/element/text/2d.text.drawing.style.letterSpacing.change.font.html	Set letter spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/element/text/2d.text.drawing.style.letterSpacing.measure.html	Testing letter spacing with different length units
-html/canvas/element/text/2d.text.drawing.style.nonfinite.spacing.html	Testing letter spacing and word spacing with nonfinite inputs
-html/canvas/element/text/2d.text.drawing.style.textRendering.settings.html	Testing basic functionalities of textRendering in Canvas
-html/canvas/element/text/2d.text.drawing.style.wordSpacing.change.font.html	Set word spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/element/text/2d.text.drawing.style.wordSpacing.measure.html	Testing word spacing with different length units
 html/canvas/element/text/2d.text.font.parse.basic.html	Canvas test: 2d.text.font.parse.basic
 html/canvas/element/text/2d.text.font.parse.complex.html	Canvas test: 2d.text.font.parse.complex
 html/canvas/element/text/2d.text.font.parse.complex2.html	Canvas test: 2d.text.font.parse.complex2
@@ -2910,19 +2875,9 @@ html/canvas/element/text/2d.text.font.parse.size.percentage.html	Canvas test: 2d
 html/canvas/element/text/2d.text.fontVariantCaps2.html	Testing small caps setting in fontVariant
 html/canvas/element/text/2d.text.lang.default.html	Canvas test: 2d.text.lang.default
 html/canvas/element/text/2d.text.measure.actualBoundingBox.combining-mark-offset.html	measureText() bounding box ascent and descent include the offset of combining marks
-html/canvas/element/text/2d.text.measure.actualBoundingBox.html	Testing actualBoundingBox
-html/canvas/element/text/2d.text.measure.actualBoundingBox.small-font.html	Testing that actualBoundingBox metrics are precise at small font sizes
-html/canvas/element/text/2d.text.measure.actualBoundingBox.whitespace.html	Testing actualBoundingBox with leading/trailing whitespace
 html/canvas/element/text/2d.text.measure.baselines.html	Testing baselines
-html/canvas/element/text/2d.text.measure.emHeights-low-ascent.html	Testing emHeights with reduced ascent metric
-html/canvas/element/text/2d.text.measure.emHeights-zero-descent.html	Testing emHeights with zero descent metric
-html/canvas/element/text/2d.text.measure.emHeights.html	Testing emHeights
 html/canvas/element/text/2d.text.measure.fillTextCluster-options.tentative.html	Test that fillTextCluster() correctly applies the options passed as a dictionary.
 html/canvas/element/text/2d.text.measure.fillTextCluster-range.tentative.html	Test that getTextClusters() and fillTextCluster() correctly render different ranges of the input text.
-html/canvas/element/text/2d.text.measure.fontBoundingBox-reduced-ascent.html	Testing fontBoundingBox for OffscreenCanvas with reduced ascent metric
-html/canvas/element/text/2d.text.measure.fontBoundingBox-zero-descent.html	Testing fontBoundingBox for OffscreenCanvas with zero descent metric
-html/canvas/element/text/2d.text.measure.fontBoundingBox.ahem.html	Testing fontBoundingBox for font ahem
-html/canvas/element/text/2d.text.measure.fontBoundingBox.html	Testing fontBoundingBox measurements
 html/canvas/element/text/2d.text.measure.getActualBoundingBox-exceptions.tentative.html	Check that TextMetrics::getActualBoundingBox() throws when using invalid indexes.
 html/canvas/element/text/2d.text.measure.getActualBoundingBox-full-text.tentative.html	Test TextMetrics::getActualBoundingBox() for the full length of the string for some edge cases, with direction ltr and directional-override
 html/canvas/element/text/2d.text.measure.getActualBoundingBox-full-text.tentative.html	Test TextMetrics::getActualBoundingBox() for the full length of the string for some edge cases, with direction ltr and no-directional-override
@@ -3018,9 +2973,7 @@ html/canvas/element/text/2d.text.measure.strokeTextCluster-range.tentative.html	
 html/canvas/element/text/2d.text.measure.text-clusters-exceptions.tentative.html	Check that TextMetrics::getTextClusters() throws when using invalid indexes.
 html/canvas/element/text/2d.text.measure.text-clusters-position.tentative.html	Test that TextMetrics::getTextClusters() returns clusters that are positioned according to the target align and baseline passed as options.
 html/canvas/element/text/2d.text.measure.text-clusters-split.tentative.html	Test that getTextClusters() splits the input correctly into the minimal clusters, keeping emojis together.
-html/canvas/element/text/2d.text.measure.width.basic.html	The width of character is same as font used
 html/canvas/element/text/2d.text.measure.width.nullCharacter.html	Null character does not take up space
-html/canvas/element/text/2d.text.measure.width.space.html	Space characters are converted to U+0020 and NOT collapsed
 html/canvas/element/text/2d.text.shape.actualBoundingBox-exceptions.tentative.html	Check that ShapedText::actualBoundingBox() throws when using invalid indexes.
 html/canvas/element/text/2d.text.shape.actualBoundingBox-full-text.tentative.html	Test ShapedText::actualBoundingBox() for the full length of the string for some edge cases, with direction ltr and directional-override
 html/canvas/element/text/2d.text.shape.actualBoundingBox-full-text.tentative.html	Test ShapedText::actualBoundingBox() for the full length of the string for some edge cases, with direction ltr and no-directional-override
@@ -3409,18 +3362,8 @@ html/canvas/offscreen/pixel-manipulation/2d.imageData.put.nonfinite.html	putImag
 html/canvas/offscreen/pixel-manipulation/2d.imageData.put.nonfinite.worker.js	putImageData() throws TypeError if arguments are not finite
 html/canvas/offscreen/reset/2d.reset.state.filter.html	check that the state is reset
 html/canvas/offscreen/reset/2d.reset.state.filter.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_kerning.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_kerning.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_stretch.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_stretch.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_variant_caps.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.font_variant_caps.worker.js	check that the state is reset
 html/canvas/offscreen/reset/2d.reset.state.image_smoothing_quality.html	check that the state is reset
 html/canvas/offscreen/reset/2d.reset.state.image_smoothing_quality.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.text_rendering.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.text_rendering.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.word_spacing.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.word_spacing.worker.js	check that the state is reset
 html/canvas/offscreen/shadows/2d.shadow.alpha.2.html	Shadow color alpha components are used
 html/canvas/offscreen/shadows/2d.shadow.alpha.2.worker.js	Shadow color alpha components are used
 html/canvas/offscreen/shadows/2d.shadow.alpha.3.html	Shadows are affected by globalAlpha
@@ -3473,32 +3416,8 @@ html/canvas/offscreen/shadows/2d.shadow.transform.2.html	Shadow offsets are not 
 html/canvas/offscreen/shadows/2d.shadow.transform.2.worker.js	Shadow offsets are not affected by transformations
 html/canvas/offscreen/text/2d.text.draw.baseline.ideographic.html	OffscreenCanvas test: 2d.text.draw.baseline.ideographic
 html/canvas/offscreen/text/2d.text.draw.baseline.ideographic.worker.js	2d
-html/canvas/offscreen/text/2d.text.drawing.style.absolute.spacing.html	Testing letter spacing and word spacing with absolute length
-html/canvas/offscreen/text/2d.text.drawing.style.absolute.spacing.worker.js	Testing letter spacing and word spacing with absolute length
-html/canvas/offscreen/text/2d.text.drawing.style.font-relative.spacing.html	Testing letter spacing and word spacing with font-relative length
-html/canvas/offscreen/text/2d.text.drawing.style.font-relative.spacing.worker.js	Testing letter spacing and word spacing with font-relative length
 html/canvas/offscreen/text/2d.text.drawing.style.fontKerning.html	Testing basic functionalities of fontKerning for canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontKerning.with.uppercase.html	Testing basic functionalities of fontKerning for canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontKerning.with.uppercase.worker.js	Testing basic functionalities of fontKerning for canvas
 html/canvas/offscreen/text/2d.text.drawing.style.fontKerning.worker.js	Testing basic functionalities of fontKerning for canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontStretch.settings.html	Testing value setting of fontStretch in Canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontStretch.settings.worker.js	Testing value setting of fontStretch in Canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontVariant.settings.html	Testing basic functionalities of fontVariant for canvas
-html/canvas/offscreen/text/2d.text.drawing.style.fontVariant.settings.worker.js	Testing basic functionalities of fontVariant for canvas
-html/canvas/offscreen/text/2d.text.drawing.style.invalid.spacing.html	Testing letter spacing and word spacing with invalid units
-html/canvas/offscreen/text/2d.text.drawing.style.invalid.spacing.worker.js	Testing letter spacing and word spacing with invalid units
-html/canvas/offscreen/text/2d.text.drawing.style.letterSpacing.change.font.html	Set letter spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/offscreen/text/2d.text.drawing.style.letterSpacing.change.font.worker.js	Set letter spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/offscreen/text/2d.text.drawing.style.letterSpacing.measure.html	Testing letter spacing with different length units
-html/canvas/offscreen/text/2d.text.drawing.style.letterSpacing.measure.worker.js	Testing letter spacing with different length units
-html/canvas/offscreen/text/2d.text.drawing.style.nonfinite.spacing.html	Testing letter spacing and word spacing with nonfinite inputs
-html/canvas/offscreen/text/2d.text.drawing.style.nonfinite.spacing.worker.js	Testing letter spacing and word spacing with nonfinite inputs
-html/canvas/offscreen/text/2d.text.drawing.style.textRendering.settings.html	Testing basic functionalities of textRendering in Canvas
-html/canvas/offscreen/text/2d.text.drawing.style.textRendering.settings.worker.js	Testing basic functionalities of textRendering in Canvas
-html/canvas/offscreen/text/2d.text.drawing.style.wordSpacing.change.font.html	Set word spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/offscreen/text/2d.text.drawing.style.wordSpacing.change.font.worker.js	Set word spacing and word spacing to font dependent value and verify it works after font change.
-html/canvas/offscreen/text/2d.text.drawing.style.wordSpacing.measure.html	Testing word spacing with different length units
-html/canvas/offscreen/text/2d.text.drawing.style.wordSpacing.measure.worker.js	Testing word spacing with different length units
 html/canvas/offscreen/text/2d.text.font.parse.basic.html	OffscreenCanvas test: 2d.text.font.parse.basic
 html/canvas/offscreen/text/2d.text.font.parse.basic.worker.js	2d
 html/canvas/offscreen/text/2d.text.font.parse.complex.html	OffscreenCanvas test: 2d.text.font.parse.complex

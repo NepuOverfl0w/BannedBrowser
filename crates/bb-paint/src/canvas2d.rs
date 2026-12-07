@@ -1010,7 +1010,97 @@ pub struct State {
     pub text_baseline: String,
     pub direction: String,
     pub smoothing: bool,
-    pub letter_spacing: f32,
+    /// letterSpacing and wordSpacing (CSS lengths, resolved against the font as text draws).
+    pub letter_spacing: Spacing,
+    pub word_spacing: Spacing,
+    /// fontKerning, fontStretch, fontVariantCaps and textRendering (their enum values).
+    pub font_kerning: &'static str,
+    pub font_stretch: &'static str,
+    pub font_variant_caps: &'static str,
+    pub text_rendering: &'static str,
+}
+
+/// A CanvasTextDrawingStyles spacing: a CSS `<length>` (HTML §4.12.5.1.8 letterSpacing and
+/// wordSpacing), kept with its unit so font-relative lengths follow the font.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Spacing {
+    pub value: f32,
+    /// The lowercased unit.
+    pub unit: String,
+}
+
+impl Default for Spacing {
+    fn default() -> Self {
+        Spacing { value: 0.0, unit: "px".into() }
+    }
+}
+
+impl Spacing {
+    /// Parse a CSS `<length>` (CSS Values §6); None for anything else.
+    pub fn parse(s: &str) -> Option<Spacing> {
+        let s = s.trim();
+        let split = s.find(|c: char| c.is_ascii_alphabetic())?;
+        let (num, unit) = s.split_at(split);
+        let unit = unit.to_ascii_lowercase();
+        if !matches!(
+            unit.as_str(),
+            "px" | "em" | "rem" | "ex" | "ch" | "ic" | "in" | "cm" | "mm" | "q" | "pt" | "pc"
+        ) || num.is_empty()
+            || num.ends_with('.')
+            || num.contains(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E')))
+        {
+            return None;
+        }
+        let value = num.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        Some(if value == 0.0 { Spacing::default() } else { Spacing { value, unit } })
+    }
+
+    /// The serialization (a zero length is "0px").
+    pub fn css(&self) -> String {
+        format!("{}{}", self.value, self.unit)
+    }
+
+    /// The length in px for a font of `size` px and x-height `x_height` (in em).
+    pub fn px(&self, size: f32, x_height: f32) -> f32 {
+        let per = match self.unit.as_str() {
+            "em" | "ic" => size,
+            "ex" => x_height * size,
+            "ch" => 0.5 * size,
+            "rem" => 16.0,
+            "in" => 96.0,
+            "cm" => 96.0 / 2.54,
+            "mm" => 96.0 / 25.4,
+            "q" => 96.0 / 101.6,
+            "pt" => 96.0 / 72.0,
+            "pc" => 16.0,
+            _ => 1.0,
+        };
+        self.value * per
+    }
+}
+
+/// The advance of shaped `text` with letter spacing `ls` after each character and word
+/// spacing `ws` after each word separator.
+fn spaced_width(shaped: &bb_text::ShapedText, text: &str, ls: f32, ws: f32) -> f32 {
+    let chars = text.chars().count() as f32;
+    let separators = text.chars().filter(|&c| is_word_separator(c)).count() as f32;
+    shaped.width + ls * chars + ws * separators
+}
+
+/// The word spacing after the glyph of cluster `cluster` (byte offset) in `text`.
+fn word_gap(text: &str, cluster: u32, ws: f32) -> f32 {
+    if ws == 0.0 {
+        return 0.0;
+    }
+    match text.get(cluster as usize..).and_then(|t| t.chars().next()) {
+        Some(c) if is_word_separator(c) => ws,
+        _ => 0.0,
+    }
+}
+
+/// CSS word-separator characters (CSS Text §7.1): word-spacing applies after them.
+fn is_word_separator(c: char) -> bool {
+    matches!(c, ' ' | '\u{a0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039f}' | '\u{1091f}')
 }
 
 impl Default for State {
@@ -1037,7 +1127,12 @@ impl Default for State {
             text_baseline: "alphabetic".to_string(),
             direction: "inherit".to_string(),
             smoothing: true,
-            letter_spacing: 0.0,
+            letter_spacing: Spacing::default(),
+            word_spacing: Spacing::default(),
+            font_kerning: "auto",
+            font_stretch: "normal",
+            font_variant_caps: "normal",
+            text_rendering: "auto",
         }
     }
 }
@@ -1680,12 +1775,18 @@ impl Context2D {
         (shaped, metrics, size)
     }
 
+    /// letterSpacing and wordSpacing in px for the current font.
+    fn spacings(&self, size: f32, x_height: f32) -> (f32, f32) {
+        (self.state.letter_spacing.px(size, x_height), self.state.word_spacing.px(size, x_height))
+    }
+
     /// HTML measureText (TextMetrics): width, actual and font bounding boxes, baselines.
     pub fn measure_text(&self, text: &str) -> TextMetrics {
         let text: String =
             text.chars().map(|c| if matches!(c, '\t' | '\n' | '\x0C' | '\r') { ' ' } else { c }).collect();
         let (shaped, m, size) = self.shape(&text);
-        let width = shaped.width + self.state.letter_spacing * text.chars().count() as f32;
+        let (ls, ws) = self.spacings(size, m.x_height);
+        let width = spaced_width(&shaped, &text, ls, ws);
         let (ascent, descent) = (m.ascent * size, m.descent * size);
         let anchor = self.anchor_x(width);
         let base = self.baseline_offset(ascent, descent);
@@ -1711,7 +1812,7 @@ impl Context2D {
                     }
                 }
             }
-            pen += g.x_advance + self.state.letter_spacing;
+            pen += g.x_advance + ls + word_gap(&text, g.cluster, ws);
         }
         if minx > maxx {
             (minx, maxx, miny, maxy) = (0.0, 0.0, 0.0, 0.0);
@@ -1764,7 +1865,8 @@ impl Context2D {
         let text: String =
             text.chars().map(|c| if matches!(c, '\t' | '\n' | '\x0C' | '\r') { ' ' } else { c }).collect();
         let (shaped, m, size) = self.shape(&text);
-        let width = shaped.width + self.state.letter_spacing * text.chars().count() as f32;
+        let (ls, ws) = self.spacings(size, m.x_height);
+        let width = spaced_width(&shaped, &text, ls, ws);
         let squeeze = match max_width {
             Some(mw) if width > mw && width > 0.0 => mw / width,
             _ => 1.0,
@@ -1795,7 +1897,7 @@ impl Context2D {
                         }
                     }
                 }
-                pen += g.x_advance + self.state.letter_spacing;
+                pen += g.x_advance + ls + word_gap(&text, g.cluster, ws);
             }
         }
         if stroke {

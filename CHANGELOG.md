@@ -46,6 +46,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CSS-connected font faces (CSS Font Loading §2.3): a document's `@font-face` rules (in its
+  `<style>` sheets) are FontFaces at the start of `document.fonts`, which `add()` refuses,
+  `delete()` keeps and `clear()` leaves. One starts loading once an element with text uses
+  its family, so `document.fonts.ready` waits for it, and canvas text then draws with it.
+- Canvas 2D text styles: `letterSpacing` and `wordSpacing` take any CSS length unit and
+  keep it, so font-relative spacing follows the font; word spacing applies after word
+  separators. `fontKerning`, `fontStretch`, `fontVariantCaps` and `textRendering` keep
+  their enum values (they don't change rendering yet).
 - The CSS Font Loading API in windows and workers: FontFace (family, the ten descriptors
   with their CSS Fonts grammars, string `src` lists of url()/local() and binary sources,
   `status`, `loaded`, `load()`), FontFaceSet (`document.fonts`, `self.fonts` and

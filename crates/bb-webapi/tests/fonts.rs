@@ -16,7 +16,22 @@ impl Embedder for Page {
     fn fetch_script(&self, _: &Url) -> Result<String, String> {
         Err("no external scripts".into())
     }
+    /// The bundled font at https://example.test/mono.ttf; nothing else.
+    fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
+        if req.url.href() != "https://example.test/mono.ttf" {
+            return Err("no network".into());
+        }
+        Ok(bb_webapi::net::HttpResponse {
+            url: req.url,
+            status: 200,
+            status_text: "OK".into(),
+            headers: vec![("content-type".into(), "font/ttf".into())],
+            body: std::fs::read(MONO).map_err(|e| e.to_string())?,
+        })
+    }
 }
+
+const MONO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fonts/LiberationMono-Regular.ttf");
 
 /// A script prelude that defines `FONT` as an ArrayBuffer of a monospace TrueType font
 /// (Liberation Mono: every advance is 0.6 em).
@@ -139,4 +154,85 @@ fn url_sources_that_fail_reject_with_a_network_error() {
            out = r.join('|');\
          })().catch(e => { out = 'error ' + e; });");
     assert_eq!(got, "true|loading|NetworkError|error");
+}
+
+fn run_page(html: &str, src: &str) -> String {
+    let mut w = Window::new(Url::parse("https://example.test/").unwrap(), Rc::new(Page));
+    w.load_html(html);
+    if let Err(e) = w.vm.run_script(src) {
+        panic!("{}", w.vm.describe(&e));
+    }
+    for _ in 0..8 {
+        w.vm.run_jobs();
+        w.run_tasks();
+    }
+    w.vm.run_jobs();
+    match w.vm.run_script("String(out)") {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        Ok(v) => format!("{v:?}"),
+        Err(e) => panic!("{}", w.vm.describe(&e)),
+    }
+}
+
+#[test]
+fn font_face_rules_are_css_connected_faces_that_load_when_used() {
+    let html = "<!doctype html><style>@font-face { font-family: 'Css Mono'; src: url(mono.ttf); }\
+         @font-face { font-family: Unused; src: url(unused.ttf); font-weight: bold; }</style>\
+         <span style=\"font-family: 'Css Mono'\">A</span>";
+    let got = run_page(
+        html,
+        "var out = 'pending'; (async () => {\
+           var r = [];\
+           var fonts = document.fonts;\
+           var faces = [...fonts];\
+           r.push(fonts.size, faces[0].family, faces[1].family, faces[1].weight, faces[1].status);\
+           await fonts.ready;\
+           r.push(faces[0].status, faces[1].status);\
+           try { fonts.add(faces[0]); } catch (e) { r.push(e.name); }\
+           r.push(fonts.delete(faces[0]));\
+           var mine = new FontFace('Mine', 'url(x.ttf)'); fonts.add(mine);\
+           fonts.clear(); r.push(fonts.size, fonts.has(mine));\
+           var ctx = document.createElement('canvas').getContext('2d');\
+           ctx.font = '20px \"Css Mono\"';\
+           r.push(Math.round(ctx.measureText('iiiii').width));\
+           out = r.join('|');\
+         })().catch(e => { out = 'error ' + e; });",
+    );
+    assert_eq!(
+        got,
+        "2|Css Mono|Unused|700|unloaded|loaded|unloaded|InvalidModificationError|false|2|false|60"
+    );
+}
+
+#[test]
+fn text_spacing_and_enumerated_text_styles() {
+    let got = run_page(
+        "<!doctype html><body>",
+        "var r = [];\
+         var ctx = document.createElement('canvas').getContext('2d');\
+         ctx.font = '20px monospace';\
+         r.push(ctx.letterSpacing, ctx.wordSpacing);\
+         ctx.letterSpacing = '1EM'; ctx.wordSpacing = '-0.5em';\
+         r.push(ctx.letterSpacing, ctx.wordSpacing);\
+         for (var bad of ['3', 'px', '1e', 'Infinitypx', '1 px', '1%']) { ctx.letterSpacing = bad; }\
+         ctx.letterSpacing = '0em'; r.push(ctx.letterSpacing);\
+         ctx.wordSpacing = '0px';\
+         var plain = ctx.measureText('a b c').width;\
+         ctx.wordSpacing = '5px';\
+         r.push(Math.round(ctx.measureText('a b c').width - plain));\
+         ctx.wordSpacing = '1em'; ctx.font = '10px monospace';\
+         var ten = ctx.measureText('a b').width; ctx.wordSpacing = '0px';\
+         r.push(Math.round(ten - ctx.measureText('a b').width));\
+         r.push(ctx.fontKerning, ctx.fontStretch, ctx.fontVariantCaps, ctx.textRendering);\
+         ctx.fontStretch = 'Condensed'; ctx.fontStretch = 'semi-expanded';\
+         ctx.textRendering = 'optimizespeed'; ctx.fontKerning = 'none'; ctx.fontVariantCaps = 'unicase';\
+         r.push(ctx.fontStretch, ctx.textRendering, ctx.fontKerning, ctx.fontVariantCaps);\
+         ctx.save(); ctx.fontKerning = 'normal'; ctx.restore(); r.push(ctx.fontKerning);\
+         ctx.reset(); r.push(ctx.fontKerning, ctx.letterSpacing);\
+         var out = r.join('|');",
+    );
+    assert_eq!(
+        got,
+        "0px|0px|1em|-0.5em|0px|10|10|auto|normal|normal|auto|semi-expanded|auto|none|unicase|none|auto|0px"
+    );
 }

@@ -380,6 +380,11 @@ fn with_text_ctx<T>(
 ) -> JsResult<T> {
     let (h, key, _) = ctx_key(vm, c)?;
     let element = (key & crate::offscreen::OFFSCREEN == 0).then(|| NodeRef::unpack(key));
+    // The document's @font-face rules (a worker has no document).
+    let doc = element.map_or(h.main(), |n| n.doc);
+    if h.docs.borrow().get(doc as usize).is_some() {
+        crate::fonts::sync_css(vm, &h, doc)?;
+    }
     let scope = crate::fonts::scope_for(&h, element);
     with_ctx(vm, c, draw, |x| {
         x.fonts = scope;
@@ -989,14 +994,83 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             }
         },
     );
+    // HTML §4.12.5.1.8: letterSpacing and wordSpacing are CSS lengths (others are ignored).
     str_attr(
         vm,
         proto,
         "letterSpacing",
-        |x| format!("{}px", x.state.letter_spacing),
+        |x| x.state.letter_spacing.css(),
         |x, v| {
-            if let Some(n) = v.strip_suffix("px").and_then(|n| n.trim().parse::<f32>().ok()) {
-                x.state.letter_spacing = n;
+            if let Some(sp) = bb_paint::canvas2d::Spacing::parse(v) {
+                x.state.letter_spacing = sp;
+            }
+        },
+    );
+    str_attr(
+        vm,
+        proto,
+        "wordSpacing",
+        |x| x.state.word_spacing.css(),
+        |x, v| {
+            if let Some(sp) = bb_paint::canvas2d::Spacing::parse(v) {
+                x.state.word_spacing = sp;
+            }
+        },
+    );
+    // The enumerated text styles (CanvasFontKerning, CanvasFontStretch,
+    // CanvasFontVariantCaps, CanvasTextRendering): a value outside the enum is ignored.
+    str_attr(
+        vm,
+        proto,
+        "fontKerning",
+        |x| x.state.font_kerning.to_string(),
+        |x, v| {
+            if let Some(k) = pick(v, &["auto", "normal", "none"]) {
+                x.state.font_kerning = k;
+            }
+        },
+    );
+    str_attr(
+        vm,
+        proto,
+        "fontStretch",
+        |x| x.state.font_stretch.to_string(),
+        |x, v| {
+            if let Some(k) = pick(v, &FONT_STRETCHES) {
+                x.state.font_stretch = k;
+            }
+        },
+    );
+    str_attr(
+        vm,
+        proto,
+        "fontVariantCaps",
+        |x| x.state.font_variant_caps.to_string(),
+        |x, v| {
+            if let Some(k) = pick(
+                v,
+                &[
+                    "normal",
+                    "small-caps",
+                    "all-small-caps",
+                    "petite-caps",
+                    "all-petite-caps",
+                    "unicase",
+                    "titling-caps",
+                ],
+            ) {
+                x.state.font_variant_caps = k;
+            }
+        },
+    );
+    str_attr(
+        vm,
+        proto,
+        "textRendering",
+        |x| x.state.text_rendering.to_string(),
+        |x, v| {
+            if let Some(k) = pick(v, &["auto", "optimizeSpeed", "optimizeLegibility", "geometricPrecision"]) {
+                x.state.text_rendering = k;
             }
         },
     );
@@ -1281,6 +1355,24 @@ fn attr_index(vm: &Vm, c: &NativeCall) -> usize {
 }
 
 /// A string attribute of the context (DOMString; the setter ignores unknown values).
+/// CanvasFontStretch's values.
+const FONT_STRETCHES: [&str; 9] = [
+    "ultra-condensed",
+    "extra-condensed",
+    "condensed",
+    "semi-condensed",
+    "normal",
+    "semi-expanded",
+    "expanded",
+    "extra-expanded",
+    "ultra-expanded",
+];
+
+/// `v` as one of an enum's values (WebIDL enums match exactly).
+fn pick(v: &str, values: &[&'static str]) -> Option<&'static str> {
+    values.iter().copied().find(|k| *k == v)
+}
+
 fn str_attr(
     vm: &mut Vm,
     proto: ObjRef,
