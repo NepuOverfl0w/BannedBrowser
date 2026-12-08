@@ -154,6 +154,10 @@ struct StreamState {
     unacked: u32,
     /// The method may be sent again if the server never answered (RFC 9110 §9.2.2).
     idempotent: bool,
+    /// A streamed request's response head went to its sink (`Request::stream`).
+    head_streamed: bool,
+    /// Body bytes received (the body itself may have gone to a stream sink).
+    received: usize,
 }
 
 struct State {
@@ -375,11 +379,40 @@ impl Connection {
         };
         // Send the body (as flow control allows) and wait for the response.
         let mut s = self.lock();
+        let mut deadline = deadline;
         loop {
             if s.streams.get(&id).is_some_and(|st| !st.end_sent && st.error.is_none()) {
                 s = self.wait_for_io(s);
                 if let Err(e) = s.flush_body(id) {
                     s.fail_all(&e);
+                }
+            }
+            // A streamed request: hand the final response's head, then its body so far, to the
+            // sink (a content-coded body waits until it is complete).
+            if let (Some(sink), Some(st)) = (&req.stream, s.streams.get_mut(&id)) {
+                let streaming = st.error.is_none()
+                    && st.status.is_some_and(|status| crate::http::final_response(req, status, &st.headers));
+                let mut keep = true;
+                if streaming && !st.head_streamed {
+                    st.head_streamed = true;
+                    let mut head = build_response(req, StreamState::default(), self.secure);
+                    head.status = st.status.unwrap_or(0);
+                    head.headers = st.headers.clone();
+                    head.complete = false;
+                    head.streamed = true;
+                    keep = sink(crate::StreamPart::Head(&head));
+                    // The body may take as long as the server keeps it open.
+                    deadline = crate::http::far_future();
+                }
+                if keep && streaming && !st.body.is_empty() && !crate::http::content_coded(&st.headers) {
+                    let data = std::mem::take(&mut st.body);
+                    keep = sink(crate::StreamPart::Data(&data));
+                }
+                if !keep {
+                    s = self.wait_for_io(s);
+                    s.reset(id, CANCEL);
+                    s.streams.remove(&id);
+                    return Err(fail(NetError::new(NetErrorKind::Cancelled, "cancelled"), false));
                 }
             }
             if let Some(st) = s.streams.get(&id) {
@@ -390,7 +423,19 @@ impl Connection {
                 if st.done {
                     let st = s.streams.remove(&id).unwrap_or_default();
                     s.last_used = Instant::now();
-                    return Ok(build_response(req, st, self.secure));
+                    let streamed = st.head_streamed;
+                    let mut r = build_response(req, st, self.secure);
+                    if streamed {
+                        if let Some(sink) = &req.stream {
+                            // What's left: a content-coded body, decoded now.
+                            if !r.body.is_empty() && !sink(crate::StreamPart::Data(&r.body)) {
+                                return Err(fail(NetError::new(NetErrorKind::Cancelled, "cancelled"), false));
+                            }
+                        }
+                        r.body = Vec::new();
+                        r.streamed = true;
+                    }
+                    return Ok(r);
                 }
             } else {
                 return Err(fail(conn_err("stream lost"), false));
@@ -433,6 +478,7 @@ fn build_response(req: &Request, st: StreamState, secure: bool) -> Response {
         cache: crate::cache::CacheStatus::Network,
         complete: true,
         version: "HTTP/2",
+        streamed: false,
     }
 }
 
@@ -723,6 +769,7 @@ impl State {
                     return Ok(());
                 }
                 st.body.extend_from_slice(&data);
+                st.received += data.len();
                 if st.body.len() > MAX_BODY {
                     st.error = Some((NetError::new(NetErrorKind::Protocol, "response too large"), false));
                     self.reset(f.stream, CANCEL);
@@ -847,7 +894,7 @@ fn valid_field_value(value: &[u8]) -> bool {
 fn check_length(st: &mut StreamState) {
     if let Some(cl) = st.headers.get("content-length").and_then(|v| v.trim().parse::<usize>().ok()) {
         let no_body = matches!(st.status, Some(204) | Some(304));
-        if !no_body && cl != st.body.len() {
+        if !no_body && cl != st.received {
             st.done = false;
             st.error = Some((conn_err("content-length doesn't match the body"), false));
         }

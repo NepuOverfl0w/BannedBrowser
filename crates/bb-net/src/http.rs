@@ -85,6 +85,42 @@ impl Pool {
     }
 }
 
+/// Where a response body goes: collected, or handed to the request's stream sink as it
+/// arrives (`Request::stream`).
+pub(crate) enum Body<'a> {
+    Collect(Vec<u8>),
+    Stream(&'a crate::StreamSink, usize),
+}
+
+impl Body<'_> {
+    fn put(&mut self, data: &[u8]) -> NetResult<()> {
+        match self {
+            Body::Collect(v) => {
+                v.extend_from_slice(data);
+                if v.len() > MAX_BODY {
+                    return Err(NetError::new(NetErrorKind::Protocol, "response too large"));
+                }
+                Ok(())
+            }
+            Body::Stream(sink, n) => {
+                *n += data.len();
+                if data.is_empty() || sink(crate::StreamPart::Data(data)) {
+                    Ok(())
+                } else {
+                    Err(NetError::new(NetErrorKind::Cancelled, "cancelled"))
+                }
+            }
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Body::Collect(v) => v.len(),
+            Body::Stream(_, n) => *n,
+        }
+    }
+}
+
 /// A buffered reader that checks a deadline and cancellation while waiting.
 struct Reader<'a> {
     stream: &'a mut Stream,
@@ -156,7 +192,7 @@ impl<'a> Reader<'a> {
     fn read_exact_into(
         &mut self,
         mut n: usize,
-        out: &mut Vec<u8>,
+        out: &mut Body,
         progress: &mut dyn FnMut(usize),
     ) -> NetResult<bool> {
         while n > 0 {
@@ -164,25 +200,19 @@ impl<'a> Reader<'a> {
                 return Ok(false);
             }
             let take = n.min(self.available().len());
-            out.extend_from_slice(&self.buf[self.pos..self.pos + take]);
+            out.put(&self.buf[self.pos..self.pos + take])?;
             self.pos += take;
             n -= take;
             progress(out.len());
-            if out.len() > MAX_BODY {
-                return Err(NetError::new(NetErrorKind::Protocol, "response too large"));
-            }
         }
         Ok(true)
     }
 
-    fn read_to_end_into(&mut self, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<()> {
+    fn read_to_end_into(&mut self, out: &mut Body, progress: &mut dyn FnMut(usize)) -> NetResult<()> {
         loop {
-            out.extend_from_slice(self.available());
+            out.put(self.available())?;
             self.pos = self.buf.len();
             progress(out.len());
-            if out.len() > MAX_BODY {
-                return Err(NetError::new(NetErrorKind::Protocol, "response too large"));
-            }
             if self.fill()? == 0 {
                 return Ok(());
             }
@@ -339,7 +369,7 @@ fn read_fields(r: &mut Reader, allow_eof: bool) -> NetResult<Headers> {
 /// Decode a chunked body into `out`: Ok(true) when it ended properly, Ok(false) when it
 /// broke off (a malformed chunk, truncated data), and Err for a malformed trailer section,
 /// which is a protocol violation like a bad header field.
-fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<bool> {
+fn decode_chunked(r: &mut Reader, out: &mut Body, progress: &mut dyn FnMut(usize)) -> NetResult<bool> {
     match chunks(r, out, progress) {
         Ok(Chunks::Trailers) => {
             // Validate even though HTTP/1 trailer exposure is not implemented.
@@ -347,6 +377,8 @@ fn decode_chunked(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(us
             Ok(true)
         }
         Ok(Chunks::Truncated) => Ok(false),
+        // A stream sink that stopped the response stops the fetch.
+        Err(e) if e.kind == NetErrorKind::Cancelled => Err(e),
         Err(e) => {
             log::debug!("chunked body failed: {e}");
             Ok(false)
@@ -361,7 +393,7 @@ enum Chunks {
     Truncated,
 }
 
-fn chunks(r: &mut Reader, out: &mut Vec<u8>, progress: &mut dyn FnMut(usize)) -> NetResult<Chunks> {
+fn chunks(r: &mut Reader, out: &mut Body, progress: &mut dyn FnMut(usize)) -> NetResult<Chunks> {
     loop {
         let Some(line) = r.read_line(4096)? else { return Ok(Chunks::Truncated) };
         let text = String::from_utf8_lossy(&line);
@@ -803,13 +835,40 @@ fn exchange(
         }
     };
     let total_len: Option<u64> = headers.get("content-length").and_then(|v| v.trim().parse().ok());
+    // A streamed request's final response: its head goes to the sink now, and its body as it
+    // arrives (a content-coded body is decoded once it's complete, then handed over).
+    let sink = req.stream.as_ref().filter(|_| final_response(req, status, &headers));
+    let coded = content_coded(&headers);
+    if let Some(sink) = sink {
+        let head = Response {
+            url: req.url.clone(),
+            url_list: vec![req.url.clone()],
+            status,
+            status_text: reason.clone(),
+            headers: headers.clone(),
+            body: Vec::new(),
+            secure,
+            cache: crate::cache::CacheStatus::Network,
+            complete: false,
+            version: if version == "HTTP/1.0" { "HTTP/1.0" } else { "HTTP/1.1" },
+            streamed: true,
+        };
+        if !sink(crate::StreamPart::Head(&head)) {
+            return Err((NetError::new(NetErrorKind::Cancelled, "cancelled"), true));
+        }
+        // The body may take as long as the server keeps it open.
+        r.deadline = far_future();
+    }
     let progress_cb = req.progress.clone();
     let mut progress = |n: usize| {
         if let Some(p) = &progress_cb {
             p(n as u64, total_len);
         }
     };
-    let mut body = Vec::new();
+    let mut body = match sink {
+        Some(sink) if !coded => Body::Stream(sink, 0),
+        _ => Body::Collect(Vec::new()),
+    };
     let no_body = req.method == "HEAD" || (100..200).contains(&status) || status == 204 || status == 304;
     let chunked = headers.get_combined("transfer-encoding").is_some_and(|te| {
         te.to_ascii_lowercase().split(',').next_back().is_some_and(|c| c.trim() == "chunked")
@@ -832,10 +891,16 @@ fn exchange(
         // malformed trailer section is a protocol error.
         decode_chunked(&mut r, &mut body, &mut progress).map_err(|e| (e, true))?
     } else if let Some(len) = total_len {
-        r.read_exact_into(len as usize, &mut body, &mut progress).unwrap_or(false)
+        match r.read_exact_into(len as usize, &mut body, &mut progress) {
+            Err(e) if e.kind == NetErrorKind::Cancelled => return Err((e, true)),
+            r => r.unwrap_or(false),
+        }
     } else {
         reusable = false;
-        r.read_to_end_into(&mut body, &mut progress).is_ok()
+        match r.read_to_end_into(&mut body, &mut progress) {
+            Err(e) if e.kind == NetErrorKind::Cancelled => return Err((e, true)),
+            r => r.is_ok(),
+        }
     };
     let leftover = !r.available().is_empty();
     drop(r);
@@ -847,7 +912,19 @@ fn exchange(
             pool.put(key.to_string(), stream);
         }
     }
-    let body = decode_content(&headers, body);
+    let streamed = sink.is_some();
+    let mut body = match body {
+        Body::Collect(v) => decode_content(&headers, v),
+        Body::Stream(..) => Vec::new(),
+    };
+    if let Some(sink) = sink {
+        if coded {
+            if !body.is_empty() && !sink(crate::StreamPart::Data(&body)) {
+                return Err((NetError::new(NetErrorKind::Cancelled, "cancelled"), true));
+            }
+            body = Vec::new();
+        }
+    }
     Ok(Response {
         url: req.url.clone(),
         url_list: vec![req.url.clone()],
@@ -859,7 +936,26 @@ fn exchange(
         cache: crate::cache::CacheStatus::Network,
         complete,
         version: if version == "HTTP/1.0" { "HTTP/1.0" } else { "HTTP/1.1" },
+        streamed,
     })
+}
+
+/// Whether a response ends the fetch (it isn't a redirect the fetch will follow), so a
+/// streamed request streams it.
+pub(crate) fn final_response(req: &Request, status: u16, headers: &Headers) -> bool {
+    !(req.follow_redirects && matches!(status, 301 | 302 | 303 | 307 | 308) && headers.contains("location"))
+}
+
+/// Whether a response has a content coding to remove.
+pub(crate) fn content_coded(headers: &Headers) -> bool {
+    headers.get_combined("content-encoding").is_some_and(|c| {
+        c.split(',').any(|c| !c.trim().is_empty() && !c.trim().eq_ignore_ascii_case("identity"))
+    })
+}
+
+/// A deadline that doesn't come (a streamed body lasts as long as the server sends it).
+pub(crate) fn far_future() -> Instant {
+    Instant::now() + Duration::from_secs(10 * 365 * 24 * 3600)
 }
 
 #[cfg(test)]

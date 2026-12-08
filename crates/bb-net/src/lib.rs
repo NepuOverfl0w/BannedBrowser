@@ -137,7 +137,21 @@ pub struct Request {
     pub cache_mode: cache::CacheMode,
     /// Managed referrer state, recomputed/reduced before each redirect hop.
     pub referrer: Option<referrer::Referrer>,
+    /// Stream the final response instead of collecting its body: the sink gets the head
+    /// (with an empty body) as soon as it arrives, then the decoded body piece by piece; it
+    /// returns false to stop (the fetch then fails as cancelled). The returned response's
+    /// body is empty and its `streamed` is set. A redirect the fetch follows is not final.
+    pub stream: Option<StreamSink>,
 }
+
+/// What a streamed response's sink is given (see [`Request::stream`]).
+pub enum StreamPart<'a> {
+    Head(&'a Response),
+    Data(&'a [u8]),
+}
+
+/// Receives a streamed response; false stops it.
+pub type StreamSink = Arc<dyn Fn(StreamPart<'_>) -> bool + Send + Sync>;
 
 impl std::fmt::Debug for Request {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -162,6 +176,7 @@ impl Request {
             cookie_context: cookies::CookieContext::default(),
             cache_mode: cache::CacheMode::Default,
             referrer: None,
+            stream: None,
         }
     }
 
@@ -194,6 +209,8 @@ pub struct Response {
     pub complete: bool,
     /// The protocol it came over: "HTTP/1.1", "HTTP/1.0", "HTTP/2", or "" (not HTTP).
     pub version: &'static str,
+    /// Its body went to the request's stream sink (`Request::stream`) as it arrived.
+    pub streamed: bool,
 }
 
 impl Response {
@@ -221,6 +238,7 @@ impl Response {
             cache: cache::CacheStatus::Network,
             complete: true,
             version: "",
+            streamed: false,
         }
     }
 }
@@ -388,9 +406,12 @@ impl Client {
             ["if-none-match", "if-modified-since", "if-match", "if-unmodified-since", "if-range"]
                 .iter()
                 .any(|h| req.headers.contains(h));
+        // A streamed response isn't kept (its body never collects), nor answered from the
+        // cache.
         if !matches!(req.method.as_str(), "GET" | "HEAD")
             || (conditional && !only_if_cached)
             || req.cache_mode == CacheMode::NoStore
+            || req.stream.is_some()
         {
             return http::fetch(self, req, deadline);
         }
@@ -460,6 +481,21 @@ impl Client {
 
     /// Perform a fetch, following redirects if requested.
     pub fn fetch(&self, req: Request) -> NetResult<Response> {
+        let sink = req.stream.clone();
+        let mut resp = self.fetch_hops(req)?;
+        // A streamed request whose response didn't stream (data:, file:, about:): hand it
+        // over whole.
+        if let (Some(sink), false) = (sink, resp.streamed) {
+            let body = std::mem::take(&mut resp.body);
+            resp.streamed = true;
+            if !sink(StreamPart::Head(&resp)) || (!body.is_empty() && !sink(StreamPart::Data(&body))) {
+                return Err(NetError::new(NetErrorKind::Cancelled, "cancelled"));
+            }
+        }
+        Ok(resp)
+    }
+
+    fn fetch_hops(&self, req: Request) -> NetResult<Response> {
         let deadline = std::time::Instant::now() + req.timeout;
         let mut req = req;
         // Fetch §4.6: cache modes also constrain intermediary caches. Preserve

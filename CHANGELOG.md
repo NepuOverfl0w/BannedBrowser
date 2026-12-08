@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `eventsource/` (134 / 135). The runner streams fixture responses through
+  the bridge (`WorkerNet::fetch_streaming`) with its cookie jar, and waits in real time
+  while an EventSource connects or reconnects.
 - WPT now covers `websockets/`. The fixture bridge also runs WPT's pywebsocket3 handlers
   (`websockets/handlers/`), and the runner connects the logical ws: and wss: ports to it
   over loopback, with its cookie jar. A test's `wpt_flags=https` variant loads over
@@ -61,6 +64,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- EventSource (HTML §9.2, server-sent events), in windows and workers. bb-net can now
+  stream a response (`Request::stream`): the final response's head goes to a sink as soon
+  as it arrives and its body piece by piece, over HTTP/1.1 (chunked, Content-Length or
+  close-delimited) and HTTP/2, with the sink able to stop it; a content-coded body is
+  decoded and handed over at the end, and streamed responses bypass the HTTP cache.
+  Each EventSource runs on a thread: it drives Fetch's CORS and redirect steps hop by hop
+  (credentials per `withCredentials`, `Accept: text/event-stream`, no-store), checks for
+  a 200 `text/event-stream` response, parses the stream as it arrives (UTF-8, one leading
+  BOM, CR/LF/CRLF lines, `event`, `data`, `id`, `retry`), and re-establishes the
+  connection after the reconnection time with the UTF-8 `Last-Event-ID`. A wrong status
+  or type and CORS failures close it. Engines send `Last-Event-ID` on a cross-origin
+  reconnection without a preflight, and so does BannedBrowser.
 - WebSocket and CloseEvent (WebSockets Standard), in windows and workers. bb-net's `ws`
   module is a WebSocket client (RFC 6455): the opening handshake as Fetch §7.1 asks
   (Origin, subprotocols, cookies, URL credentials as Basic authorization, CONNECT through

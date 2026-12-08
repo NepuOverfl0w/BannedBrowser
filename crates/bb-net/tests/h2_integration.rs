@@ -229,3 +229,39 @@ fn malformed_header_and_trailer_fields_reset_only_the_affected_stream() {
         }
     }
 }
+
+/// A streamed request (`Request::stream`) gets the head at once and the DATA frames as they
+/// come, not when the stream ends; its response's body is empty.
+#[test]
+fn streamed_responses_arrive_piece_by_piece() {
+    let c = client();
+    let start = Instant::now();
+    let events = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = events.clone();
+    let mut req = Request::get(url("/drip?n=3&ms=300"));
+    req.stream = Some(Arc::new(move |part: bb_net::StreamPart<'_>| {
+        let what = match part {
+            bb_net::StreamPart::Head(r) => format!("head {}", r.status),
+            bb_net::StreamPart::Data(d) => String::from_utf8_lossy(d).into_owned(),
+        };
+        log.lock().unwrap().push((start.elapsed().as_millis(), what));
+        true
+    }));
+    let r = c.fetch(req).unwrap();
+    assert!(r.streamed && r.body.is_empty());
+    let events = events.lock().unwrap().clone();
+    let text: String = events.iter().skip(1).map(|(_, s)| s.as_str()).collect();
+    assert_eq!(events[0].1, "head 200");
+    assert_eq!(text, "piece 0\npiece 1\npiece 2\n");
+    // The head and the first piece came well before the last piece was sent (900 ms).
+    assert!(events[0].0 < 250, "{events:?}");
+    assert!(events[1].0 < 700, "{events:?}");
+
+    // A sink that says stop ends the fetch, and the connection serves the next request.
+    let mut req = Request::get(url("/drip?n=5&ms=200"));
+    req.stream = Some(Arc::new(|part: bb_net::StreamPart<'_>| !matches!(part, bb_net::StreamPart::Data(_))));
+    let started = Instant::now();
+    assert_eq!(c.fetch(req).unwrap_err().kind, NetErrorKind::Cancelled);
+    assert!(started.elapsed().as_millis() < 900);
+    assert_eq!(get(&c, "/hello").body, b"Hello, HTTP/2!");
+}

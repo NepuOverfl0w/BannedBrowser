@@ -79,6 +79,58 @@ impl Drop for Server {
 
 pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     let server = TRANSPORT.get().ok_or("WPT fixture server is not running")?;
+    let logical = req.url.clone();
+    let outgoing = outgoing(server, req)?;
+    let response = server.client.fetch(outgoing).map_err(|error| error.to_string())?;
+    Ok(web_response(logical, response))
+}
+
+/// bb-net's response to the bridge as the logical URL's.
+fn web_response(url: Url, response: bb_net::Response) -> HttpResponse {
+    HttpResponse {
+        url,
+        status: response.status,
+        status_text: response.status_text,
+        headers: response.headers.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
+        body: response.body,
+        body_error: (!response.complete).then(|| "the response body ended early".to_string()),
+    }
+}
+
+/// `fetch`, with the response handed to `sink` as it arrives (bb-net's `Request::stream`);
+/// the contract of `WorkerNet::fetch_streaming`.
+#[allow(dead_code)] // wpt_fixture_server.rs shares this module without streaming.
+pub fn fetch_streaming(
+    req: HttpRequest,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    sink: Box<dyn FnMut(bb_webapi::net::StreamEvent<'_>) -> bool + Send>,
+) -> Result<(), String> {
+    let server = TRANSPORT.get().ok_or("WPT fixture server is not running")?;
+    let logical = req.url.clone();
+    let mut outgoing = outgoing(server, req)?;
+    outgoing.cancel = bb_net::CancelToken::from_flag(cancel);
+    let sink = std::sync::Mutex::new(sink);
+    outgoing.stream = Some(std::sync::Arc::new(move |part: bb_net::StreamPart<'_>| {
+        let Ok(mut sink) = sink.lock() else { return false };
+        match part {
+            bb_net::StreamPart::Head(r) => {
+                let mut head = web_response(logical.clone(), r.clone());
+                head.body_error = None;
+                sink(bb_webapi::net::StreamEvent::Head(Box::new(head)))
+            }
+            bb_net::StreamPart::Data(d) => sink(bb_webapi::net::StreamEvent::Data(d)),
+        }
+    }));
+    match server.client.fetch(outgoing) {
+        Ok(r) if !r.complete => Err("the response body ended early".into()),
+        Ok(_) => Ok(()),
+        Err(e) if e.kind == bb_net::NetErrorKind::Cancelled => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// The bridge request for `req`.
+fn outgoing(server: &Transport, req: HttpRequest) -> Result<bb_net::Request, String> {
     let mut local = Url::parse(&format!("http://127.0.0.1:{}/", server.port)).map_err(|e| e.to_string())?;
     // The bridge routes by X-BB-WPT-URL; the loopback path names the logical origin too, so
     // the HTTP cache keeps each origin's responses apart.
@@ -114,15 +166,7 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     }
     outgoing.headers.set("X-BB-WPT-URL", &req.url.href_without_fragment());
     outgoing.headers.set("Host", &req.url.host_with_port());
-    let response = server.client.fetch(outgoing).map_err(|error| error.to_string())?;
-    Ok(HttpResponse {
-        url: req.url,
-        status: response.status,
-        status_text: response.status_text,
-        headers: response.headers.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
-        body: response.body,
-        body_error: (!response.complete).then(|| "the response body ended early".to_string()),
-    })
+    Ok(outgoing)
 }
 
 /// A WebSocket connection to a logical `ws:`/`wss:` URL on the fixture server's WebSocket

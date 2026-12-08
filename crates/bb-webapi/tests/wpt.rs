@@ -61,6 +61,7 @@ const DIRS: &[&str] = &[
     "fullscreen",
     "urlpattern",
     "websockets",
+    "eventsource",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -400,6 +401,47 @@ struct FileNet(std::sync::Arc<Cookies>);
 impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req, Some(&self.0))
+    }
+    /// Streamed responses (EventSource) come from the fixture server as they arrive, with
+    /// the runner's cookies as `serve` sends and stores them; other URLs (data:, generated
+    /// worker scripts) are served whole.
+    fn fetch_streaming(
+        &self,
+        mut req: bb_webapi::net::HttpRequest,
+        cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        mut sink: Box<dyn FnMut(bb_webapi::net::StreamEvent<'_>) -> bool + Send>,
+    ) -> Result<(), String> {
+        if !matches!(req.url.scheme(), "http" | "https") {
+            let mut resp = serve(req, Some(&self.0))?;
+            let body = std::mem::take(&mut resp.body);
+            if sink(bb_webapi::net::StreamEvent::Head(Box::new(resp))) && !body.is_empty() {
+                sink(bb_webapi::net::StreamEvent::Data(&body));
+            }
+            return Ok(());
+        }
+        let c = self.0.clone();
+        let credentials = match &req.credentials {
+            bb_webapi::net::Credentials::Include => true,
+            bb_webapi::net::Credentials::Omit => false,
+            bb_webapi::net::Credentials::SameOrigin(o) => o.same_origin(&req.url.origin()),
+        };
+        let ctx = c.context(&req.method, true, req.site_for_cookies.clone());
+        let url = req.url.clone();
+        if credentials {
+            req.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("cookie"));
+            if let Some(v) = c.jar.cookie_header(&url, &ctx) {
+                req.headers.push(("Cookie".into(), v));
+            }
+        }
+        let sink = Box::new(move |event: bb_webapi::net::StreamEvent<'_>| {
+            if let (true, bb_webapi::net::StreamEvent::Head(r)) = (credentials, &event) {
+                for (_, v) in r.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie")) {
+                    c.jar.store(&url, v, &ctx);
+                }
+            }
+            sink(event)
+        });
+        wpt_server::fetch_streaming(req, cancel, sink)
     }
     /// WebSockets go to the fixture server's WebSocket handlers, with the runner's cookies
     /// for the http(s) form of the URL (Fetch §7.1).

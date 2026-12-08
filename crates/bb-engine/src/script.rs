@@ -166,6 +166,56 @@ fn http(
     page_url: &Url,
     req: bb_webapi::net::HttpRequest,
 ) -> Result<bb_webapi::net::HttpResponse, String> {
+    let resp = client.fetch(net_request(page_url, req)).map_err(|e| e.to_string())?;
+    Ok(web_response(resp))
+}
+
+/// bb-net's response as bb-webapi's.
+fn web_response(resp: bb_net::Response) -> bb_webapi::net::HttpResponse {
+    bb_webapi::net::HttpResponse {
+        url: resp.url,
+        status: resp.status,
+        status_text: resp.status_text,
+        headers: resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        body_error: (!resp.complete).then(|| "the response body ended early".to_string()),
+        body: resp.body,
+    }
+}
+
+/// A streamed fetch for bb-webapi (`WorkerNet::fetch_streaming`): bb-net hands the head
+/// and the body to the sink as they arrive (`Request::stream`).
+fn http_streaming(
+    client: &Client,
+    page_url: &Url,
+    req: bb_webapi::net::HttpRequest,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    sink: Box<dyn FnMut(bb_webapi::net::StreamEvent<'_>) -> bool + Send>,
+) -> Result<(), String> {
+    let mut r = net_request(page_url, req);
+    r.cancel = bb_net::CancelToken::from_flag(cancel);
+    let sink = std::sync::Mutex::new(sink);
+    r.stream = Some(std::sync::Arc::new(move |part: bb_net::StreamPart<'_>| {
+        let Ok(mut sink) = sink.lock() else { return false };
+        match part {
+            bb_net::StreamPart::Head(resp) => {
+                let mut head = web_response(resp.clone());
+                head.body_error = None;
+                sink(bb_webapi::net::StreamEvent::Head(Box::new(head)))
+            }
+            bb_net::StreamPart::Data(d) => sink(bb_webapi::net::StreamEvent::Data(d)),
+        }
+    }));
+    match client.fetch(r) {
+        Ok(resp) if !resp.complete => Err("the response body ended early".into()),
+        Ok(_) => Ok(()),
+        // The sink (or the page) stopped it.
+        Err(e) if e.kind == bb_net::NetErrorKind::Cancelled => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// bb-webapi's request as bb-net's.
+fn net_request(page_url: &Url, req: bb_webapi::net::HttpRequest) -> Request {
     let mut r = Request::get(req.url);
     r.method = req.method;
     for (k, v) in &req.headers {
@@ -196,15 +246,7 @@ fn http(
         bb_webapi::net::CacheMode::OnlyIfCached => bb_net::cache::CacheMode::OnlyIfCached,
     };
     r.cookie_context = crate::subresource_context(req.site_for_cookies.as_ref().unwrap_or(page_url));
-    let resp = client.fetch(r).map_err(|e| e.to_string())?;
-    Ok(bb_webapi::net::HttpResponse {
-        url: resp.url,
-        status: resp.status,
-        status_text: resp.status_text,
-        headers: resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-        body_error: (!resp.complete).then(|| "the response body ended early".to_string()),
-        body: resp.body,
-    })
+    r
 }
 
 /// Establish a WebSocket connection with the client (Fetch §7.1), for bb-webapi.
@@ -316,6 +358,14 @@ impl bb_webapi::worker::WorkerNet for WorkerNet {
         req: &bb_webapi::websocket::Request,
     ) -> Result<(Box<dyn bb_webapi::websocket::Connection>, bb_webapi::websocket::Established), String> {
         websocket(&self.client, req)
+    }
+    fn fetch_streaming(
+        &self,
+        req: bb_webapi::net::HttpRequest,
+        cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        sink: Box<dyn FnMut(bb_webapi::net::StreamEvent<'_>) -> bool + Send>,
+    ) -> Result<(), String> {
+        http_streaming(&self.client, &self.page_url, req, cancel, sink)
     }
 }
 

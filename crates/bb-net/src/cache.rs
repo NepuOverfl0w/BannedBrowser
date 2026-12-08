@@ -667,6 +667,7 @@ pub(crate) fn response_from(
         cache: status,
         complete: true,
         version: "",
+        streamed: false,
     }
 }
 

@@ -111,6 +111,13 @@ pub struct HttpResponse {
     pub body_error: Option<String>,
 }
 
+/// A response handed over as it arrives (`WorkerNet::fetch_streaming`): first its head,
+/// with an empty body, then its body piece by piece.
+pub enum StreamEvent<'a> {
+    Head(Box<HttpResponse>),
+    Data(&'a [u8]),
+}
+
 /// A request in flight, and what its completion settles.
 pub enum Pending {
     /// fetch(): its promise's resolve and reject functions, and its abort signal.

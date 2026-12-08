@@ -35,6 +35,29 @@ pub trait WorkerNet: Send + Sync {
     fn clock_rate(&self) -> f64 {
         1.0
     }
+    /// Fetch `req` without following redirects in it (the caller does), handing the
+    /// response to `sink` as it arrives: its head, then its body piece by piece; the sink
+    /// returns false to stop. Blocks until the body ends (Ok), the fetch fails (Err), the
+    /// sink stops it, or `cancel` is set. Called on a thread of the caller's (an
+    /// EventSource's). Without a streaming transport, the response is fetched whole and
+    /// then handed over.
+    fn fetch_streaming(
+        &self,
+        req: HttpRequest,
+        cancel: Arc<std::sync::atomic::AtomicBool>,
+        mut sink: Box<dyn FnMut(crate::net::StreamEvent<'_>) -> bool + Send>,
+    ) -> Result<(), String> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err("cancelled".into());
+        }
+        let mut resp = self.fetch(req)?;
+        let body = std::mem::take(&mut resp.body);
+        let error = resp.body_error.clone();
+        if sink(crate::net::StreamEvent::Head(Box::new(resp))) && !body.is_empty() {
+            sink(crate::net::StreamEvent::Data(&body));
+        }
+        error.map_or(Ok(()), Err)
+    }
     /// Establish a WebSocket connection (Fetch §7.1), blocking; called on the WebSocket's
     /// own thread.
     fn websocket(
@@ -1031,7 +1054,8 @@ fn run_worker(s: WorkerStart) {
         } else {
             w.next_timer_due().map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))
         };
-        let network_only = crate::websocket::awaiting_network(&w.host) && !w.has_live_workers();
+        let network_only = crate::websocket::awaiting_network(&w.host) && !w.has_live_workers()
+            || crate::eventsource::awaiting_network(&w.host) && !w.has_live_workers();
         let waited = Instant::now();
         let msg = match wait {
             None => s.rx.recv().map_err(|_| RecvTimeoutError::Disconnected),

@@ -100,7 +100,7 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-08 with WebSocket, OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting, URLPattern and static routes, with the runner's HTTP cache and cookie jar (Linux). The run now includes `websockets/` (2,390 subtests in 800 files, counting variants) and `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
+Measured 2026-12-08 with EventSource, WebSocket, OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting, URLPattern and static routes, with the runner's HTTP cache and cookie jar (Linux). The run now includes `eventsource/` (135 subtests in 93 files), `websockets/` (2,390 subtests in 800 files, counting variants) and `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,276,236 / 1,282,168 subtests (99.5 %), 7,039 / 9,227 files fully passing**
-(6,140 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,276,373 / 1,282,303 subtests (99.5 %), 7,132 / 9,320 files fully passing**
+(6,138 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -130,7 +130,8 @@ directories count more subtests than before. The failures are in
 | `service-workers/` | 1,607 / 2,115 | 508 (static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,800 / 5,954 | 154 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
-| `workers/` | 1,418 / 1,540 | 122 (interface objects (IndexedDB, EventSource), error event locations, CSP for module imports) |
+| `workers/` | 1,421 / 1,540 | 119 (interface objects (IndexedDB), error event locations, CSP for module imports) |
+| `eventsource/` | 134 / 135 | 1 (`window.stop()` doesn't abort the document's fetches yet) |
 | `websockets/` | 1,561 / 2,390 | 829 (WebSockets over HTTP/2 368 and HTTP/3, WebSocketStream (tentative) 428, `targetAddressSpace` 20, back/forward cache 6, a cross-site Set-Cookie without SameSite (Lax by default here), navigations that discard the document, the blocked-port test's PAC proxy) |
 | `html/browsers/history/` | 402 / 527 | 125 (`document.referrer` after `pushState`, scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 946 / 1,156 | 210 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
@@ -224,7 +225,7 @@ full. The main gaps behind the failures above:
 * **Workers:** module worker failures, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
-* **Missing APIs:** IndexedDB, EventSource, Resource Timing (`PerformanceObserver`), WebSocketStream; WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
+* **Missing APIs:** IndexedDB, Resource Timing (`PerformanceObserver`), WebSocketStream; WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
 * **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
   (no standard text yet).
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64

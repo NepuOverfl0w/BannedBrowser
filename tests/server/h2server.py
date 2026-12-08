@@ -20,6 +20,7 @@ TLS with ALPN "h2" only, the test certificates, one thread per connection. Endpo
   /ping                   PINGs the client and answers only after the PING ACK
   /bad-length             content-length larger than the body (malformed)
   /continuation           response headers big enough to need CONTINUATION frames
+  /drip?n=N&ms=M          headers at once, then "piece I\n" every M ms, N times (streaming)
   anything else           a file from tests/pages (or 404)
 """
 
@@ -179,6 +180,23 @@ class Conn:
             t = threading.Timer(int(one("ms", "200")) / 1000, self.later, args=(sid, 200, body))
             t.daemon = True
             t.start()
+            return
+        if path == "/drip":
+            n, ms = int(one("n", "3")), int(one("ms", "300"))
+            self.h2.send_headers(sid, [(":status", "200"), ("content-type", "text/plain")],
+                                 end_stream=False)
+
+            def drip(i):
+                with self.lock:
+                    try:
+                        self.h2.send_data(sid, f"piece {i}\n".encode(), end_stream=i == n - 1)
+                        self.flush()
+                    except (h2.exceptions.ProtocolError, OSError):
+                        pass
+            for i in range(n):
+                t = threading.Timer(ms * (i + 1) / 1000, drip, args=(i,))
+                t.daemon = True
+                t.start()
             return
         if path == "/conn-id":
             return self.reply(sid, 200, str(self.ident).encode())

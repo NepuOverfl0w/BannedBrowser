@@ -57,7 +57,8 @@
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight, or a WebSocket is connecting, closing,
-  or had traffic in the last two seconds (an idle open WebSocket lets time pass). While a
+  or had traffic in the last two seconds (an idle open WebSocket lets time pass); the same
+  goes for an EventSource connecting, waiting to reconnect, or streaming. While a
   page (or a worker) waits only on its WebSockets, the real time it waits counts in full on
   its clock, even with `WPT_TIMEOUT_MULTIPLIER`: the multiplier stands for a slow CPU, not a
   slow server. A page that keeps queueing work (a frame
@@ -131,6 +132,7 @@ Besides WPT, each feature has tests that use the real engine paths:
 | Network | `bb-net`: `bodyless_connections` (unsolicited bytes after HEAD/204/304; bodies that break after the head are incomplete responses), `header_bytes` (field-value octets), `port_blocking`. `bb-crypto`: FIPS known answers, million-byte vectors, padding boundaries |
 | Colour | `bb-image`: `color` (ICC profiles in PNGs, conversion for display, malformed profiles). `bb-webapi`: `canvas_color` (context and ImageData colour spaces, float16 contexts' conversions, ImageBitmaps through structured clone and transfer) |
 | Font loading | `bb-text`: `woff` (WOFF 1.0 unwrapping, malformed files). `bb-webapi`: `fonts` (FontFace sources and descriptors, document.fonts events and ready, check/load, canvas text with loaded faces, CSS-connected faces from `@font-face` rules, text spacing and the enumerated text styles) |
+| EventSource | `bb-net`: `streaming` (HTTP/1.1 streamed responses: chunked, Content-Length and close-delimited bodies piece by piece, a sink that stops the fetch, content codings, redirects, data: URLs) and `h2_integration` (`/drip`: HTTP/2 DATA frames as they come). `bb-webapi`: the event stream parser's unit tests, and `eventsource` (events as the body streams, reconnection with a UTF-8 `Last-Event-ID`, wrong types and CORS failures, close()) |
 | WebSocket | `bb-net`: `ws` unit tests (RFC 6455 accept key and frame examples, a loopback server: handshake checks, fragmented messages with pings, clean and server-initiated closes, failing on bad UTF-8, abrupt closes). `bb-crypto`: SHA-1 known answers. `bb-webapi`: `websocket` (constructor errors, events and their order over a scripted connection, binaryType, bufferedAmount, close() while connecting, mixed content and blocked ports, CloseEvent) |
 | URLPattern | `bb-webapi`: `urlpattern` (constructor strings and dictionaries, canonical pattern strings, test()/exec() groups and inputs, base URLs, ignoreCase, TypeErrors) |
 | Canvas tainting | `bb-webapi`: `canvas_tainting` (CORS-mode images with `crossorigin`, origin-clean flags through drawImage, patterns, ImageBitmaps, OffscreenCanvas and ImageBitmapRenderingContext; SecurityError and DataCloneError on reads and clones) |

@@ -1167,6 +1167,7 @@ encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer det
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
+eventsource/eventsource-request-cancellation.window.js	eventsource-request-cancellation
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise
@@ -6009,7 +6010,6 @@ workers/WorkerGlobalScope_requestAnimationFrame.worker.js	WorkerGlobalScope_requ
 workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness on Linux and Fuchsia should contain fixed values
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
-workers/constructors/Worker/expected-self-properties.worker.js	existence of EventSource
 workers/data-url-shared.html	indexedDB is present
 workers/data-url.html	indexedDB is present
 workers/dedicated-worker-parse-error-failure.html	Classic worker construction for script with syntax error should dispatch an event named error.
@@ -6084,7 +6084,6 @@ workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option default for third-party
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option none for third-party
-workers/semantics/interface-objects/001.worker.js	The EventSource interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBCursor interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBCursorWithValue interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBDatabase interface object should be exposed.
@@ -6096,7 +6095,6 @@ workers/semantics/interface-objects/001.worker.js	The IDBOpenDBRequest interface
 workers/semantics/interface-objects/001.worker.js	The IDBRequest interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBTransaction interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBVersionChangeEvent interface object should be exposed.
-workers/semantics/interface-objects/003.any.js#sharedworker	The EventSource interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursor interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursorWithValue interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBDatabase interface object should be exposed

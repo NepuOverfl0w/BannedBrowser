@@ -24,6 +24,7 @@ mod data_transfer;
 pub mod details;
 pub mod dom;
 pub mod events;
+pub mod eventsource;
 pub mod exception;
 mod file_list;
 pub mod focus;
@@ -237,10 +238,13 @@ impl Window {
         })
     }
 
-    /// Whether a WebSocket of any of the page's windows is waiting on its connection, which
-    /// runs in real time on a thread of its own (see `websocket::awaiting_network`).
+    /// Whether a WebSocket or EventSource of any of the page's windows is waiting on its
+    /// connection, which runs in real time on a thread of its own (see
+    /// `websocket::awaiting_network`, `eventsource::awaiting_network`).
     pub fn has_live_sockets(&self) -> bool {
-        frames::family(&self.host).iter().any(|h| websocket::awaiting_network(h))
+        frames::family(&self.host)
+            .iter()
+            .any(|h| websocket::awaiting_network(h) || eventsource::awaiting_network(h))
     }
 
     /// Whether tasks are waiting (queued tasks or animation frame callbacks) in any window.
@@ -682,6 +686,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         ran = true;
     }
     if websocket::poll(vm, h) {
+        ran = true;
+    }
+    if eventsource::poll(vm, h) {
         ran = true;
     }
     // Background requests that finished.
