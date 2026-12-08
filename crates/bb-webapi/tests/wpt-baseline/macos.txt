@@ -1167,26 +1167,6 @@ encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer det
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/aiff MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/midi MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with audio/whatever MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with image/gif MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with image/jpeg MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with image/whatever MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with text/csv MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with video/avi MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with video/fli MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading empty script with video/whatever MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with audio/aiff MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with audio/midi MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with audio/whatever MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with image/gif MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with image/jpeg MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with image/whatever MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with text/csv MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/avi MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/fli MIME type
-fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/whatever MIME type
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise

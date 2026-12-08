@@ -653,6 +653,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Scripts whose responses are audio, image, video or `text/csv` fail to load (Fetch §4.1
+  "should response to request be blocked due to its MIME type?"), in pages and in the
+  browser's parser-inserted script fetches.
 - A service worker's `importScripts()` fetches with the `no-cache` mode when the update via
   cache mode it was fetched for is "none" (Service Workers §6.3.2), so an update doesn't
   take imported scripts from the HTTP cache.

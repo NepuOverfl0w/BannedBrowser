@@ -201,6 +201,25 @@ pub fn uint8_array(vm: &mut Vm, bytes: Vec<u8>) -> R {
 // ---- Headers (Fetch §5.2) ----
 
 /// Header names (Fetch §2.2.2 "header name": a token).
+/// Fetch §4.1 main fetch step 12 "should response to request be blocked due to its MIME
+/// type?" for a script-like destination: a response whose MIME type is audio, image or
+/// video, or text/csv, is a network error (it is never a script).
+pub fn blocked_as_script(headers: &[(String, String)]) -> bool {
+    let Some((_, v)) = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type")) else {
+        return false;
+    };
+    let essence = v.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    ["audio/", "image/", "video/"].iter().any(|p| essence.starts_with(p)) || essence == "text/csv"
+}
+
+/// A script's response, or a network error when its MIME type blocks it.
+fn script_response(result: Result<HttpResponse, String>) -> Result<HttpResponse, String> {
+    match result {
+        Ok(r) if blocked_as_script(&r.headers) => Err("the response's MIME type isn't a script's".into()),
+        r => r,
+    }
+}
+
 /// Fetch §2.2.1 a method: a token.
 pub(crate) fn is_method(m: &str) -> bool {
     valid_name(m)
@@ -2569,7 +2588,7 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             crate::image::fetched(vm, h, n, generation, result, opaque)
         }
         Pending::Script(s) => {
-            crate::loader::script_fetched(vm, h, s, Ok(resp));
+            crate::loader::script_fetched(vm, h, s, script_response(Ok(resp)));
             Ok(())
         }
         // A font is a CORS request: an opaque response is a network error.
@@ -2904,7 +2923,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             let cross = tainting == Some(crate::cors::Tainting::Opaque);
             crate::image::fetched(vm, h, n, generation, result, cross)?
         }
-        Pending::Script(s) => crate::loader::script_fetched(vm, h, s, result),
+        Pending::Script(s) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
     }
     Ok(())

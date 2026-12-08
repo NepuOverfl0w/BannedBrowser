@@ -352,6 +352,12 @@ impl bb_webapi::Embedder for PageEmbedder {
         if !resp.complete {
             return Err("the script's body ended early".into());
         }
+        // Fetch §4.1 step 12: an audio, image, video or CSV response is never a script.
+        let headers: Vec<(String, String)> =
+            resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        if bb_webapi::net::blocked_as_script(&headers) {
+            return Err("the response's MIME type isn't a script's".into());
+        }
         // HTML §4.12.1.1: classic scripts default to UTF-8 (a BOM wins).
         let (text, _, _) = encoding_rs::UTF_8.decode(&resp.body);
         Ok(text.into_owned())

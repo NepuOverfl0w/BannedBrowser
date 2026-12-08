@@ -227,6 +227,10 @@ impl Embedder for TestEmbedder {
         if let Some(e) = response.body_error {
             return Err(format!("script {url}: {e}"));
         }
+        // Fetch §4.1 step 12, as bb-engine's script fetch does.
+        if bb_webapi::net::blocked_as_script(&response.headers) {
+            return Err(format!("script {url}: its MIME type isn't a script's"));
+        }
         Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
