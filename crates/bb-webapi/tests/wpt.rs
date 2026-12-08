@@ -101,12 +101,42 @@ struct TestEmbedder {
     /// The last document styled for getComputedStyle: (document address, generation, node
     /// count, its sheets' markup) and its styles.
     styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap)>>,
+    /// The test file's cookie jar (shared with its frames and workers).
+    cookies: std::sync::Arc<Cookies>,
+    /// Its document's URL and its top-level document's, for `document.cookie`.
+    url: RefCell<Option<Url>>,
+    top: RefCell<Option<Url>>,
+}
+
+/// A test file's cookies, as a fresh browser profile has them: one jar for its windows and
+/// workers, with the test page as the top-level site for SameSite.
+#[derive(Default)]
+struct Cookies {
+    jar: bb_net::cookies::CookieJar,
+    top: std::sync::Mutex<Option<Url>>,
+}
+
+impl Cookies {
+    /// A request's context: its own site for cookies, else the test page's.
+    fn context(&self, method: &str, http_api: bool, site: Option<Url>) -> bb_net::cookies::CookieContext {
+        bb_net::cookies::CookieContext {
+            site_for_cookies: site.or_else(|| self.top.lock().ok().and_then(|t| t.clone())),
+            top_level_navigation: false,
+            method: method.to_string(),
+            http_api,
+        }
+    }
 }
 
 type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 
 impl TestEmbedder {
-    fn new(clock: Rc<Cell<f64>>, start: std::time::Instant, partition: String) -> Self {
+    fn new(
+        clock: Rc<Cell<f64>>,
+        start: std::time::Instant,
+        partition: String,
+        cookies: std::sync::Arc<Cookies>,
+    ) -> Self {
         let (fetch_tx, fetch_rx) = std::sync::mpsc::channel();
         Self {
             clock,
@@ -116,6 +146,9 @@ impl TestEmbedder {
             fetch_tx,
             fetch_rx: RefCell::new(fetch_rx),
             styles: RefCell::new(None),
+            cookies,
+            url: RefCell::new(None),
+            top: RefCell::new(None),
         }
     }
 
@@ -138,7 +171,7 @@ impl TestEmbedder {
                     e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
                 match url {
                     Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
-                        serve(get_request(url))
+                        serve(get_request(url), None)
                             .ok()
                             .filter(|r| (200..300).contains(&r.status))
                             .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
@@ -175,6 +208,7 @@ fn get_request(url: Url) -> bb_webapi::net::HttpRequest {
         referrer: None,
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: None,
     }
 }
 
@@ -207,19 +241,23 @@ impl Embedder for TestEmbedder {
         }
         let mut source = url.clone();
         source.set_pathname(&path);
-        let response = serve(bb_webapi::net::HttpRequest {
-            method: "GET".into(),
-            url: source,
-            headers: Vec::new(),
-            body: None,
-            credentials: bb_webapi::net::Credentials::Include,
-            allowed_origin: None,
-            redirect: bb_webapi::net::RedirectMode::Follow,
-            cache: bb_webapi::net::CacheMode::Default,
-            referrer: None,
-            referrer_policy: String::new(),
-            keepalive: false,
-        })?;
+        let response = serve(
+            bb_webapi::net::HttpRequest {
+                method: "GET".into(),
+                url: source,
+                headers: Vec::new(),
+                body: None,
+                credentials: bb_webapi::net::Credentials::Include,
+                allowed_origin: None,
+                redirect: bb_webapi::net::RedirectMode::Follow,
+                cache: bb_webapi::net::CacheMode::Default,
+                referrer: None,
+                referrer_policy: String::new(),
+                keepalive: false,
+                site_for_cookies: None,
+            },
+            Some(&self.cookies),
+        )?;
         if !(200..300).contains(&response.status) {
             return Err(format!("script {url}: HTTP {}", response.status));
         }
@@ -234,16 +272,34 @@ impl Embedder for TestEmbedder {
         Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
-        serve(req)
+        serve(req, Some(&self.cookies))
+    }
+    /// `document.cookie` (HTML §3.1.5): the jar's non-HttpOnly cookies for the document.
+    fn cookie(&self) -> String {
+        let Some(url) = self.url.borrow().clone() else { return String::new() };
+        self.cookies
+            .jar
+            .cookie_header(&url, &self.cookies.context("GET", false, self.top.borrow().clone()))
+            .unwrap_or_default()
+    }
+    fn set_cookie(&self, cookie: &str) {
+        if let Some(url) = self.url.borrow().clone() {
+            self.cookies.jar.store(
+                &url,
+                cookie,
+                &self.cookies.context("GET", false, self.top.borrow().clone()),
+            );
+        }
     }
     fn start_fetch(&self, id: u64, req: bb_webapi::net::HttpRequest) -> bool {
         let tx = self.fetch_tx.clone();
+        let cookies = self.cookies.clone();
         // Real concurrent requests preserve fixture response ordering/delays.
         // Serial synchronous fallback cannot test rolling keepalive quotas.
         std::thread::Builder::new()
             .name("wpt-fetch".into())
             .spawn(move || {
-                let _ = tx.send((id, serve(req)));
+                let _ = tx.send((id, serve(req, Some(&cookies))));
             })
             .is_ok()
     }
@@ -282,13 +338,16 @@ impl Embedder for TestEmbedder {
     }
     fn frame_embedder(
         &self,
-        _: &Url,
+        url: &Url,
         _: &Rc<bb_webapi::Host>,
         _: bb_dom::NodeId,
     ) -> Option<Rc<dyn Embedder>> {
         // Fetch ids are host-local: each frame needs its own completion queue,
         // even though its virtual clock is shared with the parent.
-        Some(Rc::new(Self::new(self.clock.clone(), self.start, self.partition.clone())))
+        let frame = Self::new(self.clock.clone(), self.start, self.partition.clone(), self.cookies.clone());
+        *frame.url.borrow_mut() = Some(url.clone());
+        *frame.top.borrow_mut() = self.top.borrow().clone().or_else(|| self.url.borrow().clone());
+        Some(Rc::new(frame))
     }
     /// Real time counts so that CPU-heavy tests (a long synchronous loop) meet the
     /// harness's timeouts as on a typical machine: on one WPT_TIMEOUT_MULTIPLIER times
@@ -299,7 +358,7 @@ impl Embedder for TestEmbedder {
         self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0 / self.slowness
     }
     fn worker_net(&self) -> Option<std::sync::Arc<dyn bb_webapi::worker::WorkerNet>> {
-        Some(std::sync::Arc::new(FileNet))
+        Some(std::sync::Arc::new(FileNet(self.cookies.clone())))
     }
     fn nested_browsing(&self) -> bool {
         true
@@ -324,8 +383,9 @@ impl Embedder for TestEmbedder {
             referrer: None,
             referrer_policy: String::new(),
             keepalive: false,
+            site_for_cookies: None,
         };
-        let r = serve(req).ok()?;
+        let r = serve(req, Some(&self.cookies)).ok()?;
         if r.status != 200 {
             return None;
         }
@@ -334,11 +394,11 @@ impl Embedder for TestEmbedder {
 }
 
 /// Workers' requests, answered the same way.
-struct FileNet;
+struct FileNet(std::sync::Arc<Cookies>);
 
 impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
-        serve(req)
+        serve(req, Some(&self.0))
     }
     /// Workers' clocks slow down with the pages' (`TestEmbedder::now_ms`).
     fn clock_rate(&self) -> f64 {
@@ -350,7 +410,13 @@ impl bb_webapi::worker::WorkerNet for FileNet {
 /// redirects in Follow mode (as bb-engine's client does, up to 20, with the method change
 /// for 301/302 POSTs and 303s), checks `allowed_origin` before each hop, and fails on one in
 /// Error mode; Manual mode returns the redirect.
-fn serve(mut req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
+///
+/// With `cookies`, a request whose credentials mode lets it (Fetch §4.6 "includeCredentials")
+/// carries the jar's cookies for its URL, and the cookies its responses set are stored.
+fn serve(
+    mut req: bb_webapi::net::HttpRequest,
+    cookies: Option<&Cookies>,
+) -> Result<bb_webapi::net::HttpResponse, String> {
     for _ in 0..=20 {
         if req
             .allowed_origin
@@ -359,7 +425,26 @@ fn serve(mut req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRes
         {
             return Err(format!("{}: outside the allowed origin", req.url.href()));
         }
-        let response = serve_once(req.clone())?;
+        let credentials = match &req.credentials {
+            bb_webapi::net::Credentials::Include => true,
+            bb_webapi::net::Credentials::Omit => false,
+            bb_webapi::net::Credentials::SameOrigin(o) => o.same_origin(&req.url.origin()),
+        };
+        let jar = cookies.filter(|_| credentials && matches!(req.url.scheme(), "http" | "https"));
+        let site = req.site_for_cookies.clone();
+        let mut hop = req.clone();
+        if let Some(c) = jar {
+            hop.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("cookie"));
+            if let Some(v) = c.jar.cookie_header(&req.url, &c.context(&req.method, true, site.clone())) {
+                hop.headers.push(("Cookie".into(), v));
+            }
+        }
+        let response = serve_once(hop)?;
+        if let Some(c) = jar {
+            for (_, v) in response.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie")) {
+                c.jar.store(&req.url, v, &c.context(&req.method, true, site.clone()));
+            }
+        }
         let location =
             response.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("location")).map(|(_, v)| v.clone());
         let redirect = matches!(response.status, 301 | 302 | 303 | 307 | 308) && location.is_some();
@@ -754,7 +839,13 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         .rev()
         .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
         .map_or("text/html", |(_, value)| value.as_str());
-    let emb = Rc::new(TestEmbedder::new(Rc::new(Cell::new(0.0)), std::time::Instant::now(), rel.to_string()));
+    let cookies = std::sync::Arc::new(Cookies::default());
+    let emb = Rc::new(TestEmbedder::new(
+        Rc::new(Cell::new(0.0)),
+        std::time::Instant::now(),
+        rel.to_string(),
+        cookies.clone(),
+    ));
     let (src, encoding) = if file_rel.ends_with(".html") {
         emb.decode_html(&bytes, content_type, None)
     } else {
@@ -768,22 +859,29 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     };
     let origin = wpt_server::origin(file_rel.contains(".https.") || scope == Some("serviceworker"));
     let url = Url::parse(&format!("{origin}/{page_rel}{variant}")).expect("test URL");
+    *cookies.top.lock().unwrap_or_else(|e| e.into_inner()) = Some(url.clone());
+    *emb.url.borrow_mut() = Some(url.clone());
+    *emb.top.borrow_mut() = Some(url.clone());
     // Top-level substituted HTML and response pipes must use the fixture server
     // too, rather than parsing the unprocessed source from disk.
     let (src, encoding) = if file_rel.ends_with(".html") {
-        let response = serve(bb_webapi::net::HttpRequest {
-            method: "GET".into(),
-            url: url.clone(),
-            headers: Vec::new(),
-            body: None,
-            credentials: bb_webapi::net::Credentials::Include,
-            allowed_origin: None,
-            redirect: bb_webapi::net::RedirectMode::Follow,
-            cache: bb_webapi::net::CacheMode::Default,
-            referrer: None,
-            referrer_policy: String::new(),
-            keepalive: false,
-        });
+        let response = serve(
+            bb_webapi::net::HttpRequest {
+                method: "GET".into(),
+                url: url.clone(),
+                headers: Vec::new(),
+                body: None,
+                credentials: bb_webapi::net::Credentials::Include,
+                allowed_origin: None,
+                redirect: bb_webapi::net::RedirectMode::Follow,
+                cache: bb_webapi::net::CacheMode::Default,
+                referrer: None,
+                referrer_policy: String::new(),
+                keepalive: false,
+                site_for_cookies: None,
+            },
+            Some(&cookies),
+        );
         let response = match response {
             Ok(response) => response,
             Err(error) => return (0, 1, vec![format!("{rel}: test document network error: {error}")]),

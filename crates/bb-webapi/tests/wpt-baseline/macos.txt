@@ -1265,12 +1265,6 @@ fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when 
 fetch/api/basic/stream-response.any.js#sharedworker	Stream response's body when content-type is present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is not present
 fetch/api/basic/stream-response.any.js#worker	Stream response's body when content-type is present
-fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and no preflight
-fetch/api/cors/cors-cookies-redirect.any.js	Testing credentials after cross-origin redirection with CORS and preflight
-fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cross-origin redirection with CORS and no preflight
-fetch/api/cors/cors-cookies-redirect.any.js#worker	Testing credentials after cross-origin redirection with CORS and preflight
-fetch/api/cors/cors-cookies.any.js	Include mode: 1 cookie
-fetch/api/cors/cors-cookies.any.js#worker	Include mode: 1 cookie
 fetch/api/cors/cors-keepalive.any.js	*
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: 'myreferrer'
 fetch/api/cors/cors-preflight-referrer.any.js#worker	Referrer policy: "" and referrer: default
@@ -3684,12 +3678,8 @@ import-maps/nonimport-integrity.html	Script was not loaded as its integrity chec
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check, even without an import defined
-service-workers/cache-storage/cache-add.https.any.js	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with Request arguments
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with string URL arguments
-service-workers/cache-storage/cache-add.https.any.js#serviceworker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
-service-workers/cache-storage/cache-add.https.any.js#sharedworker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
-service-workers/cache-storage/cache-add.https.any.js#worker	Cache.addAll should succeed when an entry matches an earlier entry only under its own vary header
 service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsHistoryNavigation should persist.
 service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsReloadNavigation should persist.
 service-workers/cache-storage/cache-storage-buckets.https.any.js	cache.open promise is rejected when bucket is gone
@@ -3780,7 +3770,6 @@ service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify f
 service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify frame gets early messages if setting synchronously message event listener
 service-workers/service-worker/controller-on-disconnect.https.html	controller is cleared on disconnected window
 service-workers/service-worker/credentials.https.html	Imported script should have credentials
-service-workers/service-worker/credentials.https.html	Main script should have credentials
 service-workers/service-worker/credentials.https.html	Module with an imported statement should not have credentials
 service-workers/service-worker/css-sw-same-origin-substitution.https.html	SW same-origin substitution for a cross-origin CSS request must not taint the stylesheet
 service-workers/service-worker/data-iframe.html	navigator.serviceWorker is not available in a data: iframe
@@ -3972,9 +3961,6 @@ service-workers/service-worker/navigation-headers.https.html	POST Navigation, sa
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-preload/request-headers.https.html	Navigation Preload request headers.
 service-workers/service-worker/navigation-preload/resource-timing.https.html	Navigation Preload Resource Timing.
-service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Lax).
-service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (None).
-service-workers/service-worker/navigation-preload/samesite-cookies.https.html	Navigation Preload for same site cookies (Strict).
 service-workers/service-worker/navigation-redirect-body.https.html	Navigation redirection must clear body
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect with CacheStorage
@@ -5276,25 +5262,6 @@ workers/modules/dedicated-worker-import-csp.html	script-src-elem 'self' directiv
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
 workers/modules/dedicated-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (same-origin).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials regardless of the credentials option (default).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials regardless of the credentials option (include).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials regardless of the credentials option (omit).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials regardless of the credentials option (same-origin).
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=include should send the credentials
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=include should send the credentials for cross-origin dynamic imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=include should send the credentials for cross-origin static imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=include should send the credentials for same-origin dynamic imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=include should send the credentials for same-origin static imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=same-origin should send the credentials
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=same-origin should send the credentials for same-origin dynamic imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and credentials=same-origin should send the credentials for same-origin static imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials for same-origin dynamic imports
-workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials for same-origin static imports
 workers/modules/dedicated-worker-parse-error-failure.html	Module worker construction for script with syntax error should dispatch an event named error.
 workers/modules/dedicated-worker-parse-error-failure.html	Static import on module worker for script with syntax error should dispatch an event named error.
 workers/modules/shared-worker-import-csp.html	script-src 'self' directive should disallow cross origin dynamic import.
@@ -5305,25 +5272,6 @@ workers/modules/shared-worker-import-data-url-cross-origin.html	dynamic import s
 workers/modules/shared-worker-import-failure.html	*
 workers/modules/shared-worker-import-failure.html	Dynamic import for non-existent script should throw an exception.
 workers/modules/shared-worker-import-failure.html	Static import for non-existent script should dispatch an ErrorEvent.
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (same-origin).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials regardless of the credentials option (default).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials regardless of the credentials option (include).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials regardless of the credentials option (omit).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials regardless of the credentials option (same-origin).
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=include should send the credentials
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=include should send the credentials for cross-origin dynamic imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=include should send the credentials for cross-origin static imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=include should send the credentials for same-origin dynamic imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=include should send the credentials for same-origin static imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=same-origin should send the credentials
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=same-origin should send the credentials for same-origin dynamic imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and credentials=same-origin should send the credentials for same-origin static imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials for same-origin dynamic imports
-workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials for same-origin static imports
 workers/modules/shared-worker-parse-error-failure.html	*
 workers/modules/shared-worker-parse-error-failure.html	Module shared worker construction for script with syntax error should dispatch an event named error.
 workers/modules/shared-worker-parse-error-failure.html	Static import on module shared worker for script with syntax error should dispatch an event named error.
@@ -5383,8 +5331,6 @@ workers/semantics/xhr/004.html	sync XMLHttpRequest in shared worker
 workers/shared-worker-parse-error-failure.html	*
 workers/shared-worker-parse-error-failure.html	Classic shared worker construction for script with syntax error should dispatch an event named error.
 workers/shared-worker-parse-error-failure.html	Static import on classic shared worker should dispatch an event named error.
-workers/shared-worker-partitioned-cookies.tentative.https.html	SharedWorker: Partitioned Cookies
-workers/shared-worker-partitioned.tentative.html	Test partitioning of shared workers
 workers/shared-worker-runtime-error-is-not-parse-error.html	*
 workers/shared-worker-runtime-error-is-not-parse-error.html	Script parse error dispatches plain Event at SharedWorker
 workers/worker-performance.worker.js	Can use performance.getEntriesByName in workers

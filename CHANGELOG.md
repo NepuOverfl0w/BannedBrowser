@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner has a cookie jar per test file (bb-net's, shared by its frames and
+  workers): requests carry cookies as their credentials mode allows, responses' Set-Cookie
+  headers are stored, and `document.cookie` works. The fixture bridge restores the Cookie
+  header (bb-net's client drops one it didn't add).
 - The WPT runner follows redirects for requests in Follow mode, as `Embedder::fetch_sync`
   promises and bb-engine's client does (worker scripts and their imports, parser-inserted
   scripts), checking each hop against the allowed origin; Error mode fails on a redirect.
@@ -52,6 +56,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Partitioned cookies (CHIPS): a `Partitioned` cookie (Secure only) is kept under the
+  top-level site it was set in and goes only with requests under that site. Requests carry
+  their client's site for cookies (`HttpRequest::site_for_cookies`: the top-level window's
+  URL, a top-level navigation's own URL), which bb-engine uses for SameSite and partitions.
+  The profile database moves to schema version 2 (a cookie's partition is part of its key);
+  version 1 profiles are migrated when opened.
 - Referrers for workers' scripts (HTML §10.2.4 "run a worker"): the entry script request
   has the creating document as referrer, with its referrer policy; a worker's scripts then
   have the worker's URL as referrer. A module worker's static imports use the creator's
@@ -662,6 +672,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A module service worker's scripts are fetched without credentials (the WPT credentials
+  tests; the Update algorithm's module script graph fetch with "omit").
 - A dedicated or shared worker's URL is its script response's URL (HTML "run a worker"), so
   after a redirect its `location` and the base URL of its `importScripts()`, `fetch()` and
   nested workers are the final script's; the request's fragment carries over.

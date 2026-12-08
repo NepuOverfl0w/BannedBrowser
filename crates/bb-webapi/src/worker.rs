@@ -517,6 +517,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
             referrer: None,
             referrer_policy: String::new(),
             keepalive: false,
+            site_for_cookies: None,
         };
         match crate::blob::blob_fetch(vm, &h, &req) {
             Some(Ok(r)) => Some(Ok(String::from_utf8_lossy(&r.body).into_owned())),
@@ -560,6 +561,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         partition: h.embedder.storage_partition(),
         referrer: crate::net::client_referrer(&h),
         referrer_policy: crate::net::document_referrer_policy(&h).unwrap_or_default(),
+        top_site: crate::net::site_for_cookies(&h),
     };
     let spawned = same && reserve_thread() && {
         let r = std::thread::Builder::new().name("bb-worker".into()).stack_size(64 << 20).spawn(move || {
@@ -739,6 +741,8 @@ struct WorkerStart {
     /// The creator's referrer and referrer policy for the entry script request.
     referrer: Option<Url>,
     referrer_policy: String,
+    /// The creator's site for cookies (its top-level site).
+    top_site: Option<Url>,
 }
 
 type FetchCompletion = (u64, Result<HttpResponse, String>);
@@ -762,6 +766,8 @@ pub(crate) struct WorkerEmbedder {
     /// The referrer and referrer policy of its script requests: the creator's for the
     /// entry script, then the worker's own URL and policy (HTML §10.2.4 "run a worker").
     referrer: std::cell::RefCell<(Option<Url>, String)>,
+    /// The site for cookies of its script requests: the creator's top-level site.
+    top_site: std::cell::RefCell<Option<Url>>,
 }
 
 /// Referrer Policy §8.1 "parse a referrer policy from a Referrer-Policy header": the last
@@ -802,7 +808,13 @@ impl WorkerEmbedder {
             fetch_rx: std::cell::RefCell::new(fetch_rx),
             partition: String::new(),
             referrer: std::cell::RefCell::new((None, String::new())),
+            top_site: std::cell::RefCell::new(None),
         }
+    }
+
+    /// Set the site for cookies of its script requests.
+    pub(crate) fn set_top_site(&self, site: Option<Url>) {
+        *self.top_site.borrow_mut() = site;
     }
 
     /// Set the referrer and referrer policy of the script requests that follow.
@@ -850,6 +862,7 @@ impl WorkerEmbedder {
             referrer,
             referrer_policy,
             keepalive: false,
+            site_for_cookies: self.top_site.borrow().clone(),
         };
         let response = self.fetch_sync(request)?;
         if !(200..300).contains(&response.status) {
@@ -942,6 +955,7 @@ fn run_worker(s: WorkerStart) {
     // HTML §10.2.4 "run a worker" step 12: fetch the script; the worker global scope's URL
     // is the response's URL (after redirects).
     emb.set_referrer(s.referrer.clone(), s.referrer_policy.clone());
+    emb.set_top_site(s.top_site.clone());
     let fetched = match s.source {
         Some(r) => r.map(|src| (src, s.url.clone(), None)),
         None => emb.fetch_worker_script(&s.url, s.credentials),
@@ -957,6 +971,7 @@ fn run_worker(s: WorkerStart) {
     let worker_policy = policy.clone().unwrap_or_default();
     emb.set_referrer(Some(url.clone()), worker_policy.clone());
     let mut w = crate::Window::new_worker(url.clone(), emb.clone(), &s.name);
+    *w.host.worker_top_site.borrow_mut() = s.top_site.clone();
     *w.host.header_referrer_policy.borrow_mut() = policy;
     if let Some(origin) = s.blob_origin {
         w.host.frames.borrow_mut().origin = origin;
@@ -1176,6 +1191,7 @@ fn fetch_imported_script(
         referrer: None,
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: crate::net::site_for_cookies(h),
     };
     let response = match crate::blob::blob_fetch(vm, h, &req) {
         Some(r) => r?,

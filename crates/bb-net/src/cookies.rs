@@ -42,6 +42,8 @@ pub struct SetCookie {
     pub secure: bool,
     pub http_only: bool,
     pub same_site: SameSite,
+    /// CHIPS `Partitioned`: kept under the top-level site it was set in.
+    pub partitioned: bool,
 }
 
 /// A stored cookie (§5.7 storage model).
@@ -58,6 +60,9 @@ pub struct Cookie {
     pub secure: bool,
     pub http_only: bool,
     pub same_site: SameSite,
+    /// A partitioned cookie's partition key (CHIPS): the top-level site it was set under;
+    /// it goes only with requests under that site. None for unpartitioned cookies.
+    pub partition: Option<String>,
     pub creation: i64,
     pub last_access: i64,
     /// For ordering cookies created in the same second; assigned by the jar (`load` and
@@ -231,6 +236,7 @@ pub fn parse_set_cookie(header: &str, now: i64) -> Option<SetCookie> {
         secure: false,
         http_only: false,
         same_site: SameSite::Default,
+        partitioned: false,
     };
     for av in attrs.split(';').skip(1) {
         let (k, v) = match av.find('=') {
@@ -265,6 +271,7 @@ pub fn parse_set_cookie(header: &str, now: i64) -> Option<SetCookie> {
             }
             "secure" => c.secure = true,
             "httponly" => c.http_only = true,
+            "partitioned" => c.partitioned = true,
             "samesite" => {
                 c.same_site = match v.to_ascii_lowercase().as_str() {
                     "strict" => SameSite::Strict,
@@ -386,7 +393,8 @@ impl CookieJar {
                     !(o.name == c.name
                         && o.domain == c.domain
                         && o.host_only == c.host_only
-                        && o.path == c.path)
+                        && o.path == c.path
+                        && o.partition == c.partition)
                 });
                 j.cookies.push(c);
             }
@@ -466,6 +474,11 @@ impl CookieJar {
         if sc.same_site == SameSite::None && !sc.secure {
             return false;
         }
+        // CHIPS: a Partitioned cookie must be Secure; its partition is the top-level site.
+        if sc.partitioned && !sc.secure {
+            return false;
+        }
+        let partition = sc.partitioned.then(|| partition_key(url, ctx));
         // Cookies with SameSite restrictions can't be set from cross-site subresources.
         if sc.same_site != SameSite::None && !is_same_site_request(url, ctx) && !ctx.top_level_navigation {
             return false;
@@ -503,7 +516,11 @@ impl CookieJar {
         // Replace an existing cookie with the same name, domain, host-only-ness and path.
         let mut creation = t;
         if let Some(i) = j.cookies.iter().position(|o| {
-            o.name == sc.name && o.domain == domain && o.host_only == host_only && o.path == path
+            o.name == sc.name
+                && o.domain == domain
+                && o.host_only == host_only
+                && o.path == path
+                && o.partition == partition
         }) {
             if j.cookies[i].http_only && !ctx.http_api {
                 return false;
@@ -528,6 +545,7 @@ impl CookieJar {
             secure: sc.secure,
             http_only: sc.http_only,
             same_site: sc.same_site,
+            partition,
             creation,
             last_access: t,
             seq,
@@ -545,6 +563,7 @@ impl CookieJar {
         let lax_ok =
             ctx.top_level_navigation && matches!(ctx.method.as_str(), "GET" | "HEAD" | "OPTIONS" | "TRACE");
         let t = now();
+        let partition = partition_key(url, ctx);
         let mut j = self.inner.lock().ok()?;
         j.cookies.retain(|c| c.expires.is_none_or(|e| e > t));
         let mut matching: Vec<usize> = Vec::new();
@@ -558,6 +577,9 @@ impl CookieJar {
                 continue;
             }
             if c.http_only && !ctx.http_api {
+                continue;
+            }
+            if c.partition.as_ref().is_some_and(|p| *p != partition) {
                 continue;
             }
             if !same_site {
@@ -594,6 +616,12 @@ impl CookieJar {
         }
         Some(out)
     }
+}
+
+/// CHIPS: the partition key of a request, the site of its top-level document (the request's
+/// own URL for a top-level navigation).
+fn partition_key(url: &Url, ctx: &CookieContext) -> String {
+    site_of(ctx.site_for_cookies.as_ref().unwrap_or(url))
 }
 
 fn is_same_site_request(url: &Url, ctx: &CookieContext) -> bool {
@@ -645,6 +673,37 @@ mod tests {
         // These tests assume the real list (public suffixes, registrable domains).
         crate::psl::tests::list();
         CookieContext::default()
+    }
+
+    #[test]
+    fn partitioned_cookies_stay_with_their_top_level_site() {
+        let _ = top();
+        let jar = CookieJar::new();
+        let under = |site: &str| CookieContext {
+            site_for_cookies: Some(u(site)),
+            top_level_navigation: false,
+            ..CookieContext::default()
+        };
+        let url = u("https://api.example.com/x");
+        let a = under("https://a.example.com/");
+        let b = under("https://other.test/");
+        // Partitioned needs Secure; SameSite=None lets the cross-site context set it.
+        assert!(!jar.store(&url, "p=0; Partitioned; SameSite=None", &b));
+        assert!(jar.store(&url, "p=1; Secure; Partitioned; SameSite=None", &a));
+        assert!(jar.store(&url, "p=2; Secure; Partitioned; SameSite=None", &b));
+        assert!(jar.store(&url, "u=3; Secure; SameSite=None", &a));
+        // Each partition sees its own; unpartitioned cookies go everywhere.
+        assert_eq!(jar.cookie_header(&url, &a).as_deref(), Some("p=1; u=3"));
+        assert_eq!(jar.cookie_header(&url, &b).as_deref(), Some("p=2; u=3"));
+        assert_eq!(jar.cookie_header(&url, &under("https://third.test/")).as_deref(), Some("u=3"));
+        // Deleting in one partition leaves the other.
+        assert!(jar.store(&url, "p=; Secure; Partitioned; SameSite=None; Max-Age=0", &a));
+        assert_eq!(jar.cookie_header(&url, &a).as_deref(), Some("u=3"));
+        assert_eq!(jar.cookie_header(&url, &b).as_deref(), Some("p=2; u=3"));
+        assert_eq!(
+            jar.all().iter().filter_map(|c| c.partition.clone()).collect::<Vec<_>>(),
+            ["https://other.test"]
+        );
     }
 
     #[test]

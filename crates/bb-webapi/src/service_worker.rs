@@ -1671,13 +1671,18 @@ fn fetch_main_script(
     script: &Url,
     scope: &str,
     update_via_cache: &str,
+    module: bool,
 ) -> Result<String, (String, String)> {
     let req = crate::net::HttpRequest {
         method: "GET".into(),
         url: script.clone(),
         headers: vec![("Service-Worker".into(), "script".into())],
         body: None,
-        credentials: crate::net::Credentials::SameOrigin(script.origin()),
+        credentials: if module {
+            crate::net::Credentials::Omit
+        } else {
+            crate::net::Credentials::SameOrigin(script.origin())
+        },
         allowed_origin: Some(script.origin()),
         redirect: crate::net::RedirectMode::Error,
         cache: if update_via_cache == "all" {
@@ -1688,6 +1693,7 @@ fn fetch_main_script(
         referrer: None,
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: None,
     };
     let type_error = |m: &str| ("TypeError".to_string(), m.to_string());
     let r = emb.fetch_sync(req).map_err(|e| type_error(&format!("couldn't fetch the script: {e}")))?;
@@ -1766,7 +1772,10 @@ fn run_thread(s: Start) {
             ua,
             wake,
             origin.clone(),
-            crate::net::Credentials::SameOrigin(origin),
+            // A module service worker's scripts are fetched without credentials (the Update
+            // algorithm's "fetch a module worker script graph" with "omit", which the WPT
+            // credentials tests check); a classic one's with same-origin credentials.
+            if module { crate::net::Credentials::Omit } else { crate::net::Credentials::SameOrigin(origin) },
         )
         .with_partition(partition),
     );
@@ -1775,7 +1784,7 @@ fn run_thread(s: Start) {
     let source = match &s.job {
         Some(job) => {
             let scope = lock().reg(reg).map(|r| r.scope.clone()).unwrap_or_default();
-            match fetch_main_script(&*emb, &job.script, &scope, &job.update_via_cache) {
+            match fetch_main_script(&*emb, &job.script, &scope, &job.update_via_cache, module) {
                 Ok(src) => {
                     // Byte-for-byte the newest worker's script: nothing to update.
                     if newest_source.as_ref().is_some_and(|(u, old)| *u == script_url && *old == src) {

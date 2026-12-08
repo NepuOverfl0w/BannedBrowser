@@ -92,6 +92,10 @@ pub struct HttpRequest {
     pub referrer: Option<Url>,
     pub referrer_policy: String,
     pub keepalive: bool,
+    /// The site for cookies of the request's client: its top-level document's URL (HTML
+    /// §7.1.1 / RFC 6265bis §5.2, and the CHIPS partition key). None lets the embedder use
+    /// its own page's.
+    pub site_for_cookies: Option<Url>,
 }
 
 /// Its response (after redirects when following is enabled).
@@ -1109,7 +1113,27 @@ fn content_type(vm: &mut Vm, o: ObjRef) -> JsResult<Option<String>> {
 }
 
 /// Do a request now, blocking: blob URLs from the blob URL store, others by the embedder.
-pub fn fetch_now(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+/// The site for cookies of a window's requests: its top-level window's URL (HTML §7.1.1
+/// "site for cookies" of its document; a worker's is its own URL here).
+pub(crate) fn site_for_cookies(h: &Host) -> Option<Url> {
+    if let Some(t) = h.worker_top_site.borrow().clone() {
+        return Some(t);
+    }
+    let mut top = crate::frames::parent_of(h).map(|(p, _)| p);
+    while let Some(next) = top.as_ref().and_then(|t| crate::frames::parent_of(t).map(|(p, _)| p)) {
+        top = Some(next);
+    }
+    let url = match &top {
+        Some(t) => t.url.borrow().clone(),
+        None => h.url.borrow().clone(),
+    };
+    matches!(url.scheme(), "http" | "https").then_some(url)
+}
+
+pub fn fetch_now(vm: &Vm, h: &Host, mut req: HttpRequest) -> Result<HttpResponse, String> {
+    if req.site_for_cookies.is_none() {
+        req.site_for_cookies = site_for_cookies(h);
+    }
     if bb_url::port::is_bad_port(&req.url) {
         return Err("request blocked: restricted port".into());
     }
@@ -1447,6 +1471,7 @@ pub fn start_image(
         referrer: client_referrer(h),
         referrer_policy,
         keepalive: false,
+        site_for_cookies: None,
     };
     start(vm, h, req, Pending::Image(n, generation, cors.is_some()), Value::Undefined);
 }
@@ -1504,6 +1529,7 @@ pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRe
         referrer: client_referrer(h),
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: None,
     };
     start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
 }
@@ -2169,6 +2195,9 @@ pub fn network(h: &Host, id: u64, req: HttpRequest) {
 }
 
 fn send(h: &Host, id: u64, mut req: HttpRequest) {
+    if req.site_for_cookies.is_none() {
+        req.site_for_cookies = site_for_cookies(h);
+    }
     // Fetch Metadata §2 (set in HTTP-network-or-cache fetch, after the CORS steps: the
     // headers are forbidden request headers, not author ones): Sec-Fetch-Site from the
     // client's origin, Sec-Fetch-Mode and Sec-Fetch-Dest, for potentially trustworthy URLs.
@@ -2719,6 +2748,7 @@ pub fn fetch(vm: &mut Vm, c: NativeCall) -> R {
             referrer,
             referrer_policy,
             keepalive: matches!(slot(vm, r, Q_KEEPALIVE), Value::Bool(true)),
+            site_for_cookies: None,
         },
         pending,
         slot(vm, r, Q_BLOB),
@@ -2779,6 +2809,7 @@ fn stream_body_read(vm: &mut Vm, c: NativeCall) -> R {
             referrer,
             referrer_policy,
             keepalive: matches!(get(14), Value::Bool(true)),
+            site_for_cookies: None,
         },
         pending,
         get(7),
@@ -2947,6 +2978,7 @@ pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef) {
         referrer: client_referrer(h),
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: None,
     };
     start(vm, h, req, Pending::Script(s), Value::Undefined);
 }
@@ -3474,6 +3506,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
                     referrer: client_referrer(&h),
                     referrer_policy: String::new(),
                     keepalive: false,
+                    site_for_cookies: None,
                 },
                 x.is_async,
             )

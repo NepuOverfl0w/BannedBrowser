@@ -25,6 +25,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
             referrer: None,
             referrer_policy: String::new(),
             keepalive: false,
+            site_for_cookies: None,
         })
         .unwrap()
     };
@@ -80,6 +81,7 @@ fn pinned_server_serves_substitutions_python_pipes_and_errors() {
                 referrer: None,
                 referrer_policy: String::new(),
                 keepalive: false,
+                site_for_cookies: None,
             })
             .unwrap();
             assert_eq!(response.status, 200, "{scheme} {path}: {}", String::from_utf8_lossy(&response.body));

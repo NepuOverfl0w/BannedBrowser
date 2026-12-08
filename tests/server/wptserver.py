@@ -47,6 +47,12 @@ def main():
                 self.path = parts.geturl()
                 self.scheme = parts.scheme
                 del self.headers["X-BB-WPT-URL"]
+            # The runner's cookies (its client can't send a Cookie header itself).
+            cookie = self.headers.get("X-BB-WPT-Cookie")
+            if cookie is not None:
+                del self.headers["X-BB-WPT-Cookie"]
+                del self.headers["Cookie"]
+                self.headers["Cookie"] = cookie
             super().finish_handling_h1(request_line_is_valid)
 
     logger = logging.getLogger()

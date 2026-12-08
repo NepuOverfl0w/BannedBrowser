@@ -401,6 +401,7 @@ pub fn preflight_request(req: &HttpRequest, origin: &str) -> HttpRequest {
         referrer: req.referrer.clone(),
         referrer_policy: req.referrer_policy.clone(),
         keepalive: false,
+        site_for_cookies: None,
     }
 }
 

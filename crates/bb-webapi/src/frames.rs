@@ -711,6 +711,7 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
             referrer: Some(source.url.borrow().clone()),
             referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
             keepalive: false,
+            site_for_cookies: None,
         }));
     }
     if url.scheme() != "blob" {
@@ -828,6 +829,7 @@ pub fn submit_now(
             referrer: Some(source.url.borrow().clone()),
             referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
             keepalive: false,
+            site_for_cookies: None,
         }))
     } else {
         NavTarget::Url(submission.url)
@@ -1614,6 +1616,7 @@ pub(crate) fn load(
                 referrer: None,
                 referrer_policy: String::new(),
                 keepalive: false,
+                site_for_cookies: None,
             };
             return load_request(vm, h, req, destination);
         }
@@ -1630,6 +1633,11 @@ fn load_request(
 ) -> (LoadedDocument, Controller) {
     use crate::service_worker::FetchOutcome;
     let html = "text/html".to_string();
+    // A top-level navigation is its own site for cookies; a frame's is its parent's top.
+    if req.site_for_cookies.is_none() {
+        req.site_for_cookies =
+            if destination == "document" { Some(req.url.clone()) } else { crate::net::site_for_cookies(h) };
+    }
     let mut u = req.url.clone();
     // Handle Fetch: a registration whose scope covers the URL gets the navigation first,
     // and the document it leads to is its client. A worker's opaque-redirect response is

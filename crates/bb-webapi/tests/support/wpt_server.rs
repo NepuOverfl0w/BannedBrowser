@@ -105,6 +105,9 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     };
     outgoing.timeout = std::time::Duration::from_secs(15);
     for (name, value) in req.headers {
+        // bb-net's client drops a Cookie header from requests it sends without its own
+        // credentials; the bridge restores the runner's cookies from this one.
+        let name = if name.eq_ignore_ascii_case("cookie") { "X-BB-WPT-Cookie".to_string() } else { name };
         outgoing.headers.append(&name, &value);
     }
     outgoing.headers.set("X-BB-WPT-URL", &req.url.href_without_fragment());

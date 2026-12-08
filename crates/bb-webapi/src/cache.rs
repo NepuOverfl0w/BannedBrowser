@@ -248,6 +248,7 @@ fn request_object(vm: &mut Vm, h: &Host, r: &CachedRequest) -> Value {
         referrer: None,
         referrer_policy: String::new(),
         keepalive: false,
+        site_for_cookies: None,
     };
     Value::Object(crate::net::request_object(vm, h, &req, &r.mode, ""))
 }

@@ -195,7 +195,7 @@ fn http(
         bb_webapi::net::CacheMode::ForceCache => bb_net::cache::CacheMode::ForceCache,
         bb_webapi::net::CacheMode::OnlyIfCached => bb_net::cache::CacheMode::OnlyIfCached,
     };
-    r.cookie_context = crate::subresource_context(page_url);
+    r.cookie_context = crate::subresource_context(req.site_for_cookies.as_ref().unwrap_or(page_url));
     let resp = client.fetch(r).map_err(|e| e.to_string())?;
     Ok(bb_webapi::net::HttpResponse {
         url: resp.url,

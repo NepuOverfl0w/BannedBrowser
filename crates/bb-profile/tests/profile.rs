@@ -118,6 +118,61 @@ fn persistent_cookies_survive_a_restart_session_cookies_dont() {
 }
 
 #[test]
+fn partitioned_cookies_keep_their_partition_and_old_profiles_migrate() {
+    let dir = temp("partitioned");
+    // A version 1 profile (cookies without partitions) with one saved cookie.
+    std::fs::create_dir_all(&dir).unwrap();
+    {
+        let c = rusqlite::Connection::open(dir.join(DB_FILE)).unwrap();
+        c.execute_batch(
+            "CREATE TABLE cookies (name TEXT NOT NULL, value TEXT NOT NULL, domain TEXT NOT NULL,
+               host_only INTEGER NOT NULL, path TEXT NOT NULL, expires INTEGER NOT NULL,
+               secure INTEGER NOT NULL, http_only INTEGER NOT NULL, same_site TEXT NOT NULL,
+               creation INTEGER NOT NULL, last_access INTEGER NOT NULL,
+               PRIMARY KEY (name, domain, host_only, path));
+             INSERT INTO cookies VALUES ('old', '1', 'www.example.com', 1, '/', 4102444800, 1, 0,
+               'lax', 1, 1);
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+    }
+    let url = u("https://www.example.com/");
+    let ctx = |site: &str| CookieContext {
+        site_for_cookies: Some(u(site)),
+        top_level_navigation: false,
+        ..CookieContext::default()
+    };
+    {
+        let (p, st) = Profile::open(&dir);
+        assert_eq!(st, OpenStatus::Opened);
+        let p = Arc::new(p.unwrap());
+        let jar = Arc::new(CookieJar::new());
+        jar.load(p.load_cookies());
+        let saver = CookieSaver::start(p.clone(), jar.clone());
+        assert!(jar.store(
+            &url,
+            "chip=a; Secure; Partitioned; SameSite=None; Max-Age=3600",
+            &ctx("https://a.test/")
+        ));
+        assert!(jar.store(
+            &url,
+            "chip=b; Secure; Partitioned; SameSite=None; Max-Age=3600",
+            &ctx("https://b.test/")
+        ));
+        saver.finish();
+    }
+    let (p, _) = Profile::open(&dir);
+    let jar = CookieJar::new();
+    jar.load(p.unwrap().load_cookies());
+    // The migrated cookie (SameSite=Lax) goes with same-site requests; each partition's
+    // cookie only under its top-level site.
+    assert_eq!(jar.cookie_header(&url, &ctx("https://www.example.com/")).as_deref(), Some("old=1"));
+    assert_eq!(jar.cookie_header(&url, &ctx("https://a.test/")).as_deref(), Some("chip=a"));
+    assert_eq!(jar.cookie_header(&url, &ctx("https://b.test/")).as_deref(), Some("chip=b"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn expired_and_invalid_rows_are_dropped() {
     let dir = temp("rows");
     let (p, _) = Profile::open(&dir);
@@ -133,7 +188,8 @@ fn expired_and_invalid_rows_are_dropped() {
             ("relpath", "a.test", "x", now + 100),
         ] {
             c.execute(
-                "INSERT INTO cookies VALUES (?1, 'v', ?2, 1, ?3, ?4, 0, 0, 'lax', 0, 0)",
+                "INSERT INTO cookies (name, value, domain, host_only, path, expires, secure, http_only, \
+                 same_site, creation, last_access) VALUES (?1, 'v', ?2, 1, ?3, ?4, 0, 0, 'lax', 0, 0)",
                 rusqlite::params![name, domain, path, expires],
             )
             .unwrap();

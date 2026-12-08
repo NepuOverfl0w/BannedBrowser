@@ -372,6 +372,7 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
                         referrer: (!noreferrer).then(|| source.url.borrow().clone()),
                         referrer_policy: if noreferrer { "no-referrer".into() } else { String::new() },
                         keepalive: false,
+                        site_for_cookies: None,
                     }))
                 } else {
                     frames::navigation_target(vm, &source, u)

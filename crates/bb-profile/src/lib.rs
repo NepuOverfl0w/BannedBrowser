@@ -20,7 +20,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 /// The schema version this build reads and writes (`PRAGMA user_version`).
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// The database file inside the profile directory.
 pub const DB_FILE: &str = "profile.sqlite";
@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS cookies (
     same_site TEXT NOT NULL,
     creation INTEGER NOT NULL,
     last_access INTEGER NOT NULL,
-    PRIMARY KEY (name, domain, host_only, path)
+    partition TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (name, domain, host_only, path, partition)
 );
 CREATE TABLE IF NOT EXISTS prefs (
     key TEXT PRIMARY KEY,
@@ -53,6 +54,30 @@ CREATE TABLE IF NOT EXISTS local_storage (
     value TEXT NOT NULL,
     PRIMARY KEY (origin, key)
 );";
+
+/// Version 1 to 2: cookies gain a partition (CHIPS), part of their key.
+const MIGRATE_1_2: &str = "
+CREATE TABLE cookies_v2 (
+    name TEXT NOT NULL,
+    value TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    host_only INTEGER NOT NULL,
+    path TEXT NOT NULL,
+    expires INTEGER NOT NULL,
+    secure INTEGER NOT NULL,
+    http_only INTEGER NOT NULL,
+    same_site TEXT NOT NULL,
+    creation INTEGER NOT NULL,
+    last_access INTEGER NOT NULL,
+    partition TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (name, domain, host_only, path, partition)
+);
+INSERT INTO cookies_v2 (name, value, domain, host_only, path, expires, secure, http_only, same_site,
+    creation, last_access)
+    SELECT name, value, domain, host_only, path, expires, secure, http_only, same_site, creation, last_access
+    FROM cookies;
+DROP TABLE cookies;
+ALTER TABLE cookies_v2 RENAME TO cookies;";
 
 /// How opening the profile went.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -189,8 +214,11 @@ impl Profile {
         if version > SCHEMA_VERSION {
             return (None, OpenStatus::Newer(version));
         }
-        let created =
-            conn.execute_batch(SCHEMA).and_then(|_| conn.pragma_update(None, "user_version", SCHEMA_VERSION));
+        let migrated =
+            if version == 1 { conn.execute_batch(&format!("BEGIN; {MIGRATE_1_2} COMMIT;")) } else { Ok(()) };
+        let created = migrated
+            .and_then(|_| conn.execute_batch(SCHEMA))
+            .and_then(|_| conn.pragma_update(None, "user_version", SCHEMA_VERSION));
         if let Err(e) = created {
             return (None, OpenStatus::Failed(e.to_string()));
         }
@@ -216,7 +244,7 @@ impl Profile {
             c.execute("DELETE FROM cookies WHERE expires <= ?1", params![now])?;
             let mut st = c.prepare(
                 "SELECT name, value, domain, host_only, path, expires, secure, http_only, same_site, \
-                 creation, last_access FROM cookies ORDER BY creation",
+                 creation, last_access, partition FROM cookies ORDER BY creation",
             )?;
             let rows = st.query_map([], |r| {
                 Ok(Cookie {
@@ -231,6 +259,7 @@ impl Profile {
                     same_site: same_site_from(&r.get::<_, String>(8)?),
                     creation: r.get(9)?,
                     last_access: r.get(10)?,
+                    partition: Some(r.get::<_, String>(11)?).filter(|p| !p.is_empty()),
                     seq: 0,
                 })
             })?;
@@ -280,7 +309,8 @@ impl Profile {
             {
                 let mut st = tx.prepare(
                     "INSERT OR REPLACE INTO cookies (name, value, domain, host_only, path, expires, secure, \
-                     http_only, same_site, creation, last_access) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                     http_only, same_site, creation, last_access, partition) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 )?;
                 for k in cookies {
                     let Some(expires) = k.expires else { continue };
@@ -295,7 +325,8 @@ impl Profile {
                         k.http_only,
                         same_site_text(k.same_site),
                         k.creation,
-                        k.last_access
+                        k.last_access,
+                        k.partition.clone().unwrap_or_default()
                     ])?;
                 }
             }

@@ -50,7 +50,10 @@
   whole run, as a browser profile's is), with each request's cache mode, so
   `request-cache-*` tests and the server's caching headers work. Requests in Follow mode
   follow redirects there (up to 20), as bb-engine's client does. Its keys carry the logical
-  origin; there is still no cookie jar.
+  origin.
+* **Cookies.** Each test file has its own cookie jar (bb-net's), shared by its frames and
+  workers, with each request's site for cookies (the test page by default); the bridge
+  passes the runner's `Cookie` header on as `X-BB-WPT-Cookie`.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight. A page that keeps queueing work (a frame

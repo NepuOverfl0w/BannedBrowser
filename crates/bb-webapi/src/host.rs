@@ -425,6 +425,8 @@ pub struct Host {
     /// The referrer policy its document's or worker script's response set with a
     /// Referrer-Policy header (its policy container's, unless a `<meta>` overrides it).
     pub header_referrer_policy: RefCell<Option<String>>,
+    /// A worker's site for cookies: its creator's top-level site (CHIPS partitions it so).
+    pub worker_top_site: RefCell<Option<Url>>,
     /// URLPattern objects' URL patterns, by id.
     pub url_patterns: RefCell<Vec<std::sync::Arc<crate::urlpattern::UrlPattern>>>,
     pub next_fetch: Cell<u64>,
@@ -717,6 +719,7 @@ impl Host {
             preflights: RefCell::default(),
             fetch_meta: RefCell::default(),
             url_patterns: RefCell::default(),
+            worker_top_site: RefCell::default(),
             header_referrer_policy: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
