@@ -1981,13 +1981,15 @@ pub fn fire_synthetic_click(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
 pub fn report_exception(vm: &mut Vm, err: Value) {
     let msg = vm.describe(&err);
     let Ok(h) = host(vm) else { return };
-    if h.reporting.get() {
-        h.errors.borrow_mut().push(msg);
-        return;
+    // HTML "report an exception" step 4: a global in error reporting mode (an exception
+    // thrown by its own error handler) doesn't get the event again; the exception is not
+    // handled, so a worker's goes on to its Worker object.
+    let nested = h.reporting.get();
+    if !nested {
+        h.reporting.set(true);
     }
-    h.reporting.set(true);
     let mut handled = false;
-    if let Some(w) = h.window.get() {
+    if let Some(w) = h.window.get().filter(|_| !nested) {
         let e = new_event(vm, &h, C::ErrorEvent, None, "error", INITIALIZED | TRUSTED | CANCELABLE);
         set_field(vm, e, "message", js(&format!("Uncaught {msg}")));
         set_field(vm, e, "filename", js(&h.url.borrow().href()));
@@ -1996,7 +1998,9 @@ pub fn report_exception(vm: &mut Vm, err: Value) {
         set_field(vm, e, "error", err);
         handled = matches!(dispatch(vm, &h, e, Value::Object(w)), Ok(false));
     }
-    h.reporting.set(false);
+    if !nested {
+        h.reporting.set(false);
+    }
     if !handled {
         log::info!("uncaught exception: {msg}");
         h.console.borrow_mut().push(format!("Uncaught {msg}"));

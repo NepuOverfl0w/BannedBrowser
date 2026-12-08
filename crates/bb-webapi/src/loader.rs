@@ -668,6 +668,24 @@ pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) {
         RunKind::Prepared(id) => vm.run_prepared_module(id),
         RunKind::Classic => vm.run_script_at(source, Some(key)),
     };
+    // HTML §8.1.4.4 "run a module script": upon rejection of the evaluation promise, report
+    // the exception (a module's top-level throw rejects it rather than throwing).
+    if let Ok(Value::Object(p)) = &r {
+        if !matches!(kind, RunKind::Classic) && vm.is_promise(&Value::Object(*p)) {
+            let report = bb_js::vm::realm::native_with(
+                vm,
+                "",
+                1,
+                |vm, c| {
+                    crate::events::report_exception(vm, c.arg(0));
+                    Ok(Value::Undefined)
+                },
+                false,
+                Vec::new(),
+            );
+            vm.perform_then(*p, Value::Undefined, Value::Object(report), None);
+        }
+    }
     if let Err(e) = r {
         if vm.terminated {
             log::warn!("script at {key} ran too long and was stopped");

@@ -672,6 +672,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- An exception thrown by a worker's own `onerror` handler is reported to its Worker object
+  (HTML "report an exception": a global in error reporting mode doesn't get the event
+  again, so the exception isn't handled); it used to be dropped.
+- A module script's top-level exception is reported (HTML "run a module script": upon
+  rejection of the evaluation promise), so a module worker's reaches its Worker object.
 - A module service worker's scripts are fetched without credentials (the WPT credentials
   tests; the Update algorithm's module script graph fetch with "omit").
 - A dedicated or shared worker's URL is its script response's URL (HTML "run a worker"), so

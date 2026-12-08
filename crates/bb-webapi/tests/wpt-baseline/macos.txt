@@ -5191,38 +5191,6 @@ workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse erro
 workers/examples/general.any.js#serviceworker	Worker top-level script is a generated script.
 workers/examples/general.any.js#sharedworker	Worker top-level script is a generated script.
 workers/interfaces/WorkerGlobalScope/close/setTimeout.html	close() and setTimeout
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: module: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(function): classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(function): classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(function): module: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(function): module: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(string): classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(string): classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(string): module: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in setTimeout(string): module: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in worker initialization: classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in worker initialization: classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in worker initialization: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in worker initialization: module: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-DOMException.html	*
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-DOMException.html	Throw DOMException-TypeError in onerror: classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-DOMException.html	Throw DOMException-TypeError in onerror: classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-Error.html	*
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-Error.html	Throw Error in onerror: classic: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-classic-Error.html	Throw Error in onerror: classic: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-module-DOMException.html	*
-workers/interfaces/WorkerGlobalScope/onerror/message-module-DOMException.html	Throw DOMException-TypeError in onerror: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-module-DOMException.html	Throw DOMException-TypeError in onerror: module: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-module-DOMException.html	Throw DOMException-TypeError in toplevel: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-module-DOMException.html	Throw DOMException-TypeError in toplevel: module: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-module-Error.html	*
-workers/interfaces/WorkerGlobalScope/onerror/message-module-Error.html	Throw Error in onerror: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-module-Error.html	Throw Error in onerror: module: listener
-workers/interfaces/WorkerGlobalScope/onerror/message-module-Error.html	Throw Error in toplevel: module: handler
-workers/interfaces/WorkerGlobalScope/onerror/message-module-Error.html	Throw Error in toplevel: module: listener
 workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evaluation error => Worker error listener
 workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evaluation error => Worker.onerror handler
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	*

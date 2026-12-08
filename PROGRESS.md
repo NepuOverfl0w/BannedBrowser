@@ -25,7 +25,7 @@ fails unless every discovered subtest passes (`AGENTS.md` rule 10), and about 5,
 don't. Every push since then has failed that one test on all three OSes; all other test
 binaries pass. CI runs every test layer (`--no-fail-fast`; the later steps run even when the
 WPT gate fails), and its "WPT regressions" step fails when a test fails that isn't in the
-known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,351 entries on Linux), so a
+known-failure baseline (`crates/bb-webapi/tests/wpt-baseline/`, 5,319 entries on Linux), so a
 regression still turns a step red.
 
 ## Milestone E: what works
@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,274,638 / 1,279,778 subtests (99.6 %), 6,474 / 8,427 files fully passing**
-(5,351 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,274,666 / 1,279,778 subtests (99.6 %), 6,479 / 8,427 files fully passing**
+(5,319 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -130,7 +130,7 @@ directories count more subtests than before. The failures are in
 | `service-workers/` | 1,605 / 2,115 | 510 (static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,800 / 5,954 | 154 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
-| `workers/` | 1,383 / 1,540 | 157 (WorkerGlobalScope interfaces and onerror, interface objects, CSP for module imports) |
+| `workers/` | 1,411 / 1,540 | 129 (interface objects, error event locations, CSP for module imports) |
 | `html/browsers/history/` | 402 / 527 | 125 (`document.referrer` after `pushState`, scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 946 / 1,156 | 210 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
