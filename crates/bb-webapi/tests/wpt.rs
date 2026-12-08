@@ -965,7 +965,16 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
                 w.run_animation_frames();
                 continue;
             }
+            // A page waiting only on its WebSockets is waiting on the network, not computing:
+            // that time counts in full on its clock (the multiplier stands for a slow CPU, not
+            // a slow server; WPT websockets/Close-delayed times a server's one-second delay).
+            let network_only = w.has_live_sockets() && !w.has_live_workers() && !network_pending;
+            let waited = std::time::Instant::now();
             std::thread::sleep(std::time::Duration::from_millis(1));
+            if network_only {
+                let slowness = timeout_multiplier();
+                clock.set(clock.get() + waited.elapsed().as_secs_f64() * 1000.0 * (1.0 - 1.0 / slowness));
+            }
             continue;
         }
         // Work is waiting (messages, tasks): run it before any time passes. A page that

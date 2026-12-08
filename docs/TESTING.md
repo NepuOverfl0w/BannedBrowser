@@ -57,7 +57,10 @@
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight, or a WebSocket is connecting, closing,
-  or had traffic in the last two seconds (an idle open WebSocket lets time pass). A page that keeps queueing work (a frame
+  or had traffic in the last two seconds (an idle open WebSocket lets time pass). While a
+  page (or a worker) waits only on its WebSockets, the real time it waits counts in full on
+  its clock, even with `WPT_TIMEOUT_MULTIPLIER`: the multiplier stands for a slow CPU, not a
+  slow server. A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
   round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
   rendering update (its focus fixup can fire `blur`).
@@ -95,7 +98,9 @@
 
 The runner starts the pinned, unmodified `wptserve` from `third_party/wpt/tools/wptserve/`
 through `tests/server/wptserver.py` (it needs `h2` and `pywebsocket3`; see
-`tests/server/requirements.txt`), and beside it a pywebsocket3 server for WPT's WebSocket
+`tests/server/requirements.txt`; pywebsocket3 needs Python 3.14 or older, as it subclasses
+`http.server.CGIHTTPRequestHandler`, which 3.15 removed, so CI pins 3.13), and beside it a
+pywebsocket3 server for WPT's WebSocket
 handlers (`websockets/handlers/*_wsh.py`, as WPT's own `serve.py` runs them). The runner
 connects WebSockets for the logical ports 8888 (ws:) and 8889 (wss:) to that server over
 loopback, sending the logical `Host` and the runner's cookies; the handshake and framing

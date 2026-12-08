@@ -99,7 +99,14 @@ def main():
 
 def start_ws_server(root):
     import threading
-    from pywebsocket3 import standalone
+    try:
+        from pywebsocket3 import standalone
+    except (ImportError, AttributeError) as e:
+        # pywebsocket3 4.0.2 subclasses http.server.CGIHTTPRequestHandler, which
+        # Python 3.15 removed.
+        raise SystemExit(
+            f"cannot load pywebsocket3 ({e}): install tests/server/requirements.txt "
+            "under Python 3.14 or older (PYTHON= picks the interpreter)")
     handlers = str(root / "websockets" / "handlers")
     opts, _ = standalone._parse_args_and_config(
         ["-H", "127.0.0.1", "-p", "0", "-d", handlers, "-w", handlers])

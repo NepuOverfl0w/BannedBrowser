@@ -35,13 +35,19 @@ jobs:
       - name: Fetch spec suites
         shell: bash
         run: scripts/fetch-spec-tests.sh
-      - name: Python packages for the test servers (HTTP/2)
+      # pywebsocket3 (WPT's WebSocket fixtures) subclasses http.server's
+      # CGIHTTPRequestHandler, which Python 3.15 removed: pin a Python that has it.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python packages for the test servers (HTTP/2, WebSockets)
         shell: bash
         run: |
           PY=python3; [ "$RUNNER_OS" = Windows ] && PY=python
           "$PY" -m pip install --user --break-system-packages -r tests/server/requirements.txt \
             || "$PY" -m pip install --user -r tests/server/requirements.txt
           "$PY" -c "import h2; print('h2', h2.__version__)"
+          "$PY" -c "from pywebsocket3 import standalone; print('pywebsocket3 OK')"
       - name: rustfmt
         if: runner.os == 'Linux'
         run: cargo fmt --all --check

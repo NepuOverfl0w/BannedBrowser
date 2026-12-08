@@ -762,6 +762,9 @@ pub(crate) struct WorkerEmbedder {
     start: Instant,
     /// `WorkerNet::clock_rate`.
     rate: f64,
+    /// Milliseconds added to the slowed clock: time the worker spent waiting only on its
+    /// WebSockets' network, which counts in full (see [`WorkerEmbedder::network_wait`]).
+    network_ms: std::cell::Cell<f64>,
     origin_ms: f64,
     ua: String,
     wake: Waker,
@@ -807,6 +810,7 @@ impl WorkerEmbedder {
             net,
             start: Instant::now(),
             rate,
+            network_ms: std::cell::Cell::new(0.0),
             origin_ms,
             ua,
             wake,
@@ -821,6 +825,16 @@ impl WorkerEmbedder {
     }
 
     /// Set the site for cookies of its script requests.
+    /// The worker waited `d` of real time with nothing to do but wait for its WebSockets'
+    /// network. A clock rate below 1 stands for a slower machine (a test runner's
+    /// multiplier) and slows computing, not servers, so such a wait counts in full, as the
+    /// WPT runner counts a page's.
+    pub(crate) fn network_wait(&self, d: Duration) {
+        if self.rate < 1.0 {
+            self.network_ms.set(self.network_ms.get() + d.as_secs_f64() * 1000.0 * (1.0 - self.rate));
+        }
+    }
+
     pub(crate) fn set_top_site(&self, site: Option<Url>) {
         *self.top_site.borrow_mut() = site;
     }
@@ -904,7 +918,7 @@ impl Embedder for WorkerEmbedder {
         self.script_request(url, self.script_credentials.clone(), None).map(|(src, _, _)| src)
     }
     fn now_ms(&self) -> f64 {
-        self.start.elapsed().as_secs_f64() * 1000.0 * self.rate
+        self.start.elapsed().as_secs_f64() * 1000.0 * self.rate + self.network_ms.get()
     }
     fn time_origin_ms(&self) -> f64 {
         self.origin_ms
@@ -1017,10 +1031,15 @@ fn run_worker(s: WorkerStart) {
         } else {
             w.next_timer_due().map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))
         };
+        let network_only = crate::websocket::awaiting_network(&w.host) && !w.has_live_workers();
+        let waited = Instant::now();
         let msg = match wait {
             None => s.rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
             Some(d) => s.rx.recv_timeout(d),
         };
+        if network_only {
+            emb.network_wait(waited.elapsed());
+        }
         match msg {
             Ok(ToWorker::Message(m)) => w.deliver_message(m),
             Ok(ToWorker::Wake) | Err(RecvTimeoutError::Timeout) => {}
