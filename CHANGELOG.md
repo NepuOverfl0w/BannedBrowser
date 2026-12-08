@@ -656,6 +656,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A dedicated or shared worker's URL is its script response's URL (HTML "run a worker"), so
+  after a redirect its `location` and the base URL of its `importScripts()`, `fetch()` and
+  nested workers are the final script's; the request's fragment carries over.
 - A worker's `importScripts()` of a script from another origin (directly or after a
   redirect) has muted errors: what the script throws, a parse error included, becomes a
   "NetworkError" DOMException from `importScripts()` (HTML "import scripts into worker

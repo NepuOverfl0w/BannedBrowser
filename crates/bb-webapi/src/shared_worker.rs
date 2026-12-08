@@ -378,14 +378,14 @@ fn run_shared(s: SharedStart) {
         WorkerEmbedder::new(s.net, s.origin_ms, s.ua, wake, s.creator_origin, script_credentials)
             .with_partition(s.partition),
     );
-    let mut w = crate::Window::new_shared_worker(s.url.clone(), emb.clone(), &s.name);
     let mut links: Vec<WorkerLink> = vec![s.first.link.clone()];
-    // HTML §10.2.4 "run a worker" step 12: fetch the script.
-    let src = match s.source {
-        Some(r) => r,
+    // HTML §10.2.4 "run a worker" step 12: fetch the script; the worker global scope's URL
+    // is the response's URL (after redirects).
+    let fetched = match s.source {
+        Some(r) => r.map(|src| (src, s.url.clone())),
         None => emb.fetch_worker_script(&s.url, s.credentials),
     };
-    let src = match src {
+    let (src, url) = match fetched {
         Ok(t) => t,
         Err(e) => {
             // Every window waiting for this worker gets the error.
@@ -401,9 +401,10 @@ fn run_shared(s: SharedStart) {
             }
         }
     };
+    let mut w = crate::Window::new_shared_worker(url.clone(), emb.clone(), &s.name);
     if s.module {
         w.host.workers.borrow_mut().module = true;
-        w.run_module_script(&src, &s.url.href());
+        w.run_module_script(&src, &url.href());
     } else {
         w.run_script(&src);
     }

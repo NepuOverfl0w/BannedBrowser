@@ -1193,7 +1193,6 @@ fetch/api/basic/request-headers-case.any.js#sharedworker	Multiple headers with t
 fetch/api/basic/request-headers-case.any.js#sharedworker	Multiple headers with the same name, different case (THIS-is-A-test first)
 fetch/api/basic/request-headers-case.any.js#worker	Multiple headers with the same name, different case (THIS-IS-A-TEST first)
 fetch/api/basic/request-headers-case.any.js#worker	Multiple headers with the same name, different case (THIS-is-A-test first)
-fetch/api/basic/request-referrer-redirected-worker.html	*
 fetch/api/basic/request-upload-421.any.js	Fetch with POST with text body on 421 response should be retried once on new connection.
 fetch/api/basic/request-upload-421.any.js#serviceworker	Fetch with POST with text body on 421 response should be retried once on new connection.
 fetch/api/basic/request-upload-421.any.js#sharedworker	Fetch with POST with text body on 421 response should be retried once on new connection.
@@ -5198,13 +5197,6 @@ workers/Worker-nested-importScripts-error.html	Tests that errors from the import
 workers/WorkerGlobalScope_requestAnimationFrame.worker.js	WorkerGlobalScope_requestAnimationFrame
 workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness on Linux and Fuchsia should contain fixed values
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
-workers/baseurl/alpha/import-in-moduleworker.html	Base URL in module dedicated workers: import
-workers/baseurl/alpha/importScripts-in-sharedworker.html	importScripts
-workers/baseurl/alpha/importScripts-in-worker.html	importScripts
-workers/baseurl/alpha/worker-in-worker.html	Base URL in workers: new Worker()
-workers/baseurl/alpha/xhr-in-moduleworker.html	Base URL in module dedicated workers: XHR
-workers/baseurl/alpha/xhr-in-sharedworker.html	xhr-worker
-workers/baseurl/alpha/xhr-in-worker.html	xhr-worker
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
 workers/constructors/Worker/expected-self-properties.worker.js	existence of EventSource
 workers/constructors/Worker/expected-self-properties.worker.js	existence of WebSocket
@@ -5216,9 +5208,6 @@ workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse erro
 workers/examples/general.any.js#serviceworker	Worker top-level script is a generated script.
 workers/examples/general.any.js#sharedworker	Worker top-level script is a generated script.
 workers/interfaces/WorkerGlobalScope/close/setTimeout.html	close() and setTimeout
-workers/interfaces/WorkerGlobalScope/location/redirect-module.html	WorkerLocation with redirects: module dedicated workers
-workers/interfaces/WorkerGlobalScope/location/redirect-sharedworker.html	redirect
-workers/interfaces/WorkerGlobalScope/location/redirect.html	WorkerLocation with redirects: classic dedicated workers
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: handler
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: listener
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: module: handler
