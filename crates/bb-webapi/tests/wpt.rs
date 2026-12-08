@@ -346,8 +346,44 @@ impl bb_webapi::worker::WorkerNet for FileNet {
     }
 }
 
-/// Requests use the pinned WPT server, apart from our generated worker wrappers and data:.
-fn serve(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
+/// A request as the embedder contract has it (`Embedder::fetch_sync`): the transport follows
+/// redirects in Follow mode (as bb-engine's client does, up to 20, with the method change
+/// for 301/302 POSTs and 303s), checks `allowed_origin` before each hop, and fails on one in
+/// Error mode; Manual mode returns the redirect.
+fn serve(mut req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
+    for _ in 0..=20 {
+        if req
+            .allowed_origin
+            .as_ref()
+            .is_some_and(|o| req.url.scheme() != "data" && !o.same_origin(&req.url.origin()))
+        {
+            return Err(format!("{}: outside the allowed origin", req.url.href()));
+        }
+        let response = serve_once(req.clone())?;
+        let location =
+            response.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("location")).map(|(_, v)| v.clone());
+        let redirect = matches!(response.status, 301 | 302 | 303 | 307 | 308) && location.is_some();
+        if !redirect || req.redirect == bb_webapi::net::RedirectMode::Manual {
+            return Ok(response);
+        }
+        if req.redirect == bb_webapi::net::RedirectMode::Error {
+            return Err(format!("{}: redirected in error mode", req.url.href()));
+        }
+        let next = Url::parse_with_base(location.as_deref().unwrap_or(""), Some(&response.url))
+            .map_err(|_| format!("{}: bad redirect location", req.url.href()))?;
+        if (matches!(response.status, 301 | 302) && req.method == "POST")
+            || (response.status == 303 && req.method != "HEAD")
+        {
+            req.method = "GET".into();
+            req.body = None;
+        }
+        req.url = next;
+    }
+    Err("too many redirects".into())
+}
+
+/// One request to the pinned WPT server, apart from our generated worker wrappers and data:.
+fn serve_once(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
     if req.url.scheme() == "data" {
         let (status, ct, body) = match bb_net::data_url::process(&req.url) {
             Some((ct, body)) => (200, ct, body),

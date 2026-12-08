@@ -2385,6 +2385,9 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-o
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear getImageData
+html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear 2dContext.drawImage
+html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear bitmaprenderer.transferFromImageBitmap
+html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear getImageData
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear getImageData
@@ -3934,7 +3937,6 @@ service-workers/service-worker/immutable-prototype-serviceworker.https.html	work
 service-workers/service-worker/import-scripts-redirect.https.html	*
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script doesn't redirect initially, then redirects during the update check and the body changes
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script redirects, and the body changes during the update check
-service-workers/service-worker/import-scripts-redirect.https.html	importScripts() supports redirects
 service-workers/service-worker/indexeddb.https.html	Verify Indexed DB operation in a Service Worker
 service-workers/service-worker/intercepted-referrer.https.html	document.referrer for a navigation intercepted by a Service Worker is unchanged and matches the parent URL
 service-workers/service-worker/interface-requirements-sw.https.html	URL.createObjectURL is not exposed
@@ -5197,12 +5199,12 @@ workers/WorkerGlobalScope_requestAnimationFrame.worker.js	WorkerGlobalScope_requ
 workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness on Linux and Fuchsia should contain fixed values
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
 workers/baseurl/alpha/import-in-moduleworker.html	Base URL in module dedicated workers: import
-workers/baseurl/alpha/importScripts-in-sharedworker.html	*
-workers/baseurl/alpha/importScripts-in-worker.html	*
+workers/baseurl/alpha/importScripts-in-sharedworker.html	importScripts
+workers/baseurl/alpha/importScripts-in-worker.html	importScripts
 workers/baseurl/alpha/worker-in-worker.html	Base URL in workers: new Worker()
 workers/baseurl/alpha/xhr-in-moduleworker.html	Base URL in module dedicated workers: XHR
-workers/baseurl/alpha/xhr-in-sharedworker.html	*
-workers/baseurl/alpha/xhr-in-worker.html	*
+workers/baseurl/alpha/xhr-in-sharedworker.html	xhr-worker
+workers/baseurl/alpha/xhr-in-worker.html	xhr-worker
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
 workers/constructors/Worker/expected-self-properties.worker.js	existence of EventSource
 workers/constructors/Worker/expected-self-properties.worker.js	existence of WebSocket
@@ -5214,10 +5216,8 @@ workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse erro
 workers/examples/general.any.js#serviceworker	Worker top-level script is a generated script.
 workers/examples/general.any.js#sharedworker	Worker top-level script is a generated script.
 workers/interfaces/WorkerGlobalScope/close/setTimeout.html	close() and setTimeout
-workers/interfaces/WorkerGlobalScope/location/redirect-module.html	*
 workers/interfaces/WorkerGlobalScope/location/redirect-module.html	WorkerLocation with redirects: module dedicated workers
-workers/interfaces/WorkerGlobalScope/location/redirect-sharedworker.html	*
-workers/interfaces/WorkerGlobalScope/location/redirect.html	*
+workers/interfaces/WorkerGlobalScope/location/redirect-sharedworker.html	redirect
 workers/interfaces/WorkerGlobalScope/location/redirect.html	WorkerLocation with redirects: classic dedicated workers
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: handler
 workers/interfaces/WorkerGlobalScope/onerror/exception-in-onerror.html	Throw in message handler: classic: listener
@@ -5256,16 +5256,8 @@ workers/interfaces/WorkerGlobalScope/onerror/not-handled.html	Not handled evalua
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	*
 workers/interfaces/WorkerGlobalScope/onerror/propagate-to-window-onerror.html	onerror, "not handled" with only window.onerror defined
 workers/interfaces/WorkerUtils/importScripts/blob-url.worker.js	Revoking a blob URL in an earlier script will not fail
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin syntax error
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#serviceworker	Cross-origin throw
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#sharedworker	Cross-origin syntax error
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#sharedworker	Cross-origin throw
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#worker	Cross-origin syntax error
-workers/interfaces/WorkerUtils/importScripts/catch.sub.any.js#worker	Cross-origin throw
-workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: error
 workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: lineno
-workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: error
 workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: lineno
 workers/interfaces/WorkerUtils/importScripts/report-error-redirect-to-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: filename
@@ -5276,10 +5268,8 @@ workers/interfaces/WorkerUtils/importScripts/report-error-same-origin.sub.any.js
 workers/interfaces/WorkerUtils/importScripts/report-error-same-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: lineno
 workers/interfaces/WorkerUtils/importScripts/report-error-same-origin.sub.any.js#worker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-same-origin.sub.any.js#worker	WorkerGlobalScope error event: lineno
-workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: error
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: lineno
-workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: error
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: filename
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-cross-origin.sub.any.js#worker	WorkerGlobalScope error event: lineno
 workers/interfaces/WorkerUtils/importScripts/report-error-setTimeout-redirect-to-cross-origin.sub.any.js#sharedworker	WorkerGlobalScope error event: filename
@@ -5294,16 +5284,12 @@ workers/modules/dedicated-worker-blob-url-sandboxed-iframe.html	A module worker 
 workers/modules/dedicated-worker-blob-url-sandboxed-iframe.html	A module worker created from a blob URL revoked immediately after construction can import another blob URL.
 workers/modules/dedicated-worker-blob-url.window.js	A module worker created from a blob URL can import another blob URL.
 workers/modules/dedicated-worker-blob-url.window.js	A module worker created from a blob URL revoked immediately after construction can import another blob URL.
-workers/modules/dedicated-worker-import-blob-url.any.js	Static import (redirect).
-workers/modules/dedicated-worker-import-blob-url.any.js#worker	Static import (redirect).
 workers/modules/dedicated-worker-import-csp.html	script-src 'self' directive should disallow cross origin dynamic import.
 workers/modules/dedicated-worker-import-csp.html	script-src 'self' directive should disallow cross origin static import.
 workers/modules/dedicated-worker-import-csp.html	script-src-elem 'self' directive should disallow cross origin dynamic import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
 workers/modules/dedicated-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
-workers/modules/dedicated-worker-import-data-url.any.js	Static import (redirect).
-workers/modules/dedicated-worker-import-data-url.any.js#worker	Static import (redirect).
 workers/modules/dedicated-worker-import-referrer.html	Cross-origin dynamic import with "origin" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Cross-origin static import with "origin" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "origin" referrer policy.
@@ -5312,8 +5298,6 @@ workers/modules/dedicated-worker-import-referrer.html	Same-origin static import 
 workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
 workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
 workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
-workers/modules/dedicated-worker-import.any.js	Static import (redirect).
-workers/modules/dedicated-worker-import.any.js#worker	Static import (redirect).
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).
@@ -5335,27 +5319,11 @@ workers/modules/dedicated-worker-options-credentials.html	new Worker() with type
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=module and default credentials option should behave as credentials=same-origin and send the credentials for same-origin static imports
 workers/modules/dedicated-worker-parse-error-failure.html	Module worker construction for script with syntax error should dispatch an event named error.
 workers/modules/dedicated-worker-parse-error-failure.html	Static import on module worker for script with syntax error should dispatch an event named error.
-workers/modules/shared-worker-import-blob-url.window.js	*
-workers/modules/shared-worker-import-blob-url.window.js	Dynamic import and then static import.
-workers/modules/shared-worker-import-blob-url.window.js	Dynamic import.
-workers/modules/shared-worker-import-blob-url.window.js	Nested dynamic import.
-workers/modules/shared-worker-import-blob-url.window.js	Nested static import.
-workers/modules/shared-worker-import-blob-url.window.js	Static import (redirect).
-workers/modules/shared-worker-import-blob-url.window.js	Static import and then dynamic import.
-workers/modules/shared-worker-import-blob-url.window.js	eval(import()).
 workers/modules/shared-worker-import-csp.html	script-src 'self' directive should disallow cross origin dynamic import.
 workers/modules/shared-worker-import-csp.html	script-src 'self' directive should disallow cross origin static import.
 workers/modules/shared-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
 workers/modules/shared-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
 workers/modules/shared-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
-workers/modules/shared-worker-import-data-url.window.js	*
-workers/modules/shared-worker-import-data-url.window.js	Dynamic import and then static import.
-workers/modules/shared-worker-import-data-url.window.js	Dynamic import.
-workers/modules/shared-worker-import-data-url.window.js	Nested dynamic import.
-workers/modules/shared-worker-import-data-url.window.js	Nested static import.
-workers/modules/shared-worker-import-data-url.window.js	Static import (redirect).
-workers/modules/shared-worker-import-data-url.window.js	Static import and then dynamic import.
-workers/modules/shared-worker-import-data-url.window.js	eval(import()).
 workers/modules/shared-worker-import-failure.html	*
 workers/modules/shared-worker-import-failure.html	Dynamic import for non-existent script should throw an exception.
 workers/modules/shared-worker-import-failure.html	Static import for non-existent script should dispatch an ErrorEvent.
@@ -5367,14 +5335,6 @@ workers/modules/shared-worker-import-referrer.html	Same-origin static import wit
 workers/modules/shared-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
 workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
 workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
-workers/modules/shared-worker-import.window.js	*
-workers/modules/shared-worker-import.window.js	Dynamic import and then static import.
-workers/modules/shared-worker-import.window.js	Dynamic import.
-workers/modules/shared-worker-import.window.js	Nested dynamic import.
-workers/modules/shared-worker-import.window.js	Nested static import.
-workers/modules/shared-worker-import.window.js	Static import (redirect).
-workers/modules/shared-worker-import.window.js	Static import and then dynamic import.
-workers/modules/shared-worker-import.window.js	eval(import()).
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).
@@ -5406,7 +5366,6 @@ workers/same-site-cookies/first-party.default.tentative.https.window.js	*
 workers/same-site-cookies/first-party.default.tentative.https.window.js	Check SharedWorker sameSiteCookies option default for first-party
 workers/same-site-cookies/first-party.none.tentative.https.window.js	*
 workers/same-site-cookies/first-party.none.tentative.https.window.js	Check SharedWorker sameSiteCookies option none for first-party
-workers/same-site-cookies/third-party.all.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.all.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option all for third-party
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option default for third-party

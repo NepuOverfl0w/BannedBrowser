@@ -1061,22 +1061,35 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
         for u in urls {
             // A service worker's imported scripts come from its stored script resources.
             let fetched = match crate::service_worker::import_script(&h, &u) {
-                Some(crate::service_worker::Import::Stored(src)) => Ok(src),
+                Some(crate::service_worker::Import::Stored(src)) => Ok((src, u.clone())),
                 Some(crate::service_worker::Import::Error(e)) => Err(e),
                 Some(crate::service_worker::Import::Fetch(cache)) => {
                     let r = fetch_imported_script(vm, &h, &u, cache);
-                    if let Ok(src) = &r {
+                    if let Ok((src, _)) = &r {
                         crate::service_worker::store_import(&h, &u, src);
                     }
                     r
                 }
                 None => fetch_imported_script(vm, &h, &u, crate::net::CacheMode::Default),
             };
-            let src = match fetched {
+            let (src, final_url) = match fetched {
                 Ok(s) => s,
                 Err(e) => return throw(vm, "NetworkError", &format!("couldn't load {}: {e}", u.href())),
             };
-            vm.run_script_at(&src, Some(&u.href()))?;
+            // HTML "import scripts into worker global scope" step 8.2.2: a no-cors script
+            // from another origin (after redirects) has muted errors, so whatever it throws
+            // (a parse error too) becomes a NetworkError, without its details.
+            let own = crate::frames::FrameOrigin::of_url(&h.url.borrow());
+            let muted = !matches!(final_url.scheme(), "data" | "blob")
+                && !crate::frames::FrameOrigin::of_url(&final_url).same(&own);
+            match vm.run_script_at(&src, Some(&u.href())) {
+                Err(_) if muted && !vm.terminated => {
+                    return throw(vm, "NetworkError", &format!("the script at {} threw", u.href()));
+                }
+                r => {
+                    r?;
+                }
+            }
         }
         Ok(Value::Undefined)
     });
@@ -1101,7 +1114,7 @@ fn fetch_imported_script(
     h: &Host,
     url: &Url,
     cache: crate::net::CacheMode,
-) -> Result<String, String> {
+) -> Result<(String, Url), String> {
     let req = HttpRequest {
         method: "GET".into(),
         url: url.clone(),
@@ -1134,7 +1147,7 @@ fn fetch_imported_script(
     if !crate::service_worker::javascript_mime(content_type) {
         return Err(format!("'{content_type}' is not a JavaScript MIME type"));
     }
-    Ok(String::from_utf8_lossy(&response.body).into_owned())
+    Ok((String::from_utf8_lossy(&response.body).into_owned(), response.url))
 }
 
 fn install_worker_location(vm: &mut Vm, g: ObjRef) {

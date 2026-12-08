@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner follows redirects for requests in Follow mode, as `Embedder::fetch_sync`
+  promises and bb-engine's client does (worker scripts and their imports, parser-inserted
+  scripts), checking each hop against the allowed origin; Error mode fails on a redirect.
 - The WPT runner's fixture requests go through bb-net's HTTP cache (in memory, for the
   whole run), with each request's cache mode; its keys carry the logical origin. The
   `request-cache-*` fetch tests run as in a browser.
@@ -653,6 +656,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A worker's `importScripts()` of a script from another origin (directly or after a
+  redirect) has muted errors: what the script throws, a parse error included, becomes a
+  "NetworkError" DOMException from `importScripts()` (HTML "import scripts into worker
+  global scope" step 8.2.2), so its details don't leak.
 - Scripts whose responses are audio, image, video or `text/csv` fail to load (Fetch §4.1
   "should response to request be blocked due to its MIME type?"), in pages and in the
   browser's parser-inserted script fetches.

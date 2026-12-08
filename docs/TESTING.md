@@ -48,7 +48,8 @@
   same time.
 * **HTTP cache.** Fixture requests go through bb-net's HTTP cache (in memory, shared by the
   whole run, as a browser profile's is), with each request's cache mode, so
-  `request-cache-*` tests and the server's caching headers work. Its keys carry the logical
+  `request-cache-*` tests and the server's caching headers work. Requests in Follow mode
+  follow redirects there (up to 20), as bb-engine's client does. Its keys carry the logical
   origin; there is still no cookie jar.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
