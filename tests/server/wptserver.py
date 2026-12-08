@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run the pinned, unmodified wptserve for the in-process Web API test runner.
+"""Run the pinned, unmodified wptserve (and WPT's pywebsocket3 WebSocket fixtures) for the
+in-process Web API test runner.
 
 Only the test transport is loopback HTTP. The runner supplies each request's
 logical URL, so the original WPT fixture sees its requested origin and scheme.
@@ -69,7 +70,10 @@ def main():
         # Fixtures generate logical test URLs, not the bridge's ephemeral address.
         data = dict(config)
         data["ports"] = {"http": [8000, 8001], "https": [8443, 8444],
-                         "https-public": [8443], "ws": [8888], "wss": [8889]}
+                         "https-public": [8443], "ws": [8888], "wss": [8889],
+                         # Substituted by websockets/constants.sub.js; WebSockets over
+                         # HTTP/2 and HTTP/3 aren't served (nothing listens there).
+                         "h2": [9000], "websocket-h3-https": [11002]}
         # Handlers use both mapping and attribute access (e.g. all_domains and
         # logging). Passing a plain dict breaks substitutions and even error
         # reporting, leaving the client waiting for a response.
@@ -80,11 +84,31 @@ def main():
                 doc_root=str(root), config=config,
             )
             server.start()
+            # WPT's WebSocket fixtures (websockets/handlers/*_wsh.py) run on pywebsocket3,
+            # as WPT's own serve.py runs them. The runner connects to it for the logical
+            # ws: and wss: ports; like the HTTP bridge, it is plain loopback transport.
+            ws_server = start_ws_server(root)
             try:
-                print(server.port, flush=True)
+                print(server.port, ws_server.server_address[1], flush=True)
                 sys.stdin.buffer.read()
             finally:
+                ws_server.shutdown()
+                ws_server.server_close()
                 server.stop()
+
+
+def start_ws_server(root):
+    import threading
+    from pywebsocket3 import standalone
+    handlers = str(root / "websockets" / "handlers")
+    opts, _ = standalone._parse_args_and_config(
+        ["-H", "127.0.0.1", "-p", "0", "-d", handlers, "-w", handlers])
+    opts.cgi_directories = []
+    opts.is_executable_method = None
+    ws_server = standalone.WebSocketServer(opts)
+    thread = threading.Thread(target=ws_server.serve_forever, daemon=True)
+    thread.start()
+    return ws_server
 
 
 if __name__ == "__main__":

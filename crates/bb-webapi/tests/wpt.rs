@@ -60,6 +60,7 @@ const DIRS: &[&str] = &[
     "html/browsers/history",
     "fullscreen",
     "urlpattern",
+    "websockets",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -399,6 +400,25 @@ struct FileNet(std::sync::Arc<Cookies>);
 impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req, Some(&self.0))
+    }
+    /// WebSockets go to the fixture server's WebSocket handlers, with the runner's cookies
+    /// for the http(s) form of the URL (Fetch §7.1).
+    fn websocket(
+        &self,
+        req: &bb_webapi::websocket::Request,
+    ) -> Result<(Box<dyn bb_webapi::websocket::Connection>, bb_webapi::websocket::Established), String> {
+        let http = bb_net::ws::Handshake::new(req.url.clone(), String::new())
+            .http_url()
+            .map_err(|e| e.to_string())?;
+        let ctx = self.0.context("GET", true, req.site_for_cookies.clone());
+        let cookie = self.0.jar.cookie_header(&http, &ctx);
+        let cookies = self.0.clone();
+        let store = Box::new(move |values: Vec<String>| {
+            for v in values {
+                cookies.jar.store(&http, &v, &ctx);
+            }
+        });
+        wpt_server::websocket(req, cookie, store)
     }
     /// Workers' clocks slow down with the pages' (`TestEmbedder::now_ms`).
     fn clock_rate(&self) -> f64 {
@@ -857,7 +877,11 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             file_rel.strip_suffix(".js").map(|r| format!("{r}.html")).unwrap_or_else(|| file_rel.to_string())
         }
     };
-    let origin = wpt_server::origin(file_rel.contains(".https.") || scope == Some("serviceworker"));
+    // wptrunner loads a test over HTTPS for `.https.` in its name, and for the variant flag
+    // `wpt_flags=https`.
+    let https_flag = variant.trim_start_matches('?').split(['&', '#']).any(|p| p == "wpt_flags=https");
+    let origin =
+        wpt_server::origin(file_rel.contains(".https.") || https_flag || scope == Some("serviceworker"));
     let url = Url::parse(&format!("{origin}/{page_rel}{variant}")).expect("test URL");
     *cookies.top.lock().unwrap_or_else(|e| e.into_inner()) = Some(url.clone());
     *emb.url.borrow_mut() = Some(url.clone());
@@ -931,7 +955,9 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         let network_pending = bb_webapi::frames::family(&w.host)
             .iter()
             .any(|host| !host.pending.borrow().is_empty() || !host.keepalive_bytes.borrow().is_empty());
-        if (w.has_live_workers() || network_pending) && real_start.elapsed() < real_budget {
+        if (w.has_live_workers() || w.has_live_sockets() || network_pending)
+            && real_start.elapsed() < real_budget
+        {
             // A browser keeps rendering while it waits: animation frames come every 16 ms
             // of the page's clock (which runs in real time here too).
             if w.has_animation_frames() && emb.now_ms() - last_frame >= 16.0 {

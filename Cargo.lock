@@ -275,10 +275,12 @@ dependencies = [
 name = "bb-net"
 version = "0.2.0-dev"
 dependencies = [
+ "bb-crypto",
  "bb-url",
  "brotli-decompressor",
  "encoding_rs",
  "flate2",
+ "getrandom 0.3.4",
  "log",
  "proptest",
  "rustls",

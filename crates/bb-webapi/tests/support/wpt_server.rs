@@ -22,6 +22,8 @@ pub fn origin(secure: bool) -> &'static str {
 
 struct Transport {
     port: u16,
+    /// The fixture server's pywebsocket3 port (WPT's websockets/handlers).
+    ws_port: u16,
     client: bb_net::Client,
 }
 
@@ -53,16 +55,16 @@ impl Server {
         BufReader::new(server.child.stdout.as_mut().expect("WPT stdout"))
             .read_line(&mut line)
             .expect("read WPT server startup");
-        let port = line
-            .trim()
-            .parse()
-            .expect("WPT server failed to start; fetch suites and install tests/server/requirements.txt");
+        let mut ports = line.split_whitespace().map(str::parse::<u16>);
+        let (Some(Ok(port)), Some(Ok(ws_port))) = (ports.next(), ports.next()) else {
+            panic!("WPT server failed to start; fetch suites and install tests/server/requirements.txt");
+        };
         // A browser's HTTP cache (bb-net's, in memory) between the pages and the server, so
         // requests' cache modes (Fetch §4.5) and the server's caching headers apply.
         let cache = Some(std::sync::Arc::new(bb_net::cache::HttpCache::in_memory(256 << 20)));
         let client =
             bb_net::Client::new(bb_net::ClientConfig { no_proxy_env: true, cache, ..Default::default() });
-        assert!(TRANSPORT.set(Transport { port, client }).is_ok(), "WPT server already started");
+        assert!(TRANSPORT.set(Transport { port, ws_port, client }).is_ok(), "WPT server already started");
         server
     }
 }
@@ -121,4 +123,80 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
         body: response.body,
         body_error: (!response.complete).then(|| "the response body ended early".to_string()),
     })
+}
+
+/// A WebSocket connection to a logical `ws:`/`wss:` URL on the fixture server's WebSocket
+/// ports (8888, 8889): loopback transport to its pywebsocket3, as the HTTP bridge is (TLS
+/// is not tested). `cookie` is the Cookie header to send; `store` is given the handshake
+/// response's Set-Cookie values when the connection is announced.
+#[allow(dead_code)] // wpt_fixture_server.rs shares this module without WebSockets.
+pub fn websocket(
+    req: &bb_webapi::websocket::Request,
+    cookie: Option<String>,
+    store: Box<dyn FnOnce(Vec<String>) + Send>,
+) -> Result<(Box<dyn bb_webapi::websocket::Connection>, bb_webapi::websocket::Established), String> {
+    let server = TRANSPORT.get().ok_or("WPT fixture server is not running")?;
+    let host = req.url.host().map(|h| h.serialize()).unwrap_or_default();
+    let wpt_host = host == "web-platform.test"
+        || host.ends_with(".web-platform.test")
+        || host == "not-web-platform.test"
+        || host.ends_with(".not-web-platform.test");
+    if !wpt_host || !matches!(req.url.port(), Some(8888 | 8889)) {
+        return Err(format!("cannot connect to {}", req.url.host_with_port()));
+    }
+    let tcp = std::net::TcpStream::connect(("127.0.0.1", server.ws_port)).map_err(|e| e.to_string())?;
+    let mut hs = bb_net::ws::Handshake::new(req.url.clone(), req.origin.clone());
+    hs.protocols = req.protocols.clone();
+    hs.cancel = bb_net::CancelToken::from_flag(req.cancel.clone());
+    hs.timeout = std::time::Duration::from_secs(15);
+    let mut extra = bb_net::Headers::new();
+    if let Some(c) = cookie {
+        extra.set("Cookie", &c);
+    }
+    if let Some(a) = hs.authorization() {
+        extra.set("Authorization", &a);
+    }
+    let (socket, est) = bb_net::ws::handshake(Box::new(tcp), &hs, bb_net::USER_AGENT, &extra, &mut |_| {})
+        .map_err(|e| e.to_string())?;
+    let set_cookies: Vec<String> = est.headers.get_all("set-cookie").map(str::to_string).collect();
+    let est = bb_webapi::websocket::Established {
+        protocol: est.protocol,
+        extensions: est.extensions,
+        on_open: Some(Box::new(move || store(set_cookies))),
+    };
+    Ok((Box::new(NetSocket(socket)), est))
+}
+
+/// bb-net's WebSocket as bb-webapi's connection (as bb-engine adapts it).
+struct NetSocket(bb_net::ws::Socket);
+
+impl bb_webapi::websocket::Connection for NetSocket {
+    fn run(
+        self: Box<Self>,
+        next: &mut dyn FnMut() -> Result<Option<bb_webapi::websocket::Command>, ()>,
+        emit: &mut dyn FnMut(bb_webapi::websocket::ConnectionEvent),
+    ) {
+        use bb_net::ws::{Event, Outgoing};
+        use bb_webapi::websocket::{Command, ConnectionEvent};
+        let mut next = || {
+            next().map(|c| {
+                c.map(|c| match c {
+                    Command::Text(s) => Outgoing::Text(s),
+                    Command::Binary(b) => Outgoing::Binary(b),
+                    Command::Close(code, reason) => Outgoing::Close(code, reason),
+                    Command::Fail => Outgoing::Fail,
+                })
+            })
+        };
+        self.0.run(&mut next, &mut |e| {
+            emit(match e {
+                Event::Message { text, data } => ConnectionEvent::Message { text, data },
+                Event::Sent(n) => ConnectionEvent::Sent(n),
+                Event::ClosingStarted => ConnectionEvent::ClosingStarted,
+                Event::Closed { clean, code, reason, failed } => {
+                    ConnectionEvent::Closed { clean, code, reason, failed }
+                }
+            })
+        });
+    }
 }

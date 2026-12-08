@@ -4171,9 +4171,6 @@ service-workers/service-worker/update-recovery.https.html	Recover from a bad ser
 service-workers/service-worker/update-registration-with-type.https.html	Update the registration with a different script type (classic => module) and with a same main script. Expect evaluation failed.
 service-workers/service-worker/update-registration-with-type.https.html	Update the registration with a different script type (module => classic) and with a same main script. Expect evaluation failed.
 service-workers/service-worker/update.https.html	update() should fail when the pending uninstall flag is set.
-service-workers/service-worker/websocket-in-service-worker.https.html	*
-service-workers/service-worker/websocket-in-service-worker.https.html	Verify WebSockets can be created in a Service Worker
-service-workers/service-worker/websocket.https.html	Verify WebSocket handshake channel does not get intercepted
 service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with approved cors request should not load
 service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with no-cors request should not load
 service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with rejected cors request should not load
@@ -5175,6 +5172,835 @@ webmessaging/with-ports/023.html	null ports
 webmessaging/without-ports/018.html	*
 webmessaging/without-ports/018.html	origin of the script that invoked the method, javascript:
 webmessaging/worker_postMessage_user_activation.tentative.html	Post Message from a worker
+websockets/Close-1000-reason.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(1000, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-1000-reason.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(1000, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-1000-verify-code.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(1000, reason) - event.code == 1000 and event.reason = 'Clean Close'
+websockets/Close-1000-verify-code.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(1000, reason) - event.code == 1000 and event.reason = 'Clean Close'
+websockets/Close-1000.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(1000) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-1000.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(1000) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-1005-verify-code.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close() - return close code is 1005 - Connection should be closed
+websockets/Close-1005-verify-code.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close() - return close code is 1005 - Connection should be closed
+websockets/Close-1005.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(1005) - see '7.1.5.  The WebSocket Connection Close Code' in http://www.ietf.org/rfc/rfc6455.txt
+websockets/Close-1005.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(1005) - see '7.1.5.  The WebSocket Connection Close Code' in http://www.ietf.org/rfc/rfc6455.txt
+websockets/Close-2999-reason.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(2999, reason) - INVALID_ACCESS_ERR is thrown
+websockets/Close-2999-reason.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(2999, reason) - INVALID_ACCESS_ERR is thrown
+websockets/Close-3000-reason.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(3000, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-3000-reason.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(3000, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-3000-verify-code.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(3000, reason) - verify return code is 3000 - Connection should be closed
+websockets/Close-3000-verify-code.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(3000, reason) - verify return code is 3000 - Connection should be closed
+websockets/Close-4999-reason.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(4999, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-4999-reason.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(4999, reason) - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-Reason-124Bytes.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(code, 'reason more than 123 bytes') - SYNTAX_ERR is thrown
+websockets/Close-Reason-124Bytes.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(code, 'reason more than 123 bytes') - SYNTAX_ERR is thrown
+websockets/Close-delayed.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close should not emit until handshake completes - Connection should be closed
+websockets/Close-delayed.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close should not emit until handshake completes - Connection should be closed
+websockets/Close-onlyReason.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(only reason) - INVALID_ACCESS_ERR is thrown
+websockets/Close-onlyReason.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(only reason) - INVALID_ACCESS_ERR is thrown
+websockets/Close-readyState-Closed.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-readyState-Closed.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-readyState-Closing.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - readyState should be in CLOSING state just before onclose is called
+websockets/Close-readyState-Closing.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - readyState should be in CLOSING state just before onclose is called
+websockets/Close-reason-unpaired-surrogates.any.js?wpt_flags=h2	Create WebSocket - Close the Connection - close(reason with unpaired surrogates) - connection should get closed
+websockets/Close-reason-unpaired-surrogates.any.js?wpt_flags=h2#worker	Create WebSocket - Close the Connection - close(reason with unpaired surrogates) - connection should get closed
+websockets/Close-server-initiated-close.any.js?wpt_flags=h2	Create WebSocket - Server initiated Close - Client sends back a CLOSE - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-server-initiated-close.any.js?wpt_flags=h2#worker	Create WebSocket - Server initiated Close - Client sends back a CLOSE - readyState should be in CLOSED state and wasClean is TRUE - Connection should be closed
+websockets/Close-undefined.any.js?wpt_flags=h2	Close-undefined
+websockets/Close-undefined.any.js?wpt_flags=h2#worker	Close-undefined
+websockets/Create-blocked-port.any.js	Basic check
+websockets/Create-blocked-port.any.js#worker	Basic check
+websockets/Create-extensions-empty.any.js?wpt_flags=h2	Create WebSocket - wsocket.extensions should be set to '' after connection is established - Connection should be closed
+websockets/Create-extensions-empty.any.js?wpt_flags=h2#worker	Create WebSocket - wsocket.extensions should be set to '' after connection is established - Connection should be closed
+websockets/Create-valid-url-array-protocols.any.js?wpt_flags=h2	Create WebSocket - Pass a valid URL and array of protocol strings - Connection should be closed
+websockets/Create-valid-url-array-protocols.any.js?wpt_flags=h2#worker	Create WebSocket - Pass a valid URL and array of protocol strings - Connection should be closed
+websockets/Create-valid-url-binaryType-blob.any.js?wpt_flags=h2	Create WebSocket - wsocket.binaryType should be set to 'blob' after connection is established - Connection should be closed
+websockets/Create-valid-url-binaryType-blob.any.js?wpt_flags=h2#worker	Create WebSocket - wsocket.binaryType should be set to 'blob' after connection is established - Connection should be closed
+websockets/Create-valid-url-protocol-setCorrectly.any.js?wpt_flags=h2	Create WebSocket - Pass a valid URL and protocol string - Connection should be closed
+websockets/Create-valid-url-protocol-setCorrectly.any.js?wpt_flags=h2#worker	Create WebSocket - Pass a valid URL and protocol string - Connection should be closed
+websockets/Create-valid-url-protocol-string.any.js?wpt_flags=h2	Create WebSocket - Pass a valid URL and protocol string - Connection should be closed
+websockets/Create-valid-url-protocol-string.any.js?wpt_flags=h2#worker	Create WebSocket - Pass a valid URL and protocol string - Connection should be closed
+websockets/Create-valid-url-protocol.any.js?wpt_flags=h2	Create WebSocket - Pass a valid URL and a protocol string - Connection should be closed
+websockets/Create-valid-url-protocol.any.js?wpt_flags=h2#worker	Create WebSocket - Pass a valid URL and a protocol string - Connection should be closed
+websockets/Create-valid-url.any.js?wpt_flags=h2	Create WebSocket - Pass a valid URL - Connection should be closed
+websockets/Create-valid-url.any.js?wpt_flags=h2#worker	Create WebSocket - Pass a valid URL - Connection should be closed
+websockets/Send-0byte-data.any.js?wpt_flags=h2	Send 0 byte data on a WebSocket - Connection should be closed
+websockets/Send-0byte-data.any.js?wpt_flags=h2#worker	Send 0 byte data on a WebSocket - Connection should be closed
+websockets/Send-65K-data.any.js?wpt_flags=h2	Send 65K data on a WebSocket - Connection should be closed
+websockets/Send-65K-data.any.js?wpt_flags=h2#worker	Send 65K data on a WebSocket - Connection should be closed
+websockets/Send-binary-65K-arraybuffer.any.js?wpt_flags=h2	Send 65K binary data on a WebSocket - ArrayBuffer - Connection should be closed
+websockets/Send-binary-65K-arraybuffer.any.js?wpt_flags=h2#worker	Send 65K binary data on a WebSocket - ArrayBuffer - Connection should be closed
+websockets/Send-binary-arraybuffer.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBuffer - Connection should be closed
+websockets/Send-binary-arraybuffer.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBuffer - Connection should be closed
+websockets/Send-binary-arraybufferview-float16.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Float16Array - Connection should be closed
+websockets/Send-binary-arraybufferview-float16.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Float16Array - Connection should be closed
+websockets/Send-binary-arraybufferview-float32.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Float32Array - Connection should be closed
+websockets/Send-binary-arraybufferview-float32.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Float32Array - Connection should be closed
+websockets/Send-binary-arraybufferview-float64.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Float64Array - Connection should be closed
+websockets/Send-binary-arraybufferview-float64.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Float64Array - Connection should be closed
+websockets/Send-binary-arraybufferview-int16-offset.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Int16Array with offset - Connection should be closed
+websockets/Send-binary-arraybufferview-int16-offset.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Int16Array with offset - Connection should be closed
+websockets/Send-binary-arraybufferview-int32.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Int32Array - Connection should be closed
+websockets/Send-binary-arraybufferview-int32.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Int32Array - Connection should be closed
+websockets/Send-binary-arraybufferview-int8.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Int8Array - Connection should be closed
+websockets/Send-binary-arraybufferview-int8.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Int8Array - Connection should be closed
+websockets/Send-binary-arraybufferview-uint16-offset-length.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Uint16Array with offset and length - Connection should be closed
+websockets/Send-binary-arraybufferview-uint16-offset-length.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Uint16Array with offset and length - Connection should be closed
+websockets/Send-binary-arraybufferview-uint32-offset.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Uint32Array with offset - Connection should be closed
+websockets/Send-binary-arraybufferview-uint32-offset.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Uint32Array with offset - Connection should be closed
+websockets/Send-binary-arraybufferview-uint8-offset-length.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Uint8Array with offset and length - Connection should be closed
+websockets/Send-binary-arraybufferview-uint8-offset-length.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Uint8Array with offset and length - Connection should be closed
+websockets/Send-binary-arraybufferview-uint8-offset.any.js?wpt_flags=h2	Send binary data on a WebSocket - ArrayBufferView - Uint8Array with offset - Connection should be closed
+websockets/Send-binary-arraybufferview-uint8-offset.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - ArrayBufferView - Uint8Array with offset - Connection should be closed
+websockets/Send-binary-blob.any.js?wpt_flags=h2	Send binary data on a WebSocket - Blob - Connection should be closed
+websockets/Send-binary-blob.any.js?wpt_flags=h2#worker	Send binary data on a WebSocket - Blob - Connection should be closed
+websockets/Send-data.any.js?wpt_flags=h2	Send data on a WebSocket - Connection should be closed
+websockets/Send-data.any.js?wpt_flags=h2#worker	Send data on a WebSocket - Connection should be closed
+websockets/Send-data.worker.js?wpt_flags=h2	Send data on a WebSocket in a Worker
+websockets/Send-null.any.js?wpt_flags=h2	Send null data on a WebSocket - Connection should be closed
+websockets/Send-null.any.js?wpt_flags=h2#worker	Send null data on a WebSocket - Connection should be closed
+websockets/Send-paired-surrogates.any.js?wpt_flags=h2	Send paired surrogates data on a WebSocket - Connection should be closed
+websockets/Send-paired-surrogates.any.js?wpt_flags=h2#worker	Send paired surrogates data on a WebSocket - Connection should be closed
+websockets/Send-unicode-data.any.js?wpt_flags=h2	Send unicode data on a WebSocket - Connection should be closed
+websockets/Send-unicode-data.any.js?wpt_flags=h2#worker	Send unicode data on a WebSocket - Connection should be closed
+websockets/Send-unpaired-surrogates.any.js?wpt_flags=h2	Send unpaired surrogates on a WebSocket - Connection should be closed
+websockets/Send-unpaired-surrogates.any.js?wpt_flags=h2#worker	Send unpaired surrogates on a WebSocket - Connection should be closed
+websockets/back-forward-cache-closes-open-websocket-connection.tentative.window.js	back-forward-cache-closes-open-websocket-connection
+websockets/back-forward-cache-with-closed-websocket-connection-ccns.tentative.window.js	back-forward-cache-with-closed-websocket-connection-ccns
+websockets/back-forward-cache-with-closed-websocket-connection.window.js	back-forward-cache-with-closed-websocket-connection
+websockets/back-forward-cache-with-open-websocket-connection-and-close-it-in-pagehide.window.js	back-forward-cache-with-open-websocket-connection-and-close-it-in-pagehide
+websockets/back-forward-cache-with-open-websocket-connection-ccns.tentative.window.js	back-forward-cache-with-open-websocket-connection-ccns
+websockets/back-forward-cache-with-open-websocket-connection.window.js	back-forward-cache-with-open-websocket-connection
+websockets/basic-auth.any.js?wpt_flags=h2	HTTP basic authentication should work with WebSockets
+websockets/basic-auth.any.js?wpt_flags=h2#serviceworker	HTTP basic authentication should work with WebSockets
+websockets/basic-auth.any.js?wpt_flags=h2#sharedworker	HTTP basic authentication should work with WebSockets
+websockets/basic-auth.any.js?wpt_flags=h2#worker	HTTP basic authentication should work with WebSockets
+websockets/binary/001.html?wpt_flags=h2	WebSockets: Send/Receive blob, blob size less than network array buffer
+websockets/binary/001.html?wpt_flags=websocket-h3	WebSockets: Send/Receive blob, blob size less than network array buffer
+websockets/binary/002.html?wpt_flags=h2	WebSockets: Send/Receive blob, blob size greater than network array buffer
+websockets/binary/004.html?wpt_flags=h2	WebSockets: Send/Receive ArrayBuffer, size greater than network array buffer
+websockets/binary/005.html?wpt_flags=h2	WebSockets: Send/Receive ArrayBuffer, size less than network array buffer
+websockets/binaryType-wrong-value.any.js?wpt_flags=h2	Create WebSocket - set binaryType to something other than blob or arraybuffer - SYNTAX_ERR is returned - Connection should be closed
+websockets/binaryType-wrong-value.any.js?wpt_flags=h2#worker	Create WebSocket - set binaryType to something other than blob or arraybuffer - SYNTAX_ERR is returned - Connection should be closed
+websockets/bufferedAmount-unchanged-by-sync-xhr.any.js?wpt_flags=h2	bufferedAmount should not be updated during a sync XHR
+websockets/bufferedAmount-unchanged-by-sync-xhr.any.js?wpt_flags=h2#sharedworker	bufferedAmount should not be updated during a sync XHR
+websockets/bufferedAmount-unchanged-by-sync-xhr.any.js?wpt_flags=h2#worker	bufferedAmount should not be updated during a sync XHR
+websockets/closing-handshake/002.html?wpt_flags=h2	WebSockets: server sends closing handshake
+websockets/closing-handshake/003.html?wpt_flags=h2	WebSockets: client sends closing handshake
+websockets/closing-handshake/004.html?wpt_flags=h2	WebSockets: data after closing handshake
+websockets/constructor/006.html?wpt_flags=h2	WebSockets: converting first arguments
+websockets/constructor/009.html?wpt_flags=h2	WebSockets: protocol
+websockets/constructor/013.html?wpt_flags=h2	WebSockets: multiple WebSocket objects
+websockets/constructor/016.html?wpt_flags=h2	WebSockets: non-ascii URL in query, document encoding windows-1252
+websockets/constructor/018.html?wpt_flags=h2	WebSockets: NULL char in url
+websockets/constructor/019.html?wpt_flags=h2	WebSockets: uppercase 'WS:'
+websockets/constructor/020.html?wpt_flags=h2	WebSockets: uppercase host
+websockets/constructor/022.html?wpt_flags=h2	WebSockets: protocol array
+websockets/constructor/target-address-space.any.js?default	WebSocket constructor with invalid targetAddressSpace throws TypeError
+websockets/constructor/target-address-space.any.js?default	WebSocket constructor with mismatched targetAddressSpace 'local' fails connection
+websockets/constructor/target-address-space.any.js?default	WebSocket constructor with mismatched targetAddressSpace 'public' fails connection
+websockets/constructor/target-address-space.any.js?default	WebSocket constructor with targetAddressSpace 'private' throws TypeError as it is an unsupported legacy alias
+websockets/constructor/target-address-space.any.js?default	WebSocket constructor with targetAddressSpace 'unknown' throws TypeError
+websockets/constructor/target-address-space.any.js?default#worker	WebSocket constructor with invalid targetAddressSpace throws TypeError
+websockets/constructor/target-address-space.any.js?default#worker	WebSocket constructor with mismatched targetAddressSpace 'local' fails connection
+websockets/constructor/target-address-space.any.js?default#worker	WebSocket constructor with mismatched targetAddressSpace 'public' fails connection
+websockets/constructor/target-address-space.any.js?default#worker	WebSocket constructor with targetAddressSpace 'private' throws TypeError as it is an unsupported legacy alias
+websockets/constructor/target-address-space.any.js?default#worker	WebSocket constructor with targetAddressSpace 'unknown' throws TypeError
+websockets/constructor/target-address-space.any.js?wss	WebSocket constructor with invalid targetAddressSpace throws TypeError
+websockets/constructor/target-address-space.any.js?wss	WebSocket constructor with mismatched targetAddressSpace 'local' fails connection
+websockets/constructor/target-address-space.any.js?wss	WebSocket constructor with mismatched targetAddressSpace 'public' fails connection
+websockets/constructor/target-address-space.any.js?wss	WebSocket constructor with targetAddressSpace 'private' throws TypeError as it is an unsupported legacy alias
+websockets/constructor/target-address-space.any.js?wss	WebSocket constructor with targetAddressSpace 'unknown' throws TypeError
+websockets/constructor/target-address-space.any.js?wss#worker	WebSocket constructor with invalid targetAddressSpace throws TypeError
+websockets/constructor/target-address-space.any.js?wss#worker	WebSocket constructor with mismatched targetAddressSpace 'local' fails connection
+websockets/constructor/target-address-space.any.js?wss#worker	WebSocket constructor with mismatched targetAddressSpace 'public' fails connection
+websockets/constructor/target-address-space.any.js?wss#worker	WebSocket constructor with targetAddressSpace 'private' throws TypeError as it is an unsupported legacy alias
+websockets/constructor/target-address-space.any.js?wss#worker	WebSocket constructor with targetAddressSpace 'unknown' throws TypeError
+websockets/cookies/001.html?wpt_flags=h2	WebSockets: Cookie in request
+websockets/cookies/002.html?wpt_flags=h2	WebSockets: Set-Cookie in response
+websockets/cookies/003.html?wpt_flags=h2	WebSockets: sending HttpOnly cookies in ws request
+websockets/cookies/006.html?wpt_flags=h2	WebSockets: setting Secure cookie with document.cookie, checking ws request
+websockets/cookies/007.html?wpt_flags=h2	WebSockets: when to process set-cookie fields in ws response
+websockets/cookies/cross-origin-cookie-set.html	Cookie should be set
+websockets/extended-payload-length.html?wpt_flags=h2	Application data is (0xFFFF + 1) byte which starts to use the 64 bit 'Extended payload length' field
+websockets/extended-payload-length.html?wpt_flags=h2	Application data is 0xFFFF byte which means the upper bound of the 16 bit 'Extended payload length' field.
+websockets/extended-payload-length.html?wpt_flags=h2	Application data is 125 byte which means any 'Extended payload length' field isn't used at all.
+websockets/extended-payload-length.html?wpt_flags=h2	Application data is 126 byte which starts to use the 16 bit 'Extended payload length' field.
+websockets/interfaces/CloseEvent/clean-close.html?wpt_flags=h2	WebSockets: wasClean, true
+websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-arraybuffer.html?wpt_flags=h2	WebSockets: bufferedAmount for ArrayBuffer
+websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-blob.html?wpt_flags=h2	WebSockets: bufferedAmount for blob
+websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-getting.html?wpt_flags=h2	WebSockets: bufferedAmount after send()ing
+websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-large.html?wpt_flags=h2	WebSockets: bufferedAmount for 65K data
+websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-unicode.html?wpt_flags=h2	WebSockets: bufferedAmount for unicode data
+websockets/interfaces/WebSocket/events/016.html?wpt_flags=h2	WebSockets: addEventListener
+websockets/interfaces/WebSocket/events/018.html?wpt_flags=h2	open, message, error and close events
+websockets/interfaces/WebSocket/send/006.html?wpt_flags=h2	WebSockets: send() with unpaired surrogate when readyState is OPEN
+websockets/interfaces/WebSocket/send/007.html?wpt_flags=h2	WebSockets: close() followed by send()
+websockets/interfaces/WebSocket/send/009.html?wpt_flags=h2	WebSockets: send('')
+websockets/interfaces/WebSocket/send/011.html?wpt_flags=h2	WebSockets: sending non-ascii, combining chars and non-BMP
+websockets/interfaces/WebSocket/send/012.html?wpt_flags=h2	WebSockets: sending null
+websockets/keeping-connection-open/001.html?wpt_flags=h2	WebSockets: 20s inactivity after handshake
+websockets/opening-handshake/002.html?wpt_flags=h2	WebSockets: valid handshake
+websockets/send-many-64K-messages-with-backpressure.any.js?wpt_flags=h2	sending 50 messages of size 65536 with backpressure applied should not hang
+websockets/send-many-64K-messages-with-backpressure.any.js?wpt_flags=h2#serviceworker	sending 50 messages of size 65536 with backpressure applied should not hang
+websockets/send-many-64K-messages-with-backpressure.any.js?wpt_flags=h2#sharedworker	sending 50 messages of size 65536 with backpressure applied should not hang
+websockets/send-many-64K-messages-with-backpressure.any.js?wpt_flags=h2#worker	sending 50 messages of size 65536 with backpressure applied should not hang
+websockets/stream/tentative/abort.any.js?wpt_flags=h2	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wpt_flags=h2	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wpt_flags=h2	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#serviceworker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#serviceworker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#serviceworker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#serviceworker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#serviceworker	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#sharedworker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#sharedworker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#sharedworker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#sharedworker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#sharedworker	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#worker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#worker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#worker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#worker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wpt_flags=h2#worker	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wss	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wss	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wss	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wss	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wss	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wss#serviceworker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wss#serviceworker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wss#serviceworker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wss#serviceworker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wss#serviceworker	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wss#sharedworker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wss#sharedworker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wss#sharedworker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wss#sharedworker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wss#sharedworker	close after abort during handshake should do nothing
+websockets/stream/tentative/abort.any.js?wss#worker	abort after connect should do nothing
+websockets/stream/tentative/abort.any.js?wss#worker	abort before constructing should prevent connection
+websockets/stream/tentative/abort.any.js?wss#worker	abort during handshake should work
+websockets/stream/tentative/abort.any.js?wss#worker	close after abort before constructing should do nothing
+websockets/stream/tentative/abort.any.js?wss#worker	close after abort during handshake should do nothing
+websockets/stream/tentative/backpressure-receive.any.js?wpt_flags=h2	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wpt_flags=h2#serviceworker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wpt_flags=h2#sharedworker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wpt_flags=h2#worker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wss	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wss#serviceworker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wss#sharedworker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-receive.any.js?wss#worker	backpressure should be applied to received messages
+websockets/stream/tentative/backpressure-send.any.js?wpt_flags=h2	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wpt_flags=h2#serviceworker	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wpt_flags=h2#sharedworker	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wpt_flags=h2#worker	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wss	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wss#serviceworker	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wss#sharedworker	backpressure should be applied to sent messages
+websockets/stream/tentative/backpressure-send.any.js?wss#worker	backpressure should be applied to sent messages
+websockets/stream/tentative/close.any.js?default	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?default	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?default	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?default	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?default	close during handshake should work
+websockets/stream/tentative/close.any.js?default	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?default	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?default	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?default	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?default	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?default	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?default	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?default	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?default	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?default	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?default	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?default	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#serviceworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#serviceworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#serviceworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?default#serviceworker	close during handshake should work
+websockets/stream/tentative/close.any.js?default#serviceworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?default#serviceworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?default#serviceworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?default#serviceworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?default#serviceworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?default#serviceworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?default#serviceworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#serviceworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?default#serviceworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?default#serviceworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?default#serviceworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?default#serviceworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?default#serviceworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#sharedworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#sharedworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#sharedworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?default#sharedworker	close during handshake should work
+websockets/stream/tentative/close.any.js?default#sharedworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?default#sharedworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?default#sharedworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?default#sharedworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?default#sharedworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?default#sharedworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?default#sharedworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#sharedworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?default#sharedworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?default#sharedworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?default#sharedworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?default#sharedworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?default#sharedworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#worker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?default#worker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?default#worker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?default#worker	close during handshake should work
+websockets/stream/tentative/close.any.js?default#worker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?default#worker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?default#worker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?default#worker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?default#worker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?default#worker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?default#worker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?default#worker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?default#worker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?default#worker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?default#worker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?default#worker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?default#worker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close during handshake should work
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wpt_flags=h2	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wpt_flags=h2	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close during handshake should work
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wpt_flags=h2#serviceworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close during handshake should work
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wpt_flags=h2#sharedworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close during handshake should work
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wpt_flags=h2#worker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wss	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wss	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wss	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wss	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wss	close during handshake should work
+websockets/stream/tentative/close.any.js?wss	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wss	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wss	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wss	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wss	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wss	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wss	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wss	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wss	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wss	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wss	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wss	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#serviceworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#serviceworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#serviceworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wss#serviceworker	close during handshake should work
+websockets/stream/tentative/close.any.js?wss#serviceworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wss#serviceworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wss#serviceworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wss#serviceworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wss#serviceworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wss#serviceworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wss#serviceworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#serviceworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wss#serviceworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#serviceworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#serviceworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#serviceworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wss#serviceworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#sharedworker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#sharedworker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#sharedworker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wss#sharedworker	close during handshake should work
+websockets/stream/tentative/close.any.js?wss#sharedworker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wss#sharedworker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wss#sharedworker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wss#sharedworker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wss#sharedworker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wss#sharedworker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wss#sharedworker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#sharedworker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wss#sharedworker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#sharedworker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#sharedworker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#sharedworker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wss#sharedworker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#worker	aborting the writable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable with a DOMException not set code or reason
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable with a code and reason should use them
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable with a code should send that code
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable with a reason but no code should default the close code
+websockets/stream/tentative/close.any.js?wss#worker	canceling the readable with attributes not wrapped in a WebSocketError should be ignored
+websockets/stream/tentative/close.any.js?wss#worker	close code should be sent to server and reflected back
+websockets/stream/tentative/close.any.js?wss#worker	close during handshake should work
+websockets/stream/tentative/close.any.js?wss#worker	close() with an overlong reason should throw
+websockets/stream/tentative/close.any.js?wss#worker	close() with invalid code 1001 should throw
+websockets/stream/tentative/close.any.js?wss#worker	close() with invalid code 2999 should throw
+websockets/stream/tentative/close.any.js?wss#worker	close() with invalid code 5000 should throw
+websockets/stream/tentative/close.any.js?wss#worker	close() with invalid code 999 should throw
+websockets/stream/tentative/close.any.js?wss#worker	close(true) should throw a TypeError
+websockets/stream/tentative/close.any.js?wss#worker	closing the writable should result in a clean close
+websockets/stream/tentative/close.any.js?wss#worker	incomplete closing handshake should be considered unclean close
+websockets/stream/tentative/close.any.js?wss#worker	no close argument should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#worker	unspecified close code should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#worker	unspecified close code with empty reason should send empty Close frame
+websockets/stream/tentative/close.any.js?wss#worker	unspecified close code with non-empty reason should set code to 1000
+websockets/stream/tentative/close.any.js?wss#worker	writer close() promise should not resolve until handshake completes
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#serviceworker	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#sharedworker	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wpt_flags=h2#worker	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wss	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wss	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wss	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wss	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wss	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wss	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wss	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wss	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wss#serviceworker	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wss#sharedworker	wss.opened should resolve to the right types
+websockets/stream/tentative/constructor.any.js?wss#worker	connection failure should reject the promises
+websockets/stream/tentative/constructor.any.js?wss#worker	constructing with a valid URL should work
+websockets/stream/tentative/constructor.any.js?wss#worker	constructing with an invalid URL should throw
+websockets/stream/tentative/constructor.any.js?wss#worker	constructing with invalid options should throw
+websockets/stream/tentative/constructor.any.js?wss#worker	constructing with no URL should throw
+websockets/stream/tentative/constructor.any.js?wss#worker	protocols should be required to be a list
+websockets/stream/tentative/constructor.any.js?wss#worker	setting a protocol in the constructor should work
+websockets/stream/tentative/constructor.any.js?wss#worker	wss.opened should resolve to the right types
+websockets/stream/tentative/read.any.js?default	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?default#serviceworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?default#sharedworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?default#worker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wpt_flags=h2	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wpt_flags=h2#serviceworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wpt_flags=h2#sharedworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wpt_flags=h2#worker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wss	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wss#serviceworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wss#sharedworker	read type for binary messages is Uint8Array
+websockets/stream/tentative/read.any.js?wss#worker	read type for binary messages is Uint8Array
+websockets/stream/tentative/remote-close.any.js?default	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?default	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?default	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?default	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?default	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?default	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?default	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?default#serviceworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?default#sharedworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?default#worker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?default#worker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?default#worker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?default#worker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?default#worker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?default#worker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?default#worker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#serviceworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#sharedworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wpt_flags=h2#worker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wss	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wss	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wss	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wss	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wss	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wss	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wss	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wss#serviceworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wss#sharedworker	remote code and reason should be used
+websockets/stream/tentative/remote-close.any.js?wss#worker	UTF-8 reason should work
+websockets/stream/tentative/remote-close.any.js?wss#worker	abrupt close should give an error
+websockets/stream/tentative/remote-close.any.js?wss#worker	clean close should be clean
+websockets/stream/tentative/remote-close.any.js?wss#worker	close frame with no body should result in status code 1005
+websockets/stream/tentative/remote-close.any.js?wss#worker	close with unwritten data should not be considered clean
+websockets/stream/tentative/remote-close.any.js?wss#worker	reason should be passed through
+websockets/stream/tentative/remote-close.any.js?wss#worker	remote code and reason should be used
+websockets/stream/tentative/websocket-error.any.js	WebSocketError defaults should be correct
+websockets/stream/tentative/websocket-error.any.js	WebSocketError should be initialised from arguments
+websockets/stream/tentative/websocket-error.any.js	new WebSocketError with invalid code 1001 should throw
+websockets/stream/tentative/websocket-error.any.js	new WebSocketError with invalid code 2999 should throw
+websockets/stream/tentative/websocket-error.any.js	new WebSocketError with invalid code 5000 should throw
+websockets/stream/tentative/websocket-error.any.js	new WebSocketError with invalid code 999 should throw
+websockets/stream/tentative/websocket-error.any.js	overlong reason should throw
+websockets/stream/tentative/websocket-error.any.js	passing a non-empty reason should cause the close code to be set to 1000
+websockets/stream/tentative/websocket-error.any.js	passing only close code to WebSocketError should work
+websockets/stream/tentative/websocket-error.any.js	reason should be rejected based on utf-8 bytes, not character count
+websockets/stream/tentative/websocket-error.any.js#serviceworker	WebSocketError defaults should be correct
+websockets/stream/tentative/websocket-error.any.js#serviceworker	WebSocketError should be initialised from arguments
+websockets/stream/tentative/websocket-error.any.js#serviceworker	new WebSocketError with invalid code 1001 should throw
+websockets/stream/tentative/websocket-error.any.js#serviceworker	new WebSocketError with invalid code 2999 should throw
+websockets/stream/tentative/websocket-error.any.js#serviceworker	new WebSocketError with invalid code 5000 should throw
+websockets/stream/tentative/websocket-error.any.js#serviceworker	new WebSocketError with invalid code 999 should throw
+websockets/stream/tentative/websocket-error.any.js#serviceworker	overlong reason should throw
+websockets/stream/tentative/websocket-error.any.js#serviceworker	passing a non-empty reason should cause the close code to be set to 1000
+websockets/stream/tentative/websocket-error.any.js#serviceworker	passing only close code to WebSocketError should work
+websockets/stream/tentative/websocket-error.any.js#serviceworker	reason should be rejected based on utf-8 bytes, not character count
+websockets/stream/tentative/websocket-error.any.js#sharedworker	WebSocketError defaults should be correct
+websockets/stream/tentative/websocket-error.any.js#sharedworker	WebSocketError should be initialised from arguments
+websockets/stream/tentative/websocket-error.any.js#sharedworker	new WebSocketError with invalid code 1001 should throw
+websockets/stream/tentative/websocket-error.any.js#sharedworker	new WebSocketError with invalid code 2999 should throw
+websockets/stream/tentative/websocket-error.any.js#sharedworker	new WebSocketError with invalid code 5000 should throw
+websockets/stream/tentative/websocket-error.any.js#sharedworker	new WebSocketError with invalid code 999 should throw
+websockets/stream/tentative/websocket-error.any.js#sharedworker	overlong reason should throw
+websockets/stream/tentative/websocket-error.any.js#sharedworker	passing a non-empty reason should cause the close code to be set to 1000
+websockets/stream/tentative/websocket-error.any.js#sharedworker	passing only close code to WebSocketError should work
+websockets/stream/tentative/websocket-error.any.js#sharedworker	reason should be rejected based on utf-8 bytes, not character count
+websockets/stream/tentative/websocket-error.any.js#worker	WebSocketError defaults should be correct
+websockets/stream/tentative/websocket-error.any.js#worker	WebSocketError should be initialised from arguments
+websockets/stream/tentative/websocket-error.any.js#worker	new WebSocketError with invalid code 1001 should throw
+websockets/stream/tentative/websocket-error.any.js#worker	new WebSocketError with invalid code 2999 should throw
+websockets/stream/tentative/websocket-error.any.js#worker	new WebSocketError with invalid code 5000 should throw
+websockets/stream/tentative/websocket-error.any.js#worker	new WebSocketError with invalid code 999 should throw
+websockets/stream/tentative/websocket-error.any.js#worker	overlong reason should throw
+websockets/stream/tentative/websocket-error.any.js#worker	passing a non-empty reason should cause the close code to be set to 1000
+websockets/stream/tentative/websocket-error.any.js#worker	passing only close code to WebSocketError should work
+websockets/stream/tentative/websocket-error.any.js#worker	reason should be rejected based on utf-8 bytes, not character count
+websockets/stream/tentative/write.any.js?default	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?default	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?default	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?default	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?default	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?default	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?default#serviceworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?default#serviceworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?default#serviceworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?default#serviceworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?default#serviceworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?default#serviceworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?default#sharedworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?default#sharedworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?default#sharedworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?default#sharedworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?default#sharedworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?default#sharedworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?default#worker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?default#worker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?default#worker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?default#worker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?default#worker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?default#worker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wpt_flags=h2	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wpt_flags=h2	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wpt_flags=h2	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wpt_flags=h2	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wpt_flags=h2#serviceworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wpt_flags=h2#sharedworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wpt_flags=h2#worker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wss	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wss	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wss	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wss	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wss	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wss	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wss#serviceworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wss#serviceworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wss#serviceworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wss#serviceworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wss#serviceworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wss#serviceworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wss#sharedworker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wss#sharedworker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wss#sharedworker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wss#sharedworker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wss#sharedworker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wss#sharedworker	writing a view on a shared buffer should be rejected
+websockets/stream/tentative/write.any.js?wss#worker	Garbage collecting a WebSocket stream doesn't crash while write promise is pending
+websockets/stream/tentative/write.any.js?wss#worker	a write that was incomplete at close time should reject
+websockets/stream/tentative/write.any.js?wss#worker	garbage collection after close with a pending write promise should not crash
+websockets/stream/tentative/write.any.js?wss#worker	writing a resizable ArrayBuffer should be rejected
+websockets/stream/tentative/write.any.js?wss#worker	writing a value that cannot be stringified should cause a rejection
+websockets/stream/tentative/write.any.js?wss#worker	writing a view on a shared buffer should be rejected
+websockets/unload-a-document/001.html?default	WebSockets: navigating top-level browsing context
+websockets/unload-a-document/001.html?wpt_flags=h2	WebSockets: navigating top-level browsing context
+websockets/unload-a-document/001.html?wss	WebSockets: navigating top-level browsing context
+websockets/unload-a-document/002.html?wpt_flags=h2	WebSockets: navigating top-level browsing context with closed websocket
+websockets/unload-a-document/003.html	WebSockets: navigating nested browsing context
+websockets/unload-a-document/005.html?wpt_flags=h2	WebSockets: navigating nested browsing context with a websocket in top-level
 workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*
@@ -5187,7 +6013,6 @@ workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
 workers/constructors/Worker/expected-self-properties.worker.js	existence of EventSource
-workers/constructors/Worker/expected-self-properties.worker.js	existence of WebSocket
 workers/data-url-shared.html	indexedDB is present
 workers/data-url.html	indexedDB is present
 workers/dedicated-worker-parse-error-failure.html	Classic worker construction for script with syntax error should dispatch an event named error.
@@ -5262,7 +6087,6 @@ workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option default for third-party
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option none for third-party
-workers/semantics/interface-objects/001.worker.js	The CloseEvent interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The EventSource interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBCursor interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBCursorWithValue interface object should be exposed.
@@ -5275,8 +6099,6 @@ workers/semantics/interface-objects/001.worker.js	The IDBOpenDBRequest interface
 workers/semantics/interface-objects/001.worker.js	The IDBRequest interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBTransaction interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBVersionChangeEvent interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The WebSocket interface object should be exposed.
-workers/semantics/interface-objects/003.any.js#sharedworker	The CloseEvent interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The EventSource interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursor interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursorWithValue interface object should be exposed
@@ -5289,7 +6111,6 @@ workers/semantics/interface-objects/003.any.js#sharedworker	The IDBOpenDBRequest
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBRequest interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBTransaction interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBVersionChangeEvent interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The WebSocket interface object should be exposed
 workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
 workers/semantics/structured-clone/dedicated.html	A subclass instance will be received as its closest transferable superclass
 workers/semantics/structured-clone/dedicated.html	Growable SharedArrayBuffer

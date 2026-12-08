@@ -35,6 +35,14 @@ pub trait WorkerNet: Send + Sync {
     fn clock_rate(&self) -> f64 {
         1.0
     }
+    /// Establish a WebSocket connection (Fetch §7.1), blocking; called on the WebSocket's
+    /// own thread.
+    fn websocket(
+        &self,
+        _req: &crate::websocket::Request,
+    ) -> Result<(Box<dyn crate::websocket::Connection>, crate::websocket::Established), String> {
+        Err("no network".to_string())
+    }
 }
 
 /// Worker threads alive in the process; past [`MAX_WORKERS`] a new Worker only gets an

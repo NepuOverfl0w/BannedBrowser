@@ -9,6 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `websockets/`. The fixture bridge also runs WPT's pywebsocket3 handlers
+  (`websockets/handlers/`), and the runner connects the logical ws: and wss: ports to it
+  over loopback, with its cookie jar. A test's `wpt_flags=https` variant loads over
+  HTTPS, as wptrunner does. While a WebSocket is connecting, closing or recently busy,
+  the runner waits in real time instead of skipping virtual time.
 - The WPT runner has a cookie jar per test file (bb-net's, shared by its frames and
   workers): requests carry cookies as their credentials mode allows, responses' Set-Cookie
   headers are stored, and `document.cookie` works. The fixture bridge restores the Cookie
@@ -56,6 +61,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WebSocket and CloseEvent (WebSockets Standard), in windows and workers. bb-net's `ws`
+  module is a WebSocket client (RFC 6455): the opening handshake as Fetch §7.1 asks
+  (Origin, subprotocols, cookies, URL credentials as Basic authorization, CONNECT through
+  proxies, HTTP/1.1-only ALPN for wss:), masked framing with fragmentation, ping/pong and
+  the closing handshake, and failing the connection on protocol errors (1002), bad UTF-8
+  (1007) and oversized messages (1009). Each WebSocket runs its connection on a thread;
+  the page sees `open`, `message` (text, Blob or ArrayBuffer), `error` and `close` as
+  tasks, `bufferedAmount` drains as data reaches the network, one connection per host
+  and port is established at a time (RFC 6455 §4.1), the handshake's cookies are stored
+  in the task that fires `open`, and blocked ports and ws: from secure contexts fail
+  without connecting. bb-crypto gains SHA-1 for `Sec-WebSocket-Accept`. WebSockets over
+  HTTP/2 or HTTP/3 and WebSocketStream are not supported.
 - Unhandled promise rejections (HTML §8.1.4.7): bb-js's HostPromiseRejectionTracker, the
   `unhandledrejection` event (cancelable; otherwise "Uncaught (in promise)" on the console)
   after a microtask checkpoint for rejected promises still without handlers,

@@ -1,4 +1,4 @@
-//! SHA-2 digest primitives implemented from FIPS PUB 180-4, without dependencies.
+//! SHA-1 and SHA-2 digest primitives implemented from FIPS PUB 180-4, without dependencies.
 //! These functions do not provide a general-purpose cryptographic protocol API.
 
 // FIPS 180-4 §4.2.2: first 32 bits of the fractional cube roots of the first
@@ -97,6 +97,62 @@ const K512: [u64; 80] = [
     0x5fcb6fab3ad6faec,
     0x6c44198c4a475817,
 ];
+
+/// SHA-1 of the supplied bytes (FIPS 180-4 §§5.1.1, 5.3.1, 6.1). SHA-1 is not
+/// collision-resistant; callers use it only where a protocol names it (the WebSocket
+/// handshake's `Sec-WebSocket-Accept`, RFC 6455 §4.2.2, and Web Crypto's "SHA-1" digest).
+pub fn sha1(bytes: &[u8]) -> [u8; 20] {
+    let mut state = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+    let mut chunks = bytes.chunks_exact(64);
+    for chunk in &mut chunks {
+        compress1(&mut state, chunk);
+    }
+    let rest = chunks.remainder();
+    let mut tail = [0u8; 128];
+    tail[..rest.len()].copy_from_slice(rest);
+    tail[rest.len()] = 0x80;
+    let used = if rest.len() < 56 { 64 } else { 128 };
+    let bits = ((bytes.len() as u128) * 8) as u64;
+    tail[used - 8..used].copy_from_slice(&bits.to_be_bytes());
+    for chunk in tail[..used].chunks_exact(64) {
+        compress1(&mut state, chunk);
+    }
+    let mut result = [0u8; 20];
+    for (word, out) in state.iter().zip(result.chunks_exact_mut(4)) {
+        out.copy_from_slice(&word.to_be_bytes());
+    }
+    result
+}
+
+// FIPS 180-4 §6.1.2: message schedule and 80 rounds with the §4.1.1 functions and
+// §4.2.1 constants; all additions modulo 2^32.
+fn compress1(state: &mut [u32; 5], block: &[u8]) {
+    let mut words = [0u32; 80];
+    for (i, chunk) in block.chunks_exact(4).enumerate() {
+        words[i] = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    }
+    for i in 16..80 {
+        words[i] = (words[i - 3] ^ words[i - 8] ^ words[i - 14] ^ words[i - 16]).rotate_left(1);
+    }
+    let [mut a, mut b, mut c, mut d, mut e] = *state;
+    for (i, word) in words.iter().enumerate() {
+        let (f, k) = match i {
+            0..=19 => ((b & c) | (!b & d), 0x5a827999),
+            20..=39 => (b ^ c ^ d, 0x6ed9eba1),
+            40..=59 => ((b & c) | (b & d) | (c & d), 0x8f1bbcdc),
+            _ => (b ^ c ^ d, 0xca62c1d6),
+        };
+        let t = a.rotate_left(5).wrapping_add(f).wrapping_add(e).wrapping_add(k).wrapping_add(*word);
+        e = d;
+        d = c;
+        c = b.rotate_left(30);
+        b = a;
+        a = t;
+    }
+    for (word, value) in state.iter_mut().zip([a, b, c, d, e]) {
+        *word = word.wrapping_add(value);
+    }
+}
 
 /// SHA-256 of the supplied bytes (FIPS 180-4 §§5.1.1, 5.3.3, 6.2).
 pub fn sha256(bytes: &[u8]) -> [u8; 32] {
@@ -264,6 +320,22 @@ mod tests {
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
+    #[test]
+    fn sha1_known_answers() {
+        // FIPS 180-2 Appendix A examples, and the RFC 6455 §1.3 handshake example.
+        assert_eq!(hex(&sha1(b"")), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
+        assert_eq!(hex(&sha1(b"abc")), "a9993e364706816aba3e25717850c26c9cd0d89d");
+        assert_eq!(
+            hex(&sha1(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")),
+            "84983e441c3bd26ebaae4aa1f95129e5e54670f1"
+        );
+        assert_eq!(hex(&sha1(&vec![b'a'; 1_000_000])), "34aa973cd4c4daa4f61eeb2bdbad27316534016f");
+        assert_eq!(
+            hex(&sha1(b"dGhlIHNhbXBsZSBub25jZQ==258EAFA5-E914-47DA-95CA-C5AB0DC85B11")),
+            "b37a4f2cc0624f1690f64606cf385945b2bec4ea"
+        );
     }
 
     #[test]

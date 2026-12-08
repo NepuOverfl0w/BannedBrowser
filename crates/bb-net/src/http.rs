@@ -444,6 +444,20 @@ fn read_limited<R: Read>(mut r: R) -> Result<Vec<u8>, Vec<u8>> {
 }
 
 fn open_connection(client: &Client, req: &Request, deadline: Instant) -> NetResult<(Stream, bool)> {
+    open_stream(client, req, deadline, false)
+}
+
+/// A connection for `req` (an http: or https: URL), through the client's proxy if it has one.
+/// `upgrade`: the connection will carry an HTTP/1.1 Upgrade (WebSocket, RFC 6455 §4.1), so
+/// it is always tunnelled through a proxy (`CONNECT`, even for http:) and TLS offers only
+/// `http/1.1` in ALPN. Returns the stream and whether it goes to a plain HTTP proxy (the
+/// request then needs absolute-form).
+pub(crate) fn open_stream(
+    client: &Client,
+    req: &Request,
+    deadline: Instant,
+    upgrade: bool,
+) -> NetResult<(Stream, bool)> {
     let url = &req.url;
     let host = url.host().ok_or_else(|| NetError::new(NetErrorKind::InvalidUrl, "URL has no host"))?;
     let host_name = host.connect_name();
@@ -452,7 +466,7 @@ fn open_connection(client: &Client, req: &Request, deadline: Instant) -> NetResu
     let proxy = client.proxies.proxy_for(url);
     let mut via_http_proxy = false;
     let tcp = match proxy {
-        Some(p) if https => {
+        Some(p) if https || upgrade => {
             let mut s = connect_tcp(&p.host, p.port, deadline)?;
             let authority = format!("{}:{port}", host.connect_name_for_authority());
             let mut msg = format!(
@@ -496,7 +510,8 @@ fn open_connection(client: &Client, req: &Request, deadline: Instant) -> NetResu
     if !https {
         return Ok((Stream::Plain(tcp), via_http_proxy));
     }
-    let cfg = client.tls.config.clone().ok_or_else(|| NetError::new(NetErrorKind::Tls, "TLS unavailable"))?;
+    let cfg = if upgrade { &client.tls.config_http1 } else { &client.tls.config };
+    let cfg = cfg.clone().ok_or_else(|| NetError::new(NetErrorKind::Tls, "TLS unavailable"))?;
     let server_name = ServerName::try_from(host_name.clone())
         .map_err(|_| NetError::new(NetErrorKind::InvalidUrl, format!("bad TLS server name {host_name}")))?;
     let conn = rustls::ClientConnection::new(cfg, server_name).map_err(tls_err)?;

@@ -461,6 +461,8 @@ pub struct Host {
     pub ports: RefCell<Vec<crate::port::PortState>>,
     /// BroadcastChannels of this global.
     pub broadcasts: RefCell<Vec<crate::port::BroadcastState>>,
+    /// The global's WebSocket objects (websocket.rs).
+    pub sockets: RefCell<Vec<crate::websocket::SocketState>>,
     /// Canvases' 2D contexts and the canvas API objects' data.
     pub canvas: RefCell<crate::canvas::CanvasState>,
     /// CSS Font Loading: FontFaces and FontFaceSets.
@@ -742,6 +744,7 @@ impl Host {
             closing: Cell::new(false),
             ports: RefCell::default(),
             broadcasts: RefCell::default(),
+            sockets: RefCell::default(),
             canvas: RefCell::default(),
             fonts: RefCell::default(),
             frames: RefCell::default(),
@@ -817,6 +820,7 @@ impl Host {
         out.extend(*self.caches.borrow());
         crate::port::trace(self, out);
         crate::port::trace_broadcasts(self, out);
+        crate::websocket::trace(self, out);
         self.canvas.borrow().trace(out);
         self.fonts.borrow().trace(out);
         self.frames.borrow().trace(out);

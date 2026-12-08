@@ -23,6 +23,7 @@ pub mod psl;
 pub mod referrer;
 pub mod storage;
 mod tls;
+pub mod ws;
 
 pub use headers::Headers;
 pub use mime::{parse_content_type, ContentType};
@@ -93,6 +94,10 @@ pub struct CancelToken(Arc<AtomicBool>);
 impl CancelToken {
     pub fn new() -> Self {
         Self::default()
+    }
+    /// A token that reads (and sets) a flag the caller shares.
+    pub fn from_flag(flag: Arc<AtomicBool>) -> Self {
+        CancelToken(flag)
     }
     pub fn cancel(&self) {
         self.0.store(true, Ordering::SeqCst);

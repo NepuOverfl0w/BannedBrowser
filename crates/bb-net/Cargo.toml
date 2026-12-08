@@ -13,6 +13,8 @@ workspace = true
 
 [dependencies]
 bb-url.workspace = true
+bb-crypto.workspace = true
+getrandom.workspace = true
 rustls.workspace = true
 webpki-roots.workspace = true
 flate2.workspace = true

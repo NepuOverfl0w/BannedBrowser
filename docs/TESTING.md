@@ -56,7 +56,8 @@
   passes the runner's `Cookie` header on as `X-BB-WPT-Cookie`.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
-  workers or real fixture requests are in flight. A page that keeps queueing work (a frame
+  workers or real fixture requests are in flight, or a WebSocket is connecting, closing,
+  or had traffic in the last two seconds (an idle open WebSocket lets time pass). A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
   round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
   rendering update (its focus fixup can fire `blur`).
@@ -94,7 +95,12 @@
 
 The runner starts the pinned, unmodified `wptserve` from `third_party/wpt/tools/wptserve/`
 through `tests/server/wptserver.py` (it needs `h2` and `pywebsocket3`; see
-`tests/server/requirements.txt`). Python fixtures run for real; static files,
+`tests/server/requirements.txt`), and beside it a pywebsocket3 server for WPT's WebSocket
+handlers (`websockets/handlers/*_wsh.py`, as WPT's own `serve.py` runs them). The runner
+connects WebSockets for the logical ports 8888 (ws:) and 8889 (wss:) to that server over
+loopback, sending the logical `Host` and the runner's cookies; the handshake and framing
+are bb-net's (`bb_net::ws::handshake`). WebSockets over HTTP/2 and HTTP/3 (the
+`wpt_flags=h2` and `websocket-h3` variants) aren't served. Python fixtures run for real; static files,
 substitutions, response pipes and `.headers` sidecars come from the same upstream server.
 Only the generated worker wrappers and the harness-result reporter come from the Rust
 runner.
@@ -102,9 +108,10 @@ runner.
 Requests go through `bb-net` over loopback HTTP, carrying each test's logical URL so the
 fixture sees the origin, scheme and port it asked for. Test pages load from
 `http://web-platform.test:8000/` and `https://web-platform.test:8443/` (alternates 8001 and
-8444), as upstream's configuration says; logical default ports 80/443 are restored for
+8444), as upstream's configuration says (a test with `.https.` in its name, or the
+`wpt_flags=https` variant flag, loads over HTTPS); logical default ports 80/443 are restored for
 `location[port]` substitutions. This is **not** a TLS transport test, and the bridge keeps no
-cookies (credential tests that need them fail). It sends the `Referer` a browser would, computed
+cookies itself (the runner's jar does). It sends the `Referer` a browser would, computed
 with `bb_url::referrer` for the logical URL. Fetch/XHR fixture requests run concurrently, as real requests do, so fixture
 delays and completion order are kept (each frame has its own completion queue). Dropping the
 runner's server guard shuts down the HTTP server and its stash process.
@@ -119,6 +126,7 @@ Besides WPT, each feature has tests that use the real engine paths:
 | Network | `bb-net`: `bodyless_connections` (unsolicited bytes after HEAD/204/304; bodies that break after the head are incomplete responses), `header_bytes` (field-value octets), `port_blocking`. `bb-crypto`: FIPS known answers, million-byte vectors, padding boundaries |
 | Colour | `bb-image`: `color` (ICC profiles in PNGs, conversion for display, malformed profiles). `bb-webapi`: `canvas_color` (context and ImageData colour spaces, float16 contexts' conversions, ImageBitmaps through structured clone and transfer) |
 | Font loading | `bb-text`: `woff` (WOFF 1.0 unwrapping, malformed files). `bb-webapi`: `fonts` (FontFace sources and descriptors, document.fonts events and ready, check/load, canvas text with loaded faces, CSS-connected faces from `@font-face` rules, text spacing and the enumerated text styles) |
+| WebSocket | `bb-net`: `ws` unit tests (RFC 6455 accept key and frame examples, a loopback server: handshake checks, fragmented messages with pings, clean and server-initiated closes, failing on bad UTF-8, abrupt closes). `bb-crypto`: SHA-1 known answers. `bb-webapi`: `websocket` (constructor errors, events and their order over a scripted connection, binaryType, bufferedAmount, close() while connecting, mixed content and blocked ports, CloseEvent) |
 | URLPattern | `bb-webapi`: `urlpattern` (constructor strings and dictionaries, canonical pattern strings, test()/exec() groups and inputs, base URLs, ignoreCase, TypeErrors) |
 | Canvas tainting | `bb-webapi`: `canvas_tainting` (CORS-mode images with `crossorigin`, origin-clean flags through drawImage, patterns, ImageBitmaps, OffscreenCanvas and ImageBitmapRenderingContext; SecurityError and DataCloneError on reads and clones) |
 | OffscreenCanvas | `bb-webapi`: `offscreen` (construction and context modes, transferToImageBitmap and convertToBlob, transfer and detaching, placeholder canvases across a rendering update, ImageBitmapRenderingContext) |

@@ -168,6 +168,8 @@ interfaces! {
     ProgressEvent: Event;
     TextEncoder: None;
     PromiseRejectionEvent: Event;
+    CloseEvent: Event;
+    WebSocket: EventTarget;
     URLPattern: None;
     TextDecoder: None;
     Storage: None;
@@ -447,6 +449,8 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
         C::ExtendableEvent | C::InstallEvent | C::ExtendableMessageEvent => (crate::events::event_ctor, 1),
         C::PromiseRejectionEvent => (crate::events::event_ctor, 2),
+        C::CloseEvent => (crate::events::event_ctor, 1),
+        C::WebSocket => (crate::websocket::ctor, 1),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
@@ -522,6 +526,8 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::XMLHttpRequestUpload
             | C::TextEncoder
             | C::PromiseRejectionEvent
+            | C::CloseEvent
+            | C::WebSocket
             | C::URLPattern
             | C::TextDecoder
             | C::Blob
@@ -753,6 +759,8 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),
         C::PromiseRejectionEvent => crate::events::setup_promise_rejection_event(vm, proto),
+        C::CloseEvent => crate::websocket::setup_close_event(vm, proto),
+        C::WebSocket => crate::websocket::setup(vm, proto, ctor),
         C::Window => {
             crate::window::setup_window(vm, proto);
             crate::selection::setup_window(vm, proto);

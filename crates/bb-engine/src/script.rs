@@ -207,6 +207,64 @@ fn http(
     })
 }
 
+/// Establish a WebSocket connection with the client (Fetch §7.1), for bb-webapi.
+pub(crate) fn websocket(
+    client: &Client,
+    req: &bb_webapi::websocket::Request,
+) -> Result<(Box<dyn bb_webapi::websocket::Connection>, bb_webapi::websocket::Established), String> {
+    let mut hs = bb_net::ws::Handshake::new(req.url.clone(), req.origin.clone());
+    hs.protocols = req.protocols.clone();
+    hs.cancel = bb_net::CancelToken::from_flag(req.cancel.clone());
+    hs.cookie_context = bb_net::cookies::CookieContext {
+        site_for_cookies: req.site_for_cookies.clone(),
+        top_level_navigation: false,
+        ..Default::default()
+    };
+    let (socket, est) = client.websocket(&hs).map_err(|e| e.to_string())?;
+    let client = client.clone();
+    let headers = est.headers;
+    let est = bb_webapi::websocket::Established {
+        protocol: est.protocol,
+        extensions: est.extensions,
+        on_open: Some(Box::new(move || client.store_websocket_cookies(&hs, &headers))),
+    };
+    Ok((Box::new(NetSocket(socket)), est))
+}
+
+/// bb-net's WebSocket as bb-webapi's connection.
+pub(crate) struct NetSocket(pub bb_net::ws::Socket);
+
+impl bb_webapi::websocket::Connection for NetSocket {
+    fn run(
+        self: Box<Self>,
+        next: &mut dyn FnMut() -> Result<Option<bb_webapi::websocket::Command>, ()>,
+        emit: &mut dyn FnMut(bb_webapi::websocket::ConnectionEvent),
+    ) {
+        use bb_net::ws::{Event, Outgoing};
+        use bb_webapi::websocket::{Command, ConnectionEvent};
+        let mut next = || {
+            next().map(|c| {
+                c.map(|c| match c {
+                    Command::Text(s) => Outgoing::Text(s),
+                    Command::Binary(b) => Outgoing::Binary(b),
+                    Command::Close(code, reason) => Outgoing::Close(code, reason),
+                    Command::Fail => Outgoing::Fail,
+                })
+            })
+        };
+        self.0.run(&mut next, &mut |e| {
+            emit(match e {
+                Event::Message { text, data } => ConnectionEvent::Message { text, data },
+                Event::Sent(n) => ConnectionEvent::Sent(n),
+                Event::ClosingStarted => ConnectionEvent::ClosingStarted,
+                Event::Closed { clean, code, reason, failed } => {
+                    ConnectionEvent::Closed { clean, code, reason, failed }
+                }
+            })
+        });
+    }
+}
+
 impl PageEmbedder {
     pub fn new(
         client: Client,
@@ -252,6 +310,12 @@ struct WorkerNet {
 impl bb_webapi::worker::WorkerNet for WorkerNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         http(&self.client, &self.page_url, req)
+    }
+    fn websocket(
+        &self,
+        req: &bb_webapi::websocket::Request,
+    ) -> Result<(Box<dyn bb_webapi::websocket::Connection>, bb_webapi::websocket::Established), String> {
+        websocket(&self.client, req)
     }
 }
 

@@ -62,6 +62,7 @@ pub mod traversal;
 pub mod tree;
 pub mod url;
 pub mod urlpattern;
+pub mod websocket;
 pub mod window;
 pub mod worker;
 pub mod xml;
@@ -234,6 +235,12 @@ impl Window {
                 || w.shared.iter().any(|s| s.running())
                 || service_worker::live(h)
         })
+    }
+
+    /// Whether a WebSocket of any of the page's windows is waiting on its connection, which
+    /// runs in real time on a thread of its own (see `websocket::awaiting_network`).
+    pub fn has_live_sockets(&self) -> bool {
+        frames::family(&self.host).iter().any(|h| websocket::awaiting_network(h))
     }
 
     /// Whether tasks are waiting (queued tasks or animation frame callbacks) in any window.
@@ -672,6 +679,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         ran = true;
     }
     if port::poll_broadcasts(vm, h) {
+        ran = true;
+    }
+    if websocket::poll(vm, h) {
         ran = true;
     }
     // Background requests that finished.

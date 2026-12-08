@@ -153,6 +153,9 @@ impl ServerCertVerifier for ExceptionVerifier {
 
 pub(crate) struct TlsContext {
     pub config: Option<Arc<ClientConfig>>,
+    /// The same configuration offering only `http/1.1` (connections that upgrade to
+    /// WebSocket, RFC 6455 §4.1, which needs HTTP/1.1).
+    pub config_http1: Option<Arc<ClientConfig>>,
     state: Arc<CertState>,
 }
 
@@ -164,7 +167,12 @@ impl TlsContext {
         if config.is_none() {
             log::error!("TLS initialisation failed; https: will be unavailable");
         }
-        TlsContext { config, state }
+        let config_http1 = config.as_ref().map(|c| {
+            let mut c = ClientConfig::clone(c);
+            c.alpn_protocols = vec![b"http/1.1".to_vec()];
+            Arc::new(c)
+        });
+        TlsContext { config, config_http1, state }
     }
 
     fn build(extra: &[std::path::PathBuf], state: Arc<CertState>, http2: bool) -> Option<Arc<ClientConfig>> {

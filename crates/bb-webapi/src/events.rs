@@ -282,6 +282,14 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::PromiseRejectionEvent => {
             vec![("promise", 'O', Value::Undefined), ("reason", 'a', Value::Undefined)]
         }
+        // WebSockets §"The CloseEvent interface": CloseEventInit.
+        C::CloseEvent => {
+            vec![
+                ("wasClean", 'b', Value::Bool(false)),
+                ("code", 'h', Value::Number(0.0)),
+                ("reason", 'v', js("")),
+            ]
+        }
         C::ErrorEvent => vec![
             ("colno", 'l', Value::Number(0.0)),
             ("error", 'a', Value::Undefined),
@@ -378,6 +386,12 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             (_, Value::Undefined) => def,
             ('b', _) => Value::Bool(vm.to_boolean(&v)),
             ('l', _) => Value::Number(vm.to_int32(&v)? as f64),
+            // WebIDL unsigned short: ToUint16.
+            ('h', _) => {
+                let n = vm.to_number(&v)?;
+                let n = if n.is_finite() { n.trunc().rem_euclid(65536.0) } else { 0.0 };
+                Value::Number(n)
+            }
             ('d', _) => Value::Number(vm.to_number(&v)?),
             // WebIDL float: a finite number, rounded to single precision.
             ('f', _) => {
@@ -412,6 +426,8 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             ('S', Value::Null) => Value::Null,
             ('S', _) => js(&rstr(vm, &v)?),
             ('s', _) => js(&rstr(vm, &v)?),
+            // USVString: lone surrogates become U+FFFD.
+            ('v', _) => js(&rstr(vm, &v)?),
             ('n', Value::Null) => Value::Null,
             ('n', _) => {
                 if vm.host_data(&v).is_none()
