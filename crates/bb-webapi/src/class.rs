@@ -171,6 +171,12 @@ interfaces! {
     CloseEvent: Event;
     WebSocket: EventTarget;
     EventSource: EventTarget;
+    Performance: EventTarget;
+    PerformanceEntry: None;
+    PerformanceMark: PerformanceEntry;
+    PerformanceMeasure: PerformanceEntry;
+    PerformanceObserver: None;
+    PerformanceObserverEntryList: None;
     URLPattern: None;
     TextDecoder: None;
     Storage: None;
@@ -453,6 +459,8 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::CloseEvent => (crate::events::event_ctor, 1),
         C::WebSocket => (crate::websocket::ctor, 1),
         C::EventSource => (crate::eventsource::ctor, 1),
+        C::PerformanceMark => (crate::perf::mark_ctor, 1),
+        C::PerformanceObserver => (crate::perf::observer_ctor, 1),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
@@ -531,6 +539,12 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::CloseEvent
             | C::WebSocket
             | C::EventSource
+            | C::Performance
+            | C::PerformanceEntry
+            | C::PerformanceMark
+            | C::PerformanceMeasure
+            | C::PerformanceObserver
+            | C::PerformanceObserverEntryList
             | C::URLPattern
             | C::TextDecoder
             | C::Blob
@@ -765,6 +779,11 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::CloseEvent => crate::websocket::setup_close_event(vm, proto),
         C::WebSocket => crate::websocket::setup(vm, proto, ctor),
         C::EventSource => crate::eventsource::setup(vm, proto, ctor),
+        C::Performance => crate::perf::setup_performance(vm, proto),
+        C::PerformanceEntry => crate::perf::setup_entry(vm, proto),
+        C::PerformanceMark | C::PerformanceMeasure => crate::perf::setup_detail(vm, proto, c),
+        C::PerformanceObserver => crate::perf::setup_observer(vm, proto, ctor),
+        C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),
         C::Window => {
             crate::window::setup_window(vm, proto);
             crate::selection::setup_window(vm, proto);

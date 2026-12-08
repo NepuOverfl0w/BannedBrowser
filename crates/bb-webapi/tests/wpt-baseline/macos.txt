@@ -304,7 +304,6 @@ dom/events/Event-subclasses-constructors.html	WheelEvent constructor (null argum
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (undefined argument)
 dom/events/Event-timestamp-high-resolution.html	Constructed WheelEvent timestamp should be high resolution and have the same time origin as performance.now()
 dom/events/Event-timestamp-high-resolution.https.html	Constructed GamepadEvent timestamp should be high resolution and have the same time origin as performance.now()
-dom/events/Event-timestamp-safe-resolution.html	Event timestamp should not have a resolution better than 5 microseconds
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm callable revoked Proxy
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm non-callable revoked Proxy
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm plain object with non-callable 'handleEvent' property
@@ -322,7 +321,6 @@ dom/events/EventListener-invoke-legacy.html	Listener of animationend
 dom/events/EventListener-invoke-legacy.html	Listener of animationstart
 dom/events/EventListener-invoke-legacy.html	Listener of transitionend
 dom/events/click-on-absolute-pseudo.html	Click on pseudo-element that disappears on mousedown
-dom/events/event-global-event-targets.html	window.event is set when dispatching on Performance
 dom/events/event-global-extra.window.js	Listener from a different global
 dom/events/event-global-extra.window.js	window.event and element from another document
 dom/events/event-global-extra.window.js	window.event and moving an element post-dispatch
@@ -399,7 +397,6 @@ dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Syntheti
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchmove event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchstart event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic wheel event with interface WheelEvent is not cancelable
-dom/events/passive-by-default-non-node.html	wheel listeners on Performance are not passive by default
 dom/events/relatedTarget.window.js	Reset targets before activation behavior
 dom/events/relatedTarget.window.js	Reset targets on early return
 dom/events/relatedTarget.window.js	Retarget a shadow-tree relatedTarget
@@ -1359,6 +1356,32 @@ fullscreen/rendering/fullscreen-root-block-size.html	fullscreen root block sizin
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain applies to fullscreen element when author has no :fullscreen override
 fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain is not !important - author can override
 fullscreen/rendering/ua-style-iframe.html	User-agent levels style sheet defaults for iframe
+hr-time/audioworklet-cross-origin-isolated.https.html	AudioWorkletGlobalScope performance.now() enforces >= 5us COI resolution
+hr-time/audioworklet.https.html	AudioWorkletGlobalScope exposes WorkletPerformance on performance
+hr-time/audioworklet.https.html	AudioWorkletGlobalScope performance attribute is [Replaceable]
+hr-time/audioworklet.https.html	High resolution time in AudioWorkletGlobalScope has approximately the right relative magnitude
+hr-time/audioworklet.https.html	Multiple AudioWorklet contexts and Window share the same time origin and monotonic clock
+hr-time/audioworklet.https.html	performance.now() resolution is >= 100us without cross-origin isolation
+hr-time/audioworklet.https.html	performance.now() returns positive, monotonically non-decreasing values in AudioWorkletGlobalScope
+hr-time/basic.any.js	High resolution time has approximately the right relative magnitude
+hr-time/clamped-time-origin-isolated.https.html	timeOrigins are clamped.
+hr-time/cross-origin-isolated-timing-attack.https.html	The recommended minimum resolution of the Performance interface has been set to 5 microseconds for cross-origin isolated contexts.
+hr-time/idlharness.any.js	Partial interface AudioWorkletGlobalScope: original interface defined
+hr-time/idlharness.any.js	Window interface: attribute performance
+hr-time/idlharness.any.js#serviceworker	Partial interface AudioWorkletGlobalScope: original interface defined
+hr-time/idlharness.any.js#serviceworker	WorkerGlobalScope interface: attribute performance
+hr-time/idlharness.any.js#serviceworker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
+hr-time/idlharness.any.js#sharedworker	Partial interface AudioWorkletGlobalScope: original interface defined
+hr-time/idlharness.any.js#sharedworker	WorkerGlobalScope interface: attribute performance
+hr-time/idlharness.any.js#sharedworker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
+hr-time/idlharness.any.js#worker	Partial interface AudioWorkletGlobalScope: original interface defined
+hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: attribute performance
+hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
+hr-time/navigation-start-post-before-unload.html	timeOrigin should be set after beforeunload
+hr-time/performance-tojson.html	Test performance.toJSON()
+hr-time/raf-coarsened-time.https.html	*
+hr-time/test_cross_frame_start.html	Child and parent time bases are correct
+hr-time/test_cross_frame_start.html	Child created at least 1 second after parent
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
 html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
 html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
@@ -3679,6 +3702,59 @@ import-maps/nonimport-integrity.html	Script was not loaded as its integrity chec
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check, even without an import defined
+performance-timeline/back-forward-cache-restoration.tentative.html	*
+performance-timeline/back-forward-cache-restoration.tentative.html	Performance API for the back forward cache restoration entry.
+performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js	PerformanceObserver without buffered flag set to false cannot see past entries.
+performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js#worker	PerformanceObserver without buffered flag set to false cannot see past entries.
+performance-timeline/case-sensitivity.any.js	getEntriesByName values are case sensitive
+performance-timeline/case-sensitivity.any.js	getEntriesByType values are case sensitive
+performance-timeline/case-sensitivity.any.js#worker	getEntriesByName values are case sensitive
+performance-timeline/case-sensitivity.any.js#worker	getEntriesByType values are case sensitive
+performance-timeline/droppedentriescount.any.js	*
+performance-timeline/droppedentriescount.any.js	Dropped entries correctly counted with multiple types.
+performance-timeline/droppedentriescount.any.js	Dropped entries count is 0 when there are no dropped entries of relevant type.
+performance-timeline/droppedentriescount.any.js	Dropped entries counted even if observer was not registered at the time.
+performance-timeline/droppedentriescount.any.js	Dropped entries only surfaced on the first callback.
+performance-timeline/droppedentriescount.any.js	Dropped entries surfaced after an observe() call!
+performance-timeline/droppedentriescount.any.js#worker	*
+performance-timeline/droppedentriescount.any.js#worker	Dropped entries correctly counted with multiple types.
+performance-timeline/droppedentriescount.any.js#worker	Dropped entries count is 0 when there are no dropped entries of relevant type.
+performance-timeline/droppedentriescount.any.js#worker	Dropped entries counted even if observer was not registered at the time.
+performance-timeline/droppedentriescount.any.js#worker	Dropped entries only surfaced on the first callback.
+performance-timeline/droppedentriescount.any.js#worker	Dropped entries surfaced after an observe() call!
+performance-timeline/getEntriesByName-sort.html	getEntriesByName() sorts the paint entry by startTime
+performance-timeline/getEntriesByName-type.html	getEntriesByName() does not return the navigation entry for other types
+performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute id
+performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute navigationId
+performance-timeline/idlharness.any.js#serviceworker	PerformanceEntry interface: attribute id
+performance-timeline/idlharness.any.js#serviceworker	PerformanceEntry interface: attribute navigationId
+performance-timeline/idlharness.any.js#sharedworker	PerformanceEntry interface: attribute id
+performance-timeline/idlharness.any.js#sharedworker	PerformanceEntry interface: attribute navigationId
+performance-timeline/idlharness.any.js#worker	PerformanceEntry interface: attribute id
+performance-timeline/idlharness.any.js#worker	PerformanceEntry interface: attribute navigationId
+performance-timeline/navigation-id-element-timing.tentative.html	*
+performance-timeline/navigation-id-initial-load.tentative.html	*
+performance-timeline/navigation-id-long-task-task-attribution.tentative.html	*
+performance-timeline/navigation-id-mark-measure.tentative.html	*
+performance-timeline/navigation-id-reset.tentative.html	*
+performance-timeline/navigation-id-resource-timing.tentative.html	*
+performance-timeline/navigation-id-worker-created-entries.html	Navigation id of performance entries created by workers should be 0.
+performance-timeline/not-restored-reasons/abort-block-bfcache.window.js	*
+performance-timeline/not-restored-reasons/attributes.window.js	attributes
+performance-timeline/not-restored-reasons/bfcache-reasons-stay.window.js	bfcache-reasons-stay
+performance-timeline/not-restored-reasons/bfcache.window.js	bfcache
+performance-timeline/not-restored-reasons/cross-origin-bfcache.window.js	cross-origin-bfcache
+performance-timeline/not-restored-reasons/fetch.window.js	fetch
+performance-timeline/not-restored-reasons/iframes-without-attributes.window.js	iframes-without-attributes
+performance-timeline/not-restored-reasons/navigation-failure.window.js	navigation-failure
+performance-timeline/not-restored-reasons/not-bfcached.window.js	not-bfcached
+performance-timeline/not-restored-reasons/redirect-on-history.window.js	redirect-on-history
+performance-timeline/not-restored-reasons/reload.window.js	reload
+performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-origin-bfcache
+performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
+performance-timeline/po-observe.html	*
+performance-timeline/po-resource.html	*
+performance-timeline/po-resource.html	resource entries are observable
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with Request arguments
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with string URL arguments
 service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsHistoryNavigation should persist.
@@ -3961,6 +4037,7 @@ service-workers/service-worker/navigation-headers.https.html	POST Navigation, sa
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct origin and referer headers.
 service-workers/service-worker/navigation-headers.https.html	POST Navigation, same-site with passthrough service worker sets correct sec-fetch headers.
 service-workers/service-worker/navigation-preload/request-headers.https.html	Navigation Preload request headers.
+service-workers/service-worker/navigation-preload/resource-timing.https.html	*
 service-workers/service-worker/navigation-preload/resource-timing.https.html	Navigation Preload Resource Timing.
 service-workers/service-worker/navigation-redirect-body.https.html	Navigation redirection must clear body
 service-workers/service-worker/navigation-redirect-resolution.https.html	test relative opaqueredirect
@@ -4014,7 +4091,6 @@ service-workers/service-worker/partitioned-matchAll.tentative.https.html	Service
 service-workers/service-worker/partitioned.tentative.https.html	Services workers under different top-level sites are partitioned.
 service-workers/service-worker/partitioned.tentative.https.html	Services workers with cross-site ancestors are partitioned.
 service-workers/service-worker/performance-timeline.https.html	Resource Timing
-service-workers/service-worker/performance-timeline.https.html	User Timing
 service-workers/service-worker/performance-timeline.https.html	empty service worker fetch event included in performance timings
 service-workers/service-worker/postmessage-blob-url.https.html	*
 service-workers/service-worker/postmessage-blob-url.https.html	postMessage Blob URL to a ServiceWorker
@@ -4064,7 +4140,6 @@ service-workers/service-worker/registration-updateviacache.https.html	register-w
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined-then-all
 service-workers/service-worker/resource-timing-bodySize.https.html	*
 service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	*
-service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	Timing allow check for subresource responses handled by Service Worker
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (cors).
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (no-cors).
 service-workers/service-worker/resource-timing-fetch-variants.https.html	*
@@ -5124,6 +5199,11 @@ urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:f
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
+user-timing/measure.html	*
+user-timing/measure_associated_with_navigation_timing.html	*
+user-timing/measure_exceptions_navigation_timing.html	*
+user-timing/measure_navigation_timing.html	*
+user-timing/performance-measure-invalid.worker.js	When converting 'navigationStart' to a timestamp and a mark named 'navigationStart' exists, the global object has to be a Window object.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js#worker	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
@@ -6120,13 +6200,9 @@ workers/shared-worker-parse-error-failure.html	Classic shared worker constructio
 workers/shared-worker-parse-error-failure.html	Static import on classic shared worker should dispatch an event named error.
 workers/shared-worker-runtime-error-is-not-parse-error.html	*
 workers/shared-worker-runtime-error-is-not-parse-error.html	Script parse error dispatches plain Event at SharedWorker
-workers/worker-performance.worker.js	Can use performance.getEntriesByName in workers
-workers/worker-performance.worker.js	Can use performance.getEntriesByType in workers
-workers/worker-performance.worker.js	Performance marks and measures seem to be working correctly in workers
 workers/worker-performance.worker.js	Resource timing seems to work in workers
 workers/worker-performance.worker.js	performance.clearResourceTimings in workers
 workers/worker-performance.worker.js	performance.setResourceTimingBufferSize in workers
-workers/worker-performance.worker.js	performance.toJSON is available in workers
 workers/worker-request-animation-frame.html	*
 workers/worker-request-animation-frame.html	requestAnimationTime reports frame time relative to worker load
 workers/worker-url-encoding.html	Worker URL is parsed using document encoding

@@ -62,6 +62,9 @@ const DIRS: &[&str] = &[
     "urlpattern",
     "websockets",
     "eventsource",
+    "hr-time",
+    "performance-timeline",
+    "user-timing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -93,6 +96,9 @@ add_completion_callback(function (tests, status) {
 struct TestEmbedder {
     clock: Rc<Cell<f64>>,
     start: std::time::Instant,
+    /// The time origin (High Resolution Time §4): when the test file started, in ms since
+    /// the epoch; its frames share it, as they share its clock.
+    origin_ms: f64,
     /// WPT_TIMEOUT_MULTIPLIER, read once (`now_ms` is hot).
     slowness: f64,
     /// Each test file runs as if in a fresh profile (the runner runs files in parallel, so
@@ -140,9 +146,14 @@ impl TestEmbedder {
         cookies: std::sync::Arc<Cookies>,
     ) -> Self {
         let (fetch_tx, fetch_rx) = std::sync::mpsc::channel();
+        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+        let origin_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64() * 1000.0 - elapsed);
         Self {
             clock,
             start,
+            origin_ms,
             slowness: timeout_multiplier(),
             partition,
             fetch_tx,
@@ -358,6 +369,9 @@ impl Embedder for TestEmbedder {
     /// the runner's virtual-time limit below.
     fn now_ms(&self) -> f64 {
         self.clock.get() + self.start.elapsed().as_secs_f64() * 1000.0 / self.slowness
+    }
+    fn time_origin_ms(&self) -> f64 {
+        self.origin_ms
     }
     fn worker_net(&self) -> Option<std::sync::Arc<dyn bb_webapi::worker::WorkerNet>> {
         Some(std::sync::Arc::new(FileNet(self.cookies.clone())))

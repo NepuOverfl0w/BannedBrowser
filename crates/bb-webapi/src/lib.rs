@@ -49,6 +49,7 @@ mod multipart;
 pub mod mutation;
 pub mod net;
 pub mod offscreen;
+pub mod perf;
 mod pi_attrs;
 pub mod port;
 pub mod range;

@@ -181,6 +181,7 @@ const REPLACEABLE: &[&str] = &[
     "outerWidth",
     "outerHeight",
     "devicePixelRatio",
+    "performance",
 ];
 
 /// WebIDL §3.7.6 shapes of the Window's attributes: each is an accessor on the global object;
@@ -295,6 +296,9 @@ fn install_bars(vm: &mut Vm, g: ObjRef) {
 pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
     crate::streams::setup(vm, g);
     crate::cache::install(vm, g);
+    // HTML §8.1.3.1: cross-origin isolation (COOP and COEP) isn't supported, so no global
+    // is cross-origin isolated.
+    attr(vm, g, "crossOriginIsolated", |_, _| Ok(Value::Bool(false)), None);
     attr(
         vm,
         g,
@@ -363,21 +367,9 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
 }
 
 fn install_performance(vm: &mut Vm, g: ObjRef) {
-    let perf = vm.new_object();
-    op(vm, perf, "now", 0, |vm, _| {
-        let h = host(vm)?;
-        Ok(Value::Number(h.embedder.now_ms()))
-    });
-    let origin = host(vm).map(|h| h.embedder.time_origin_ms()).unwrap_or(0.0);
-    constant(vm, perf, "timeOrigin", Value::Number(origin));
-    for name in ["mark", "measure", "clearMarks", "clearMeasures"] {
-        op(vm, perf, name, 0, |_, _| Ok(Value::Undefined));
+    if let Ok(h) = host(vm) {
+        crate::perf::install(vm, &h, g);
     }
-    for name in ["getEntries", "getEntriesByName", "getEntriesByType"] {
-        op(vm, perf, name, 0, |vm, _| Ok(Value::Object(vm.new_array(Vec::new()))));
-    }
-    bb_js::vm::realm::to_string_tag(vm, perf, "Performance");
-    bb_js::vm::realm::value(vm, g, "performance", Value::Object(perf));
 }
 
 /// A new HTML element of the window's document.

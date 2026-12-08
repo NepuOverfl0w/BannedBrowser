@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `hr-time/`, `performance-timeline/` and `user-timing/`. The runner's pages
+  have a real time origin (when the test file started) instead of 0.
 - WPT now covers `eventsource/` (134 / 135). The runner streams fixture responses through
   the bridge (`WorkerNet::fetch_streaming`) with its cookie jar, and waits in real time
   while an EventSource connects or reconnects.
@@ -64,6 +66,24 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The Performance interface (High Resolution Time), the Performance Timeline and User
+  Timing, in windows and workers. `performance` is a Performance object (an EventTarget):
+  - `now()`, `timeOrigin` and `toJSON()`, coarsened to 100 µs (High Resolution Time's
+    "coarsen time"; nothing here is cross-origin isolated, and `crossOriginIsolated` is
+    now false).
+  - `mark()`, `measure()` (mark names, timestamps, and the options dictionary with
+    `start`, `end`, `duration` and a structured-cloned `detail`), `clearMarks()`,
+    `clearMeasures()`, and `getEntries()`, `getEntriesByType()` and
+    `getEntriesByName()`, sorted by start time.
+  - PerformanceEntry, PerformanceMark (with its constructor), PerformanceMeasure,
+    PerformanceObserver (`observe()` with `entryTypes`, or with `type` and `buffered`,
+    `disconnect()`, `takeRecords()`, and the frozen `supportedEntryTypes`) and
+    PerformanceObserverEntryList. Observers are called from one queued task per batch.
+  - Event `timeStamp`s are coarsened the same way, so they compare with
+    `performance.now()`.
+  - Navigation Timing's attribute names can't be mark names in a window. Of those names,
+    only `navigationStart` converts to a timestamp, because Navigation Timing isn't
+    implemented.
 - EventSource (HTML §9.2, server-sent events), in windows and workers. bb-net can now
   stream a response (`Request::stream`): the final response's head goes to a sink as soon
   as it arrives and its body piece by piece, over HTTP/1.1 (chunked, Content-Length or

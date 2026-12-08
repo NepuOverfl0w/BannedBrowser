@@ -1,0 +1,747 @@
+//! The Performance interface (High Resolution Time §6), the Performance Timeline
+//! (PerformanceEntry, PerformanceObserver, PerformanceObserverEntryList) and User Timing
+//! (PerformanceMark, PerformanceMeasure, mark(), measure(), clearMarks(), clearMeasures()).
+//!
+//! Entries are host objects whose slots hold their attributes. Each global keeps its
+//! performance entry buffer and its registered observers in [`PerfState`].
+
+use bb_js::vm::heap::{NativeCall, ObjRef};
+use bb_js::vm::PropKey;
+use bb_js::{JsResult, Value, Vm};
+
+use crate::class::C;
+use crate::exception::throw;
+use crate::host::{dict_get, host, js, rstr, this_of, Host};
+use crate::idl::{attr, op};
+
+type R = JsResult<Value>;
+
+// Entry slots.
+const E_NAME: usize = 0;
+const E_TYPE: usize = 1;
+const E_START: usize = 2;
+const E_DURATION: usize = 3;
+const E_DETAIL: usize = 4;
+
+/// The entry types this user agent supports (Performance Timeline §5.4 "supported entry
+/// types"), sorted.
+const SUPPORTED: &[&str] = &["mark", "measure"];
+
+/// Navigation Timing's PerformanceTiming attribute names (User Timing §4).
+const TIMING_NAMES: &[&str] = &[
+    "navigationStart",
+    "unloadEventStart",
+    "unloadEventEnd",
+    "redirectStart",
+    "redirectEnd",
+    "fetchStart",
+    "domainLookupStart",
+    "domainLookupEnd",
+    "connectStart",
+    "connectEnd",
+    "secureConnectionStart",
+    "requestStart",
+    "responseStart",
+    "responseEnd",
+    "domLoading",
+    "domInteractive",
+    "domContentLoadedEventStart",
+    "domContentLoadedEventEnd",
+    "domComplete",
+    "loadEventStart",
+    "loadEventEnd",
+];
+
+/// A global's performance timeline state.
+#[derive(Default)]
+pub struct PerfState {
+    /// The performance entry buffer (marks and measures), in the order they were added.
+    entries: Vec<ObjRef>,
+    /// PerformanceObserver objects, by their id.
+    observers: Vec<Observer>,
+    /// The registered performance observer list: observer ids in registration order.
+    registered: Vec<usize>,
+    /// Performance Timeline §5.3 "performance observer task queued flag".
+    task_queued: bool,
+}
+
+#[derive(Default)]
+struct Observer {
+    obj: Option<ObjRef>,
+    /// Its observer buffer.
+    buffer: Vec<ObjRef>,
+    /// Its observer type: 0 undefined, 1 single, 2 multiple.
+    kind: u8,
+    /// Its options list: the entry types of each PerformanceObserverInit.
+    options: Vec<Vec<String>>,
+}
+
+impl PerfState {
+    pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        out.extend(self.entries.iter().copied());
+        for &i in &self.registered {
+            let o = &self.observers[i];
+            out.extend(o.obj);
+            out.extend(o.buffer.iter().copied());
+        }
+    }
+}
+
+fn now(h: &Host) -> f64 {
+    coarsen(h.embedder.now_ms())
+}
+
+/// High Resolution Time §7.1 "coarsen time": 100 µs steps, as no global here is
+/// cross-origin isolated.
+pub fn coarsen(t: f64) -> f64 {
+    (t * 10.0).floor() / 10.0
+}
+
+fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
+    vm.host_obj(o).and_then(|h| h.slots.get(i).cloned()).unwrap_or(Value::Undefined)
+}
+
+fn num(vm: &Vm, o: ObjRef, i: usize) -> f64 {
+    match slot(vm, o, i) {
+        Value::Number(n) => n,
+        _ => 0.0,
+    }
+}
+
+fn text(vm: &Vm, o: ObjRef, i: usize) -> String {
+    match slot(vm, o, i) {
+        Value::String(s) => bb_js::vm::to_rust(&s),
+        _ => String::new(),
+    }
+}
+
+fn new_entry(
+    vm: &mut Vm,
+    h: &Host,
+    class: C,
+    proto: Option<ObjRef>,
+    name: &str,
+    ty: &str,
+    start: f64,
+    duration: f64,
+    detail: Value,
+) -> ObjRef {
+    let proto = proto.unwrap_or_else(|| h.proto(class));
+    let o = vm.new_host_object(Some(proto), class as u32, 0, false);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots = vec![js(name), js(ty), Value::Number(start), Value::Number(duration), detail];
+    }
+    o
+}
+
+/// User Timing: a `detail` is structured-cloned into the current realm (null if absent).
+fn clone_detail(vm: &mut Vm, detail: Value) -> R {
+    if detail.is_nullish() {
+        return Ok(Value::Null);
+    }
+    let s = vm.structured_serialize(&detail, &[])?;
+    vm.structured_deserialize(s)
+}
+
+fn is_window(h: &Host) -> bool {
+    h.frames.borrow().window_scope
+}
+
+/// Install `performance` on global `g` (a Window or a worker global).
+pub fn install(vm: &mut Vm, h: &Host, g: ObjRef) {
+    let o = vm.new_host_object(Some(h.proto(C::Performance)), C::Performance as u32, 0, false);
+    bb_js::vm::realm::value(vm, g, "performance", Value::Object(o));
+}
+
+pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
+    // High Resolution Time §6: now(), timeOrigin, toJSON().
+    op(vm, proto, "now", 0, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        let h = host(vm)?;
+        Ok(Value::Number(now(&h)))
+    });
+    attr(
+        vm,
+        proto,
+        "timeOrigin",
+        |vm, c| {
+            this_of(vm, &c.this, C::Performance)?;
+            let h = host(vm)?;
+            Ok(Value::Number(coarsen(h.embedder.time_origin_ms())))
+        },
+        None,
+    );
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        let h = host(vm)?;
+        let o = vm.new_object();
+        let origin = coarsen(h.embedder.time_origin_ms());
+        vm.create_data_property(o, PropKey::lit("timeOrigin"), Value::Number(origin))?;
+        Ok(Value::Object(o))
+    });
+    // Performance Timeline §4.1.
+    op(vm, proto, "getEntries", 0, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        let h = host(vm)?;
+        let list = h.perf.borrow().entries.clone();
+        entries_array(vm, list, None, None)
+    });
+    op(vm, proto, "getEntriesByType", 1, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        if c.args.is_empty() {
+            return vm.type_error("getEntriesByType needs a type");
+        }
+        let ty = rstr(vm, &c.arg(0))?;
+        let h = host(vm)?;
+        let list = h.perf.borrow().entries.clone();
+        entries_array(vm, list, None, Some(&ty))
+    });
+    op(vm, proto, "getEntriesByName", 1, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        if c.args.is_empty() {
+            return vm.type_error("getEntriesByName needs a name");
+        }
+        let name = rstr(vm, &c.arg(0))?;
+        let ty = match c.arg(1) {
+            Value::Undefined => None,
+            v => Some(rstr(vm, &v)?),
+        };
+        let h = host(vm)?;
+        let list = h.perf.borrow().entries.clone();
+        entries_array(vm, list, Some(&name), ty.as_deref())
+    });
+    // User Timing §3.1.
+    op(vm, proto, "mark", 1, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        if c.args.is_empty() {
+            return vm.type_error("mark needs a name");
+        }
+        let h = host(vm)?;
+        let entry = construct_mark(vm, &h, &c.arg(0), &c.arg(1), None)?;
+        queue_entry(vm, &h, entry, true);
+        Ok(Value::Object(entry))
+    });
+    op(vm, proto, "clearMarks", 0, |vm, c| clear(vm, &c, "mark"));
+    op(vm, proto, "measure", 1, measure);
+    op(vm, proto, "clearMeasures", 0, |vm, c| clear(vm, &c, "measure"));
+}
+
+/// Performance Timeline §5.2 "filter buffer by name and type", sorted by startTime.
+fn entries_array(vm: &mut Vm, list: Vec<ObjRef>, name: Option<&str>, ty: Option<&str>) -> R {
+    let mut picked: Vec<(f64, ObjRef)> = list
+        .into_iter()
+        .filter(|&e| {
+            ty.is_none_or(|t| text(vm, e, E_TYPE) == t) && name.is_none_or(|n| text(vm, e, E_NAME) == n)
+        })
+        .map(|e| (num(vm, e, E_START), e))
+        .collect();
+    picked.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let values = picked.into_iter().map(|(_, e)| Value::Object(e)).collect();
+    Ok(Value::Object(vm.new_array(values)))
+}
+
+/// clearMarks(markName) and clearMeasures(measureName).
+fn clear(vm: &mut Vm, c: &NativeCall, ty: &str) -> R {
+    this_of(vm, &c.this, C::Performance)?;
+    let name = match c.arg(0) {
+        Value::Undefined => None,
+        v => Some(rstr(vm, &v)?),
+    };
+    let h = host(vm)?;
+    let entries = h.perf.borrow().entries.clone();
+    let keep: Vec<ObjRef> = entries
+        .into_iter()
+        .filter(|&e| text(vm, e, E_TYPE) != ty || name.as_ref().is_some_and(|n| text(vm, e, E_NAME) != *n))
+        .collect();
+    h.perf.borrow_mut().entries = keep;
+    Ok(Value::Undefined)
+}
+
+/// The PerformanceMark constructor steps (User Timing §4.1.1).
+fn construct_mark(
+    vm: &mut Vm,
+    h: &Host,
+    name: &Value,
+    options: &Value,
+    proto: Option<ObjRef>,
+) -> JsResult<ObjRef> {
+    let name = rstr(vm, name)?;
+    // Step 1: a Window's marks can't take Navigation Timing's attribute names.
+    if is_window(h) && TIMING_NAMES.contains(&name.as_str()) {
+        return throw(vm, "SyntaxError", &format!("'{name}' is a PerformanceTiming attribute name"));
+    }
+    if !matches!(options, Value::Undefined | Value::Null | Value::Object(_)) {
+        return vm.type_error("the mark options must be a dictionary");
+    }
+    let detail = dict_get(vm, options, "detail")?;
+    let start = match dict_get(vm, options, "startTime")? {
+        Value::Undefined => now(h),
+        v => {
+            let t = vm.to_number(&v)?;
+            if !t.is_finite() {
+                return vm.type_error("startTime must be finite");
+            }
+            if t < 0.0 {
+                return vm.type_error("startTime can't be negative");
+            }
+            t
+        }
+    };
+    let detail = clone_detail(vm, detail)?;
+    Ok(new_entry(vm, h, C::PerformanceMark, proto, &name, "mark", start, 0.0, detail))
+}
+
+/// `new PerformanceMark(markName, markOptions)`.
+pub fn mark_ctor(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(nt) = c.new_target else { return vm.type_error("PerformanceMark requires 'new'") };
+    if c.args.is_empty() {
+        return vm.type_error("PerformanceMark needs a name");
+    }
+    let h = host(vm)?;
+    let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
+        Value::Object(p) => Some(p),
+        _ => None,
+    };
+    let entry = construct_mark(vm, &h, &c.arg(0), &c.arg(1), proto)?;
+    Ok(Value::Object(entry))
+}
+
+/// User Timing §4.2 "convert a mark to a timestamp".
+fn mark_timestamp(vm: &mut Vm, h: &Host, mark: &Value) -> JsResult<f64> {
+    if let Value::Number(t) = mark {
+        if *t < 0.0 {
+            return vm.type_error("a timestamp can't be negative");
+        }
+        return Ok(*t);
+    }
+    let name = rstr(vm, mark)?;
+    let latest = {
+        let entries = h.perf.borrow().entries.clone();
+        entries.into_iter().rev().find(|&e| text(vm, e, E_TYPE) == "mark" && text(vm, e, E_NAME) == name)
+    };
+    if let Some(e) = latest {
+        return Ok(num(vm, e, E_START));
+    }
+    if TIMING_NAMES.contains(&name.as_str()) {
+        if !is_window(h) {
+            return vm.type_error(&format!("'{name}' is only available in a Window"));
+        }
+        // navigationStart is the time origin; the other PerformanceTiming attributes aren't
+        // recorded (Navigation Timing isn't implemented), as if each were still 0.
+        if name == "navigationStart" {
+            return Ok(0.0);
+        }
+        return throw(vm, "InvalidAccessError", &format!("'{name}' isn't available"));
+    }
+    throw(vm, "SyntaxError", &format!("there is no mark named '{name}'"))
+}
+
+/// A `(DOMString or DOMHighResTimeStamp)` member: a number stays one, anything else is a
+/// string (WebIDL §3.2.24 union conversion).
+fn string_or_time(vm: &mut Vm, v: Value) -> R {
+    match v {
+        Value::Number(_) => Ok(v),
+        v => Ok(js(&rstr(vm, &v)?)),
+    }
+}
+
+/// `performance.measure(measureName, startOrMeasureOptions, endMark)` (User Timing §3.1.3).
+fn measure(vm: &mut Vm, c: NativeCall) -> R {
+    this_of(vm, &c.this, C::Performance)?;
+    if c.args.is_empty() {
+        return vm.type_error("measure needs a name");
+    }
+    let h = host(vm)?;
+    let name = rstr(vm, &c.arg(0))?;
+    let arg = c.arg(1);
+    // (DOMString or PerformanceMeasureOptions): null, undefined and objects are the
+    // dictionary.
+    let options = matches!(arg, Value::Undefined | Value::Null | Value::Object(_));
+    let (start_m, end_m, duration_m, detail) = if options {
+        let start = dict_get(vm, &arg, "start")?;
+        let start = if start.is_undefined() { None } else { Some(string_or_time(vm, start)?) };
+        let duration = dict_get(vm, &arg, "duration")?;
+        let duration = if duration.is_undefined() { None } else { Some(vm.to_number(&duration)?) };
+        let end = dict_get(vm, &arg, "end")?;
+        let end = if end.is_undefined() { None } else { Some(string_or_time(vm, end)?) };
+        let detail = dict_get(vm, &arg, "detail")?;
+        (start, end, duration, detail)
+    } else {
+        (None, None, None, Value::Undefined)
+    };
+    let end_mark = match c.arg(2) {
+        Value::Undefined => None,
+        v => Some(js(&rstr(vm, &v)?)),
+    };
+    // Step 1: checks on a non-empty dictionary.
+    let non_empty = start_m.is_some() || end_m.is_some() || duration_m.is_some() || !detail.is_undefined();
+    if options && non_empty {
+        if end_mark.is_some() {
+            return vm.type_error("measure options and an end mark can't both be given");
+        }
+        if start_m.is_none() && end_m.is_none() {
+            return vm.type_error("measure options need a start or an end");
+        }
+        if start_m.is_some() && duration_m.is_some() && end_m.is_some() {
+            return vm.type_error("measure options can't have start, duration and end");
+        }
+    }
+    let duration_time = |vm: &mut Vm, d: f64| -> JsResult<f64> { mark_timestamp(vm, &h, &Value::Number(d)) };
+    // Step 2: the end time.
+    let end = if let Some(m) = &end_mark {
+        mark_timestamp(vm, &h, m)?
+    } else if let Some(e) = &end_m {
+        mark_timestamp(vm, &h, e)?
+    } else if let (Some(s), Some(d)) = (&start_m, duration_m) {
+        mark_timestamp(vm, &h, s)? + duration_time(vm, d)?
+    } else {
+        now(&h)
+    };
+    // Step 3: the start time.
+    let start = if let Some(s) = &start_m {
+        mark_timestamp(vm, &h, s)?
+    } else if let (Some(d), Some(_)) = (duration_m, &end_m) {
+        end - duration_time(vm, d)?
+    } else if !options {
+        let mark = js(&rstr(vm, &arg)?);
+        mark_timestamp(vm, &h, &mark)?
+    } else {
+        0.0
+    };
+    let detail = if options { clone_detail(vm, detail)? } else { Value::Null };
+    let entry = new_entry(vm, &h, C::PerformanceMeasure, None, &name, "measure", start, end - start, detail);
+    queue_entry(vm, &h, entry, true);
+    Ok(Value::Object(entry))
+}
+
+pub fn setup_entry(vm: &mut Vm, proto: ObjRef) {
+    for (name, i) in
+        [("name", E_NAME), ("entryType", E_TYPE), ("startTime", E_START), ("duration", E_DURATION)]
+    {
+        attr(vm, proto, name, entry_getter(i), None);
+    }
+    // [Default] toJSON: PerformanceEntry's attributes.
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        let (_, _) = this_of(vm, &c.this, C::PerformanceEntry)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let o = vm.new_object();
+        for (name, i) in
+            [("name", E_NAME), ("entryType", E_TYPE), ("startTime", E_START), ("duration", E_DURATION)]
+        {
+            let v = slot(vm, e, i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+fn entry_getter(i: usize) -> bb_js::vm::heap::NativeFn {
+    match i {
+        E_NAME => |vm, c| field(vm, &c, E_NAME),
+        E_TYPE => |vm, c| field(vm, &c, E_TYPE),
+        E_START => |vm, c| field(vm, &c, E_START),
+        _ => |vm, c| field(vm, &c, E_DURATION),
+    }
+}
+
+fn field(vm: &mut Vm, c: &NativeCall, i: usize) -> R {
+    this_of(vm, &c.this, C::PerformanceEntry)?;
+    let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+    Ok(slot(vm, e, i))
+}
+
+/// PerformanceMark and PerformanceMeasure: `detail`.
+pub fn setup_detail(vm: &mut Vm, proto: ObjRef, class: C) {
+    let f: bb_js::vm::heap::NativeFn = if class == C::PerformanceMark {
+        |vm, c| {
+            this_of(vm, &c.this, C::PerformanceMark)?;
+            let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+            Ok(slot(vm, e, E_DETAIL))
+        }
+    } else {
+        |vm, c| {
+            this_of(vm, &c.this, C::PerformanceMeasure)?;
+            let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+            Ok(slot(vm, e, E_DETAIL))
+        }
+    };
+    attr(vm, proto, "detail", f, None);
+}
+
+/// Performance Timeline §5.1 "queue a PerformanceEntry": to each observer interested in
+/// its type, then the performance entry buffer (`buffer`), then the observer task.
+pub fn queue_entry(vm: &mut Vm, h: &Host, entry: ObjRef, buffer: bool) {
+    let ty = text(vm, entry, E_TYPE);
+    let mut any = false;
+    {
+        let mut p = h.perf.borrow_mut();
+        let registered = p.registered.clone();
+        for i in registered {
+            let o = &mut p.observers[i];
+            if o.options.iter().any(|types| types.contains(&ty)) {
+                o.buffer.push(entry);
+                any = true;
+            }
+        }
+        if buffer {
+            p.entries.push(entry);
+        }
+    }
+    if any {
+        queue_observer_task(vm, h);
+    }
+}
+
+/// §5.3 "queue the PerformanceObserver task".
+fn queue_observer_task(vm: &mut Vm, h: &Host) {
+    {
+        let mut p = h.perf.borrow_mut();
+        if p.task_queued {
+            return;
+        }
+        p.task_queued = true;
+    }
+    let f = bb_js::vm::realm::native(vm, "", 0, run_observer_task);
+    h.tasks.borrow_mut().push_back(crate::host::Task::Call(Value::Object(f), Value::Undefined, Vec::new()));
+}
+
+/// The PerformanceObserver task: each registered observer with entries gets its callback.
+fn run_observer_task(vm: &mut Vm, _c: NativeCall) -> R {
+    let h = host(vm)?;
+    let notify: Vec<usize> = {
+        let mut p = h.perf.borrow_mut();
+        p.task_queued = false;
+        p.registered.clone()
+    };
+    for i in notify {
+        let (obj, entries) = {
+            let mut p = h.perf.borrow_mut();
+            let o = &mut p.observers[i];
+            (o.obj, std::mem::take(&mut o.buffer))
+        };
+        let Some(obj) = obj else { continue };
+        if entries.is_empty() {
+            continue;
+        }
+        let list = entry_list(vm, &h, entries);
+        let callback = slot(vm, obj, 0);
+        let options = vm.new_object();
+        // droppedEntriesCount: the buffers here never drop entries.
+        vm.create_data_property(options, PropKey::lit("droppedEntriesCount"), Value::Number(0.0))?;
+        let r = vm.call(
+            &callback,
+            Value::Object(obj),
+            vec![Value::Object(list), Value::Object(obj), Value::Object(options)],
+        );
+        if let Err(e) = r {
+            if vm.terminated {
+                return Ok(Value::Undefined);
+            }
+            crate::events::report_exception(vm, e);
+        }
+        vm.run_jobs();
+    }
+    Ok(Value::Undefined)
+}
+
+/// A PerformanceObserverEntryList over `entries`.
+fn entry_list(vm: &mut Vm, h: &Host, entries: Vec<ObjRef>) -> ObjRef {
+    let o = vm.new_host_object(
+        Some(h.proto(C::PerformanceObserverEntryList)),
+        C::PerformanceObserverEntryList as u32,
+        0,
+        false,
+    );
+    let arr = vm.new_array(entries.into_iter().map(Value::Object).collect());
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots = vec![Value::Object(arr)];
+    }
+    o
+}
+
+fn list_entries(vm: &mut Vm, c: &NativeCall) -> JsResult<Vec<ObjRef>> {
+    this_of(vm, &c.this, C::PerformanceObserverEntryList)?;
+    let Value::Object(o) = c.this else { return Ok(Vec::new()) };
+    let arr = slot(vm, o, 0);
+    Ok(crate::host::sequence(vm, &arr)?
+        .into_iter()
+        .filter_map(|v| match v {
+            Value::Object(o) => Some(o),
+            _ => None,
+        })
+        .collect())
+}
+
+pub fn setup_entry_list(vm: &mut Vm, proto: ObjRef) {
+    op(vm, proto, "getEntries", 0, |vm, c| {
+        let list = list_entries(vm, &c)?;
+        entries_array(vm, list, None, None)
+    });
+    op(vm, proto, "getEntriesByType", 1, |vm, c| {
+        let list = list_entries(vm, &c)?;
+        if c.args.is_empty() {
+            return vm.type_error("getEntriesByType needs a type");
+        }
+        let ty = rstr(vm, &c.arg(0))?;
+        entries_array(vm, list, None, Some(&ty))
+    });
+    op(vm, proto, "getEntriesByName", 1, |vm, c| {
+        let list = list_entries(vm, &c)?;
+        if c.args.is_empty() {
+            return vm.type_error("getEntriesByName needs a name");
+        }
+        let name = rstr(vm, &c.arg(0))?;
+        let ty = match c.arg(1) {
+            Value::Undefined => None,
+            v => Some(rstr(vm, &v)?),
+        };
+        entries_array(vm, list, Some(&name), ty.as_deref())
+    });
+}
+
+/// `new PerformanceObserver(callback)` (Performance Timeline §6.1).
+pub fn observer_ctor(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(nt) = c.new_target else { return vm.type_error("PerformanceObserver requires 'new'") };
+    let callback = c.arg(0);
+    if !vm.is_callable(&callback) {
+        return vm.type_error("PerformanceObserver needs a callback");
+    }
+    let h = host(vm)?;
+    let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
+        Value::Object(p) => p,
+        _ => h.proto(C::PerformanceObserver),
+    };
+    let id = h.perf.borrow().observers.len();
+    let o = vm.new_host_object(Some(proto), C::PerformanceObserver as u32, id as u64, false);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots = vec![callback];
+    }
+    h.perf.borrow_mut().observers.push(Observer { obj: Some(o), ..Default::default() });
+    Ok(Value::Object(o))
+}
+
+fn observer_of(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, usize)> {
+    let (_, id) = this_of(vm, &c.this, C::PerformanceObserver)?;
+    Ok((host(vm)?, id as usize))
+}
+
+pub fn setup_observer(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
+    op(vm, proto, "observe", 0, observe);
+    op(vm, proto, "disconnect", 0, |vm, c| {
+        let (h, i) = observer_of(vm, &c)?;
+        let mut p = h.perf.borrow_mut();
+        p.registered.retain(|&r| r != i);
+        let o = &mut p.observers[i];
+        o.buffer.clear();
+        o.options.clear();
+        Ok(Value::Undefined)
+    });
+    op(vm, proto, "takeRecords", 0, |vm, c| {
+        let (h, i) = observer_of(vm, &c)?;
+        let taken = std::mem::take(&mut h.perf.borrow_mut().observers[i].buffer);
+        Ok(Value::Object(vm.new_array(taken.into_iter().map(Value::Object).collect())))
+    });
+    // §6.1.6 supportedEntryTypes: the same frozen array each time.
+    attr(
+        vm,
+        ctor,
+        "supportedEntryTypes",
+        |vm, _| {
+            let h = host(vm)?;
+            if let Some(&a) = h.misc.borrow().get("supportedEntryTypes") {
+                return Ok(Value::Object(a));
+            }
+            let a = vm.new_array(SUPPORTED.iter().map(|t| js(t)).collect());
+            vm.set_integrity(a, true)?;
+            h.misc.borrow_mut().insert("supportedEntryTypes", a);
+            Ok(Value::Object(a))
+        },
+        None,
+    );
+}
+
+/// `observe(options)` (Performance Timeline §6.1.1).
+fn observe(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, i) = observer_of(vm, &c)?;
+    let options = c.arg(0);
+    if !matches!(options, Value::Undefined | Value::Null | Value::Object(_)) {
+        return vm.type_error("observe needs a dictionary");
+    }
+    // PerformanceObserverInit, members in order: buffered, durationThreshold, entryTypes,
+    // type.
+    let buffered = dict_get(vm, &options, "buffered")?;
+    let buffered = (!buffered.is_undefined()).then(|| vm.to_boolean(&buffered));
+    let entry_types = match dict_get(vm, &options, "entryTypes")? {
+        Value::Undefined => None,
+        v => {
+            let items = crate::host::sequence(vm, &v)?;
+            Some(items.iter().map(|x| rstr(vm, x)).collect::<JsResult<Vec<String>>>()?)
+        }
+    };
+    let ty = match dict_get(vm, &options, "type")? {
+        Value::Undefined => None,
+        v => Some(rstr(vm, &v)?),
+    };
+    // Steps 2-3.
+    if entry_types.is_none() && ty.is_none() {
+        return vm.type_error("observe needs entryTypes or type");
+    }
+    if entry_types.is_some() && (ty.is_some() || buffered.is_some()) {
+        return vm.type_error("entryTypes can't be combined with type or buffered");
+    }
+    // Steps 4-6.
+    let kind = h.perf.borrow().observers[i].kind;
+    let kind = if kind == 0 {
+        if entry_types.is_some() {
+            2
+        } else {
+            1
+        }
+    } else {
+        kind
+    };
+    if kind == 1 && entry_types.is_some() {
+        return throw(vm, "InvalidModificationError", "this observer observes a single type");
+    }
+    if kind == 2 && ty.is_some() {
+        return throw(vm, "InvalidModificationError", "this observer observes a list of types");
+    }
+    let mut p = h.perf.borrow_mut();
+    p.observers[i].kind = kind;
+    let registered = p.registered.contains(&i);
+    if let Some(types) = entry_types {
+        // Step 8: the supported ones only; none means nothing to observe.
+        let types: Vec<String> = types.into_iter().filter(|t| SUPPORTED.contains(&t.as_str())).collect();
+        if types.is_empty() {
+            return Ok(Value::Undefined);
+        }
+        p.observers[i].options = vec![types];
+        if !registered {
+            p.registered.push(i);
+        }
+        return Ok(Value::Undefined);
+    }
+    // Step 9: a single type.
+    let ty = ty.unwrap_or_default();
+    if !SUPPORTED.contains(&ty.as_str()) {
+        return Ok(Value::Undefined);
+    }
+    let o = &mut p.observers[i];
+    match o.options.iter_mut().find(|t| t.first() == Some(&ty)) {
+        Some(existing) => *existing = vec![ty.clone()],
+        None => o.options.push(vec![ty.clone()]),
+    }
+    if !registered {
+        p.registered.push(i);
+    }
+    if buffered == Some(true) {
+        let entries = p.entries.clone();
+        drop(p);
+        let matching: Vec<ObjRef> = entries.into_iter().filter(|&e| text(vm, e, E_TYPE) == ty).collect();
+        if !matching.is_empty() {
+            h.perf.borrow_mut().observers[i].buffer.extend(matching);
+            queue_observer_task(vm, &h);
+        }
+    }
+    Ok(Value::Undefined)
+}
