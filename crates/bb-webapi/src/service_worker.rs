@@ -244,6 +244,9 @@ struct WorkerRec {
     evaluated: bool,
     /// The list of router rules (§2.1), from InstallEvent.addRoutes().
     routes: Vec<RouterRule>,
+    /// The update via cache mode of the job that fetched it, for the scripts it imports
+    /// while it is installed (as browsers do, ahead of Install setting the registration's).
+    update_via_cache: String,
 }
 
 struct ClientRec {
@@ -935,6 +938,7 @@ fn start_job(req: JobReq) {
         handles_fetch: false,
         evaluated: false,
         routes: Vec::new(),
+        update_via_cache: update_via_cache.clone(),
     });
     drop(m);
     let start = Start {
@@ -2273,27 +2277,41 @@ fn own(vm: &mut Vm) -> JsResult<(Rc<Host>, Own)> {
     }
 }
 
+/// What a service worker's importScripts() does with a URL (§6.3.2).
+pub enum Import {
+    /// The script from the worker's script resource map.
+    Stored(String),
+    Error(String),
+    /// Fetch it with this cache mode (no-cache when the registration's update via cache mode
+    /// is "none"), then store it with `store_import`.
+    Fetch(crate::net::CacheMode),
+}
+
 /// The importScripts() of a service worker (§6.3.2): a script fetched during the first run
 /// is stored, and later runs read it from the store; afterwards new URLs are a
-/// NetworkError.
-pub fn import_script(h: &Host, url: &Url) -> Option<Result<String, String>> {
+/// NetworkError. None for other workers.
+pub fn import_script(h: &Host, url: &Url) -> Option<Import> {
     let o = h.sw.borrow().own.clone()?;
-    let stored = lock()
-        .worker(o.worker)
-        .and_then(|w| w.scripts.iter().find(|(u, _)| *u == url.href()).map(|(_, s)| s.clone()));
-    if let Some(src) = stored {
-        return Some(Ok(src));
+    let m = lock();
+    let stored = m.worker(o.worker).and_then(|w| w.scripts.iter().find(|(u, _)| *u == url.href()));
+    if let Some((_, src)) = stored {
+        return Some(Import::Stored(src.clone()));
     }
     if !o.fetching {
-        return Some(Err("a service worker can only import new scripts before it is installed".into()));
+        return Some(Import::Error(
+            "a service worker can only import new scripts before it is installed".into(),
+        ));
     }
-    let r = h.embedder.fetch_script(url);
-    if let Ok(src) = &r {
-        if let Some(w) = lock().worker_mut(o.worker) {
-            w.scripts.push((url.href(), src.clone()));
-        }
+    let none = m.worker(o.worker).is_some_and(|w| w.update_via_cache == "none");
+    Some(Import::Fetch(if none { crate::net::CacheMode::NoCache } else { crate::net::CacheMode::Default }))
+}
+
+/// Store a script a service worker imported during its first run.
+pub fn store_import(h: &Host, url: &Url, src: &str) {
+    let Some(o) = h.sw.borrow().own.clone() else { return };
+    if let Some(w) = lock().worker_mut(o.worker) {
+        w.scripts.push((url.href(), src.to_string()));
     }
-    Some(r)
 }
 
 pub fn setup_global(vm: &mut Vm, g: ObjRef) {

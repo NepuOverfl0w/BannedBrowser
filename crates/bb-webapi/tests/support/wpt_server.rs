@@ -57,7 +57,11 @@ impl Server {
             .trim()
             .parse()
             .expect("WPT server failed to start; fetch suites and install tests/server/requirements.txt");
-        let client = bb_net::Client::new(bb_net::ClientConfig { no_proxy_env: true, ..Default::default() });
+        // A browser's HTTP cache (bb-net's, in memory) between the pages and the server, so
+        // requests' cache modes (Fetch §4.5) and the server's caching headers apply.
+        let cache = Some(std::sync::Arc::new(bb_net::cache::HttpCache::in_memory(256 << 20)));
+        let client =
+            bb_net::Client::new(bb_net::ClientConfig { no_proxy_env: true, cache, ..Default::default() });
         assert!(TRANSPORT.set(Transport { port, client }).is_ok(), "WPT server already started");
         server
     }
@@ -74,7 +78,9 @@ impl Drop for Server {
 pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     let server = TRANSPORT.get().ok_or("WPT fixture server is not running")?;
     let mut local = Url::parse(&format!("http://127.0.0.1:{}/", server.port)).map_err(|e| e.to_string())?;
-    local.set_pathname(&req.url.pathname());
+    // The bridge routes by X-BB-WPT-URL; the loopback path names the logical origin too, so
+    // the HTTP cache keeps each origin's responses apart.
+    local.set_pathname(&format!("/{}/{}{}", req.url.scheme(), req.url.host_with_port(), req.url.pathname()));
     local.set_search(&req.url.search());
     // The Referer header a browser sends (Referrer Policy §8.3, as bb-net does), for the
     // logical URL: the bridge's own loopback address would change what is cross-origin.
@@ -89,6 +95,14 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     outgoing.body = req.body;
     outgoing.credentials = false;
     outgoing.follow_redirects = false;
+    outgoing.cache_mode = match req.cache {
+        bb_webapi::net::CacheMode::Default => bb_net::cache::CacheMode::Default,
+        bb_webapi::net::CacheMode::NoStore => bb_net::cache::CacheMode::NoStore,
+        bb_webapi::net::CacheMode::Reload => bb_net::cache::CacheMode::Reload,
+        bb_webapi::net::CacheMode::NoCache => bb_net::cache::CacheMode::NoCache,
+        bb_webapi::net::CacheMode::ForceCache => bb_net::cache::CacheMode::ForceCache,
+        bb_webapi::net::CacheMode::OnlyIfCached => bb_net::cache::CacheMode::OnlyIfCached,
+    };
     outgoing.timeout = std::time::Duration::from_secs(15);
     for (name, value) in req.headers {
         outgoing.headers.append(&name, &value);

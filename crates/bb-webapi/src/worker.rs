@@ -1061,8 +1061,16 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
         for u in urls {
             // A service worker's imported scripts come from its stored script resources.
             let fetched = match crate::service_worker::import_script(&h, &u) {
-                Some(r) => r,
-                None => fetch_imported_script(vm, &h, &u),
+                Some(crate::service_worker::Import::Stored(src)) => Ok(src),
+                Some(crate::service_worker::Import::Error(e)) => Err(e),
+                Some(crate::service_worker::Import::Fetch(cache)) => {
+                    let r = fetch_imported_script(vm, &h, &u, cache);
+                    if let Ok(src) = &r {
+                        crate::service_worker::store_import(&h, &u, src);
+                    }
+                    r
+                }
+                None => fetch_imported_script(vm, &h, &u, crate::net::CacheMode::Default),
             };
             let src = match fetched {
                 Ok(s) => s,
@@ -1088,7 +1096,12 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
 /// HTML §8.1.3.2 "fetch a classic worker-imported script": a same-origin-credentials GET
 /// whose response must be ok and have a JavaScript MIME type (data: and blob: URLs too),
 /// decoded as UTF-8.
-fn fetch_imported_script(vm: &Vm, h: &Host, url: &Url) -> Result<String, String> {
+fn fetch_imported_script(
+    vm: &Vm,
+    h: &Host,
+    url: &Url,
+    cache: crate::net::CacheMode,
+) -> Result<String, String> {
     let req = HttpRequest {
         method: "GET".into(),
         url: url.clone(),
@@ -1097,7 +1110,7 @@ fn fetch_imported_script(vm: &Vm, h: &Host, url: &Url) -> Result<String, String>
         credentials: crate::net::credentials_for(h, "same-origin"),
         allowed_origin: None,
         redirect: crate::net::RedirectMode::Follow,
-        cache: crate::net::CacheMode::Default,
+        cache,
         referrer: None,
         referrer_policy: String::new(),
         keepalive: false,

@@ -46,6 +46,10 @@
 * **Isolation.** Each test file has its own storage partition (`Embedder::storage_partition`),
   so service worker registrations (process-wide) don't leak between tests that run at the
   same time.
+* **HTTP cache.** Fixture requests go through bb-net's HTTP cache (in memory, shared by the
+  whole run, as a browser profile's is), with each request's cache mode, so
+  `request-cache-*` tests and the server's caching headers work. Its keys carry the logical
+  origin; there is still no cookie jar.
 * **Clock.** Queued tasks and messages run before any time passes; animation frames run every
   16 ms of virtual time; otherwise a virtual clock skips to the next timer, except while
   workers or real fixture requests are in flight. A page that keeps queueing work (a frame

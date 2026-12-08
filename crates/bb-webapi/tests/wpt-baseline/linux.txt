@@ -1191,10 +1191,6 @@ fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script w
 fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/avi MIME type
 fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/fli MIME type
 fetch/api/basic/block-mime-as-script.html	Should fail loading non-empty script with video/whatever MIME type
-fetch/api/basic/conditional-get.any.js	Testing conditional GET with ETags
-fetch/api/basic/conditional-get.any.js#serviceworker	Testing conditional GET with ETags
-fetch/api/basic/conditional-get.any.js#sharedworker	Testing conditional GET with ETags
-fetch/api/basic/conditional-get.any.js#worker	Testing conditional GET with ETags
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise
@@ -1356,96 +1352,6 @@ fetch/api/request/destination/fetch-destination.https.html	Import declaration wi
 fetch/api/request/destination/fetch-destination.https.html	SVGImageElement fetches with an "image" Request.destination
 fetch/api/request/destination/fetch-destination.https.html	XMLHttpRequest() fetches with an empty string Request.destination
 fetch/api/request/destination/fetch-destination.https.html	fetch() fetches with an empty string Request.destination
-fetch/api/request/request-cache-default.any.js	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
-fetch/api/request/request-cache-default.any.js	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
-fetch/api/request/request-cache-default.any.js#serviceworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
-fetch/api/request/request-cache-default.any.js#serviceworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
-fetch/api/request/request-cache-default.any.js#sharedworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
-fetch/api/request/request-cache-default.any.js#sharedworker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
-fetch/api/request/request-cache-default.any.js#worker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Etag and fresh response
-fetch/api/request/request-cache-default.any.js#worker	RequestCache "default" mode checks the cache for previously cached content and avoids going to the network if a fresh response exists with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#serviceworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#sharedworker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" mode checks the cache for previously cached content and avoid revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Etag and fresh response
-fetch/api/request/request-cache-force-cache.any.js#worker	RequestCache "force-cache" stores the response in the cache if it goes to the network with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#sharedworker	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") does not follow redirects across origins and rejects with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" (with "same-origin") uses cached same-origin redirects to same-origin content with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for fresh responses with Last-Modified and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Etag and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and avoids revalidation for stale responses with Last-Modified and stale response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Etag and fresh response
-fetch/api/request/request-cache-only-if-cached.any.js#worker	RequestCache "only-if-cached" mode checks the cache for previously cached content and does not go to the network if a cached response is not found with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#serviceworker	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#sharedworker	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache even if a previous response is already stored with Last-Modified and fresh response
-fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache with Etag and fresh response
-fetch/api/request/request-cache-reload.any.js#worker	RequestCache "reload" mode does store the response in the cache with Last-Modified and fresh response
 fetch/api/request/request-consume-empty.any.js	Consume empty FormData request body as text
 fetch/api/request/request-consume-empty.any.js#serviceworker	Consume empty FormData request body as text
 fetch/api/request/request-consume-empty.any.js#sharedworker	Consume empty FormData request body as text
@@ -4045,11 +3951,6 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-waits-for-activate.https.html	*
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
 service-workers/service-worker/immutable-prototype-serviceworker.https.html	worker prototype chain should be immutable
-service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/json
-service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type application/manifest+json
-service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type text/json
-service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with bad MIME type text/plain
-service-workers/service-worker/import-scripts-mime-types.https.html	Importing script with no MIME type 
 service-workers/service-worker/import-scripts-redirect.https.html	*
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script doesn't redirect initially, then redirects during the update check and the body changes
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script redirects, and the body changes during the update check
@@ -4186,8 +4087,6 @@ service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referre
 service-workers/service-worker/register-same-scope-different-script-url.https.html	*
 service-workers/service-worker/register-same-scope-different-script-url.https.html	Register same-scope new script url effect on controller
 service-workers/service-worker/register-same-scope-different-script-url.https.html	Register then register new script that does not install
-service-workers/service-worker/registration-mime-types.https.html	Registering script that imports script with bad MIME type
-service-workers/service-worker/registration-mime-types.https.html	Registering script that imports script with no MIME type
 service-workers/service-worker/registration-schedule-job.https.html	different type
 service-workers/service-worker/registration-scope-module-static-import.https.html	static imports redirecting to outside path restriction should be allowed
 service-workers/service-worker/registration-script-module.https.html	Registering script including uncaught exception: module
@@ -4195,15 +4094,8 @@ service-workers/service-worker/registration-script-module.https.html	Registering
 service-workers/service-worker/registration-script-module.https.html	Registering script with top-level await
 service-workers/service-worker/registration-security-error.https.html	Registering redirected script
 service-workers/service-worker/registration-service-worker-attributes.https.html	installing/waiting/active after registration
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all-then-imports
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-all-then-undefined
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-imports
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-imports-then-all
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-all
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-imports
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-undefined
-service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined-then-all
 service-workers/service-worker/resource-timing-bodySize.https.html	*
 service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	Timing allow check for subresource responses handled by Service Worker
@@ -4303,7 +4195,6 @@ service-workers/service-worker/update-bytecheck.https.html	*
 service-workers/service-worker/update-import-scripts.https.html	update() should find an update in an imported script but update() should result in failure due to missing the other imported script.
 service-workers/service-worker/update-import-scripts.https.html	update() should work with cross-origin importScripts.
 service-workers/service-worker/update-module-request-mode.https.html	headers of a main module script
-service-workers/service-worker/update-no-cache-request-headers.https.html	headers in no-cache mode
 service-workers/service-worker/update-not-allowed.https.html	*
 service-workers/service-worker/update-not-allowed.https.html	ServiceWorkerRegistration.update() from active service worker succeeds while installing service worker.
 service-workers/service-worker/update-not-allowed.https.html	ServiceWorkerRegistration.update() from installing service worker throws.
@@ -5342,24 +5233,6 @@ workers/dedicated-worker-parse-error-failure.html	Static import on classic worke
 workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse error dispatches plain Event at Worker
 workers/examples/general.any.js#serviceworker	Worker top-level script is a generated script.
 workers/examples/general.any.js#sharedworker	Worker top-level script is a generated script.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: TEXT/HTML is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: TeXt/HtMl is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: Text/html is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: aaa/aaa is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: application/octet-stream is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: application/xml is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: image/png is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: potato/text is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/Html is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv; charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv;bla;bla is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/csv;charset=utf-8 is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/html is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/plain is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: text/potato is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: video/mpeg is blocked.
-workers/importscripts_mime.any.js#serviceworker	importScripts() requires scripty MIME types: zzz/zzz is blocked.
 workers/interfaces/WorkerGlobalScope/close/setTimeout.html	close() and setTimeout
 workers/interfaces/WorkerGlobalScope/location/redirect-module.html	*
 workers/interfaces/WorkerGlobalScope/location/redirect-module.html	WorkerLocation with redirects: module dedicated workers

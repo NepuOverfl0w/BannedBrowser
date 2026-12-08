@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner's fixture requests go through bb-net's HTTP cache (in memory, for the
+  whole run), with each request's cache mode; its keys carry the logical origin. The
+  `request-cache-*` fetch tests run as in a browser.
 - The WPT runner answers `getComputedStyle` from bb-style's cascade (UA sheets and the
   document's own `<style>` and stylesheet links; no layout), so `:defined`, `:state()`
   and other selector tests that read styles run. An idle page gets a rendering update
@@ -650,6 +653,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A service worker's `importScripts()` fetches with the `no-cache` mode when the update via
+  cache mode it was fetched for is "none" (Service Workers §6.3.2), so an update doesn't
+  take imported scripts from the HTTP cache.
 - Service workers: a FetchEvent's request has its referrer determined by its referrer
   policy (and an empty policy becomes strict-origin-when-cross-origin), as main fetch does
   before HTTP fetch. A worker's `basic`, `cors`, `opaque` and `opaqueredirect` responses
