@@ -422,6 +422,9 @@ pub struct Host {
     pub preflights: RefCell<HashMap<u64, (u64, crate::net::HttpRequest)>>,
     /// Fetch Metadata of requests in flight: (mode, destination), by request id.
     pub fetch_meta: RefCell<HashMap<u64, crate::net::FetchMeta>>,
+    /// The referrer policy its document's or worker script's response set with a
+    /// Referrer-Policy header (its policy container's, unless a `<meta>` overrides it).
+    pub header_referrer_policy: RefCell<Option<String>>,
     /// URLPattern objects' URL patterns, by id.
     pub url_patterns: RefCell<Vec<std::sync::Arc<crate::urlpattern::UrlPattern>>>,
     pub next_fetch: Cell<u64>,
@@ -714,6 +717,7 @@ impl Host {
             preflights: RefCell::default(),
             fetch_meta: RefCell::default(),
             url_patterns: RefCell::default(),
+            header_referrer_policy: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             session: RefCell::default(),

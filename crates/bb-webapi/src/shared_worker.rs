@@ -231,6 +231,8 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         first: connect,
         partition,
         extended,
+        referrer: crate::net::client_referrer(&h),
+        referrer_policy: crate::net::document_referrer_policy(&h).unwrap_or_default(),
     };
     if !crate::worker::reserve_thread() {
         drop(mgr);
@@ -343,6 +345,9 @@ struct SharedStart {
     first: Connect,
     partition: String,
     extended: bool,
+    /// The creator's referrer and referrer policy for the entry script request.
+    referrer: Option<Url>,
+    referrer_policy: String,
 }
 
 /// Leave the manager's list (under its lock, so no connection is sent to a worker that is
@@ -381,11 +386,12 @@ fn run_shared(s: SharedStart) {
     let mut links: Vec<WorkerLink> = vec![s.first.link.clone()];
     // HTML §10.2.4 "run a worker" step 12: fetch the script; the worker global scope's URL
     // is the response's URL (after redirects).
+    emb.set_referrer(s.referrer.clone(), s.referrer_policy.clone());
     let fetched = match s.source {
-        Some(r) => r.map(|src| (src, s.url.clone())),
+        Some(r) => r.map(|src| (src, s.url.clone(), None)),
         None => emb.fetch_worker_script(&s.url, s.credentials),
     };
-    let (src, url) = match fetched {
+    let (src, url, policy) = match fetched {
         Ok(t) => t,
         Err(e) => {
             // Every window waiting for this worker gets the error.
@@ -401,10 +407,19 @@ fn run_shared(s: SharedStart) {
             }
         }
     };
+    // Its policy container: the response's Referrer-Policy; its scripts' referrer: itself.
+    let worker_policy = policy.clone().unwrap_or_default();
+    emb.set_referrer(Some(url.clone()), worker_policy.clone());
     let mut w = crate::Window::new_shared_worker(url.clone(), emb.clone(), &s.name);
+    *w.host.header_referrer_policy.borrow_mut() = policy;
     if s.module {
         w.host.workers.borrow_mut().module = true;
+        // The entry module graph's static imports inherit the top-level fetch's options:
+        // the creator's referrer policy, with the worker script as referrer. Dynamic
+        // imports (fetched in later tasks) use the worker's own policy.
+        emb.set_referrer(Some(url.clone()), s.referrer_policy.clone());
         w.run_module_script(&src, &url.href());
+        emb.set_referrer(Some(url.clone()), worker_policy);
     } else {
         w.run_script(&src);
     }

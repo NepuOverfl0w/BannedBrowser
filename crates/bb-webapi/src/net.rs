@@ -1508,7 +1508,7 @@ pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRe
     start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
 }
 
-fn client_referrer(h: &Host) -> Option<Url> {
+pub(crate) fn client_referrer(h: &Host) -> Option<Url> {
     if matches!(crate::frames::origin(h), crate::frames::FrameOrigin::Opaque(_)) {
         return None;
     }
@@ -2023,8 +2023,11 @@ pub fn setup_request(vm: &mut Vm, proto: ObjRef) {
 /// the last one with a valid value wins, legacy keywords included); None without one.
 /// (The `Referrer-Policy` response header of the document isn't kept yet.)
 pub(crate) fn document_referrer_policy(h: &Host) -> Option<String> {
-    let docs = h.docs.try_borrow().ok()?;
-    let d = docs.get(h.main() as usize)?;
+    // The policy container's: a `<meta name=referrer>` (which updates it) wins over the
+    // response's Referrer-Policy header (a worker has only the latter).
+    let header = h.header_referrer_policy.borrow().clone();
+    let Some(docs) = h.docs.try_borrow().ok() else { return header };
+    let Some(d) = docs.get(h.main() as usize) else { return header };
     let mut policy = None;
     for n in d.shadow_including_descendants(bb_dom::Document::ROOT) {
         if !d.is_html(n, "meta") || d.tree_root(n) != bb_dom::Document::ROOT {
@@ -2045,7 +2048,7 @@ pub(crate) fn document_referrer_policy(h: &Host) -> Option<String> {
             policy = Some(value);
         }
     }
-    policy
+    policy.or(header)
 }
 
 fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Value) -> u64 {

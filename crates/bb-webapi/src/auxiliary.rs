@@ -438,12 +438,14 @@ pub fn navigate_now(
         NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
         _ => None,
     };
-    let ((url, content_type, body, origin), controller) = frames::load(vm, h, target, "document");
+    let ((url, content_type, body, origin, referrer_policy), controller) =
+        frames::load(vm, h, target, "document");
     // The fetch ran script-free, but check again: a nested event loop isn't run here.
     if h.frames.borrow().destroyed || nav.closing.get() {
         return Ok(());
     }
     let Some(w) = frames::create_host(vm, h, None, nav, url, origin) else { return Ok(()) };
+    *w.header_referrer_policy.borrow_mut() = referrer_policy;
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&w, worker, client_id);
     }

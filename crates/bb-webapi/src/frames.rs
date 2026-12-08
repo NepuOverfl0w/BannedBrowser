@@ -1435,20 +1435,22 @@ pub fn install(
         vm,
         h,
         container,
-        (url, content_type.to_string(), body, origin),
+        (url, content_type.to_string(), body, origin, None),
         None,
         None,
         crate::history::Handling::Push,
     )
 }
 
-pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin);
+/// A document to show: its URL, Content-Type, bytes, origin, and the referrer policy of
+/// its response's Referrer-Policy header (its policy container's, until a `<meta>`).
+pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin, Option<String>);
 
 fn install_document(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
-    (url, content_type, body, origin): LoadedDocument,
+    (url, content_type, body, origin, referrer_policy): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
     controller: Controller,
     handling: crate::history::Handling,
@@ -1456,6 +1458,7 @@ fn install_document(
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
     let child = create_host(vm, h, Some(container), nav, url, origin)?;
+    *child.header_referrer_policy.borrow_mut() = referrer_policy;
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
     }
@@ -1578,24 +1581,25 @@ pub(crate) fn load(
     let html = "text/html".to_string();
     let doc = match target {
         NavTarget::Blob { url, document: Some(document) } => {
-            (url, document.content_type, document.bytes.to_vec(), document.origin)
+            (url, document.content_type, document.bytes.to_vec(), document.origin, None)
         }
-        NavTarget::Blob { url, document: None } => (url, html, Vec::new(), FrameOrigin::opaque()),
+        NavTarget::Blob { url, document: None } => (url, html, Vec::new(), FrameOrigin::opaque(), None),
         NavTarget::Srcdoc(s) => (
             Url::parse("about:srcdoc").expect("about:srcdoc parses"),
             "text/html;charset=UTF-8".into(),
             s.into_bytes(),
             origin(h),
+            None,
         ),
-        NavTarget::Url(u) if u.scheme() == "about" => (u, html, Vec::new(), origin(h)),
+        NavTarget::Url(u) if u.scheme() == "about" => (u, html, Vec::new(), origin(h), None),
         NavTarget::Url(u) if u.scheme() == "javascript" => {
             // javascript: URLs in frames aren't run yet; the frame shows an empty document.
             log::debug!("javascript: URL in a frame not run");
-            (Url::parse("about:blank").expect("about:blank parses"), html, Vec::new(), origin(h))
+            (Url::parse("about:blank").expect("about:blank parses"), html, Vec::new(), origin(h), None)
         }
         NavTarget::Url(u) if u.scheme() == "data" => match data_url(&u) {
-            Some((ty, body)) => (u, ty, body, FrameOrigin::opaque()),
-            None => (u, html, Vec::new(), FrameOrigin::opaque()),
+            Some((ty, body)) => (u, ty, body, FrameOrigin::opaque(), None),
+            None => (u, html, Vec::new(), FrameOrigin::opaque(), None),
         },
         NavTarget::Url(u) => {
             let req = crate::net::HttpRequest {
@@ -1721,11 +1725,12 @@ fn load_request(
                 .map(|(_, v)| v.to_ascii_lowercase())
                 .unwrap_or_else(|| html.clone());
             let origin = if r.url.scheme() == "blob" { origin(h) } else { FrameOrigin::of_url(&r.url) };
-            (r.url, ty, r.body, origin)
+            let policy = crate::worker::referrer_policy_header(&r.headers);
+            (r.url, ty, r.body, origin, policy)
         }
         Err(e) => {
             log::debug!("frame {}: {e}", u.href());
-            (u, html, Vec::new(), FrameOrigin::opaque())
+            (u, html, Vec::new(), FrameOrigin::opaque(), None)
         }
     };
     (doc, controller)

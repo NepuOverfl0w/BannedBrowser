@@ -5279,14 +5279,6 @@ workers/modules/dedicated-worker-import-csp.html	script-src-elem 'self' directiv
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should disallow cross origin static import.
 workers/modules/dedicated-worker-import-csp.html	worker-src 'self' directive should override script-src * directive and disallow cross origin static import.
 workers/modules/dedicated-worker-import-data-url-cross-origin.html	dynamic import script from data: URL should be blocked.
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin dynamic import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Cross-origin static import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin dynamic import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
-workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
-workers/modules/dedicated-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
 workers/modules/dedicated-worker-options-credentials.html	new Worker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).
@@ -5316,14 +5308,6 @@ workers/modules/shared-worker-import-data-url-cross-origin.html	dynamic import s
 workers/modules/shared-worker-import-failure.html	*
 workers/modules/shared-worker-import-failure.html	Dynamic import for non-existent script should throw an exception.
 workers/modules/shared-worker-import-failure.html	Static import for non-existent script should dispatch an ErrorEvent.
-workers/modules/shared-worker-import-referrer.html	Cross-origin dynamic import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Cross-origin static import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin dynamic import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin dynamic import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin static import with "origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin static import with "same-origin" referrer policy.
-workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "origin" referrer policy
-workers/modules/shared-worker-import-referrer.html	Same-origin top-level module script loading with "same-origin" referrer policy
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (default).
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (include).
 workers/modules/shared-worker-options-credentials.html	new SharedWorker() with type=classic should always send the credentials for same-origin dynamic imports regardless of the credentials option (omit).

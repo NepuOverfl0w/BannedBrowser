@@ -52,6 +52,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Referrers for workers' scripts (HTML §10.2.4 "run a worker"): the entry script request
+  has the creating document as referrer, with its referrer policy; a worker's scripts then
+  have the worker's URL as referrer. A module worker's static imports use the creator's
+  policy and its dynamic imports and `importScripts()` the worker's own, from its script's
+  Referrer-Policy header. Frame and window documents take their policy from their
+  response's Referrer-Policy header too (a `<meta name=referrer>` still wins).
 - Service worker static routes (Service Workers §4.5.1 and Handle Fetch): `InstallEvent.addRoutes()`
   with RouterRule conditions (`urlPattern`, `requestMethod`, `requestMode`,
   `requestDestination`, `runningStatus`, `or`, `not`), Verify Router Condition and the

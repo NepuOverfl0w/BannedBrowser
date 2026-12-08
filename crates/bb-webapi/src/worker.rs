@@ -558,6 +558,8 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         link: link.clone(),
         interrupt: interrupt.clone(),
         partition: h.embedder.storage_partition(),
+        referrer: crate::net::client_referrer(&h),
+        referrer_policy: crate::net::document_referrer_policy(&h).unwrap_or_default(),
     };
     let spawned = same && reserve_thread() && {
         let r = std::thread::Builder::new().name("bb-worker".into()).stack_size(64 << 20).spawn(move || {
@@ -734,6 +736,9 @@ struct WorkerStart {
     link: WorkerLink,
     interrupt: Arc<AtomicBool>,
     partition: String,
+    /// The creator's referrer and referrer policy for the entry script request.
+    referrer: Option<Url>,
+    referrer_policy: String,
 }
 
 type FetchCompletion = (u64, Result<HttpResponse, String>);
@@ -754,6 +759,23 @@ pub(crate) struct WorkerEmbedder {
     fetch_rx: std::cell::RefCell<Receiver<FetchCompletion>>,
     /// The storage partition of the worker's owner (or its registration's).
     partition: String,
+    /// The referrer and referrer policy of its script requests: the creator's for the
+    /// entry script, then the worker's own URL and policy (HTML §10.2.4 "run a worker").
+    referrer: std::cell::RefCell<(Option<Url>, String)>,
+}
+
+/// Referrer Policy §8.1 "parse a referrer policy from a Referrer-Policy header": the last
+/// recognized token.
+pub(crate) fn referrer_policy_header(headers: &[(String, String)]) -> Option<String> {
+    let mut policy = None;
+    for (_, v) in headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("referrer-policy")) {
+        for token in v.split(',').map(|t| t.trim().to_ascii_lowercase()) {
+            if bb_url::referrer::Policy::parse(&token).is_some() && !token.is_empty() {
+                policy = Some(token);
+            }
+        }
+    }
+    policy
 }
 
 impl WorkerEmbedder {
@@ -779,7 +801,13 @@ impl WorkerEmbedder {
             fetch_tx,
             fetch_rx: std::cell::RefCell::new(fetch_rx),
             partition: String::new(),
+            referrer: std::cell::RefCell::new((None, String::new())),
         }
+    }
+
+    /// Set the referrer and referrer policy of the script requests that follow.
+    pub(crate) fn set_referrer(&self, referrer: Option<Url>, policy: String) {
+        *self.referrer.borrow_mut() = (referrer, policy);
     }
 
     /// A worker's storage key is its owner's (HTML §10.2.4 "run a worker"): the worker
@@ -792,13 +820,14 @@ impl WorkerEmbedder {
     /// HTML §8.1.4.2: both classic and module worker entry scripts use
     /// same-origin mode, unlike imported scripts. Keep the creator's origin
     /// across redirects instead of silently treating a destination as client.
-    /// The source and the response's URL (after redirects; the request's fragment carries
-    /// over when the final URL has none, as Fetch's redirects keep it).
+    /// The source, the response's URL (after redirects; the request's fragment carries
+    /// over when the final URL has none, as Fetch's redirects keep it) and its
+    /// Referrer-Policy.
     pub(crate) fn fetch_worker_script(
         &self,
         url: &Url,
         credentials: crate::net::Credentials,
-    ) -> Result<(String, Url), String> {
+    ) -> Result<(String, Url, Option<String>), String> {
         self.script_request(url, credentials, Some(self.origin.clone()))
     }
 
@@ -807,7 +836,8 @@ impl WorkerEmbedder {
         url: &Url,
         credentials: crate::net::Credentials,
         allowed_origin: Option<bb_url::Origin>,
-    ) -> Result<(String, Url), String> {
+    ) -> Result<(String, Url, Option<String>), String> {
+        let (referrer, referrer_policy) = self.referrer.borrow().clone();
         let request = HttpRequest {
             method: "GET".into(),
             url: url.clone(),
@@ -817,8 +847,8 @@ impl WorkerEmbedder {
             allowed_origin: allowed_origin.clone(),
             redirect: crate::net::RedirectMode::Follow,
             cache: crate::net::CacheMode::Default,
-            referrer: None,
-            referrer_policy: String::new(),
+            referrer,
+            referrer_policy,
             keepalive: false,
         };
         let response = self.fetch_sync(request)?;
@@ -840,7 +870,8 @@ impl WorkerEmbedder {
         {
             final_url.set_fragment(url.fragment());
         }
-        Ok((String::from_utf8_lossy(&response.body).into_owned(), final_url))
+        let policy = referrer_policy_header(&response.headers);
+        Ok((String::from_utf8_lossy(&response.body).into_owned(), final_url, policy))
     }
 }
 
@@ -849,7 +880,7 @@ impl Embedder for WorkerEmbedder {
         // HTML §8.1.4.2: module descendants inherit the graph's credentials
         // option. Classic importScripts uses a new request's same-origin
         // credentials default, not WorkerOptions.credentials.
-        self.script_request(url, self.script_credentials.clone(), None).map(|(src, _)| src)
+        self.script_request(url, self.script_credentials.clone(), None).map(|(src, _, _)| src)
     }
     fn now_ms(&self) -> f64 {
         self.start.elapsed().as_secs_f64() * 1000.0 * self.rate
@@ -910,18 +941,23 @@ fn run_worker(s: WorkerStart) {
     );
     // HTML §10.2.4 "run a worker" step 12: fetch the script; the worker global scope's URL
     // is the response's URL (after redirects).
+    emb.set_referrer(s.referrer.clone(), s.referrer_policy.clone());
     let fetched = match s.source {
-        Some(r) => r.map(|src| (src, s.url.clone())),
+        Some(r) => r.map(|src| (src, s.url.clone(), None)),
         None => emb.fetch_worker_script(&s.url, s.credentials),
     };
-    let (src, url) = match fetched {
+    let (src, url, policy) = match fetched {
         Ok(t) => t,
         Err(e) => {
             s.link.send(FromWorker::LoadFailed(e));
             return;
         }
     };
+    // Its policy container: the response's Referrer-Policy; its scripts' referrer: itself.
+    let worker_policy = policy.clone().unwrap_or_default();
+    emb.set_referrer(Some(url.clone()), worker_policy.clone());
     let mut w = crate::Window::new_worker(url.clone(), emb.clone(), &s.name);
+    *w.host.header_referrer_policy.borrow_mut() = policy;
     if let Some(origin) = s.blob_origin {
         w.host.frames.borrow_mut().origin = origin;
     }
@@ -930,7 +966,12 @@ fn run_worker(s: WorkerStart) {
     if s.module {
         // A module worker: its script is a module (with static imports through the loader).
         w.host.workers.borrow_mut().module = true;
+        // The entry module graph's static imports inherit the top-level fetch's options:
+        // the creator's referrer policy, with the worker script as referrer. Dynamic
+        // imports (fetched in later tasks) use the worker's own policy.
+        emb.set_referrer(Some(url.clone()), s.referrer_policy.clone());
         w.run_module_script(&src, &url.href());
+        emb.set_referrer(Some(url.clone()), worker_policy);
     } else {
         w.run_script(&src);
     }
