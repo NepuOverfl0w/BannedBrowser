@@ -211,6 +211,27 @@ pub struct Response {
     pub version: &'static str,
     /// Its body went to the request's stream sink (`Request::stream`) as it arrived.
     pub streamed: bool,
+    /// When each phase of the exchange happened (Resource Timing); empty when it didn't
+    /// come over the network.
+    pub timing: Timing,
+}
+
+/// When the phases of an HTTP exchange happened (the instants Resource Timing reports). A
+/// reused connection has no lookup or connect phases.
+#[derive(Debug, Clone, Default)]
+pub struct Timing {
+    pub domain_lookup_start: Option<std::time::Instant>,
+    pub domain_lookup_end: Option<std::time::Instant>,
+    pub connect_start: Option<std::time::Instant>,
+    /// After the TLS handshake, when there is one.
+    pub connect_end: Option<std::time::Instant>,
+    pub secure_connection_start: Option<std::time::Instant>,
+    pub request_start: Option<std::time::Instant>,
+    /// The response head arrived.
+    pub response_start: Option<std::time::Instant>,
+    pub response_end: Option<std::time::Instant>,
+    /// The body's size as it came over the network (before content decoding).
+    pub encoded_body_size: u64,
 }
 
 impl Response {
@@ -239,6 +260,7 @@ impl Response {
             complete: true,
             version: "",
             streamed: false,
+            timing: Timing::default(),
         }
     }
 }

@@ -21,6 +21,7 @@ impl WorkerNet for Scripts {
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: b"var n = 0; onconnect = function (e) { n++; e.ports[0].postMessage(n); };".to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

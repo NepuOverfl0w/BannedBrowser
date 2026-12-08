@@ -207,7 +207,7 @@ impl Client {
         hreq.timeout = req.timeout;
         hreq.cancel = req.cancel.clone();
         let deadline = Instant::now() + req.timeout;
-        let (stream, _) = http::open_stream(self, &hreq, deadline, true)?;
+        let (stream, _, _) = http::open_stream(self, &hreq, deadline, true)?;
         let mut extra = Headers::new();
         if let Some(c) = self.cookies.cookie_header(&http_url, &req.cookie_context) {
             extra.set("Cookie", &c);

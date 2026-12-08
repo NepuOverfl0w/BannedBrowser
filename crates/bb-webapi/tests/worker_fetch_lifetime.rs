@@ -37,6 +37,7 @@ impl WorkerNet for Network {
             headers: vec![("content-type".into(), "text/javascript".into())],
             body,
             body_error: None,
+            timing: None,
         })
     }
 }

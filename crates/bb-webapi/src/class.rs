@@ -175,6 +175,7 @@ interfaces! {
     PerformanceEntry: None;
     PerformanceMark: PerformanceEntry;
     PerformanceMeasure: PerformanceEntry;
+    PerformanceResourceTiming: PerformanceEntry;
     PerformanceObserver: None;
     PerformanceObserverEntryList: None;
     URLPattern: None;
@@ -543,6 +544,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::PerformanceEntry
             | C::PerformanceMark
             | C::PerformanceMeasure
+            | C::PerformanceResourceTiming
             | C::PerformanceObserver
             | C::PerformanceObserverEntryList
             | C::URLPattern
@@ -783,6 +785,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceEntry => crate::perf::setup_entry(vm, proto),
         C::PerformanceMark | C::PerformanceMeasure => crate::perf::setup_detail(vm, proto, c),
         C::PerformanceObserver => crate::perf::setup_observer(vm, proto, ctor),
+        C::PerformanceResourceTiming => crate::perf::setup_resource_timing(vm, proto),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),
         C::Window => {
             crate::window::setup_window(vm, proto);

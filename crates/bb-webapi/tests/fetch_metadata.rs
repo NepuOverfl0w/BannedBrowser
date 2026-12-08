@@ -39,6 +39,7 @@ impl Embedder for Network {
             headers: location.map(|l| vec![("location".into(), l.into())]).unwrap_or_default(),
             body: vec![],
             body_error: None,
+            timing: None,
         };
         self.0.borrow_mut().push(request);
         Ok(response)

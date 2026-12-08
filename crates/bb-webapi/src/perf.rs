@@ -4,6 +4,10 @@
 //!
 //! Entries are host objects whose slots hold their attributes. Each global keeps its
 //! performance entry buffer and its registered observers in [`PerfState`].
+//!
+//! Resource Timing: `net.rs` reports each fetch's start, redirects and end here
+//! ([`begin_resource`], [`resource_redirect`], [`finish_resource`]), and the response's
+//! network timing (`HttpResponse::timing`) gives the phases in between.
 
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::vm::PropKey;
@@ -25,7 +29,38 @@ const E_DETAIL: usize = 4;
 
 /// The entry types this user agent supports (Performance Timeline §5.4 "supported entry
 /// types"), sorted.
-const SUPPORTED: &[&str] = &["mark", "measure"];
+const SUPPORTED: &[&str] = &["mark", "measure", "resource"];
+
+/// Resource Timing §4.3: the resource timing buffer's initial size limit.
+const RESOURCE_BUFFER_SIZE: usize = 250;
+
+/// PerformanceResourceTiming's attributes, in slot order after the entry's own.
+const RESOURCE_ATTRS: &[&str] = &[
+    "initiatorType",
+    "deliveryType",
+    "nextHopProtocol",
+    "workerStart",
+    "redirectStart",
+    "redirectEnd",
+    "fetchStart",
+    "domainLookupStart",
+    "domainLookupEnd",
+    "connectStart",
+    "connectEnd",
+    "secureConnectionStart",
+    "requestStart",
+    "finalResponseHeadersStart",
+    "firstInterimResponseStart",
+    "responseStart",
+    "responseEnd",
+    "transferSize",
+    "encodedBodySize",
+    "decodedBodySize",
+    "responseStatus",
+    "renderBlockingStatus",
+    "contentType",
+    "contentEncoding",
+];
 
 /// Navigation Timing's PerformanceTiming attribute names (User Timing §4).
 const TIMING_NAMES: &[&str] = &[
@@ -53,10 +88,19 @@ const TIMING_NAMES: &[&str] = &[
 ];
 
 /// A global's performance timeline state.
-#[derive(Default)]
 pub struct PerfState {
     /// The performance entry buffer (marks and measures), in the order they were added.
     entries: Vec<ObjRef>,
+    /// The resource timing buffer, its size limit, its secondary buffer, whether a
+    /// `resourcetimingbufferfull` event is pending, and how many entries were dropped
+    /// (Resource Timing §4.3).
+    resources: Vec<ObjRef>,
+    resource_limit: usize,
+    secondary: Vec<ObjRef>,
+    full_pending: bool,
+    dropped_resources: usize,
+    /// Fetches whose resource timing entries are still to come, by request id.
+    records: std::collections::HashMap<u64, ResourceRecord>,
     /// PerformanceObserver objects, by their id.
     observers: Vec<Observer>,
     /// The registered performance observer list: observer ids in registration order.
@@ -65,8 +109,43 @@ pub struct PerfState {
     task_queued: bool,
 }
 
+impl Default for PerfState {
+    fn default() -> Self {
+        PerfState {
+            entries: Vec::new(),
+            resources: Vec::new(),
+            resource_limit: RESOURCE_BUFFER_SIZE,
+            secondary: Vec::new(),
+            full_pending: false,
+            dropped_resources: 0,
+            records: Default::default(),
+            observers: Vec::new(),
+            registered: Vec::new(),
+            task_queued: false,
+        }
+    }
+}
+
+/// A fetch on its way to a resource timing entry.
+struct ResourceRecord {
+    /// The request's first URL (the entry's name), and its client's origin.
+    url: String,
+    origin: String,
+    initiator: &'static str,
+    /// When the fetch started, and when its current (last) hop started.
+    start: f64,
+    hop_start: f64,
+    redirects: u32,
+    /// Resource Timing §4.5: every response so far passed the timing allow check.
+    timing_allowed: bool,
+    /// Every URL so far was same origin with the client.
+    same_origin: bool,
+}
+
 #[derive(Default)]
 struct Observer {
+    /// Its "requires dropped entries" flag (Performance Timeline §6.1.1 step 7).
+    requires_dropped: bool,
     obj: Option<ObjRef>,
     /// Its observer buffer.
     buffer: Vec<ObjRef>,
@@ -77,8 +156,16 @@ struct Observer {
 }
 
 impl PerfState {
+    /// The entries available from the performance timeline: the performance entry buffer
+    /// and the resource timing buffer.
+    fn timeline(&self) -> Vec<ObjRef> {
+        self.entries.iter().chain(self.resources.iter()).copied().collect()
+    }
+
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
         out.extend(self.entries.iter().copied());
+        out.extend(self.resources.iter().copied());
+        out.extend(self.secondary.iter().copied());
         for &i in &self.registered {
             let o = &self.observers[i];
             out.extend(o.obj);
@@ -183,7 +270,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "getEntries", 0, |vm, c| {
         this_of(vm, &c.this, C::Performance)?;
         let h = host(vm)?;
-        let list = h.perf.borrow().entries.clone();
+        let list = h.perf.borrow().timeline();
         entries_array(vm, list, None, None)
     });
     op(vm, proto, "getEntriesByType", 1, |vm, c| {
@@ -193,7 +280,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
         }
         let ty = rstr(vm, &c.arg(0))?;
         let h = host(vm)?;
-        let list = h.perf.borrow().entries.clone();
+        let list = h.perf.borrow().timeline();
         entries_array(vm, list, None, Some(&ty))
     });
     op(vm, proto, "getEntriesByName", 1, |vm, c| {
@@ -207,7 +294,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
             v => Some(rstr(vm, &v)?),
         };
         let h = host(vm)?;
-        let list = h.perf.borrow().entries.clone();
+        let list = h.perf.borrow().timeline();
         entries_array(vm, list, Some(&name), ty.as_deref())
     });
     // User Timing §3.1.
@@ -224,6 +311,26 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "clearMarks", 0, |vm, c| clear(vm, &c, "mark"));
     op(vm, proto, "measure", 1, measure);
     op(vm, proto, "clearMeasures", 0, |vm, c| clear(vm, &c, "measure"));
+    // Resource Timing §4.2.
+    op(vm, proto, "clearResourceTimings", 0, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        let h = host(vm)?;
+        h.perf.borrow_mut().resources.clear();
+        Ok(Value::Undefined)
+    });
+    op(vm, proto, "setResourceTimingBufferSize", 1, |vm, c| {
+        this_of(vm, &c.this, C::Performance)?;
+        if c.args.is_empty() {
+            return vm.type_error("setResourceTimingBufferSize needs a size");
+        }
+        // unsigned long (WebIDL ToUint32).
+        let n = vm.to_number(&c.arg(0))?;
+        let n = if n.is_finite() { n.trunc().rem_euclid(4_294_967_296.0) } else { 0.0 };
+        let h = host(vm)?;
+        h.perf.borrow_mut().resource_limit = n as usize;
+        Ok(Value::Undefined)
+    });
+    crate::events::setup_named_handlers(vm, proto, &["onresourcetimingbufferfull"]);
 }
 
 /// Performance Timeline §5.2 "filter buffer by name and type", sorted by startTime.
@@ -526,8 +633,24 @@ fn run_observer_task(vm: &mut Vm, _c: NativeCall) -> R {
         let list = entry_list(vm, &h, entries);
         let callback = slot(vm, obj, 0);
         let options = vm.new_object();
-        // droppedEntriesCount: the buffers here never drop entries.
-        vm.create_data_property(options, PropKey::lit("droppedEntriesCount"), Value::Number(0.0))?;
+        // §5.3 step 2.4.5: the first callback after observe() gets the dropped entries of
+        // the types it observes (only the resource buffer is bounded).
+        let dropped = {
+            let mut p = h.perf.borrow_mut();
+            let dropped = p.dropped_resources;
+            let o = &mut p.observers[i];
+            let count = std::mem::take(&mut o.requires_dropped).then(|| {
+                if o.options.iter().any(|t| t.iter().any(|t| t == "resource")) {
+                    dropped
+                } else {
+                    0
+                }
+            });
+            count
+        };
+        if let Some(n) = dropped {
+            vm.create_data_property(options, PropKey::lit("droppedEntriesCount"), Value::Number(n as f64))?;
+        }
         let r = vm.call(
             &callback,
             Value::Object(obj),
@@ -708,6 +831,7 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
     }
     let mut p = h.perf.borrow_mut();
     p.observers[i].kind = kind;
+    p.observers[i].requires_dropped = true;
     let registered = p.registered.contains(&i);
     if let Some(types) = entry_types {
         // Step 8: the supported ones only; none means nothing to observe.
@@ -735,7 +859,7 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
         p.registered.push(i);
     }
     if buffered == Some(true) {
-        let entries = p.entries.clone();
+        let entries = p.timeline();
         drop(p);
         let matching: Vec<ObjRef> = entries.into_iter().filter(|&e| text(vm, e, E_TYPE) == ty).collect();
         if !matching.is_empty() {
@@ -744,4 +868,269 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
         }
     }
     Ok(Value::Undefined)
+}
+
+// ---- Resource Timing ----
+
+/// Start a resource timing record for request `id` (Fetch's timing info "start time").
+pub fn begin_resource(h: &Host, id: u64, url: &bb_url::Url, initiator: &'static str, origin: String) {
+    if !matches!(url.scheme(), "http" | "https") {
+        return;
+    }
+    let start = h.embedder.now_ms();
+    let same_origin = url.origin().serialize() == origin;
+    h.perf.borrow_mut().records.insert(
+        id,
+        ResourceRecord {
+            url: url.href(),
+            origin,
+            initiator,
+            start,
+            hop_start: start,
+            redirects: 0,
+            timing_allowed: true,
+            same_origin,
+        },
+    );
+}
+
+/// Resource Timing §4.5 "timing allow check" for one response.
+fn timing_allowed(headers: &[(String, String)], origin: &str, same_origin: bool) -> bool {
+    if same_origin {
+        return true;
+    }
+    headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("timing-allow-origin"))
+        .flat_map(|(_, v)| v.split(','))
+        .map(|v| v.trim_matches([' ', '\t']))
+        .any(|v| v == "*" || v == origin)
+}
+
+/// Request `id` followed a redirect from `resp`; the next hop starts now.
+pub fn resource_redirect(h: &Host, id: u64, headers: &[(String, String)], next: &bb_url::Url) {
+    let now = h.embedder.now_ms();
+    let mut p = h.perf.borrow_mut();
+    let Some(r) = p.records.get_mut(&id) else { return };
+    r.timing_allowed &= timing_allowed(headers, &r.origin, r.same_origin);
+    r.same_origin &= next.origin().serialize() == r.origin;
+    r.redirects += 1;
+    r.hop_start = now;
+}
+
+/// What the end of a fetch tells its resource timing entry.
+pub struct ResourceEnd<'a> {
+    /// The final response, or None for a network error.
+    pub response: Option<&'a crate::net::HttpResponse>,
+    /// Its header list before CORS filtering (for the timing allow check), when it
+    /// was filtered.
+    pub headers: Option<&'a [(String, String)]>,
+    /// The response is CORS-same-origin (its sizes, status and type are exposed).
+    pub cors_same_origin: bool,
+}
+
+/// Resource Timing §4.6 "mark resource timing" for request `id`, ended as `end` says.
+pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
+    let Some(r) = h.perf.borrow_mut().records.remove(&id) else { return };
+    let now = h.embedder.now_ms().max(r.hop_start);
+    let resp = end.response;
+    let allowed = resp.is_some_and(|resp| {
+        let headers = end.headers.unwrap_or(&resp.headers);
+        r.timing_allowed && timing_allowed(headers, &r.origin, r.same_origin)
+    });
+    let timing = resp.and_then(|resp| resp.timing.clone()).unwrap_or_default();
+    let fetch_start = if allowed { r.hop_start } else { r.start };
+    let at = |offset: Option<f64>, default: f64| -> f64 {
+        offset.map_or(default, |o| (r.hop_start + o).clamp(fetch_start, now))
+    };
+    let https = resp.map(|resp| resp.url.scheme() == "https").unwrap_or(false);
+    let mut values: Vec<Value> = Vec::with_capacity(RESOURCE_ATTRS.len());
+    let push_time = |values: &mut Vec<Value>, t: f64| values.push(Value::Number(coarsen(t)));
+    values.push(js(r.initiator));
+    values.push(js(if timing.from_cache && allowed { "cache" } else { "" }));
+    values.push(js(if allowed { &timing.protocol } else { "" }));
+    push_time(&mut values, 0.0); // workerStart: no service worker handled it.
+    if allowed {
+        let dls = at(timing.domain_lookup_start, fetch_start);
+        let dle = at(timing.domain_lookup_end, dls);
+        let cs = at(timing.connect_start, dle);
+        let ce = at(timing.connect_end, cs);
+        // A TLS connection that was reused (or whose handshake the transport didn't
+        // report) counts from connectStart.
+        let scs = if https { at(timing.secure_connection_start, cs) } else { 0.0 };
+        let rs = at(timing.request_start, ce);
+        let resp_start = at(timing.response_start, now).max(rs);
+        let (redirect_start, redirect_end) =
+            if r.redirects > 0 { (r.start, r.hop_start) } else { (0.0, 0.0) };
+        for t in [
+            redirect_start,
+            redirect_end,
+            fetch_start,
+            dls,
+            dle,
+            cs,
+            ce,
+            scs,
+            rs,
+            resp_start,
+            0.0,
+            resp_start,
+        ] {
+            push_time(&mut values, t);
+        }
+    } else {
+        for t in [0.0, 0.0, fetch_start, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] {
+            push_time(&mut values, t);
+        }
+    }
+    push_time(&mut values, now);
+    let exposed = end.cors_same_origin && resp.is_some();
+    let (encoded, decoded) = match resp {
+        Some(resp) if exposed => (timing.encoded_body_size as f64, resp.body.len() as f64),
+        _ => (0.0, 0.0),
+    };
+    // transferSize: 0 for a cache hit or when timing isn't allowed; otherwise the body
+    // plus 300 bytes standing for the headers.
+    let transfer = if !allowed || timing.from_cache { 0.0 } else { encoded + 300.0 };
+    values.push(Value::Number(transfer));
+    values.push(Value::Number(encoded));
+    values.push(Value::Number(decoded));
+    values.push(Value::Number(if exposed { resp.map_or(0.0, |r| r.status as f64) } else { 0.0 }));
+    values.push(js("non-blocking"));
+    let header = |name: &str| {
+        resp.and_then(|resp| {
+            resp.headers.iter().rfind(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone())
+        })
+    };
+    let content_type = if exposed {
+        header("content-type")
+            .map(|v| v.split(';').next().unwrap_or("").trim_matches([' ', '\t']).to_ascii_lowercase())
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    values.push(js(&content_type));
+    let encoding = if exposed {
+        header("content-encoding").unwrap_or_default().trim().to_string()
+    } else {
+        String::new()
+    };
+    values.push(js(&encoding));
+    let start = coarsen(r.start);
+    let o = new_entry(
+        vm,
+        h,
+        C::PerformanceResourceTiming,
+        None,
+        &r.url,
+        "resource",
+        start,
+        coarsen(now) - start,
+        Value::Null,
+    );
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots.extend(values);
+    }
+    queue_entry(vm, h, o, false);
+    add_resource_entry(vm, h, o);
+}
+
+/// Resource Timing §4.3 "add a PerformanceResourceTiming entry".
+fn add_resource_entry(vm: &mut Vm, h: &Host, entry: ObjRef) {
+    let mut p = h.perf.borrow_mut();
+    if p.resources.len() < p.resource_limit && !p.full_pending {
+        p.resources.push(entry);
+        return;
+    }
+    p.secondary.push(entry);
+    if !p.full_pending {
+        p.full_pending = true;
+        drop(p);
+        let f = bb_js::vm::realm::native(vm, "", 0, fire_buffer_full);
+        h.tasks.borrow_mut().push_back(crate::host::Task::Call(
+            Value::Object(f),
+            Value::Undefined,
+            Vec::new(),
+        ));
+    }
+}
+
+/// Resource Timing §4.3 "fire a buffer full event".
+fn fire_buffer_full(vm: &mut Vm, _c: NativeCall) -> R {
+    let h = host(vm)?;
+    let perf = vm.get(vm.realm.global, &PropKey::lit("performance"))?;
+    loop {
+        let before = h.perf.borrow().secondary.len();
+        if before == 0 {
+            break;
+        }
+        let full = {
+            let p = h.perf.borrow();
+            p.resources.len() >= p.resource_limit
+        };
+        if full {
+            if let Err(e) =
+                crate::events::fire(vm, &h, perf.clone(), "resourcetimingbufferfull", false, false)
+            {
+                crate::events::report_exception(vm, e);
+            }
+        }
+        // "copy secondary buffer".
+        {
+            let mut p = h.perf.borrow_mut();
+            while !p.secondary.is_empty() && p.resources.len() < p.resource_limit {
+                let e = p.secondary.remove(0);
+                p.resources.push(e);
+            }
+        }
+        let after = h.perf.borrow().secondary.len();
+        if after >= before {
+            let mut p = h.perf.borrow_mut();
+            p.dropped_resources += p.secondary.len();
+            p.secondary.clear();
+            break;
+        }
+    }
+    h.perf.borrow_mut().full_pending = false;
+    Ok(Value::Undefined)
+}
+
+pub fn setup_resource_timing(vm: &mut Vm, proto: ObjRef) {
+    for (i, name) in RESOURCE_ATTRS.iter().enumerate() {
+        crate::idl::attr_with(
+            vm,
+            proto,
+            name,
+            resource_getter,
+            None,
+            vec![Value::Number((E_DETAIL + 1 + i) as f64)],
+        );
+    }
+    // [Default] toJSON: PerformanceEntry's attributes, then its own.
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformanceResourceTiming)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let o = vm.new_object();
+        for (name, i) in
+            [("name", E_NAME), ("entryType", E_TYPE), ("startTime", E_START), ("duration", E_DURATION)]
+        {
+            let v = slot(vm, e, i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        for (i, name) in RESOURCE_ATTRS.iter().enumerate() {
+            let v = slot(vm, e, E_DETAIL + 1 + i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+fn resource_getter(vm: &mut Vm, c: NativeCall) -> R {
+    this_of(vm, &c.this, C::PerformanceResourceTiming)?;
+    let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+    let i = match crate::idl::callee_slots(vm, c.callee).first() {
+        Some(Value::Number(n)) => *n as usize,
+        _ => return Ok(Value::Undefined),
+    };
+    Ok(slot(vm, e, i))
 }

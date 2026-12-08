@@ -40,6 +40,7 @@ impl Embedder for Network {
             ],
             body: b"secret payload".to_vec(),
             body_error: None,
+            timing: None,
         };
         let mut response = response;
         if redirect {

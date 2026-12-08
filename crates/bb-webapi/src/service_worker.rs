@@ -2963,6 +2963,7 @@ fn route(worker: u64, key: &str, r: &RoutedRequest, headers: &[(String, String)]
                         headers: s.headers,
                         body: s.body.unwrap_or_default(),
                         body_error: None,
+                        timing: None,
                     };
                     Routed::Response(FetchOutcome::Respond(Box::new(resp), ty))
                 }

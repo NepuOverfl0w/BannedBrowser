@@ -47,6 +47,7 @@ impl WorkerNet for Network {
             headers: vec![("content-type".into(), ct.into())],
             body: Vec::new(),
             body_error: None,
+            timing: None,
         };
         if !sink(StreamEvent::Head(Box::new(head))) {
             return Ok(());

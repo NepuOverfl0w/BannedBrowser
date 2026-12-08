@@ -100,7 +100,7 @@ fn observers() {
                   PerformanceObserver.supportedEntryTypes === PerformanceObserver.supportedEntryTypes);");
     assert_eq!(
         got,
-        "taken m|TypeError|TypeError|InvalidModificationError|mark,measure|true|true|\
+        "taken m|TypeError|TypeError|InvalidModificationError|mark,measure,resource|true|true|\
          entryTypes measure:ms,mark:m,mark:n 0 true|buffered 1 3|quiet n"
     );
 }

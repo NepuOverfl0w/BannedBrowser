@@ -34,6 +34,7 @@ impl bb_webapi::worker::WorkerNet for Offline {
             headers: vec![("Content-Type".into(), "text/javascript".into())],
             body,
             body_error: None,
+            timing: None,
         })
     }
 }

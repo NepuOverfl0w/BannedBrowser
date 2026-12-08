@@ -36,6 +36,7 @@ impl Embedder for Screen {
             headers: vec![("content-type".into(), "text/html".into())],
             body: b"<!doctype html><body><div id=inner></div>".to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

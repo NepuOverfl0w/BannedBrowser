@@ -28,6 +28,7 @@ impl Embedder for Page {
             headers: vec![("content-type".into(), "font/ttf".into())],
             body: std::fs::read(MONO).map_err(|e| e.to_string())?,
             body_error: None,
+            timing: None,
         })
     }
 }

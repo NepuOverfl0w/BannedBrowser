@@ -22,6 +22,7 @@ impl Embedder for Offline {
             headers: vec![("content-type".into(), "application/json; charset=utf-16le".into())],
             body: vec![0xff, 0xfe, b'{', 0, b'}', 0],
             body_error: None,
+            timing: None,
         })
     }
 }

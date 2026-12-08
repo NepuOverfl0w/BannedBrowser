@@ -9,7 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
-- WPT now covers `hr-time/`, `performance-timeline/` and `user-timing/`. The runner's pages
+- WPT now covers `hr-time/`, `performance-timeline/`, `user-timing/` and `resource-timing/`;
+  the runner's fixture responses carry the bridge's network timing. The runner's pages
   have a real time origin (when the test file started) instead of 0.
 - WPT now covers `eventsource/` (134 / 135). The runner streams fixture responses through
   the bridge (`WorkerNet::fetch_streaming`) with its cookie jar, and waits in real time
@@ -66,6 +67,24 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Resource Timing: fetch(), XMLHttpRequest, image, font and script requests that go through
+  the Fetch layer get PerformanceResourceTiming entries.
+  - bb-net records when each phase of an exchange happened (`Response::timing`: lookup,
+    connect, TLS, request, first byte, end, and the encoded body size). The embedders
+    pass these to bb-webapi as offsets from when they handed over the request
+    (`HttpResponse::timing`).
+  - The entry's phases are clamped to the fetch's span. Redirects get `redirectStart` and
+    `redirectEnd`.
+  - The timing allow check (Timing-Allow-Origin, on every response of the chain, before
+    CORS filtering) guards the phases, `nextHopProtocol`, `deliveryType` and
+    `transferSize`. Sizes, `responseStatus`, `contentType` and `contentEncoding` are
+    exposed for CORS-same-origin responses.
+  - Network errors get zeroed entries.
+  - The resource timing buffer follows the spec: 250 entries, `setResourceTimingBufferSize()`,
+    `clearResourceTimings()`, a secondary buffer, and `resourcetimingbufferfull`. Observers
+    learn about dropped entries through `droppedEntriesCount`.
+  - Stylesheets, frames, parser-blocking scripts and other element loads that don't go
+    through the Fetch layer have no entries yet.
 - The Performance interface (High Resolution Time), the Performance Timeline and User
   Timing, in windows and workers. `performance` is a Performance object (an EventTarget):
   - `now()`, `timeOrigin` and `toJSON()`, coarsened to 100 µs (High Resolution Time's

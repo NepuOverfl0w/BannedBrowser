@@ -166,12 +166,44 @@ fn http(
     page_url: &Url,
     req: bb_webapi::net::HttpRequest,
 ) -> Result<bb_webapi::net::HttpResponse, String> {
+    let start = std::time::Instant::now();
     let resp = client.fetch(net_request(page_url, req)).map_err(|e| e.to_string())?;
-    Ok(web_response(resp))
+    Ok(web_response(resp, start))
+}
+
+/// bb-net's phase instants as offsets from `start`, when the request was handed over.
+fn net_timing(start: std::time::Instant, resp: &bb_net::Response) -> bb_webapi::net::NetTiming {
+    let t = &resp.timing;
+    let ms =
+        |i: Option<std::time::Instant>| i.map(|i| i.saturating_duration_since(start).as_secs_f64() * 1000.0);
+    bb_webapi::net::NetTiming {
+        domain_lookup_start: ms(t.domain_lookup_start),
+        domain_lookup_end: ms(t.domain_lookup_end),
+        connect_start: ms(t.connect_start),
+        connect_end: ms(t.connect_end),
+        secure_connection_start: ms(t.secure_connection_start),
+        request_start: ms(t.request_start),
+        response_start: ms(t.response_start),
+        response_end: ms(t.response_end),
+        encoded_body_size: if resp.cache == bb_net::cache::CacheStatus::Network {
+            t.encoded_body_size
+        } else {
+            resp.body.len() as u64
+        },
+        from_cache: resp.cache == bb_net::cache::CacheStatus::Hit,
+        protocol: match resp.version {
+            "HTTP/2" => "h2",
+            "HTTP/1.1" => "http/1.1",
+            "HTTP/1.0" => "http/1.0",
+            _ => "",
+        }
+        .to_string(),
+    }
 }
 
 /// bb-net's response as bb-webapi's.
-fn web_response(resp: bb_net::Response) -> bb_webapi::net::HttpResponse {
+fn web_response(resp: bb_net::Response, start: std::time::Instant) -> bb_webapi::net::HttpResponse {
+    let timing = Some(net_timing(start, &resp));
     bb_webapi::net::HttpResponse {
         url: resp.url,
         status: resp.status,
@@ -179,6 +211,7 @@ fn web_response(resp: bb_net::Response) -> bb_webapi::net::HttpResponse {
         headers: resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
         body_error: (!resp.complete).then(|| "the response body ended early".to_string()),
         body: resp.body,
+        timing,
     }
 }
 
@@ -191,6 +224,7 @@ fn http_streaming(
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     sink: Box<dyn FnMut(bb_webapi::net::StreamEvent<'_>) -> bool + Send>,
 ) -> Result<(), String> {
+    let start = std::time::Instant::now();
     let mut r = net_request(page_url, req);
     r.cancel = bb_net::CancelToken::from_flag(cancel);
     let sink = std::sync::Mutex::new(sink);
@@ -198,7 +232,7 @@ fn http_streaming(
         let Ok(mut sink) = sink.lock() else { return false };
         match part {
             bb_net::StreamPart::Head(resp) => {
-                let mut head = web_response(resp.clone());
+                let mut head = web_response(resp.clone(), start);
                 head.body_error = None;
                 sink(bb_webapi::net::StreamEvent::Head(Box::new(head)))
             }

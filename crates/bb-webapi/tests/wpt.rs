@@ -65,6 +65,7 @@ const DIRS: &[&str] = &[
     "hr-time",
     "performance-timeline",
     "user-timing",
+    "resource-timing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -557,6 +558,7 @@ fn serve_once(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRe
             headers: vec![("content-type".into(), ct)],
             body,
             body_error: None,
+            timing: None,
         });
     }
     let mut path = req.url.pathname();
@@ -569,6 +571,7 @@ fn serve_once(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRe
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: include_bytes!("support/testdriver-vendor.js").to_vec(),
             body_error: None,
+            timing: None,
         });
     }
     // wptserve's alias for the WebIDL parser idlharness.js loads.
@@ -625,6 +628,7 @@ fn serve_once(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRe
         headers,
         body,
         body_error: None,
+        timing: None,
     })
 }
 

@@ -130,6 +130,7 @@ impl WorkerNet for Network {
                     headers: vec![("content-type".into(), "text/html".into())],
                     body: value.into_bytes(),
                     body_error: None,
+                    timing: None,
                 });
             }
             "/app/net.txt" => ("text/plain", "network"),
@@ -141,6 +142,7 @@ impl WorkerNet for Network {
                     status_text: "Not Found".into(),
                     headers: Vec::new(),
                     body: Vec::new(), body_error: None,
+                    timing: None,
                 })
             }
         };
@@ -151,6 +153,7 @@ impl WorkerNet for Network {
             headers: vec![("content-type".into(), ty.into())],
             body: body.as_bytes().to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

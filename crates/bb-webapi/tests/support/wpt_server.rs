@@ -81,12 +81,44 @@ pub fn fetch(req: HttpRequest) -> Result<HttpResponse, String> {
     let server = TRANSPORT.get().ok_or("WPT fixture server is not running")?;
     let logical = req.url.clone();
     let outgoing = outgoing(server, req)?;
+    let start = std::time::Instant::now();
     let response = server.client.fetch(outgoing).map_err(|error| error.to_string())?;
-    Ok(web_response(logical, response))
+    Ok(web_response(logical, response, start))
+}
+
+/// bb-net's phase instants as offsets from `start`, when the request was handed over.
+fn net_timing(start: std::time::Instant, resp: &bb_net::Response) -> bb_webapi::net::NetTiming {
+    let t = &resp.timing;
+    let ms =
+        |i: Option<std::time::Instant>| i.map(|i| i.saturating_duration_since(start).as_secs_f64() * 1000.0);
+    bb_webapi::net::NetTiming {
+        domain_lookup_start: ms(t.domain_lookup_start),
+        domain_lookup_end: ms(t.domain_lookup_end),
+        connect_start: ms(t.connect_start),
+        connect_end: ms(t.connect_end),
+        secure_connection_start: ms(t.secure_connection_start),
+        request_start: ms(t.request_start),
+        response_start: ms(t.response_start),
+        response_end: ms(t.response_end),
+        encoded_body_size: if resp.cache == bb_net::cache::CacheStatus::Network {
+            t.encoded_body_size
+        } else {
+            resp.body.len() as u64
+        },
+        from_cache: resp.cache == bb_net::cache::CacheStatus::Hit,
+        protocol: match resp.version {
+            "HTTP/2" => "h2",
+            "HTTP/1.1" => "http/1.1",
+            "HTTP/1.0" => "http/1.0",
+            _ => "",
+        }
+        .to_string(),
+    }
 }
 
 /// bb-net's response to the bridge as the logical URL's.
-fn web_response(url: Url, response: bb_net::Response) -> HttpResponse {
+fn web_response(url: Url, response: bb_net::Response, start: std::time::Instant) -> HttpResponse {
+    let timing = Some(net_timing(start, &response));
     HttpResponse {
         url,
         status: response.status,
@@ -94,6 +126,7 @@ fn web_response(url: Url, response: bb_net::Response) -> HttpResponse {
         headers: response.headers.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
         body: response.body,
         body_error: (!response.complete).then(|| "the response body ended early".to_string()),
+        timing,
     }
 }
 
@@ -109,12 +142,13 @@ pub fn fetch_streaming(
     let logical = req.url.clone();
     let mut outgoing = outgoing(server, req)?;
     outgoing.cancel = bb_net::CancelToken::from_flag(cancel);
+    let start = std::time::Instant::now();
     let sink = std::sync::Mutex::new(sink);
     outgoing.stream = Some(std::sync::Arc::new(move |part: bb_net::StreamPart<'_>| {
         let Ok(mut sink) = sink.lock() else { return false };
         match part {
             bb_net::StreamPart::Head(r) => {
-                let mut head = web_response(logical.clone(), r.clone());
+                let mut head = web_response(logical.clone(), r.clone(), start);
                 head.body_error = None;
                 sink(bb_webapi::net::StreamEvent::Head(Box::new(head)))
             }

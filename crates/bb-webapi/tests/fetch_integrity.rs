@@ -25,6 +25,7 @@ impl Embedder for Network {
             headers: vec![("location".into(), "https://other.test/destination".into())],
             body: b"abc".to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

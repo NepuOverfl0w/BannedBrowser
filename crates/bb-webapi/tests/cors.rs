@@ -92,6 +92,7 @@ fn serve(req: HttpRequest) -> HttpResponse {
         headers,
         body: format!("body of {path}").into_bytes(),
         body_error: None,
+        timing: None,
     }
 }
 

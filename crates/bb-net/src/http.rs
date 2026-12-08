@@ -242,11 +242,13 @@ fn tls_err(e: rustls::Error) -> NetError {
     }
 }
 
-fn connect_tcp(host: &str, port: u16, deadline: Instant) -> NetResult<TcpStream> {
+/// A TCP connection to `host`, and when its name was resolved.
+fn connect_tcp(host: &str, port: u16, deadline: Instant) -> NetResult<(TcpStream, Instant)> {
     let addrs: Vec<_> = (host, port)
         .to_socket_addrs()
         .map_err(|e| NetError::new(NetErrorKind::Dns, format!("could not resolve {host}: {e}")))?
         .collect();
+    let resolved = Instant::now();
     if addrs.is_empty() {
         return Err(NetError::new(NetErrorKind::Dns, format!("no addresses for {host}")));
     }
@@ -261,7 +263,7 @@ fn connect_tcp(host: &str, port: u16, deadline: Instant) -> NetResult<TcpStream>
                 let _ = s.set_nodelay(true);
                 let _ = s.set_read_timeout(Some(POLL));
                 let _ = s.set_write_timeout(Some(Duration::from_secs(30)));
-                return Ok(s);
+                return Ok((s, resolved));
             }
             Err(e) => last = Some(e),
         }
@@ -475,21 +477,26 @@ fn read_limited<R: Read>(mut r: R) -> Result<Vec<u8>, Vec<u8>> {
     }
 }
 
-fn open_connection(client: &Client, req: &Request, deadline: Instant) -> NetResult<(Stream, bool)> {
+fn open_connection(
+    client: &Client,
+    req: &Request,
+    deadline: Instant,
+) -> NetResult<(Stream, bool, crate::Timing)> {
     open_stream(client, req, deadline, false)
 }
 
 /// A connection for `req` (an http: or https: URL), through the client's proxy if it has one.
 /// `upgrade`: the connection will carry an HTTP/1.1 Upgrade (WebSocket, RFC 6455 §4.1), so
 /// it is always tunnelled through a proxy (`CONNECT`, even for http:) and TLS offers only
-/// `http/1.1` in ALPN. Returns the stream and whether it goes to a plain HTTP proxy (the
-/// request then needs absolute-form).
+/// `http/1.1` in ALPN. Returns the stream, whether it goes to a plain HTTP proxy (the
+/// request then needs absolute-form), and when the lookup, connect and TLS phases happened.
 pub(crate) fn open_stream(
     client: &Client,
     req: &Request,
     deadline: Instant,
     upgrade: bool,
-) -> NetResult<(Stream, bool)> {
+) -> NetResult<(Stream, bool, crate::Timing)> {
+    let mut timing = crate::Timing { domain_lookup_start: Some(Instant::now()), ..Default::default() };
     let url = &req.url;
     let host = url.host().ok_or_else(|| NetError::new(NetErrorKind::InvalidUrl, "URL has no host"))?;
     let host_name = host.connect_name();
@@ -499,7 +506,8 @@ pub(crate) fn open_stream(
     let mut via_http_proxy = false;
     let tcp = match proxy {
         Some(p) if https || upgrade => {
-            let mut s = connect_tcp(&p.host, p.port, deadline)?;
+            let (mut s, resolved) = connect_tcp(&p.host, p.port, deadline)?;
+            timing.domain_lookup_end = Some(resolved);
             let authority = format!("{}:{port}", host.connect_name_for_authority());
             let mut msg = format!(
                 "CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\nUser-Agent: {}\r\n",
@@ -535,13 +543,22 @@ pub(crate) fn open_stream(
         }
         Some(p) => {
             via_http_proxy = true;
-            connect_tcp(&p.host, p.port, deadline)?
+            let (s, resolved) = connect_tcp(&p.host, p.port, deadline)?;
+            timing.domain_lookup_end = Some(resolved);
+            s
         }
-        None => connect_tcp(&host_name, port, deadline)?,
+        None => {
+            let (s, resolved) = connect_tcp(&host_name, port, deadline)?;
+            timing.domain_lookup_end = Some(resolved);
+            s
+        }
     };
+    timing.connect_start = timing.domain_lookup_end;
+    timing.connect_end = Some(Instant::now());
     if !https {
-        return Ok((Stream::Plain(tcp), via_http_proxy));
+        return Ok((Stream::Plain(tcp), via_http_proxy, timing));
     }
+    timing.secure_connection_start = Some(Instant::now());
     let cfg = if upgrade { &client.tls.config_http1 } else { &client.tls.config };
     let cfg = cfg.clone().ok_or_else(|| NetError::new(NetErrorKind::Tls, "TLS unavailable"))?;
     let server_name = ServerName::try_from(host_name.clone())
@@ -569,7 +586,8 @@ pub(crate) fn open_stream(
             }
         }
     }
-    Ok((Stream::Tls(Box::new(tls)), false))
+    timing.connect_end = Some(Instant::now());
+    Ok((Stream::Tls(Box::new(tls)), false, timing))
 }
 
 trait AuthorityName {
@@ -659,6 +677,7 @@ fn h2_request(
     conn: &crate::h2::Connection,
     req: &Request,
     deadline: Instant,
+    mut timing: crate::Timing,
 ) -> Result<Response, crate::h2::Failure> {
     let mut defaults: Vec<(&str, String)> = vec![("user-agent", client.config.user_agent().to_string())];
     defaults.extend(DEFAULT_HEADERS.iter().map(|(k, v)| (*k, v.to_string())));
@@ -667,7 +686,13 @@ fn h2_request(
         defaults.push(("sec-gpc", "1".into()));
     }
     let fields = crate::h2::request_fields(req, &defaults);
-    conn.request(req, fields, deadline)
+    timing.request_start = Some(Instant::now());
+    let mut r = conn.request(req, fields, deadline)?;
+    timing.response_start = r.timing.response_start;
+    timing.response_end = Some(Instant::now());
+    timing.encoded_body_size = r.timing.encoded_body_size;
+    r.timing = timing;
+    Ok(r)
 }
 
 /// One HTTP exchange (no redirect handling): over a shared HTTP/2 connection when the origin
@@ -689,7 +714,7 @@ fn fetch_attempt(client: &Client, req: &Request, deadline: Instant, retries: u32
             match conn {
                 Some(c) if c.usable(IDLE_TIMEOUT) => {
                     drop(pool);
-                    match h2_request(client, &c, req, deadline) {
+                    match h2_request(client, &c, req, deadline, crate::Timing::default()) {
                         Ok(r) => return Ok(r),
                         Err(f) if f.retry && attempts < 2 => {
                             attempts += 1;
@@ -741,7 +766,7 @@ fn fetch_attempt(client: &Client, req: &Request, deadline: Instant, retries: u32
     let pooled = client.pool.lock().ok().and_then(|mut p| p.take(&key));
     if let Some(stream) = pooled {
         let abs = !proxy_key.is_empty() && req.url.scheme() == "http";
-        match exchange(client, req, deadline, stream, abs, &key) {
+        match exchange(client, req, deadline, stream, abs, &key, crate::Timing::default()) {
             Ok(r) => return Ok(r),
             Err((e, got_bytes)) => {
                 if got_bytes || matches!(e.kind, NetErrorKind::Cancelled | NetErrorKind::Timeout) {
@@ -765,7 +790,7 @@ fn fetch_attempt(client: &Client, req: &Request, deadline: Instant, retries: u32
         drop(pool);
         client.pool_changed.notify_all();
     };
-    let (stream, abs) = match opened {
+    let (stream, abs, timing) = match opened {
         Ok(x) => x,
         Err(e) => {
             if https {
@@ -783,7 +808,7 @@ fn fetch_attempt(client: &Client, req: &Request, deadline: Instant, retries: u32
             }
         };
         done_connecting(Some(conn.clone()));
-        return match h2_request(client, &conn, req, deadline) {
+        return match h2_request(client, &conn, req, deadline, timing) {
             Ok(r) => Ok(r),
             // Refused or cut off before the server processed it: once more, from the top.
             Err(f) if f.retry && retries < 2 => {
@@ -800,7 +825,7 @@ fn fetch_attempt(client: &Client, req: &Request, deadline: Instant, retries: u32
     if https {
         done_connecting(None);
     }
-    exchange(client, req, deadline, stream, abs, &key).map_err(|(e, _)| e)
+    exchange(client, req, deadline, stream, abs, &key, timing).map_err(|(e, _)| e)
 }
 
 fn exchange(
@@ -810,8 +835,10 @@ fn exchange(
     mut stream: Stream,
     absolute_form: bool,
     key: &str,
+    mut timing: crate::Timing,
 ) -> Result<Response, (NetError, bool)> {
     let secure = matches!(stream, Stream::Tls(_));
+    timing.request_start = Some(Instant::now());
     let bytes = build_request(client, req, absolute_form).map_err(|error| (error, false))?;
     stream.write_all(&bytes).and_then(|_| stream.flush()).map_err(|e| (io_err(e), false))?;
     let _ = stream.tcp().set_read_timeout(Some(POLL));
@@ -834,6 +861,7 @@ fn exchange(
             Some(h) => break h,
         }
     };
+    timing.response_start = Some(Instant::now());
     let total_len: Option<u64> = headers.get("content-length").and_then(|v| v.trim().parse().ok());
     // A streamed request's final response: its head goes to the sink now, and its body as it
     // arrives (a content-coded body is decoded once it's complete, then handed over).
@@ -852,6 +880,7 @@ fn exchange(
             complete: false,
             version: if version == "HTTP/1.0" { "HTTP/1.0" } else { "HTTP/1.1" },
             streamed: true,
+            timing: timing.clone(),
         };
         if !sink(crate::StreamPart::Head(&head)) {
             return Err((NetError::new(NetErrorKind::Cancelled, "cancelled"), true));
@@ -913,6 +942,8 @@ fn exchange(
         }
     }
     let streamed = sink.is_some();
+    timing.response_end = Some(Instant::now());
+    timing.encoded_body_size = body.len() as u64;
     let mut body = match body {
         Body::Collect(v) => decode_content(&headers, v),
         Body::Stream(..) => Vec::new(),
@@ -937,6 +968,7 @@ fn exchange(
         complete,
         version: if version == "HTTP/1.0" { "HTTP/1.0" } else { "HTTP/1.1" },
         streamed,
+        timing,
     })
 }
 

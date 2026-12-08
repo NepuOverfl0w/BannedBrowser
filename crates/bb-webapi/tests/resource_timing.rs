@@ -1,0 +1,123 @@
+//! Resource Timing: fetch() and XHR responses become PerformanceResourceTiming entries, with
+//! their phases from the transport's timing, sizes and status for CORS-same-origin responses,
+//! the timing allow check (Timing-Allow-Origin, also on redirects), and the resource timing
+//! buffer (its limit, the resourcetimingbufferfull event, clearResourceTimings).
+use std::cell::Cell;
+use std::rc::Rc;
+
+use bb_js::Value;
+use bb_url::Url;
+use bb_webapi::net::{HttpRequest, HttpResponse, NetTiming};
+use bb_webapi::{Embedder, Window};
+
+/// A clock that advances 10 ms per request, and a network whose responses report phases at
+/// 1–4 ms into the request. `/redirect` goes to `/data`; other.test answers with CORS (and
+/// Timing-Allow-Origin for `/tao`).
+struct Network {
+    clock: Cell<f64>,
+}
+
+impl Embedder for Network {
+    fn fetch_script(&self, _: &Url) -> Result<String, String> {
+        Err("no scripts".into())
+    }
+    fn now_ms(&self) -> f64 {
+        self.clock.get()
+    }
+    fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        self.clock.set(self.clock.get() + 10.0);
+        let path = request.url.pathname();
+        let mut headers = vec![("content-type".to_string(), "text/plain; charset=utf-8".to_string())];
+        if request.url.host().is_some_and(|h| h.serialize() == "other.test") {
+            headers.push(("access-control-allow-origin".into(), "https://example.test".into()));
+            if path == "/tao" {
+                headers.push(("timing-allow-origin".into(), "https://example.test".into()));
+            }
+        }
+        let status = if path == "/redirect" {
+            headers.push(("location".into(), "/data".into()));
+            302
+        } else {
+            200
+        };
+        let timing = NetTiming {
+            domain_lookup_start: Some(1.0),
+            domain_lookup_end: Some(1.5),
+            connect_start: Some(1.5),
+            connect_end: Some(2.0),
+            secure_connection_start: Some(1.8),
+            request_start: Some(2.5),
+            response_start: Some(4.0),
+            response_end: Some(5.0),
+            encoded_body_size: 5,
+            from_cache: false,
+            protocol: "h2".into(),
+        };
+        Ok(HttpResponse {
+            url: request.url,
+            status,
+            status_text: "OK".into(),
+            headers,
+            body: b"hello".to_vec(),
+            body_error: None,
+            timing: Some(timing),
+        })
+    }
+}
+
+fn run(src: &str) -> String {
+    let net = Rc::new(Network { clock: Cell::new(100.0) });
+    let mut w = Window::new(Url::parse("https://example.test/page").unwrap(), net.clone());
+    w.load_html("<!doctype html><body>");
+    w.run_script(&format!("var log = []; {src}"));
+    for _ in 0..20 {
+        w.run_tasks();
+        net.clock.set(net.clock.get() + 1.0);
+    }
+    match w.vm.run_script("log.join('|')") {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn entries_for_fetches() {
+    let got = run("new PerformanceObserver(list => {\
+           for (const e of list.getEntries()) {\
+             log.push([e.name.replace('https://', ''), e.initiatorType, e.nextHopProtocol, e.responseStatus,\
+                       e.encodedBodySize, e.decodedBodySize, e.transferSize, e.contentType,\
+                       e.redirectStart > 0, e.fetchStart <= e.domainLookupStart, e.domainLookupStart <= e.connectStart,\
+                       e.connectStart <= e.secureConnectionStart, e.requestStart <= e.responseStart,\
+                       e.responseStart <= e.responseEnd, e.duration >= 0, e instanceof PerformanceResourceTiming].join(' '));\
+           }\
+         }).observe({type: 'resource'});\
+         fetch('/data').then(() => fetch('/redirect')).then(() => fetch('https://other.test/plain'))\
+           .then(() => fetch('https://other.test/tao')).then(() => fetch('https://other.test/x', {mode: 'no-cors'}))\
+           .then(() => { const x = new XMLHttpRequest(); x.open('GET', '/xhr'); x.send(); });\
+         log.push(PerformanceObserver.supportedEntryTypes.join(','));");
+    assert_eq!(
+        got,
+        "mark,measure,resource|\
+         example.test/data fetch h2 200 5 5 305 text/plain false true true true true true true true|\
+         example.test/redirect fetch h2 200 5 5 305 text/plain true true true true true true true true|\
+         other.test/plain fetch  200 5 5 0 text/plain false false true true true true true true|\
+         other.test/tao fetch h2 200 5 5 305 text/plain false true true true true true true true|\
+         other.test/x fetch  0 0 0 0  false false true true true true true true|\
+         example.test/xhr xmlhttprequest h2 200 5 5 305 text/plain false true true true true true true true"
+    );
+}
+
+#[test]
+fn the_resource_timing_buffer() {
+    let got = run("performance.setResourceTimingBufferSize(1);\
+         performance.onresourcetimingbufferfull = () => {\
+           log.push('full ' + performance.getEntriesByType('resource').length);\
+           performance.setResourceTimingBufferSize(2);\
+         };\
+         fetch('/a').then(() => fetch('/b')).then(() => fetch('/c')).then(() => {\
+           log.push(performance.getEntriesByType('resource').map(e => e.name.slice(-1)).join(','));\
+           performance.clearResourceTimings();\
+           log.push(performance.getEntriesByType('resource').length);\
+         });");
+    assert_eq!(got, "full 1|a,b|0");
+}

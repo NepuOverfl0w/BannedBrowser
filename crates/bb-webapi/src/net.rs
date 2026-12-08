@@ -109,6 +109,30 @@ pub struct HttpResponse {
     /// The body failed after the head arrived (Fetch: the response's body stream errors
     /// once `body`, what arrived, is read).
     pub body_error: Option<String>,
+    /// How the response came over the network (Fetch's timing info, for Resource
+    /// Timing); None when the transport doesn't say.
+    pub timing: Option<NetTiming>,
+}
+
+/// A response's network timing (Fetch §2.2.4 "fetch timing info"): each phase as
+/// milliseconds after the transport took the request. A phase that didn't happen (a
+/// reused connection's lookup and connect, or TLS for http:) is None.
+#[derive(Clone, Debug, Default)]
+pub struct NetTiming {
+    pub domain_lookup_start: Option<f64>,
+    pub domain_lookup_end: Option<f64>,
+    pub connect_start: Option<f64>,
+    pub connect_end: Option<f64>,
+    pub secure_connection_start: Option<f64>,
+    pub request_start: Option<f64>,
+    pub response_start: Option<f64>,
+    pub response_end: Option<f64>,
+    /// The body's size as received (before content decoding), and whether it came from
+    /// the HTTP cache.
+    pub encoded_body_size: u64,
+    pub from_cache: bool,
+    /// The ALPN protocol ID: "http/1.1", "h2", or "" when unknown.
+    pub protocol: String,
 }
 
 /// A response handed over as it arrives (`WorkerNet::fetch_streaming`): first its head,
@@ -2143,6 +2167,15 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         site: "same-origin",
     };
     h.fetch_meta.borrow_mut().insert(id, meta);
+    // Resource Timing: the fetch's start, for its entry.
+    let initiator = match &pending {
+        Pending::Fetch { .. } => "fetch",
+        Pending::Xhr(_) => "xmlhttprequest",
+        Pending::Image(..) => "img",
+        Pending::Script(_) => "script",
+        Pending::Font(_) => "css",
+    };
+    crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
         let partition = h.embedder.storage_partition();
@@ -2409,6 +2442,7 @@ pub fn take_response(
             headers,
             body: Vec::new(),
             body_error: None,
+            timing: None,
         },
         // Fetch §4.1 main fetch step 14: a response that isn't filtered ("default", made by
         // script) takes the request's response tainting; filtered ones keep their type.
@@ -2526,6 +2560,7 @@ pub fn response_from_snapshot(vm: &mut Vm, h: &Host, s: &ResponseSnapshot) -> Ob
         headers: s.headers.clone(),
         body: s.body.clone().unwrap_or_default(),
         body_error: None,
+        timing: None,
     };
     let r = new_response(vm, h, None, &resp, &s.ty, s.redirected);
     if s.ty == "opaque" && s.body.is_none() {
@@ -2575,6 +2610,12 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
     h.requests.borrow_mut().remove(&id);
     h.fetch_meta.borrow_mut().remove(&id);
     h.keepalive_bytes.borrow_mut().remove(&id);
+    crate::perf::finish_resource(
+        vm,
+        h,
+        id,
+        crate::perf::ResourceEnd { response: Some(&resp), headers: None, cors_same_origin: !opaque },
+    );
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     match p {
         Pending::Fetch { resolve, reject, signal, integrity, url, redirect, .. } => {
@@ -2848,21 +2889,30 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
     let state = h.requests.borrow_mut().remove(&id);
     let mut tainting = None;
     let mut redirected_flag = None;
+    // The final response's header list before CORS filtering (Resource Timing's timing
+    // allow check reads Timing-Allow-Origin, which the filter removes).
+    let mut unfiltered = None;
     let result = match (result, state) {
-        (Ok(resp), Some(mut s)) => match s.on_response(resp) {
-            crate::cors::Step::Redirect => {
-                let req = s.req.clone();
-                h.requests.borrow_mut().insert(id, s);
-                network(h, id, req);
-                return Ok(());
+        (Ok(resp), Some(mut s)) => {
+            let headers = resp.headers.clone();
+            let step = s.on_response(resp);
+            match (step, headers) {
+                (crate::cors::Step::Redirect, headers) => {
+                    crate::perf::resource_redirect(h, id, &headers, &s.req.url);
+                    let req = s.req.clone();
+                    h.requests.borrow_mut().insert(id, s);
+                    network(h, id, req);
+                    return Ok(());
+                }
+                (crate::cors::Step::Done(r), headers) => {
+                    unfiltered = Some(headers);
+                    h.fetch_meta.borrow_mut().remove(&id);
+                    tainting = Some(s.tainting);
+                    redirected_flag = Some(s.redirects > 0);
+                    *r
+                }
             }
-            crate::cors::Step::Done(r) => {
-                h.fetch_meta.borrow_mut().remove(&id);
-                tainting = Some(s.tainting);
-                redirected_flag = Some(s.redirects > 0);
-                *r
-            }
-        },
+        }
         (r, _) => {
             h.fetch_meta.borrow_mut().remove(&id);
             r
@@ -2878,6 +2928,17 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         r => r,
     };
+    // Resource Timing §4.6: the fetch's entry, before its result reaches the page.
+    crate::perf::finish_resource(
+        vm,
+        h,
+        id,
+        crate::perf::ResourceEnd {
+            response: result.as_ref().ok(),
+            headers: unfiltered.as_deref(),
+            cors_same_origin: tainting != Some(crate::cors::Tainting::Opaque),
+        },
+    );
     match p {
         Pending::Fetch { resolve, reject, signal, mode, url, origin, head, redirect, integrity } => {
             if let Value::Object(s) = signal {

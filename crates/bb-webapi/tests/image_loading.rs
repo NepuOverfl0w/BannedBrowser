@@ -37,6 +37,7 @@ impl Embedder for Host {
             headers: Vec::new(),
             body,
             body_error: None,
+            timing: None,
         })
     }
 }

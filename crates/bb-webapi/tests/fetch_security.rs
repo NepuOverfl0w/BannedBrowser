@@ -27,6 +27,7 @@ impl Embedder for Recording {
             headers: vec![],
             body: vec![],
             body_error: None,
+            timing: None,
         })
     }
 }

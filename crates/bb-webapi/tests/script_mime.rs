@@ -26,6 +26,7 @@ impl Embedder for Host {
             headers: vec![("content-type".into(), mime.clone())],
             body: format!("self.ran = (self.ran || '') + '{mime};';").into_bytes(),
             body_error: None,
+            timing: None,
         })
     }
 }

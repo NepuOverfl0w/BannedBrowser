@@ -40,6 +40,7 @@ impl Embedder for Host {
             headers,
             body: RED_PNG.to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

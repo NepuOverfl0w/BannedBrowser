@@ -668,6 +668,7 @@ pub(crate) fn response_from(
         complete: true,
         version: "",
         streamed: false,
+        timing: crate::Timing::default(),
     }
 }
 

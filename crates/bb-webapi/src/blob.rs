@@ -1190,6 +1190,7 @@ pub(crate) fn blob_response(
         ],
         body: bytes,
         body_error: None,
+        timing: None,
     })
 }
 

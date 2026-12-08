@@ -158,6 +158,8 @@ struct StreamState {
     head_streamed: bool,
     /// Body bytes received (the body itself may have gone to a stream sink).
     received: usize,
+    /// When the response's HEADERS arrived.
+    head_at: Option<Instant>,
 }
 
 struct State {
@@ -466,6 +468,11 @@ fn timeout_or_cancel(req: &Request, deadline: Instant) -> Option<NetError> {
 }
 
 fn build_response(req: &Request, st: StreamState, secure: bool) -> Response {
+    let timing = crate::Timing {
+        response_start: st.head_at,
+        encoded_body_size: st.received as u64,
+        ..Default::default()
+    };
     let body = crate::http::decode_content(&st.headers, st.body);
     Response {
         url: req.url.clone(),
@@ -479,6 +486,7 @@ fn build_response(req: &Request, st: StreamState, secure: bool) -> Response {
         complete: true,
         version: "HTTP/2",
         streamed: false,
+        timing,
     }
 }
 
@@ -846,6 +854,7 @@ impl State {
                 return Ok(());
             }
             st.status = Some(code);
+            st.head_at = Some(Instant::now());
             st.headers = headers;
         } else {
             // Trailers: must end the stream; we keep them as headers.

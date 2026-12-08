@@ -27,6 +27,7 @@ impl Embedder for Offline {
             headers: vec![("content-type".into(), "text/html".into())],
             body: b"<!doctype html><p id=named>frame</p>".to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

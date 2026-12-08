@@ -24,6 +24,7 @@ impl WorkerNet for Network {
             headers: vec![("content-type".into(), "text/javascript".into())],
             body: body.as_bytes().to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }
@@ -56,6 +57,7 @@ impl Embedder for Host {
             headers: vec![("content-type".into(), "text/plain".into())],
             body: body.as_bytes().to_vec(),
             body_error: None,
+            timing: None,
         })
     }
 }

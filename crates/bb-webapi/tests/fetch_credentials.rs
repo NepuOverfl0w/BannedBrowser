@@ -33,6 +33,7 @@ impl Embedder for Network {
             ],
             body: vec![],
             body_error: None,
+            timing: None,
         };
         self.requests.borrow_mut().push(request);
         Ok(response)
