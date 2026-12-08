@@ -61,7 +61,9 @@
   goes for an EventSource connecting, waiting to reconnect, or streaming. While a
   page (or a worker) waits only on its WebSockets, the real time it waits counts in full on
   its clock, even with `WPT_TIMEOUT_MULTIPLIER`: the multiplier stands for a slow CPU, not a
-  slow server. A page that keeps queueing work (a frame
+  slow server. The pages' clocks don't follow `Date.now()` (virtual time jumps ahead, and a
+  multiplier slows the real-time part), so `hr-time/basic.any.js`, which compares the two,
+  fails in a window, and in a worker as well with a multiplier (as on CI). A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
   round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
   rendering update (its focus fixup can fire `blur`).
