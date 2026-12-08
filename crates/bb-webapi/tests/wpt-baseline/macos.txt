@@ -4043,9 +4043,11 @@ resource-timing/interim-response-times.h2.html	Fetch from same-origin without ea
 resource-timing/interim-response-times.html	Fetch from cross-origin-with-TAO with early hints, with 100 response
 resource-timing/interim-response-times.html	Fetch from cross-origin-with-TAO with early hints, without 100 response
 resource-timing/interim-response-times.html	Fetch from cross-origin-with-TAO without early hints, with 100 response
+resource-timing/interim-response-times.html	Fetch from cross-origin-with-TAO without early hints, without 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin with early hints, with 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin with early hints, without 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin without early hints, with 100 response
+resource-timing/interim-response-times.html	Fetch from same-origin without early hints, without 100 response
 resource-timing/internal-resources-not-counted.html	*
 resource-timing/internal-resources-not-counted.html	Resource timing should not include internal resources.
 resource-timing/nested-context-navigations-embed.html	*
@@ -4594,6 +4596,7 @@ service-workers/service-worker/partitioned-matchAll.tentative.https.html	Service
 service-workers/service-worker/partitioned.tentative.https.html	Services workers under different top-level sites are partitioned.
 service-workers/service-worker/partitioned.tentative.https.html	Services workers with cross-site ancestors are partitioned.
 service-workers/service-worker/performance-timeline.https.html	Resource Timing
+service-workers/service-worker/performance-timeline.https.html	empty service worker fetch event included in performance timings
 service-workers/service-worker/postmessage-blob-url.https.html	*
 service-workers/service-worker/postmessage-blob-url.https.html	postMessage Blob URL to a ServiceWorker
 service-workers/service-worker/postmessage-to-client-message-queue.https.html	*
