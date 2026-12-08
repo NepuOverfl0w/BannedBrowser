@@ -19,8 +19,11 @@ const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 /// The largest message accepted (a bigger one fails the connection with 1009, §7.4.1).
 pub const MAX_MESSAGE: usize = 256 * 1024 * 1024;
 const MAX_HEAD: usize = 64 * 1024;
-/// How long one read or write waits before the loop looks at its other work.
-const POLL: Duration = Duration::from_millis(10);
+/// After the request is written, the connection's socket is non-blocking: Windows leaves a
+/// socket whose send or receive timed out (SO_SNDTIMEO, SO_RCVTIMEO) in an indeterminate
+/// state that can lose data, so no read or write here ever times out. With nothing to do,
+/// the loop sleeps a little, longer the longer it stays idle, up to this.
+const MAX_IDLE: Duration = Duration::from_millis(10);
 /// After sending a Close frame, how long to wait for the server's (§7.1.1, §7.1.2).
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
 /// After both Close frames, how long to wait for the server to close the TCP connection
@@ -38,6 +41,8 @@ const OP_PONG: u8 = 0xA;
 pub trait Transport: Read + Write + Send {
     /// Read and write timeouts (`None`: block).
     fn set_timeout(&self, d: Option<Duration>) -> io::Result<()>;
+    /// Non-blocking mode: reads and writes that can't proceed return `WouldBlock`.
+    fn set_nonblocking(&self, on: bool) -> io::Result<()>;
     /// Close the connection (both directions).
     fn shutdown(&mut self);
 }
@@ -46,6 +51,9 @@ impl Transport for TcpStream {
     fn set_timeout(&self, d: Option<Duration>) -> io::Result<()> {
         self.set_read_timeout(d)?;
         self.set_write_timeout(d)
+    }
+    fn set_nonblocking(&self, on: bool) -> io::Result<()> {
+        TcpStream::set_nonblocking(self, on)
     }
     fn shutdown(&mut self) {
         let _ = TcpStream::shutdown(self, Shutdown::Both);
@@ -56,6 +64,9 @@ impl Transport for http::Stream {
     fn set_timeout(&self, d: Option<Duration>) -> io::Result<()> {
         self.tcp().set_read_timeout(d)?;
         self.tcp().set_write_timeout(d)
+    }
+    fn set_nonblocking(&self, on: bool) -> io::Result<()> {
+        self.tcp().set_nonblocking(on)
     }
     fn shutdown(&mut self) {
         if let http::Stream::Tls(t) = self {
@@ -260,13 +271,15 @@ pub fn handshake(
         bytes.extend_from_slice(b"\r\n");
     }
     bytes.extend_from_slice(b"\r\n");
-    t.set_timeout(Some(deadline.saturating_duration_since(Instant::now()).max(POLL)))
+    // A write that times out fails the handshake, so its indeterminate socket isn't used.
+    t.set_timeout(Some(deadline.saturating_duration_since(Instant::now()).max(MAX_IDLE)))
         .map_err(http::io_err)?;
     t.write_all(&bytes).map_err(http::io_err)?;
     t.flush().map_err(http::io_err)?;
 
     // Read the response head; bytes after it are already frames.
-    t.set_timeout(Some(POLL)).map_err(http::io_err)?;
+    t.set_timeout(None).map_err(http::io_err)?;
+    t.set_nonblocking(true).map_err(http::io_err)?;
     let mut input = Vec::new();
     let mut chunk = [0u8; 4096];
     let end = loop {
@@ -285,11 +298,8 @@ pub fn handshake(
         match t.read(&mut chunk) {
             Ok(0) => return Err(NetError::new(NetErrorKind::Connect, "the server closed the connection")),
             Ok(n) => input.extend_from_slice(&chunk[..n]),
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
-                ) => {}
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(1)),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
             Err(e) => return Err(http::io_err(e)),
         }
     };
@@ -484,16 +494,20 @@ impl Socket {
         next: &mut dyn FnMut() -> Result<Option<Outgoing>, ()>,
         emit: &mut dyn FnMut(Event),
     ) {
-        if self.t.set_timeout(Some(POLL)).is_err() {
+        if self.t.set_nonblocking(true).is_err() {
             return self.close(emit);
         }
         if let Err(code) = self.process(emit) {
             return self.fail(Some(code), emit);
         }
         let mut buf = vec![0u8; 64 * 1024];
+        let mut idle = Duration::ZERO;
         loop {
+            let mut busy = false;
             loop {
-                match next() {
+                let command = next();
+                busy |= matches!(command, Ok(Some(_)));
+                match command {
                     Ok(Some(Outgoing::Text(s))) => self.queue_message(OP_TEXT, s.into_bytes()),
                     Ok(Some(Outgoing::Binary(b))) => self.queue_message(OP_BINARY, b),
                     Ok(Some(Outgoing::Close(code, reason))) => self.start_close(code, &reason),
@@ -507,8 +521,9 @@ impl Socket {
                     }
                 }
             }
-            if self.write_some(emit).is_err() {
-                return self.close(emit);
+            match self.write_some(emit) {
+                Ok(wrote) => busy |= wrote,
+                Err(()) => return self.close(emit),
             }
             if self.deadline.is_some_and(|d| Instant::now() > d) {
                 return self.close(emit);
@@ -516,17 +531,20 @@ impl Socket {
             match self.t.read(&mut buf) {
                 Ok(0) => return self.close(emit),
                 Ok(n) => {
+                    busy = true;
                     self.input.extend_from_slice(&buf[..n]);
                     if let Err(code) = self.process(emit) {
                         return self.fail(Some(code), emit);
                     }
                 }
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
-                    ) => {}
+                Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => {}
                 Err(_) => return self.close(emit),
+            }
+            if busy {
+                idle = Duration::ZERO;
+            } else {
+                idle = (idle * 2).clamp(Duration::from_millis(1), MAX_IDLE);
+                std::thread::sleep(idle);
             }
         }
     }
@@ -567,8 +585,10 @@ impl Socket {
         }
     }
 
-    /// Write what the transport takes now; Err if the connection broke.
-    fn write_some(&mut self, emit: &mut dyn FnMut(Event)) -> Result<(), ()> {
+    /// Write what the transport takes now; whether any bytes went, Err if the connection
+    /// broke.
+    fn write_some(&mut self, emit: &mut dyn FnMut(Event)) -> Result<bool, ()> {
+        let before = self.written;
         while self.out_pos < self.out.len() {
             let end = (self.out_pos + 64 * 1024).min(self.out.len());
             match self.t.write(&self.out[self.out_pos..end]) {
@@ -577,18 +597,13 @@ impl Socket {
                     self.out_pos += n;
                     self.written += n as u64;
                 }
-                Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => break,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(_) => return Err(()),
             }
         }
         match self.t.flush() {
-            Err(e)
-                if !matches!(
-                    e.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
-                ) =>
-            {
+            Err(e) if !matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => {
                 return Err(())
             }
             _ => {}
@@ -604,7 +619,7 @@ impl Socket {
             self.marks.pop_front();
             emit(Event::Sent(n));
         }
-        Ok(())
+        Ok(self.written > before)
     }
 
     /// Handle every complete frame received so far.
@@ -692,8 +707,10 @@ impl Socket {
             }
             let until = Instant::now() + Duration::from_millis(200);
             while self.out_pos < self.out.len() && Instant::now() < until {
-                if self.write_some(&mut |_| {}).is_err() {
-                    break;
+                match self.write_some(&mut |_| {}) {
+                    Ok(true) => {}
+                    Ok(false) => std::thread::sleep(Duration::from_millis(1)),
+                    Err(()) => break,
                 }
             }
         }
