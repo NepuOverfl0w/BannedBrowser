@@ -427,6 +427,10 @@ pub struct Host {
     pub header_referrer_policy: RefCell<Option<String>>,
     /// A worker's site for cookies: its creator's top-level site (CHIPS partitions it so).
     pub worker_top_site: RefCell<Option<Url>>,
+    /// HTML §8.1.4.7: the about-to-be-notified rejected promises list and the outstanding
+    /// rejected promises (held strongly here; at most `MAX_OUTSTANDING_REJECTIONS`).
+    pub rejections_pending: RefCell<Vec<ObjRef>>,
+    pub rejections_outstanding: RefCell<std::collections::VecDeque<ObjRef>>,
     /// URLPattern objects' URL patterns, by id.
     pub url_patterns: RefCell<Vec<std::sync::Arc<crate::urlpattern::UrlPattern>>>,
     pub next_fetch: Cell<u64>,
@@ -719,6 +723,8 @@ impl Host {
             preflights: RefCell::default(),
             fetch_meta: RefCell::default(),
             url_patterns: RefCell::default(),
+            rejections_pending: RefCell::default(),
+            rejections_outstanding: RefCell::default(),
             worker_top_site: RefCell::default(),
             header_referrer_policy: RefCell::default(),
             next_fetch: Cell::new(1),
@@ -764,6 +770,8 @@ impl Host {
         };
         out.extend(self.protos.borrow().iter());
         out.extend(self.ctors.borrow().iter());
+        out.extend(self.rejections_pending.borrow().iter());
+        out.extend(self.rejections_outstanding.borrow().iter());
         out.extend(self.misc.borrow().values());
         for t in self.timers.borrow().iter() {
             push(&t.callback, out);

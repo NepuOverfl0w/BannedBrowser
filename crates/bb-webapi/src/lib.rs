@@ -118,6 +118,8 @@ impl Window {
             host.ready_state.set(ReadyState::Complete);
         }
         let mut vm = Vm::new();
+        // HTML §8.1.4.7: the host tracks rejected promises without handlers.
+        vm.promise_rejections = Some(Vec::new());
         // A worker may block (Atomics.wait); a window may not.
         vm.can_block = worker.is_some();
         vm.host = Some(host.clone());
@@ -577,6 +579,7 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     vm.terminated = false;
     vm.run_jobs();
     vm.terminated = false;
+    events::track_rejections(vm, h);
     ce::flush(vm, h);
     loader::register_handlers(vm, h);
     if let Err(e) = focus::autofocus(vm, h) {

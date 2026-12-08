@@ -35,6 +35,11 @@ fn test_and_set(vm: &mut Vm, flag: &Value) -> bool {
 }
 
 impl Vm {
+    /// A promise's [[PromiseIsHandled]].
+    pub fn promise_is_handled(&self, p: ObjRef) -> bool {
+        matches!(&self.heap.obj(p).kind, Kind::Promise(d) if d.handled)
+    }
+
     pub fn is_promise(&self, v: &Value) -> bool {
         matches!(v, Value::Object(o) if matches!(self.heap.obj(*o).kind, Kind::Promise(_)))
     }
@@ -122,6 +127,13 @@ impl Vm {
         d.reject_reactions.clear();
         d.state = if fulfill { PromiseState::Fulfilled } else { PromiseState::Rejected };
         d.result = v.clone();
+        // RejectPromise step 7: HostPromiseRejectionTracker(promise, "reject").
+        let unhandled = !fulfill && !d.handled;
+        if unhandled {
+            if let Some(log) = self.promise_rejections.as_mut() {
+                log.push((p, true));
+            }
+        }
         for r in reactions {
             self.jobs.push_back(Job::Reaction { reaction: r, argument: v.clone() });
         }
@@ -140,7 +152,15 @@ impl Vm {
         let fr = Reaction { capability: cap.clone(), fulfill: true, handler: on_ful };
         let rr = Reaction { capability: cap, fulfill: false, handler: on_rej };
         let Some(d) = self.promise_data(p) else { return };
+        // PerformPromiseThen step 12: HostPromiseRejectionTracker(promise, "handle").
+        let was_unhandled = d.state == PromiseState::Rejected && !d.handled;
         d.handled = true;
+        if was_unhandled {
+            if let Some(log) = self.promise_rejections.as_mut() {
+                log.push((p, false));
+            }
+        }
+        let Some(d) = self.promise_data(p) else { return };
         match d.state {
             PromiseState::Pending => {
                 d.fulfill_reactions.push(fr);

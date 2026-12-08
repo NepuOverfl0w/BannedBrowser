@@ -279,6 +279,9 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ("ports", 'P', Value::Undefined),
             ("source", 'a', Value::Null),
         ],
+        C::PromiseRejectionEvent => {
+            vec![("promise", 'O', Value::Undefined), ("reason", 'a', Value::Undefined)]
+        }
         C::ErrorEvent => vec![
             ("colno", 'l', Value::Number(0.0)),
             ("error", 'a', Value::Undefined),
@@ -363,6 +366,9 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 }
                 v
             }
+            // A required `object` member.
+            ('O', Value::Object(_)) => v,
+            ('O', _) => return vm.type_error(&format!("{name} must be an object")),
             ('F', _) => {
                 if !vm.host_data(&v).is_some_and(|(k, _)| k == C::FormData as u32) {
                     return vm.type_error("FormDataEvent needs a FormData formData");
@@ -2008,4 +2014,107 @@ pub fn report_exception(vm: &mut Vm, err: Value) {
         crate::worker::unhandled_error(&h, &msg);
         h.errors.borrow_mut().push(msg);
     }
+}
+
+// ---- unhandled promise rejections (HTML §8.1.4.7) ----
+
+/// At most this many outstanding rejected promises are kept for `rejectionhandled`.
+const MAX_OUTSTANDING_REJECTIONS: usize = 10_000;
+
+/// HostPromiseRejectionTracker's calls since the last checkpoint, then "notify about
+/// rejected promises": a task fires `unhandledrejection` for each newly rejected promise
+/// that still has no handler.
+pub fn track_rejections(vm: &mut Vm, h: &Rc<Host>) {
+    let log = vm.promise_rejections.as_mut().map(std::mem::take).unwrap_or_default();
+    for (p, rejected) in log {
+        if rejected {
+            h.rejections_pending.borrow_mut().push(p);
+            continue;
+        }
+        // "handle": a promise not yet notified about is simply dropped from the list.
+        let mut pending = h.rejections_pending.borrow_mut();
+        if let Some(i) = pending.iter().position(|x| *x == p) {
+            pending.remove(i);
+            continue;
+        }
+        drop(pending);
+        let mut outstanding = h.rejections_outstanding.borrow_mut();
+        let Some(i) = outstanding.iter().position(|x| *x == p) else { continue };
+        outstanding.remove(i);
+        drop(outstanding);
+        let f = bb_js::vm::realm::native_with(vm, "", 1, fire_rejection_handled, false, Vec::new());
+        h.tasks.borrow_mut().push_back(crate::host::Task::Call(
+            Value::Object(f),
+            Value::Undefined,
+            vec![Value::Object(p)],
+        ));
+    }
+    let list = std::mem::take(&mut *h.rejections_pending.borrow_mut());
+    if list.is_empty() {
+        return;
+    }
+    let f = bb_js::vm::realm::native_with(vm, "", 1, notify_rejections, false, Vec::new());
+    let promises = list.into_iter().map(Value::Object).collect();
+    let arr = vm.new_array(promises);
+    h.tasks.borrow_mut().push_back(crate::host::Task::Call(
+        Value::Object(f),
+        Value::Undefined,
+        vec![Value::Object(arr)],
+    ));
+}
+
+fn rejection_event(vm: &mut Vm, h: &Host, ty: &str, p: ObjRef, cancelable: bool) -> ObjRef {
+    let flags = INITIALIZED | TRUSTED | if cancelable { CANCELABLE } else { 0 };
+    let e = new_event(vm, h, C::PromiseRejectionEvent, None, ty, flags);
+    let reason = match vm.promise_result(&Value::Object(p)) {
+        Some(Err(r)) => r,
+        _ => Value::Undefined,
+    };
+    set_field(vm, e, "promise", Value::Object(p));
+    set_field(vm, e, "reason", reason);
+    e
+}
+
+/// The task of "notify about rejected promises" (step 2).
+fn notify_rejections(vm: &mut Vm, c: NativeCall) -> R {
+    let h = host(vm)?;
+    let Value::Object(arr) = c.arg(0) else { return Ok(Value::Undefined) };
+    let promises = crate::host::sequence(vm, &Value::Object(arr))?;
+    for p in promises {
+        let Value::Object(p) = p else { continue };
+        if vm.promise_is_handled(p) {
+            continue;
+        }
+        let Some(g) = h.window.get() else { continue };
+        let e = rejection_event(vm, &h, "unhandledrejection", p, true);
+        let not_handled = !matches!(dispatch(vm, &h, e, Value::Object(g)), Ok(false));
+        if not_handled {
+            let reason = match vm.promise_result(&Value::Object(p)) {
+                Some(Err(r)) => vm.describe(&r),
+                _ => String::new(),
+            };
+            h.console.borrow_mut().push(format!("Uncaught (in promise) {reason}"));
+        }
+        if !vm.promise_is_handled(p) {
+            let mut outstanding = h.rejections_outstanding.borrow_mut();
+            if outstanding.len() >= MAX_OUTSTANDING_REJECTIONS {
+                outstanding.pop_front();
+            }
+            outstanding.push_back(p);
+        }
+    }
+    Ok(Value::Undefined)
+}
+
+/// The task the "handle" operation queues for an outstanding rejected promise.
+fn fire_rejection_handled(vm: &mut Vm, c: NativeCall) -> R {
+    let h = host(vm)?;
+    let (Value::Object(p), Some(g)) = (c.arg(0), h.window.get()) else { return Ok(Value::Undefined) };
+    let e = rejection_event(vm, &h, "rejectionhandled", p, false);
+    let _ = dispatch(vm, &h, e, Value::Object(g));
+    Ok(Value::Undefined)
+}
+
+pub fn setup_promise_rejection_event(vm: &mut Vm, proto: ObjRef) {
+    define_fields(vm, proto, C::PromiseRejectionEvent, &[]);
 }

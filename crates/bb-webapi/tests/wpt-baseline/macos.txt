@@ -4062,6 +4062,7 @@ service-workers/service-worker/registration-updateviacache.https.html	register-w
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-none-then-all
 service-workers/service-worker/registration-updateviacache.https.html	register-with-updateViaCache-undefined-then-all
 service-workers/service-worker/resource-timing-bodySize.https.html	*
+service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	*
 service-workers/service-worker/resource-timing-cross-origin-server-timing.https.html	Timing allow check for subresource responses handled by Service Worker
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (cors).
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (no-cors).
@@ -4124,6 +4125,7 @@ service-workers/service-worker/tentative/fetch-event-download-fallback.https.htm
 service-workers/service-worker/tentative/fetch-event-download-out-of-scope.https.html	Download FetchEvent fires only for URLs within the SW registration scope.
 service-workers/service-worker/tentative/fetch-event-download-respond-with.https.html	event.respondWith() is accepted for a download FetchEvent.
 service-workers/service-worker/tentative/fetch-event-download.https.html	FetchEvent fires for <a download> with destination "".
+service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	*
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource with Timing-Allow-Origin exposes router source types
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Cross-origin subresource without Timing-Allow-Origin does not expose router source types
 service-workers/service-worker/tentative/static-router/static-router-resource-timing.https.html	Main resource fallback to the network when there is no cache entry and resource timing
@@ -5270,7 +5272,6 @@ workers/semantics/interface-objects/001.worker.js	The IDBOpenDBRequest interface
 workers/semantics/interface-objects/001.worker.js	The IDBRequest interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBTransaction interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The IDBVersionChangeEvent interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The PromiseRejectionEvent interface object should be exposed.
 workers/semantics/interface-objects/001.worker.js	The WebSocket interface object should be exposed.
 workers/semantics/interface-objects/003.any.js#sharedworker	The CloseEvent interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The EventSource interface object should be exposed
@@ -5285,7 +5286,6 @@ workers/semantics/interface-objects/003.any.js#sharedworker	The IDBOpenDBRequest
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBRequest interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBTransaction interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The IDBVersionChangeEvent interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The PromiseRejectionEvent interface object should be exposed
 workers/semantics/interface-objects/003.any.js#sharedworker	The WebSocket interface object should be exposed
 workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
 workers/semantics/structured-clone/dedicated.html	A subclass instance will be received as its closest transferable superclass

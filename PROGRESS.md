@@ -109,7 +109,7 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,274,666 / 1,279,778 subtests (99.6 %), 6,479 / 8,427 files fully passing**
+**Web API WPT: 1,274,668 / 1,279,778 subtests (99.6 %), 6,479 / 8,427 files fully passing**
 (5,319 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
@@ -130,7 +130,7 @@ directories count more subtests than before. The failures are in
 | `service-workers/` | 1,605 / 2,115 | 510 (static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,800 / 5,954 | 154 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
-| `workers/` | 1,411 / 1,540 | 129 (interface objects, error event locations, CSP for module imports) |
+| `workers/` | 1,413 / 1,540 | 127 (interface objects (IndexedDB, WebSocket, EventSource), error event locations, CSP for module imports) |
 | `html/browsers/history/` | 402 / 527 | 125 (`document.referrer` after `pushState`, scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 946 / 1,156 | 210 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
@@ -223,6 +223,7 @@ full. The main gaps behind the failures above:
 * **Workers:** module worker failures, data: workers'
   opaque origin, a shared worker's `performance` time origin.
 * **Encoding:** the remaining legacy multi-byte decoder differences.
+* **Missing APIs:** IndexedDB, WebSocket/CloseEvent, EventSource, Resource Timing (`PerformanceObserver`).
 * **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
   (no standard text yet).
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64

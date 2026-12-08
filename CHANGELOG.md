@@ -56,6 +56,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Unhandled promise rejections (HTML §8.1.4.7): bb-js's HostPromiseRejectionTracker, the
+  `unhandledrejection` event (cancelable; otherwise "Uncaught (in promise)" on the console)
+  after a microtask checkpoint for rejected promises still without handlers,
+  `rejectionhandled` for those handled later, and PromiseRejectionEvent, in windows and
+  workers.
 - Partitioned cookies (CHIPS): a `Partitioned` cookie (Secure only) is kept under the
   top-level site it was set in and goes only with requests under that site. Requests carry
   their client's site for cookies (`HttpRequest::site_for_cookies`: the top-level window's

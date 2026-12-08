@@ -167,6 +167,7 @@ interfaces! {
     XMLHttpRequestUpload: XMLHttpRequestEventTarget;
     ProgressEvent: Event;
     TextEncoder: None;
+    PromiseRejectionEvent: Event;
     URLPattern: None;
     TextDecoder: None;
     Storage: None;
@@ -445,6 +446,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
         C::ExtendableEvent | C::InstallEvent | C::ExtendableMessageEvent => (crate::events::event_ctor, 1),
+        C::PromiseRejectionEvent => (crate::events::event_ctor, 2),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
@@ -519,6 +521,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::XMLHttpRequest
             | C::XMLHttpRequestUpload
             | C::TextEncoder
+            | C::PromiseRejectionEvent
             | C::URLPattern
             | C::TextDecoder
             | C::Blob
@@ -749,6 +752,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),
+        C::PromiseRejectionEvent => crate::events::setup_promise_rejection_event(vm, proto),
         C::Window => {
             crate::window::setup_window(vm, proto);
             crate::selection::setup_window(vm, proto);

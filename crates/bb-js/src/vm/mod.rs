@@ -149,6 +149,10 @@ pub struct Vm {
     name_keys: HashMap<usize, (Rc<str>, PropKey)>,
     /// The job queue (§9.5): run by `run_jobs`.
     pub(crate) jobs: std::collections::VecDeque<Job>,
+    /// HostPromiseRejectionTracker (ECMA-262 §27.2.1.9) calls, when the host turned tracking
+    /// on: (promise, true) for "reject" of a promise without handlers, (promise, false) for
+    /// "handle" of a rejected one that had none. The host takes them (they are GC roots).
+    pub promise_rejections: Option<Vec<(ObjRef, bool)>>,
     /// Loaded modules (§16.2.1.5) and their records by key.
     pub(crate) modules: Vec<module::ModuleRecord>,
     pub(crate) module_map: HashMap<String, usize>,
@@ -298,6 +302,7 @@ impl Vm {
             caller_realm: 0,
             yield_raw: false,
             jobs: Default::default(),
+            promise_rejections: None,
             modules: Vec::new(),
             module_map: HashMap::default(),
             loader: None,
@@ -608,6 +613,9 @@ impl Vm {
         roots.values.extend(self.async_waits.iter().map(|w| w.resolve.clone()));
         for j in &self.jobs {
             j.trace(&mut roots.objects);
+        }
+        if let Some(r) = &self.promise_rejections {
+            roots.objects.extend(r.iter().map(|x| x.0));
         }
         for m in &self.modules {
             m.trace(&mut roots);

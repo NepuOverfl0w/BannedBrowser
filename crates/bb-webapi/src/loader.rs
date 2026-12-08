@@ -696,6 +696,9 @@ pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) {
     }
     vm.run_jobs();
     vm.terminated = false;
+    if let Ok(h) = crate::host::host(vm) {
+        crate::events::track_rejections(vm, &h);
+    }
 }
 
 fn fire_at(vm: &mut Vm, h: &Host, n: NodeRef, ty: &str) {
