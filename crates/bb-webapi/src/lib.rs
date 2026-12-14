@@ -50,6 +50,7 @@ mod multipart;
 pub mod mutation;
 pub mod net;
 pub mod offscreen;
+pub mod paint;
 pub mod perf;
 mod pi_attrs;
 pub mod port;
@@ -364,6 +365,11 @@ impl Window {
         // canvases in the rendering update.
         for h in frames::family(&self.host) {
             offscreen::push_frames(&h);
+        }
+        // Paint Timing §4.2: each document's first paint and first contentful paint.
+        for h in frames::family(&self.host) {
+            let realm = h.frames.borrow().realm;
+            ran |= self.vm.try_in_realm(realm, |vm| paint::mark_paint_timing(vm, &h)).unwrap_or(false);
         }
         ran
     }

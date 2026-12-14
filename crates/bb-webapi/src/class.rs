@@ -178,6 +178,7 @@ interfaces! {
     PerformanceResourceTiming: PerformanceEntry;
     PerformanceNavigationTiming: PerformanceResourceTiming;
     PerformanceServerTiming: None;
+    PerformancePaintTiming: PerformanceEntry;
     PerformanceTiming: None;
     PerformanceNavigation: None;
     PerformanceObserver: None;
@@ -818,6 +819,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceResourceTiming => crate::perf::setup_resource_timing(vm, proto),
         C::PerformanceNavigationTiming => crate::perf::setup_navigation_timing(vm, proto),
         C::PerformanceServerTiming => crate::perf::setup_server_timing(vm, proto),
+        C::PerformancePaintTiming => crate::perf::setup_paint_timing(vm, proto),
         C::PerformanceTiming => crate::perf::setup_timing(vm, proto),
         C::PerformanceNavigation => crate::perf::setup_navigation(vm, proto, ctor),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),

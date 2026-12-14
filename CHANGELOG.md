@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `paint-timing/`; `bb-webapi`'s `paint_timing` test covers the entries'
+  order, timing, uniqueness and observers.
 - WPT now covers `server-timing/`. The runner's test documents carry their fixture
   response's `Server-Timing` and `Content-Encoding` into their navigation entry, its img
   elements load through Fetch, and its scripts' responses reach Resource Timing.
@@ -77,6 +79,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Paint Timing: PerformancePaintTiming entries (`first-paint`, `first-contentful-paint`,
+  the `paint` entry type, `paintTime`; `presentationTime` is null) marked in the
+  rendering update (`paint.rs`). Without a layout in bb-webapi, what painted comes from
+  the document and the embedder's computed styles: an element is rendered unless it or an
+  ancestor is `display: none` or `opacity: 0`, or it isn't `visibility: visible`; first
+  paint is the first rendered background or content, first contentful paint the first
+  rendered non-whitespace text, available image, SVG, canvas with a context, background
+  `url()` image or text control value. Positions and transforms aren't considered.
+- bb-style serializes `background-image` among the computed values (`url("…")` or a
+  gradient per layer, or `none`), so getComputedStyle reports it.
 - `window.stop()` (HTML "stop loading"): the window's ongoing navigation is dropped and
   its document, and its frames' documents, are aborted: every fetch in flight that isn't
   keepalive ends as a network error (fetch() rejects, XHR fires `error`, images and

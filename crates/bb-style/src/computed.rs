@@ -747,6 +747,40 @@ fn lpa(v: &LPA) -> String {
 
 /// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
 /// `used` is the element's content box size from layout, for width and height.
+/// `background-image`'s computed value: `none`, or each layer's image (`url("…")`, or a
+/// gradient with its angle and stops), comma-separated.
+fn background_image(layers: &[BgLayer]) -> String {
+    if layers.iter().all(|l| l.image.is_none()) {
+        return "none".to_string();
+    }
+    let stops = |stops: &[GradientStop]| {
+        stops
+            .iter()
+            .map(|st| match &st.pos {
+                Some(p) => format!("{} {}", css_color(st.color), lp(p)),
+                None => css_color(st.color),
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    layers
+        .iter()
+        .map(|l| match &l.image {
+            None => "none".to_string(),
+            Some(Image::Url(u)) => format!("url(\"{}\")", u.replace('\\', "\\\\").replace('"', "\\\"")),
+            Some(Image::LinearGradient { angle, stops: st, repeating }) => {
+                let f = if *repeating { "repeating-linear-gradient" } else { "linear-gradient" };
+                format!("{f}({angle}deg, {})", stops(st))
+            }
+            Some(Image::RadialGradient { stops: st, repeating }) => {
+                let f = if *repeating { "repeating-radial-gradient" } else { "radial-gradient" };
+                format!("{f}({})", stops(st))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, String)> {
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
@@ -757,6 +791,7 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("visibility", keyword(&s.visibility));
     put("color", css_color(s.color));
     put("background-color", css_color(s.background_color));
+    put("background-image", background_image(&s.background));
     put("opacity", format!("{}", s.opacity));
     put("z-index", s.z_index.map_or("auto".to_string(), |z| z.to_string()));
     put("font-family", s.font_family.join(", "));

@@ -142,7 +142,7 @@ fn observers_see_the_entry_after_load() {
          var e = performance.getEntriesByType('navigation')[0];\
          log.push(e.fetchStart, e.nextHopProtocol === '', e.transferSize);",
     );
-    assert_eq!(got, "mark,measure,navigation,resource|0|true|0|observed|navigation|3");
+    assert_eq!(got, "mark,measure,navigation,paint,resource|0|true|0|observed|navigation|3");
 }
 
 #[test]

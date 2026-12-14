@@ -69,6 +69,7 @@ const DIRS: &[&str] = &[
     "IndexedDB",
     "navigation-timing",
     "server-timing",
+    "paint-timing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

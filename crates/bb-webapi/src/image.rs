@@ -89,6 +89,16 @@ impl Images {
     pub fn get(&self, n: NodeRef) -> Option<&Request> {
         self.requests.get(&n.pack())
     }
+
+    /// How many img elements have a complete current request (Paint Timing's change check).
+    pub fn completed(&self) -> usize {
+        self.requests.values().filter(|r| r.state == State::Complete).count()
+    }
+}
+
+/// Whether img `n` has an available image (its current request is complete and has pixels).
+pub fn available(h: &Host, n: NodeRef) -> bool {
+    natural(h, n).is_some_and(|(w, ht)| w > 0 && ht > 0)
 }
 
 /// A srcset's URL to use: its 1x (or density-less) candidate, else its first (HTML

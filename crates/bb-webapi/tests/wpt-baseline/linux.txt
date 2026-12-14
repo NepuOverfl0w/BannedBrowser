@@ -3794,6 +3794,49 @@ navigation-timing/test-performance-attributes-exist-in-object.html	*
 navigation-timing/test-performance-attributes.sub.html	Check that performance.timing has reasonable values for secureConnectionStart and other attributes
 navigation-timing/test-timing-attributes-dependent-on-document-load.html	Navigation Timing 2 WPT
 navigation-timing/test-timing-client-redirect.html	*
+paint-timing/fcp-only/fcp-after-scroll.html	*
+paint-timing/fcp-only/fcp-after-scroll.html	First contentful paint is reported even though a scroll event was dispatched before it.
+paint-timing/fcp-only/fcp-background-size.html	First contentful paint fires due to background size.
+paint-timing/fcp-only/fcp-bg-image-set.html	*
+paint-timing/fcp-only/fcp-bg-image-set.html	First contentful paint fires due to background image in image-set.
+paint-timing/fcp-only/fcp-border-image-with-svg.html	*
+paint-timing/fcp-only/fcp-border-image-with-svg.html	Border image triggers First Contentful Paint.
+paint-timing/fcp-only/fcp-border-image.html	*
+paint-timing/fcp-only/fcp-border-image.html	Border image triggers First Contentful Paint.
+paint-timing/fcp-only/fcp-invisible-3d-rotate-descendant.html	First contentful paint fires due to its ancestor getting rotating into view.
+paint-timing/fcp-only/fcp-invisible-3d-rotate.html	First contentful paint fires due to 3d rotation into view.
+paint-timing/fcp-only/fcp-invisible-scale-transition.html	First contentful paint fires when revealed during transition.
+paint-timing/fcp-only/fcp-invisible-scale.html	First contentful paint fires due to scale becoming positive.
+paint-timing/fcp-only/fcp-out-of-bounds-translate.html	First contentful paint fires due to transform-based intersection with document.
+paint-timing/fcp-only/fcp-out-of-bounds.html	First contentful paint fires due to intersection with document.
+paint-timing/fcp-only/fcp-pseudo-element-display.html	*
+paint-timing/fcp-only/fcp-pseudo-element-display.html	First contentful paint fires due to pseudo-element text.
+paint-timing/fcp-only/fcp-pseudo-element-image.html	*
+paint-timing/fcp-only/fcp-pseudo-element-image.html	First contentful paint fires due to pseudo-element image.
+paint-timing/fcp-only/fcp-pseudo-element-opacity.html	*
+paint-timing/fcp-only/fcp-pseudo-element-opacity.html	First contentful paint fires due to pseudo-element getting positive opacity.
+paint-timing/fcp-only/fcp-pseudo-element-text.html	*
+paint-timing/fcp-only/fcp-pseudo-element-text.html	First contentful paint fires due to pseudo-element text.
+paint-timing/fcp-only/fcp-pseudo-element-visibility.html	*
+paint-timing/fcp-only/fcp-pseudo-element-visibility.html	First contentful paint fires due to pseudo-element becoming visible.
+paint-timing/fcp-only/fcp-svg.html	First contentful paint fires when SVG becomes contentful.
+paint-timing/fcp-only/fcp-typographic-pseudo.html	First contentful paint fires only when some of the text is visible, considering ::first-letter.
+paint-timing/fcp-only/fcp-video-frame.html	*
+paint-timing/fcp-only/fcp-video-frame.html	Video should become contentful when first frame is loaded
+paint-timing/fcp-only/fcp-with-rtl.html	FCP should fire when coordinates are negative, if within document scrollable area
+paint-timing/fcp-only/mask-image.html	*
+paint-timing/fcp-only/mask-image.html	Mask image triggers First Contentful Paint.
+paint-timing/fcp-only/replaced-content-image.html	*
+paint-timing/fcp-only/replaced-content-image.html	Replaced content image triggers First Contentful Paint.
+paint-timing/first-contentful-canvas-webgl2.html	First contentful paint fires due to webgl2 canvas render.
+paint-timing/first-contentful-svg.html	*
+paint-timing/first-contentful-svg.html	First contentful paint fires due to svg.
+paint-timing/first-paint-only/child-painting-first-image.html	*
+paint-timing/first-paint-only/child-painting-first-image.html	Parent frame ignores paint-timing events fired from child image rendering.
+paint-timing/first-paint-only/sibling-painting-first-image.html	*
+paint-timing/first-paint-only/sibling-painting-first-image.html	Frame ignores paint-timing events fired from sibling frame.
+paint-timing/with-lcp/fcp-document-opacity-image.html	Test that FCP after opacity change is not a larger value than LCP
+paint-timing/with-lcp/fcp-document-opacity-text.html	Test that FCP after opacity change is not a larger value than LCP
 performance-timeline/back-forward-cache-restoration.tentative.html	*
 performance-timeline/back-forward-cache-restoration.tentative.html	Performance API for the back forward cache restoration entry.
 performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js	PerformanceObserver without buffered flag set to false cannot see past entries.
@@ -3806,7 +3849,6 @@ performance-timeline/droppedentriescount.any.js#worker	*
 performance-timeline/droppedentriescount.any.js#worker	Dropped entries counted even if observer was not registered at the time.
 performance-timeline/droppedentriescount.any.js#worker	Dropped entries only surfaced on the first callback.
 performance-timeline/droppedentriescount.any.js#worker	Dropped entries surfaced after an observe() call!
-performance-timeline/getEntriesByName-sort.html	getEntriesByName() sorts the paint entry by startTime
 performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute id
 performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute navigationId
 performance-timeline/idlharness.any.js#serviceworker	PerformanceEntry interface: attribute id

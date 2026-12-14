@@ -29,7 +29,7 @@ const E_DETAIL: usize = 4;
 
 /// The entry types this user agent supports (Performance Timeline §5.4 "supported entry
 /// types"), sorted: a window's, and a worker's (no navigation entries).
-const SUPPORTED: &[&str] = &["mark", "measure", "navigation", "resource"];
+const SUPPORTED: &[&str] = &["mark", "measure", "navigation", "paint", "resource"];
 const SUPPORTED_WORKER: &[&str] = &["mark", "measure", "resource"];
 
 fn supported(h: &Host) -> &'static [&'static str] {
@@ -208,6 +208,8 @@ pub struct PerfState {
     /// once fetched, its fetch; the new window takes them (`adopt_navigation`).
     pub nav_start: Option<f64>,
     pub nav_fetch: Option<NavFetch>,
+    /// Paint Timing's state (paint.rs).
+    pub paint: crate::paint::PaintState,
 }
 
 impl Default for PerfState {
@@ -226,6 +228,7 @@ impl Default for PerfState {
             nav: NavState::default(),
             nav_start: None,
             nav_fetch: None,
+            paint: Default::default(),
         }
     }
 }
@@ -1885,6 +1888,49 @@ pub fn setup_server_timing(vm: &mut Vm, proto: ObjRef) {
         let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
         let o = vm.new_object();
         for (i, name) in ["name", "duration", "description"].into_iter().enumerate() {
+            let v = slot(vm, e, i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+// ---- Paint Timing ----
+
+/// Paint Timing §4.3 "report paint timing": a PerformancePaintTiming entry named `name`
+/// (first-paint or first-contentful-paint) at `time`, added to the performance entry buffer
+/// and queued to observers. Its paintTime is that time; presentationTime is null (the
+/// embedder doesn't say when the frame was shown).
+pub fn paint_entry(vm: &mut Vm, h: &Host, name: &str, time: f64) {
+    let e = new_entry(vm, h, C::PerformancePaintTiming, None, name, "paint", time, 0.0, Value::Null);
+    if let Some(ho) = vm.host_obj_mut(e) {
+        ho.slots.push(Value::Number(time));
+        ho.slots.push(Value::Null);
+    }
+    queue_entry(vm, h, e, true);
+}
+
+pub fn setup_paint_timing(vm: &mut Vm, proto: ObjRef) {
+    fn field(vm: &mut Vm, c: &NativeCall, i: usize) -> R {
+        this_of(vm, &c.this, C::PerformancePaintTiming)?;
+        let Value::Object(o) = c.this else { return Ok(Value::Undefined) };
+        Ok(slot(vm, o, E_DETAIL + 1 + i))
+    }
+    // The PaintTimingMixin.
+    attr(vm, proto, "paintTime", |vm, c| field(vm, &c, 0), None);
+    attr(vm, proto, "presentationTime", |vm, c| field(vm, &c, 1), None);
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformancePaintTiming)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let o = vm.new_object();
+        for (name, i) in [
+            ("name", E_NAME),
+            ("entryType", E_TYPE),
+            ("startTime", E_START),
+            ("duration", E_DURATION),
+            ("paintTime", E_DETAIL + 1),
+            ("presentationTime", E_DETAIL + 2),
+        ] {
             let v = slot(vm, e, i);
             vm.create_data_property(o, PropKey::named(name), v)?;
         }
