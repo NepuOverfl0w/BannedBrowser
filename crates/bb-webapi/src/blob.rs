@@ -239,7 +239,6 @@ fn convert_line_endings(s: &str) -> String {
     out
 }
 
-
 fn proto_of(vm: &mut Vm, nt: ObjRef) -> JsResult<Option<ObjRef>> {
     Ok(match vm.get(nt, &PropKey::lit("prototype"))? {
         Value::Object(p) => Some(p),
