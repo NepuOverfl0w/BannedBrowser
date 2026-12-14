@@ -9,6 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `event-timing/`; `bb-webapi`'s `event_timing` test covers entries,
+  durations, thresholds, interaction ids, first-input and eventCounts. The runner's
+  `test_driver` emulation now sends boundary events when the pointer moves to another
+  element, `dblclick` for a double click, clicks for Space and Enter on buttons and links,
+  and keeps pressed buttons between action sequences.
 - WPT now covers `paint-timing/`; `bb-webapi`'s `paint_timing` test covers the entries'
   order, timing, uniqueness and observers.
 - WPT now covers `server-timing/`. The runner's test documents carry their fixture
@@ -79,6 +84,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Event Timing (`event_timing.rs`): PerformanceEventTiming entries for trusted input
+  events in windows (the `event` and `first-input` entry types; `processingStart`,
+  `processingEnd`, `cancelable`, `target` (null once disconnected), `interactionId`, and the
+  tentative `targetSelector`), with durations measured to the next rendering update and
+  rounded to 8 ms. Observers get entries of at least their `durationThreshold` (104 ms by
+  default, 16 at least); entries of 104 ms or more are buffered for `buffered` observers but
+  not on the performance timeline. A pointerdown's entry waits for its pointerup (or
+  pointercancel or contextmenu), whose click shares its interaction id, as a keydown's
+  keypress and keyup share theirs. `performance.eventCounts` (EventCounts, a maplike) and
+  `performance.interactionCount`.
 - Paint Timing: PerformancePaintTiming entries (`first-paint`, `first-contentful-paint`,
   the `paint` entry type, `paintTime`; `presentationTime` is null) marked in the
   rendering update (`paint.rs`). Without a layout in bb-webapi, what painted comes from

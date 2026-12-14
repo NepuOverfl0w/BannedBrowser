@@ -111,7 +111,7 @@ pub fn is_html_doc(h: &Host, d: u32) -> bool {
 }
 
 /// Element.tagName / Node.nodeName of an element (DOM §4.9 "HTML-uppercased qualified name").
-fn tag_name(h: &Host, doc: u32, e: &bb_dom::ElementData) -> String {
+pub(crate) fn tag_name(h: &Host, doc: u32, e: &bb_dom::ElementData) -> String {
     let q = match &e.prefix {
         Some(p) => format!("{p}:{}", e.name),
         None => e.name.clone(),

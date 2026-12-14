@@ -23,6 +23,7 @@ pub mod css;
 mod data_transfer;
 pub mod details;
 pub mod dom;
+pub mod event_timing;
 pub mod events;
 pub mod eventsource;
 pub mod exception;
@@ -370,6 +371,8 @@ impl Window {
         for h in frames::family(&self.host) {
             let realm = h.frames.borrow().realm;
             ran |= self.vm.try_in_realm(realm, |vm| paint::mark_paint_timing(vm, &h)).unwrap_or(false);
+            // Event Timing §4.7: the entries of the events dispatched since the last update.
+            ran |= self.vm.try_in_realm(realm, |vm| event_timing::report(vm, &h)).unwrap_or(false);
         }
         ran
     }

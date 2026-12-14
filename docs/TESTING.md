@@ -79,7 +79,10 @@
   installs it only when `Embedder::test_driver` says so, never in the browser.
   * `click`, action sequences (pointer moves, downs and ups, key downs and ups, pauses) and
     `send_keys` send pointer, mouse and key events, each in a task of its own, with user
-    activation.
+    activation. Moving the pointer to another element (a click moves it first) sends the
+    boundary events (out, leave, over, enter); a second click on the same element soon
+    after sends `dblclick`; Space on a button or check box and Enter on a button or link
+    send a click. Pressed buttons stay pressed between action sequences.
   * There's no layout, so a click goes straight to the element it names: no hit testing,
     no scrolling into view. Input at an iframe goes to the body of its document, where
     hit testing would send it.
@@ -138,6 +141,7 @@ Besides WPT, each feature has tests that use the real engine paths:
 | Font loading | `bb-text`: `woff` (WOFF 1.0 unwrapping, malformed files). `bb-webapi`: `fonts` (FontFace sources and descriptors, document.fonts events and ready, check/load, canvas text with loaded faces, CSS-connected faces from `@font-face` rules, text spacing and the enumerated text styles) |
 | Resource Timing | `bb-webapi`: `resource_timing` (entries for fetch() and XHR with phases from the transport's timing, redirects, CORS-protected sizes and status, the timing allow check, no-cors entries, the buffer limit, `resourcetimingbufferfull` and `clearResourceTimings`) |
 | Performance | `bb-webapi`: `performance` (now() and timeOrigin coarsened, mark()/measure() and their argument errors, the entry buffer's getters, PerformanceObserver with entryTypes, buffered types, takeRecords and disconnect, supportedEntryTypes) |
+| Event Timing | `bb-webapi`: `event_timing` (a press's entries held to its end and sharing an interaction id, durations from the rendering update, durationThreshold, first-input, eventCounts, interactionCount, targetSelector, untrusted events unmeasured). WPT `event-timing/` |
 | Paint Timing | `bb-webapi`: `paint_timing` (first paint and first contentful paint once text appears, not for whitespace, reported once, to observers) and the transparency unit test in `paint.rs`. WPT `paint-timing/` |
 | Server Timing | `bb-webapi`: the Server-Timing parser's unit test (`perf.rs`), and `navigation_timing` (a navigation entry's `serverTiming`). WPT `server-timing/` |
 | Navigation Timing | `bb-webapi`: `navigation_timing` (the navigation entry's fetch phases from a navigation fetch and its load timing, `performance.timing` and `performance.navigation` with the reload type, hidden cross-origin redirects, observers and supported entry types). WPT `navigation-timing/` |

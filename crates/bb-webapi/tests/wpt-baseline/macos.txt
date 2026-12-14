@@ -1225,6 +1225,21 @@ encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer det
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
+event-timing/TapToStopFling.html	*
+event-timing/TapToStopFling.html	Event Timing: test that the second pointerdown event that happens during fling does not have interaction id.
+event-timing/crossiframe.html	*
+event-timing/event-click-visibilitychange.html	*
+event-timing/event-retarget.html	Event Timing: target reports the last Event Target, i.e. nothing from shadow DOM.
+event-timing/first-input-shadow-dom.html	Event Timing: test first input on shadow DOM.
+event-timing/interactionid-keypress.html	Event Timing: compare event timing interactionId for keypress.
+event-timing/interactionid-label-click.html	*
+event-timing/interactionid-label-click.html	Event Timing: interactionId for clicks forwarded form controls is zero.
+event-timing/interactionid-press-key-as-input.html	Event Timing: compare event timing interactionId for key press as input.
+event-timing/modal-dialog-interrupt-paint.html	Event Timing: showing modal dialogs is an alternative end point.
+event-timing/selection-autoscroll.html	*
+event-timing/selection-autoscroll.html	Event Timing: test that the events received in PerformanceObserver during an active text selection autoscroll does not have interaction id.
+event-timing/shadow-dom-null-target.html	*
+event-timing/shadow-dom-null-target.html	Event Timing: Move pointer within shadow DOM should create event-timing entry with null target.
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise

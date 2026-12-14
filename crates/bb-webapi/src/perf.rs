@@ -29,7 +29,7 @@ const E_DETAIL: usize = 4;
 
 /// The entry types this user agent supports (Performance Timeline §5.4 "supported entry
 /// types"), sorted: a window's, and a worker's (no navigation entries).
-const SUPPORTED: &[&str] = &["mark", "measure", "navigation", "paint", "resource"];
+const SUPPORTED: &[&str] = &["event", "first-input", "mark", "measure", "navigation", "paint", "resource"];
 const SUPPORTED_WORKER: &[&str] = &["mark", "measure", "resource"];
 
 fn supported(h: &Host) -> &'static [&'static str] {
@@ -210,6 +210,10 @@ pub struct PerfState {
     pub nav_fetch: Option<NavFetch>,
     /// Paint Timing's state (paint.rs).
     pub paint: crate::paint::PaintState,
+    /// Event Timing's state (event_timing.rs), and its buffer of `event` entries (which
+    /// aren't available from the performance timeline, Event Timing §2.1).
+    pub events: crate::event_timing::EventTimingState,
+    event_entries: Vec<ObjRef>,
 }
 
 impl Default for PerfState {
@@ -229,6 +233,8 @@ impl Default for PerfState {
             nav_start: None,
             nav_fetch: None,
             paint: Default::default(),
+            events: Default::default(),
+            event_entries: Vec::new(),
         }
     }
 }
@@ -262,6 +268,8 @@ struct Observer {
     kind: u8,
     /// Its options list: the entry types of each PerformanceObserverInit.
     options: Vec<Vec<String>>,
+    /// The durationThreshold for `event` entries (Event Timing §4.5), when given.
+    threshold: Option<f64>,
 }
 
 impl PerfState {
@@ -278,6 +286,8 @@ impl PerfState {
         out.extend(self.entries.iter().copied());
         out.extend(self.resources.iter().copied());
         out.extend(self.secondary.iter().copied());
+        out.extend(self.event_entries.iter().copied());
+        self.events.trace(out);
         for &i in &self.registered {
             let o = &self.observers[i];
             out.extend(o.obj);
@@ -376,6 +386,29 @@ pub fn install_window(vm: &mut Vm, h: &Host) {
                 this_of(vm, &c.this, C::Performance)?;
                 let h = host(vm)?;
                 Ok(legacy_object(vm, &h, C::PerformanceNavigation))
+            },
+            None,
+        );
+        // Event Timing §2.3: eventCounts and interactionCount ([Exposed=Window]).
+        attr(
+            vm,
+            proto,
+            "eventCounts",
+            |vm, c| {
+                this_of(vm, &c.this, C::Performance)?;
+                let h = host(vm)?;
+                crate::event_timing::event_counts(vm, &h)
+            },
+            None,
+        );
+        attr(
+            vm,
+            proto,
+            "interactionCount",
+            |vm, c| {
+                this_of(vm, &c.this, C::Performance)?;
+                let h = host(vm)?;
+                Ok(Value::Number(crate::event_timing::interaction_count(&h)))
             },
             None,
         );
@@ -761,6 +794,41 @@ pub fn queue_entry(vm: &mut Vm, h: &Host, entry: ObjRef, buffer: bool) {
     }
 }
 
+/// The most `event` entries buffered (Event Timing §2.1 registry: maxBufferSize).
+const EVENT_BUFFER_SIZE: usize = 150;
+
+/// Event Timing's "should add PerformanceEventTiming" (§4.5): an observer gets an `event`
+/// entry whose duration meets its durationThreshold (104 when not given, at least 16).
+fn wants_event(o: &Observer, duration: f64) -> bool {
+    let threshold = o
+        .threshold
+        .map_or(crate::event_timing::DEFAULT_THRESHOLD, |t| t.max(crate::event_timing::MIN_THRESHOLD));
+    duration >= threshold
+}
+
+/// Queue an `event` entry of `duration` (Performance Timeline §5.1 with Event Timing's
+/// filter); `buffer` adds it to the event buffer, while that has room.
+pub fn queue_event_entry(vm: &mut Vm, h: &Host, entry: ObjRef, duration: f64, buffer: bool) {
+    let mut any = false;
+    {
+        let mut p = h.perf.borrow_mut();
+        let registered = p.registered.clone();
+        for i in registered {
+            let o = &mut p.observers[i];
+            if o.options.iter().any(|types| types.iter().any(|t| t == "event")) && wants_event(o, duration) {
+                o.buffer.push(entry);
+                any = true;
+            }
+        }
+        if buffer && p.event_entries.len() < EVENT_BUFFER_SIZE {
+            p.event_entries.push(entry);
+        }
+    }
+    if any {
+        queue_observer_task(vm, h);
+    }
+}
+
 /// §5.3 "queue the PerformanceObserver task".
 fn queue_observer_task(vm: &mut Vm, h: &Host) {
     {
@@ -956,6 +1024,10 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
     // type.
     let buffered = dict_get(vm, &options, "buffered")?;
     let buffered = (!buffered.is_undefined()).then(|| vm.to_boolean(&buffered));
+    let threshold = match dict_get(vm, &options, "durationThreshold")? {
+        Value::Undefined => None,
+        v => Some(vm.to_number(&v)?),
+    };
     let entry_types = match dict_get(vm, &options, "entryTypes")? {
         Value::Undefined => None,
         v => {
@@ -994,6 +1066,9 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
     let mut p = h.perf.borrow_mut();
     p.observers[i].kind = kind;
     p.observers[i].requires_dropped = true;
+    if threshold.is_some() {
+        p.observers[i].threshold = threshold;
+    }
     let registered = p.registered.contains(&i);
     if let Some(types) = entry_types {
         // Step 8: the supported ones only; none means nothing to observe.
@@ -1024,7 +1099,12 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
         drop(p);
         nav_entry(vm, &h);
         let p = h.perf.borrow();
-        let entries = p.timeline();
+        let entries = if ty == "event" {
+            let o = &p.observers[i];
+            p.event_entries.iter().copied().filter(|&e| wants_event(o, num(vm, e, E_DURATION))).collect()
+        } else {
+            p.timeline()
+        };
         drop(p);
         let matching: Vec<ObjRef> = entries.into_iter().filter(|&e| text(vm, e, E_TYPE) == ty).collect();
         if !matching.is_empty() {

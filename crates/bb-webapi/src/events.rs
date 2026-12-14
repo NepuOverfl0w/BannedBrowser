@@ -129,6 +129,19 @@ pub fn is_trusted(vm: &Vm, o: ObjRef) -> bool {
     flags(vm, o) & TRUSTED != 0
 }
 
+/// Event `o`'s timeStamp.
+pub fn time_stamp(vm: &Vm, o: ObjRef) -> f64 {
+    match slot(vm, o, S_TIME) {
+        Value::Number(n) => n,
+        _ => 0.0,
+    }
+}
+
+/// Whether event `o` is cancelable.
+pub fn is_cancelable(vm: &Vm, o: ObjRef) -> bool {
+    flags(vm, o) & CANCELABLE != 0
+}
+
 pub fn set_field(vm: &mut Vm, o: ObjRef, name: &str, v: Value) {
     if let Value::Object(x) = slot(vm, o, S_EXTRA) {
         vm.heap.obj_mut(x).props.insert(PropKey::named(name), Prop::data(v, true, true, true));
@@ -1224,6 +1237,16 @@ fn node_facts(vm: &mut Vm, h: &Host, v: &Value) -> JsResult<(bool, bool, Option<
 /// DOM §2.9 "dispatch" event `e` at `target`; returns false if it was canceled.
 pub fn dispatch(vm: &mut Vm, h: &Host, e: ObjRef, target: Value) -> JsResult<bool> {
     let ty = rstr(vm, &slot(vm, e, S_TYPE))?;
+    // Event Timing §4.6: a trusted input event's processing start and end.
+    let Some(begun) = crate::event_timing::begin(vm, h, e, &ty) else {
+        return dispatch_inner(vm, h, e, target, ty);
+    };
+    let r = dispatch_inner(vm, h, e, target.clone(), ty);
+    crate::event_timing::end(vm, h, e, &target, begun);
+    r
+}
+
+fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -> JsResult<bool> {
     // Step 1.
     flag_on(vm, e, DISPATCH, true);
     let f0 = flags(vm, e);
