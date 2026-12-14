@@ -39,6 +39,7 @@ pub mod host;
 pub mod html;
 mod html_insert;
 mod html_stream;
+pub mod idb;
 pub mod idl;
 pub mod image;
 pub mod importmap;
@@ -262,6 +263,7 @@ impl Window {
                 || !h.keepalive_bytes.borrow().is_empty()
                 || h.workers.borrow().has_messages()
                 || port::has_messages(h)
+                || idb::has_work(h)
         })
     }
 
@@ -591,6 +593,7 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     vm.terminated = false;
     vm.run_jobs();
     vm.terminated = false;
+    idb::cleanup(h);
     events::track_rejections(vm, h);
     ce::flush(vm, h);
     loader::register_handlers(vm, h);
@@ -690,6 +693,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         ran = true;
     }
     if eventsource::poll(vm, h) {
+        ran = true;
+    }
+    if idb::poll(vm, h) {
         ran = true;
     }
     // Background requests that finished.

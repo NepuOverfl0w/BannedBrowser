@@ -373,6 +373,17 @@ impl Vm {
         Ok(false)
     }
 
+    /// IsArray (§7.2.2), seeing through proxies.
+    pub fn is_array(&mut self, v: &Value) -> JsResult<bool> {
+        super::builtins::object::is_array(self, v)
+    }
+
+    /// A new Date object in the current realm with time value `t`.
+    pub fn new_date(&mut self, t: f64) -> ObjRef {
+        let p = self.realm.date_proto;
+        self.heap.alloc(super::heap::Object::new(Some(p), super::heap::Kind::Date(t)))
+    }
+
     pub fn has_own_property(&mut self, o: ObjRef, k: &PropKey) -> JsResult<bool> {
         Ok(self.get_own_property(o, k)?.is_some())
     }

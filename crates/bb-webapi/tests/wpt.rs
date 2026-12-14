@@ -66,6 +66,7 @@ const DIRS: &[&str] = &[
     "performance-timeline",
     "user-timing",
     "resource-timing",
+    "IndexedDB",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

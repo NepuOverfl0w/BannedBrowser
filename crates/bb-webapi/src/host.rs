@@ -467,6 +467,10 @@ pub struct Host {
     pub event_sources: RefCell<Vec<crate::eventsource::SourceState>>,
     /// The performance entry buffer and observers (perf.rs).
     pub perf: RefCell<crate::perf::PerfState>,
+    /// The Indexed Database connections, transactions and requests (idb/).
+    pub idb: RefCell<crate::idb::Agent>,
+    /// Set when an event listener throws (IndexedDB §5.7 "fire a success event").
+    pub listener_threw: Cell<bool>,
     /// Canvases' 2D contexts and the canvas API objects' data.
     pub canvas: RefCell<crate::canvas::CanvasState>,
     /// CSS Font Loading: FontFaces and FontFaceSets.
@@ -751,6 +755,8 @@ impl Host {
             sockets: RefCell::default(),
             event_sources: RefCell::default(),
             perf: RefCell::default(),
+            idb: RefCell::default(),
+            listener_threw: Cell::new(false),
             canvas: RefCell::default(),
             fonts: RefCell::default(),
             frames: RefCell::default(),
@@ -829,6 +835,7 @@ impl Host {
         crate::websocket::trace(self, out);
         crate::eventsource::trace(self, out);
         self.perf.borrow().trace(out);
+        self.idb.borrow().trace(out);
         self.canvas.borrow().trace(out);
         self.fonts.borrow().trace(out);
         self.frames.borrow().trace(out);

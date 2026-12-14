@@ -296,6 +296,7 @@ fn install_bars(vm: &mut Vm, g: ObjRef) {
 pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
     crate::streams::setup(vm, g);
     crate::cache::install(vm, g);
+    crate::idb::install(vm, g);
     // HTML §8.1.3.1: cross-origin isolation (COOP and COEP) isn't supported, so no global
     // is cross-origin isolated.
     attr(vm, g, "crossOriginIsolated", |_, _| Ok(Value::Bool(false)), None);

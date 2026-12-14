@@ -1049,7 +1049,7 @@ fn run_worker(s: WorkerStart) {
         }
         // Pending asynchronous I/O is not runnable work. Its completion posts
         // ToWorker::Wake; polling it with zero timeout would spin the worker.
-        let wait = if !w.host.tasks.borrow().is_empty() {
+        let wait = if !w.host.tasks.borrow().is_empty() || crate::idb::has_work(&w.host) {
             Some(Duration::ZERO)
         } else {
             w.next_timer_due().map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))

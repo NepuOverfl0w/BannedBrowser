@@ -178,6 +178,18 @@ interfaces! {
     PerformanceResourceTiming: PerformanceEntry;
     PerformanceObserver: None;
     PerformanceObserverEntryList: None;
+    IDBFactory: None;
+    IDBRequest: EventTarget;
+    IDBOpenDBRequest: IDBRequest;
+    IDBDatabase: EventTarget;
+    IDBTransaction: EventTarget;
+    IDBObjectStore: None;
+    IDBIndex: None;
+    IDBCursor: None;
+    IDBCursorWithValue: IDBCursor;
+    IDBKeyRange: None;
+    IDBRecord: None;
+    IDBVersionChangeEvent: Event;
     URLPattern: None;
     TextDecoder: None;
     Storage: None;
@@ -462,6 +474,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::EventSource => (crate::eventsource::ctor, 1),
         C::PerformanceMark => (crate::perf::mark_ctor, 1),
         C::PerformanceObserver => (crate::perf::observer_ctor, 1),
+        C::IDBVersionChangeEvent => (crate::events::event_ctor, 1),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
         C::MessageChannel => (crate::port::message_channel_ctor, 0),
@@ -547,6 +560,18 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::PerformanceResourceTiming
             | C::PerformanceObserver
             | C::PerformanceObserverEntryList
+            | C::IDBFactory
+            | C::IDBRequest
+            | C::IDBOpenDBRequest
+            | C::IDBDatabase
+            | C::IDBTransaction
+            | C::IDBObjectStore
+            | C::IDBIndex
+            | C::IDBCursor
+            | C::IDBCursorWithValue
+            | C::IDBKeyRange
+            | C::IDBRecord
+            | C::IDBVersionChangeEvent
             | C::URLPattern
             | C::TextDecoder
             | C::Blob
@@ -787,6 +812,18 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceObserver => crate::perf::setup_observer(vm, proto, ctor),
         C::PerformanceResourceTiming => crate::perf::setup_resource_timing(vm, proto),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),
+        C::IDBFactory => crate::idb::setup_factory(vm, proto),
+        C::IDBRequest => crate::idb::setup_request(vm, proto),
+        C::IDBOpenDBRequest => crate::idb::setup_open_request(vm, proto),
+        C::IDBDatabase => crate::idb::setup_database(vm, proto),
+        C::IDBTransaction => crate::idb::setup_transaction(vm, proto),
+        C::IDBObjectStore => crate::idb::setup_object_store(vm, proto),
+        C::IDBIndex => crate::idb::setup_index(vm, proto),
+        C::IDBCursor => crate::idb::setup_cursor(vm, proto),
+        C::IDBCursorWithValue => crate::idb::setup_cursor_with_value(vm, proto),
+        C::IDBKeyRange => crate::idb::setup_key_range(vm, proto, ctor),
+        C::IDBRecord => crate::idb::setup_record(vm, proto),
+        C::IDBVersionChangeEvent => crate::idb::setup_version_change_event(vm, proto),
         C::Window => {
             crate::window::setup_window(vm, proto);
             crate::selection::setup_window(vm, proto);

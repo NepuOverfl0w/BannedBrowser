@@ -292,6 +292,10 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
                 ("reason", 'v', js("")),
             ]
         }
+        // IndexedDB §4.3 IDBVersionChangeEventInit (q: unsigned long long, Q: nullable).
+        C::IDBVersionChangeEvent => {
+            vec![("oldVersion", 'q', Value::Number(0.0)), ("newVersion", 'Q', Value::Null)]
+        }
         C::ErrorEvent => vec![
             ("colno", 'l', Value::Number(0.0)),
             ("error", 'a', Value::Undefined),
@@ -395,6 +399,14 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Value::Number(n)
             }
             ('d', _) => Value::Number(vm.to_number(&v)?),
+            // WebIDL unsigned long long (§3.2.4.10): ToNumber, truncate, modulo 2^64. Values
+            // past 2^53 lose precision as doubles anyway.
+            ('Q', Value::Null) => Value::Null,
+            ('q', _) | ('Q', _) => {
+                let n = vm.to_number(&v)?;
+                let n = if n.is_finite() { n.trunc().rem_euclid(18446744073709551616.0) } else { 0.0 };
+                Value::Number(n)
+            }
             // WebIDL float: a finite number, rounded to single precision.
             ('f', _) => {
                 let n = vm.to_number(&v)?;
@@ -1168,7 +1180,9 @@ fn get_the_parent(
     composed: bool,
     first: &Value,
 ) -> JsResult<Value> {
-    let Some(n) = node_of(vm, t) else { return Ok(Value::Null) };
+    let Some(n) = node_of(vm, t) else {
+        return Ok(crate::idb::event_parent(vm, h, t).map_or(Value::Null, Value::Object));
+    };
     let first = node_of(vm, first);
     enum P {
         Node(bb_dom::NodeId),
@@ -1483,13 +1497,16 @@ fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_p
             if vm.terminated {
                 return Err(err);
             }
+            // IndexedDB §5.7: a listener's exception aborts the request's transaction.
+            h.listener_threw.set(true);
             report_exception(vm, err);
         }
         // HTML §8.1.4.4 "clean up after running script" (WebIDL runs it after each callback):
         // with no script running (the event came from a task, not dispatchEvent), a
-        // microtask checkpoint.
+        // microtask checkpoint, which ends with "cleanup Indexed Database transactions".
         if vm.stack_empty() {
             vm.run_jobs();
+            crate::idb::cleanup(h);
         }
         if flags(vm, e) & STOP_IMMEDIATE != 0 {
             break;

@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `IndexedDB/`. `bb-webapi`'s `indexeddb` test covers opening and
+  upgrading, write rules and their errors, cursors, aborts, version changes between
+  connections, keys and ranges, and opaque origins.
 - WPT now covers `hr-time/`, `performance-timeline/`, `user-timing/` and `resource-timing/`;
   the runner's fixture responses carry the bridge's network timing. The runner's pages
   have a real time origin (when the test file started) instead of 0.
@@ -67,6 +70,31 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- IndexedDB 3.0 (`indexedDB`, IDBFactory, IDBOpenDBRequest, IDBDatabase, IDBTransaction,
+  IDBObjectStore, IDBIndex, IDBCursor, IDBCursorWithValue, IDBKeyRange,
+  IDBVersionChangeEvent), in windows and workers, plus the draft's `getAllRecords()`,
+  IDBRecord and IDBGetAllOptions (`getAll({query, count, direction})`).
+  - Databases live in memory for the process, by storage key (origin and storage
+    partition, so private windows get their own); an opaque origin gets a SecurityError.
+    They don't persist across runs yet.
+  - Opening and deleting run the spec's connection queues across windows and workers:
+    `versionchange` to the other connections, `blocked` while they stay open, upgrade
+    transactions with `upgradeneeded`, VersionError for a lower version, and
+    `databases()`.
+  - Transactions are active only during the task or request event that created them and
+    commit on their own once their requests are answered (or on `commit()`). They are
+    scheduled by scope (read-only ones overlap; read/write ones and upgrades wait).
+    `abort()`, an uncanceled request error or a throwing listener aborts one. An abort
+    undoes its writes and, for an upgrade, the connection's version, store and index
+    names and the handles' deleted states; its events are queued.
+  - Keys and key paths follow §2.5 and §7 (numbers, dates, strings, binary, arrays;
+    in-line keys, key generators up to 2^53, injection into the value, multiEntry and
+    unique indexes). `createIndex()` indexes existing records in the transaction's
+    request order, and a uniqueness clash aborts the transaction with ConstraintError.
+    Requests placed before a store's rename or deletion still reach that store. A failed
+    store leaves the key generator unchanged.
+  - Cursors iterate in the four directions, with `continue()`, `continuePrimaryKey()`,
+    `advance()`, `update()` and `delete()`, seeking through the ordered records.
 - Resource Timing: fetch(), XMLHttpRequest, image, font and script requests that go through
   the Fetch layer get PerformanceResourceTiming entries.
   - bb-net records when each phase of an exchange happened (`Response::timing`: lookup,

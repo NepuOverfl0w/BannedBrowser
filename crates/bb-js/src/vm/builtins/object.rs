@@ -137,7 +137,7 @@ fn enumerable_own(vm: &mut Vm, o: ObjRef, kind: KeysKind) -> JsResult<Vec<Value>
 }
 
 /// IsArray (§7.2.2), seeing through proxies.
-pub(super) fn is_array(vm: &mut Vm, v: &Value) -> JsResult<bool> {
+pub(crate) fn is_array(vm: &mut Vm, v: &Value) -> JsResult<bool> {
     let Value::Object(o) = v else { return Ok(false) };
     match &vm.heap.obj(*o).kind {
         Kind::Array => Ok(true),

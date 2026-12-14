@@ -17,6 +17,67 @@ FileAPI/url/url-in-tags-revoke.window.js	*
 FileAPI/url/url-in-tags.window.js	*
 FileAPI/url/url-in-tags.window.js	Blob URL fragment is implemented.
 FileAPI/url/url-lifetime.html	Terminating worker revokes its URLs
+IndexedDB/back-forward-cache-open-connection.window.js	back-forward-cache-open-connection
+IndexedDB/back-forward-cache-open-transaction.window.js	back-forward-cache-open-transaction
+IndexedDB/file_support.sub.html	Composed slices of a file can be stored and retrieved from IndexedDB
+IndexedDB/file_support.sub.html	Saves and loads back File objects from IndexedDB
+IndexedDB/file_support.sub.html	Sliced file can be stored and retrieved from IndexedDB
+IndexedDB/idb-partitioned-basic.sub.html	Simple test for partitioned IndexedDB
+IndexedDB/idbfactory-databases-opaque-origin.html	IDBFactory.databases() in sandboxed iframe should reject
+IndexedDB/idbfactory-deleteDatabase-opaque-origin.html	IDBFactory.deleteDatabase() in sandboxed iframe should throw SecurityError
+IndexedDB/idbfactory-open-opaque-origin.html	IDBFactory.open() in sandboxed iframe should throw SecurityError
+IndexedDB/idbfactory-origin-isolation.html	Test to make sure that origins have separate locking schemes
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::count() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::get() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::getAll() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::getAllKeys() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::getKey() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::openCursor() method from detached <iframe> works as expected
+IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::openKeyCursor() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::add() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::clear() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::count() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::delete() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::get() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::getAll() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::getAllKeys() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::getKey() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::openCursor() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::openKeyCursor() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore-cross-realm-methods.html	Cross-realm IDBObjectStore::put() method from detached <iframe> works as expected
+IndexedDB/idbobjectstore_createIndex.any.js	Event ordering for a later deleted index
+IndexedDB/idbobjectstore_createIndex.any.js#serviceworker	Event ordering for a later deleted index
+IndexedDB/idbobjectstore_createIndex.any.js#sharedworker	Event ordering for a later deleted index
+IndexedDB/idbobjectstore_createIndex.any.js#worker	Event ordering for a later deleted index
+IndexedDB/idlharness.any.js#serviceworker	WorkerGlobalScope interface: attribute indexedDB
+IndexedDB/idlharness.any.js#sharedworker	WorkerGlobalScope interface: attribute indexedDB
+IndexedDB/idlharness.any.js#worker	WorkerGlobalScope interface: attribute indexedDB
+IndexedDB/interleaved-cursors-large.any.js#serviceworker	*
+IndexedDB/interleaved-cursors-large.any.js#sharedworker	*
+IndexedDB/interleaved-cursors-large.any.js#worker	*
+IndexedDB/interleaved-cursors-small.any.js#serviceworker	*
+IndexedDB/interleaved-cursors-small.any.js#sharedworker	*
+IndexedDB/interleaved-cursors-small.any.js#worker	*
+IndexedDB/serialize-sharedarraybuffer-throws.https.html	IndexedDB: Attempting to serialize a SharedArrayBuffer should throw
+IndexedDB/sharedarraybuffer-key.https.html	A SharedArrayBuffer can be used as an IndexedDB key
+IndexedDB/sharedarraybuffer-key.https.html	A SharedArrayBuffer in an array can be used as an IndexedDB key
+IndexedDB/sharedarraybuffer-key.https.html	A SharedArrayBuffer-backed view can be used as an IndexedDB key
+IndexedDB/storage-buckets.https.any.js	Basic test that buckets create independent databases.
+IndexedDB/storage-buckets.https.any.js	Tests trying to use indexedDB in a deleted bucket.
+IndexedDB/storage-buckets.https.any.js#serviceworker	Basic test that buckets create independent databases.
+IndexedDB/storage-buckets.https.any.js#serviceworker	Tests trying to use indexedDB in a deleted bucket.
+IndexedDB/storage-buckets.https.any.js#sharedworker	Basic test that buckets create independent databases.
+IndexedDB/storage-buckets.https.any.js#sharedworker	Tests trying to use indexedDB in a deleted bucket.
+IndexedDB/storage-buckets.https.any.js#worker	Basic test that buckets create independent databases.
+IndexedDB/storage-buckets.https.any.js#worker	Tests trying to use indexedDB in a deleted bucket.
+IndexedDB/transaction-inflight-worker-terminate.window.js	IndexedDB: terminating a worker with a readwrite and a readonly transaction in flight must not wedge the database
+IndexedDB/value-not-exposed-in-worker.tentative.html	*
+IndexedDB/value-not-exposed-in-worker.tentative.html	Reading the IDBCursorWithValue value in a worker where RTCCertificate is not exposed throws a DataCloneError
+IndexedDB/value-not-exposed-in-worker.tentative.html	Reading the get() result in a worker where RTCCertificate is not exposed throws a DataCloneError
+IndexedDB/value-not-exposed-in-worker.tentative.html	Reading the getAll() result in a worker where RTCCertificate is not exposed throws a DataCloneError
+IndexedDB/value-not-exposed-in-worker.tentative.html	Reading the getAllRecords() IDBRecord value in a worker where RTCCertificate is not exposed throws a DataCloneError
+IndexedDB/writer-starvation.any.js	*
+IndexedDB/writer-starvation.any.js#worker	*
 css/geometry/DOMRectList.html	DOMRectList indexed getter
 css/geometry/DOMRectList.html	DOMRectList item()
 css/geometry/DOMRectList.html	DOMRectList length
@@ -4509,7 +4570,6 @@ service-workers/service-worker/immutable-prototype-serviceworker.https.html	work
 service-workers/service-worker/import-scripts-redirect.https.html	*
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script doesn't redirect initially, then redirects during the update check and the body changes
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script redirects, and the body changes during the update check
-service-workers/service-worker/indexeddb.https.html	Verify Indexed DB operation in a Service Worker
 service-workers/service-worker/intercepted-referrer.https.html	document.referrer for a navigation intercepted by a Service Worker is unchanged and matches the parent URL
 service-workers/service-worker/interface-requirements-sw.https.html	URL.createObjectURL is not exposed
 service-workers/service-worker/interface-requirements-sw.https.html	xhr is not exposed
@@ -6612,8 +6672,6 @@ workers/WorkerGlobalScope_requestAnimationFrame.worker.js	WorkerGlobalScope_requ
 workers/WorkerNavigator_userAgentData.https.html	Platform version and wow64-ness on Linux and Fuchsia should contain fixed values
 workers/WorkerNavigator_userAgentData.https.html	Test that userAgentData is available in workers in secure contexts
 workers/constructors/Worker/AbstractWorker.onerror.html	AbstractWorker.onerror
-workers/data-url-shared.html	indexedDB is present
-workers/data-url.html	indexedDB is present
 workers/dedicated-worker-parse-error-failure.html	Classic worker construction for script with syntax error should dispatch an event named error.
 workers/dedicated-worker-parse-error-failure.html	Static import on classic worker should dispatch an event named error.
 workers/dedicated-worker-runtime-error-is-not-parse-error.html	Script parse error dispatches plain Event at Worker
@@ -6686,28 +6744,6 @@ workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option default for third-party
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option none for third-party
-workers/semantics/interface-objects/001.worker.js	The IDBCursor interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBCursorWithValue interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBDatabase interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBFactory interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBIndex interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBKeyRange interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBObjectStore interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBOpenDBRequest interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBRequest interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBTransaction interface object should be exposed.
-workers/semantics/interface-objects/001.worker.js	The IDBVersionChangeEvent interface object should be exposed.
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursor interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBCursorWithValue interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBDatabase interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBFactory interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBIndex interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBKeyRange interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBObjectStore interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBOpenDBRequest interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBRequest interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBTransaction interface object should be exposed
-workers/semantics/interface-objects/003.any.js#sharedworker	The IDBVersionChangeEvent interface object should be exposed
 workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
 workers/semantics/structured-clone/dedicated.html	A subclass instance will be received as its closest transferable superclass
 workers/semantics/structured-clone/dedicated.html	Growable SharedArrayBuffer

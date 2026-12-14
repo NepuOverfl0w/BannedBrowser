@@ -502,6 +502,19 @@ impl Vm {
         }
     }
 
+    /// Whether a buffer source (an ArrayBuffer, typed array or DataView) has a detached
+    /// buffer; None if `v` isn't a buffer source.
+    pub fn buffer_source_detached(&self, v: &Value) -> Option<bool> {
+        let Value::Object(o) = v else { return None };
+        let buf = match &self.heap.obj(*o).kind {
+            Kind::ArrayBuffer(_) => *o,
+            Kind::TypedArray(t) => t.buffer,
+            Kind::DataView(d) => d.buffer,
+            _ => return None,
+        };
+        Some(self.is_detached(buf))
+    }
+
     pub fn is_detached(&self, b: ObjRef) -> bool {
         matches!(&self.heap.obj(b).kind, Kind::ArrayBuffer(d) if d.bytes.is_none() && d.block.is_none())
     }

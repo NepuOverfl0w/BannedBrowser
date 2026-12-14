@@ -7,7 +7,7 @@ mod date;
 pub(super) mod iterator;
 pub(crate) mod json;
 mod number;
-mod object;
+pub(crate) mod object;
 mod selfhost;
 pub(super) use selfhost::MARK as SELF_HOSTED;
 pub(super) mod regexp;
