@@ -5979,6 +5979,8 @@ websockets/extended-payload-length.html?wpt_flags=h2	Application data is (0xFFFF
 websockets/extended-payload-length.html?wpt_flags=h2	Application data is 0xFFFF byte which means the upper bound of the 16 bit 'Extended payload length' field.
 websockets/extended-payload-length.html?wpt_flags=h2	Application data is 125 byte which means any 'Extended payload length' field isn't used at all.
 websockets/extended-payload-length.html?wpt_flags=h2	Application data is 126 byte which starts to use the 16 bit 'Extended payload length' field.
+websockets/idlharness.any.js#worker	*
+websockets/idlharness.any.js#worker	idl_test setup
 websockets/interfaces/CloseEvent/clean-close.html?wpt_flags=h2	WebSockets: wasClean, true
 websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-arraybuffer.html?wpt_flags=h2	WebSockets: bufferedAmount for ArrayBuffer
 websockets/interfaces/WebSocket/bufferedAmount/bufferedAmount-blob.html?wpt_flags=h2	WebSockets: bufferedAmount for blob

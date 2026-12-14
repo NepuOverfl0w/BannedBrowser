@@ -378,6 +378,12 @@ impl Vm {
         super::builtins::object::is_array(self, v)
     }
 
+    /// The current time as `Date.now()` returns it (the host's clock, `Vm::clock`, or the
+    /// system's).
+    pub fn date_now(&self) -> f64 {
+        super::builtins::date::now(self)
+    }
+
     /// A new Date object in the current realm with time value `t`.
     pub fn new_date(&mut self, t: f64) -> ObjRef {
         let p = self.realm.date_proto;

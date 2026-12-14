@@ -239,13 +239,6 @@ fn convert_line_endings(s: &str) -> String {
     out
 }
 
-/// The current time as Date.now() has it (a File's default lastModified).
-fn now_ms() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as f64)
-        .unwrap_or(0.0)
-}
 
 fn proto_of(vm: &mut Vm, nt: ObjRef) -> JsResult<Option<ObjRef>> {
     Ok(match vm.get(nt, &PropKey::lit("prototype"))? {
@@ -279,7 +272,8 @@ pub fn file_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let (native, ty, modified) = property_bag(vm, &c.arg(2), true)?;
     let bytes = blob_parts(vm, parts, native);
     let h = host(vm)?;
-    let modified = modified.unwrap_or_else(now_ms);
+    // A File's default lastModified is the current time as Date.now() has it.
+    let modified = modified.unwrap_or_else(|| vm.date_now());
     let proto = proto_of(vm, nt)?;
     Ok(Value::Object(new_blob(vm, &h, bytes, &ty, Some((&name, modified)), proto)))
 }
@@ -788,7 +782,7 @@ fn create_entry(vm: &mut Vm, h: &Host, value: &Value, filename: Option<String>) 
                 Value::Number(n) => n,
                 _ => 0.0,
             },
-            _ => now_ms(),
+            _ => vm.date_now(),
         };
         return Ok(Value::Object(new_blob(vm, h, bytes, &ty, Some((&name, modified)), None)));
     }

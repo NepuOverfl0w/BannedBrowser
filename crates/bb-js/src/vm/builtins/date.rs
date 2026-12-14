@@ -170,7 +170,7 @@ fn utc(z: Zone, t: f64) -> f64 {
 
 /// The current time value (whole milliseconds since the epoch): the host's clock, or the
 /// system's.
-fn now(vm: &Vm) -> f64 {
+pub(crate) fn now(vm: &Vm) -> f64 {
     if let Some(clock) = &vm.clock {
         return clock().floor();
     }

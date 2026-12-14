@@ -112,7 +112,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - `Document.onreadystatechange` and `onvisibilitychange`.
 - `Date` follows the embedder's clock (bb-js `Vm::clock`; bb-webapi sets it to the
   embedder's time origin plus `now_ms()`), so `Date.now()` and `performance.timeOrigin +
-  performance.now()` agree, as in a browser.
+  performance.now()` agree, as in a browser. A File's default `lastModified` (and a
+  FormData entry's from a Blob) reads the same clock (`Vm::date_now`).
 - IndexedDB 3.0 (`indexedDB`, IDBFactory, IDBOpenDBRequest, IDBDatabase, IDBTransaction,
   IDBObjectStore, IDBIndex, IDBCursor, IDBCursorWithValue, IDBKeyRange,
   IDBVersionChangeEvent), in windows and workers, plus the draft's `getAllRecords()`,

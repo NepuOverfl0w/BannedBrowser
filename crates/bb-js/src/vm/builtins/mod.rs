@@ -3,7 +3,7 @@
 mod array;
 mod base64;
 mod collections;
-mod date;
+pub(crate) mod date;
 pub(super) mod iterator;
 pub(crate) mod json;
 mod number;
