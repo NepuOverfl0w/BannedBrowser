@@ -77,6 +77,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `window.stop()` (HTML "stop loading"): the window's ongoing navigation is dropped and
+  its document, and its frames' documents, are aborted: every fetch in flight that isn't
+  keepalive ends as a network error (fetch() rejects, XHR fires `error`, images and
+  scripts fail; a later answer from the network is dropped), and each EventSource's
+  connection fails.
 - Server Timing: resource and navigation entries have `serverTiming`, a frozen array of
   PerformanceServerTiming objects (name, duration, description) parsed from the
   response's `Server-Timing` headers (the first `dur` and `desc` of each metric count;

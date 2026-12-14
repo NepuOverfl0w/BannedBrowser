@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,284,496 / 1,291,026 subtests (99.5 %), 8,138 / 10,534 files fully passing**
-(6,757 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,284,505 / 1,291,034 subtests (99.5 %), 8,139 / 10,534 files fully passing**
+(6,756 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -138,7 +138,7 @@ directories count more subtests than before. The failures are in
 | `resource-timing/` | 356 / 808 | 452 (entries for stylesheets, frames, `<link>`, media and other element loads that don't go through the Fetch layer, and the tests that wait on them; service-worker timing) |
 | `server-timing/` | 196 / 214 | 18 (the Static Routing API's worker attributes on PerformanceResourceTiming, in `idlharness`) |
 | `hr-time/` | 141 / 162 | 21 (AudioWorklet, cross-origin isolation, `performance` on worker globals' instances, DocumentTimeline) |
-| `eventsource/` | 134 / 135 | 1 (`window.stop()` doesn't abort the document's fetches yet) |
+| `eventsource/` | 135 / 135 | 0 |
 | `websockets/` | 1,561 / 2,390 | 829 (WebSockets over HTTP/2 368 and HTTP/3, WebSocketStream (tentative) 428, `targetAddressSpace` 20, back/forward cache 6, a cross-site Set-Cookie without SameSite (Lax by default here), navigations that discard the document, the blocked-port test's PAC proxy) |
 | `html/browsers/history/` | 402 / 527 | 125 (`document.referrer` after `pushState`, scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
 | `html/browsers/` (others) | 946 / 1,156 | 210 (popup window features, named access, window reuse, `matchMedia`, `document.domain`) |
@@ -234,7 +234,7 @@ full. The main gaps behind the failures above:
 * **Encoding:** the remaining legacy multi-byte decoder differences.
 * **IndexedDB:** databases live in memory for the process (no persistence across runs yet);
   requests placed before an index's deletion don't see it; no Storage Buckets.
-* **Missing APIs:** Paint and Event Timing, WebSocketStream; Resource Timing entries for stylesheets, frames and media; WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
+* **Missing APIs:** Paint and Event Timing; WebSocketStream (only an explainer so far, not in the WebSockets Standard; its WPT tests are tentative); Resource Timing entries for stylesheets, frames and media; WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
 * **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
   (no standard text yet).
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64

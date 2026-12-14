@@ -2372,6 +2372,26 @@ fn record_navigation(
     );
 }
 
+/// Fetch §2.4 "fetch group terminate" for window `h`'s document (window.stop()): each
+/// fetch in flight that isn't keepalive ends as a network error (fetch() rejects, XHR
+/// fires `error`, an image or script fails), and what the network answers later is
+/// dropped (its id is no longer pending).
+pub fn terminate_fetch_group(vm: &mut Vm, h: &Rc<Host>) {
+    let ids: Vec<u64> = {
+        let keepalive = h.keepalive_bytes.borrow();
+        let mut ids: Vec<u64> =
+            h.pending.borrow().keys().filter(|id| !keepalive.contains_key(id)).copied().collect();
+        ids.sort_unstable();
+        ids
+    };
+    for id in ids {
+        h.preflights.borrow_mut().retain(|_, (actual, _)| *actual != id);
+        if let Err(e) = complete(vm, h, id, Err("the document's fetches were stopped".into())) {
+            crate::events::report_exception(vm, e);
+        }
+    }
+}
+
 /// A Request object for `req` (Service Workers §"Handle Fetch": the FetchEvent's
 /// `request`, a new Request for the fetch's request, its headers guarded immutable).
 pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, destination: &str) -> ObjRef {

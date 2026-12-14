@@ -674,6 +674,35 @@ pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bo
     }
 }
 
+/// HTML §7.4.2.4 "stop loading" navigable of window `h` (`window.stop()`): its ongoing
+/// navigation is dropped, and its document is aborted.
+pub fn stop_loading(vm: &mut Vm, h: &Rc<Host>) {
+    if h.frames.borrow().destroyed {
+        return;
+    }
+    // The ongoing navigation: a top-level window's own, an auxiliary window's queued one,
+    // a frame's queued in its parent.
+    h.pending_navigation.borrow_mut().take();
+    h.tasks.borrow_mut().retain(|t| !matches!(t, Task::NavigateTop(..)));
+    if let Some((p, container)) = parent_of(h) {
+        p.tasks.borrow_mut().retain(|t| !matches!(t, Task::Navigate(c, ..) if *c == container));
+    }
+    abort_document(vm, h);
+}
+
+/// HTML "abort a document": its frames' documents first, then its own fetches (the fetch
+/// group is terminated) and EventSources. Runs each window's part in its realm.
+fn abort_document(vm: &mut Vm, h: &Rc<Host>) {
+    for (_, child) in children(h) {
+        abort_document(vm, &child);
+    }
+    let realm = h.frames.borrow().realm;
+    let _ = vm.try_in_realm(realm, |vm| {
+        crate::net::terminate_fetch_group(vm, h);
+        crate::eventsource::stop_all(h);
+    });
+}
+
 /// HTML §7.4.3: reload reuses the document URL record's resolved Blob entry,
 /// rather than reparsing its string against a store that may have been revoked.
 pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {

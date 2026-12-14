@@ -126,11 +126,17 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     op(vm, g, "confirm", 0, |_, _| Ok(Value::Bool(false)));
     op(vm, g, "prompt", 0, |_, _| Ok(Value::Null));
     op(vm, g, "print", 0, |_, _| Ok(Value::Undefined));
-    for name in [
-        "focus", "blur", "stop", "scroll", "scrollTo", "scrollBy", "moveTo", "moveBy", "resizeTo", "resizeBy",
-    ] {
+    for name in
+        ["focus", "blur", "scroll", "scrollTo", "scrollBy", "moveTo", "moveBy", "resizeTo", "resizeBy"]
+    {
         op(vm, g, name, 0, |_, _| Ok(Value::Undefined));
     }
+    // HTML §7.2.2.1 stop(): stop loading the window's navigable.
+    op(vm, g, "stop", 0, |vm, _| {
+        let h = host(vm)?;
+        crate::frames::stop_loading(vm, &h);
+        Ok(Value::Undefined)
+    });
     op(vm, g, "open", 0, crate::auxiliary::open);
     op(vm, g, "close", 0, crate::auxiliary::close_method);
     install_factories(vm, g);

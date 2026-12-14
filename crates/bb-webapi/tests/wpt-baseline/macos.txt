@@ -1225,7 +1225,6 @@ encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer det
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
-eventsource/eventsource-request-cancellation.window.js	eventsource-request-cancellation
 fetch/api/basic/error-after-response.any.js	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#serviceworker	Response reader closed promise should reject after a network error happening after resolving fetch promise

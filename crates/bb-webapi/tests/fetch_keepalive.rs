@@ -188,3 +188,33 @@ fn transport_failures_release_quota_and_keepalive_init_resets_referrer_state() {
     );
     assert_eq!(network.requests.borrow().len(), 2);
 }
+
+/// HTML "stop loading" (window.stop()) terminates the document's fetch group: fetch()
+/// rejects and XHR errors at once, but a keepalive fetch goes on, and what the network
+/// answers later for the stopped fetches is dropped.
+#[test]
+fn window_stop_terminates_all_but_keepalive_fetches() {
+    let (mut window, network) = window();
+    run(
+        &mut window,
+        r#"
+        var log=[];
+        fetch('/a').then(function(){log.push('a ok')},function(e){log.push('a '+e.name)});
+        fetch('/k',{keepalive:true}).then(function(r){log.push('k '+r.status)},function(){log.push('k failed')});
+        var xhr=new XMLHttpRequest();
+        xhr.open('GET','/x');
+        xhr.onerror=function(){log.push('xhr error '+xhr.readyState)};
+        xhr.onload=function(){log.push('xhr load')};
+        xhr.send();
+        window.stop();
+    "#,
+    );
+    // The network answers all three; only the keepalive fetch is still waiting.
+    for i in 0..3 {
+        network.finish(i, true);
+    }
+    window.run_tasks();
+    window.vm.run_jobs();
+    let got = window.vm.run_script("log.join()").map(|v| format!("{v:?}"));
+    assert_eq!(got.unwrap(), "String(\"xhr error 4,a TypeError,k 200\")");
+}

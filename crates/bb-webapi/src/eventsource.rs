@@ -58,6 +58,10 @@ pub struct SourceState {
     resume: Sender<()>,
     cancel: Arc<AtomicBool>,
     last_traffic: Instant,
+    /// window.stop() terminated its fetch: what its thread still sends is dropped, and
+    /// the connection fails once (`failed`).
+    stopped: bool,
+    failed: bool,
 }
 
 impl Drop for SourceState {
@@ -158,6 +162,8 @@ pub fn ctor(vm: &mut Vm, c: NativeCall) -> R {
         resume: resume_tx,
         cancel,
         last_traffic: Instant::now(),
+        stopped: false,
+        failed: false,
     });
     Ok(Value::Object(o))
 }
@@ -218,12 +224,32 @@ pub fn setup(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
 }
 
+/// HTML §7.4.2.? "abort a document" (window.stop()): each open or connecting EventSource's
+/// fetch is terminated, which fails its connection (§9.2.4: readyState CLOSED, an `error`
+/// event, in a task).
+pub fn stop_all(h: &Host) {
+    for s in h.event_sources.borrow_mut().iter_mut() {
+        if s.ready_state != CLOSED && !s.stopped {
+            s.cancel.store(true, Ordering::SeqCst);
+            s.stopped = true;
+        }
+    }
+}
+
 /// Turn what the connection threads reported into tasks; returns whether any ran.
 pub fn poll(vm: &mut Vm, h: &Host) -> bool {
     let mut got: Vec<(usize, Report)> = Vec::new();
     {
-        let sources = h.event_sources.borrow();
-        for (i, s) in sources.iter().enumerate() {
+        let mut sources = h.event_sources.borrow_mut();
+        for (i, s) in sources.iter_mut().enumerate() {
+            if s.stopped {
+                while s.rx.try_recv().is_ok() {}
+                if !s.failed {
+                    s.failed = true;
+                    got.push((i, Report::Failed("the document's fetches were stopped".into())));
+                }
+                continue;
+            }
             if s.ready_state == CLOSED {
                 // Drain what a closed source's thread still sent.
                 while s.rx.try_recv().is_ok() {}
