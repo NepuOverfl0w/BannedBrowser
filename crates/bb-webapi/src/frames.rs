@@ -111,6 +111,8 @@ pub struct Nav {
     pub entries: RefCell<Vec<crate::history::Entry>>,
     /// A top-level traversable's joint session history (unused for a frame's).
     pub joint: Rc<crate::history::Joint>,
+    /// Its next document comes from a reload (Navigation Timing's "reload" type).
+    pub reloading: Cell<bool>,
 }
 
 static NEXT_NAV: AtomicU64 = AtomicU64::new(1);
@@ -135,6 +137,7 @@ impl Nav {
             popup: Cell::new(false),
             entries: RefCell::default(),
             joint: Rc::default(),
+            reloading: Cell::new(false),
         });
         NAVS.with(|m| {
             let mut m = m.borrow_mut();
@@ -677,6 +680,7 @@ pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
     if target.frames.borrow().destroyed {
         return;
     }
+    target.frames.borrow().nav.reloading.set(true);
     let snapshot = target.frames.borrow().blob_document.clone();
     if let (Some((parent, container)), Some((url, document))) = (parent_of(target), snapshot) {
         parent.tasks.borrow_mut().push_back(Task::Navigate(
@@ -1416,6 +1420,8 @@ pub fn navigate_now(
     } else {
         "iframe"
     };
+    // The new document's time origin is now, as its navigation starts.
+    crate::perf::begin_navigation(h);
     let (document, controller) = load(vm, h, target, destination);
     install_document(vm, h, container, document, snapshot, controller, handling);
     Ok(())
@@ -1459,7 +1465,14 @@ fn install_document(
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
+    // Navigation Timing §7.1 type: a traversal, a reload, or another navigation.
+    let kind = match handling {
+        crate::history::Handling::Traverse(_) => "back_forward",
+        _ if nav.reloading.replace(false) => "reload",
+        _ => "navigate",
+    };
     let child = create_host(vm, h, Some(container), nav, url, origin)?;
+    crate::perf::adopt_navigation(h, &child, kind);
     *child.header_referrer_policy.borrow_mut() = referrer_policy;
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
@@ -1474,6 +1487,21 @@ fn install_document(
     };
     if let Some(old) = old {
         crate::history::document_shown(&child, crate::history::handling_for(&old, handling));
+        // HTML §7.4.6.1 "unload a document": the previous document's pagehide and unload
+        // events (not for the initial about:blank, whose window the new document may
+        // take over). Their times are the new document's unload timing when the two are
+        // same origin (Navigation Timing §7.1 unloadEventStart).
+        if !old.frames.borrow().initial_blank && !old.frames.borrow().destroyed {
+            let start = crate::perf::epoch_now(&old);
+            crate::auxiliary::unload(vm, &old);
+            let end = crate::perf::epoch_now(&old);
+            let same_chain = child.perf.borrow().nav.fetch.as_ref().is_none_or(|f| f.same_origin);
+            if same_origin(&old, &child) && same_chain {
+                let origin = child.time_origin();
+                crate::perf::mark(&child, crate::perf::Mark::UnloadStart, Some(start - origin));
+                crate::perf::mark(&child, crate::perf::Mark::UnloadEnd, Some(end - origin));
+            }
+        }
         carry_over(vm, &old, &child);
         destroy(vm, &old);
     }

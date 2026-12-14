@@ -1119,6 +1119,8 @@ fn doc_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
 
 pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     setup_parent_node(vm, proto);
+    // HTML §3.1.1 Document's own event handlers.
+    crate::events::setup_named_handlers(vm, proto, &["onreadystatechange", "onvisibilitychange"]);
     crate::range::setup_document(vm, proto);
     crate::traversal::setup_document(vm, proto);
     crate::selection::setup_document(vm, proto);

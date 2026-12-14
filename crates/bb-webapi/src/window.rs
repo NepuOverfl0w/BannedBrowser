@@ -149,6 +149,9 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
         );
     }
     setup_global_scope(vm, g);
+    if let Ok(h) = host(vm) {
+        crate::perf::install_window(vm, &h);
+    }
     shape_window_attributes(vm, g);
 }
 

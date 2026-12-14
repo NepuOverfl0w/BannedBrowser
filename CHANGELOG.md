@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `navigation-timing/`. The runner gives each test document a navigation
+  fetch (from the start of the test to its document's creation), and
+  `bb-webapi`'s `navigation_timing` test covers the entry, the legacy interfaces,
+  hidden cross-origin redirects and observers.
 - WPT now covers `IndexedDB/`. `bb-webapi`'s `indexeddb` test covers opening and
   upgrading, write rules and their errors, cursors, aborts, version changes between
   connections, keys and ranges, and opaque origins.
@@ -70,6 +74,30 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Navigation Timing (Level 2, and the legacy Level 1 interfaces): each window has a
+  PerformanceNavigationTiming entry (`getEntriesByType('navigation')`, the `navigation`
+  entry type for PerformanceObserver), plus `performance.timing` (PerformanceTiming) and
+  `performance.navigation` (PerformanceNavigation).
+  - The entry's fetch phases come from the navigation's fetch: a frame's from
+    `net::fetch_now_navigate` (its hops, the final response's transport timing, sizes,
+    status and content encoding), a top-level document's from the embedder
+    (`Window::set_navigation`). Redirects count, with their times, when every redirect is
+    same origin with the document or passes the timing allow check for its origin.
+  - Its load timing (DOM interactive, DOMContentLoaded, DOM complete, the load event)
+    is recorded as the document loads; `document.open()` doesn't move it. After the load
+    event the entry goes to observers.
+  - The type is `navigate`, `reload` (location.reload(), or a reload in the shell) or
+    `back_forward` (a history traversal, or Back/Forward in the shell).
+  - Navigating a frame now unloads its previous document (`pagehide` and `unload`). Their
+    times are the new document's unload timing when both documents and every redirect
+    are same origin.
+  - Each window's time origin is now its navigation's start (High Resolution Time §4), so
+    a frame's `performance.now()`, event timestamps and animation frame times count
+    from when its navigation began.
+- `Document.onreadystatechange` and `onvisibilitychange`.
+- `Date` follows the embedder's clock (bb-js `Vm::clock`; bb-webapi sets it to the
+  embedder's time origin plus `now_ms()`), so `Date.now()` and `performance.timeOrigin +
+  performance.now()` agree, as in a browser.
 - IndexedDB 3.0 (`indexedDB`, IDBFactory, IDBOpenDBRequest, IDBDatabase, IDBTransaction,
   IDBObjectStore, IDBIndex, IDBCursor, IDBCursorWithValue, IDBKeyRange,
   IDBVersionChangeEvent), in windows and workers, plus the draft's `getAllRecords()`,
@@ -128,9 +156,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
     PerformanceObserverEntryList. Observers are called from one queued task per batch.
   - Event `timeStamp`s are coarsened the same way, so they compare with
     `performance.now()`.
-  - Navigation Timing's attribute names can't be mark names in a window. Of those names,
-    only `navigationStart` converts to a timestamp, because Navigation Timing isn't
-    implemented.
+  - Navigation Timing's attribute names can't be mark names in a window. In
+    `measure()` such a name stands for that `performance.timing` value (InvalidAccessError
+    while it's 0), ahead of a worker's marks of the same name.
 - EventSource (HTML §9.2, server-sent events), in windows and workers. bb-net can now
   stream a response (`Request::stream`): the final response's head goes to a sink as soon
   as it arrives and its body piece by piece, over HTTP/1.1 (chunked, Content-Length or

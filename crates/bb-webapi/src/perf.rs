@@ -28,8 +28,98 @@ const E_DURATION: usize = 3;
 const E_DETAIL: usize = 4;
 
 /// The entry types this user agent supports (Performance Timeline §5.4 "supported entry
-/// types"), sorted.
-const SUPPORTED: &[&str] = &["mark", "measure", "resource"];
+/// types"), sorted: a window's, and a worker's (no navigation entries).
+const SUPPORTED: &[&str] = &["mark", "measure", "navigation", "resource"];
+const SUPPORTED_WORKER: &[&str] = &["mark", "measure", "resource"];
+
+fn supported(h: &Host) -> &'static [&'static str] {
+    if is_window(h) {
+        SUPPORTED
+    } else {
+        SUPPORTED_WORKER
+    }
+}
+
+/// PerformanceNavigationTiming's own attributes (Navigation Timing §7.1), after the
+/// resource timing ones; they read the window's load timing as it stands.
+const NAV_ATTRS: &[&str] = &[
+    "unloadEventStart",
+    "unloadEventEnd",
+    "domInteractive",
+    "domContentLoadedEventStart",
+    "domContentLoadedEventEnd",
+    "domComplete",
+    "loadEventStart",
+    "loadEventEnd",
+    "type",
+    "redirectCount",
+    "criticalCHRestart",
+    "activationStart",
+    "notRestoredReasons",
+];
+
+/// A moment of a document's load (HTML "document load timing info", Navigation Timing's
+/// unload timing): an index into `NavState::marks`.
+#[derive(Clone, Copy)]
+pub enum Mark {
+    UnloadStart,
+    UnloadEnd,
+    DomInteractive,
+    DomContentLoadedStart,
+    DomContentLoadedEnd,
+    DomComplete,
+    LoadStart,
+    LoadEnd,
+}
+
+/// A navigation's fetch, for its document's navigation timing entry (times in
+/// milliseconds since the epoch, so they carry over to the new window's clock).
+#[derive(Clone, Default)]
+pub struct NavFetch {
+    /// When the fetch started, and when its final hop's request went out.
+    pub start: f64,
+    pub hop_start: f64,
+    /// When the response's body was in.
+    pub end: f64,
+    pub redirects: u32,
+    /// Every hop was same origin with the document (its unload timing is exposed).
+    pub same_origin: bool,
+    /// Every redirect was same origin with the document or passed the timing allow check
+    /// for its origin (the redirects' count and times are exposed).
+    pub redirects_allowed: bool,
+    pub timing: Option<crate::net::NetTiming>,
+    pub status: u16,
+    pub content_type: String,
+    pub content_encoding: String,
+    pub decoded: u64,
+    pub https: bool,
+}
+
+/// A window's navigation timing: how its document came (the navigation's fetch and type)
+/// and its load timing marks (on the window's clock, 0 until reached).
+pub struct NavState {
+    pub kind: &'static str,
+    pub fetch: Option<NavFetch>,
+    marks: [f64; 8],
+    /// The PerformanceNavigationTiming entry (made on first use), and the legacy
+    /// `performance.timing` and `performance.navigation` objects.
+    entry: Option<ObjRef>,
+    timing: Option<ObjRef>,
+    navigation: Option<ObjRef>,
+}
+
+impl Default for NavState {
+    fn default() -> Self {
+        NavState {
+            kind: "navigate",
+            fetch: None,
+            marks: [0.0; 8],
+            entry: None,
+            timing: None,
+            navigation: None,
+        }
+    }
+}
 
 /// Resource Timing §4.3: the resource timing buffer's initial size limit.
 const RESOURCE_BUFFER_SIZE: usize = 250;
@@ -107,6 +197,12 @@ pub struct PerfState {
     registered: Vec<usize>,
     /// Performance Timeline §5.3 "performance observer task queued flag".
     task_queued: bool,
+    /// The window's navigation timing.
+    pub nav: NavState,
+    /// A frame navigation in progress from this window: when it started (epoch ms) and,
+    /// once fetched, its fetch; the new window takes them (`adopt_navigation`).
+    pub nav_start: Option<f64>,
+    pub nav_fetch: Option<NavFetch>,
 }
 
 impl Default for PerfState {
@@ -122,6 +218,9 @@ impl Default for PerfState {
             observers: Vec::new(),
             registered: Vec::new(),
             task_queued: false,
+            nav: NavState::default(),
+            nav_start: None,
+            nav_fetch: None,
         }
     }
 }
@@ -159,10 +258,13 @@ impl PerfState {
     /// The entries available from the performance timeline: the performance entry buffer
     /// and the resource timing buffer.
     fn timeline(&self) -> Vec<ObjRef> {
-        self.entries.iter().chain(self.resources.iter()).copied().collect()
+        self.nav.entry.iter().chain(self.entries.iter()).chain(self.resources.iter()).copied().collect()
     }
 
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
+        out.extend(self.nav.entry);
+        out.extend(self.nav.timing);
+        out.extend(self.nav.navigation);
         out.extend(self.entries.iter().copied());
         out.extend(self.resources.iter().copied());
         out.extend(self.secondary.iter().copied());
@@ -175,7 +277,7 @@ impl PerfState {
 }
 
 fn now(h: &Host) -> f64 {
-    coarsen(h.embedder.now_ms())
+    coarsen(h.now())
 }
 
 /// High Resolution Time §7.1 "coarsen time": 100 µs steps, as no global here is
@@ -240,6 +342,36 @@ pub fn install(vm: &mut Vm, h: &Host, g: ObjRef) {
     bb_js::vm::realm::value(vm, g, "performance", Value::Object(o));
 }
 
+/// A Window's Performance members (Navigation Timing §8: the legacy `timing` and
+/// `navigation` attributes are [Exposed=Window]).
+pub fn install_window(vm: &mut Vm, h: &Host) {
+    {
+        let proto = h.proto(C::Performance);
+        attr(
+            vm,
+            proto,
+            "timing",
+            |vm, c| {
+                this_of(vm, &c.this, C::Performance)?;
+                let h = host(vm)?;
+                Ok(legacy_object(vm, &h, C::PerformanceTiming))
+            },
+            None,
+        );
+        attr(
+            vm,
+            proto,
+            "navigation",
+            |vm, c| {
+                this_of(vm, &c.this, C::Performance)?;
+                let h = host(vm)?;
+                Ok(legacy_object(vm, &h, C::PerformanceNavigation))
+            },
+            None,
+        );
+    }
+}
+
 pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
     // High Resolution Time §6: now(), timeOrigin, toJSON().
     op(vm, proto, "now", 0, |vm, c| {
@@ -254,7 +386,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
         |vm, c| {
             this_of(vm, &c.this, C::Performance)?;
             let h = host(vm)?;
-            Ok(Value::Number(coarsen(h.embedder.time_origin_ms())))
+            Ok(Value::Number(coarsen(h.time_origin())))
         },
         None,
     );
@@ -262,14 +394,25 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
         this_of(vm, &c.this, C::Performance)?;
         let h = host(vm)?;
         let o = vm.new_object();
-        let origin = coarsen(h.embedder.time_origin_ms());
+        let origin = coarsen(h.time_origin());
         vm.create_data_property(o, PropKey::lit("timeOrigin"), Value::Number(origin))?;
+        // [Default] toJSON: a window's timing and navigation objects (JSON types, as
+        // interfaces with a toJSON operation; WebIDL §3.7.7.1).
+        let windowed = vm.heap.obj(h.proto(C::Performance)).props.get(&PropKey::lit("timing")).is_some();
+        if windowed {
+            for (name, class) in [("timing", C::PerformanceTiming), ("navigation", C::PerformanceNavigation)]
+            {
+                let obj = legacy_object(vm, &h, class);
+                vm.create_data_property(o, PropKey::named(name), obj)?;
+            }
+        }
         Ok(Value::Object(o))
     });
     // Performance Timeline §4.1.
     op(vm, proto, "getEntries", 0, |vm, c| {
         this_of(vm, &c.this, C::Performance)?;
         let h = host(vm)?;
+        nav_entry(vm, &h);
         let list = h.perf.borrow().timeline();
         entries_array(vm, list, None, None)
     });
@@ -280,6 +423,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
         }
         let ty = rstr(vm, &c.arg(0))?;
         let h = host(vm)?;
+        nav_entry(vm, &h);
         let list = h.perf.borrow().timeline();
         entries_array(vm, list, None, Some(&ty))
     });
@@ -294,6 +438,7 @@ pub fn setup_performance(vm: &mut Vm, proto: ObjRef) {
             v => Some(rstr(vm, &v)?),
         };
         let h = host(vm)?;
+        nav_entry(vm, &h);
         let list = h.perf.borrow().timeline();
         entries_array(vm, list, Some(&name), ty.as_deref())
     });
@@ -422,23 +567,30 @@ fn mark_timestamp(vm: &mut Vm, h: &Host, mark: &Value) -> JsResult<f64> {
         return Ok(*t);
     }
     let name = rstr(vm, mark)?;
+    // User Timing §4.1 "convert a mark to a timestamp": a PerformanceTiming attribute's
+    // name comes before marks of that name (which only a worker can have).
+    if TIMING_NAMES.contains(&name.as_str()) {
+        if !is_window(h) {
+            return vm.type_error(&format!("'{name}' is only available in a Window"));
+        }
+        // User Timing §4.1 "convert a name to a timestamp": navigationStart is 0; another
+        // PerformanceTiming attribute is its value less navigationStart, unless it's 0
+        // (its moment hasn't come).
+        if name == "navigationStart" {
+            return Ok(0.0);
+        }
+        let end = legacy_value(vm, h, &name);
+        if end == 0.0 {
+            return throw(vm, "InvalidAccessError", &format!("'{name}' isn't available yet"));
+        }
+        return Ok(end - legacy_value(vm, h, "navigationStart"));
+    }
     let latest = {
         let entries = h.perf.borrow().entries.clone();
         entries.into_iter().rev().find(|&e| text(vm, e, E_TYPE) == "mark" && text(vm, e, E_NAME) == name)
     };
     if let Some(e) = latest {
         return Ok(num(vm, e, E_START));
-    }
-    if TIMING_NAMES.contains(&name.as_str()) {
-        if !is_window(h) {
-            return vm.type_error(&format!("'{name}' is only available in a Window"));
-        }
-        // navigationStart is the time origin; the other PerformanceTiming attributes aren't
-        // recorded (Navigation Timing isn't implemented), as if each were still 0.
-        if name == "navigationStart" {
-            return Ok(0.0);
-        }
-        return throw(vm, "InvalidAccessError", &format!("'{name}' isn't available"));
     }
     throw(vm, "SyntaxError", &format!("there is no mark named '{name}'"))
 }
@@ -774,7 +926,7 @@ pub fn setup_observer(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
             if let Some(&a) = h.misc.borrow().get("supportedEntryTypes") {
                 return Ok(Value::Object(a));
             }
-            let a = vm.new_array(SUPPORTED.iter().map(|t| js(t)).collect());
+            let a = vm.new_array(supported(&h).iter().map(|t| js(t)).collect());
             vm.set_integrity(a, true)?;
             h.misc.borrow_mut().insert("supportedEntryTypes", a);
             Ok(Value::Object(a))
@@ -835,7 +987,7 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
     let registered = p.registered.contains(&i);
     if let Some(types) = entry_types {
         // Step 8: the supported ones only; none means nothing to observe.
-        let types: Vec<String> = types.into_iter().filter(|t| SUPPORTED.contains(&t.as_str())).collect();
+        let types: Vec<String> = types.into_iter().filter(|t| supported(&h).contains(&t.as_str())).collect();
         if types.is_empty() {
             return Ok(Value::Undefined);
         }
@@ -847,7 +999,7 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
     }
     // Step 9: a single type.
     let ty = ty.unwrap_or_default();
-    if !SUPPORTED.contains(&ty.as_str()) {
+    if !supported(&h).contains(&ty.as_str()) {
         return Ok(Value::Undefined);
     }
     let o = &mut p.observers[i];
@@ -859,6 +1011,9 @@ fn observe(vm: &mut Vm, c: NativeCall) -> R {
         p.registered.push(i);
     }
     if buffered == Some(true) {
+        drop(p);
+        nav_entry(vm, &h);
+        let p = h.perf.borrow();
         let entries = p.timeline();
         drop(p);
         let matching: Vec<ObjRef> = entries.into_iter().filter(|&e| text(vm, e, E_TYPE) == ty).collect();
@@ -877,7 +1032,7 @@ pub fn begin_resource(h: &Host, id: u64, url: &bb_url::Url, initiator: &'static 
     if !matches!(url.scheme(), "http" | "https") {
         return;
     }
-    let start = h.embedder.now_ms();
+    let start = h.now();
     let same_origin = url.origin().serialize() == origin;
     h.perf.borrow_mut().records.insert(
         id,
@@ -895,7 +1050,7 @@ pub fn begin_resource(h: &Host, id: u64, url: &bb_url::Url, initiator: &'static 
 }
 
 /// Resource Timing §4.5 "timing allow check" for one response.
-fn timing_allowed(headers: &[(String, String)], origin: &str, same_origin: bool) -> bool {
+pub(crate) fn timing_allowed(headers: &[(String, String)], origin: &str, same_origin: bool) -> bool {
     if same_origin {
         return true;
     }
@@ -909,7 +1064,7 @@ fn timing_allowed(headers: &[(String, String)], origin: &str, same_origin: bool)
 
 /// Request `id` followed a redirect from `resp`; the next hop starts now.
 pub fn resource_redirect(h: &Host, id: u64, headers: &[(String, String)], next: &bb_url::Url) {
-    let now = h.embedder.now_ms();
+    let now = h.now();
     let mut p = h.perf.borrow_mut();
     let Some(r) = p.records.get_mut(&id) else { return };
     r.timing_allowed &= timing_allowed(headers, &r.origin, r.same_origin);
@@ -932,7 +1087,7 @@ pub struct ResourceEnd<'a> {
 /// Resource Timing §4.6 "mark resource timing" for request `id`, ended as `end` says.
 pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
     let Some(r) = h.perf.borrow_mut().records.remove(&id) else { return };
-    let now = h.embedder.now_ms().max(r.hop_start);
+    let now = h.now().max(r.hop_start);
     let resp = end.response;
     let allowed = resp.is_some_and(|resp| {
         let headers = end.headers.unwrap_or(&resp.headers);
@@ -1133,4 +1288,372 @@ fn resource_getter(vm: &mut Vm, c: NativeCall) -> R {
         _ => return Ok(Value::Undefined),
     };
     Ok(slot(vm, e, i))
+}
+
+// ---- Navigation Timing ----
+
+/// The current time in milliseconds since the epoch, on `h`'s clock.
+pub fn epoch_now(h: &Host) -> f64 {
+    h.time_origin() + h.now()
+}
+
+/// A frame navigation from window `h` starts: its new document's time origin.
+pub fn begin_navigation(h: &Host) {
+    let mut p = h.perf.borrow_mut();
+    p.nav_start = Some(epoch_now(h));
+    p.nav_fetch = None;
+}
+
+/// The navigation `h` started fetched its document (`net::fetch_now_navigate`).
+pub fn record_navigation_fetch(h: &Host, fetch: NavFetch) {
+    h.perf.borrow_mut().nav_fetch = Some(fetch);
+}
+
+/// Window `child` shows the document of the navigation its parent `parent` started, of
+/// type `kind`: its time origin becomes the navigation's start (High Resolution Time §4:
+/// "the time origin is the navigation's start time"), and it keeps the fetch.
+pub fn adopt_navigation(parent: &Host, child: &Host, kind: &'static str) {
+    let (start, fetch) = {
+        let mut p = parent.perf.borrow_mut();
+        (p.nav_start.take(), p.nav_fetch.take())
+    };
+    let start = start.unwrap_or_else(|| epoch_now(parent));
+    child.time_offset.set(start - child.embedder.time_origin_ms());
+    let mut c = child.perf.borrow_mut();
+    c.nav.kind = kind;
+    c.nav.fetch = fetch;
+}
+
+/// Record load timing mark `m` as now on `h`'s clock (or `at`, on it). A document's
+/// marks are set once: `document.open()` and `close()` don't move them.
+pub fn mark(h: &Host, m: Mark, at: Option<f64>) {
+    let t = coarsen(at.unwrap_or_else(|| h.now())).max(0.0);
+    let Ok(mut p) = h.perf.try_borrow_mut() else { return };
+    let slot = &mut p.nav.marks[m as usize];
+    if *slot == 0.0 {
+        *slot = t;
+    }
+}
+
+/// The window's PerformanceNavigationTiming entry (Navigation Timing §7.2 "create the
+/// navigation timing entry"), made on first use from the navigation's fetch.
+pub fn nav_entry(vm: &mut Vm, h: &Host) -> Option<ObjRef> {
+    if !is_window(h) {
+        return None;
+    }
+    if let Some(e) = h.perf.borrow().nav.entry {
+        return Some(e);
+    }
+    let fetch = h.perf.borrow().nav.fetch.clone();
+    let origin = h.time_origin();
+    // Epoch times on the window's clock (never before its origin: the navigation's start is
+    // the origin itself, up to rounding).
+    let rel = |t: f64| coarsen((t - origin).max(0.0) + 1e-6);
+    let mut values: Vec<Value> = Vec::with_capacity(RESOURCE_ATTRS.len());
+    let num = |values: &mut Vec<Value>, t: f64| values.push(Value::Number(t));
+    match &fetch {
+        Some(f) => {
+            let timing = f.timing.clone().unwrap_or_default();
+            let exposed = f.redirects > 0 && f.redirects_allowed;
+            let fetch_start = if exposed { rel(f.hop_start) } else { rel(f.start) };
+            let end = rel(f.end).max(fetch_start);
+            let at = |offset: Option<f64>, default: f64| -> f64 {
+                offset.map_or(default, |o| rel(f.hop_start + o).clamp(fetch_start, end))
+            };
+            values.push(js("navigation"));
+            values.push(js(if timing.from_cache { "cache" } else { "" }));
+            values.push(js(if timing.protocol.is_empty() { "http/1.1" } else { &timing.protocol }));
+            num(&mut values, 0.0); // workerStart
+            let (rs, re) = if exposed { (rel(f.start), rel(f.hop_start)) } else { (0.0, 0.0) };
+            let dls = at(timing.domain_lookup_start, fetch_start);
+            let dle = at(timing.domain_lookup_end, dls);
+            let cs = at(timing.connect_start, dle);
+            let ce = at(timing.connect_end, cs);
+            let scs = if f.https { at(timing.secure_connection_start, cs) } else { 0.0 };
+            let req = at(timing.request_start, ce);
+            let resp = at(timing.response_start, end).max(req);
+            for t in [rs, re, fetch_start, dls, dle, cs, ce, scs, req, resp, 0.0, resp, end] {
+                num(&mut values, t);
+            }
+            let encoded = timing.encoded_body_size as f64;
+            num(&mut values, if timing.from_cache { 0.0 } else { encoded + 300.0 });
+            num(&mut values, encoded);
+            num(&mut values, f.decoded as f64);
+            num(&mut values, f.status as f64);
+            values.push(js("non-blocking"));
+            values.push(js(&f.content_type));
+            values.push(js(&f.content_encoding));
+        }
+        None => {
+            // No fetch (about:blank, srcdoc, data:, or the embedder's own load): its
+            // phases are all at the time origin.
+            values.push(js("navigation"));
+            values.push(js(""));
+            values.push(js(""));
+            for _ in 0..14 {
+                num(&mut values, 0.0);
+            }
+            for _ in 0..4 {
+                num(&mut values, 0.0);
+            }
+            values.push(js("non-blocking"));
+            values.push(js(""));
+            values.push(js(""));
+        }
+    }
+    let url = h.url.borrow().href();
+    let o = new_entry(vm, h, C::PerformanceNavigationTiming, None, &url, "navigation", 0.0, 0.0, Value::Null);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots.extend(values);
+    }
+    h.perf.borrow_mut().nav.entry = Some(o);
+    update_nav_duration(vm, h);
+    Some(o)
+}
+
+/// The entry's duration is its loadEventEnd (0 before the load event ends).
+fn update_nav_duration(vm: &mut Vm, h: &Host) {
+    let (entry, end) = {
+        let p = h.perf.borrow();
+        (p.nav.entry, p.nav.marks[Mark::LoadEnd as usize])
+    };
+    if let Some(e) = entry {
+        if let Some(ho) = vm.host_obj_mut(e) {
+            if let Some(slot) = ho.slots.get_mut(E_DURATION) {
+                *slot = Value::Number(end);
+            }
+        }
+    }
+}
+
+/// The load event ended (HTML §13.2.7 "the end" step 9): the duration is known, and the
+/// entry goes to observers (Navigation Timing §7.3 "queue the navigation timing entry").
+pub fn navigation_done(vm: &mut Vm, h: &Host) {
+    if !is_window(h) {
+        return;
+    }
+    let Some(entry) = nav_entry(vm, h) else { return };
+    update_nav_duration(vm, h);
+    queue_entry(vm, h, entry, false);
+}
+
+fn nav_attr(h: &Host, name: &str) -> Value {
+    let p = h.perf.borrow();
+    let m = |x: Mark| Value::Number(p.nav.marks[x as usize]);
+    match name {
+        "unloadEventStart" => m(Mark::UnloadStart),
+        "unloadEventEnd" => m(Mark::UnloadEnd),
+        "domInteractive" => m(Mark::DomInteractive),
+        "domContentLoadedEventStart" => m(Mark::DomContentLoadedStart),
+        "domContentLoadedEventEnd" => m(Mark::DomContentLoadedEnd),
+        "domComplete" => m(Mark::DomComplete),
+        "loadEventStart" => m(Mark::LoadStart),
+        "loadEventEnd" => m(Mark::LoadEnd),
+        "type" => js(p.nav.kind),
+        "redirectCount" => Value::Number(
+            p.nav.fetch.as_ref().filter(|f| f.redirects_allowed).map_or(0.0, |f| f.redirects as f64),
+        ),
+        "criticalCHRestart" | "activationStart" => Value::Number(0.0),
+        _ => Value::Null,
+    }
+}
+
+fn nav_getter(vm: &mut Vm, c: NativeCall) -> R {
+    this_of(vm, &c.this, C::PerformanceNavigationTiming)?;
+    let i = match crate::idl::callee_slots(vm, c.callee).first() {
+        Some(Value::Number(n)) => *n as usize,
+        _ => return Ok(Value::Undefined),
+    };
+    let h = host(vm)?;
+    Ok(nav_attr(&h, NAV_ATTRS[i]))
+}
+
+pub fn setup_navigation_timing(vm: &mut Vm, proto: ObjRef) {
+    for (i, name) in NAV_ATTRS.iter().enumerate() {
+        crate::idl::attr_with(vm, proto, name, nav_getter, None, vec![Value::Number(i as f64)]);
+    }
+    // [Default] toJSON: the inherited attributes, then its own.
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformanceNavigationTiming)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let h = host(vm)?;
+        let o = vm.new_object();
+        for (name, i) in
+            [("name", E_NAME), ("entryType", E_TYPE), ("startTime", E_START), ("duration", E_DURATION)]
+        {
+            let v = slot(vm, e, i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        for (i, name) in RESOURCE_ATTRS.iter().enumerate() {
+            let v = slot(vm, e, E_DETAIL + 1 + i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        for name in NAV_ATTRS {
+            let v = nav_attr(&h, name);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+/// PerformanceTiming's attributes (Navigation Timing §8.1), and whether each is 0 when
+/// its relative time is (an optional moment); the others always happened.
+const LEGACY_TIMING: &[(&str, bool)] = &[
+    ("navigationStart", false),
+    ("unloadEventStart", true),
+    ("unloadEventEnd", true),
+    ("redirectStart", true),
+    ("redirectEnd", true),
+    ("fetchStart", false),
+    ("domainLookupStart", false),
+    ("domainLookupEnd", false),
+    ("connectStart", false),
+    ("connectEnd", false),
+    ("secureConnectionStart", true),
+    ("requestStart", false),
+    ("responseStart", false),
+    ("responseEnd", false),
+    ("domLoading", false),
+    ("domInteractive", true),
+    ("domContentLoadedEventStart", true),
+    ("domContentLoadedEventEnd", true),
+    ("domComplete", true),
+    ("loadEventStart", true),
+    ("loadEventEnd", true),
+];
+
+/// A PerformanceTiming attribute: the moment as milliseconds since the epoch (an integer),
+/// or 0 for an optional moment that hasn't happened.
+fn legacy_value(vm: &mut Vm, h: &Host, name: &str) -> f64 {
+    let Some(entry) = nav_entry(vm, h) else { return 0.0 };
+    let relative = match name {
+        "navigationStart" => 0.0,
+        "domLoading" => {
+            // When the document was created: its response's end.
+            let i = RESOURCE_ATTRS.iter().position(|a| *a == "responseEnd").unwrap_or(0);
+            num(vm, entry, E_DETAIL + 1 + i)
+        }
+        _ => match RESOURCE_ATTRS.iter().position(|a| *a == name) {
+            Some(i) => num(vm, entry, E_DETAIL + 1 + i),
+            None => match nav_attr(h, name) {
+                Value::Number(n) => n,
+                _ => 0.0,
+            },
+        },
+    };
+    let optional = LEGACY_TIMING.iter().find(|(n, _)| *n == name).is_some_and(|(_, o)| *o);
+    // Redirects happened when they're counted (the first starts at the origin itself).
+    let happened = match name {
+        "redirectStart" | "redirectEnd" => {
+            matches!(nav_attr(h, "redirectCount"), Value::Number(n) if n > 0.0)
+        }
+        _ => relative > 0.0,
+    };
+    if optional && !happened {
+        return 0.0;
+    }
+    (h.time_origin() + relative).floor()
+}
+
+fn legacy_getter(vm: &mut Vm, c: NativeCall) -> R {
+    this_of(vm, &c.this, C::PerformanceTiming)?;
+    let i = match crate::idl::callee_slots(vm, c.callee).first() {
+        Some(Value::Number(n)) => *n as usize,
+        _ => return Ok(Value::Undefined),
+    };
+    let h = host(vm)?;
+    Ok(Value::Number(legacy_value(vm, &h, LEGACY_TIMING[i].0)))
+}
+
+pub fn setup_timing(vm: &mut Vm, proto: ObjRef) {
+    for (i, (name, _)) in LEGACY_TIMING.iter().enumerate() {
+        crate::idl::attr_with(vm, proto, name, legacy_getter, None, vec![Value::Number(i as f64)]);
+    }
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformanceTiming)?;
+        let h = host(vm)?;
+        let o = vm.new_object();
+        for (name, _) in LEGACY_TIMING {
+            let v = legacy_value(vm, &h, name);
+            vm.create_data_property(o, PropKey::named(name), Value::Number(v))?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+/// PerformanceNavigation's type (Navigation Timing §8.2).
+fn legacy_type(h: &Host) -> f64 {
+    match h.perf.borrow().nav.kind {
+        "navigate" => 0.0,
+        "reload" => 1.0,
+        "back_forward" => 2.0,
+        _ => 255.0,
+    }
+}
+
+fn legacy_redirects(h: &Host) -> Value {
+    nav_attr(h, "redirectCount")
+}
+
+pub fn setup_navigation(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
+    for (name, v) in
+        [("TYPE_NAVIGATE", 0.0), ("TYPE_RELOAD", 1.0), ("TYPE_BACK_FORWARD", 2.0), ("TYPE_RESERVED", 255.0)]
+    {
+        crate::idl::constant(vm, ctor, name, Value::Number(v));
+        crate::idl::constant(vm, proto, name, Value::Number(v));
+    }
+    attr(
+        vm,
+        proto,
+        "type",
+        |vm, c| {
+            this_of(vm, &c.this, C::PerformanceNavigation)?;
+            let h = host(vm)?;
+            Ok(Value::Number(legacy_type(&h)))
+        },
+        None,
+    );
+    attr(
+        vm,
+        proto,
+        "redirectCount",
+        |vm, c| {
+            this_of(vm, &c.this, C::PerformanceNavigation)?;
+            let h = host(vm)?;
+            Ok(legacy_redirects(&h))
+        },
+        None,
+    );
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformanceNavigation)?;
+        let h = host(vm)?;
+        let o = vm.new_object();
+        vm.create_data_property(o, PropKey::lit("type"), Value::Number(legacy_type(&h)))?;
+        let r = legacy_redirects(&h);
+        vm.create_data_property(o, PropKey::lit("redirectCount"), r)?;
+        Ok(Value::Object(o))
+    });
+}
+
+/// `performance.timing` and `performance.navigation` ([SameObject], windows only).
+fn legacy_object(vm: &mut Vm, h: &Host, class: C) -> Value {
+    let cached = {
+        let p = h.perf.borrow();
+        if class == C::PerformanceTiming {
+            p.nav.timing
+        } else {
+            p.nav.navigation
+        }
+    };
+    if let Some(o) = cached {
+        return Value::Object(o);
+    }
+    let o = vm.new_host_object(Some(h.proto(class)), class as u32, 0, false);
+    let mut p = h.perf.borrow_mut();
+    if class == C::PerformanceTiming {
+        p.nav.timing = Some(o);
+    } else {
+        p.nav.navigation = Some(o);
+    }
+    Value::Object(o)
 }

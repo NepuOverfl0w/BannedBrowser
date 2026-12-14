@@ -507,7 +507,7 @@ pub fn close_now(vm: &mut Vm, h: &Rc<Host>) {
 
 /// HTML §7.4.6.1 "unload a document" (its pagehide and unload events, not persisted)
 /// for window `h`, before it is discarded. Runs in `h`'s realm.
-fn unload(vm: &mut Vm, h: &Rc<Host>) {
+pub(crate) fn unload(vm: &mut Vm, h: &Rc<Host>) {
     let Some(w) = h.window.get() else { return };
     let realm = h.frames.borrow().realm;
     vm.try_in_realm(realm, |vm| {

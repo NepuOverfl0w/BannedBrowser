@@ -239,6 +239,9 @@ pub fn load(vm: &mut Vm, h: &Host, html: &str) {
 
 /// HTML §13.2.7 "the end", up to DOMContentLoaded.
 fn the_end(vm: &mut Vm, h: &Host) {
+    // Navigation Timing: the document load timing info's DOM interactive time, then its
+    // DOMContentLoaded event's start and end (HTML §13.2.7 steps 3 and 6).
+    crate::perf::mark(h, crate::perf::Mark::DomInteractive, None);
     h.ready_state.set(ReadyState::Interactive);
     let _ = fire_ready_state_change(vm, h);
     let deferred = std::mem::take(&mut *h.deferred.borrow_mut());
@@ -246,9 +249,11 @@ fn the_end(vm: &mut Vm, h: &Host) {
         execute_element(vm, h, s);
     }
     if let Ok(doc) = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT }) {
+        crate::perf::mark(h, crate::perf::Mark::DomContentLoadedStart, None);
         if let Err(e) = crate::events::fire(vm, h, doc, "DOMContentLoaded", true, false) {
             crate::events::report_exception(vm, e);
         }
+        crate::perf::mark(h, crate::perf::Mark::DomContentLoadedEnd, None);
     }
     vm.run_jobs();
     if let Ok(host) = host(vm) {
@@ -264,14 +269,20 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     if crate::image::hold_load(h) {
         return;
     }
+    // HTML §13.2.7 step 9: DOM complete, then the load event's start and end; the
+    // navigation timing entry then goes to observers (Navigation Timing §7.3).
+    crate::perf::mark(h, crate::perf::Mark::DomComplete, None);
     h.ready_state.set(ReadyState::Complete);
     let _ = fire_ready_state_change(vm, h);
     if let Some(w) = h.window.get() {
+        crate::perf::mark(h, crate::perf::Mark::LoadStart, None);
         if let Err(e) = crate::events::fire(vm, h, Value::Object(w), "load", false, false) {
             crate::events::report_exception(vm, e);
         }
+        crate::perf::mark(h, crate::perf::Mark::LoadEnd, None);
     }
     vm.run_jobs();
+    crate::perf::navigation_done(vm, h);
 }
 
 fn fire_ready_state_change(vm: &mut Vm, h: &Host) -> JsResult<()> {

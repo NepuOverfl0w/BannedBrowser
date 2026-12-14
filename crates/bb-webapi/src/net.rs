@@ -2301,13 +2301,67 @@ pub(crate) fn fetch_now_navigate(vm: &Vm, h: &Host, req: HttpRequest) -> Result<
     let origin = crate::frames::origin(h).serialize();
     let mut state =
         crate::cors::RequestState::new(req, origin, "navigate", include, h.embedder.storage_partition())?;
+    // Navigation Timing: when it started, each hop's URL, and when the last hop started.
+    let start = crate::perf::epoch_now(h);
+    let mut hop_start = start;
+    let mut urls: Vec<Url> = Vec::new();
+    // The redirect responses' header lists, for their timing allow checks.
+    let mut redirects: Vec<(Url, Vec<(String, String)>)> = Vec::new();
     loop {
-        let resp = fetch_now(vm, h, state.outgoing())?;
+        let outgoing = state.outgoing();
+        urls.push(outgoing.url.clone());
+        let resp = fetch_now(vm, h, outgoing)?;
+        let hop = (resp.url.clone(), resp.headers.clone());
         match state.on_response(resp) {
-            crate::cors::Step::Done(r) => return *r,
-            crate::cors::Step::Redirect => {}
+            crate::cors::Step::Done(r) => {
+                if let Ok(resp) = &*r {
+                    record_navigation(h, resp, start, hop_start, &urls, &redirects);
+                }
+                return *r;
+            }
+            crate::cors::Step::Redirect => {
+                redirects.push(hop);
+                hop_start = crate::perf::epoch_now(h);
+            }
         }
     }
+}
+
+/// Hand the navigation's fetch to Navigation Timing (`perf::NavFetch`).
+fn record_navigation(
+    h: &Host,
+    resp: &HttpResponse,
+    start: f64,
+    hop_start: f64,
+    urls: &[Url],
+    redirects: &[(Url, Vec<(String, String)>)],
+) {
+    let header = |name: &str| {
+        resp.headers.iter().rfind(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())
+    };
+    let final_origin = resp.url.origin();
+    let content_type = header("content-type")
+        .map(|v| v.split(';').next().unwrap_or("").trim_matches([' ', '\t']).to_ascii_lowercase())
+        .unwrap_or_default();
+    crate::perf::record_navigation_fetch(
+        h,
+        crate::perf::NavFetch {
+            start,
+            hop_start,
+            end: crate::perf::epoch_now(h),
+            redirects: urls.len().saturating_sub(1) as u32,
+            same_origin: urls.iter().all(|u| u.origin() == final_origin),
+            redirects_allowed: redirects.iter().all(|(u, headers)| {
+                crate::perf::timing_allowed(headers, &final_origin.serialize(), u.origin() == final_origin)
+            }),
+            timing: resp.timing.clone(),
+            status: resp.status,
+            content_type,
+            content_encoding: header("content-encoding").unwrap_or_default(),
+            decoded: resp.body.len() as u64,
+            https: resp.url.scheme() == "https",
+        },
+    );
 }
 
 /// A Request object for `req` (Service Workers §"Handle Fetch": the FetchEvent's

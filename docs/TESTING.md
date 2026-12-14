@@ -61,11 +61,9 @@
   goes for an EventSource connecting, waiting to reconnect, or streaming. While a
   page (or a worker) waits only on its WebSockets, the real time it waits counts in full on
   its clock, even with `WPT_TIMEOUT_MULTIPLIER`: the multiplier stands for a slow CPU, not a
-  slow server. The pages' clocks don't follow `Date.now()` (virtual time jumps ahead, and a
-  multiplier slows the real-time part), so `hr-time/basic.any.js`, which compares the two,
-  fails in a window, and in a worker as well with a multiplier (as on CI). For the same
-  reason, with a multiplier a fixture's real-time delay takes a third as long on the page's
-  clock, so tests that check a delay shows up in a resource timing entry
+  slow server. `Date` follows the pages' clock (`Vm::clock`), virtual jumps and the
+  multiplier included, so it agrees with `performance.now()`. With a multiplier, a
+  fixture's real-time delay takes a third as long on the page's clock, so tests that check a delay shows up in a resource timing entry
   (`resource-timing/interim-response-times.html`, the slow fetch event in
   `service-workers/service-worker/performance-timeline.https.html`) fail on CI only. A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
@@ -140,6 +138,7 @@ Besides WPT, each feature has tests that use the real engine paths:
 | Font loading | `bb-text`: `woff` (WOFF 1.0 unwrapping, malformed files). `bb-webapi`: `fonts` (FontFace sources and descriptors, document.fonts events and ready, check/load, canvas text with loaded faces, CSS-connected faces from `@font-face` rules, text spacing and the enumerated text styles) |
 | Resource Timing | `bb-webapi`: `resource_timing` (entries for fetch() and XHR with phases from the transport's timing, redirects, CORS-protected sizes and status, the timing allow check, no-cors entries, the buffer limit, `resourcetimingbufferfull` and `clearResourceTimings`) |
 | Performance | `bb-webapi`: `performance` (now() and timeOrigin coarsened, mark()/measure() and their argument errors, the entry buffer's getters, PerformanceObserver with entryTypes, buffered types, takeRecords and disconnect, supportedEntryTypes) |
+| Navigation Timing | `bb-webapi`: `navigation_timing` (the navigation entry's fetch phases from a navigation fetch and its load timing, `performance.timing` and `performance.navigation` with the reload type, hidden cross-origin redirects, observers and supported entry types). WPT `navigation-timing/` |
 | IndexedDB | `bb-webapi`: key, key path and key range unit tests (`idb/key.rs`), and `indexeddb` (opening and upgrading, in-line and out-of-line keys, key generators, unique and multiEntry indexes, write rules and their exception order, cursors in each direction with `continuePrimaryKey`/`advance`/`update`, aborts and what they put back, `versionchange` and `blocked` between connections, `cmp()` and IDBKeyRange, opaque origins). WPT `IndexedDB/` |
 | EventSource | `bb-net`: `streaming` (HTTP/1.1 streamed responses: chunked, Content-Length and close-delimited bodies piece by piece, a sink that stops the fetch, content codings, redirects, data: URLs) and `h2_integration` (`/drip`: HTTP/2 DATA frames as they come). `bb-webapi`: the event stream parser's unit tests, and `eventsource` (events as the body streams, reconnection with a UTF-8 `Last-Event-ID`, wrong types and CORS failures, close()) |
 | WebSocket | `bb-net`: `ws` unit tests (RFC 6455 accept key and frame examples, a loopback server: handshake checks, fragmented messages with pings, clean and server-initiated closes, failing on bad UTF-8, abrupt closes). `bb-crypto`: SHA-1 known answers. `bb-webapi`: `websocket` (constructor errors, events and their order over a scripted connection, binaryType, bufferedAmount, close() while connecting, mixed content and blocked ports, CloseEvent) |

@@ -471,6 +471,10 @@ pub struct Host {
     pub idb: RefCell<crate::idb::Agent>,
     /// Set when an event listener throws (IndexedDB §5.7 "fire a success event").
     pub listener_threw: Cell<bool>,
+    /// Where this window's clock starts on its embedder's (`Embedder::now_ms`): its time
+    /// origin is its navigation's start (High Resolution Time §4), which can be before or
+    /// after the embedder's own origin for a frame.
+    pub time_offset: Cell<f64>,
     /// Canvases' 2D contexts and the canvas API objects' data.
     pub canvas: RefCell<crate::canvas::CanvasState>,
     /// CSS Font Loading: FontFaces and FontFaceSets.
@@ -663,6 +667,17 @@ impl Nodes {
 }
 
 impl Host {
+    /// The current high resolution time on this window's clock (milliseconds since its time
+    /// origin; not coarsened).
+    pub fn now(&self) -> f64 {
+        self.embedder.now_ms() - self.time_offset.get()
+    }
+
+    /// This window's time origin, in milliseconds since the epoch.
+    pub fn time_origin(&self) -> f64 {
+        self.embedder.time_origin_ms() + self.time_offset.get()
+    }
+
     pub fn new(doc: Document, url: Url, embedder: Rc<dyn Embedder>) -> Host {
         let nodes = Rc::new(Nodes {
             docs: RefCell::new(vec![doc]),
@@ -757,6 +772,7 @@ impl Host {
             perf: RefCell::default(),
             idb: RefCell::default(),
             listener_threw: Cell::new(false),
+            time_offset: Cell::new(0.0),
             canvas: RefCell::default(),
             fonts: RefCell::default(),
             frames: RefCell::default(),

@@ -176,6 +176,9 @@ interfaces! {
     PerformanceMark: PerformanceEntry;
     PerformanceMeasure: PerformanceEntry;
     PerformanceResourceTiming: PerformanceEntry;
+    PerformanceNavigationTiming: PerformanceResourceTiming;
+    PerformanceTiming: None;
+    PerformanceNavigation: None;
     PerformanceObserver: None;
     PerformanceObserverEntryList: None;
     IDBFactory: None;
@@ -811,6 +814,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceMark | C::PerformanceMeasure => crate::perf::setup_detail(vm, proto, c),
         C::PerformanceObserver => crate::perf::setup_observer(vm, proto, ctor),
         C::PerformanceResourceTiming => crate::perf::setup_resource_timing(vm, proto),
+        C::PerformanceNavigationTiming => crate::perf::setup_navigation_timing(vm, proto),
+        C::PerformanceTiming => crate::perf::setup_timing(vm, proto),
+        C::PerformanceNavigation => crate::perf::setup_navigation(vm, proto, ctor),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),
         C::IDBFactory => crate::idb::setup_factory(vm, proto),
         C::IDBRequest => crate::idb::setup_request(vm, proto),

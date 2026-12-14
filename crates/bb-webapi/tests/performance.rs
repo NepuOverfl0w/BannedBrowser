@@ -42,7 +42,7 @@ fn run(src: &str) -> String {
 
 #[test]
 fn now_marks_and_measures() {
-    let got = run("log.push(performance.now(), performance.timeOrigin, JSON.stringify(performance.toJSON()));\
+    let got = run("log.push(performance.now(), performance.timeOrigin, JSON.stringify(performance.toJSON(), ['timeOrigin', 'navigation', 'type', 'redirectCount']));\
          log.push(performance instanceof Performance, Object.getPrototypeOf(Performance.prototype) === EventTarget.prototype);\
          var a = performance.mark('a');\
          var b = performance.mark('b', {startTime: 4, detail: {x: [1]}});\
@@ -67,11 +67,11 @@ fn now_marks_and_measures() {
          log.push(new PerformanceMark('c', {startTime: 2}).startTime, performance.getEntriesByName('c').length);");
     assert_eq!(
         got,
-        "10.1|1700000000123.4|{\"timeOrigin\":1700000000123.4}|true|true|\
+        "10.1|1700000000123.4|{\"timeOrigin\":1700000000123.4,\"navigation\":{\"type\":0,\"redirectCount\":0}}|true|true|\
          true|mark|10.1|0||4|1|{\"name\":\"b\",\"entryType\":\"mark\",\"startTime\":4,\"duration\":0}|\
          4,6.1,4,1.5,7,0,10.1|\
          SyntaxError|TypeError|TypeError|TypeError|SyntaxError|TypeError|InvalidAccessError|\
-         m3,b,m1,m2,a|3|1|b|2|0"
+         https://example.test/,m3,b,m1,m2,a|3|1|https://example.test/,b|2|0"
     );
 }
 
@@ -100,7 +100,7 @@ fn observers() {
                   PerformanceObserver.supportedEntryTypes === PerformanceObserver.supportedEntryTypes);");
     assert_eq!(
         got,
-        "taken m|TypeError|TypeError|InvalidModificationError|mark,measure,resource|true|true|\
+        "taken m|TypeError|TypeError|InvalidModificationError|mark,measure,navigation,resource|true|true|\
          entryTypes measure:ms,mark:m,mark:n 0 true|buffered 1 3|quiet n"
     );
 }

@@ -67,6 +67,7 @@ const DIRS: &[&str] = &[
     "user-timing",
     "resource-timing",
     "IndexedDB",
+    "navigation-timing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -988,7 +989,32 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     w.host.docs.borrow_mut()[0].encoding = encoding;
     let page_rel =
         if worker { format!("{file_rel}#{}", scope.unwrap_or("worker")) } else { file_rel.to_string() };
-    w.load_html(&page_for(&page_rel, variant, &src));
+    let html = page_for(&page_rel, variant, &src);
+    // Navigation Timing: the test document came over HTTP/1.1 from the start of the run
+    // until now.
+    let origin = emb.time_origin_ms();
+    w.set_navigation(
+        Some(bb_webapi::perf::NavFetch {
+            start: origin,
+            hop_start: origin,
+            end: origin + emb.now_ms(),
+            redirects: 0,
+            same_origin: true,
+            redirects_allowed: true,
+            timing: Some(bb_webapi::net::NetTiming {
+                encoded_body_size: html.len() as u64,
+                protocol: "http/1.1".into(),
+                ..Default::default()
+            }),
+            status: 200,
+            content_type: "text/html".into(),
+            content_encoding: String::new(),
+            decoded: html.len() as u64,
+            https: w.host.url.borrow().scheme() == "https",
+        }),
+        "navigate",
+    );
+    w.load_html(&html);
     // HTML §13.2.7: the parent's load waits for its child navigables, including their
     // scripts and byte decoding. Match the real engine's initial-load lifecycle.
     w.settle_frames();

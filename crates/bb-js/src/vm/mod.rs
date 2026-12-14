@@ -251,6 +251,10 @@ pub struct Vm {
     /// Set from another thread to stop the running script (a worker's terminate()); checked
     /// every few thousand instructions.
     pub interrupt: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// The current time for `Date`, in milliseconds since the epoch (`None`: the system
+    /// clock). A host sets it so `Date` keeps to its own clock (ECMA-262 §21.4.2.1 leaves
+    /// "the current time" to the host).
+    pub clock: Option<std::rc::Rc<dyn Fn() -> f64>>,
     ticks: u32,
     /// Set when execution was terminated (out of fuel): no handler runs, every run unwinds.
     pub terminated: bool,
@@ -315,6 +319,7 @@ impl Vm {
             output: Vec::new(),
             fuel: None,
             interrupt: None,
+            clock: None,
             ticks: 0,
             terminated: false,
         };

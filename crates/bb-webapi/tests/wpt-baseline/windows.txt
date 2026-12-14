@@ -1428,8 +1428,6 @@ hr-time/audioworklet.https.html	High resolution time in AudioWorkletGlobalScope 
 hr-time/audioworklet.https.html	Multiple AudioWorklet contexts and Window share the same time origin and monotonic clock
 hr-time/audioworklet.https.html	performance.now() resolution is >= 100us without cross-origin isolation
 hr-time/audioworklet.https.html	performance.now() returns positive, monotonically non-decreasing values in AudioWorkletGlobalScope
-hr-time/basic.any.js	High resolution time has approximately the right relative magnitude
-hr-time/basic.any.js#worker	High resolution time has approximately the right relative magnitude
 hr-time/clamped-time-origin-isolated.https.html	timeOrigins are clamped.
 hr-time/cross-origin-isolated-timing-attack.https.html	The recommended minimum resolution of the Performance interface has been set to 5 microseconds for cross-origin isolated contexts.
 hr-time/idlharness.any.js	Partial interface AudioWorkletGlobalScope: original interface defined
@@ -1443,11 +1441,7 @@ hr-time/idlharness.any.js#sharedworker	WorkerGlobalScope interface: self must in
 hr-time/idlharness.any.js#worker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: attribute performance
 hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
-hr-time/navigation-start-post-before-unload.html	timeOrigin should be set after beforeunload
-hr-time/performance-tojson.html	Test performance.toJSON()
 hr-time/raf-coarsened-time.https.html	*
-hr-time/test_cross_frame_start.html	Child and parent time bases are correct
-hr-time/test_cross_frame_start.html	Child created at least 1 second after parent
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
 html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
 html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
@@ -3767,6 +3761,44 @@ import-maps/nonimport-integrity.html	Script was not loaded as its integrity chec
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check, even without an import defined
+navigation-timing/content-encoding.https.html?pipe=gzip	contentEncoding should be gzip.
+navigation-timing/idlharness.window.js	Partial interface AudioWorkletGlobalScope: original interface defined
+navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: attribute confidence
+navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: default toJSON operation on performance.getEntriesByType("navigation")[0]
+navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: performance.getEntriesByType("navigation")[0] must inherit property "confidence" with the proper type
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface object length
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface object name
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: attribute randomizedTriggerRate
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: attribute value
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface object
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface prototype object
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface prototype object's "constructor" property
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface prototype object's @@unscopables property
+navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: operation toJSON()
+navigation-timing/idlharness.window.js	Window interface: attribute performance
+navigation-timing/nav2-test-redirect-chain-xserver-final-original-origin.html	Navigation Timing 2 WPT
+navigation-timing/nav2-test-redirect-server.html	Navigation Timing 2 WPT
+navigation-timing/nav2-test-response-end-and-duration-before-during-and-after-load-event.html	Check that performance.getEntriesByType('navigation')[0].responseEnd has reasonable values before and after the load has finished
+navigation-timing/nav2-test-timing-persistent.html	iframe navigation times are persistent after the iframe is removed. Part 1.
+navigation-timing/nested-document-timing-after-cross-origin-redirect.https.html	Timing info is exposed when the final document sends Timing-Allow-Origin.
+navigation-timing/nested-unload-timing.html	*
+navigation-timing/prefetch-transfer-size-executor.html	*
+navigation-timing/prefetch-transfer-size-executor.html	Navigation timing transfer size for a prefetched navigation should be 0.
+navigation-timing/prefetch-transfer-size-iframe.html	*
+navigation-timing/prefetch-transfer-size-iframe.html	Navigation timing transfer size for a prefetched navigation should be 0.
+navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in to the destination origin
+navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in with a wildcard
+navigation-timing/redirect-tao.html	Exposed when every redirect in the chain opts in to the destination origin
+navigation-timing/redirect-tao.html	Exposed when the redirect opts in to a cross-origin destination origin
+navigation-timing/redirect-tao.html	Hidden for a no-referrer navigation even when the redirect opts in
+navigation-timing/response-start-after-coop-bcg-switch-no-tao.tentative.https.html	*
+navigation-timing/response-start-after-coop-bcg-switch.https.html	*
+navigation-timing/response-start-after-coop-bcg-switch.https.html	Navigation responseStart is not clamped to zero after a cross-origin COOP browsing context group switch
+navigation-timing/secure-connection-start-non-zero.https.html	Test that secureConnectionStart is not zero
+navigation-timing/test-performance-attributes-exist-in-object.html	*
+navigation-timing/test-performance-attributes.sub.html	Check that performance.timing has reasonable values for secureConnectionStart and other attributes
+navigation-timing/test-timing-attributes-dependent-on-document-load.html	Navigation Timing 2 WPT
+navigation-timing/test-timing-client-redirect.html	*
 performance-timeline/back-forward-cache-restoration.tentative.html	*
 performance-timeline/back-forward-cache-restoration.tentative.html	Performance API for the back forward cache restoration entry.
 performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js	PerformanceObserver without buffered flag set to false cannot see past entries.
@@ -3784,7 +3816,6 @@ performance-timeline/droppedentriescount.any.js#worker	Dropped entries counted e
 performance-timeline/droppedentriescount.any.js#worker	Dropped entries only surfaced on the first callback.
 performance-timeline/droppedentriescount.any.js#worker	Dropped entries surfaced after an observe() call!
 performance-timeline/getEntriesByName-sort.html	getEntriesByName() sorts the paint entry by startTime
-performance-timeline/getEntriesByName-type.html	getEntriesByName() does not return the navigation entry for other types
 performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute id
 performance-timeline/idlharness.any.js	PerformanceEntry interface: attribute navigationId
 performance-timeline/idlharness.any.js#serviceworker	PerformanceEntry interface: attribute id
@@ -4634,14 +4665,12 @@ service-workers/service-worker/navigation-redirect.https.html?client	SW-generate
 service-workers/service-worker/navigation-redirect.https.html?client	SW-generated redirect to same-origin same-scope.
 service-workers/service-worker/navigation-redirect.https.html?default	*
 service-workers/service-worker/navigation-sets-cookie.https.html	*
-service-workers/service-worker/navigation-timing-extended.https.html	*
 service-workers/service-worker/navigation-timing-extended.https.html	Service worker controlled navigation timing
 service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a pass-through with non html content
 service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a regular pass-through
 service-workers/service-worker/navigation-timing-sizes.https.html	Body sizes in a regular pass-through with gzip
 service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing
 service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing network fallback
-service-workers/service-worker/navigation-timing.https.html	Service worker controlled navigation timing redirect
 service-workers/service-worker/nested-blob-url-workers.https.html	Nested blob URL worker created from a worker should be intercepted by a service worker.
 service-workers/service-worker/nested-blob-url-workers.https.html	Nested blob URL workers should be intercepted by a service worker.
 service-workers/service-worker/nested-blob-url-workers.https.html	Nested worker created from a blob URL worker should be intercepted by a service worker.
@@ -5783,11 +5812,6 @@ urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:f
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
-user-timing/measure.html	*
-user-timing/measure_associated_with_navigation_timing.html	*
-user-timing/measure_exceptions_navigation_timing.html	*
-user-timing/measure_navigation_timing.html	*
-user-timing/performance-measure-invalid.worker.js	When converting 'navigationStart' to a timestamp and a mark named 'navigationStart' exists, the global object has to be a Window object.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/Channel_postMessage_ports_readonly_array.any.js#worker	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events

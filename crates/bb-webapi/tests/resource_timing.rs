@@ -97,7 +97,7 @@ fn entries_for_fetches() {
          log.push(PerformanceObserver.supportedEntryTypes.join(','));");
     assert_eq!(
         got,
-        "mark,measure,resource|\
+        "mark,measure,navigation,resource|\
          example.test/data fetch h2 200 5 5 305 text/plain false true true true true true true true|\
          example.test/redirect fetch h2 200 5 5 305 text/plain true true true true true true true true|\
          other.test/plain fetch  200 5 5 0 text/plain false false true true true true true true|\

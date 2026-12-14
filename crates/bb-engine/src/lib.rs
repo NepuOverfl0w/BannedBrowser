@@ -165,6 +165,19 @@ fn escape_html(s: &str) -> String {
 }
 
 thread_local! {
+    /// The fetch of the document `Page::from_html_encoding` is about to show, for its
+    /// window's Navigation Timing (set by `load_in`).
+    static NAV_FETCH: std::cell::RefCell<Option<bb_webapi::perf::NavFetch>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Milliseconds since the epoch now.
+fn epoch_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+}
+
+thread_local! {
     /// The top-level document's URL while a frame's page is being built or navigated on this
     /// thread (`None` for the top-level page itself). It is the "site for cookies" of every
     /// request below it (RFC 6265bis §5.2).
@@ -590,8 +603,28 @@ impl Page {
         post: Option<&PostBody>,
     ) -> Page {
         let started = Instant::now();
+        let started_epoch = epoch_ms();
         let fetched = fetch_document(client, url, frame_top, post);
         let fetch_ms = started.elapsed().as_millis();
+        // Navigation Timing: the fetch's start, end, status and size (the transport's
+        // phases aren't kept for documents yet).
+        let same_origin = fetched.url.origin() == url.origin();
+        NAV_FETCH.with(|n| {
+            *n.borrow_mut() = Some(bb_webapi::perf::NavFetch {
+                start: started_epoch,
+                hop_start: started_epoch,
+                end: epoch_ms(),
+                redirects: 0,
+                same_origin,
+                redirects_allowed: same_origin,
+                timing: None,
+                status: fetched.status,
+                content_type: "text/html".into(),
+                content_encoding: String::new(),
+                decoded: fetched.html.len() as u64,
+                https: fetched.secure,
+            })
+        });
         let mut page = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             Page::from_html_encoding(
                 client,
@@ -659,6 +692,15 @@ impl Page {
             ));
             let mut w = bb_webapi::Window::new(url.clone(), emb);
             w.host.docs.borrow_mut()[0].encoding = encoding;
+            let nav = NAV_FETCH.with(|n| n.borrow_mut().take());
+            // Navigation Timing's type, from how the navigation uses the cache: a reload
+            // revalidates or bypasses it, Back/Forward takes any entry.
+            let kind = match cache_mode() {
+                bb_net::cache::CacheMode::Reload | bb_net::cache::CacheMode::NoCache => "reload",
+                bb_net::cache::CacheMode::ForceCache => "back_forward",
+                _ => "navigate",
+            };
+            w.set_navigation(nav, kind);
             w.load_html(html);
             // The page's load waits for its frames' documents (and their scripts).
             w.settle_frames();

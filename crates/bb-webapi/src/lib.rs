@@ -129,6 +129,13 @@ impl Window {
         vm.host = Some(host.clone());
         vm.host_exotic = Some(Rc::new(collections::Exotic));
         vm.host_shares = Some(host::shares);
+        // Date's current time is the embedder's clock (its time origin plus now), so Date
+        // and performance.now() agree, as in a browser. An embedder without a time origin
+        // (the trait's default 0) leaves Date on the system clock.
+        if host.embedder.time_origin_ms() > 0.0 {
+            let clock_embedder = host.embedder.clone();
+            vm.clock = Some(Rc::new(move || clock_embedder.time_origin_ms() + clock_embedder.now_ms()));
+        }
         frames::init_top(&host);
         // Every window of the page holds objects for the collector.
         let family = host.frames.borrow().family.clone();
@@ -192,6 +199,20 @@ impl Window {
     }
 
     /// Parse `html` as the document, running its scripts, up to DOMContentLoaded.
+    /// The top-level document's navigation, for Navigation Timing: the fetch that brought
+    /// it (None for a document that wasn't fetched) and the navigation's type
+    /// ("navigate", "reload" or "back_forward"). Call before the document's scripts run.
+    /// The window's time origin becomes the fetch's start (High Resolution Time §4: a
+    /// document's time origin is its navigation's start).
+    pub fn set_navigation(&self, fetch: Option<perf::NavFetch>, kind: &'static str) {
+        if let Some(f) = &fetch {
+            self.host.time_offset.set(f.start - self.host.embedder.time_origin_ms());
+        }
+        let mut p = self.host.perf.borrow_mut();
+        p.nav.fetch = fetch;
+        p.nav.kind = kind;
+    }
+
     pub fn load_html(&mut self, html: &str) {
         let h = self.host.clone();
         loader::load(&mut self.vm, &h, html);
@@ -329,7 +350,8 @@ impl Window {
             }
             ran = true;
             let realm = h.frames.borrow().realm;
-            let now = h.embedder.now_ms();
+            // The callbacks' timestamp is on the window's own clock, as performance.now().
+            let now = h.now();
             for (_, f) in cbs {
                 self.vm.try_in_realm(realm, |vm| {
                     begin_task(vm);

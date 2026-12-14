@@ -80,7 +80,7 @@ pub fn new_event(vm: &mut Vm, h: &Host, class: C, proto: Option<ObjRef>, ty: &st
     let extra = vm.new_object_with_proto(None);
     // DOM §2.2 timeStamp: the current high resolution time, coarsened as performance.now()
     // is (High Resolution Time §7.1).
-    let now = crate::perf::coarsen(h.embedder.now_ms());
+    let now = crate::perf::coarsen(h.now());
     if let Some(ho) = vm.host_obj_mut(o) {
         ho.slots = vec![
             js(ty),

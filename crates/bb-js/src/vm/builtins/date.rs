@@ -168,7 +168,12 @@ fn utc(z: Zone, t: f64) -> f64 {
     t - off as f64 * 1000.0
 }
 
-fn now() -> f64 {
+/// The current time value (whole milliseconds since the epoch): the host's clock, or the
+/// system's.
+fn now(vm: &Vm) -> f64 {
+    if let Some(clock) = &vm.clock {
+        return clock().floor();
+    }
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as f64)
@@ -528,11 +533,11 @@ fn date_value_args(vm: &mut Vm, c: &NativeCall) -> JsResult<f64> {
 
 fn ctor(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let Some(nt) = c.new_target else {
-        let t = now();
+        let t = now(vm);
         return Ok(Value::str(&to_date_string(vm.local_zone(), t)));
     };
     let tv = match c.args.len() {
-        0 => now(),
+        0 => now(vm),
         1 => {
             let v = c.arg(0);
             let tv = match &v {
@@ -562,7 +567,7 @@ pub(super) fn install(vm: &mut Vm) {
     let dp = vm.new_object_with_proto(Some(op));
     vm.realm.date_proto = dp;
     let dc = realm::constructor(vm, "Date", 7, ctor, dp);
-    method(vm, dc, "now", 0, |_, _| Ok(Value::Number(now())));
+    method(vm, dc, "now", 0, |vm, _| Ok(Value::Number(now(vm))));
     method(vm, dc, "parse", 1, |vm, c| {
         let s = super::arg_string(vm, &c, 0)?;
         Ok(Value::Number(parse_date(vm.local_zone(), &String::from_utf16_lossy(&s))))
