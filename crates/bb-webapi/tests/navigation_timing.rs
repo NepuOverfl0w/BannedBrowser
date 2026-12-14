@@ -54,6 +54,7 @@ fn fetch(redirects: u32, allowed: bool) -> NavFetch {
         status: 200,
         content_type: "text/html".into(),
         content_encoding: "gzip".into(),
+        server_timing: "db;dur=12.5;desc=\"query\", cache".into(),
         decoded: 4000,
         https: true,
     }
@@ -142,4 +143,20 @@ fn observers_see_the_entry_after_load() {
          log.push(e.fetchStart, e.nextHopProtocol === '', e.transferSize);",
     );
     assert_eq!(got, "mark,measure,navigation,resource|0|true|0|observed|navigation|3");
+}
+
+#[test]
+fn server_timing_on_the_navigation_entry() {
+    let got = run(
+        Some(fetch(0, true)),
+        "navigate",
+        "var e = performance.getEntriesByType('navigation')[0], st = e.serverTiming;\
+         log.push(st === e.serverTiming, Object.isFrozen(st), st.length, st[0] instanceof PerformanceServerTiming);\
+         log.push(st[0].name, st[0].duration, st[0].description, JSON.stringify(st[1]), JSON.stringify(e.toJSON().serverTiming[0]));",
+    );
+    assert_eq!(
+        got,
+        "true|true|2|true|db|12.5|query|{\"name\":\"cache\",\"duration\":0,\"description\":\"\"}|\
+         {\"name\":\"db\",\"duration\":12.5,\"description\":\"query\"}"
+    );
 }

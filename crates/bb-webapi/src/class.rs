@@ -177,6 +177,7 @@ interfaces! {
     PerformanceMeasure: PerformanceEntry;
     PerformanceResourceTiming: PerformanceEntry;
     PerformanceNavigationTiming: PerformanceResourceTiming;
+    PerformanceServerTiming: None;
     PerformanceTiming: None;
     PerformanceNavigation: None;
     PerformanceObserver: None;
@@ -561,6 +562,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::PerformanceMark
             | C::PerformanceMeasure
             | C::PerformanceResourceTiming
+            | C::PerformanceServerTiming
             | C::PerformanceObserver
             | C::PerformanceObserverEntryList
             | C::IDBFactory
@@ -815,6 +817,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceObserver => crate::perf::setup_observer(vm, proto, ctor),
         C::PerformanceResourceTiming => crate::perf::setup_resource_timing(vm, proto),
         C::PerformanceNavigationTiming => crate::perf::setup_navigation_timing(vm, proto),
+        C::PerformanceServerTiming => crate::perf::setup_server_timing(vm, proto),
         C::PerformanceTiming => crate::perf::setup_timing(vm, proto),
         C::PerformanceNavigation => crate::perf::setup_navigation(vm, proto, ctor),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),

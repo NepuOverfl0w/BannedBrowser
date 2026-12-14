@@ -2454,9 +2454,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-o
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	cross-origin SVGImageElement: origin unclear getImageData
-html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear 2dContext.drawImage
-html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear bitmaprenderer.transferFromImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLImageElement: origin unclear getImageData
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	redirected to cross-origin HTMLVideoElement: origin unclear getImageData
@@ -3758,7 +3755,6 @@ import-maps/nonimport-integrity.html	Script was not loaded as its integrity chec
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check, even without an import defined
-navigation-timing/content-encoding.https.html?pipe=gzip	contentEncoding should be gzip.
 navigation-timing/idlharness.window.js	Partial interface AudioWorkletGlobalScope: original interface defined
 navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: attribute confidence
 navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: default toJSON operation on performance.getEntriesByType("navigation")[0]
@@ -3800,12 +3796,8 @@ performance-timeline/back-forward-cache-restoration.tentative.html	*
 performance-timeline/back-forward-cache-restoration.tentative.html	Performance API for the back forward cache restoration entry.
 performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js	PerformanceObserver without buffered flag set to false cannot see past entries.
 performance-timeline/buffered-flag-with-entryTypes-observer.tentative.any.js#worker	PerformanceObserver without buffered flag set to false cannot see past entries.
-performance-timeline/case-sensitivity.any.js	getEntriesByName values are case sensitive
-performance-timeline/case-sensitivity.any.js	getEntriesByType values are case sensitive
 performance-timeline/case-sensitivity.any.js#worker	getEntriesByName values are case sensitive
 performance-timeline/case-sensitivity.any.js#worker	getEntriesByType values are case sensitive
-performance-timeline/droppedentriescount.any.js	*
-performance-timeline/droppedentriescount.any.js	Dropped entries counted even if observer was not registered at the time.
 performance-timeline/droppedentriescount.any.js	Dropped entries only surfaced on the first callback.
 performance-timeline/droppedentriescount.any.js	Dropped entries surfaced after an observe() call!
 performance-timeline/droppedentriescount.any.js#worker	*
@@ -3841,12 +3833,8 @@ performance-timeline/not-restored-reasons/redirect-on-history.window.js	redirect
 performance-timeline/not-restored-reasons/reload.window.js	reload
 performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-origin-bfcache
 performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
-performance-timeline/po-observe.html	*
-performance-timeline/po-resource.html	*
-performance-timeline/po-resource.html	resource entries are observable
 resource-timing/304-response-recorded.html	*
 resource-timing/304-response-recorded.html	304 responses should still show up in the PerformanceTimeline
-resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are exposed when cross-origin redirects have `Timing-Allow-Origin: *` headers
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers only on some of the responses.
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers with a specific origin.
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have no `Timing-Allow-Origin:` headers.
@@ -3901,19 +3889,12 @@ resource-timing/TAO-match.html	The timing allow check algorithm will pass when t
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (image)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (stylesheet)
-resource-timing/body-size-cross-origin.https.html	Retrieving a no-cors resource with Timing-Allow-Origin should not expose body size
-resource-timing/body-size-cross-origin.https.html	Retrieving a no-cors resource without Timing-Allow-Origin should not expose body size
-resource-timing/body-size-cross-origin.https.html	Retrieving a same-origin resource with Timing-Allow-Origin should expose body size
-resource-timing/body-size-cross-origin.https.html	Retrieving a same-origin resource without Timing-Allow-Origin should expose body size
 resource-timing/buffer-full-add-entries-during-callback.html	Test that entries synchronously added to the buffer during the callback don't get dropped if the buffer is increased
 resource-timing/buffer-full-add-then-clear.html	Test that if the buffer is cleared after entries were added to the secondary buffer, those entries make it into the primary one
-resource-timing/buffer-full-eventually.html	*
 resource-timing/buffer-full-inspect-buffer-during-callback.html	Test that entries in the secondary buffer are not exposed during the callback and before they are copied to the primary buffer
 resource-timing/buffer-full-then-increased.html	Test that overflowing the buffer and immediately increasing its limit does not trigger the resourcetimingbufferfull event
 resource-timing/buffer-full-when-populate-entries.html	Test that a buffer full event does not bubble and that resourcetimingbufferfull is called only once per overflow
-resource-timing/cached-image-gets-single-entry.html	*
 resource-timing/cached-image-gets-single-entry.html	When a resource is resolved from cache, there must not be a corresponding entry in the Performance Timeline
-resource-timing/clear-resource-timings.html	Test that clearResourceTimings() clears the performance timeline buffer
 resource-timing/connection-reuse.html	*
 resource-timing/connection-reuse.html	PerformanceResrouceTiming entries need to conform to the spec when a distinct resource is fetched over a persistent connection (Reuse HTTP connection)
 resource-timing/connection-reuse.html	PerformanceResrouceTiming entries need to conform to the spec when a distinct resource is fetched over a persistent connection (Reuse HTTPS connection from HTTP page)
@@ -4010,8 +3991,6 @@ resource-timing/cross-origin-redirects.html	Verify that a redirected cross-origi
 resource-timing/cross-origin-redirects.html	Verify that cross-origin resources' timings are exposed when the TAO check succeeds. Also verify that secureConnectionStart is 0 since the original request was over HTTP.
 resource-timing/cross-origin-redirects.html	Verify that cross-origin resources' timings aren't exposed through HTTP redirects.
 resource-timing/cross-origin-start-end-time-with-redirects.html	Verify that cross-origin resources don't implicitly expose their redirect timings
-resource-timing/cross-origin-status-codes.html	*
-resource-timing/cross-origin-status-codes.html	Make sure cross origin resource fetch failures with different status codes are indistinguishable
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource
 resource-timing/document-domain-no-impact-opener.html	test that document.domain being set doesn't have an impact on the resource timing entry.
@@ -4073,7 +4052,6 @@ resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (OR
 resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->HTTP_REMOTE_ORIGIN) without TAO should result in an RT entry
 resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->ORIGIN) with TAO should result in an RT entry
 resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->ORIGIN) without TAO should result in an RT entry
-resource-timing/image-sequence-of-events.html	An image should receive its load event after the ResourceTiming entry is available
 resource-timing/initiator-type/audio.html	The initiator type for <audio src> without 'type' attribute must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/mpeg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/ogg' must be 'audio'
@@ -4086,8 +4064,6 @@ resource-timing/initiator-type/dynamic-insertion.html	A stylesheet should have t
 resource-timing/initiator-type/embed.html	The initiator type for <embed> must be 'embed'
 resource-timing/initiator-type/frameset.html	The initiator type for <frame> in a <frameset> must be 'frame'
 resource-timing/initiator-type/iframe.html	The initiator type for <iframe> must be 'iframe'
-resource-timing/initiator-type/img-srcset.html	The initiator type for <img srcset> must be 'img'
-resource-timing/initiator-type/img.html	The initiator type for <img> must be 'img'
 resource-timing/initiator-type/input.html	The initiator type for <input type=image> must be 'input'
 resource-timing/initiator-type/link.html	*
 resource-timing/initiator-type/link.html	The initiator type for <link manifest> must be 'link'
@@ -4102,8 +4078,6 @@ resource-timing/initiator-type/misc.html	*
 resource-timing/initiator-type/picture.html	The initiator type for <img src> in a <picture> must be 'img'
 resource-timing/initiator-type/picture.html	The initiator type for <source> in a <picture> must be 'img'
 resource-timing/initiator-type/script.html	*
-resource-timing/initiator-type/script.html	The initiator type for <script> must be 'script'
-resource-timing/initiator-type/script.html	The initiator type for script imported from another script must be 'script'
 resource-timing/initiator-type/style.html	The initiator type for '@font-face' resources must be 'css'
 resource-timing/initiator-type/style.html	The initiator type for 'background' attributes in <style> elements must be 'css'
 resource-timing/initiator-type/style.html	The initiator type for 'cursor' attributes in <style> elements must be 'css'
@@ -4140,8 +4114,6 @@ resource-timing/interim-response-times.html	Fetch from same-origin with early hi
 resource-timing/interim-response-times.html	Fetch from same-origin with early hints, without 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin without early hints, with 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin without early hints, without 100 response
-resource-timing/internal-resources-not-counted.html	*
-resource-timing/internal-resources-not-counted.html	Resource timing should not include internal resources.
 resource-timing/nested-context-navigations-embed.html	*
 resource-timing/nested-context-navigations-iframe.html	*
 resource-timing/nested-context-navigations-iframe.html	Test that cross-site iframe navigations are not observable by the parent
@@ -4212,11 +4184,6 @@ resource-timing/sizes-cache.any.js	PerformanceResourceTiming sizes caching test
 resource-timing/sizes-cache.any.js#serviceworker	PerformanceResourceTiming sizes caching test
 resource-timing/sizes-cache.any.js#sharedworker	PerformanceResourceTiming sizes caching test
 resource-timing/sizes-cache.any.js#worker	PerformanceResourceTiming sizes caching test
-resource-timing/sizes-redirect-img.html	PerformanceResourceTiming sizes redirect image - direct URL
-resource-timing/sizes-redirect-img.html	PerformanceResourceTiming sizes redirect image - same origin redirect
-resource-timing/status-codes-create-entry.html	Make sure all status codes are reported
-resource-timing/tao-failure-on-redirect-hop.https.html	Timing info is exposed when the redirect and the final response pass the TAO check.
-resource-timing/tao-failure-on-redirect-hop.https.html	Timing info is hidden when the redirect fails the TAO check and the final response passes it.
 resource-timing/tentative/initiator-url/dedicated-worker-script.html	*
 resource-timing/tentative/initiator-url/dedicated-worker-script.html	The initiator Url for a classic worker's script started from a separate script must be 'http://web-platform.test:8000/resource-timing/resources/initiator-url-dedicated-worker-start.js'
 resource-timing/tentative/initiator-url/dedicated-worker-script.html	The initiator Url for a classic worker's script started from the document must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/dedicated-worker-script.html'
@@ -4243,7 +4210,6 @@ resource-timing/tentative/initiator-url/inline-document-write.html	The initiator
 resource-timing/tentative/initiator-url/inline-script.html	The initiator Url for blank_page_green.html?no_cache_inline_script initiatorUrl from inline-script must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/inline-script.html'
 resource-timing/tentative/initiator-url/inline-script.html	The initiator Url for blue.png?no_cache_inline_script initiatorUrl from inline-script must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/inline-script.html'
 resource-timing/tentative/initiator-url/inline-script.html	The initiator Url for empty_style.css?no_cache_inline_script initiatorUrl from inline-script must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/inline-script.html'
-resource-timing/tentative/initiator-url/module-script-from-document.html	*
 resource-timing/tentative/initiator-url/module-script-from-document.html	The initiator Url for module-script-imported.js?label=document-add-script initiatorUrl from document must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/module-script-from-document.html'
 resource-timing/tentative/initiator-url/module-script-from-document.html	The initiator Url for module-script-imported.js?label=document-dynamic initiatorUrl from document must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/module-script-from-document.html'
 resource-timing/tentative/initiator-url/module-script-from-document.html	The initiator Url for module-script-imported.js?label=document-set-timeout initiatorUrl from document must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/module-script-from-document.html'
@@ -4256,7 +4222,6 @@ resource-timing/tentative/initiator-url/module-script-from-static-importer.html	
 resource-timing/tentative/initiator-url/module-script-from-static-importer.html	The initiator Url for static-module-importer-add-script initiatorUrl from module-script-importer-module-static.js must be 'http://web-platform.test:8000/resource-timing/resources/module-script-importer-module-static.js'
 resource-timing/tentative/initiator-url/module-script-from-static-importer.html	The initiator Url for static-module-importer-dynamic initiatorUrl from module-script-importer-module-static.js must be 'http://web-platform.test:8000/resource-timing/resources/module-script-importer-module-static.js'
 resource-timing/tentative/initiator-url/module-script-from-static-importer.html	The initiator Url for static-module-importer-static initiatorUrl from module-script-importer-module-static.js must be 'http://web-platform.test:8000/resource-timing/resources/module-script-importer-module-static.js'
-resource-timing/tentative/initiator-url/module-script-from-worker.html	*
 resource-timing/tentative/initiator-url/module-script-from-worker.html	The initiator Url for a script imported from a worker must be the worker script
 resource-timing/tentative/initiator-url/module-script-from-worker.html	The initiator Url for worker-importer-static initiatorUrl from worker must be 'http://web-platform.test:8000/resource-timing/resources/module-script-worker.js'
 resource-timing/tentative/initiator-url/post-message-shared-worker.html	check initiatorUrl for resources fetched in message handler in worker thread
@@ -4278,7 +4243,6 @@ resource-timing/tentative/initiator-url/set-interval.html	The initiator Url for 
 resource-timing/tentative/initiator-url/set-timeout.any.js#sharedworker	The initiator Url for /images/blue.png?initiator_url_settimeout_worker initiatorUrl from setTimeout() in worker thread must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/set-timeout.any.worker.js'
 resource-timing/tentative/initiator-url/set-timeout.any.js#worker	The initiator Url for /images/blue.png?initiator_url_settimeout_worker initiatorUrl from setTimeout() in worker thread must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/set-timeout.any.worker.js'
 resource-timing/tentative/initiator-url/set-timeout.html	The initiator Url for /images/blue.png?initiator_url_settimeout initiatorUrl from setTimeout() must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/set-timeout.html'
-resource-timing/tentative/initiator-url/static-resource.html	*
 resource-timing/tentative/initiator-url/static-resource.html	The initiator Url for Ahem.ttf?initiator-html initiatorUrl from static-resource must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/static-resource.html'
 resource-timing/tentative/initiator-url/static-resource.html	The initiator Url for blue.png?inline-style initiatorUrl from static-resource must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/static-resource.html'
 resource-timing/tentative/initiator-url/static-resource.html	The initiator Url for blue.png?using-Img-tag initiatorUrl from static-resource must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/static-resource.html'
@@ -4299,61 +4263,67 @@ resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url
 resource-timing/tentative/initiator-url/xml-http-request.html	The initiator Url for /images/blue.png?initiator_url_xmlhttprequest initiatorUrl from XMLHttpRequest() must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/xml-http-request.html'
 resource-timing/test_resource_timing.html	*
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (iframe)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (img)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (iframe)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (img)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (iframe)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (img)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (iframe)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (img)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (iframe)
-resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (img)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	*
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (iframe)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (img)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (iframe)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (img)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (iframe)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (img)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (iframe)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (img)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (iframe)
-resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (img)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
-resource-timing/tojson.html	*
-resource-timing/tojson.html	Test toJSON() in PerformanceResourceTiming
 resource-timing/workerStart-tao-protected.https.html	A resource from a cross-origin service worker must expose workerStart when there is a TAO match
 resource-timing/workerStart-tao-protected.https.html	A resource from a cross-origin service worker must not expose workerStart when there is a TAO failure
 resource-timing/worklet-rt-entries.https.html	Worklets should generate Resource Timing Entries
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerCacheLookupStart
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerFinalRouterSource
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerMatchedRouterSource
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerRouterEvaluationStart
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: default toJSON operation on resource
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: resource must inherit property "workerCacheLookupStart" with the proper type
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: resource must inherit property "workerFinalRouterSource" with the proper type
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: resource must inherit property "workerMatchedRouterSource" with the proper type
+server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: resource must inherit property "workerRouterEvaluationStart" with the proper type
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: attribute workerCacheLookupStart
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: attribute workerFinalRouterSource
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: attribute workerMatchedRouterSource
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: attribute workerRouterEvaluationStart
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: default toJSON operation on resource
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerCacheLookupStart" with the proper type
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerFinalRouterSource" with the proper type
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerMatchedRouterSource" with the proper type
+server-timing/idlharness.https.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerRouterEvaluationStart" with the proper type
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with Request arguments
 service-workers/cache-storage/cache-add.https.any.js	Cache.addAll with string URL arguments
 service-workers/cache-storage/cache-keys-attributes-for-service-worker.https.html	Request.IsHistoryNavigation should persist.
@@ -4758,7 +4728,6 @@ service-workers/service-worker/resource-timing-cross-origin-server-timing.https.
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (cors).
 service-workers/service-worker/resource-timing-cross-origin.https.html	Test that timing allow check fails when service worker changes origin from same to cross origin (no-cors).
 service-workers/service-worker/resource-timing.sub.https.html	Controlled resource loads
-service-workers/service-worker/resource-timing.sub.https.html	Non-controlled resource loads
 service-workers/service-worker/same-site-cookies.https.html	*
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in a normal iframe
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by an attribute with allow-scripts and allow-same-origin flag

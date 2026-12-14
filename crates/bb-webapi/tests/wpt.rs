@@ -68,6 +68,7 @@ const DIRS: &[&str] = &[
     "resource-timing",
     "IndexedDB",
     "navigation-timing",
+    "server-timing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -242,9 +243,17 @@ impl Embedder for TestEmbedder {
         bb_net::encoding::decode_html_with_parent(bytes, charset, parent_encoding)
     }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
+        self.fetch_script_response(url).map(|(source, _)| source)
+    }
+    /// The fixture's response comes with the source (for the script's resource timing
+    /// entry), but not testharnessreport.js, which is the runner's own.
+    fn fetch_script_response(
+        &self,
+        url: &Url,
+    ) -> Result<(String, Option<bb_webapi::net::HttpResponse>), String> {
         let path = url.pathname();
         if path == "/resources/testharnessreport.js" {
-            return Ok(REPORT.to_string());
+            return Ok((REPORT.to_string(), None));
         }
         let path = if path == "/resources/WebIDLParser.js" {
             "/resources/webidl2/lib/webidl2.js".to_string()
@@ -253,7 +262,7 @@ impl Embedder for TestEmbedder {
         };
         if url.scheme() == "data" {
             let (_, body) = bb_net::data_url::process(url).ok_or("bad data: URL")?;
-            return Ok(String::from_utf8_lossy(&body).into_owned());
+            return Ok((String::from_utf8_lossy(&body).into_owned(), None));
         }
         let mut source = url.clone();
         source.set_pathname(&path);
@@ -285,7 +294,8 @@ impl Embedder for TestEmbedder {
         if bb_webapi::net::blocked_as_script(&response.headers) {
             return Err(format!("script {url}: its MIME type isn't a script's"));
         }
-        Ok(bb_net::encoding::decode(&response.body, encoding_rs::UTF_8))
+        let text = bb_net::encoding::decode(&response.body, encoding_rs::UTF_8);
+        Ok((text, Some(response)))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req, Some(&self.cookies))
@@ -950,6 +960,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     *emb.top.borrow_mut() = Some(url.clone());
     // Top-level substituted HTML and response pipes must use the fixture server
     // too, rather than parsing the unprocessed source from disk.
+    let mut doc_headers: Vec<(String, String)> = Vec::new();
     let (src, encoding) = if file_rel.ends_with(".html") {
         let response = serve(
             bb_webapi::net::HttpRequest {
@@ -975,6 +986,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         if !(200..300).contains(&response.status) {
             return (0, 1, vec![format!("{rel}: test document HTTP {}", response.status)]);
         }
+        doc_headers = response.headers.clone();
         let content_type = response
             .headers
             .iter()
@@ -1008,7 +1020,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             }),
             status: 200,
             content_type: "text/html".into(),
-            content_encoding: String::new(),
+            content_encoding: header_list(&doc_headers, "content-encoding"),
+            server_timing: header_list(&doc_headers, "server-timing"),
             decoded: html.len() as u64,
             https: w.host.url.borrow().scheme() == "https",
         }),
@@ -1513,4 +1526,14 @@ fn html_metadata_and_support_documents_are_discovered_by_markup() {
     assert!(is_testharness_html("<script src='/resources/testharness.js?x=1'></script>"));
     assert!(!is_testharness_html("<p>testharness.js</p>"));
     assert!(!is_testharness_html("<!-- <script src='/resources/testharness.js'></script> -->"));
+}
+
+/// A header's values in a header list, joined with commas.
+fn header_list(headers: &[(String, String)], name: &str) -> String {
+    headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case(name))
+        .map(|(_, v)| v.trim())
+        .collect::<Vec<_>>()
+        .join(",")
 }

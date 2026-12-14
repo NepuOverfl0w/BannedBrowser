@@ -91,6 +91,9 @@ pub struct NavFetch {
     pub status: u16,
     pub content_type: String,
     pub content_encoding: String,
+    /// The response's Server-Timing header values, joined with commas ("" when there are
+    /// none, or when the response doesn't pass the timing allow check).
+    pub server_timing: String,
     pub decoded: u64,
     pub https: bool,
 }
@@ -150,6 +153,8 @@ const RESOURCE_ATTRS: &[&str] = &[
     "renderBlockingStatus",
     "contentType",
     "contentEncoding",
+    // Server Timing §4: the response's Server-Timing metrics (a frozen array).
+    "serverTiming",
 ];
 
 /// Navigation Timing's PerformanceTiming attribute names (User Timing §4).
@@ -239,6 +244,8 @@ struct ResourceRecord {
     timing_allowed: bool,
     /// Every URL so far was same origin with the client.
     same_origin: bool,
+    /// A render-blocking element started it (Resource Timing renderBlockingStatus).
+    render_blocking: bool,
 }
 
 #[derive(Default)]
@@ -1045,8 +1052,16 @@ pub fn begin_resource(h: &Host, id: u64, url: &bb_url::Url, initiator: &'static 
             redirects: 0,
             timing_allowed: true,
             same_origin,
+            render_blocking: false,
         },
     );
+}
+
+/// Request `id` was started by a render-blocking element (HTML "render-blocking").
+pub fn set_render_blocking(h: &Host, id: u64) {
+    if let Some(r) = h.perf.borrow_mut().records.get_mut(&id) {
+        r.render_blocking = true;
+    }
 }
 
 /// Resource Timing §4.5 "timing allow check" for one response.
@@ -1151,7 +1166,7 @@ pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
     values.push(Value::Number(encoded));
     values.push(Value::Number(decoded));
     values.push(Value::Number(if exposed { resp.map_or(0.0, |r| r.status as f64) } else { 0.0 }));
-    values.push(js("non-blocking"));
+    values.push(js(if r.render_blocking { "blocking" } else { "non-blocking" }));
     let header = |name: &str| {
         resp.and_then(|resp| {
             resp.headers.iter().rfind(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone())
@@ -1171,6 +1186,15 @@ pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
         String::new()
     };
     values.push(js(&encoding));
+    // Server Timing §5: the metrics, when the response passes the timing allow check.
+    let metrics = match resp {
+        Some(resp) if allowed => {
+            parse_server_timing(&header_values(end.headers.unwrap_or(&resp.headers), "server-timing"))
+        }
+        _ => Vec::new(),
+    };
+    let list = server_timing_list(vm, h, &metrics);
+    values.push(list);
     let start = coarsen(r.start);
     let o = new_entry(
         vm,
@@ -1383,6 +1407,9 @@ pub fn nav_entry(vm: &mut Vm, h: &Host) -> Option<ObjRef> {
             values.push(js("non-blocking"));
             values.push(js(&f.content_type));
             values.push(js(&f.content_encoding));
+            let metrics = parse_server_timing(&f.server_timing);
+            let list = server_timing_list(vm, h, &metrics);
+            values.push(list);
         }
         None => {
             // No fetch (about:blank, srcdoc, data:, or the embedder's own load): its
@@ -1399,6 +1426,8 @@ pub fn nav_entry(vm: &mut Vm, h: &Host) -> Option<ObjRef> {
             values.push(js("non-blocking"));
             values.push(js(""));
             values.push(js(""));
+            let list = server_timing_list(vm, h, &[]);
+            values.push(list);
         }
     }
     let url = h.url.borrow().href();
@@ -1656,4 +1685,249 @@ fn legacy_object(vm: &mut Vm, h: &Host, class: C) -> Value {
         p.nav.navigation = Some(o);
     }
     Value::Object(o)
+}
+
+// ---- Server Timing ----
+
+/// A header's values in a header list, joined with commas (Fetch "get, decode, and split"
+/// combines them the same way).
+pub(crate) fn header_values(headers: &[(String, String)], name: &str) -> String {
+    headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case(name))
+        .map(|(_, v)| v.as_str())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// A Server-Timing metric: name, duration and description.
+pub type ServerMetric = (String, f64, String);
+
+fn is_tchar(c: char) -> bool {
+    c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c)
+}
+
+/// Server Timing §3 and §5 "parse a Server-Timing header field": metrics separated by
+/// commas, each a token name and `;`-separated parameters; the first `dur` (a number,
+/// else 0) and `desc` (a token or quoted string) count, and anything else up to the next
+/// `;` or `,` is skipped.
+pub fn parse_server_timing(value: &str) -> Vec<ServerMetric> {
+    let chars: Vec<char> = value.chars().collect();
+    let mut i = 0;
+    let mut out = Vec::new();
+    let ows = |i: &mut usize| {
+        while *i < chars.len() && (chars[*i] == ' ' || chars[*i] == '\t') {
+            *i += 1;
+        }
+    };
+    let token = |i: &mut usize| -> String {
+        let start = *i;
+        while *i < chars.len() && is_tchar(chars[*i]) {
+            *i += 1;
+        }
+        chars[start..*i].iter().collect()
+    };
+    // Skip to the next `;` or `,` (outside a quoted string).
+    let skip = |i: &mut usize| {
+        while *i < chars.len() && chars[*i] != ';' && chars[*i] != ',' {
+            if chars[*i] == '"' {
+                *i += 1;
+                while *i < chars.len() && chars[*i] != '"' {
+                    if chars[*i] == '\\' {
+                        *i += 1;
+                    }
+                    *i += 1;
+                }
+            }
+            *i += 1;
+        }
+    };
+    while i < chars.len() {
+        ows(&mut i);
+        let name = token(&mut i);
+        let (mut dur, mut desc): (Option<f64>, Option<String>) = (None, None);
+        loop {
+            ows(&mut i);
+            skip(&mut i);
+            if i >= chars.len() || chars[i] == ',' {
+                break;
+            }
+            // A parameter.
+            i += 1;
+            ows(&mut i);
+            let param = token(&mut i).to_ascii_lowercase();
+            ows(&mut i);
+            let mut v = String::new();
+            if i < chars.len() && chars[i] == '=' {
+                i += 1;
+                ows(&mut i);
+                if i < chars.len() && chars[i] == '"' {
+                    // A quoted string; one without its closing quote is empty.
+                    i += 1;
+                    let mut text = String::new();
+                    let mut closed = false;
+                    while i < chars.len() {
+                        match chars[i] {
+                            '"' => {
+                                closed = true;
+                                i += 1;
+                                break;
+                            }
+                            '\\' if i + 1 < chars.len() => {
+                                text.push(chars[i + 1]);
+                                i += 2;
+                            }
+                            '\\' => i += 1,
+                            c => {
+                                text.push(c);
+                                i += 1;
+                            }
+                        }
+                    }
+                    if closed {
+                        v = text;
+                    }
+                } else {
+                    v = token(&mut i);
+                }
+            }
+            match param.as_str() {
+                "dur" if dur.is_none() => dur = Some(parse_float(&v).unwrap_or(0.0)),
+                "desc" if desc.is_none() => desc = Some(v),
+                _ => {}
+            }
+        }
+        if !name.is_empty() {
+            out.push((name, dur.unwrap_or(0.0), desc.unwrap_or_default()));
+        }
+        // Past the comma.
+        i += 1;
+    }
+    out
+}
+
+/// HTML §2.3.4.3 "rules for parsing floating-point number values" (None for an error).
+fn parse_float(s: &str) -> Option<f64> {
+    let s = s.trim_start_matches([' ', '\t', '\n', '\x0c', '\r']);
+    let b = s.as_bytes();
+    let mut i = 0;
+    if i < b.len() && (b[i] == b'-' || b[i] == b'+') {
+        i += 1;
+    }
+    let digits_start = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    let mut had = i > digits_start;
+    if i < b.len() && b[i] == b'.' {
+        let f = i + 1;
+        let mut j = f;
+        while j < b.len() && b[j].is_ascii_digit() {
+            j += 1;
+        }
+        if j > f {
+            had = true;
+            i = j;
+        } else if had {
+            i = f - 1;
+        }
+    }
+    if !had {
+        return None;
+    }
+    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
+        let mut j = i + 1;
+        if j < b.len() && (b[j] == b'-' || b[j] == b'+') {
+            j += 1;
+        }
+        let e = j;
+        while j < b.len() && b[j].is_ascii_digit() {
+            j += 1;
+        }
+        if j > e {
+            i = j;
+        }
+    }
+    s[..i].parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+/// The entry's `serverTiming`: a frozen array of PerformanceServerTiming objects.
+fn server_timing_list(vm: &mut Vm, h: &Host, metrics: &[ServerMetric]) -> Value {
+    let mut items = Vec::with_capacity(metrics.len());
+    for (name, dur, desc) in metrics {
+        let o = vm.new_host_object(
+            Some(h.proto(C::PerformanceServerTiming)),
+            C::PerformanceServerTiming as u32,
+            0,
+            false,
+        );
+        if let Some(ho) = vm.host_obj_mut(o) {
+            ho.slots = vec![js(name), Value::Number(*dur), js(desc)];
+        }
+        items.push(Value::Object(o));
+    }
+    let a = vm.new_array(items);
+    let _ = vm.set_integrity(a, true);
+    Value::Object(a)
+}
+
+pub fn setup_server_timing(vm: &mut Vm, proto: ObjRef) {
+    fn field(vm: &mut Vm, c: &NativeCall, i: usize) -> R {
+        this_of(vm, &c.this, C::PerformanceServerTiming)?;
+        let Value::Object(o) = c.this else { return Ok(Value::Undefined) };
+        Ok(slot(vm, o, i))
+    }
+    attr(vm, proto, "name", |vm, c| field(vm, &c, 0), None);
+    attr(vm, proto, "duration", |vm, c| field(vm, &c, 1), None);
+    attr(vm, proto, "description", |vm, c| field(vm, &c, 2), None);
+    op(vm, proto, "toJSON", 0, |vm, c| {
+        this_of(vm, &c.this, C::PerformanceServerTiming)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let o = vm.new_object();
+        for (i, name) in ["name", "duration", "description"].into_iter().enumerate() {
+            let v = slot(vm, e, i);
+            vm.create_data_property(o, PropKey::named(name), v)?;
+        }
+        Ok(Value::Object(o))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_server_timing;
+
+    fn p(s: &str) -> Vec<(String, f64, String)> {
+        parse_server_timing(s)
+    }
+
+    #[test]
+    fn server_timing_parsing() {
+        assert!(p("").is_empty());
+        assert_eq!(
+            p("metric;dur=123.4;desc=description"),
+            vec![("metric".into(), 123.4, "description".into())]
+        );
+        assert_eq!(p("metric;dur=\"123.4\""), vec![("metric".into(), 123.4, "".into())]);
+        assert_eq!(
+            p("metric;desc=\"descr;,=iption\";dur=123.4"),
+            vec![("metric".into(), 123.4, "descr;,=iption".into())]
+        );
+        assert_eq!(p("metric , "), vec![("metric".into(), 0.0, "".into())]);
+        assert_eq!(p("m1,m2 ,m3, m4 , m5").len(), 5);
+        assert_eq!(p("metric;desc=\"\\\\\""), vec![("metric".into(), 0.0, "\\".into())]);
+        assert_eq!(p("metric;desc=\"\\\"\""), vec![("metric".into(), 0.0, "\"".into())]);
+        assert_eq!(p("metric;desc=\"\\\""), vec![("metric".into(), 0.0, "".into())]);
+        assert_eq!(p("metric;desc=\"\"\"\""), vec![("metric".into(), 0.0, "".into())]);
+        assert_eq!(p("metric;DuR=123.4;DeSc=d"), vec![("metric".into(), 123.4, "d".into())]);
+        assert_eq!(p("metric;dur=foo;dur=567.8"), vec![("metric".into(), 0.0, "".into())]);
+        assert_eq!(p("m1;foo=bar;desc=d;foo=bar;dur=1;foo=bar,m2").len(), 2);
+        assert_eq!(p("metric;desc=d1 d2;dur=123.4"), vec![("metric".into(), 123.4, "d1".into())]);
+        assert_eq!(p("metric==   \"\"foo;dur=123.4"), vec![("metric".into(), 123.4, "".into())]);
+        assert_eq!(p("metric;dur foo=12"), vec![("metric".into(), 0.0, "".into())]);
+        assert_eq!(p("metric;foo dur=12"), vec![("metric".into(), 0.0, "".into())]);
+        for s in ["=", "[", ";", ",", "=;", ";=", "=,", ",=", ";,", ",;", "=;,", " "] {
+            assert!(p(s).is_empty(), "{s}");
+        }
+        assert_eq!(p("metric;\tdesc=\ttabs\t;dur=\t42\t"), vec![("metric".into(), 42.0, "tabs".into())]);
+    }
 }

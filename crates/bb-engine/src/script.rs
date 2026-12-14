@@ -473,6 +473,10 @@ impl bb_webapi::Embedder for PageEmbedder {
             bb_webapi::OpenDisposition::Blocked
         }
     }
+    /// The page pipeline loads the document's images for layout; img elements use them.
+    fn preloads_images(&self) -> bool {
+        true
+    }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         let ctx = self.layout.try_borrow().ok()?;
         match ctx.images.get(&url.href())? {
@@ -488,6 +492,13 @@ impl bb_webapi::Embedder for PageEmbedder {
         SCRIPT_WAKER.with(|s| s.borrow().clone())
     }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
+        self.fetch_script_response(url).map(|(source, _)| source)
+    }
+    fn fetch_script_response(
+        &self,
+        url: &Url,
+    ) -> Result<(String, Option<bb_webapi::net::HttpResponse>), String> {
+        let start = std::time::Instant::now();
         let mut req = Request::get(url.clone());
         req.timeout = Duration::from_secs(20);
         req.cache_mode = crate::cache_mode();
@@ -507,8 +518,8 @@ impl bb_webapi::Embedder for PageEmbedder {
             return Err("the response's MIME type isn't a script's".into());
         }
         // HTML §4.12.1.1: classic scripts default to UTF-8 (a BOM wins).
-        let (text, _, _) = encoding_rs::UTF_8.decode(&resp.body);
-        Ok(text.into_owned())
+        let text = encoding_rs::UTF_8.decode(&resp.body).0.into_owned();
+        Ok((text, Some(web_response(resp, start))))
     }
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         http(&self.client, &self.page_url, req)

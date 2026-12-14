@@ -621,6 +621,7 @@ impl Page {
                 status: fetched.status,
                 content_type: "text/html".into(),
                 content_encoding: String::new(),
+                server_timing: String::new(),
                 decoded: fetched.html.len() as u64,
                 https: fetched.secure,
             })

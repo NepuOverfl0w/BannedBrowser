@@ -2176,6 +2176,11 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Font(_) => "css",
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
+    if let Pending::Script(s) = &pending {
+        if crate::loader::render_blocking(vm, h, *s) {
+            crate::perf::set_render_blocking(h, id);
+        }
+    }
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
         let partition = h.embedder.storage_partition();
@@ -2358,6 +2363,9 @@ fn record_navigation(
             status: resp.status,
             content_type,
             content_encoding: header("content-encoding").unwrap_or_default(),
+            // Server Timing §5: the document's metrics, when it passes the timing allow
+            // check (it's same origin with itself; its redirects don't count).
+            server_timing: crate::perf::header_values(&resp.headers, "server-timing"),
             decoded: resp.body.len() as u64,
             https: resp.url.scheme() == "https",
         },

@@ -53,6 +53,11 @@ pub trait Embedder {
     }
     /// Fetch a classic script's source (HTML §4.12.1.1 "fetch a classic script").
     fn fetch_script(&self, url: &Url) -> Result<String, String>;
+    /// `fetch_script`, with the response it came in (its headers and network timing, for
+    /// the script's resource timing entry) when the embedder has it.
+    fn fetch_script_response(&self, url: &Url) -> Result<(String, Option<crate::net::HttpResponse>), String> {
+        self.fetch_script(url).map(|s| (s, None))
+    }
     /// Milliseconds since the time origin (HTML §8.1.7.1 DOMHighResTimeStamp); monotonic.
     fn now_ms(&self) -> f64;
     /// The time origin, in milliseconds since the epoch (performance.timeOrigin).
@@ -85,6 +90,12 @@ pub trait Embedder {
     /// Network access for worker threads (None: workers can't fetch).
     fn worker_net(&self) -> Option<std::sync::Arc<dyn crate::worker::WorkerNet>> {
         None
+    }
+    /// Whether the embedder loads the page's images itself (its `image_bitmap` has them):
+    /// an img then takes its image from there instead of fetching it. An embedder that
+    /// doesn't leaves img loads to Fetch (with their CORS, headers and resource timing).
+    fn preloads_images(&self) -> bool {
+        false
     }
     /// A loaded image, decoded (premultiplied RGBA) with its colour profile, for drawImage.
     fn image_bitmap(&self, _url: &Url) -> Option<bb_image::Image> {

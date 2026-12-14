@@ -338,14 +338,15 @@ pub struct PreparedScript {
 /// Fetch a script through the local Blob store or the embedder's transport.
 /// A resolved Blob source is decoded without consulting author-patched APIs.
 pub(crate) fn fetch_script_source(
-    vm: &Vm,
+    vm: &mut Vm,
     h: &Host,
     url: &bb_url::Url,
     module: bool,
     fallback: &'static encoding_rs::Encoding,
+    element: Option<NodeRef>,
 ) -> Result<String, String> {
     if url.scheme() != "blob" {
-        return h.embedder.fetch_script(url);
+        return fetch_with_timing(vm, h, url, element);
     }
     let entry = crate::blob::resolve_url(h, url);
     let Some((bytes, content_type, _)) = crate::blob::blob_data(vm, &entry) else {
@@ -366,6 +367,76 @@ pub(crate) fn fetch_script_source(
         })
         .unwrap_or(fallback);
     Ok(encoding.decode_with_bom_removal(&bytes).0.into_owned())
+}
+
+/// Fetch a script through the embedder, with its resource timing entry (Resource Timing
+/// §4.6: initiator type "script"; without the embedder's response, a 200 response of the
+/// source's bytes stands for it).
+fn fetch_with_timing(
+    vm: &mut Vm,
+    h: &Host,
+    url: &bb_url::Url,
+    element: Option<NodeRef>,
+) -> Result<String, String> {
+    let id = h.next_fetch.get();
+    h.next_fetch.set(id + 1);
+    let origin = crate::frames::origin(h).serialize();
+    crate::perf::begin_resource(h, id, url, "script", origin.clone());
+    if element.is_some_and(|s| render_blocking(vm, h, s)) {
+        crate::perf::set_render_blocking(h, id);
+    }
+    let result = h.embedder.fetch_script_response(url);
+    let same_origin = url.origin().serialize() == origin;
+    match &result {
+        Ok((source, response)) => {
+            let stand_in;
+            let response = match response {
+                Some(r) => r,
+                None => {
+                    stand_in = crate::net::HttpResponse {
+                        url: url.clone(),
+                        status: 200,
+                        status_text: "OK".into(),
+                        headers: Vec::new(),
+                        body: source.as_bytes().to_vec(),
+                        body_error: None,
+                        timing: None,
+                    };
+                    &stand_in
+                }
+            };
+            let end = crate::perf::ResourceEnd {
+                response: Some(response),
+                headers: None,
+                cors_same_origin: same_origin,
+            };
+            crate::perf::finish_resource(vm, h, id, end);
+        }
+        Err(_) => {
+            let end = crate::perf::ResourceEnd { response: None, headers: None, cors_same_origin: false };
+            crate::perf::finish_resource(vm, h, id, end);
+        }
+    }
+    result.map(|(source, _)| source)
+}
+
+/// Whether script element `s` is render-blocking as its fetch starts (HTML §4.2.6
+/// "potentially render-blocking"): its `blocking` attribute has the `render` token, or it's
+/// a classic script without `async` or `defer` while the document has no body yet (the
+/// parser's scripts in the head; HTML "implicitly potentially render-blocking" and
+/// "allows adding render-blocking elements").
+pub(crate) fn render_blocking(vm: &mut Vm, h: &Host, s: NodeRef) -> bool {
+    with_doc(vm, h, s.doc, |d| {
+        let explicit = d
+            .attr(s.id, "blocking")
+            .is_some_and(|v| v.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("render")));
+        let implicit = script_type(d, s.id) == ScriptType::Classic
+            && d.attr(s.id, "async").is_none()
+            && d.attr(s.id, "defer").is_none()
+            && d.body().is_none();
+        explicit || implicit
+    })
+    .unwrap_or(false)
 }
 
 fn script_type(d: &Document, id: NodeId) -> ScriptType {
@@ -457,7 +528,7 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         .as_ref()
         .and_then(|url| url.as_ref().ok())
         .filter(|url| url.scheme() == "blob")
-        .map(|url| fetch_script_source(vm, h, url, ty == ScriptType::Module, fallback));
+        .map(|url| fetch_script_source(vm, h, url, ty == ScriptType::Module, fallback, Some(s)));
     h.prepared_scripts
         .borrow_mut()
         .insert(s.pack(), PreparedScript { ty, url, text: text.clone(), base, blob_source });
@@ -508,9 +579,9 @@ fn prefetch_module(vm: &mut Vm, h: &Host, s: NodeRef, src: Option<&str>, text: &
     let base = base_url(h, s.doc);
     let r = match src {
         Some(src) => {
-            let fetched = bb_url::Url::parse_with_base(src.trim(), Some(&base))
-                .ok()
-                .and_then(|u| fetch_script_source(vm, h, &u, true, encoding_rs::UTF_8).ok().map(|t| (u, t)));
+            let fetched = bb_url::Url::parse_with_base(src.trim(), Some(&base)).ok().and_then(|u| {
+                fetch_script_source(vm, h, &u, true, encoding_rs::UTF_8, Some(s)).ok().map(|t| (u, t))
+            });
             match fetched {
                 Some((u, t)) => vm.prepare_module(&u.href(), &t).map_err(|_| false),
                 None => Err(true),
@@ -603,7 +674,7 @@ fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
         }
         // Fetched when it was prepared.
         Some(Ok(url)) if matches!(prepared, Some(Ok(_))) => (String::new(), Some(url)),
-        Some(Ok(u)) => match blob_source.unwrap_or_else(|| h.embedder.fetch_script(&u)) {
+        Some(Ok(u)) => match blob_source.unwrap_or_else(|| fetch_with_timing(vm, h, &u, Some(s))) {
             Ok(t) => (t, Some(u)),
             Err(e) => {
                 log::debug!("script {}: {e}", u.href());

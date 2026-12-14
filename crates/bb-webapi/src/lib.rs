@@ -181,7 +181,7 @@ impl Window {
         vm.loader = Some(Box::new(|vm, spec, referrer| {
             let h = host::host(vm).map_err(|_| "no Web API host".to_string())?;
             let url = loader::resolve_module(&h, spec, referrer)?;
-            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8)?;
+            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8, None)?;
             Ok((url.href(), src.into_bytes()))
         }));
         vm.resolver = Some(Box::new(|vm, spec, referrer| {

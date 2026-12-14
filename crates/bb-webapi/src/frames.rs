@@ -1083,6 +1083,9 @@ impl Embedder for FrameEmbedder {
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         self.page.fetch_script(url)
     }
+    fn fetch_script_response(&self, url: &Url) -> Result<(String, Option<crate::net::HttpResponse>), String> {
+        self.page.fetch_script_response(url)
+    }
     fn now_ms(&self) -> f64 {
         self.page.now_ms()
     }
@@ -1117,6 +1120,9 @@ impl Embedder for FrameEmbedder {
     }
     fn storage_partition(&self) -> String {
         self.page.storage_partition()
+    }
+    fn preloads_images(&self) -> bool {
+        self.page.preloads_images()
     }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         self.page.image_bitmap(url)

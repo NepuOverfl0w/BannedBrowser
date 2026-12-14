@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `server-timing/`. The runner's test documents carry their fixture
+  response's `Server-Timing` and `Content-Encoding` into their navigation entry, its img
+  elements load through Fetch, and its scripts' responses reach Resource Timing.
 - WPT now covers `navigation-timing/`. The runner gives each test document a navigation
   fetch (from the start of the test to its document's creation), and
   `bb-webapi`'s `navigation_timing` test covers the entry, the legacy interfaces,
@@ -74,6 +77,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Server Timing: resource and navigation entries have `serverTiming`, a frozen array of
+  PerformanceServerTiming objects (name, duration, description) parsed from the
+  response's `Server-Timing` headers (the first `dur` and `desc` of each metric count;
+  malformed parts are skipped), and empty when the response fails the timing allow
+  check.
+- Resource Timing entries for parser-inserted and module scripts (through
+  `Embedder::fetch_script_response`, which gives the script's response with its source),
+  and `renderBlockingStatus` "blocking" for render-blocking scripts (`blocking=render`,
+  or a classic script without `async` or `defer` before the body).
+- `Embedder::preloads_images`: an embedder that loads the page's images itself (bb-engine)
+  hands them to img elements; others leave img loads to Fetch, with their CORS checks,
+  headers and resource timing entries (the WPT runner now does).
 - Navigation Timing (Level 2, and the legacy Level 1 interfaces): each window has a
   PerformanceNavigationTiming entry (`getEntriesByType('navigation')`, the `navigation`
   entry type for PerformanceObserver), plus `performance.timing` (PerformanceTiming) and
