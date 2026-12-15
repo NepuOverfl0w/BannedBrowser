@@ -25,7 +25,7 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
     let class = match &kind {
         CollKind::ChildNodes(_) | CollKind::Static(_) => C::NodeList,
         CollKind::Attributes(_) => C::NamedNodeMap,
-        CollKind::ClassList(_) | CollKind::Blocking(_) => C::DOMTokenList,
+        CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) => C::DOMTokenList,
         CollKind::Dataset(_) => C::DOMStringMap,
         CollKind::InlineStyle(_) | CollKind::Computed(..) => C::CSSStyleDeclaration,
         _ => C::HTMLCollection,
@@ -181,6 +181,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         CollKind::Attributes(_)
         | CollKind::ClassList(_)
         | CollKind::Blocking(_)
+        | CollKind::RelList(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
         | CollKind::Computed(..) => Vec::new(),
@@ -336,6 +337,7 @@ fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeR
     match this_coll(vm, c, C::DOMTokenList)? {
         (h, CollKind::ClassList(n)) => Ok((h, n, "class")),
         (h, CollKind::Blocking(n)) => Ok((h, n, "blocking")),
+        (h, CollKind::RelList(n)) => Ok((h, n, "rel")),
         _ => vm.type_error("Illegal invocation"),
     }
 }
@@ -463,14 +465,34 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Bool(true))
     });
     op(vm, proto, "supports", 1, |vm, c| {
-        let (_, _, a) = token_this(vm, &c)?;
+        let (h, n, a) = token_this(vm, &c)?;
         // DOM §7.1 supports(): classList has no supported tokens; `blocking`'s is "render"
-        // (HTML §2.6.4).
+        // (HTML §2.6.4); relList's are the link types the element processes (HTML §4.6.6).
         if a == "class" {
             return vm.type_error("classList has no supported tokens");
         }
-        let t = rstr(vm, &c.arg(0))?;
-        Ok(Value::Bool(t.eq_ignore_ascii_case("render")))
+        let t = rstr(vm, &c.arg(0))?.to_ascii_lowercase();
+        if a == "blocking" {
+            return Ok(Value::Bool(t == "render"));
+        }
+        let link = with_doc(vm, &h, n.doc, |d| d.is_html(n.id, "link"))?;
+        const LINK: &[&str] = &[
+            "alternate",
+            "dns-prefetch",
+            "expect",
+            "icon",
+            "manifest",
+            "modulepreload",
+            "next",
+            "pingback",
+            "preconnect",
+            "prefetch",
+            "preload",
+            "search",
+            "stylesheet",
+        ];
+        const HYPERLINK: &[&str] = &["noopener", "noreferrer", "opener"];
+        Ok(Value::Bool(if link { LINK } else { HYPERLINK }.contains(&t.as_str())))
     });
     attr(
         vm,
@@ -525,6 +547,7 @@ impl Exotic {
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").len(),
+                CollKind::RelList(n) => tokens_in(h, *n, "rel").len(),
                 _ => 0,
             },
             C::NamedNodeMap => crate::attr::map_len(h, kind),
@@ -549,6 +572,7 @@ impl Exotic {
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).get(i).map(|s| js(s)),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").get(i).map(|s| js(s)),
+                CollKind::RelList(n) => tokens_in(h, *n, "rel").get(i).map(|s| js(s)),
                 _ => None,
             },
             C::NamedNodeMap => crate::attr::map_item(vm, h, kind, i)?,
@@ -912,6 +936,33 @@ pub fn setup_blocking(vm: &mut Vm, proto: ObjRef) {
             // [PutForwards=value]
             let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
             let list = vm.get(o, &PropKey::lit("blocking"))?;
+            if let Value::Object(l) = list {
+                vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
+            }
+            Ok(Value::Undefined)
+        }),
+    );
+}
+
+/// The `relList` attribute of HTMLLinkElement, HTMLAnchorElement, HTMLAreaElement and
+/// HTMLFormElement (HTML §4.6.6: [SameObject, PutForwards=value] DOMTokenList over `rel`).
+pub fn setup_rel_list(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "relList",
+        |vm, c| {
+            let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            let h = crate::host::host(vm)?;
+            let Some(n) = crate::host::node_of(vm, &Value::Object(o)) else {
+                return vm.type_error("Illegal invocation");
+            };
+            collection(vm, &h, CollKind::RelList(n), Some((9, n.pack())))
+        },
+        Some(|vm, c| {
+            // [PutForwards=value]
+            let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            let list = vm.get(o, &PropKey::lit("relList"))?;
             if let Value::Object(l) = list {
                 vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
             }

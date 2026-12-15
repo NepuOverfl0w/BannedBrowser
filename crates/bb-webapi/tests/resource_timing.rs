@@ -242,3 +242,23 @@ fn blocking_is_a_token_list_over_the_attribute() {
          setTimeout(() => log.push(performance.getEntriesByName('https://example.test/b.js')[0].renderBlockingStatus), 15);");
     assert_eq!(got, "render|true|true|true|false|1|render x|blocking");
 }
+
+#[test]
+fn preload_prefetch_and_modulepreload_links_fetch() {
+    // A preload link fetches with initiator type "link" and fires load (even for a status
+    // that isn't ok); a module preload with a non-script-like `as` fires error without a
+    // fetch; relList supports the link types; `as` reflects known values in lowercase.
+    let got = run("const add = (rel, href, as) => { \
+           const l = document.createElement('link'); l.rel = rel; l.href = href; if (as !== undefined) l.as = as; \
+           l.onload = l.onerror = e => log.push(rel + ':' + e.type); document.head.append(l); return l; }; \
+         add('preload', '/p.css', 'Style'); add('modulepreload', '/m.js', 'audio'); add('prefetch', '/f.txt'); \
+         const r = document.createElement('link'); r.setAttribute('as', 'IMAGE'); \
+         log.push(r.as, r.relList.supports('preload'), r.relList.supports('noopener'), \
+           document.createElement('a').relList.supports('noopener')); \
+         setTimeout(() => { for (const e of performance.getEntriesByType('resource')) \
+           log.push(e.name.slice(20) + ',' + e.initiatorType); }, 15);");
+    assert_eq!(
+        got,
+        "image|true|false|true|preload:load|modulepreload:error|prefetch:load|/p.css,link|/f.txt,link"
+    );
+}

@@ -321,6 +321,8 @@ pub enum CollKind {
     ClassList(NodeRef),
     /// The `blocking` DOMTokenList of a script, link or style element (HTML §2.6.4).
     Blocking(NodeRef),
+    /// The `relList` DOMTokenList of a link, a, area or form element (HTML §4.6.6).
+    RelList(NodeRef),
     /// HTMLElement.dataset.
     Dataset(NodeRef),
     /// Element.style (the declarations of its style attribute).
@@ -473,6 +475,8 @@ pub struct Host {
     pub images: RefCell<crate::image::Images>,
     /// Its stylesheet links' fetches (HTML §4.6.7).
     pub links: RefCell<crate::stylesheet::Links>,
+    /// Its preload, prefetch and modulepreload links' fetches.
+    pub preloads: RefCell<crate::preload::Preloads>,
     /// Script-inserted scripts' fetches in flight (each delays the load event, HTML
     /// §4.12.1.1), and whether the load event waits for them.
     pub script_fetches: Cell<u32>,
@@ -790,6 +794,7 @@ impl Host {
             sw: RefCell::default(),
             images: RefCell::default(),
             links: RefCell::default(),
+            preloads: RefCell::default(),
             script_fetches: Cell::new(0),
             scripts_load_waiting: Cell::new(false),
             caches: RefCell::default(),
@@ -902,7 +907,8 @@ impl Host {
                 crate::net::Pending::Xhr(o) => out.push(*o),
                 crate::net::Pending::Image(..)
                 | crate::net::Pending::Script(..)
-                | crate::net::Pending::Style(..) => {}
+                | crate::net::Pending::Style(..)
+                | crate::net::Pending::Preload(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }
         }

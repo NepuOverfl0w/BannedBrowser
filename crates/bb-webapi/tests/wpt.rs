@@ -71,6 +71,7 @@ const DIRS: &[&str] = &[
     "server-timing",
     "paint-timing",
     "event-timing",
+    "preload",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

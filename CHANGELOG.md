@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `preload/`; `bb-webapi`'s `resource_timing` test covers preload,
+  prefetch and modulepreload links.
 - WPT now covers `event-timing/`; `bb-webapi`'s `event_timing` test covers entries,
   durations, thresholds, interaction ids, first-input and eventCounts. The runner's
   `test_driver` emulation now sends boundary events when the pointer moves to another
@@ -84,6 +86,19 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Preload, prefetch and modulepreload links (`preload.rs`, HTML §4.6.7), when the
+  embedder doesn't load the page's subresources itself: a preload fetches with the
+  destination its `as` gives (media and plugin destinations aren't preloaded), a
+  potential-CORS request, initiator type `link`, and fires `load` unless the fetch was a
+  network error; a prefetch fires `load` for an ok status; a module preload is a CORS
+  fetch with initiator type `other` that needs an ok JavaScript response, and a
+  destination that isn't script-like fires `error` without a fetch. A type that doesn't fit
+  the destination isn't fetched. None of them delays the load event. Their responses
+  aren't kept for later consumers (no preload cache yet), so a resource used afterwards is
+  fetched again.
+- `relList` on HTMLLinkElement, HTMLAnchorElement, HTMLAreaElement and HTMLFormElement (a
+  DOMTokenList over `rel` that supports the link types each processes), and
+  HTMLLinkElement's `as` reflected limited to known values.
 - `blocking` on HTMLScriptElement, HTMLLinkElement and HTMLStyleElement (HTML §2.6.4): a
   [SameObject, PutForwards=value] DOMTokenList over the `blocking` attribute, whose only
   supported token is `render`. DOMTokenList now serves attributes other than `class`.

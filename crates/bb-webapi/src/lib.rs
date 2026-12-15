@@ -55,6 +55,7 @@ pub mod paint;
 pub mod perf;
 mod pi_attrs;
 pub mod port;
+pub mod preload;
 pub mod range;
 pub mod sanitizer;
 pub mod selection;

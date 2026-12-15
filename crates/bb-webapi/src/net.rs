@@ -169,6 +169,9 @@ pub enum Pending {
     /// A `<link rel=stylesheet>`'s style sheet, for run `.1` of its fetch; `.2`: a CORS
     /// request (HTML §4.6.7).
     Style(NodeRef, u64, bool),
+    /// A preload, prefetch or modulepreload link's fetch, for run `.1`: (link, run, link
+    /// type (`preload::PRELOAD` and the like), a CORS request, destination, initiator type).
+    Preload(NodeRef, u64, u8, bool, &'static str, &'static str),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -2158,6 +2161,11 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
         Pending::Font(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
+        Pending::Preload(_, _, _, cors, _, _) => (
+            if *cors { "cors" } else { "no-cors" }.to_string(),
+            RedirectMode::Follow,
+            crate::frames::origin(h),
+        ),
         Pending::Style(_, _, cors) => (
             if *cors { "cors" } else { "no-cors" }.to_string(),
             RedirectMode::Follow,
@@ -2169,6 +2177,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Script(..) => "script",
         Pending::Font(_) => "font",
         Pending::Style(..) => "style",
+        Pending::Preload(_, _, _, _, destination, _) => destination,
         _ => "",
     };
     // Fetch Metadata §2: what Sec-Fetch-Mode and Sec-Fetch-Dest say when it is sent.
@@ -2187,6 +2196,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Script(..) => "script",
         Pending::Font(_) => "css",
         Pending::Style(..) => "link",
+        Pending::Preload(_, _, _, _, _, initiator) => initiator,
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
     if let Pending::Script(s, _) = &pending {
@@ -2788,6 +2798,14 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             };
             crate::stylesheet::fetched(vm, h, n, generation, result, opaque)
         }
+        Pending::Preload(n, generation, rel, cors, _, _) => {
+            let result = match resp.body_error.clone() {
+                Some(e) => Err(e),
+                None if cors && opaque => Err("opaque response".to_string()),
+                None => Ok(resp),
+            };
+            crate::preload::fetched(vm, h, n, generation, rel, result)
+        }
     }
 }
 
@@ -3146,6 +3164,9 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             let opaque = tainting == Some(crate::cors::Tainting::Opaque);
             crate::stylesheet::fetched(vm, h, n, generation, result, opaque)?
         }
+        Pending::Preload(n, generation, rel, ..) => {
+            crate::preload::fetched(vm, h, n, generation, rel, result)?
+        }
     }
     Ok(())
 }
@@ -3182,6 +3203,35 @@ pub fn start_style(
     if render_blocking {
         crate::perf::set_render_blocking(h, id);
     }
+}
+
+/// Start a preload, prefetch or modulepreload link's fetch (HTML §4.6.7).
+pub fn start_preload(
+    vm: &mut Vm,
+    h: &Host,
+    url: Url,
+    referrer_policy: String,
+    n: NodeRef,
+    generation: u64,
+    kind: crate::preload::Kind,
+) {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        headers: vec![("accept".into(), "*/*".into())],
+        body: None,
+        credentials: kind.cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy,
+        keepalive: false,
+        site_for_cookies: None,
+    };
+    let pending =
+        Pending::Preload(n, generation, kind.rel, kind.cors.is_some(), kind.destination, kind.initiator);
+    start(vm, h, req, pending, Value::Undefined);
 }
 
 /// Start an async external classic script's fetch (HTML §4.12.1.1 "fetch a classic

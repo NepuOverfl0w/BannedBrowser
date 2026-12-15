@@ -749,6 +749,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
     };
     match c {
         C::HTMLAnchorElement | C::HTMLAreaElement => {
+            crate::collections::setup_rel_list(vm, proto);
             setup_hyperlink_utils(vm, proto);
             s(vm, &["target", "download", "ping", "rel", "hreflang", "type", "referrerPolicy"]);
             if c == C::HTMLAreaElement {
@@ -808,20 +809,12 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         }
         C::HTMLLinkElement => {
             crate::collections::setup_blocking(vm, proto);
+            crate::collections::setup_rel_list(vm, proto);
+            crate::preload::setup_as(vm, proto);
             reflect(vm, proto, "href", "href", Url);
             s(
                 vm,
-                &[
-                    "rel",
-                    "media",
-                    "hreflang",
-                    "type",
-                    "as",
-                    "crossOrigin",
-                    "integrity",
-                    "referrerPolicy",
-                    "sizes",
-                ],
+                &["rel", "media", "hreflang", "type", "crossOrigin", "integrity", "referrerPolicy", "sizes"],
             );
             reflect(vm, proto, "disabled", "disabled", Bool);
         }
@@ -891,6 +884,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "label", "label", Str);
         }
         C::HTMLFormElement => {
+            crate::collections::setup_rel_list(vm, proto);
             reflect(vm, proto, "acceptCharset", "accept-charset", Str);
             s(vm, &["name", "rel", "target", "autocomplete"]);
             reflect(vm, proto, "action", "action", Url);

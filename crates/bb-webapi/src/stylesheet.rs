@@ -81,6 +81,7 @@ fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
 /// connected or one of its attributes changed: a new fetch, or none if it no longer loads
 /// a style sheet (an earlier fetch's events no longer fire).
 pub fn process(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    crate::preload::process(vm, h, n)?;
     start(vm, h, n, false)
 }
 
@@ -144,11 +145,11 @@ pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
         let n = NodeRef { doc: h.main(), id };
         // The parser's nodes (and those script made since) are looked at after each run:
         // a link that has its fetch already (inserted by script) isn't fetched again.
-        if !descendants && h.links.borrow().current.contains_key(&n.pack()) {
+        if !descendants && (h.links.borrow().current.contains_key(&n.pack()) || h.preloads.borrow().has(n)) {
             continue;
         }
         let by_parser = !descendants && h.parser.borrow().is_some();
-        if let Err(e) = start(vm, h, n, by_parser) {
+        if let Err(e) = crate::preload::process(vm, h, n).and_then(|_| start(vm, h, n, by_parser)) {
             crate::events::report_exception(vm, e);
         }
     }

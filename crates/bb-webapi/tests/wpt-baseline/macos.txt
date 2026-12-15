@@ -558,11 +558,8 @@ dom/events/webkit-animation-iteration-event.html	*
 dom/events/webkit-animation-start-event.html	*
 dom/events/webkit-transition-end-event.html	*
 dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
-dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/2000/svg namespace should be DOMTokenList.
-dom/lists/DOMTokenList-coverage-for-attributes.html	area.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	iframe.sandbox in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
-dom/lists/DOMTokenList-coverage-for-attributes.html	link.relList in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	link.sizes in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	output.htmlFor in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/nodes/CharacterData-appendData.html	Comment.appendData()
@@ -1357,8 +1354,6 @@ fetch/api/request/destination/fetch-destination-no-load-event.https.html	Font lo
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	SVG use element fetches with an "image" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	importScripts() fetches with a "script" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	sendBeacon() fetches with an empty string Request.destination
-fetch/api/request/destination/fetch-destination-prefetch.https.html	*
-fetch/api/request/destination/fetch-destination-prefetch.https.html	HTMLLinkElement with rel=prefetch fetches with an empty string Request.destination
 fetch/api/request/destination/fetch-destination-worker.https.html	*
 fetch/api/request/destination/fetch-destination-worker.https.html	DedicatedWorker fetches with a "worker" Request.destination
 fetch/api/request/destination/fetch-destination-worker.https.html	SharedWorker fetches with a "sharedworker" Request.destination
@@ -3755,9 +3750,6 @@ import-maps/import-maps-base-url.sub.html	*
 import-maps/multiple-import-maps/resolution-consistency-in-module-tree-inline.html	Module tree that started to download before a new import map should still take it into account
 import-maps/multiple-import-maps/resolution-consistency-in-module-tree.html	Module tree that started to download before a new import map should still take it into account
 import-maps/no-referencing-script-integrity.html	Script was not loaded as its integrity check failed
-import-maps/nonimport-integrity.html	*
-import-maps/nonimport-integrity.html	Modulepreload was loaded as its correct integrity attribute was not ignored
-import-maps/nonimport-integrity.html	Modulepreload was loaded as its empty integrity attribute was not ignored
 import-maps/nonimport-integrity.html	Modulepreload was not loaded as its bad integrity attribute was not ignored
 import-maps/nonimport-integrity.html	Modulepreload was not loaded as its integrity check was not ignored
 import-maps/nonimport-integrity.html	Script was not loaded as its bad integrity attribute was not overridden
@@ -3787,7 +3779,6 @@ navigation-timing/nested-document-timing-after-cross-origin-redirect.https.html	
 navigation-timing/nested-unload-timing.html	*
 navigation-timing/prefetch-transfer-size-executor.html	*
 navigation-timing/prefetch-transfer-size-executor.html	Navigation timing transfer size for a prefetched navigation should be 0.
-navigation-timing/prefetch-transfer-size-iframe.html	*
 navigation-timing/prefetch-transfer-size-iframe.html	Navigation timing transfer size for a prefetched navigation should be 0.
 navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in to the destination origin
 navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in with a wildcard
@@ -3885,6 +3876,185 @@ performance-timeline/not-restored-reasons/redirect-on-history.window.js	redirect
 performance-timeline/not-restored-reasons/reload.window.js	reload
 performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-origin-bfcache
 performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
+preload/delaying-onload-link-preload-after-discovery.html	Makes sure link preload preloaded resources are delaying onload after discovery
+preload/dynamic-adding-preload-imagesrcset.html	Makes sure that a dynamically added preload with imagesrcset works
+preload/dynamic-adding-preload-nonce.html	link preload without nonce attribute
+preload/link-blob-url-revoked.window.js	rel=prefetch of a blob URL
+preload/link-blob-url-revoked.window.js	rel=prefetch of a blob URL revoked after insertion
+preload/link-blob-url-revoked.window.js	rel=preload of a blob URL
+preload/link-blob-url-revoked.window.js	rel=preload of a blob URL revoked after insertion
+preload/link-header-modulepreload.html	*
+preload/link-header-preload-delay-onload.html	Makes sure that Link headers preload resources and block window.onload after resource discovery
+preload/link-header-preload-imagesrcset.html	Makes sure that Link headers preload images with imagesrcset/imagesizes attributes.
+preload/link-header-preload-non-html.html	XHTML documents should respect preload Link headers
+preload/link-header-preload-non-html.html	image documents should respect preload Link headers
+preload/link-header-preload-non-html.html	invalid image documents should respect preload Link headers
+preload/link-header-preload-non-html.html	media documents should respect preload Link headers
+preload/link-header-preload-non-html.html	plain text documents should respect preload Link headers
+preload/link-header-preload-nonce.html	with nonce
+preload/link-header-preload.html	Makes sure that Link headers preload resources
+preload/link-url-encoding.html	windows-1252 favicon href
+preload/link-url-encoding.html	windows-1252 prefetch href
+preload/link-url-encoding.html	windows-1252 preload href
+preload/modulepreload-as.html	Modulepreload should fire onload with as="invalid-dest"
+preload/modulepreload-as.html	Modulepreload should fire onload with as="json"
+preload/modulepreload-as.html	Modulepreload should fire onload with as="style"
+preload/modulepreload-as.html	Modulepreload should fire onload with as="text"
+preload/modulepreload-consumed-by-script.html	modulepreload satisfied by an in-flight fetch fires load when a script element consumes it
+preload/modulepreload-fires-before-dependencies.html	already-fetched top-level fires load before its dependencies
+preload/modulepreload-fires-before-dependencies.html	still-fetching top-level fires load before its dependencies
+preload/modulepreload-json.html	link rel=modulepreload with as=json should preload JSON module
+preload/modulepreload-multiple.html	multiple json preloads of the same file do not cause errors
+preload/modulepreload-multiple.html	multiple script preloads of the same file do not cause errors
+preload/modulepreload-multiple.html	multiple style preloads of the same file do not cause errors
+preload/modulepreload-sri-importmap.html	A module script should load even if an earlier modulepreload for the same URL failed its integrity check, with an import map registered
+preload/modulepreload-sri.html	A module script should load even if an earlier modulepreload for the same URL failed its integrity check
+preload/modulepreload-style.html	link rel=modulepreload with as=style should preload CSS module
+preload/modulepreload-text.html	link rel=modulepreload with as=text should preload text module
+preload/modulepreload.html	cross-origin link rel=modulepreload
+preload/modulepreload.html	cross-origin link rel=modulepreload crossorigin=anonymous
+preload/modulepreload.html	cross-origin link rel=modulepreload crossorigin=use-credentials
+preload/modulepreload.html	link rel=modulepreload for a json module with syntax error will still load
+preload/modulepreload.html	link rel=modulepreload for a style module with syntax error will still load
+preload/modulepreload.html	link rel=modulepreload for a text module with syntax error will still load
+preload/modulepreload.html	link rel=modulepreload with integrity mismatch
+preload/modulepreload.html	link rel=modulepreload with integrity mismatch2
+preload/modulepreload.html	link rel=modulepreload with json and empty media
+preload/modulepreload.html	link rel=modulepreload with json and matching media
+preload/modulepreload.html	link rel=modulepreload with json and non-matching media
+preload/modulepreload.html	link rel=modulepreload with json doesn't re-fetch when imported
+preload/modulepreload.html	link rel=modulepreload with script and non-matching media
+preload/modulepreload.html	link rel=modulepreload with script doesn't re-fetch when imported
+preload/modulepreload.html	link rel=modulepreload with script shares a cache with <script> tags
+preload/modulepreload.html	link rel=modulepreload with style and empty media
+preload/modulepreload.html	link rel=modulepreload with style and matching media
+preload/modulepreload.html	link rel=modulepreload with style and non-matching media
+preload/modulepreload.html	link rel=modulepreload with style doesn't re-fetch when imported
+preload/modulepreload.html	link rel=modulepreload with submodules
+preload/modulepreload.html	link rel=modulepreload with text and empty media
+preload/modulepreload.html	link rel=modulepreload with text and matching media
+preload/modulepreload.html	link rel=modulepreload with text and non-matching media
+preload/modulepreload.html	link rel=modulepreload with text doesn't re-fetch when imported
+preload/modulepreload.html	multiple json link rel=modulepreload with same href
+preload/modulepreload.html	multiple style link rel=modulepreload with same href
+preload/modulepreload.html	multiple text link rel=modulepreload with same href
+preload/modulepreload.html	same-origin link rel=modulepreload crossorigin=anonymous
+preload/modulepreload.html	same-origin link rel=modulepreload crossorigin=use-credentials
+preload/onerror-event.html	Makes sure that preloaded resources trigger the onerror event
+preload/onload-event.html	Makes sure that preloaded resources trigger the onload event
+preload/prefetch-accept.html	Document prefetch should send the exact Accept header as navigation
+preload/prefetch-document.html	Document prefetch should send the exact Accept header as navigation
+preload/prefetch-document.html	different-site document prefetch with 'as=document' should not be consumed
+preload/prefetch-document.html	different-site document prefetch without 'as' should not be consumed
+preload/prefetch-document.html	same-site different-origin document prefetch without 'as' should not be consumed
+preload/prefetch-events.html	Cross-origin prefetch should fire the load event for 500
+preload/prefetch-events.html	Prefetch should fire the load event for 404
+preload/prefetch-events.html	Prefetch should fire the load event for 404 (cross-origin)
+preload/prefetch-events.html	Prefetch should fire the load event for 500
+preload/prefetch-headers.https.html	Prefetch should include Sec-Purpose=prefetch and Sec-Fetch-Dest=empty headers
+preload/prefetch-time-to-fetch.https.html	Changing a prefetch crossorigin attribute does not trigger a fetch
+preload/preload-csp.sub.html	Preload requests are blocked by CSP.
+preload/preload-default-csp.sub.html	Preload requests are blocked by CSP ("default-src 'none').
+preload/preload-dynamic-csp.html	Makes sure that preload requests respect CSP directives that are added after the preload
+preload/preload-error.sub.html	404 (fetch): main
+preload/preload-error.sub.html	404 (image): main
+preload/preload-error.sub.html	404 (script): main
+preload/preload-error.sub.html	404 (style): main
+preload/preload-error.sub.html	404 (xhr): main
+preload/preload-error.sub.html	CSP-error (fetch): main
+preload/preload-error.sub.html	CSP-error (fetch): preload events
+preload/preload-error.sub.html	CSP-error (image): main
+preload/preload-error.sub.html	CSP-error (image): preload events
+preload/preload-error.sub.html	CSP-error (script): main
+preload/preload-error.sub.html	CSP-error (script): preload events
+preload/preload-error.sub.html	CSP-error (style): main
+preload/preload-error.sub.html	CSP-error (style): preload events
+preload/preload-error.sub.html	CSP-error (xhr): main
+preload/preload-error.sub.html	CSP-error (xhr): preload events
+preload/preload-error.sub.html	Decode-error (script): main
+preload/preload-error.sub.html	Decode-error (style): main
+preload/preload-error.sub.html	MIME-blocked (script): main
+preload/preload-error.sub.html	MIME-blocked (script): preload events
+preload/preload-error.sub.html	MIME-blocked-nosniff (script): main
+preload/preload-error.sub.html	MIME-blocked-nosniff (script): preload events
+preload/preload-error.sub.html	MIME-blocked-nosniff (style): main
+preload/preload-error.sub.html	MIME-blocked-nosniff (style): preload events
+preload/preload-error.sub.html	MIME-error (script): main
+preload/preload-error.sub.html	MIME-error (style): main
+preload/preload-error.sub.html	success (fetch): main
+preload/preload-error.sub.html	success (image): main
+preload/preload-error.sub.html	success (script): main
+preload/preload-error.sub.html	success (style): main
+preload/preload-error.sub.html	success (xhr): main
+preload/preload-font-crossorigin.html	Cross origin font preload with crossorigin attribute
+preload/preload-font-crossorigin.html	Cross origin font preload without crossorigin attribute
+preload/preload-font-crossorigin.html	Same origin font preload with crossorigin attribute
+preload/preload-imagesrcset-in-markup.html	Preload in markup with href and imagesrcset (w descriptors) does not fetch href
+preload/preload-imagesrcset-in-markup.html	Preload in markup with href and imagesrcset (x descriptors) does not fetch href
+preload/preload-imagesrcset-no-href.html	*
+preload/preload-imagesrcset-selection.html	*
+preload/preload-invalid-resources.html	Preloading an invalid image (missing) should preload and not re-fetch
+preload/preload-nonce.sub.html	Preload requests without a nonce are blocked by CSP.
+preload/preload-referrer-policy.html	*
+preload/preload-resource-match.https.html	Loading backgroundImage (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading backgroundImage (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading fetch (anonymous) with link (anonymous) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading fetch (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading fetch (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading fetch (use-credentials) with link (use-credentials) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading font (anonymous) with link (no-cors) should discard the preloaded response
+preload/preload-resource-match.https.html	Loading font (anonymous) with link (use-credentials) should discard the preloaded response
+preload/preload-resource-match.https.html	Loading image (anonymous) with link (anonymous) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading image (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading image (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading image (use-credentials) with link (use-credentials) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading module (anonymous) with link (anonymous) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading module (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading module (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading module (use-credentials) with link (use-credentials) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading script (anonymous) with link (anonymous) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading script (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading script (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading script (use-credentials) with link (use-credentials) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading style (anonymous) with link (anonymous) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading style (no-cors) with link (no-cors) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading style (same-origin) with link (same-origin) should reuse the preloaded response
+preload/preload-resource-match.https.html	Loading style (use-credentials) with link (use-credentials) should reuse the preloaded response
+preload/preload-strict-dynamic.sub.html	static-no-nonce
+preload/preload-time-to-fetch.https.html	Changing a preload media attribute (non matching->matching) should trigger a fetch
+preload/preload-time-to-fetch.https.html	Changing a preload media attribute (non matching->non matching) should not trigger a fetch
+preload/preload-time-to-fetch.https.html	Removing a non-matching preload media attribute should trigger a new fetch
+preload/preload-time-to-fetch.https.html	Removing a preload matching "type" should not trigger a fetch
+preload/preload-type-match.html	Preload with {as=track; type=not-a-mime} should timeout when retrieved resource is a track
+preload/preload-type-match.html	Preload with {as=track; type=text/plain} should timeout when retrieved resource is a track
+preload/preload-with-type.html	Makes sure that preloaded resources with a type attribute trigger the onload event
+preload/preload-xhr.html	Make an XHR request after loading link rel=preload.
+preload/reflected-as-value.html	Link preload "as" value for "text" should be "text".
+preload/single-download-preload.html	Makes sure that preloaded resources are not downloaded again when used
+preload/subresource-integrity-events.html	*
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with correct sha256 hash, ACAO: *.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with correct sha256 hash, with CORS-ineligible resource.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with empty integrity.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with incorrect sha256 hash, ACAO: *.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha256 hash, options.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha256 hash.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha384 hash.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha512 hash.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with empty integrity.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with incorrect hash.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with multiple sha256 hashes, including correct.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with multiple sha256 hashes, including unknown algorithm.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with no integrity.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with sha256 match, sha512 mismatch.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with sha256 mismatch, sha512 match.
+preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with unknown algorithm only.
+preload/subresource-integrity-font.html	<crossorigin="use-credentials"> Cross-origin with correct sha256 hash, CORS-eligible.
+preload/subresource-integrity-font.html	<crossorigin="use-credentials"> Cross-origin with incorrect sha256 hash, CORS-eligible.
+preload/subresource-integrity-font.html	Cross-origin, not CORS request, with correct sha256.
+preload/subresource-integrity-font.html	Cross-origin, not CORS request, with empty integrity.
+preload/subresource-integrity-font.html	Cross-origin, not CORS request, with incorrect sha256.
+preload/subresource-integrity-font.html	Same-origin, not CORS request, with incorrect sha256 hash.
+preload/subresource-integrity.html	*
 resource-timing/304-response-recorded.html	*
 resource-timing/304-response-recorded.html	304 responses should still show up in the PerformanceTimeline
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers with a specific origin.
@@ -3972,14 +4142,10 @@ resource-timing/initiator-type/audio.html	The initiator type for <source src> wi
 resource-timing/initiator-type/dynamic-insertion.html	A XMLHttpRequest should have the 'xmlhttprequest' initiator type.
 resource-timing/initiator-type/embed.html	The initiator type for <embed> must be 'embed'
 resource-timing/initiator-type/input.html	The initiator type for <input type=image> must be 'input'
-resource-timing/initiator-type/link.html	*
 resource-timing/initiator-type/link.html	The initiator type for <link manifest> must be 'link'
-resource-timing/initiator-type/link.html	The initiator type for <link prefetch> must be 'link'
-resource-timing/initiator-type/link.html	The initiator type for <link preload> must be 'link'
 resource-timing/initiator-type/link.html	The initiator type for css resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for font resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for image resources embedded in css must be 'css'
-resource-timing/initiator-type/link.html	The initiator type for module preload must be 'other'
 resource-timing/initiator-type/misc.html	*
 resource-timing/initiator-type/picture.html	The initiator type for <img src> in a <picture> must be 'img'
 resource-timing/initiator-type/picture.html	The initiator type for <source> in a <picture> must be 'img'
@@ -4902,18 +5068,12 @@ shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadopteds
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-invalid-specifier.html	Mixed valid/invalid specifiers: only valid ones produce entries and apply styles.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-invalid-specifier.html	Unresolvable bare specifier produces no entry and applies no styles.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-async.html	Modulepreload after shadow root creation resolves the placeholder.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-basic.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-basic.html	Modulepreloaded CSS module is available synchronously for shadowrootadoptedstylesheets.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-failure.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-failure.html	Failed modulepreload (404) results in empty sheet for shadowrootadoptedstylesheets.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-failure.html	Mixed valid/invalid modulepreloads: valid ones work, failed ones leave empty sheets.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-identity.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-identity.html	Modulepreload, import(), and shadowrootadoptedstylesheets all share the same CSSStyleSheet.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-nested.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-nested.html	Nested shadow roots with modulepreloaded CSS independently resolve their styles.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-ordering.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-ordering.html	Modulepreloaded CSS modules maintain attribute order in adoptedStyleSheets.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-shared.html	*
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-shared.html	Modulepreloaded CSS module is shared across multiple shadow roots.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-multiple.html	Styles from the sheets applied via shadowrootadoptedstylesheets are applied to elements.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-multiple.html	adoptedStyleSheets is populated from a <template> element's shadowrootadoptedstylesheets attribute.
