@@ -250,7 +250,7 @@ fn request_object(vm: &mut Vm, h: &Host, r: &CachedRequest) -> Value {
         keepalive: false,
         site_for_cookies: None,
     };
-    Value::Object(crate::net::request_object(vm, h, &req, &r.mode, ""))
+    Value::Object(crate::net::request_object(vm, h, &req, &r.mode, "", ""))
 }
 
 // ---- the global's `caches` and CacheStorage (§5.5) ----

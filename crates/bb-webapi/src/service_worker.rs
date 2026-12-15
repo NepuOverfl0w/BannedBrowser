@@ -153,6 +153,8 @@ struct FetchJob {
     resulting_client_id: String,
     /// The request's destination (Fetch §2.2.5).
     destination: String,
+    /// The request's integrity metadata (Fetch §2.2.5).
+    integrity: String,
     /// Taken when the worker handles it; a job dropped unhandled (the worker stopped or
     /// never started) sends its request to the network (Handle Fetch returns null).
     link: Option<ClientLink>,
@@ -577,6 +579,7 @@ pub fn handle_navigation(
         client_id: String::new(),
         resulting_client_id: resulting.clone(),
         destination: destination.into(),
+        integrity: String::new(),
         link: Some(link),
     };
     if !deliver(worker, ToSw::Fetch(Box::new(job))) {
@@ -1382,6 +1385,18 @@ pub fn intercept(
         }
         None => {}
     }
+    // The request's integrity metadata: fetch()'s, or a script element's attribute.
+    let integrity = match h.pending.borrow().get(&id) {
+        Some(crate::net::Pending::Fetch { integrity, .. }) => integrity.clone(),
+        Some(crate::net::Pending::Script(s, _)) => h
+            .docs
+            .borrow()
+            .get(s.doc as usize)
+            .and_then(|d| d.attr(s.id, "integrity"))
+            .unwrap_or("")
+            .to_string(),
+        _ => String::new(),
+    };
     let job = FetchJob {
         id,
         request: req.clone(),
@@ -1390,6 +1405,7 @@ pub fn intercept(
         client_id,
         resulting_client_id: String::new(),
         destination: destination.to_string(),
+        integrity,
         link: Some(link),
     };
     // The controller may have become redundant meanwhile: then the request goes out as is.
@@ -2159,7 +2175,8 @@ impl Thread {
             .referrer
             .take()
             .and_then(|r| bb_url::referrer::determine(&r, &job.request.url, policy));
-        let request = crate::net::request_object(vm, &h, &job.request, &job.mode, &job.destination);
+        let request =
+            crate::net::request_object(vm, &h, &job.request, &job.mode, &job.destination, &job.integrity);
         let e = crate::events::trusted_event(vm, &h, C::FetchEvent, "fetch", false, true);
         let (handled, resolve, reject) = new_promise(vm);
         let preload = match Self::preload(self.reg, vm, &h, &job) {

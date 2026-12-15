@@ -870,6 +870,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A FetchEvent's request carries its integrity metadata (fetch()'s `integrity`, a
+  script element's `integrity` attribute); it was always empty.
 - A script-inserted script's fetch delays its document's load event (HTML §4.12.1.1);
   the load event could fire before such scripts ran (seen on slow CI in
   `server-timing/server_timing_header-parsing.https.html`).

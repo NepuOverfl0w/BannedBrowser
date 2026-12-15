@@ -2410,7 +2410,14 @@ pub fn terminate_fetch_group(vm: &mut Vm, h: &Rc<Host>) {
 
 /// A Request object for `req` (Service Workers §"Handle Fetch": the FetchEvent's
 /// `request`, a new Request for the fetch's request, its headers guarded immutable).
-pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, destination: &str) -> ObjRef {
+pub fn request_object(
+    vm: &mut Vm,
+    h: &Host,
+    req: &HttpRequest,
+    mode: &str,
+    destination: &str,
+    integrity: &str,
+) -> ObjRef {
     let headers = new_headers(vm, h, &req.headers, "immutable");
     let body = match &req.body {
         Some(b) => Value::Object(vm.new_array_buffer(b.clone())),
@@ -2455,7 +2462,7 @@ pub fn request_object(vm: &mut Vm, h: &Host, req: &HttpRequest, mode: &str, dest
             Value::Bool(false),
             js(&referrer),
             js(&req.referrer_policy),
-            js(""),
+            js(integrity),
             Value::Bool(req.keepalive),
             js(destination),
         ],

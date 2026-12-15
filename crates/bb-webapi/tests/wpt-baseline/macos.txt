@@ -4423,7 +4423,6 @@ service-workers/service-worker/fetch-event.https.html	Service Worker headers in 
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with POST form
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with string
 service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct cache types
-service-workers/service-worker/fetch-event.https.html	Service Worker responds to fetch event with the correct integrity_metadata
 service-workers/service-worker/fetch-event.https.html	Service Worker should intercept EventSource
 service-workers/service-worker/fetch-event.https.html	XHR upload progress events for network fallback
 service-workers/service-worker/fetch-frame-resource.https.html	CORS type response could be loaded in the iframe.
@@ -4445,12 +4444,6 @@ service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchE
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
 service-workers/service-worker/fetch-request-redirect.https.html	*
 service-workers/service-worker/fetch-request-resources.https.html	*
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test24)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test25)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test26)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test27)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test28)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test29)
 service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
 service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors
 service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	*
