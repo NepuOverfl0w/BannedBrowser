@@ -64,7 +64,8 @@
   slow server. `Date` follows the pages' clock (`Vm::clock`), virtual jumps and the
   multiplier included, so it agrees with `performance.now()`. With a multiplier, a
   fixture's real-time delay takes a third as long on the page's clock, so tests that check a delay shows up in a resource timing entry
-  (`resource-timing/interim-response-times.html`, the slow fetch event in
+  (`resource-timing/interim-response-times.html`, the 250 ms delays of
+  `resource-timing/resource-timing-level1.sub.html`, the slow fetch event in
   `service-workers/service-worker/performance-timeline.https.html`) fail on CI only. A page that keeps queueing work (a frame
   reloading itself in a loop) still lets time move: after 100 busy rounds in a row, 1 ms a
   round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
