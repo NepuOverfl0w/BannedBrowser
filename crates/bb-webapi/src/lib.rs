@@ -63,6 +63,7 @@ pub mod shadow;
 pub mod shared_worker;
 pub mod storage;
 pub mod streams;
+pub mod stylesheet;
 pub mod traversal;
 pub mod tree;
 pub mod url;

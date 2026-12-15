@@ -1156,6 +1156,9 @@ impl Embedder for FrameEmbedder {
     fn preloads_images(&self) -> bool {
         self.page.preloads_images()
     }
+    fn preloads_stylesheets(&self) -> bool {
+        self.page.preloads_stylesheets()
+    }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         self.page.image_bitmap(url)
     }

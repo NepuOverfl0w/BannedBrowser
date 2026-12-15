@@ -100,7 +100,7 @@ Implementation breadth, not a conformance claim; the failing subtests are under
 
 ## Conformance
 
-Measured 2026-12-15 with frame Resource Timing, Event Timing, Paint Timing, `window.stop()`, Server Timing, script resource entries, img loads through Fetch in the runner, Navigation Timing, IndexedDB, Resource Timing, the Performance Timeline and User Timing, EventSource, WebSocket, OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting, URLPattern and static routes, with the runner's HTTP cache and cookie jar (Linux). The run now includes `event-timing/` (184 subtests in 77 files), `paint-timing/` (77 subtests in 59 files), `server-timing/` (214 subtests in 10 files, counting variants), `navigation-timing/` (459 subtests in 60 files), `IndexedDB/` (5,840 subtests in 815 files, counting variants), `resource-timing/` (808 subtests in 172 files), `hr-time/`, `performance-timeline/` and `user-timing/` (1,313 subtests in 157 files), `eventsource/` (135 subtests in 93 files), `websockets/` (2,390 subtests in 800 files, counting variants) and `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
+Measured 2026-12-15 with stylesheet links through Fetch in the runner, frame Resource Timing, Event Timing, Paint Timing, `window.stop()`, Server Timing, script resource entries, img loads through Fetch in the runner, Navigation Timing, IndexedDB, Resource Timing, the Performance Timeline and User Timing, EventSource, WebSocket, OffscreenCanvas, the CSS Font Loading API, `@font-face` faces, navigation preload, Fetch Metadata headers, canvas tainting, URLPattern and static routes, with the runner's HTTP cache and cookie jar (Linux). The run now includes `event-timing/` (184 subtests in 77 files), `paint-timing/` (77 subtests in 59 files), `server-timing/` (214 subtests in 10 files, counting variants), `navigation-timing/` (459 subtests in 60 files), `IndexedDB/` (5,840 subtests in 815 files, counting variants), `resource-timing/` (808 subtests in 172 files), `hr-time/`, `performance-timeline/` and `user-timing/` (1,313 subtests in 157 files), `eventsource/` (135 subtests in 93 files), `websockets/` (2,390 subtests in 800 files, counting variants) and `urlpattern/` (3,266 subtests in 30 files) and `html/canvas/offscreen/`
 (2,559 subtests in 2,115 files), and the runner keeps running animation frames while it
 waits for workers, as a browser renders while workers work. The run also includes `html/browsers/`
 (the-window-object, windows, the-windowproxy-exotic-object, history) and
@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,284,837 / 1,291,344 subtests (99.5 %), 8,245 / 10,670 files fully passing**
-(6,752 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,284,934 / 1,291,421 subtests (99.5 %), 8,251 / 10,670 files fully passing**
+(6,723 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -122,12 +122,12 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 60,954 / 61,591 | 637 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 67, ranges 19) |
+| `dom/` | 60,956 / 61,591 | 635 (ranges/tentative 189, nodes 144, scrolling events 96, events 87, `moveBefore` 50, ranges 19) |
 | `html/` (canvas, details, constraints) | 3,757 / 4,957 | 1,200 (drawElementImage 279, ImageBitmap 259 (video and SVG sources), canvas text 211 (tentative TextMetrics/ShapedText APIs, kerning, small caps, `font` parsing), wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
 | `html/canvas/offscreen/` | 1,962 / 2,559 | 597 (text 275, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,547 / 2,748 | 201 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,554 / 4,807 | 253 (reactions 70, ElementInternals roles 68, scoped registries in template contents 22, form-associated 17) |
-| `service-workers/` | 1,621 / 2,139 | 518 (service-worker timing in resource entries, static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
+| `service-workers/` | 1,640 / 2,166 | 526 (service-worker timing in resource entries, static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
 | `fetch/` | 5,800 / 5,954 | 154 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
 | `shadow-dom/` | 14,504 / 14,986 | 482 (reference-target 123, focus navigation by Tab, scrolling) |
 | `workers/` | 1,451 / 1,540 | 89 (error event locations, CSP for module imports, data: workers' opaque origin) |
@@ -137,7 +137,7 @@ directories count more subtests than before. The failures are in
 | `event-timing/` | 173 / 184 | 11 (hit testing into shadow trees and frames (no layout here), typing into text controls in the runner, label-forwarded clicks, fling and selection autoscroll, a modal `alert()` as the end of an event's duration) |
 | `paint-timing/` | 49 / 77 | 28 (positions, transforms and scale (no layout here), pseudo-elements, border and mask images, SVG images, video frames, frames' own paints, Largest Contentful Paint) |
 | `performance-timeline/` | 313 / 352 | 39 (back/forward cache entries, the tentative navigation IDs, resource entries of element loads) |
-| `resource-timing/` | 474 / 866 | 392 (entries for stylesheets, `<link>`, `<object>`, media and other element loads that don't go through the Fetch layer, and the tests that wait on them; the tentative `initiatorUrl` 76; service-worker timing) |
+| `resource-timing/` | 549 / 915 | 366 (entries for `<object>`, media, `@import` and other element loads that don't go through the Fetch layer, and the tests that wait on them; the tentative `initiatorUrl` 76; service-worker timing) |
 | `server-timing/` | 196 / 214 | 18 (the Static Routing API's worker attributes on PerformanceResourceTiming, in `idlharness`) |
 | `hr-time/` | 141 / 162 | 21 (AudioWorklet, cross-origin isolation, `performance` on worker globals' instances, DocumentTimeline) |
 | `eventsource/` | 135 / 135 | 0 |
@@ -236,7 +236,7 @@ full. The main gaps behind the failures above:
 * **Encoding:** the remaining legacy multi-byte decoder differences.
 * **IndexedDB:** databases live in memory for the process (no persistence across runs yet);
   requests placed before an index's deletion don't see it; no Storage Buckets.
-* **Missing APIs:** Largest Contentful Paint; WebSocketStream (only an explainer so far, not in the WebSockets Standard; its WPT tests are tentative); Resource Timing entries for stylesheets and media (stylesheets load in the embedder, not through bb-webapi's Fetch); WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
+* **Missing APIs:** Largest Contentful Paint; WebSocketStream (only an explainer so far, not in the WebSockets Standard; its WPT tests are tentative); Resource Timing entries for media, `@import` and other CSS-initiated loads; the browser's stylesheet links still load in bb-engine (only the runner's go through bb-webapi's Fetch); WebSockets over HTTP/2 (RFC 8441) and HTTP/3.
 * **URLPattern:** the tentative `URLPattern.compareComponent()` and `generate()` proposals
   (no standard text yet).
 * **WebAssembly:** only `WebAssembly.Memory`; no module compilation or execution, memory64

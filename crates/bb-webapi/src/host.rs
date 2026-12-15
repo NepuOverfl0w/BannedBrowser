@@ -97,6 +97,13 @@ pub trait Embedder {
     fn preloads_images(&self) -> bool {
         false
     }
+    /// Whether the embedder loads the page's style sheets itself (for its own styling): a
+    /// `<link rel=stylesheet>` then isn't fetched here. An embedder that doesn't leaves the
+    /// links' loads to Fetch (with their load and error events, the load event they delay,
+    /// and resource timing).
+    fn preloads_stylesheets(&self) -> bool {
+        false
+    }
     /// A loaded image, decoded (premultiplied RGBA) with its colour profile, for drawImage.
     fn image_bitmap(&self, _url: &Url) -> Option<bb_image::Image> {
         None
@@ -462,6 +469,8 @@ pub struct Host {
     pub workers: RefCell<crate::worker::WorkerState>,
     /// Its img elements' image requests (HTML §4.8.4.3).
     pub images: RefCell<crate::image::Images>,
+    /// Its stylesheet links' fetches (HTML §4.6.7).
+    pub links: RefCell<crate::stylesheet::Links>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
     /// The global's CacheStorage (`caches`), once read.
@@ -774,6 +783,7 @@ impl Host {
             workers: RefCell::default(),
             sw: RefCell::default(),
             images: RefCell::default(),
+            links: RefCell::default(),
             caches: RefCell::default(),
             closing: Cell::new(false),
             ports: RefCell::default(),
@@ -882,7 +892,9 @@ impl Host {
                     push(signal, out);
                 }
                 crate::net::Pending::Xhr(o) => out.push(*o),
-                crate::net::Pending::Image(..) | crate::net::Pending::Script(_) => {}
+                crate::net::Pending::Image(..)
+                | crate::net::Pending::Script(_)
+                | crate::net::Pending::Style(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }
         }

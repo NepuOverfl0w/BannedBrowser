@@ -84,6 +84,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Stylesheet links through Fetch (`stylesheet.rs`): when the embedder doesn't load the
+  page's style sheets itself (`Embedder::preloads_stylesheets`; bb-engine does), a
+  connected `<link rel=stylesheet>` fetches its style sheet (destination `style`,
+  initiator type `link`, a CORS request with `crossorigin`), delays the document's load
+  event, and fires `load` for an ok `text/css` response (any type for a CORS-same-origin
+  one in quirks mode) or `error`. A parser-inserted link in the head is render-blocking.
+  Changes to `href`, `rel`, `crossorigin`, `referrerpolicy`, `type` or `disabled` fetch again.
 - Resource Timing for frame navigations: a navigation an iframe or frame (or its
   document's script) starts gets a PerformanceResourceTiming entry in the parent
   (`initiatorType` `iframe` or `frame`) when its response ends, if it passes the timing

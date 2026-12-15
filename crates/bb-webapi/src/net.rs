@@ -165,6 +165,9 @@ pub enum Pending {
     Script(NodeRef),
     /// One `src` URL of a FontFace (CSS Font Loading §2.2).
     Font(Box<crate::fonts::FontRequest>),
+    /// A `<link rel=stylesheet>`'s style sheet, for run `.1` of its fetch; `.2`: a CORS
+    /// request (HTML §4.6.7).
+    Style(NodeRef, u64, bool),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -2152,11 +2155,17 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
         Pending::Font(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
+        Pending::Style(_, _, cors) => (
+            if *cors { "cors" } else { "no-cors" }.to_string(),
+            RedirectMode::Follow,
+            crate::frames::origin(h),
+        ),
     };
     let destination = match pending {
         Pending::Image(..) => "image",
         Pending::Script(_) => "script",
         Pending::Font(_) => "font",
+        Pending::Style(..) => "style",
         _ => "",
     };
     // Fetch Metadata §2: what Sec-Fetch-Mode and Sec-Fetch-Dest say when it is sent.
@@ -2174,6 +2183,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Image(..) => "img",
         Pending::Script(_) => "script",
         Pending::Font(_) => "css",
+        Pending::Style(..) => "link",
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
     if let Pending::Script(s) = &pending {
@@ -2759,6 +2769,14 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
         // A font is a CORS request: an opaque response is a network error.
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, Err("opaque response".into())),
+        Pending::Style(n, generation, cors) => {
+            let result = match resp.body_error.clone() {
+                Some(e) => Err(e),
+                None if cors && opaque => Err("opaque response".to_string()),
+                None => Ok(resp),
+            };
+            crate::stylesheet::fetched(vm, h, n, generation, result, opaque)
+        }
     }
 }
 
@@ -3113,8 +3131,46 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         Pending::Script(s) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
+        Pending::Style(n, generation, _) => {
+            let opaque = tainting == Some(crate::cors::Tainting::Opaque);
+            crate::stylesheet::fetched(vm, h, n, generation, result, opaque)?
+        }
     }
     Ok(())
+}
+
+/// Start a stylesheet link's fetch (HTML §4.6.7: destination "style", initiator type
+/// "link"; a potential-CORS request per its crossorigin attribute, HTML §2.5.4).
+#[allow(clippy::too_many_arguments)]
+pub fn start_style(
+    vm: &mut Vm,
+    h: &Host,
+    url: Url,
+    referrer_policy: String,
+    cors: Option<&str>,
+    n: NodeRef,
+    generation: u64,
+    render_blocking: bool,
+) {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        // Fetch §4.1 main fetch step 12 (the style destination's Accept).
+        headers: vec![("accept".into(), "text/css,*/*;q=0.1".into())],
+        body: None,
+        credentials: cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy,
+        keepalive: false,
+        site_for_cookies: None,
+    };
+    let id = start(vm, h, req, Pending::Style(n, generation, cors.is_some()), Value::Undefined);
+    if render_blocking {
+        crate::perf::set_render_blocking(h, id);
+    }
 }
 
 /// Start an async external classic script's fetch (HTML §4.12.1.1 "fetch a classic

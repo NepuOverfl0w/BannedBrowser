@@ -757,10 +757,6 @@ dom/nodes/moveBefore/selection-preserve.html	moveBefore move intersecting nodes 
 dom/nodes/moveBefore/selection-preserve.html	moveBefore resets selection that enters a subtree, when the whole selection is moved
 dom/nodes/moveBefore/selection-preserve.html	moveBefore selection is not preserved, especially when underlying range gets inverted
 dom/nodes/moveBefore/selection-preserve.html	moveBefore should not reset selection with preceding text
-dom/nodes/moveBefore/stylesheet-cascade-order.html	*
-dom/nodes/moveBefore/stylesheet-cascade-order.html	Moving loaded link stylesheets updates their cascade order
-dom/nodes/moveBefore/stylesheet-no-refetch.html	*
-dom/nodes/moveBefore/stylesheet-no-refetch.html	Moving a loaded link stylesheet preserves its resource
 dom/nodes/namespaced-attribute-mutations.html	A namespaced multiple attribute does not reset a select
 dom/nodes/namespaced-attribute-mutations.html	A namespaced selected attribute does not change an option's selectedness
 dom/nodes/namespaced-attribute-mutations.html	A namespaced size attribute does not reset a select
@@ -3894,25 +3890,15 @@ resource-timing/304-response-recorded.html	304 responses should still show up in
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers with a specific origin.
 resource-timing/TAO-match.html	*
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (stylesheet)
 resource-timing/buffer-full-add-entries-during-callback.html	Test that entries synchronously added to the buffer during the callback don't get dropped if the buffer is increased
 resource-timing/buffer-full-add-then-clear.html	Test that if the buffer is cleared after entries were added to the secondary buffer, those entries make it into the primary one
 resource-timing/buffer-full-inspect-buffer-during-callback.html	Test that entries in the secondary buffer are not exposed during the callback and before they are copied to the primary buffer
@@ -3980,22 +3966,7 @@ resource-timing/content-type-minimization.html	mime-type-minimized 6 : text/java
 resource-timing/content-type-minimization.html	mime-type-minimized 7 : text/javascript1.1
 resource-timing/content-type-minimization.html	mime-type-minimized 8 : text/javascript1.2
 resource-timing/content-type-minimization.html	mime-type-minimized 9 : text/javascript1.3
-resource-timing/content-type.html	*
-resource-timing/content-type.html	This test validates the content-type of resources. 10
-resource-timing/content-type.html	This test validates the content-type of resources. 11
-resource-timing/content-type.html	This test validates the content-type of resources. 12
-resource-timing/content-type.html	This test validates the content-type of resources. 13
-resource-timing/content-type.html	This test validates the content-type of resources. 14
-resource-timing/content-type.html	This test validates the content-type of resources. 15
 resource-timing/content-type.html	This test validates the content-type of resources. 16
-resource-timing/content-type.html	This test validates the content-type of resources. 17
-resource-timing/content-type.html	This test validates the content-type of resources. 18
-resource-timing/content-type.html	This test validates the content-type of resources. 19
-resource-timing/content-type.html	This test validates the content-type of resources. 20
-resource-timing/content-type.html	This test validates the content-type of resources. 6
-resource-timing/content-type.html	This test validates the content-type of resources. 7
-resource-timing/content-type.html	This test validates the content-type of resources. 8
-resource-timing/content-type.html	This test validates the content-type of resources. 9
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource
 resource-timing/document-domain-no-impact-opener.html	test that document.domain being set doesn't have an impact on the resource timing entry.
@@ -4030,18 +4001,13 @@ resource-timing/initiator-type/audio.html	The initiator type for <audio src> wit
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/mpeg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/ogg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/wav' must be 'audio'
-resource-timing/initiator-type/dynamic-insertion.html	*
 resource-timing/initiator-type/dynamic-insertion.html	A XMLHttpRequest should have the 'xmlhttprequest' initiator type.
-resource-timing/initiator-type/dynamic-insertion.html	A iframe should have the 'iframe' initiator type.
-resource-timing/initiator-type/dynamic-insertion.html	A script should have the 'script' initiator type.
-resource-timing/initiator-type/dynamic-insertion.html	A stylesheet should have the 'link' initiator type.
 resource-timing/initiator-type/embed.html	The initiator type for <embed> must be 'embed'
 resource-timing/initiator-type/input.html	The initiator type for <input type=image> must be 'input'
 resource-timing/initiator-type/link.html	*
 resource-timing/initiator-type/link.html	The initiator type for <link manifest> must be 'link'
 resource-timing/initiator-type/link.html	The initiator type for <link prefetch> must be 'link'
 resource-timing/initiator-type/link.html	The initiator type for <link preload> must be 'link'
-resource-timing/initiator-type/link.html	The initiator type for <link> must be 'link'
 resource-timing/initiator-type/link.html	The initiator type for css resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for font resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for image resources embedded in css must be 'css'
@@ -4101,37 +4067,27 @@ resource-timing/nested-context-navigations-object.html	*
 resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail IFrame entries should report window load time
 resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail object entries should report window load time
 resource-timing/nextHopProtocol-is-tao-protected.https.html	*
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd asynchronous xhr from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd object from remote origin. Make sure nextHopProtocol is not the empty string.
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd stylesheet from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd synchronous xhr from remote origin. Make sure nextHopProtocol is not the empty string.
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less asynchronous xhr from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less object from remote origin. Make sure nextHopProtocol is the empty string.
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less stylesheet from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less synchronous xhr from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached @import children of cross-origin stylesheets are not in the timeline
 resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached cross-origin @import children of same-origin stylesheets are in the timeline
 resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached same-origin @import children of same-origin stylesheets are in the timeline
-resource-timing/no-entries-for-cross-origin-css-fetched-memory-cache.sub.html	*
-resource-timing/no-entries-for-cross-origin-css-fetched-memory-cache.sub.html	Make sure that resources fetched by cross origin CSS are not in the timeline.
 resource-timing/object-not-found-adds-entry.html	Verify that a 200 null-typed object emits an entry.
 resource-timing/object-not-found-adds-entry.html	Verify that a 404 img-typed object emits an entry.
 resource-timing/object-not-found-adds-entry.html	Verify that a 404 null-typed object emits an entry.
 resource-timing/object-not-found-after-TAO-cross-origin-redirect.html	*
 resource-timing/object-not-found-after-cross-origin-redirect.html	Verify that cross-origin object resources don't implicitly expose their redirect timings
 resource-timing/ping-rt-entries.html	Hyperlink auditing (<a ping>) should have a resource timing entry
-resource-timing/redirects.html	*
-resource-timing/redirects.html	Verify attributes of a redirected iframe's PerformanceResourceTiming
-resource-timing/redirects.html	Verify attributes of a redirected image's PerformanceResourceTiming
-resource-timing/redirects.html	Verify attributes of a redirected script's PerformanceResourceTiming
-resource-timing/redirects.html	Verify attributes of a redirected stylesheet's PerformanceResourceTiming
 resource-timing/redirects.html	Verify attributes of a redirected synchronous XMLHttpRequest's PerformanceResourceTiming
 resource-timing/redirects.html	Verify attributes of a synchronous XMLHttpRequest's PerformanceResourceTiming where the initial HTTP request is redirected to a cross-origin HTTPS resource.
 resource-timing/render-blocking-status-link.html	*
 resource-timing/resource-timing-failed-fetch-web-bundle.tentative.html	*
-resource-timing/resource-timing-failed-fetch.html	*
-resource-timing/resource-timing-failed-fetch.html	Resource fetched by HTTP protocol should have resource timing entry emitted,   even when the fetch failed.
-resource-timing/resource-timing-level1.sub.html	*
+resource-timing/resource-timing-level1.sub.html	'iframe 250ms delay in headers does not affect responseStart'
+resource-timing/resource-timing-level1.sub.html	'link 250ms delay in headers does not affect responseStart'
+resource-timing/resource-timing-level1.sub.html	'script 250ms delay in headers does not affect responseStart'
+resource-timing/resource-timing-level1.sub.html	'xmlhttprequest 250ms delay in headers does not affect responseStart'
 resource-timing/resource_connection_reuse_mixed_content.html	There should be 2 PerformanceEntries
 resource-timing/resource_connection_reuse_mixed_content_redirect.html	There should be 2 PerformanceEntries
 resource-timing/resource_nested_dedicated_worker.worker.js	Resource timing for nested dedicated workers
@@ -4142,7 +4098,16 @@ resource-timing/resource_subframe_self_navigation.html	Subsequent <frame> naviga
 resource-timing/resource_subframe_self_navigation.html	Subsequent <iframe> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_subframe_self_navigation.html	Subsequent <object> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_timing.worker.js	Performance Resource Entries in workers
-resource-timing/response-status-code.cors.html	*
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 10
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 11
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 12
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 13
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 14
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 15
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 16
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 17
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 18
+resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 19
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 10
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 11
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 12
@@ -4514,6 +4479,16 @@ service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchE
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
 service-workers/service-worker/fetch-request-redirect.https.html	*
 service-workers/service-worker/fetch-request-resources.https.html	*
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test11 cross_origin:anonymous)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test12 cross_origin:use-credentials)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test24)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test25)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test26)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test27)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test28)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test29)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://www1.web-platform.test:8443/service-workers/service-worker/resources/sample?test14 cross_origin:anonymous)
+service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://www1.web-platform.test:8443/service-workers/service-worker/resources/sample?test15 cross_origin:use-credentials)
 service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
 service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors
 service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	*
@@ -4762,14 +4737,10 @@ service-workers/service-worker/srcdoc-iframe.https.html	nested sandboxed srcdoc 
 service-workers/service-worker/srcdoc-iframe.https.html	should be able to serve resource from controller for srcdoc frame
 service-workers/service-worker/static-router-main-resource.https.html	Main resource fallback to the network when there is no cache entry
 service-workers/service-worker/static-router-multiple-router-registrations.https.html	Main reosurce load matched with the service worker having multiple rules
-service-workers/service-worker/static-router-mutiple-conditions.https.html	*
-service-workers/service-worker/static-router-mutiple-conditions.https.html	Multiple conditions including requestDestination work with `and` operation
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler while fetch() is triggered inside the fetch handler
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Subresource load matched the rule with race-network-and-fetch-handler source, and the server reseponse with 204 response is faster than the fetch handler
-service-workers/service-worker/static-router-request-destination.https.html	*
-service-workers/service-worker/static-router-request-destination.https.html	Subreosurce load not matched with the requestMethod script condition
 service-workers/service-worker/tentative/fetch-event-download-fallback.https.html	Download FetchEvent without respondWith() falls back without navigating the page.
 service-workers/service-worker/tentative/fetch-event-download-out-of-scope.https.html	Download FetchEvent fires only for URLs within the SW registration scope.
 service-workers/service-worker/tentative/fetch-event-download-respond-with.https.html	event.respondWith() is accepted for a download FetchEvent.

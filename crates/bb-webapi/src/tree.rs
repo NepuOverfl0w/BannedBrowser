@@ -329,6 +329,9 @@ fn insert_steps(
         for s in scripts {
             crate::loader::script_inserted(vm, h, s);
         }
+        // HTML §4.6.7: a stylesheet link that becomes connected fetches its style sheet.
+        let roots: Vec<NodeId> = inserted.iter().map(|n| n.id).collect();
+        crate::stylesheet::inserted(vm, h, &roots, true);
         // HTML §4.8.5: connected iframes and frames get their child navigables.
         if h.frames.borrow().nested {
             let hr = host(vm)?;

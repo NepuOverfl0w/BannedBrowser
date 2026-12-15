@@ -266,7 +266,7 @@ fn the_end(vm: &mut Vm, h: &Host) {
 /// The rest of "the end": readyState "complete" and the window's load event.
 pub fn fire_load(vm: &mut Vm, h: &Host) {
     // Images still loading delay the load event; the last one fires it.
-    if crate::image::hold_load(h) {
+    if crate::image::hold_load(h) || crate::stylesheet::hold_load(h) {
         return;
     }
     // HTML §13.2.7 step 9: DOM complete, then the load event's start and end; the
@@ -313,6 +313,7 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
     }
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
     crate::image::parsed(vm, h, &parsed);
+    crate::stylesheet::inserted(vm, h, &parsed, false);
 }
 
 /// What a script element's type says to do (HTML §4.12.1.1 "prepare the script element"

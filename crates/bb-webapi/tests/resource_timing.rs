@@ -30,7 +30,8 @@ impl Embedder for Network {
     fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         self.clock.set(self.clock.get() + 10.0);
         let path = request.url.pathname();
-        let mut headers = vec![("content-type".to_string(), "text/plain; charset=utf-8".to_string())];
+        let ty = if path.ends_with(".css") { "text/css" } else { "text/plain; charset=utf-8" };
+        let mut headers = vec![("content-type".to_string(), ty.to_string())];
         if request.url.host().is_some_and(|h| h.serialize() == "other.test") {
             headers.push(("access-control-allow-origin".into(), "https://example.test".into()));
             if path == "/tao" {
@@ -151,5 +152,26 @@ fn frame_navigations_their_containers_start() {
          https://other.test/x,iframe,false,true,0|\
          https://other.test/tao,iframe,true,true,200|\
          https://example.test/inner,iframe,true,true,200"
+    );
+}
+
+#[test]
+fn stylesheet_links_load_through_fetch() {
+    // A connected stylesheet link fetches its style sheet: `load` for a text/css response,
+    // `error` for another type; a removed link's fetch fires nothing. Each is a resource
+    // entry with initiatorType "link".
+    let got = run("for (const href of ['/a.css', '/b.txt', '/c.css']) { \
+           const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; \
+           l.onload = l.onerror = e => log.push(href + ':' + e.type); \
+           document.head.append(l); \
+           if (href == '/c.css') l.remove(); \
+         } \
+         setTimeout(() => { \
+           for (const e of performance.getEntriesByType('resource')) log.push(e.name + ',' + e.initiatorType); \
+         }, 15);");
+    assert_eq!(
+        got,
+        "/a.css:load|/b.txt:error|\
+         https://example.test/a.css,link|https://example.test/b.txt,link|https://example.test/c.css,link"
     );
 }

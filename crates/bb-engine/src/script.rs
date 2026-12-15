@@ -477,6 +477,11 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn preloads_images(&self) -> bool {
         true
     }
+    /// The page pipeline loads the document's style sheets itself (bb-engine's stylesheet
+    /// collection), so links aren't fetched again through Fetch.
+    fn preloads_stylesheets(&self) -> bool {
+        true
+    }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         let ctx = self.layout.try_borrow().ok()?;
         match ctx.images.get(&url.href())? {

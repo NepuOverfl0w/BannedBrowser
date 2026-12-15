@@ -663,6 +663,12 @@ fn handle_change_steps(
             crate::internals::forms_changed(vm, h, n.doc);
         }
         crate::events::attribute_changed(vm, h, n, local)?;
+        // HTML §4.6.7: a connected stylesheet link fetches again when these change.
+        if matches!(local, "href" | "rel" | "crossorigin" | "referrerpolicy" | "type" | "disabled")
+            && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "link"))?
+        {
+            crate::stylesheet::process(vm, h, n)?;
+        }
         // HTML §4.8.4.3: relevant mutations of an img update its image data.
         if matches!(local, "src" | "srcset" | "crossorigin" | "referrerpolicy")
             && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "img"))?
