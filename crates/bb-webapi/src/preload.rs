@@ -13,11 +13,75 @@ use bb_js::{JsResult, Vm};
 
 use crate::host::{with_doc, wrap, Host, NodeRef};
 
-/// A window's preload links: the current fetch of each, by node.
+/// A window's preload links: the current fetch of each, by node; and its map of
+/// preloaded resources (HTML §4.6.7 "preload": entries by preload key, each with its
+/// response once it has come, and the fetches waiting to consume it).
 #[derive(Default)]
 pub struct Preloads {
     current: HashMap<u64, u64>,
     next: u64,
+    map: HashMap<String, Entry>,
+    /// The preload fetches whose responses go into the map, by request id.
+    by_id: HashMap<u64, String>,
+}
+
+struct Entry {
+    response: Option<Result<crate::net::HttpResponse, String>>,
+    waiters: Vec<u64>,
+}
+
+/// HTML "preload key": the request's URL, destination, mode and credentials mode.
+pub fn key(url: &bb_url::Url, destination: &str, mode: &str, credentials: &str) -> String {
+    format!("{}\u{0}{destination}\u{0}{mode}\u{0}{credentials}", url.href_without_fragment())
+}
+
+/// A preload's fetch `id` starts: its entry in the map of preloaded resources.
+pub fn register(h: &Host, id: u64, key: String) {
+    let mut p = h.preloads.borrow_mut();
+    p.map.insert(key.clone(), Entry { response: None, waiters: Vec::new() });
+    p.by_id.insert(id, key);
+}
+
+/// Whether request `id` is a preload's whose response the map takes.
+pub fn is_preload_fetch(h: &Host, id: u64) -> bool {
+    h.preloads.borrow().by_id.contains_key(&id)
+}
+
+/// Fetch's "consume a preloaded resource" (HTML §4.6.7): a request whose key has an entry
+/// takes its response instead of going to the network — now if it has come, else when it
+/// comes — and the entry is gone. Returns whether request `id` was given one.
+pub fn consume(h: &Host, id: u64, key: &str) -> bool {
+    let mut p = h.preloads.borrow_mut();
+    let Some(entry) = p.map.get_mut(key) else { return false };
+    match entry.response.take() {
+        Some(r) => {
+            p.map.remove(key);
+            drop(p);
+            h.tasks.borrow_mut().push_back(crate::host::Task::FetchResult(id, Box::new(r)));
+        }
+        None => entry.waiters.push(id),
+    }
+    true
+}
+
+/// The preload fetch `id` ended with `response` (its final response, before CORS
+/// filtering): the fetches waiting for it get it (and the entry is consumed), or it waits
+/// in the map for one.
+pub fn arrived(h: &Host, id: u64, response: Result<crate::net::HttpResponse, String>) {
+    let mut p = h.preloads.borrow_mut();
+    let Some(key) = p.by_id.remove(&id) else { return };
+    let Some(entry) = p.map.get_mut(&key) else { return };
+    if entry.waiters.is_empty() {
+        entry.response = Some(response);
+        return;
+    }
+    let waiters = std::mem::take(&mut entry.waiters);
+    p.map.remove(&key);
+    drop(p);
+    let mut tasks = h.tasks.borrow_mut();
+    for w in waiters {
+        tasks.push_back(crate::host::Task::FetchResult(w, Box::new(response.clone())));
+    }
 }
 
 impl Preloads {
@@ -164,9 +228,7 @@ fn wanted(d: &Document, n: NodeId) -> Option<Want> {
                 return None;
             }
         }
-        // `as=fetch` is always a CORS request.
-        let cors = if destination.is_empty() { Some(cors_attr.unwrap_or("same-origin")) } else { cors_attr };
-        Kind { destination, cors, initiator: "link", rel: PRELOAD }
+        Kind { destination, cors: cors_attr, initiator: "link", rel: PRELOAD }
     } else if rels.contains(&"prefetch") {
         Kind { destination: "", cors: cors_attr, initiator: "link", rel: PREFETCH }
     } else {

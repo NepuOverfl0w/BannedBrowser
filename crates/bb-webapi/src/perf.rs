@@ -1310,6 +1310,11 @@ pub fn minimize_mime_type(value: &str) -> String {
     }
 }
 
+/// Request `id` doesn't go to the network (it consumes a preloaded response): no entry.
+pub fn discard_resource(h: &Host, id: u64) {
+    h.perf.borrow_mut().records.remove(&id);
+}
+
 /// Request `id` was started by a render-blocking element (HTML "render-blocking").
 pub fn set_render_blocking(h: &Host, id: u64) {
     if let Some(r) = h.perf.borrow_mut().records.get_mut(&id) {

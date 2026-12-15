@@ -93,9 +93,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   network error; a prefetch fires `load` for an ok status; a module preload is a CORS
   fetch with initiator type `other` that needs an ok JavaScript response, and a
   destination that isn't script-like fires `error` without a fetch. A type that doesn't fit
-  the destination isn't fetched. None of them delays the load event. Their responses
-  aren't kept for later consumers (no preload cache yet), so a resource used afterwards is
-  fetched again.
+  the destination isn't fetched. None of them delays the load event. A preload's
+  response goes into the document's map of preloaded resources: the next request with
+  its preload key (URL, destination, mode, credentials mode) consumes it instead of
+  fetching, without an entry of its own; requests made through the embedder (parser
+  scripts) don't consume it.
 - `relList` on HTMLLinkElement, HTMLAnchorElement, HTMLAreaElement and HTMLFormElement (a
   DOMTokenList over `rel` that supports the link types each processes), and
   HTMLLinkElement's `as` reflected limited to known values.

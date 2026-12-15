@@ -3879,7 +3879,6 @@ performance-timeline/not-restored-reasons/redirect-on-history.window.js	redirect
 performance-timeline/not-restored-reasons/reload.window.js	reload
 performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-origin-bfcache
 performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
-preload/delaying-onload-link-preload-after-discovery.html	Makes sure link preload preloaded resources are delaying onload after discovery
 preload/dynamic-adding-preload-imagesrcset.html	Makes sure that a dynamically added preload with imagesrcset works
 preload/dynamic-adding-preload-nonce.html	link preload without nonce attribute
 preload/link-blob-url-revoked.window.js	rel=prefetch of a blob URL
@@ -3960,11 +3959,7 @@ preload/prefetch-time-to-fetch.https.html	Changing a prefetch crossorigin attrib
 preload/preload-csp.sub.html	Preload requests are blocked by CSP.
 preload/preload-default-csp.sub.html	Preload requests are blocked by CSP ("default-src 'none').
 preload/preload-dynamic-csp.html	Makes sure that preload requests respect CSP directives that are added after the preload
-preload/preload-error.sub.html	404 (fetch): main
 preload/preload-error.sub.html	404 (image): main
-preload/preload-error.sub.html	404 (script): main
-preload/preload-error.sub.html	404 (style): main
-preload/preload-error.sub.html	404 (xhr): main
 preload/preload-error.sub.html	CSP-error (fetch): main
 preload/preload-error.sub.html	CSP-error (fetch): preload events
 preload/preload-error.sub.html	CSP-error (image): main
@@ -3975,24 +3970,12 @@ preload/preload-error.sub.html	CSP-error (style): main
 preload/preload-error.sub.html	CSP-error (style): preload events
 preload/preload-error.sub.html	CSP-error (xhr): main
 preload/preload-error.sub.html	CSP-error (xhr): preload events
-preload/preload-error.sub.html	Decode-error (script): main
-preload/preload-error.sub.html	Decode-error (style): main
-preload/preload-error.sub.html	MIME-blocked (script): main
 preload/preload-error.sub.html	MIME-blocked (script): preload events
 preload/preload-error.sub.html	MIME-blocked-nosniff (script): main
 preload/preload-error.sub.html	MIME-blocked-nosniff (script): preload events
-preload/preload-error.sub.html	MIME-blocked-nosniff (style): main
 preload/preload-error.sub.html	MIME-blocked-nosniff (style): preload events
-preload/preload-error.sub.html	MIME-error (script): main
-preload/preload-error.sub.html	MIME-error (style): main
-preload/preload-error.sub.html	success (fetch): main
-preload/preload-error.sub.html	success (image): main
-preload/preload-error.sub.html	success (script): main
-preload/preload-error.sub.html	success (style): main
-preload/preload-error.sub.html	success (xhr): main
 preload/preload-font-crossorigin.html	Cross origin font preload with crossorigin attribute
 preload/preload-font-crossorigin.html	Cross origin font preload without crossorigin attribute
-preload/preload-font-crossorigin.html	Same origin font preload with crossorigin attribute
 preload/preload-imagesrcset-in-markup.html	Preload in markup with href and imagesrcset (w descriptors) does not fetch href
 preload/preload-imagesrcset-in-markup.html	Preload in markup with href and imagesrcset (x descriptors) does not fetch href
 preload/preload-imagesrcset-no-href.html	*
@@ -4001,30 +3984,8 @@ preload/preload-invalid-resources.html	Preloading an invalid image (invalid data
 preload/preload-invalid-resources.html	Preloading an invalid image (missing) should preload and not re-fetch
 preload/preload-nonce.sub.html	Preload requests without a nonce are blocked by CSP.
 preload/preload-referrer-policy.html	*
-preload/preload-resource-match.https.html	Loading backgroundImage (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading backgroundImage (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading fetch (anonymous) with link (anonymous) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading fetch (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading fetch (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading fetch (use-credentials) with link (use-credentials) should reuse the preloaded response
 preload/preload-resource-match.https.html	Loading font (anonymous) with link (no-cors) should discard the preloaded response
 preload/preload-resource-match.https.html	Loading font (anonymous) with link (use-credentials) should discard the preloaded response
-preload/preload-resource-match.https.html	Loading image (anonymous) with link (anonymous) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading image (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading image (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading image (use-credentials) with link (use-credentials) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading module (anonymous) with link (anonymous) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading module (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading module (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading module (use-credentials) with link (use-credentials) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading script (anonymous) with link (anonymous) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading script (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading script (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading script (use-credentials) with link (use-credentials) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading style (anonymous) with link (anonymous) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading style (no-cors) with link (no-cors) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading style (same-origin) with link (same-origin) should reuse the preloaded response
-preload/preload-resource-match.https.html	Loading style (use-credentials) with link (use-credentials) should reuse the preloaded response
 preload/preload-strict-dynamic.sub.html	static-no-nonce
 preload/preload-time-to-fetch.https.html	Changing a preload media attribute (non matching->matching) should trigger a fetch
 preload/preload-time-to-fetch.https.html	Changing a preload media attribute (non matching->non matching) should not trigger a fetch
@@ -4036,24 +3997,12 @@ preload/preload-with-type.html	Makes sure that preloaded resources with a type a
 preload/preload-xhr.html	Make an XHR request after loading link rel=preload.
 preload/preload-xhr.html	Make an XHR request immediately after creating link rel=preload.
 preload/reflected-as-value.html	Link preload "as" value for "text" should be "text".
-preload/single-download-preload.html	Makes sure that preloaded resources are not downloaded again when used
 preload/subresource-integrity-events.html	*
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with correct sha256 hash, ACAO: *.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with correct sha256 hash, with CORS-ineligible resource.
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with empty integrity.
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with incorrect sha256 hash, ACAO: *.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha256 hash, options.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha256 hash.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha384 hash.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with correct sha512 hash.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with empty integrity.
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with incorrect hash.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with multiple sha256 hashes, including correct.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with multiple sha256 hashes, including unknown algorithm.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with no integrity.
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with sha256 match, sha512 mismatch.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with sha256 mismatch, sha512 match.
-preload/subresource-integrity-font.html	<crossorigin="anonymous"> Same-origin with unknown algorithm only.
 preload/subresource-integrity-font.html	<crossorigin="use-credentials"> Cross-origin with correct sha256 hash, CORS-eligible.
 preload/subresource-integrity-font.html	<crossorigin="use-credentials"> Cross-origin with incorrect sha256 hash, CORS-eligible.
 preload/subresource-integrity-font.html	Cross-origin, not CORS request, with correct sha256.

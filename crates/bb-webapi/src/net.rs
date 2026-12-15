@@ -2220,6 +2220,21 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             }
         }
     }
+    // HTML §4.6.7: a preload's response goes into the map of preloaded resources; another
+    // request with its preload key consumes it instead of fetching (no entry of its own).
+    let credentials = match req.credentials {
+        Credentials::Include => "include",
+        Credentials::SameOrigin(_) => "same-origin",
+        Credentials::Omit => "omit",
+    };
+    let key = crate::preload::key(&req.url, destination, &mode, credentials);
+    if matches!(pending, Pending::Preload(_, _, crate::preload::PRELOAD, ..)) {
+        crate::preload::register(h, id, key);
+    } else if req.method == "GET" && crate::preload::consume(h, id, &key) {
+        crate::perf::discard_resource(h, id);
+        h.pending.borrow_mut().insert(id, pending);
+        return id;
+    }
     h.pending.borrow_mut().insert(id, pending);
     // Capture the already-resolved entry before returning to script; revocation
     // must not invalidate a Request/XHR URL record that already owns the Blob.
@@ -3017,6 +3032,9 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             Err(e) => complete(vm, h, actual, Err(format!("CORS preflight: {e}"))),
         };
     }
+    // A preload's final response (before CORS filtering), for the map of preloaded
+    // resources.
+    let preloaded = crate::preload::is_preload_fetch(h, id).then(|| result.clone());
     // Fetch §4.3 HTTP fetch: the CORS check, then a redirect to follow (sent again from
     // here) or the final response, CORS-filtered for a cors-tainted request.
     let state = h.requests.borrow_mut().remove(&id);
@@ -3052,6 +3070,9 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
     };
     h.keepalive_bytes.borrow_mut().remove(&id);
+    if let Some(r) = preloaded {
+        crate::preload::arrived(h, id, r);
+    }
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
     // Only fetch() exposes a body that fails after the head; for XHR, elements and fonts
     // the response is a network error.

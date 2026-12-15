@@ -262,3 +262,24 @@ fn preload_prefetch_and_modulepreload_links_fetch() {
         "image|true|false|true|preload:load|modulepreload:error|prefetch:load|/p.css,link|/f.txt,link"
     );
 }
+
+#[test]
+fn a_preloaded_response_is_consumed_once() {
+    // HTML §4.6.7: a request with the preload's key takes the preloaded response (one
+    // fetch, one entry); a second request goes to the network again.
+    let got = run(
+        "const p = document.createElement('link'); p.rel = 'preload'; p.as = 'style'; p.href = '/x.css'; \
+         p.onload = () => { \
+           const s = document.createElement('link'); s.rel = 'stylesheet'; s.href = '/x.css'; \
+           s.onload = () => { \
+             log.push(performance.getEntriesByName('https://example.test/x.css').length); \
+             const t = document.createElement('link'); t.rel = 'stylesheet'; t.href = '/x.css'; \
+             t.onload = () => log.push(performance.getEntriesByName('https://example.test/x.css').length); \
+             document.head.append(t); \
+           }; \
+           document.head.append(s); \
+         }; \
+         document.head.append(p);",
+    );
+    assert_eq!(got, "1|2");
+}
