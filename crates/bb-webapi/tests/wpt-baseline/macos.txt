@@ -3977,8 +3977,6 @@ preload/preload-imagesrcset-in-markup.html	Preload in markup with href and image
 preload/preload-imagesrcset-in-markup.html	Preload in markup with href and imagesrcset (x descriptors) does not fetch href
 preload/preload-imagesrcset-no-href.html	*
 preload/preload-imagesrcset-selection.html	*
-preload/preload-invalid-resources.html	Preloading an invalid image (invalid data) should preload and not re-fetch
-preload/preload-invalid-resources.html	Preloading an invalid image (missing) should preload and not re-fetch
 preload/preload-nonce.sub.html	Preload requests without a nonce are blocked by CSP.
 preload/preload-referrer-policy.html	*
 preload/preload-resource-match.https.html	Loading font (anonymous) with link (no-cors) should discard the preloaded response
@@ -3991,8 +3989,6 @@ preload/preload-time-to-fetch.https.html	Removing a preload matching "type" shou
 preload/preload-type-match.html	Preload with {as=track; type=not-a-mime} should timeout when retrieved resource is a track
 preload/preload-type-match.html	Preload with {as=track; type=text/plain} should timeout when retrieved resource is a track
 preload/preload-with-type.html	Makes sure that preloaded resources with a type attribute trigger the onload event
-preload/preload-xhr.html	Make an XHR request after loading link rel=preload.
-preload/preload-xhr.html	Make an XHR request immediately after creating link rel=preload.
 preload/reflected-as-value.html	Link preload "as" value for "text" should be "text".
 preload/subresource-integrity-events.html	*
 preload/subresource-integrity-font.html	<crossorigin="anonymous"> Cross-origin with correct sha256 hash, ACAO: *.

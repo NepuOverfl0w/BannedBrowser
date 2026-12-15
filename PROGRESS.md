@@ -110,7 +110,7 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 in full. No directory's pass count went down.
 
 **Web API WPT: 1,285,848 / 1,292,401 subtests (99.5 %), 8,295 / 10,758 files fully passing**
-(6,782 known failures on Linux). The runner now answers `getComputedStyle` from
+(6,778 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
