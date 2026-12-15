@@ -62,7 +62,11 @@ impl Embedder for Network {
             status,
             status_text: "OK".into(),
             headers,
-            body: b"hello".to_vec(),
+            body: if path == "/importer.css" {
+                b"@import url(imported.css); @import 'importer.css';".to_vec()
+            } else {
+                b"hello".to_vec()
+            },
             body_error: None,
             timing: Some(timing),
         })
@@ -282,4 +286,16 @@ fn a_preloaded_response_is_consumed_once() {
          document.head.append(p);",
     );
     assert_eq!(got, "1|2");
+}
+
+#[test]
+fn a_style_sheet_loads_its_imports_first() {
+    // CSS Cascade §2.1: a sheet's @imports are fetched (initiator type "css"; a cycle isn't
+    // fetched again), and the link's load event waits for them.
+    let got =
+        run("const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/importer.css'; \
+         l.onload = () => { for (const e of performance.getEntriesByType('resource')) \
+           log.push(e.name.slice(20) + ',' + e.initiatorType); }; \
+         document.head.append(l);");
+    assert_eq!(got, "/importer.css,link|/imported.css,css");
 }

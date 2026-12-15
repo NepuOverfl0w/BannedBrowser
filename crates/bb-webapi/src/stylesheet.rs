@@ -28,6 +28,42 @@ pub struct Links {
     /// The runs whose style sheets block scripts (HTML §4.2.4 "a style sheet that is
     /// blocking scripts": the parser's links, whose fetches haven't ended).
     blocking: std::collections::HashSet<u64>,
+    /// Each run's `@import` tree: the fetches still out, the URLs asked for (an import
+    /// cycle or repeat isn't fetched again), and its CORS mode.
+    imports: HashMap<u64, Imports>,
+}
+
+struct Imports {
+    outstanding: u32,
+    seen: std::collections::HashSet<String>,
+    cors: Option<&'static str>,
+    /// No sheet in the tree so far was CORS-cross-origin: its imports are reported to
+    /// Resource Timing (a cross-origin sheet's subresource loads aren't exposed).
+    report: bool,
+}
+
+/// The most `@import`s one link's sheet tree fetches.
+const IMPORT_LIMIT: usize = 64;
+
+/// Run `generation`'s import tree starts at the sheet at `url` (which an import of it
+/// doesn't fetch again).
+fn links_state(h: &Host, generation: u64, url: &bb_url::Url, cors: Option<&'static str>) {
+    let seen = std::collections::HashSet::from([url.href()]);
+    h.links.borrow_mut().imports.insert(generation, Imports { outstanding: 0, seen, cors, report: true });
+}
+
+/// The `@import` URLs of a style sheet (CSS Cascade §2.1), resolved against its URL.
+fn import_urls(body: &[u8], base: &bb_url::Url) -> Vec<bb_url::Url> {
+    let text = String::from_utf8_lossy(body);
+    bb_css::Stylesheet::parse(&text)
+        .rules
+        .iter()
+        .filter_map(|r| match r {
+            bb_css::Rule::Import { url, .. } => bb_url::Url::parse_with_base(url.trim(), Some(base)).ok(),
+            _ => None,
+        })
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
+        .collect()
 }
 
 /// What a link asks for, when it's an external style sheet link that loads.
@@ -117,7 +153,8 @@ fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
             links.blocking.insert(generation);
         }
     }
-    crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, w.blocking);
+    links_state(h, generation, &url, w.cors);
+    crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, w.blocking, false);
     Ok(())
 }
 
@@ -155,45 +192,91 @@ pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
     }
 }
 
-/// The style sheet's response arrived (HTML §4.6.7 "process the linked resource"): it's
-/// a style sheet if the fetch succeeded with an ok status and its type is text/css (any
-/// type, for a CORS-same-origin response in a quirks mode document); then `load` fires,
-/// else `error`, if the link still wants it.
+/// A response of link `n`'s run `generation` arrived: its style sheet's, or (`import`)
+/// one of its `@import`s'. The sheet is a style sheet if the fetch succeeded with an ok
+/// status and its type is text/css (any type, for a CORS-same-origin response in a quirks
+/// mode document; HTML §4.6.7 "process the linked resource"). Its `@import`s are fetched
+/// (CSS Cascade §2.1), and theirs; when the last of them has come (its critical
+/// subresources), `load` fires, or `error` for a sheet that failed, if the link still
+/// wants it. Until then the document's load event waits, and a parser's sheet blocks
+/// scripts.
+#[allow(clippy::too_many_arguments)]
 pub fn fetched(
     vm: &mut Vm,
     h: &Host,
     n: NodeRef,
     generation: u64,
+    import: bool,
     result: Result<crate::net::HttpResponse, String>,
     opaque: bool,
 ) -> JsResult<()> {
     let current = {
         let mut links = h.links.borrow_mut();
         links.pending = links.pending.saturating_sub(1);
-        links.blocking.remove(&generation);
         links.current.get(&n.pack()) == Some(&generation)
     };
-    let mut fired = Ok(());
     let connected = with_doc(vm, h, n.doc, |d| d.is_connected(n.id)).unwrap_or(false);
-    if current && connected {
-        let quirks = with_doc(vm, h, n.doc, |d| d.quirks_mode == bb_dom::QuirksMode::Quirks).unwrap_or(false);
-        let ok = match &result {
-            Ok(resp)
-                if resp.body_error.is_none() && (resp.status == 0 || (200..300).contains(&resp.status)) =>
-            {
-                let essence = crate::perf::header_values(&resp.headers, "content-type")
-                    .split([';', ','])
-                    .next()
-                    .unwrap_or("")
-                    .trim()
-                    .to_ascii_lowercase();
-                essence == "text/css" || (quirks && !opaque)
+    let quirks = with_doc(vm, h, n.doc, |d| d.quirks_mode == bb_dom::QuirksMode::Quirks).unwrap_or(false);
+    let ok = match &result {
+        Ok(resp) if resp.body_error.is_none() && (resp.status == 0 || (200..300).contains(&resp.status)) => {
+            let essence = crate::perf::header_values(&resp.headers, "content-type")
+                .split([';', ','])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            essence == "text/css" || (quirks && !opaque)
+        }
+        _ => false,
+    };
+    // A sheet that loaded (and is still wanted) fetches its imports.
+    let mut sheet_failed = false;
+    if import {
+        if let Some(st) = h.links.borrow_mut().imports.get_mut(&generation) {
+            st.outstanding = st.outstanding.saturating_sub(1);
+        }
+    } else if !ok {
+        sheet_failed = true;
+    }
+    if ok && current && connected {
+        if let Ok(resp) = &result {
+            let urls = import_urls(&resp.body, &resp.url);
+            let mut start = Vec::new();
+            let mut report = true;
+            if let Some(st) = h.links.borrow_mut().imports.get_mut(&generation) {
+                st.report &= !opaque;
+                report = st.report;
+                for u in urls {
+                    if st.seen.len() < IMPORT_LIMIT && st.seen.insert(u.href()) {
+                        st.outstanding += 1;
+                        start.push((u, st.cors));
+                    }
+                }
             }
-            _ => false,
+            for (u, cors) in start {
+                h.links.borrow_mut().pending += 1;
+                let id = crate::net::start_style(vm, h, u, String::new(), cors, n, generation, false, true);
+                if !report {
+                    crate::perf::discard_resource(h, id);
+                }
+            }
+        }
+    }
+    // Done when no import is still out (or the sheet failed).
+    let done = sheet_failed || h.links.borrow().imports.get(&generation).is_none_or(|st| st.outstanding == 0);
+    let mut fired = Ok(());
+    if done {
+        let failed = {
+            let mut links = h.links.borrow_mut();
+            links.blocking.remove(&generation);
+            links.imports.remove(&generation).is_none() && import
         };
-        let target = wrap(vm, h, n)?;
-        fired =
-            crate::events::fire(vm, h, target, if ok { "load" } else { "error" }, false, false).map(|_| ());
+        if current && connected && !failed {
+            let target = wrap(vm, h, n)?;
+            fired =
+                crate::events::fire(vm, h, target, if sheet_failed { "error" } else { "load" }, false, false)
+                    .map(|_| ());
+        }
     }
     finish_waiting_load(vm, h);
     fired

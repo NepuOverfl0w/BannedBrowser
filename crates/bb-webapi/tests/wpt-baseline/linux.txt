@@ -4094,7 +4094,6 @@ resource-timing/initiator-type/dynamic-insertion.html	A XMLHttpRequest should ha
 resource-timing/initiator-type/embed.html	The initiator type for <embed> must be 'embed'
 resource-timing/initiator-type/input.html	The initiator type for <input type=image> must be 'input'
 resource-timing/initiator-type/link.html	The initiator type for <link manifest> must be 'link'
-resource-timing/initiator-type/link.html	The initiator type for css resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for font resources embedded in css must be 'css'
 resource-timing/initiator-type/link.html	The initiator type for image resources embedded in css must be 'css'
 resource-timing/initiator-type/misc.html	*

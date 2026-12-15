@@ -167,8 +167,9 @@ pub enum Pending {
     /// One `src` URL of a FontFace (CSS Font Loading §2.2).
     Font(Box<crate::fonts::FontRequest>),
     /// A `<link rel=stylesheet>`'s style sheet, for run `.1` of its fetch; `.2`: a CORS
-    /// request (HTML §4.6.7).
-    Style(NodeRef, u64, bool),
+    /// request (HTML §4.6.7); `.3`: one of its `@import`s (CSS Cascade §2.1, initiator type
+    /// "css").
+    Style(NodeRef, u64, bool, bool),
     /// A preload, prefetch or modulepreload link's fetch, for run `.1`: (link, run, link
     /// type (`preload::PRELOAD` and the like), a CORS request, destination, initiator type).
     Preload(NodeRef, u64, u8, bool, &'static str, &'static str),
@@ -2166,7 +2167,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             RedirectMode::Follow,
             crate::frames::origin(h),
         ),
-        Pending::Style(_, _, cors) => (
+        Pending::Style(_, _, cors, _) => (
             if *cors { "cors" } else { "no-cors" }.to_string(),
             RedirectMode::Follow,
             crate::frames::origin(h),
@@ -2195,6 +2196,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Image(..) => "img",
         Pending::Script(..) => "script",
         Pending::Font(_) => "css",
+        Pending::Style(_, _, _, true) => "css",
         Pending::Style(..) => "link",
         Pending::Preload(_, _, _, _, _, initiator) => initiator,
     };
@@ -2805,13 +2807,13 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
         // A font is a CORS request: an opaque response is a network error.
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, Err("opaque response".into())),
-        Pending::Style(n, generation, cors) => {
+        Pending::Style(n, generation, cors, import) => {
             let result = match resp.body_error.clone() {
                 Some(e) => Err(e),
                 None if cors && opaque => Err("opaque response".to_string()),
                 None => Ok(resp),
             };
-            crate::stylesheet::fetched(vm, h, n, generation, result, opaque)
+            crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)
         }
         Pending::Preload(n, generation, rel, cors, _, _) => {
             let result = match resp.body_error.clone() {
@@ -3181,9 +3183,9 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         Pending::Script(s, _) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
-        Pending::Style(n, generation, _) => {
+        Pending::Style(n, generation, _, import) => {
             let opaque = tainting == Some(crate::cors::Tainting::Opaque);
-            crate::stylesheet::fetched(vm, h, n, generation, result, opaque)?
+            crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)?
         }
         Pending::Preload(n, generation, rel, ..) => {
             crate::preload::fetched(vm, h, n, generation, rel, result)?
@@ -3204,7 +3206,8 @@ pub fn start_style(
     n: NodeRef,
     generation: u64,
     render_blocking: bool,
-) {
+    import: bool,
+) -> u64 {
     let req = HttpRequest {
         method: "GET".into(),
         url,
@@ -3220,10 +3223,11 @@ pub fn start_style(
         keepalive: false,
         site_for_cookies: None,
     };
-    let id = start(vm, h, req, Pending::Style(n, generation, cors.is_some()), Value::Undefined);
+    let id = start(vm, h, req, Pending::Style(n, generation, cors.is_some(), import), Value::Undefined);
     if render_blocking {
         crate::perf::set_render_blocking(h, id);
     }
+    id
 }
 
 /// Start a preload, prefetch or modulepreload link's fetch (HTML §4.6.7).

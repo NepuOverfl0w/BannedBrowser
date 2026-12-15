@@ -111,6 +111,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   event, and fires `load` for an ok `text/css` response (any type for a CORS-same-origin
   one in quirks mode) or `error`. A parser-inserted link in the head is render-blocking.
   Changes to `href`, `rel`, `crossorigin`, `referrerpolicy`, `type` or `disabled` fetch again.
+  A loaded sheet's `@import`s are fetched in turn (initiator type `css`; a cycle or
+  repeat isn't fetched again, 64 at most), and the link's `load` waits for them; the
+  imports of a CORS-cross-origin sheet aren't reported to Resource Timing.
   The parser's style sheets block scripts: before a parser-inserted script runs, the
   parser waits (taking the network's answers) until the links it inserted have loaded.
 - Resource Timing for frame navigations: a navigation an iframe or frame (or its
