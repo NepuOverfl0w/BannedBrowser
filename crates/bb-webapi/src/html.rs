@@ -26,6 +26,8 @@ pub enum Reflect {
     ULong(u32),
     /// A URL resolved against the document's base URL.
     Url,
+    /// `unsigned long` with a default, clamped to [min, max] (HTML §2.6.1).
+    Clamped(u32, u32, u32),
 }
 
 fn reflect_kind(slots: &[Value]) -> Reflect {
@@ -37,23 +39,29 @@ fn reflect_kind(slots: &[Value]) -> Reflect {
         Some(Value::Number(n)) => *n,
         _ => 0.0,
     };
+    let num = |i: usize| match slots.get(i) {
+        Some(Value::Number(n)) => *n as u32,
+        _ => 0,
+    };
     match n {
         1 => Reflect::Bool,
         2 => Reflect::Long(def as i32),
         3 => Reflect::ULong(def as u32),
         4 => Reflect::Url,
+        5 => Reflect::Clamped(def as u32, num(3), num(4)),
         _ => Reflect::Str,
     }
 }
 
 /// Define IDL attribute `idl` reflecting content attribute `content`.
 pub fn reflect(vm: &mut Vm, proto: ObjRef, idl: &str, content: &str, kind: Reflect) {
-    let (tag, def) = match kind {
-        Reflect::Str => (0.0, 0.0),
-        Reflect::Bool => (1.0, 0.0),
-        Reflect::Long(d) => (2.0, d as f64),
-        Reflect::ULong(d) => (3.0, d as f64),
-        Reflect::Url => (4.0, 0.0),
+    let (tag, def, min, max) = match kind {
+        Reflect::Str => (0.0, 0.0, 0.0, 0.0),
+        Reflect::Bool => (1.0, 0.0, 0.0, 0.0),
+        Reflect::Long(d) => (2.0, d as f64, 0.0, 0.0),
+        Reflect::ULong(d) => (3.0, d as f64, 0.0, 0.0),
+        Reflect::Url => (4.0, 0.0, 0.0, 0.0),
+        Reflect::Clamped(d, lo, hi) => (5.0, d as f64, lo as f64, hi as f64),
     };
     attr_with(
         vm,
@@ -61,7 +69,7 @@ pub fn reflect(vm: &mut Vm, proto: ObjRef, idl: &str, content: &str, kind: Refle
         idl,
         reflect_get,
         Some(reflect_set),
-        vec![js(content), Value::Number(tag), Value::Number(def)],
+        vec![js(content), Value::Number(tag), Value::Number(def), Value::Number(min), Value::Number(max)],
     );
 }
 
@@ -83,6 +91,13 @@ fn reflect_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         Reflect::ULong(d) => Value::Number(
             v.and_then(|s| parse_int(&s)).filter(|x| (0..=2147483647).contains(x)).unwrap_or(d as i64) as f64,
         ),
+        // A non-negative integer below min is min, above max is max; else the default.
+        Reflect::Clamped(d, lo, hi) => {
+            Value::Number(match v.and_then(|s| parse_int(&s)).filter(|x| *x >= 0) {
+                Some(x) => x.clamp(lo as i64, hi as i64) as f64,
+                None => d as f64,
+            })
+        }
         Reflect::Url => match v {
             None => js(""),
             Some(s) => {
@@ -113,7 +128,7 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             }
         }
         Reflect::Long(_) => Some(vm.to_int32(&c.arg(0))?.to_string()),
-        Reflect::ULong(d) => {
+        Reflect::ULong(d) | Reflect::Clamped(d, _, _) => {
             let x = vm.to_uint32(&c.arg(0))?;
             Some(if x > 2147483647 { d } else { x }.to_string())
         }
@@ -982,8 +997,10 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "type", "type", Str);
         }
         C::HTMLTableCellElement => {
-            reflect(vm, proto, "colSpan", "colspan", ULong(1));
-            reflect(vm, proto, "rowSpan", "rowspan", ULong(1));
+            // HTML §4.9.11: colSpan clamped to [1, 1000], rowSpan to [0, 65534].
+            reflect(vm, proto, "colSpan", "colspan", Clamped(1, 1, 1000));
+            reflect(vm, proto, "rowSpan", "rowspan", Clamped(1, 0, 65534));
+            crate::tables::setup_cell(vm, proto);
             s(
                 vm,
                 &[
@@ -993,21 +1010,25 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             );
             reflect(vm, proto, "noWrap", "nowrap", Bool);
         }
-        C::HTMLTableColElement => reflect(vm, proto, "span", "span", ULong(1)),
-        C::HTMLTableElement => s(
-            vm,
-            &[
-                "align",
-                "border",
-                "frame",
-                "rules",
-                "summary",
-                "width",
-                "bgColor",
-                "cellPadding",
-                "cellSpacing",
-            ],
-        ),
+        // HTML §4.9.4: span clamped to [1, 1000].
+        C::HTMLTableColElement => reflect(vm, proto, "span", "span", Clamped(1, 1, 1000)),
+        C::HTMLTableElement => {
+            crate::tables::setup_table(vm, proto);
+            s(
+                vm,
+                &[
+                    "align",
+                    "border",
+                    "frame",
+                    "rules",
+                    "summary",
+                    "width",
+                    "bgColor",
+                    "cellPadding",
+                    "cellSpacing",
+                ],
+            )
+        }
         C::HTMLDetailsElement => {
             reflect(vm, proto, "open", "open", Bool);
             reflect(vm, proto, "name", "name", Str);
@@ -1098,6 +1119,14 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLParamElement => s(vm, &["name", "value", "type", "valueType"]),
         C::HTMLMapElement => reflect(vm, proto, "name", "name", Str),
         C::HTMLFrameSetElement => s(vm, &["cols", "rows"]),
+        C::HTMLTableSectionElement => {
+            crate::tables::setup_section(vm, proto);
+            s(vm, &["align", "ch", "chOff", "vAlign"]);
+        }
+        C::HTMLTableRowElement => {
+            crate::tables::setup_row(vm, proto);
+            s(vm, &["align", "ch", "chOff", "vAlign", "bgColor"]);
+        }
         _ => {}
     }
 }

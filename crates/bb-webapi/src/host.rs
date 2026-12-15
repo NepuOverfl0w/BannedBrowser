@@ -301,6 +301,19 @@ pub enum DescFilter {
     FieldsetElements,
 }
 
+/// The table API's live collections (HTML §4.9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TableColl {
+    /// HTMLTableElement.rows.
+    Rows,
+    /// HTMLTableElement.tBodies.
+    Bodies,
+    /// HTMLTableSectionElement.rows.
+    SectionRows,
+    /// HTMLTableRowElement.cells.
+    Cells,
+}
+
 #[derive(Clone, Debug)]
 pub enum CollKind {
     /// Node.childNodes.
@@ -337,6 +350,8 @@ pub enum CollKind {
     Filtered(NodeRef, DescFilter),
     /// The Window's named objects with this name (HTML §7.2.2.3).
     WindowNamed(String),
+    /// A table, section or row's live collection (HTML §4.9).
+    Table(NodeRef, TableColl),
 }
 
 /// The document's readiness (HTML §3.1.1).

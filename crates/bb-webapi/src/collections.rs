@@ -178,6 +178,9 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                 .map(|x| n.with(x))
                 .collect()
         }
+        CollKind::Table(n, which) => doc_of(n)
+            .map(|d| crate::tables::collection_nodes(d, n.id, which).into_iter().map(|x| n.with(x)).collect())
+            .unwrap_or_default(),
         CollKind::Attributes(_)
         | CollKind::ClassList(_)
         | CollKind::Blocking(_)

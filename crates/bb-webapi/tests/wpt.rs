@@ -72,6 +72,7 @@ const DIRS: &[&str] = &[
     "paint-timing",
     "event-timing",
     "preload",
+    "html/semantics/tabular-data",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

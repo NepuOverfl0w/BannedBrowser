@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/tabular-data/`; `bb-webapi`'s `tables` test covers the
+  table API.
 - WPT now covers `preload/`; `bb-webapi`'s `resource_timing` test covers preload,
   prefetch and modulepreload links.
 - WPT now covers `event-timing/`; `bb-webapi`'s `event_timing` test covers entries,
@@ -86,6 +88,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The table API (`tables.rs`, HTML §4.9): HTMLTableElement's `caption`, `tHead`, `tFoot`
+  (with their create and delete methods), `tBodies`, `createTBody()`, `rows`,
+  `insertRow()` and `deleteRow()`; HTMLTableSectionElement's `rows`, `insertRow()` and
+  `deleteRow()`; HTMLTableRowElement's `rowIndex`, `sectionRowIndex`, `cells`,
+  `insertCell()` and `deleteCell()`; HTMLTableCellElement's `cellIndex`. Changes go
+  through the DOM's insert and remove algorithms (mutation records, custom element
+  reactions). `colSpan` and `span` are clamped to [1, 1000] and `rowSpan` to [0, 65534]
+  (a new clamped `unsigned long` reflection).
 - Transferable streams (Streams §4.2, §5.2, §6.2 transfer steps, §8 cross-realm
   transforms): a ReadableStream, WritableStream or TransformStream in a `postMessage`
   transfer list is piped through a cross-realm transform over a new MessageChannel, whose
