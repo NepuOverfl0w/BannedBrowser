@@ -161,8 +161,9 @@ pub enum Pending {
     /// An img element's image request (HTML §4.8.4.3), for one run of "update the image
     /// data"; true for a CORS request (the element has a crossorigin attribute).
     Image(NodeRef, u64, bool),
-    /// An async external classic script's fetch (HTML §4.12.1.1).
-    Script(NodeRef),
+    /// An async external classic script's fetch (HTML §4.12.1.1); true for a CORS request
+    /// (the element has a crossorigin attribute).
+    Script(NodeRef, bool),
     /// One `src` URL of a FontFace (CSS Font Loading §2.2).
     Font(Box<crate::fonts::FontRequest>),
     /// A `<link rel=stylesheet>`'s style sheet, for run `.1` of its fetch; `.2`: a CORS
@@ -2150,8 +2151,10 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Xhr(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
         // An img without crossorigin makes a no-cors request (HTML §4.8.4.3), and so does a
         // classic script without crossorigin (§4.12.1.1 "fetch a classic script").
-        Pending::Image(_, _, true) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
-        Pending::Image(..) | Pending::Script(_) => {
+        Pending::Image(_, _, true) | Pending::Script(_, true) => {
+            ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
+        }
+        Pending::Image(..) | Pending::Script(..) => {
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
         Pending::Font(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
@@ -2163,7 +2166,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
     };
     let destination = match pending {
         Pending::Image(..) => "image",
-        Pending::Script(_) => "script",
+        Pending::Script(..) => "script",
         Pending::Font(_) => "font",
         Pending::Style(..) => "style",
         _ => "",
@@ -2181,12 +2184,12 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Fetch { .. } => "fetch",
         Pending::Xhr(_) => "xmlhttprequest",
         Pending::Image(..) => "img",
-        Pending::Script(_) => "script",
+        Pending::Script(..) => "script",
         Pending::Font(_) => "css",
         Pending::Style(..) => "link",
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
-    if let Pending::Script(s) = &pending {
+    if let Pending::Script(s, _) = &pending {
         if crate::loader::render_blocking(vm, h, *s) {
             crate::perf::set_render_blocking(h, id);
         }
@@ -2762,8 +2765,10 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             };
             crate::image::fetched(vm, h, n, generation, result, opaque)
         }
-        Pending::Script(s) => {
-            crate::loader::script_fetched(vm, h, s, script_response(Ok(resp)));
+        // A CORS request's opaque response is a network error.
+        Pending::Script(s, cors) => {
+            let result = if cors && opaque { Err("opaque response".to_string()) } else { Ok(resp) };
+            crate::loader::script_fetched(vm, h, s, script_response(result));
             Ok(())
         }
         // A font is a CORS request: an opaque response is a network error.
@@ -3128,7 +3133,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             let cross = tainting == Some(crate::cors::Tainting::Opaque);
             crate::image::fetched(vm, h, n, generation, result, cross)?
         }
-        Pending::Script(s) => crate::loader::script_fetched(vm, h, s, script_response(result)),
+        Pending::Script(s, _) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
         Pending::Style(n, generation, _) => {
             let opaque = tainting == Some(crate::cors::Tainting::Opaque);
@@ -3173,14 +3178,15 @@ pub fn start_style(
 }
 
 /// Start an async external classic script's fetch (HTML §4.12.1.1 "fetch a classic
-/// script": no-cors, credentials included, destination "script").
-pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef) {
+/// script": a potential-CORS request per the element's crossorigin attribute (HTML §2.5.4;
+/// without it no-cors, credentials included), destination "script").
+pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef, cors: Option<&str>) {
     let req = HttpRequest {
         method: "GET".into(),
         url,
         headers: vec![("accept".into(), "*/*".into())],
         body: None,
-        credentials: Credentials::Include,
+        credentials: cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
         allowed_origin: None,
         redirect: RedirectMode::Follow,
         cache: CacheMode::Default,
@@ -3189,7 +3195,7 @@ pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef) {
         keepalive: false,
         site_for_cookies: None,
     };
-    start(vm, h, req, Pending::Script(s), Value::Undefined);
+    start(vm, h, req, Pending::Script(s, cors.is_some()), Value::Undefined);
 }
 
 // ---- AbortController / AbortSignal (DOM §3.1–3.2) ----

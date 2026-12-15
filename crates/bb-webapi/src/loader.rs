@@ -562,7 +562,18 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
             _ => None,
         });
         if let Some(url) = url {
-            crate::net::start_script(vm, h, url, s);
+            // HTML §2.5.4: the crossorigin attribute's state.
+            let cors = with_doc(vm, h, s.doc, |d| {
+                d.attr(s.id, "crossorigin").map(|v| {
+                    if v.eq_ignore_ascii_case("use-credentials") {
+                        "include"
+                    } else {
+                        "same-origin"
+                    }
+                })
+            })
+            .unwrap_or(None);
+            crate::net::start_script(vm, h, url, s, cors);
             return;
         }
     }
@@ -599,6 +610,15 @@ pub fn run_script_task(vm: &mut Vm, h: &Host, s: NodeRef) {
     execute_element(vm, h, s);
 }
 
+/// Subresource Integrity for script element `s`'s response (its `integrity` attribute).
+fn integrity_ok(vm: &mut Vm, h: &Host, s: NodeRef, r: &crate::net::HttpResponse) -> bool {
+    let metadata = with_doc(vm, h, s.doc, |d| d.attr(s.id, "integrity").map(str::to_string)).unwrap_or(None);
+    match metadata.filter(|m| !m.trim().is_empty()) {
+        None => true,
+        Some(m) => r.status != 0 && crate::integrity::matches(&r.body, &m),
+    }
+}
+
 /// An async external script's fetch finished (`net::start_script`): run it with the
 /// response's source (decoded with its charset, else the element's or document's
 /// encoding), or fire `error` for a network error or a status that isn't ok (an opaque
@@ -607,6 +627,9 @@ pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::n
     let source = match result {
         // A no-cors script may come back opaque (a service worker's cached response: status
         // 0 here); "fetch a classic script" checks its internal response, whose body this is.
+        // Fetch §4.1 main fetch step 22: a response whose bytes don't match the element's
+        // integrity metadata is a network error (an opaque one can't match).
+        Ok(r) if !integrity_ok(vm, h, s, &r) => Err("integrity check failed".to_string()),
         Ok(r) if (200..300).contains(&r.status) || r.status == 0 => {
             let fallback = with_doc(vm, h, s.doc, |doc| {
                 doc.attr(s.id, "charset")
@@ -634,6 +657,10 @@ pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::n
             Ok(encoding.decode_with_bom_removal(&r.body).0.into_owned())
         }
         Ok(r) => Err(format!("HTTP {}", r.status)),
+        // A CORS request's network error (a failed CORS check) is the script's error.
+        Err(e) if with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) => {
+            Err(e)
+        }
         // The embedder may have no background network (only `fetch_script`): the script
         // is fetched the ordinary way, in a task (which reports an error if that fails too).
         Err(_) => {

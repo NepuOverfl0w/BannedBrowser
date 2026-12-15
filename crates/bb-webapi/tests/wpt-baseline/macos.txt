@@ -3935,7 +3935,6 @@ resource-timing/content-type-failed-subframe.html	Same-origin 404 null-typed obj
 resource-timing/content-type-failed-subframe.html	Same-origin 500 frame-typed object exposes minimized contentType (text/json -> application/json)
 resource-timing/content-type-failed-subframe.html	Same-origin 500 null-typed object exposes minimized contentType (text/json -> application/json)
 resource-timing/content-type-failed-subframe.html	Same-origin redirected 404 object exposes contentType
-resource-timing/content-type.html	This test validates the content-type of resources. 16
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource
 resource-timing/document-domain-no-impact-opener.html	test that document.domain being set doesn't have an impact on the resource timing entry.
@@ -4075,16 +4074,6 @@ resource-timing/resource_subframe_self_navigation.html	Subsequent <frame> naviga
 resource-timing/resource_subframe_self_navigation.html	Subsequent <iframe> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_subframe_self_navigation.html	Subsequent <object> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_timing.worker.js	Performance Resource Entries in workers
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 10
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 11
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 12
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 13
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 14
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 15
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 16
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 17
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 18
-resource-timing/response-status-code.cors.html	This test validates the response status of resources for CORS Requests. 19
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 10
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 11
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 12
@@ -4456,16 +4445,12 @@ service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchE
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
 service-workers/service-worker/fetch-request-redirect.https.html	*
 service-workers/service-worker/fetch-request-resources.https.html	*
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test11 cross_origin:anonymous)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test12 cross_origin:use-credentials)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test24)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test25)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test26)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test27)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test28)
 service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test29)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://www1.web-platform.test:8443/service-workers/service-worker/resources/sample?test14 cross_origin:anonymous)
-service-workers/service-worker/fetch-request-resources.https.html	Script load (url:https://www1.web-platform.test:8443/service-workers/service-worker/resources/sample?test15 cross_origin:use-credentials)
 service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
 service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors
 service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	*

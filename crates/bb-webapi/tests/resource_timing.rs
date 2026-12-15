@@ -192,3 +192,17 @@ fn parser_scripts_wait_for_the_style_sheets_before_them() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn async_scripts_check_their_integrity() {
+    // A script-inserted script's response is checked against its integrity metadata
+    // (Subresource Integrity): a mismatch is a network error (`error`), a match runs it
+    // (here "hello", a ReferenceError reported as such) and fires `load`.
+    let got = run("window.onerror = () => log.push('threw'); \
+         for (const [name, integrity] of [['bad', 'sha256-AAAA'], ['good', 'sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=']]) { \
+           const s = document.createElement('script'); s.src = '/' + name + '.js'; s.integrity = integrity; \
+           s.onload = s.onerror = e => log.push(name + ':' + e.type); \
+           document.head.append(s); \
+         }");
+    assert_eq!(got, "bad:error|threw|good:load");
+}

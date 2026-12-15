@@ -893,7 +893,7 @@ impl Host {
                 }
                 crate::net::Pending::Xhr(o) => out.push(*o),
                 crate::net::Pending::Image(..)
-                | crate::net::Pending::Script(_)
+                | crate::net::Pending::Script(..)
                 | crate::net::Pending::Style(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }

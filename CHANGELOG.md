@@ -867,6 +867,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A script-inserted (async) classic script with `crossorigin` makes a CORS request
+  (HTML §2.5.4; it was always no-cors), and its network error fires `error`; its
+  response is checked against its `integrity` metadata (Subresource Integrity), a
+  mismatch being a network error.
 - Resource and navigation entries' `contentType` is the minimized MIME type (MIME
   Sniffing §4.7: JavaScript types become `text/javascript`, JSON types
   `application/json`, XML types `application/xml`, unsupported types and Content-Type
