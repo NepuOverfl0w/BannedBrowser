@@ -206,3 +206,39 @@ fn async_scripts_check_their_integrity() {
          }");
     assert_eq!(got, "bad:error|threw|good:load");
 }
+
+#[test]
+fn script_inserted_scripts_delay_the_load_event() {
+    // HTML §4.12.1.1: the script's fetch delays its document's load event, so a script the
+    // page inserts runs (here: "hello", a ReferenceError) before `load`.
+    let net = Rc::new(Network { clock: Cell::new(100.0) });
+    let mut w = Window::new(Url::parse("https://example.test/page").unwrap(), net.clone());
+    w.load_html(
+        "<!doctype html><head><script>var order = []; \
+         window.onerror = () => order.push('ran'); window.onload = () => order.push('load'); \
+         const s = document.createElement('script'); s.src = '/x.js'; document.head.append(s);</script>",
+    );
+    // The embedder's own subresources are in: it asks for the load event.
+    w.fire_load();
+    for _ in 0..10 {
+        w.run_tasks();
+    }
+    match w.vm.run_script("order.join()") {
+        Ok(Value::String(s)) => assert_eq!(bb_js::vm::to_rust(&s), "ran,load"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn blocking_is_a_token_list_over_the_attribute() {
+    // HTML §2.6.4: `blocking` is a [SameObject, PutForwards=value] DOMTokenList whose only
+    // supported token is "render"; a script-inserted script with it is render-blocking.
+    let got = run("const s = document.createElement('script'); \
+         s.blocking = 'render'; \
+         log.push(s.getAttribute('blocking'), s.blocking === s.blocking, s.blocking instanceof DOMTokenList, \
+           s.blocking.supports('render'), s.blocking.supports('x'), s.blocking.length); \
+         s.blocking.add('x'); log.push(s.getAttribute('blocking')); \
+         s.blocking.remove('x'); s.src = '/b.js'; document.head.append(s); \
+         setTimeout(() => log.push(performance.getEntriesByName('https://example.test/b.js')[0].renderBlockingStatus), 15);");
+    assert_eq!(got, "render|true|true|true|false|1|render x|blocking");
+}

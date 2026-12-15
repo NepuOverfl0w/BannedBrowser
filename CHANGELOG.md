@@ -84,6 +84,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `blocking` on HTMLScriptElement, HTMLLinkElement and HTMLStyleElement (HTML §2.6.4): a
+  [SameObject, PutForwards=value] DOMTokenList over the `blocking` attribute, whose only
+  supported token is `render`. DOMTokenList now serves attributes other than `class`.
 - Stylesheet links through Fetch (`stylesheet.rs`): when the embedder doesn't load the
   page's style sheets itself (`Embedder::preloads_stylesheets`; bb-engine does), a
   connected `<link rel=stylesheet>` fetches its style sheet (destination `style`,
@@ -867,6 +870,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A script-inserted script's fetch delays its document's load event (HTML §4.12.1.1);
+  the load event could fire before such scripts ran (seen on slow CI in
+  `server-timing/server_timing_header-parsing.https.html`).
 - A script-inserted (async) classic script with `crossorigin` makes a CORS request
   (HTML §2.5.4; it was always no-cors), and its network error fires `error`; its
   response is checked against its `integrity` metadata (Subresource Integrity), a

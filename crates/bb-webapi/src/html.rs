@@ -779,6 +779,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             crate::image::setup(vm, proto);
         }
         C::HTMLScriptElement => {
+            crate::collections::setup_blocking(vm, proto);
             reflect(vm, proto, "src", "src", Url);
             s(vm, &["type", "charset", "crossOrigin", "integrity", "referrerPolicy", "event"]);
             reflect(vm, proto, "htmlFor", "for", Str);
@@ -806,6 +807,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             attr(vm, proto, "text", crate::dom::text_content_get, Some(crate::dom::text_content_set));
         }
         C::HTMLLinkElement => {
+            crate::collections::setup_blocking(vm, proto);
             reflect(vm, proto, "href", "href", Url);
             s(
                 vm,
@@ -958,6 +960,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         }
         C::HTMLMetaElement => s(vm, &["name", "content", "media", "scheme"]),
         C::HTMLStyleElement => {
+            crate::collections::setup_blocking(vm, proto);
             s(vm, &["media", "type"]);
             reflect(vm, proto, "disabled", "disabled", Bool);
         }

@@ -25,7 +25,7 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
     let class = match &kind {
         CollKind::ChildNodes(_) | CollKind::Static(_) => C::NodeList,
         CollKind::Attributes(_) => C::NamedNodeMap,
-        CollKind::ClassList(_) => C::DOMTokenList,
+        CollKind::ClassList(_) | CollKind::Blocking(_) => C::DOMTokenList,
         CollKind::Dataset(_) => C::DOMStringMap,
         CollKind::InlineStyle(_) | CollKind::Computed(..) => C::CSSStyleDeclaration,
         _ => C::HTMLCollection,
@@ -180,6 +180,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         }
         CollKind::Attributes(_)
         | CollKind::ClassList(_)
+        | CollKind::Blocking(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
         | CollKind::Computed(..) => Vec::new(),
@@ -192,8 +193,13 @@ fn descendant_elements(d: &Document, root: NodeId) -> impl Iterator<Item = NodeI
 
 /// The ordered set of `class` tokens (DOM §7.1 DOMTokenList, "ordered set parser").
 pub fn tokens(h: &Host, n: NodeRef) -> Vec<String> {
+    tokens_in(h, n, "class")
+}
+
+/// The ordered set of tokens in element `n`'s attribute `attr` (DOM §7.1).
+pub fn tokens_in(h: &Host, n: NodeRef, attr: &str) -> Vec<String> {
     let docs = h.docs.borrow();
-    let v = docs.get(n.doc as usize).and_then(|d| d.attr(n.id, "class")).unwrap_or("").to_string();
+    let v = docs.get(n.doc as usize).and_then(|d| d.attr(n.id, attr)).unwrap_or("").to_string();
     let mut out: Vec<String> = Vec::new();
     for t in v.split_ascii_whitespace() {
         if !out.iter().any(|x| x == t) {
@@ -325,16 +331,18 @@ pub fn setup_html_collection(vm: &mut Vm, proto: ObjRef) {
 
 // ---- DOMTokenList ----
 
-fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeRef)> {
+/// A DOMTokenList's element and the attribute it's over.
+fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeRef, &'static str)> {
     match this_coll(vm, c, C::DOMTokenList)? {
-        (h, CollKind::ClassList(n)) => Ok((h, n)),
+        (h, CollKind::ClassList(n)) => Ok((h, n, "class")),
+        (h, CollKind::Blocking(n)) => Ok((h, n, "blocking")),
         _ => vm.type_error("Illegal invocation"),
     }
 }
 
-fn set_tokens(vm: &mut Vm, h: &Host, n: NodeRef, toks: &[String]) -> JsResult<()> {
+fn set_tokens(vm: &mut Vm, h: &Host, n: NodeRef, attr: &str, toks: &[String]) -> JsResult<()> {
     let v = toks.join(" ");
-    crate::mutation::set_or_remove(vm, h, n, "class", Some(&v))
+    crate::mutation::set_or_remove(vm, h, n, attr, Some(&v))
 }
 
 /// DOM §7.1 "validate a token".
@@ -362,47 +370,47 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
         proto,
         "length",
         |vm, c| {
-            let (h, n) = token_this(vm, &c)?;
-            Ok(Value::Number(tokens(&h, n).len() as f64))
+            let (h, n, a) = token_this(vm, &c)?;
+            Ok(Value::Number(tokens_in(&h, n, a).len() as f64))
         },
         None,
     );
     op(vm, proto, "item", 1, |vm, c| {
         let i = to_ulong(vm, &c.arg(0))?;
-        let (h, n) = token_this(vm, &c)?;
-        Ok(tokens(&h, n).get(i as usize).map_or(Value::Null, |s| js(s)))
+        let (h, n, a) = token_this(vm, &c)?;
+        Ok(tokens_in(&h, n, a).get(i as usize).map_or(Value::Null, |s| js(s)))
     });
     op(vm, proto, "contains", 1, |vm, c| {
         let t = rstr(vm, &c.arg(0))?;
-        let (h, n) = token_this(vm, &c)?;
-        Ok(Value::Bool(tokens(&h, n).contains(&t)))
+        let (h, n, a) = token_this(vm, &c)?;
+        Ok(Value::Bool(tokens_in(&h, n, a).contains(&t)))
     });
     op(vm, proto, "add", 0, |vm, c| {
         let ts = args_tokens(vm, &c)?;
-        let (h, n) = token_this(vm, &c)?;
+        let (h, n, a) = token_this(vm, &c)?;
         for t in &ts {
             check_token(vm, t)?;
         }
-        let mut cur = tokens(&h, n);
+        let mut cur = tokens_in(&h, n, a);
         for t in ts {
             if !cur.contains(&t) {
                 cur.push(t);
             }
         }
-        set_tokens(vm, &h, n, &cur)?;
+        set_tokens(vm, &h, n, a, &cur)?;
         Ok(Value::Undefined)
     });
     op(vm, proto, "remove", 0, |vm, c| {
         let ts = args_tokens(vm, &c)?;
-        let (h, n) = token_this(vm, &c)?;
+        let (h, n, a) = token_this(vm, &c)?;
         for t in &ts {
             check_token(vm, t)?;
         }
-        let mut cur = tokens(&h, n);
+        let mut cur = tokens_in(&h, n, a);
         cur.retain(|x| !ts.contains(x));
-        let has = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "class").is_some())?;
+        let has = with_doc(vm, &h, n.doc, |d| d.attr(n.id, a).is_some())?;
         if has {
-            set_tokens(vm, &h, n, &cur)?;
+            set_tokens(vm, &h, n, a, &cur)?;
         }
         Ok(Value::Undefined)
     });
@@ -412,13 +420,13 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
             Value::Undefined => None,
             v => Some(vm.to_boolean(&v)),
         };
-        let (h, n) = token_this(vm, &c)?;
+        let (h, n, a) = token_this(vm, &c)?;
         check_token(vm, &t)?;
-        let mut cur = tokens(&h, n);
+        let mut cur = tokens_in(&h, n, a);
         if cur.contains(&t) {
             if force != Some(true) {
                 cur.retain(|x| *x != t);
-                set_tokens(vm, &h, n, &cur)?;
+                set_tokens(vm, &h, n, a, &cur)?;
                 return Ok(Value::Bool(false));
             }
             return Ok(Value::Bool(true));
@@ -427,20 +435,20 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
             return Ok(Value::Bool(false));
         }
         cur.push(t);
-        set_tokens(vm, &h, n, &cur)?;
+        set_tokens(vm, &h, n, a, &cur)?;
         Ok(Value::Bool(true))
     });
     op(vm, proto, "replace", 2, |vm, c| {
         let t = rstr(vm, &c.arg(0))?;
         let nt = rstr(vm, &c.arg(1))?;
-        let (h, n) = token_this(vm, &c)?;
+        let (h, n, a) = token_this(vm, &c)?;
         // DOM §7.1 replace: both empty checks come before the whitespace checks.
         if t.is_empty() || nt.is_empty() {
             return throw(vm, "SyntaxError", "the token is empty");
         }
         check_token(vm, &t)?;
         check_token(vm, &nt)?;
-        let cur = tokens(&h, n);
+        let cur = tokens_in(&h, n, a);
         if !cur.contains(&t) {
             return Ok(Value::Bool(false));
         }
@@ -451,33 +459,39 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
                 out.push(v);
             }
         }
-        set_tokens(vm, &h, n, &out)?;
+        set_tokens(vm, &h, n, a, &out)?;
         Ok(Value::Bool(true))
     });
     op(vm, proto, "supports", 1, |vm, c| {
-        token_this(vm, &c)?;
-        vm.type_error("classList has no supported tokens")
+        let (_, _, a) = token_this(vm, &c)?;
+        // DOM §7.1 supports(): classList has no supported tokens; `blocking`'s is "render"
+        // (HTML §2.6.4).
+        if a == "class" {
+            return vm.type_error("classList has no supported tokens");
+        }
+        let t = rstr(vm, &c.arg(0))?;
+        Ok(Value::Bool(t.eq_ignore_ascii_case("render")))
     });
     attr(
         vm,
         proto,
         "value",
         |vm, c| {
-            let (h, n) = token_this(vm, &c)?;
-            let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "class").unwrap_or("").to_string())?;
+            let (h, n, a) = token_this(vm, &c)?;
+            let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, a).unwrap_or("").to_string())?;
             Ok(js(&v))
         },
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
-            let (h, n) = token_this(vm, &c)?;
-            crate::mutation::set_or_remove(vm, &h, n, "class", Some(&v))?;
+            let (h, n, a) = token_this(vm, &c)?;
+            crate::mutation::set_or_remove(vm, &h, n, a, Some(&v))?;
             Ok(Value::Undefined)
         }),
     );
     // stringifier
     op(vm, proto, "toString", 0, |vm, c| {
-        let (h, n) = token_this(vm, &c)?;
-        let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "class").unwrap_or("").to_string())?;
+        let (h, n, a) = token_this(vm, &c)?;
+        let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, a).unwrap_or("").to_string())?;
         Ok(js(&v))
     });
     array_iterable(vm, proto, true);
@@ -510,6 +524,7 @@ impl Exotic {
             C::NodeList | C::HTMLCollection | C::HTMLSelectElement => node_count(h, kind),
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
+                CollKind::Blocking(n) => tokens_in(h, *n, "blocking").len(),
                 _ => 0,
             },
             C::NamedNodeMap => crate::attr::map_len(h, kind),
@@ -533,6 +548,7 @@ impl Exotic {
             },
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).get(i).map(|s| js(s)),
+                CollKind::Blocking(n) => tokens_in(h, *n, "blocking").get(i).map(|s| js(s)),
                 _ => None,
             },
             C::NamedNodeMap => crate::attr::map_item(vm, h, kind, i)?,
@@ -875,4 +891,31 @@ impl HostExotic for Exotic {
 /// Whether node `id` is an element of `d` (helper for other modules).
 pub fn is_element(d: &Document, id: NodeId) -> bool {
     matches!(d.node(id).data, NodeData::Element(_))
+}
+
+/// The `blocking` attribute of HTMLScriptElement, HTMLLinkElement and HTMLStyleElement
+/// (HTML §2.6.4: [SameObject, PutForwards=value] DOMTokenList).
+pub fn setup_blocking(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "blocking",
+        |vm, c| {
+            let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            let h = crate::host::host(vm)?;
+            let Some(n) = crate::host::node_of(vm, &Value::Object(o)) else {
+                return vm.type_error("Illegal invocation");
+            };
+            collection(vm, &h, CollKind::Blocking(n), Some((8, n.pack())))
+        },
+        Some(|vm, c| {
+            // [PutForwards=value]
+            let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            let list = vm.get(o, &PropKey::lit("blocking"))?;
+            if let Value::Object(l) = list {
+                vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
+            }
+            Ok(Value::Undefined)
+        }),
+    );
 }

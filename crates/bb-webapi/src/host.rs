@@ -319,6 +319,8 @@ pub enum CollKind {
     Attributes(NodeRef),
     /// Element.classList (DOMTokenList over `class`).
     ClassList(NodeRef),
+    /// The `blocking` DOMTokenList of a script, link or style element (HTML §2.6.4).
+    Blocking(NodeRef),
     /// HTMLElement.dataset.
     Dataset(NodeRef),
     /// Element.style (the declarations of its style attribute).
@@ -471,6 +473,10 @@ pub struct Host {
     pub images: RefCell<crate::image::Images>,
     /// Its stylesheet links' fetches (HTML §4.6.7).
     pub links: RefCell<crate::stylesheet::Links>,
+    /// Script-inserted scripts' fetches in flight (each delays the load event, HTML
+    /// §4.12.1.1), and whether the load event waits for them.
+    pub script_fetches: Cell<u32>,
+    pub scripts_load_waiting: Cell<bool>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
     /// The global's CacheStorage (`caches`), once read.
@@ -784,6 +790,8 @@ impl Host {
             sw: RefCell::default(),
             images: RefCell::default(),
             links: RefCell::default(),
+            script_fetches: Cell::new(0),
+            scripts_load_waiting: Cell::new(false),
             caches: RefCell::default(),
             closing: Cell::new(false),
             ports: RefCell::default(),

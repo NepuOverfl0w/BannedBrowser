@@ -270,6 +270,11 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     if crate::image::hold_load(h) || crate::stylesheet::hold_load(h) {
         return;
     }
+    // HTML §4.12.1.1: a script element whose fetch is in progress delays the load event.
+    if h.script_fetches.get() > 0 {
+        h.scripts_load_waiting.set(true);
+        return;
+    }
     // HTML §13.2.7 step 9: DOM complete, then the load event's start and end; the
     // navigation timing entry then goes to observers (Navigation Timing §7.3).
     crate::perf::mark(h, crate::perf::Mark::DomComplete, None);
@@ -573,6 +578,7 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
                 })
             })
             .unwrap_or(None);
+            h.script_fetches.set(h.script_fetches.get() + 1);
             crate::net::start_script(vm, h, url, s, cors);
             return;
         }
@@ -624,6 +630,15 @@ fn integrity_ok(vm: &mut Vm, h: &Host, s: NodeRef, r: &crate::net::HttpResponse)
 /// encoding), or fire `error` for a network error or a status that isn't ok (an opaque
 /// response's status 0 counts as fetched).
 pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::net::HttpResponse, String>) {
+    script_fetched_inner(vm, h, s, result);
+    // The script ran (or failed): the load event no longer waits for it.
+    h.script_fetches.set(h.script_fetches.get().saturating_sub(1));
+    if h.script_fetches.get() == 0 && h.scripts_load_waiting.replace(false) {
+        fire_load(vm, h);
+    }
+}
+
+fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::net::HttpResponse, String>) {
     let source = match result {
         // A no-cors script may come back opaque (a service worker's cached response: status
         // 0 here); "fetch a classic script" checks its internal response, whose body this is.
