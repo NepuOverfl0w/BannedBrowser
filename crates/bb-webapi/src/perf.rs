@@ -214,6 +214,21 @@ pub struct PerfState {
     /// aren't available from the performance timeline, Event Timing §2.1).
     pub events: crate::event_timing::EventTimingState,
     event_entries: Vec<ObjRef>,
+    /// Frame containers whose next navigation they started themselves (only those are
+    /// reported to resource timing, HTML "create navigation params by fetching" step 10).
+    container_initiated: std::collections::HashSet<bb_dom::NodeId>,
+    /// Each container's navigation that is reported: its URL and, for an iframe, its
+    /// pending resource-timing start time (HTML §4.8.5) until its fetch is reported.
+    frame_navs: std::collections::HashMap<bb_dom::NodeId, FrameNav>,
+    /// The resource record of the frame navigation being fetched, and its container.
+    frame_fetch: Option<(u64, bb_dom::NodeId)>,
+}
+
+/// A frame navigation reported to resource timing.
+struct FrameNav {
+    url: bb_url::Url,
+    initiator: &'static str,
+    pending_start: Option<f64>,
 }
 
 impl Default for PerfState {
@@ -235,6 +250,9 @@ impl Default for PerfState {
             paint: Default::default(),
             events: Default::default(),
             event_entries: Vec::new(),
+            container_initiated: Default::default(),
+            frame_navs: Default::default(),
+            frame_fetch: None,
         }
     }
 }
@@ -1138,6 +1156,96 @@ pub fn begin_resource(h: &Host, id: u64, url: &bb_url::Url, initiator: &'static 
             render_blocking: false,
         },
     );
+}
+
+/// The navigation of the frame of `container` (in window `h`'s document) was started by
+/// the container itself (its src or srcdoc, or script in `h` navigating it).
+pub fn container_navigation(h: &Host, container: bb_dom::NodeId) {
+    h.perf.borrow_mut().container_initiated.insert(container);
+}
+
+/// A navigation of the frame of `container` starts (HTML "create navigation params by
+/// fetching" step 10.3: a container-initiated one's request has the container's local
+/// name as its initiator type). For an iframe, its pending resource-timing start time is
+/// now (HTML §4.8.5 "process the iframe attributes").
+pub fn begin_frame_navigation(
+    h: &Host,
+    container: bb_dom::NodeId,
+    url: Option<&bb_url::Url>,
+    initiator: &'static str,
+) {
+    let mut p = h.perf.borrow_mut();
+    p.frame_fetch = None;
+    p.frame_navs.remove(&container);
+    if !p.container_initiated.remove(&container) {
+        return;
+    }
+    let Some(url) = url.filter(|u| matches!(u.scheme(), "http" | "https")) else { return };
+    let pending_start = (initiator == "iframe").then(|| h.now());
+    p.frame_navs.insert(container, FrameNav { url: url.clone(), initiator, pending_start });
+    drop(p);
+    let id = h.next_fetch.get();
+    h.next_fetch.set(id + 1);
+    begin_resource(h, id, url, initiator, crate::frames::origin(h).serialize());
+    h.perf.borrow_mut().frame_fetch = Some((id, container));
+}
+
+/// The frame navigation's fetch followed a redirect (see [`resource_redirect`]).
+pub fn frame_navigation_redirect(h: &Host, headers: &[(String, String)], next: &bb_url::Url) {
+    let id = h.perf.borrow().frame_fetch.map(|(id, _)| id);
+    if let Some(id) = id {
+        resource_redirect(h, id, headers, next);
+    }
+}
+
+/// The frame navigation's fetch ended. A response that passes the timing allow check is
+/// reported now (Fetch's "finalize and report timing"), and the iframe's fallback is no
+/// longer needed (HTML "create navigation params by fetching" step 26); otherwise the
+/// iframe reports its fallback entry at its load event.
+pub fn end_frame_navigation(vm: &mut Vm, h: &Host, resp: Option<&crate::net::HttpResponse>) {
+    let Some((id, container)) = h.perf.borrow_mut().frame_fetch.take() else { return };
+    // A response that makes no document (a download: HTML "load a document" hands types it
+    // doesn't render to external software) isn't reported at all.
+    if let Some(resp) = resp {
+        let content_type = header_values(&resp.headers, "content-type");
+        if !crate::frames::renders_as_document(&content_type) {
+            let mut p = h.perf.borrow_mut();
+            p.records.remove(&id);
+            p.frame_navs.remove(&container);
+            return;
+        }
+    }
+    let allowed = resp.is_some_and(|resp| {
+        let p = h.perf.borrow();
+        p.records
+            .get(&id)
+            .is_some_and(|r| r.timing_allowed && timing_allowed(&resp.headers, &r.origin, r.same_origin))
+    });
+    if !allowed {
+        h.perf.borrow_mut().records.remove(&id);
+        return;
+    }
+    if let Some(nav) = h.perf.borrow_mut().frame_navs.get_mut(&container) {
+        nav.pending_start = None;
+    }
+    // A navigation's response isn't CORS-filtered (its mode is "navigate").
+    finish_resource(vm, h, id, ResourceEnd { response: resp, headers: None, cors_same_origin: true });
+}
+
+/// HTML §4.8.5 "iframe load event steps" step 4: an iframe whose navigation wasn't
+/// reported reports a fallback entry, from its pending resource-timing start time to now.
+pub fn frame_load_fallback(vm: &mut Vm, h: &Host, container: bb_dom::NodeId) {
+    let Some(nav) = h.perf.borrow_mut().frame_navs.remove(&container) else { return };
+    let Some(start) = nav.pending_start else { return };
+    let id = h.next_fetch.get();
+    h.next_fetch.set(id + 1);
+    begin_resource(h, id, &nav.url, nav.initiator, crate::frames::origin(h).serialize());
+    if let Some(r) = h.perf.borrow_mut().records.get_mut(&id) {
+        r.start = start;
+        r.hop_start = start;
+        r.timing_allowed = false;
+    }
+    finish_resource(vm, h, id, ResourceEnd { response: None, headers: None, cors_same_origin: false });
 }
 
 /// Request `id` was started by a render-blocking element (HTML "render-blocking").

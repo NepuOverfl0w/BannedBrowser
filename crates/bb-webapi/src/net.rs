@@ -2298,9 +2298,11 @@ pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<Http
 /// window's document): redirects are followed here, each hop with the redirect steps of
 /// [`crate::cors::RequestState`] (method rewriting, the referrer policy, the 20-hop limit),
 /// so the embedder's transport never follows them itself.
-pub(crate) fn fetch_now_navigate(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+pub(crate) fn fetch_now_navigate(vm: &mut Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
     if !matches!(req.url.scheme(), "http" | "https") {
-        return fetch_now(vm, h, req);
+        let r = fetch_now(vm, h, req);
+        crate::perf::end_frame_navigation(vm, h, r.as_ref().ok());
+        return r;
     }
     let include = matches!(req.credentials, Credentials::Include);
     let origin = crate::frames::origin(h).serialize();
@@ -2322,9 +2324,11 @@ pub(crate) fn fetch_now_navigate(vm: &Vm, h: &Host, req: HttpRequest) -> Result<
                 if let Ok(resp) = &*r {
                     record_navigation(h, resp, start, hop_start, &urls, &redirects);
                 }
+                crate::perf::end_frame_navigation(vm, h, r.as_ref().as_ref().ok());
                 return *r;
             }
             crate::cors::Step::Redirect => {
+                crate::perf::frame_navigation_redirect(h, &hop.1, &state.outgoing().url);
                 redirects.push(hop);
                 hop_start = crate::perf::epoch_now(h);
             }

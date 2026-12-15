@@ -664,6 +664,9 @@ pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bo
     match parent_of(t) {
         Some((p, container)) => {
             let target = navigation_target(vm, source, url);
+            if std::ptr::eq(source, &*p) {
+                crate::perf::container_navigation(&p, container);
+            }
             p.tasks.borrow_mut().push_back(Task::Navigate(container, target, handling))
         }
         None if t.frames.borrow().nav.auxiliary.get() => {
@@ -1318,6 +1321,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
     };
     match target {
         Some(t) => {
+            crate::perf::container_navigation(h, container);
             h.tasks.borrow_mut().push_back(Task::Navigate(container, t, crate::history::Handling::Push))
         }
         // "If url matches about:blank and initialInsertion is true, run the iframe load
@@ -1334,6 +1338,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
 
 /// HTML §4.8.5 "iframe load event steps": a load event at the container.
 fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
+    crate::perf::frame_load_fallback(vm, h, container);
     if let Ok(t) = wrap(vm, h, NodeRef { doc: h.main(), id: container }) {
         if let Err(e) = crate::events::fire(vm, h, t, "load", false, false) {
             crate::events::report_exception(vm, e);
@@ -1457,6 +1462,12 @@ pub fn navigate_now(
     };
     // The new document's time origin is now, as its navigation starts.
     crate::perf::begin_navigation(h);
+    let url = match &target {
+        NavTarget::Url(u) => Some(u.clone()),
+        NavTarget::Request(r) => Some(r.url.clone()),
+        _ => None,
+    };
+    crate::perf::begin_frame_navigation(h, container, url.as_ref(), destination);
     let (document, controller) = load(vm, h, target, destination);
     install_document(vm, h, container, document, snapshot, controller, handling);
     Ok(())
@@ -1622,6 +1633,32 @@ pub(crate) fn show_document(
         }
         crate::loader::fire_load(vm, child);
     });
+}
+
+/// Whether a navigation response of `content_type` makes a document (HTML §7.5.2 "load a
+/// document": HTML, XML, text and JSON types, and the image types bb-image decodes), and
+/// isn't a download.
+pub fn renders_as_document(content_type: &str) -> bool {
+    let essence = content_type.split([';', ',']).next().unwrap_or("").trim().to_ascii_lowercase();
+    essence.is_empty()
+        || essence.starts_with("text/")
+        || essence.ends_with("/xml")
+        || essence.ends_with("+xml")
+        || essence.ends_with("/json")
+        || essence.ends_with("+json")
+        || matches!(
+            essence.as_str(),
+            "application/javascript"
+                | "application/ecmascript"
+                | "application/x-javascript"
+                | "image/png"
+                | "image/jpeg"
+                | "image/gif"
+                | "image/webp"
+                | "image/bmp"
+                | "image/x-icon"
+                | "image/vnd.microsoft.icon"
+        )
 }
 
 /// The origin of a document the embedder fetched for a frame of `h` at `url`.

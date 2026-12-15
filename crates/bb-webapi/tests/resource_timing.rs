@@ -24,6 +24,9 @@ impl Embedder for Network {
     fn now_ms(&self) -> f64 {
         self.clock.get()
     }
+    fn nested_browsing(&self) -> bool {
+        true
+    }
     fn fetch_sync(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         self.clock.set(self.clock.get() + 10.0);
         let path = request.url.pathname();
@@ -120,4 +123,33 @@ fn the_resource_timing_buffer() {
            log.push(performance.getEntriesByType('resource').length);\
          });");
     assert_eq!(got, "full 1|a,b|0");
+}
+
+#[test]
+fn frame_navigations_their_containers_start() {
+    // A same-origin frame and a cross-origin one with Timing-Allow-Origin are reported when
+    // their responses end, with their phases; a cross-origin iframe without it reports the
+    // fallback entry (start and end only) at its load event. The parent's script navigating
+    // a frame is the container's navigation too.
+    let got = run("var f = []; \
+         function check() { \
+           for (const e of performance.getEntriesByType('resource')) \
+             log.push([e.name, e.initiatorType, e.requestStart > 0, e.responseEnd > e.startTime, e.responseStatus].join()); \
+         } \
+         for (const src of ['https://example.test/frame', 'https://other.test/x', 'https://other.test/tao']) { \
+           const i = document.createElement('iframe'); i.src = src; \
+           i.onload = () => { \
+             f.push(src); \
+             if (f.length == 3) frames[0].location.href = 'https://example.test/inner'; \
+             if (f.length == 4) check(); \
+           }; \
+           document.body.append(i); \
+         }");
+    assert_eq!(
+        got,
+        "https://example.test/frame,iframe,true,true,200|\
+         https://other.test/x,iframe,false,true,0|\
+         https://other.test/tao,iframe,true,true,200|\
+         https://example.test/inner,iframe,true,true,200"
+    );
 }

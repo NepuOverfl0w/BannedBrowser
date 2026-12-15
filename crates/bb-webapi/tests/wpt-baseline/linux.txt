@@ -3894,59 +3894,27 @@ performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-ori
 performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
 resource-timing/304-response-recorded.html	*
 resource-timing/304-response-recorded.html	304 responses should still show up in the PerformanceTimeline
-resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers only on some of the responses.
 resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have `Timing-Allow-Origin:` headers with a specific origin.
-resource-timing/SO-XO-SO-redirect-chain-tao.https.html	Verify that cross origin resources' timings are not exposed when same-origin=>cross-origin=>same-origin redirects have no `Timing-Allow-Origin:` headers.
 resource-timing/TAO-match.html	*
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header is not present. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains only the uppercased origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value contains the origin, a space, then a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will fail when the Timing-Allow-Origin header value list contains a null origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value contains only the origin. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a case-sensitive match. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains a wildcard. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains multiple wildcards. (stylesheet)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (XMLHttpRequest)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (iframe)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (image)
-resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (script)
 resource-timing/TAO-match.html	The timing allow check algorithm will pass when the Timing-Allow-Origin header value list contains the origin and a wildcard. (stylesheet)
 resource-timing/buffer-full-add-entries-during-callback.html	Test that entries synchronously added to the buffer during the callback don't get dropped if the buffer is increased
 resource-timing/buffer-full-add-then-clear.html	Test that if the buffer is cleared after entries were added to the secondary buffer, those entries make it into the primary one
@@ -3971,16 +3939,12 @@ resource-timing/content-encoding.https.html	contentEncoding in resource timing 2
 resource-timing/content-encoding.https.html	contentEncoding in resource timing 24
 resource-timing/content-encoding.https.html	contentEncoding in resource timing 25
 resource-timing/content-encoding.https.html	contentEncoding in resource timing 26
-resource-timing/content-encoding.https.html	contentEncoding in resource timing 27
-resource-timing/content-encoding.https.html	contentEncoding in resource timing 28
 resource-timing/content-encoding.https.html	contentEncoding in resource timing 8
 resource-timing/content-encoding.https.html	contentEncoding in resource timing 9
 resource-timing/content-type-failed-subframe.html	Cross-origin 204 iframe with Timing-Allow-Origin masks contentType
 resource-timing/content-type-failed-subframe.html	Cross-origin 404 frame-typed object with Timing-Allow-Origin masks contentType
 resource-timing/content-type-failed-subframe.html	Cross-origin 404 null-typed object with Timing-Allow-Origin masks contentType
 resource-timing/content-type-failed-subframe.html	Cross-origin redirected 404 object with Timing-Allow-Origin masks contentType
-resource-timing/content-type-failed-subframe.html	Same-origin 204 iframe exposes minimized contentType (text/html;charset=utf-8 -> text/html)
-resource-timing/content-type-failed-subframe.html	Same-origin 205 iframe exposes minimized contentType (application/json -> application/json)
 resource-timing/content-type-failed-subframe.html	Same-origin 404 frame-typed object exposes minimized contentType (text/html;charset=utf-8 -> text/html)
 resource-timing/content-type-failed-subframe.html	Same-origin 404 frame-typed object exposes minimized contentType (text/plain -> text/plain)
 resource-timing/content-type-failed-subframe.html	Same-origin 404 null-typed object exposes minimized contentType (text/html;charset=utf-8 -> text/html)
@@ -4035,21 +3999,6 @@ resource-timing/content-type.html	This test validates the content-type of resour
 resource-timing/content-type.html	This test validates the content-type of resources. 7
 resource-timing/content-type.html	This test validates the content-type of resources. 8
 resource-timing/content-type.html	This test validates the content-type of resources. 9
-resource-timing/cross-origin-iframe.html	A cross-origin iframe should report an opaque RT entry
-resource-timing/cross-origin-iframe.html	A cross-origin iframe with TAO enabled should report a full RT entry
-resource-timing/cross-origin-redirects.html	*
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (FAIL -> FAIL -> FAIL)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (FAIL -> FAIL -> PASS)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (FAIL -> PASS -> FAIL)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (FAIL -> PASS -> PASS)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (PASS -> FAIL -> FAIL)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (PASS -> FAIL -> PASS)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources do not have their timings exposed when any of the TAO checks fail. (PASS -> PASS -> FAIL)
-resource-timing/cross-origin-redirects.html	Verify that a redirect chain through cross-origin resources have their timings exposed when all TAO checks succeed. Also verify that secureConnectionStart is 0 since the original request was over HTTP.
-resource-timing/cross-origin-redirects.html	Verify that a redirected cross-origin resources' timings aren't exposed when the TAO check fails.
-resource-timing/cross-origin-redirects.html	Verify that cross-origin resources' timings are exposed when the TAO check succeeds. Also verify that secureConnectionStart is 0 since the original request was over HTTP.
-resource-timing/cross-origin-redirects.html	Verify that cross-origin resources' timings aren't exposed through HTTP redirects.
-resource-timing/cross-origin-start-end-time-with-redirects.html	Verify that cross-origin resources don't implicitly expose their redirect timings
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource
 resource-timing/document-domain-no-impact-opener.html	test that document.domain being set doesn't have an impact on the resource timing entry.
@@ -4075,42 +4024,11 @@ resource-timing/idlharness.any.js#worker	PerformanceResourceTiming interface: re
 resource-timing/idlharness.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerFinalRouterSource" with the proper type
 resource-timing/idlharness.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerMatchedRouterSource" with the proper type
 resource-timing/idlharness.any.js#worker	PerformanceResourceTiming interface: resource must inherit property "workerRouterEvaluationStart" with the proper type
-resource-timing/iframe-failed-commit.html	Cross-origin empty iframe with a 200 status gets reported
-resource-timing/iframe-failed-commit.html	Cross-origin empty iframe with a 204 status gets reported
-resource-timing/iframe-failed-commit.html	Cross-origin empty iframe with a 205 status gets reported
-resource-timing/iframe-failed-commit.html	Cross-origin iframe that complies with CSP attribute gets reported
-resource-timing/iframe-failed-commit.html	Cross-origin iframe that doesn't comply with CSP attribute gets reported
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 200 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 204 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 205 status gets reported
-resource-timing/iframe-failed-commit.html	Same-origin iframe that complies with CSP attribute gets reported
 resource-timing/iframe-failed-commit.html	Same-origin iframe that doesn't comply with CSP attribute gets reported
-resource-timing/iframe-failed-commit.html	Test iframe from non-existent host gets reported
-resource-timing/iframe-failed-commit.html	Test iframe redirecting to non-existent host gets reported
-resource-timing/iframe-non-html.html	Iframes should report resource timing for image iframes
-resource-timing/iframe-non-html.html	Iframes should report resource timing for text iframes
-resource-timing/iframe-non-html.html	Iframes should report resource timing for xhtml iframes
-resource-timing/iframe-non-html.html	Iframes should report resource timing for xml iframes
-resource-timing/iframe-redirect-without-location.html	Iframes should report resource timing for redirect responses without a location
 resource-timing/iframe-sequence-of-events.html	A iframe should report its RT entry when the response is done and before it is completely loaded
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->HTTP_NOTSAMESITE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->HTTP_NOTSAMESITE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->HTTP_REMOTE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->HTTP_REMOTE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_NOTSAMESITE_ORIGIN->ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->HTTP_NOTSAMESITE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->HTTP_NOTSAMESITE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->HTTP_REMOTE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->HTTP_REMOTE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (HTTP_REMOTE_ORIGIN->ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->HTTP_NOTSAMESITE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->HTTP_NOTSAMESITE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->HTTP_REMOTE_ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->HTTP_REMOTE_ORIGIN) without TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->ORIGIN) with TAO should result in an RT entry
-resource-timing/iframe-sequence-of-events.html	Changing the src of an iframe (ORIGIN->ORIGIN) without TAO should result in an RT entry
 resource-timing/initiator-type/audio.html	The initiator type for <audio src> without 'type' attribute must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/mpeg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/ogg' must be 'audio'
@@ -4121,8 +4039,6 @@ resource-timing/initiator-type/dynamic-insertion.html	A iframe should have the '
 resource-timing/initiator-type/dynamic-insertion.html	A script should have the 'script' initiator type.
 resource-timing/initiator-type/dynamic-insertion.html	A stylesheet should have the 'link' initiator type.
 resource-timing/initiator-type/embed.html	The initiator type for <embed> must be 'embed'
-resource-timing/initiator-type/frameset.html	The initiator type for <frame> in a <frameset> must be 'frame'
-resource-timing/initiator-type/iframe.html	The initiator type for <iframe> must be 'iframe'
 resource-timing/initiator-type/input.html	The initiator type for <input type=image> must be 'input'
 resource-timing/initiator-type/link.html	*
 resource-timing/initiator-type/link.html	The initiator type for <link manifest> must be 'link'
@@ -4189,12 +4105,10 @@ resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail IFrame ent
 resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail object entries should report window load time
 resource-timing/nextHopProtocol-is-tao-protected.https.html	*
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd asynchronous xhr from remote origin. Make sure nextHopProtocol is not the empty string.
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd iframe from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd object from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd stylesheet from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd synchronous xhr from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less asynchronous xhr from remote origin. Make sure nextHopProtocol is the empty string.
-resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less iframe from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less object from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less stylesheet from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less synchronous xhr from remote origin. Make sure nextHopProtocol is the empty string.
@@ -4232,12 +4146,48 @@ resource-timing/resource_subframe_self_navigation.html	Subsequent <iframe> navig
 resource-timing/resource_subframe_self_navigation.html	Subsequent <object> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_timing.worker.js	Performance Resource Entries in workers
 resource-timing/response-status-code.cors.html	*
-resource-timing/response-status-code.cross-origin-redirect.html	*
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 10
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 11
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 12
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 13
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 14
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 15
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 16
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 17
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 18
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 19
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 20
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 21
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 22
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 23
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 24
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 25
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 26
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 27
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 28
+resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 29
 resource-timing/response-status-code.no-cors.html	*
-resource-timing/response-status-code.same-origin-redirect.html	*
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 10
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 11
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 12
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 13
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 14
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 15
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 16
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 17
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 18
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 19
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 20
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 21
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 22
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 23
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 24
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 25
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 26
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 27
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 28
+resource-timing/response-status-code.same-origin-redirect.html	This test validates the response status of resources for Same-Origin Redirects. 29
 resource-timing/response-status-code.same-origin.html	*
-resource-timing/same-origin-from-cross-origin-redirect.html	Verify that cross origin resources' timings are exposed when the final resource at the end of an HTTP redirect chain is same-origin.
-resource-timing/secure-iframe-in-insecure-context.html	secureConnectionStart is reported for iframes loaded over https in http context
 resource-timing/secure-iframe-in-insecure-context.html	secureConnectionStart is reported for object documents loaded over https in http context
 resource-timing/sizes-cache.any.js	PerformanceResourceTiming sizes caching test
 resource-timing/sizes-cache.any.js#serviceworker	PerformanceResourceTiming sizes caching test
@@ -4321,49 +4271,38 @@ resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url
 resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url for resource_timing_test0.css?label=initiator initiatorUrl from style sheet must be 'http://web-platform.test:8000/resource-timing/resources/nested-initiator.css'
 resource-timing/tentative/initiator-url/xml-http-request.html	The initiator Url for /images/blue.png?initiator_url_xmlhttprequest initiatorUrl from XMLHttpRequest() must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/xml-http-request.html'
 resource-timing/test_resource_timing.html	*
-resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (iframe)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (iframe)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (iframe)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (iframe)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (link)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (script)
 resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
-resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (iframe)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
 resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
 resource-timing/test_resource_timing.https.html	*
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (iframe)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (iframe)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (iframe)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (iframe)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (link)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (script)
 resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (iframe)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
 resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
 resource-timing/workerStart-tao-protected.https.html	A resource from a cross-origin service worker must expose workerStart when there is a TAO match
-resource-timing/workerStart-tao-protected.https.html	A resource from a cross-origin service worker must not expose workerStart when there is a TAO failure
 resource-timing/worklet-rt-entries.https.html	Worklets should generate Resource Timing Entries
 server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerCacheLookupStart
 server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerFinalRouterSource

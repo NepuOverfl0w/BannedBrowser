@@ -84,6 +84,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Resource Timing for frame navigations: a navigation an iframe or frame (or its
+  document's script) starts gets a PerformanceResourceTiming entry in the parent
+  (`initiatorType` `iframe` or `frame`) when its response ends, if it passes the timing
+  allow check. A cross-origin iframe without Timing-Allow-Origin reports HTML's fallback
+  entry (start and end only) at its load event. Responses that make no document
+  (downloads) aren't reported.
 - Event Timing (`event_timing.rs`): PerformanceEventTiming entries for trusted input
   events in windows (the `event` and `first-input` entry types; `processingStart`,
   `processingEnd`, `cancelable`, `target` (null once disconnected), `interactionId`, and the
