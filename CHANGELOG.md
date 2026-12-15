@@ -91,6 +91,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   event, and fires `load` for an ok `text/css` response (any type for a CORS-same-origin
   one in quirks mode) or `error`. A parser-inserted link in the head is render-blocking.
   Changes to `href`, `rel`, `crossorigin`, `referrerpolicy`, `type` or `disabled` fetch again.
+  The parser's style sheets block scripts: before a parser-inserted script runs, the
+  parser waits (taking the network's answers) until the links it inserted have loaded.
 - Resource Timing for frame navigations: a navigation an iframe or frame (or its
   document's script) starts gets a PerformanceResourceTiming entry in the parent
   (`initiatorType` `iframe` or `frame`) when its response ends, if it passes the timing
@@ -865,6 +867,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Resource and navigation entries' `contentType` is the minimized MIME type (MIME
+  Sniffing §4.7: JavaScript types become `text/javascript`, JSON types
+  `application/json`, XML types `application/xml`, unsupported types and Content-Type
+  values that don't parse the empty string) instead of the raw essence.
 - An exception thrown by a worker's own `onerror` handler is reported to its Worker object
   (HTML "report an exception": a global in error reporting mode doesn't get the event
   again, so the exception isn't handled); it used to be dropped.

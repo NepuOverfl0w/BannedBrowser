@@ -1248,6 +1248,68 @@ pub fn frame_load_fallback(vm: &mut Vm, h: &Host, container: bb_dom::NodeId) {
     finish_resource(vm, h, id, ResourceEnd { response: None, headers: None, cors_same_origin: false });
 }
 
+/// Resource Timing's contentType: MIME Sniffing §4.7 "minimize a supported MIME type" of
+/// the Content-Type value (§4.4 "parse a MIME type"; one that doesn't parse is "").
+pub fn minimize_mime_type(value: &str) -> String {
+    let http_ws = [' ', '\t', '\n', '\r'];
+    let essence = value.trim_matches(http_ws).split(';').next().unwrap_or("").trim_end_matches(http_ws);
+    let Some((ty, sub)) = essence.split_once('/') else { return String::new() };
+    let token = |s: &str| !s.is_empty() && s.chars().all(is_tchar);
+    if !token(ty) || !token(sub) {
+        return String::new();
+    }
+    let (ty, sub) = (ty.to_ascii_lowercase(), sub.to_ascii_lowercase());
+    let essence = format!("{ty}/{sub}");
+    // §4.6 MIME type groups.
+    const JAVASCRIPT: &[&str] = &[
+        "application/ecmascript",
+        "application/javascript",
+        "application/x-ecmascript",
+        "application/x-javascript",
+        "text/ecmascript",
+        "text/javascript",
+        "text/javascript1.0",
+        "text/javascript1.1",
+        "text/javascript1.2",
+        "text/javascript1.3",
+        "text/javascript1.4",
+        "text/javascript1.5",
+        "text/jscript",
+        "text/livescript",
+        "text/x-ecmascript",
+        "text/x-javascript",
+    ];
+    // The types this user agent supports (documents, style sheets and the images
+    // bb-image decodes).
+    const SUPPORTED: &[&str] = &[
+        "text/html",
+        "text/plain",
+        "text/css",
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/pjpeg",
+        "image/gif",
+        "image/webp",
+        "image/bmp",
+        "image/x-icon",
+        "image/vnd.microsoft.icon",
+    ];
+    if JAVASCRIPT.contains(&essence.as_str()) {
+        "text/javascript".into()
+    } else if sub.ends_with("+json") || essence == "application/json" || essence == "text/json" {
+        "application/json".into()
+    } else if essence == "image/svg+xml" {
+        essence
+    } else if sub.ends_with("+xml") || essence == "text/xml" || essence == "application/xml" {
+        "application/xml".into()
+    } else if SUPPORTED.contains(&essence.as_str()) {
+        essence
+    } else {
+        String::new()
+    }
+}
+
 /// Request `id` was started by a render-blocking element (HTML "render-blocking").
 pub fn set_render_blocking(h: &Host, id: u64) {
     if let Some(r) = h.perf.borrow_mut().records.get_mut(&id) {
@@ -1364,9 +1426,7 @@ pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
         })
     };
     let content_type = if exposed {
-        header("content-type")
-            .map(|v| v.split(';').next().unwrap_or("").trim_matches([' ', '\t']).to_ascii_lowercase())
-            .unwrap_or_default()
+        header("content-type").map(|v| minimize_mime_type(&v)).unwrap_or_default()
     } else {
         String::new()
     };
@@ -2128,7 +2188,28 @@ pub fn setup_paint_timing(vm: &mut Vm, proto: ObjRef) {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_server_timing;
+    use super::{minimize_mime_type, parse_server_timing};
+
+    #[test]
+    fn mime_types_are_minimized() {
+        for (input, output) in [
+            ("application/x-javascript", "text/javascript"),
+            ("TEXT/JavaScript1.5; charset=utf-8", "text/javascript"),
+            ("application/ld+json", "application/json"),
+            ("text/json", "application/json"),
+            ("image/svg+xml", "image/svg+xml"),
+            ("text/xml", "application/xml"),
+            ("font/example+xml", "application/xml"),
+            (" text/html ;charset=gbk", "text/html"),
+            ("image/jpg", "image/jpg"),
+            ("image/jpe", ""),
+            ("application/octet-stream", ""),
+            ("text", ""),
+            ("te xt/html", ""),
+        ] {
+            assert_eq!(minimize_mime_type(input), output, "{input}");
+        }
+    }
 
     fn p(s: &str) -> Vec<(String, f64, String)> {
         parse_server_timing(s)

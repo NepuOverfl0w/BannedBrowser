@@ -2359,9 +2359,8 @@ fn record_navigation(
         resp.headers.iter().rfind(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())
     };
     let final_origin = resp.url.origin();
-    let content_type = header("content-type")
-        .map(|v| v.split(';').next().unwrap_or("").trim_matches([' ', '\t']).to_ascii_lowercase())
-        .unwrap_or_default();
+    let content_type =
+        header("content-type").map(|v| crate::perf::minimize_mime_type(&v)).unwrap_or_default();
     crate::perf::record_navigation_fetch(
         h,
         crate::perf::NavFetch {

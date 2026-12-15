@@ -230,6 +230,7 @@ pub fn load(vm: &mut Vm, h: &Host, html: &str) {
         // HTML §13.2.6.4.8 a "script" end tag: a microtask checkpoint first (the JavaScript
         // execution context stack is empty here).
         vm.run_jobs();
+        crate::stylesheet::wait_for_script_blocking(vm, h);
         prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
     }
     *h.parser.borrow_mut() = None;
@@ -926,6 +927,7 @@ pub fn document_close(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     h.frames.borrow_mut().script_parser = false;
     while let Some(script) = pump(vm, h, None) {
         register_handlers(vm, h);
+        crate::stylesheet::wait_for_script_blocking(vm, h);
         prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
     }
     *h.parser.borrow_mut() = None;

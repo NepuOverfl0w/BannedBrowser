@@ -3935,37 +3935,6 @@ resource-timing/content-type-failed-subframe.html	Same-origin 404 null-typed obj
 resource-timing/content-type-failed-subframe.html	Same-origin 500 frame-typed object exposes minimized contentType (text/json -> application/json)
 resource-timing/content-type-failed-subframe.html	Same-origin 500 null-typed object exposes minimized contentType (text/json -> application/json)
 resource-timing/content-type-failed-subframe.html	Same-origin redirected 404 object exposes contentType
-resource-timing/content-type-minimization.html	mime-type-minimized 0 : application/ecmascript
-resource-timing/content-type-minimization.html	mime-type-minimized 1 : application/javascript
-resource-timing/content-type-minimization.html	mime-type-minimized 10 : text/javascript1.4
-resource-timing/content-type-minimization.html	mime-type-minimized 11 : text/javascript1.5
-resource-timing/content-type-minimization.html	mime-type-minimized 12 : text/jscript
-resource-timing/content-type-minimization.html	mime-type-minimized 13 : text/livescript
-resource-timing/content-type-minimization.html	mime-type-minimized 14 : text/x-ecmascript
-resource-timing/content-type-minimization.html	mime-type-minimized 15 : text/x-javascript
-resource-timing/content-type-minimization.html	mime-type-minimized 17 : text/json
-resource-timing/content-type-minimization.html	mime-type-minimized 18 : application/ld+json
-resource-timing/content-type-minimization.html	mime-type-minimized 2 : application/x-ecmascript
-resource-timing/content-type-minimization.html	mime-type-minimized 21 : text/xml
-resource-timing/content-type-minimization.html	mime-type-minimized 22 : application/rss+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 23 : application/xhtml+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 24 : application/atom+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 25 : text/example+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 26 : image/example+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 27 : font/example+xml
-resource-timing/content-type-minimization.html	mime-type-minimized 28 : TEXT/EXAMPLE+XML
-resource-timing/content-type-minimization.html	mime-type-minimized 29 : text/example+xml; charset=utf-8
-resource-timing/content-type-minimization.html	mime-type-minimized 3 : application/x-javascript
-resource-timing/content-type-minimization.html	mime-type-minimized 31 : text/xml;7a758876-f40e-11ee-998b-0242abgh0003
-resource-timing/content-type-minimization.html	mime-type-minimized 33 : image/jpe
-resource-timing/content-type-minimization.html	mime-type-minimized 34 : application/png
-resource-timing/content-type-minimization.html	mime-type-minimized 35 : random/png
-resource-timing/content-type-minimization.html	mime-type-minimized 36 : application/abcd
-resource-timing/content-type-minimization.html	mime-type-minimized 4 : text/ecmascript
-resource-timing/content-type-minimization.html	mime-type-minimized 6 : text/javascript1.0
-resource-timing/content-type-minimization.html	mime-type-minimized 7 : text/javascript1.1
-resource-timing/content-type-minimization.html	mime-type-minimized 8 : text/javascript1.2
-resource-timing/content-type-minimization.html	mime-type-minimized 9 : text/javascript1.3
 resource-timing/content-type.html	This test validates the content-type of resources. 16
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource

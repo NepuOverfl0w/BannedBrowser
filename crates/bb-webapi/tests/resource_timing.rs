@@ -175,3 +175,20 @@ fn stylesheet_links_load_through_fetch() {
          https://example.test/a.css,link|https://example.test/b.txt,link|https://example.test/c.css,link"
     );
 }
+
+#[test]
+fn parser_scripts_wait_for_the_style_sheets_before_them() {
+    // HTML: a parser-inserted script waits while its document has a style sheet that is
+    // blocking scripts, so the link's fetch has ended (and its load event fired) first.
+    let net = Rc::new(Network { clock: Cell::new(100.0) });
+    let mut w = Window::new(Url::parse("https://example.test/page").unwrap(), net.clone());
+    w.load_html(
+        "<!doctype html><head><link rel=stylesheet href=/a.css onload=\"window.loaded = true\">\
+         <script>var seen = performance.getEntriesByType('resource').map(e => e.name + ',' + e.initiatorType) \
+           + '|' + window.loaded;</script>",
+    );
+    match w.vm.run_script("seen") {
+        Ok(Value::String(s)) => assert_eq!(bb_js::vm::to_rust(&s), "https://example.test/a.css,link|true"),
+        other => panic!("{other:?}"),
+    }
+}

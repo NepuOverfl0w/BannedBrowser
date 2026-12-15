@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use bb_dom::{Document, NodeId};
 use bb_js::{JsResult, Vm};
 
-use crate::host::{with_doc, wrap, Host, NodeRef};
+use crate::host::{with_doc, wrap, Host, NodeRef, Task};
 
 /// A window's stylesheet links: the current fetch of each, and the fetches in flight.
 #[derive(Default)]
@@ -25,6 +25,9 @@ pub struct Links {
     pending: u32,
     /// The load event waits for them.
     load_waiting: bool,
+    /// The runs whose style sheets block scripts (HTML §4.2.4 "a style sheet that is
+    /// blocking scripts": the parser's links, whose fetches haven't ended).
+    blocking: std::collections::HashSet<u64>,
 }
 
 /// What a link asks for, when it's an external style sheet link that loads.
@@ -78,6 +81,10 @@ fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
 /// connected or one of its attributes changed: a new fetch, or none if it no longer loads
 /// a style sheet (an earlier fetch's events no longer fire).
 pub fn process(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    start(vm, h, n, false)
+}
+
+fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
     if n.doc != h.main() || h.embedder.preloads_stylesheets() {
         return Ok(());
     }
@@ -100,7 +107,15 @@ pub fn process(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
         h.links.borrow_mut().current.remove(&n.pack());
         return Ok(());
     };
-    h.links.borrow_mut().pending += 1;
+    {
+        let mut links = h.links.borrow_mut();
+        links.pending += 1;
+        // A service worker's answers come on another channel, so a controlled document's
+        // scripts don't wait for them.
+        if by_parser && !crate::service_worker::controlled(h) {
+            links.blocking.insert(generation);
+        }
+    }
     crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, w.blocking);
     Ok(())
 }
@@ -132,7 +147,8 @@ pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
         if !descendants && h.links.borrow().current.contains_key(&n.pack()) {
             continue;
         }
-        if let Err(e) = process(vm, h, n) {
+        let by_parser = !descendants && h.parser.borrow().is_some();
+        if let Err(e) = start(vm, h, n, by_parser) {
             crate::events::report_exception(vm, e);
         }
     }
@@ -153,6 +169,7 @@ pub fn fetched(
     let current = {
         let mut links = h.links.borrow_mut();
         links.pending = links.pending.saturating_sub(1);
+        links.blocking.remove(&generation);
         links.current.get(&n.pack()) == Some(&generation)
     };
     let mut fired = Ok(());
@@ -202,5 +219,64 @@ fn finish_waiting_load(vm: &mut Vm, h: &Host) {
     };
     if fire {
         crate::loader::fire_load(vm, h);
+    }
+}
+
+/// HTML §13.2.6.4.4 (a "script" end tag): the parser spins the event loop until its
+/// document has no style sheet that is blocking scripts. Here the network's answers are
+/// taken in the meantime (all of them, as the event loop would), until the parser's style
+/// sheets have arrived (or 30 seconds have gone by).
+pub fn wait_for_script_blocking(vm: &mut Vm, h: &Host) {
+    if h.links.borrow().blocking.is_empty() {
+        return;
+    }
+    // The parser runs in its window's realm.
+    let Ok(rc) = crate::host::host(vm) else { return };
+    if !std::ptr::eq(&*rc, h) {
+        return;
+    }
+    let h = &rc;
+    let start = std::time::Instant::now();
+    while !h.links.borrow().blocking.is_empty() && start.elapsed() < std::time::Duration::from_secs(30) {
+        let mut progressed = false;
+        // Style sheet requests the embedder doesn't fetch in the background are queued as
+        // tasks: they run now.
+        let ids: Vec<u64> = h
+            .pending
+            .borrow()
+            .iter()
+            .filter(|(_, p)| matches!(p, crate::net::Pending::Style(..)))
+            .map(|(id, _)| *id)
+            .collect();
+        let mine = |t: &Task| matches!(t, Task::Fetch(id, _) | Task::FetchResult(id, _) if ids.contains(id));
+        let taken: Vec<Task> = {
+            let mut tasks = h.tasks.borrow_mut();
+            let (mine, rest): (Vec<Task>, Vec<Task>) = tasks.drain(..).partition(|t| mine(t));
+            tasks.extend(rest);
+            mine
+        };
+        for t in taken {
+            progressed = true;
+            let r = match t {
+                Task::Fetch(id, req) => {
+                    let r = crate::net::fetch_now(vm, h, *req);
+                    crate::net::complete(vm, h, id, r)
+                }
+                Task::FetchResult(id, r) => crate::net::complete(vm, h, id, *r),
+                _ => Ok(()),
+            };
+            if let Err(e) = r {
+                crate::events::report_exception(vm, e);
+            }
+        }
+        for (id, r) in h.embedder.poll_fetches() {
+            progressed = true;
+            if let Err(e) = crate::net::complete(vm, h, id, r) {
+                crate::events::report_exception(vm, e);
+            }
+        }
+        if !progressed {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
     }
 }
