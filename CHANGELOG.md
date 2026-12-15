@@ -86,6 +86,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Transferable streams (Streams §4.2, §5.2, §6.2 transfer steps, §8 cross-realm
+  transforms): a ReadableStream, WritableStream or TransformStream in a `postMessage`
+  transfer list is piped through a cross-realm transform over a new MessageChannel, whose
+  port is transferred and becomes the stream on the other side (in a frame, worker,
+  shared worker or service worker). A locked stream can't be transferred, and a stream
+  can't be cloned without being transferred (DataCloneError). A MessageEvent's `ports`
+  holds only the MessagePorts among the transferred objects. bb-js gains
+  `Vm::host_platform_object` (ordinary objects a host implements in script aren't
+  serializable), and transferables need not be host objects.
 - Preload, prefetch and modulepreload links (`preload.rs`, HTML §4.6.7), when the
   embedder doesn't load the page's subresources itself: a preload fetches with the
   destination its `as` gives (media and plugin destinations aren't preloaded), a

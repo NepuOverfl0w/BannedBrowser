@@ -172,6 +172,7 @@ impl Window {
         vm.host_deserialize_fields = Some(worker::host_deserialize_fields);
         vm.host_clone_error = Some(worker::clone_error);
         vm.host_transferable = Some(port::transferable);
+        vm.host_platform_object = Some(streams::platform_object);
         vm.host_transfer = Some(port::transfer);
         vm.host_receive = Some(port::receive);
         vm.host_enqueue_task = Some(|vm, f| {

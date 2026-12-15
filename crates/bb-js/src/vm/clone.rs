@@ -155,9 +155,12 @@ impl Vm {
                 st.transfer.push(t);
                 continue;
             }
-            let transferable = match (self.host_transferable, self.host_realm(t)) {
-                (Some(f), Some(r)) => self.try_in_realm(r, |vm| f(vm, t)).unwrap_or(false),
-                _ => false,
+            // A platform object is asked in its own realm; an ordinary object (a stream the
+            // host implements in script) in the current one.
+            let realm = self.host_realm(t).unwrap_or(self.cur_realm);
+            let transferable = match self.host_transferable {
+                Some(f) => self.try_in_realm(realm, |vm| f(vm, t)).unwrap_or(false),
+                None => false,
             };
             if transferable {
                 st.host_transfer.push(t);
@@ -341,6 +344,11 @@ impl Vm {
                 let len = self.get(o, &PropKey::lit("length"))?;
                 let length = self.to_uint32(&len)?;
                 SerObj::Array { length, props: self.ser_props(o, st, true)? }
+            }
+            // A platform object the host implements in script isn't serializable (HTML
+            // §2.7.3 step 26: "Otherwise, if value is a platform object ... throw").
+            K::Ordinary if self.host_platform_object.is_some_and(|f| f(self, o)) => {
+                return self.clone_error("this platform object can't be cloned");
             }
             K::Ordinary => SerObj::Object(self.ser_props(o, st, false)?),
             // The host's hooks run in the object's realm (whose host state it belongs to).

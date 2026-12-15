@@ -416,6 +416,9 @@ pub(crate) fn fire_message_full(
     crate::events::set_field(vm, e, "origin", js(origin));
     crate::events::set_field(vm, e, "lastEventId", js(""));
     crate::events::set_field(vm, e, "source", source);
+    // HTML §9.4 "message port post message steps": the MessagePorts among the
+    // transferred objects (not streams or other transferables).
+    let ports = message_ports(vm, ports);
     let ports = vm.new_array(ports);
     crate::events::set_field(vm, e, "ports", Value::Object(ports));
     crate::events::dispatch(vm, h, e, target)?;
@@ -1344,4 +1347,13 @@ impl crate::Window {
         self.vm.terminated = false;
         self.vm.run_jobs();
     }
+}
+
+/// The MessagePorts among a message's transferred objects (HTML §9.4.4: an event's
+/// `ports` holds only those, not streams or other transferables).
+pub(crate) fn message_ports(vm: &Vm, transferred: Vec<Value>) -> Vec<Value> {
+    transferred
+        .into_iter()
+        .filter(|p| matches!(vm.host_data(p), Some((c, _)) if c == C::MessagePort as u32))
+        .collect()
 }

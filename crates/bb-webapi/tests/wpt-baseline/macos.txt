@@ -3723,9 +3723,7 @@ html/user-activation/traverse-to-sameorigin.https.html?no-store	*
 html/user-activation/traverse-to-sameorigin.https.html?no-store	User activation propagation across a traversal to a same-origin document
 html/user-activation/traverse-to-sameorigin.https.html?store	*
 html/user-activation/traverse-to-sameorigin.https.html?store	User activation propagation across a traversal to a same-origin document
-html/webappapis/structured-clone/structured-clone.any.js	A subclass instance will be received as its closest transferable superclass
 html/webappapis/structured-clone/structured-clone.any.js	Growable SharedArrayBuffer
-html/webappapis/structured-clone/structured-clone.any.js#worker	A subclass instance will be received as its closest transferable superclass
 html/webappapis/structured-clone/structured-clone.any.js#worker	Growable SharedArrayBuffer
 import-maps/bare-specifiers.sub.html	*
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
@@ -5466,76 +5464,10 @@ streams/transferable/audioworklet.https.html	A ReadableStream can be transferred
 streams/transferable/audioworklet.https.html	A TransformStream can be transferred to an AudioWorkletProcessor
 streams/transferable/audioworklet.https.html	A WritableStream can be transferred to an AudioWorkletProcessor
 streams/transferable/deserialize-error.window.js	*
+streams/transferable/deserialize-error.window.js	a ReadableStream deserialization failure should result in a DataCloneError
+streams/transferable/deserialize-error.window.js	a WritableStream deserialization failure should result in a DataCloneError
 streams/transferable/readable-stream.html	cancel should abort a pending read()
 streams/transferable/readable-stream.html	cancel should be propagated to the original
-streams/transferable/readable-stream.html	errors should be passed through
-streams/transferable/readable-stream.html	race between cancel() and close() should be benign
-streams/transferable/readable-stream.html	race between cancel() and enqueue() should be benign
-streams/transferable/readable-stream.html	race between cancel() and error() should leave sides in different states
-streams/transferable/readable-stream.html	sending one chunk through a transferred stream should work
-streams/transferable/readable-stream.html	sending ten chunks on demand should work
-streams/transferable/readable-stream.html	sending ten chunks one at a time should work
-streams/transferable/readable-stream.html	sending ten chunks through a transferred stream should work
-streams/transferable/readable-stream.html	serialization should not happen until the value is read
-streams/transferable/readable-stream.html	stream cancel should not wait for underlying source cancel
-streams/transferable/readable-stream.html	the extra queue from transferring is counted in chunks
-streams/transferable/readable-stream.html	transferring a non-serializable chunk should error both sides
-streams/transferable/readable-stream.html	transferring a stream should add one chunk to the queue size
-streams/transferable/readable-stream.html	transferring a stream should relieve backpressure
-streams/transferable/reason.html	DOMException errors should be preserved
-streams/transferable/reason.html	EvalError should be preserved
-streams/transferable/reason.html	RangeError should be preserved
-streams/transferable/reason.html	ReferenceError should be preserved
-streams/transferable/reason.html	SyntaxError should be preserved
-streams/transferable/reason.html	TypeError should be preserved
-streams/transferable/reason.html	URIError should be preserved
-streams/transferable/reason.html	a TypeError message should be converted to a string
-streams/transferable/reason.html	a TypeError message should not be preserved if it is a getter
-streams/transferable/reason.html	a TypeError message should not be preserved if it is inherited
-streams/transferable/reason.html	objects that can be completely expressed in JSON should be preserved
-streams/transferable/reason.html	objects that cannot be expressed in JSON should also be preserved
-streams/transferable/reason.html	other attributes of a TypeError should not be preserved
-streams/transferable/reason.html	reason with a simple value of '   ' should be preserved
-streams/transferable/reason.html	reason with a simple value of '3' should be preserved
-streams/transferable/reason.html	reason with a simple value of '7' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'Infinity' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'NaN' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'false' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'hi' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'null' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'true' should be preserved
-streams/transferable/reason.html	reason with a simple value of 'undefined' should be preserved
-streams/transferable/reason.html	the type and message of a TypeError should be preserved
-streams/transferable/service-worker.https.html	postMessage in a service worker should be able to transfer ReadableStream
-streams/transferable/service-worker.https.html	serviceWorker.controller.postMessage should be able to transfer a ReadableStream
-streams/transferable/shared-worker.html	postMessage in a worker should be able to transfer a ReadableStream
-streams/transferable/shared-worker.html	worker.postMessage should be able to transfer a ReadableStream
-streams/transferable/transfer-with-messageport.window.js	ReadableStream must not be serializable
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a ReadableStream should set `.ports`
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a ReadableStream should set `.ports`, advanced
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a TransformStream should set `.ports`
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a TransformStream should set `.ports`, advanced
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a WritableStream should set `.ports`
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with a WritableStream should set `.ports`, advanced
-streams/transferable/transfer-with-messageport.window.js	Transferring a MessagePort with multiple streams should set `.ports`
-streams/transferable/transfer-with-messageport.window.js	TransformStream must not be serializable
-streams/transferable/transfer-with-messageport.window.js	WritableStream must not be serializable
-streams/transferable/transform-stream.html	piping through transferred transforms should work
-streams/transferable/transform-stream.html	window.postMessage should be able to transfer a TransformStream
-streams/transferable/window.html	port.postMessage should be able to transfer a ReadableStream
-streams/transferable/window.html	the same ReadableStream posted multiple times should arrive together
-streams/transferable/window.html	transfer to and from an iframe should work
-streams/transferable/window.html	window.postMessage should be able to transfer a ReadableStream
-streams/transferable/worker.html	postMessage in a worker should be able to transfer a ReadableStream
-streams/transferable/worker.html	terminating a worker should not error the stream
-streams/transferable/worker.html	worker.postMessage should be able to transfer a ReadableStream
-streams/transferable/writable-stream.html	abort() should work
-streams/transferable/writable-stream.html	desiredSize for a newly-transferred stream should be 1
-streams/transferable/writable-stream.html	effective queue size of a transferred writable should be 2
-streams/transferable/writable-stream.html	second write should wait for first underlying write to complete
-streams/transferable/writable-stream.html	window.postMessage should be able to transfer a WritableStream
-streams/transferable/writable-stream.html	window.postMessage should be able to transfer a {readable, writable} pair
-streams/transferable/writable-stream.html	writing a unclonable object should error the stream
 streams/transform-streams/errors.any.js	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
 streams/transform-streams/errors.any.js	controller.error() should close writable immediately after readable.cancel()
 streams/transform-streams/errors.any.js#serviceworker	abort should set the close reason for the writable when it happens before cancel during start, and cancel should reject
@@ -6763,9 +6695,7 @@ workers/same-site-cookies/third-party.default.tentative.sub.https.window.js	Chec
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	*
 workers/same-site-cookies/third-party.none.tentative.sub.https.window.js	Check SharedWorker sameSiteCookies option none for third-party
 workers/semantics/multiple-workers/exposure.any.js#serviceworker	Worker exposure
-workers/semantics/structured-clone/dedicated.html	A subclass instance will be received as its closest transferable superclass
 workers/semantics/structured-clone/dedicated.html	Growable SharedArrayBuffer
-workers/semantics/structured-clone/shared.html	A subclass instance will be received as its closest transferable superclass
 workers/semantics/structured-clone/shared.html	Growable SharedArrayBuffer
 workers/semantics/xhr/001.html	async XMLHttpRequest in dedicated worker
 workers/semantics/xhr/002.html	sync XMLHttpRequest in dedicated worker

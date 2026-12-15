@@ -213,7 +213,10 @@ pub struct Vm {
     /// Makes the DataCloneError structured clone throws.
     pub host_clone_error: Option<fn(&mut Vm, &str) -> Value>,
     /// Whether a platform object is transferable (a MessagePort that isn't detached).
-    pub host_transferable: Option<fn(&Vm, ObjRef) -> bool>,
+    pub host_transferable: Option<fn(&mut Vm, ObjRef) -> bool>,
+    /// Whether an ordinary object is one of the host's platform objects implemented in
+    /// script (which can't be serialized, only transferred: HTML §2.7.3 step 26).
+    pub host_platform_object: Option<fn(&mut Vm, ObjRef) -> bool>,
     /// Detaches a transferable platform object into something another agent can receive.
     #[allow(clippy::type_complexity)]
     pub host_transfer: Option<fn(&mut Vm, ObjRef) -> JsResult<Box<dyn std::any::Any + Send>>>,
@@ -292,6 +295,7 @@ impl Vm {
             host_trace_realm: None,
             host_clone_error: None,
             host_transferable: None,
+            host_platform_object: None,
             host_transfer: None,
             host_receive: None,
             host_enqueue_task: None,

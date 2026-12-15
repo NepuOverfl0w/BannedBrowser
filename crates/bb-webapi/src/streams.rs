@@ -274,3 +274,123 @@ pub fn proxy_body(vm: &mut Vm, stream: &Value) -> R {
     let source = vm.call(&make_source, Value::Undefined, vec![stream.clone()])?;
     vm.call(&proxy, Value::Undefined, vec![source])
 }
+
+// ---- Transferable streams (Streams §4.2, §5.2, §6.2 transfer steps) ----
+
+/// A stream in transit: its kind and the transferred ports of its cross-realm transforms.
+struct StreamTransfer {
+    kind: String,
+    ports: Vec<Box<dyn std::any::Any + Send>>,
+}
+
+/// Whether `v` is a ReadableStream, WritableStream or TransformStream of a live realm of
+/// this page.
+pub fn transferable(vm: &mut Vm, v: &Value) -> bool {
+    stream_helper_where(vm, v, "transferableStream", "transferableStream").ok().flatten().is_some()
+}
+
+/// The transfer steps: the stream is piped through a cross-realm transform over a new
+/// MessageChannel (in its own realm's streams), whose other ports are transferred.
+pub fn transfer(vm: &mut Vm, v: &Value) -> Option<JsResult<Box<dyn std::any::Any + Send>>> {
+    let f = stream_helper_where(vm, v, "transferableStream", "transferStream").ok().flatten()?;
+    Some((|| {
+        let r = vm.call(&f, Value::Undefined, vec![v.clone()])?;
+        let Value::Object(r) = r else { return vm.type_error("transfer failed") };
+        let kind = vm.get(r, &PropKey::Index(0))?;
+        let kind = crate::host::rstr(vm, &kind)?;
+        let ports = vm.get(r, &PropKey::Index(1))?;
+        let mut moved = Vec::new();
+        for p in crate::host::sequence(vm, &ports)? {
+            let Value::Object(p) = p else { continue };
+            // A port is transferred in its own realm (whose host keeps its state).
+            let realm = vm.host_realm(p).unwrap_or(vm.cur_realm);
+            match vm.try_in_realm(realm, |vm| crate::port::transfer(vm, p)) {
+                Some(r) => moved.push(r?),
+                None => return vm.type_error("the stream's port is gone"),
+            }
+        }
+        Ok(Box::new(StreamTransfer { kind, ports: moved }) as Box<dyn std::any::Any + Send>)
+    })())
+}
+
+/// The transfer-receiving steps: the stream over the received ports, in this realm.
+pub fn receive(
+    vm: &mut Vm,
+    b: Box<dyn std::any::Any + Send>,
+) -> Result<JsResult<Value>, Box<dyn std::any::Any + Send>> {
+    let t = b.downcast::<StreamTransfer>()?;
+    let t = *t;
+    Ok((|| {
+        let mut ports = Vec::new();
+        for p in t.ports {
+            ports.push(crate::port::receive(vm, p)?);
+        }
+        let f = helper(vm, "receiveStream")?;
+        let ports = Value::Object(vm.new_array(ports));
+        vm.call(&f, Value::Undefined, vec![crate::host::js(&t.kind), ports])
+    })())
+}
+
+/// `stream_helper` with another brand check: the helper `name` of the realm whose
+/// `check` accepts `v`.
+fn stream_helper_where(vm: &mut Vm, v: &Value, check: &str, name: &str) -> JsResult<Option<Value>> {
+    let h = host(vm)?;
+    if !matches!(v, Value::Object(_)) {
+        return Ok(None);
+    }
+    let local = h.misc.borrow().get("streams").copied();
+    let mut exports = Vec::new();
+    if let Some(local) = local {
+        exports.push(local);
+    }
+    for owner in crate::frames::family(&h) {
+        if let Some(other) = owner.misc.borrow().get("streams").copied() {
+            if Some(other) != local {
+                exports.push(other);
+            }
+        }
+    }
+    for exports in exports {
+        let f = vm.get(exports, &PropKey::named(check))?;
+        let branded = vm.call(&f, Value::Undefined, vec![v.clone()])?;
+        if vm.to_boolean(&branded) {
+            return vm.get(exports, &PropKey::named(name)).map(Some);
+        }
+    }
+    Ok(None)
+}
+
+/// Whether ordinary object `o` is a ReadableStream, WritableStream or TransformStream
+/// (platform objects implemented in script). Cheap for other objects: only one whose
+/// prototype is a stream class's prototype of a realm with streams is checked further.
+pub fn platform_object(vm: &mut Vm, o: ObjRef) -> bool {
+    let Some(proto) = vm.heap.obj(o).proto else { return false };
+    // The common case: a plain object.
+    if proto == vm.realm.object_proto {
+        return false;
+    }
+    let Ok(h) = host(vm) else { return false };
+    let mut exports: Vec<ObjRef> = h.misc.borrow().get("streams").copied().into_iter().collect();
+    for owner in crate::frames::family(&h) {
+        if let Some(other) = owner.misc.borrow().get("streams").copied() {
+            if !exports.contains(&other) {
+                exports.push(other);
+            }
+        }
+    }
+    if exports.is_empty() {
+        return false;
+    }
+    for e in exports {
+        let Ok(Value::Object(classes)) = vm.get(e, &PropKey::lit("classes")) else { continue };
+        for name in ["ReadableStream", "WritableStream", "TransformStream"] {
+            let Ok(Value::Object(class)) = vm.get(classes, &PropKey::named(name)) else { continue };
+            if let Ok(Value::Object(p)) = vm.get(class, &PropKey::lit("prototype")) {
+                if p == proto {
+                    return transferable(vm, &Value::Object(o));
+                }
+            }
+        }
+    }
+    false
+}

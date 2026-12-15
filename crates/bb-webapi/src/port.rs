@@ -308,7 +308,12 @@ struct Transferred {
     queue: VecDeque<Serialized>,
 }
 
-pub fn transferable(vm: &Vm, o: ObjRef) -> bool {
+pub fn transferable(vm: &mut Vm, o: ObjRef) -> bool {
+    // Streams §4.2/§5.2/§6.2: ReadableStream, WritableStream and TransformStream are
+    // transferable (their transfer steps throw for a locked one).
+    if crate::streams::transferable(vm, &Value::Object(o)) {
+        return true;
+    }
     if let Some(open) = crate::canvas::bitmap_transferable(vm, o) {
         return open;
     }
@@ -329,6 +334,9 @@ fn host_of(vm: &Vm) -> Option<Rc<Host>> {
 
 /// The transfer steps: the port is detached here and its ends move.
 pub fn transfer(vm: &mut Vm, o: ObjRef) -> JsResult<Box<dyn std::any::Any + Send>> {
+    if let Some(r) = crate::streams::transfer(vm, &Value::Object(o)) {
+        return r;
+    }
     if let Some(r) = crate::canvas::transfer_bitmap(vm, o) {
         return r;
     }
@@ -355,6 +363,10 @@ pub fn transfer(vm: &mut Vm, o: ObjRef) -> JsResult<Box<dyn std::any::Any + Send
 
 /// The receiving steps: a new MessagePort here with the moved ends.
 pub fn receive(vm: &mut Vm, b: Box<dyn std::any::Any + Send>) -> JsResult<Value> {
+    let b = match crate::streams::receive(vm, b) {
+        Ok(r) => return r,
+        Err(b) => b,
+    };
     let b = match crate::canvas::receive_bitmap(vm, b) {
         Ok(r) => return r,
         Err(b) => b,

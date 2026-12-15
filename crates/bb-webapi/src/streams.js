@@ -3106,5 +3106,191 @@
     const s = WS.get(stream);
     if (s !== undefined && s.state === "writable") writableStreamDefaultControllerErrorIfNeeded(s.controller, e);
   }
-  return { classes, writableSink, errorWritable, erroringChunks, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal };
+  // ---- Transferable streams (Streams §8: cross-realm transforms over a MessagePort) ----
+  function dataCloneError(message) {
+    return new global.DOMException(message, "DataCloneError");
+  }
+  // §8.1 PackAndPostMessage: { type, value } on a null-prototype object.
+  function packAndPostMessage(port, type, value) {
+    const message = Object.create(null);
+    message.type = type;
+    message.value = value;
+    global.MessagePort.prototype.postMessage.call(port, message, []);
+  }
+  // §8.1 CrossRealmTransformSendError.
+  function crossRealmTransformSendError(port, error) {
+    try {
+      packAndPostMessage(port, "error", error);
+    } catch {}
+  }
+  // §8.1 PackAndPostMessageHandlingError: a value that can't be cloned errors the other side.
+  function packAndPostMessageHandlingError(port, type, value) {
+    try {
+      packAndPostMessage(port, type, value);
+      return undefined;
+    } catch (e) {
+      crossRealmTransformSendError(port, e);
+      return { error: e };
+    }
+  }
+  function disentangle(port) {
+    global.MessagePort.prototype.close.call(port);
+  }
+  function listen(port, onMessage, onMessageError) {
+    global.EventTarget.prototype.addEventListener.call(port, "message", onMessage);
+    global.EventTarget.prototype.addEventListener.call(port, "messageerror", onMessageError);
+    global.MessagePort.prototype.start.call(port);
+  }
+  // §8.1 SetUpCrossRealmTransformReadable: a ReadableStream fed by `port`'s messages.
+  function setUpCrossRealmTransformReadable(port) {
+    let controller;
+    const s = createReadableStream(
+      () => undefined,
+      () => {
+        packAndPostMessage(port, "pull", undefined);
+        return resolved(undefined);
+      },
+      (reason) => {
+        const r = packAndPostMessageHandlingError(port, "error", reason);
+        disentangle(port);
+        return r === undefined ? resolved(undefined) : rejected(r.error);
+      },
+      0,
+      () => 1
+    );
+    controller = s.controller;
+    listen(
+      port,
+      (event) => {
+        const data = event.data;
+        const type = data.type;
+        const value = data.value;
+        if (type === "chunk") {
+          readableStreamDefaultControllerEnqueue(controller, value);
+        } else if (type === "close") {
+          readableStreamDefaultControllerClose(controller);
+          disentangle(port);
+        } else if (type === "error") {
+          readableStreamDefaultControllerError(controller, value);
+          disentangle(port);
+        }
+      },
+      () => {
+        const error = dataCloneError("a message couldn't be deserialized");
+        crossRealmTransformSendError(port, error);
+        readableStreamDefaultControllerError(controller, error);
+        disentangle(port);
+      }
+    );
+    return s;
+  }
+  // §8.1 SetUpCrossRealmTransformWritable: a WritableStream whose chunks go to `port`.
+  function setUpCrossRealmTransformWritable(port) {
+    let controller;
+    let backpressure = newPromise();
+    const s = createWritableStream(
+      () => undefined,
+      (chunk) => {
+        if (backpressure === undefined) {
+          backpressure = newPromise();
+          backpressure.resolve(undefined);
+        }
+        return then(backpressure.promise, () => {
+          backpressure = newPromise();
+          const r = packAndPostMessageHandlingError(port, "chunk", chunk);
+          if (r !== undefined) {
+            disentangle(port);
+            return rejected(r.error);
+          }
+          return undefined;
+        });
+      },
+      () => {
+        packAndPostMessage(port, "close", undefined);
+        disentangle(port);
+        return resolved(undefined);
+      },
+      (reason) => {
+        const r = packAndPostMessageHandlingError(port, "error", reason);
+        disentangle(port);
+        return r === undefined ? resolved(undefined) : rejected(r.error);
+      },
+      1,
+      () => 1
+    );
+    controller = s.controller;
+    listen(
+      port,
+      (event) => {
+        const data = event.data;
+        const type = data.type;
+        if (type === "pull") {
+          if (backpressure !== undefined) {
+            backpressure.resolve(undefined);
+            backpressure = undefined;
+          }
+        } else if (type === "error") {
+          writableStreamDefaultControllerErrorIfNeeded(controller, data.value);
+          if (backpressure !== undefined) {
+            backpressure.resolve(undefined);
+            backpressure = undefined;
+          }
+        }
+      },
+      () => {
+        const error = dataCloneError("a message couldn't be deserialized");
+        crossRealmTransformSendError(port, error);
+        writableStreamDefaultControllerErrorIfNeeded(controller, error);
+        disentangle(port);
+      }
+    );
+    return s;
+  }
+  function newChannel() {
+    const channel = new global.MessageChannel();
+    return [channel.port1, channel.port2];
+  }
+  // The transfer steps of ReadableStream, WritableStream and TransformStream:
+  // the stream is piped into (or from) a cross-realm transform over a new channel, whose
+  // other ports are transferred. Returns [kind, ports].
+  function transferStream(value) {
+    if (RS.has(value)) {
+      const rs = RS.get(value);
+      if (isReadableStreamLocked(rs)) throw dataCloneError("a locked ReadableStream can't be transferred");
+      const [port1, port2] = newChannel();
+      const writable = setUpCrossRealmTransformWritable(port1);
+      ignore(readableStreamPipeTo(rs, writable, false, false, false, undefined));
+      return ["readable", [port2]];
+    }
+    if (WS.has(value)) {
+      const ws = WS.get(value);
+      if (isWritableStreamLocked(ws)) throw dataCloneError("a locked WritableStream can't be transferred");
+      const [port1, port2] = newChannel();
+      const readable = setUpCrossRealmTransformReadable(port1);
+      ignore(readableStreamPipeTo(readable, ws, false, false, false, undefined));
+      return ["writable", [port2]];
+    }
+    if (TS.has(value)) {
+      const ts = TS.get(value);
+      if (isReadableStreamLocked(ts.readable) || isWritableStreamLocked(ts.writable)) {
+        throw dataCloneError("a TransformStream whose streams are locked can't be transferred");
+      }
+      const [, readablePorts] = transferStream(ts.readable.object);
+      const [, writablePorts] = transferStream(ts.writable.object);
+      return ["transform", [readablePorts[0], writablePorts[0]]];
+    }
+    throw dataCloneError("not a stream");
+  }
+  // The transfer-receiving steps: the stream over the received ports.
+  function receiveStream(kind, ports) {
+    if (kind === "readable") return setUpCrossRealmTransformReadable(ports[0]).object;
+    if (kind === "writable") return setUpCrossRealmTransformWritable(ports[0]).object;
+    const stream = Object.create(TransformStream.prototype);
+    const readable = setUpCrossRealmTransformReadable(ports[0]);
+    const writable = setUpCrossRealmTransformWritable(ports[1]);
+    TS.set(stream, { object: stream, readable, writable, backpressure: undefined, backpressureChange: undefined, controller: undefined });
+    return stream;
+  }
+  const transferableStream = (value) => RS.has(value) || WS.has(value) || TS.has(value);
+  return { classes, writableSink, errorWritable, erroringChunks, fromChunks, fromTextChunks, unusable, disturbed, readAll, teeBody, consumedStream, textStreamOf, isStream, bodyProxySource, proxyBody, ArrayBuffer: ArrayBuffer_, internal, transferStream, receiveStream, transferableStream };
 });

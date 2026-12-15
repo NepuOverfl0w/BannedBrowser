@@ -2119,6 +2119,7 @@ impl Thread {
         crate::events::set_field(vm, e, "origin", js(&origin));
         crate::events::set_field(vm, e, "lastEventId", js(""));
         crate::events::set_field(vm, e, "source", source);
+        let ports = crate::worker::message_ports(vm, ports);
         let ports = vm.new_array(ports);
         crate::events::set_field(vm, e, "ports", Value::Object(ports));
         h.sw.borrow_mut().extend.push((e, 0, false, false));
