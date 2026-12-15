@@ -5710,6 +5710,7 @@ webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage preve
 webmessaging/broadcastchannel/basics.any.js	messages are delivered in port creation order
 webmessaging/broadcastchannel/basics.any.js#worker	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
 webmessaging/broadcastchannel/basics.any.js#worker	messages are delivered in port creation order
+webmessaging/broadcastchannel/blobs.html	Blobs work with workers on BroadcastChannel
 webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition dedicated worker
 webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition iframe
 webmessaging/broadcastchannel/cross-partition.https.tentative.html	BroadcastChannel messages aren't received from a cross-partition service worker
