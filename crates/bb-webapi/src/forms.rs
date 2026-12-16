@@ -121,8 +121,7 @@ pub fn setup_button(vm: &mut Vm, proto: ObjRef) {
         "type",
         |vm, c| {
             let (h, n) = el(vm, &c, C::HTMLButtonElement)?;
-            let t = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "type").unwrap_or("").to_ascii_lowercase())?;
-            Ok(js(if matches!(t.as_str(), "reset" | "button") { &t } else { "submit" }))
+            Ok(js(with_doc(vm, &h, n.doc, |d| d.button_type(n.id))?))
         },
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
@@ -909,8 +908,7 @@ pub fn setup_validation(vm: &mut Vm, proto: ObjRef) {
 /// (the default), `<input type=submit>` or `<input type=image>`.
 pub fn submit_button(d: &bb_dom::Document, el: bb_dom::NodeId) -> bool {
     if d.is_html(el, "button") {
-        let ty = d.attr(el, "type").map(|t| t.trim().to_ascii_lowercase());
-        return !matches!(ty.as_deref(), Some("button") | Some("reset"));
+        return d.button_type(el) == "submit";
     }
     d.is_html(el, "input") && matches!(d.input_type(el), bb_dom::InputType::Submit | bb_dom::InputType::Image)
 }

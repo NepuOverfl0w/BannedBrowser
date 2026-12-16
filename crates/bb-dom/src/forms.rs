@@ -442,6 +442,19 @@ impl Document {
         }
     }
 
+    /// A `<button>`'s type state (HTML §4.10.6): "submit", "reset" or "button". A missing
+    /// or invalid `type` is the Auto state: the Button state when the button has a `command`
+    /// or `commandfor` attribute, else the Submit Button state.
+    pub fn button_type(&self, el: NodeId) -> &'static str {
+        match self.attr(el, "type").map(str::to_ascii_lowercase).as_deref() {
+            Some("submit") => "submit",
+            Some("reset") => "reset",
+            Some("button") => "button",
+            _ if self.attr(el, "command").is_some() || self.attr(el, "commandfor").is_some() => "button",
+            _ => "submit",
+        }
+    }
+
     /// DOM §4.4 "child text content" (for a textarea, its default value).
     pub fn child_text(&self, el: NodeId) -> String {
         let mut s = String::new();

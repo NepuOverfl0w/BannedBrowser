@@ -224,6 +224,7 @@ interfaces! {
     FormDataEvent: Event;
     SubmitEvent: Event;
     ToggleEvent: Event;
+    CommandEvent: Event;
     PageTransitionEvent: Event;
     PopStateEvent: Event;
     HashChangeEvent: Event;
@@ -470,6 +471,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::FormDataEvent => (crate::events::event_ctor, 2),
         C::SubmitEvent => (crate::events::event_ctor, 1),
         C::ToggleEvent => (crate::events::event_ctor, 1),
+        C::CommandEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
         C::PopStateEvent | C::HashChangeEvent => (crate::events::event_ctor, 1),
         C::MessageEvent => (crate::events::event_ctor, 1),
@@ -790,6 +792,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::UIEvent => crate::events::setup_ui_event(vm, proto),
         C::SubmitEvent => crate::events::setup_submit_event(vm, proto),
         C::ToggleEvent => crate::events::setup_toggle_event(vm, proto),
+        C::CommandEvent => crate::events::setup_command_event(vm, proto),
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),

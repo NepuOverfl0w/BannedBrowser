@@ -83,3 +83,28 @@ fn invokers_removal_and_attribute_changes() {
     );
     assert_eq!(got, "true|toggle|true|false|false|false||true|true");
 }
+
+#[test]
+fn invoker_commands() {
+    // HTML §4.10.6: command/commandfor fire a CommandEvent and run popover commands; a custom
+    // command only fires the event; a button in a form needs type=button.
+    let mut w = window(
+        "<!doctype html><body><div popover id=p></div><div id=t></div>\
+         <button id=b commandfor=p command=show-popover></button><button id=c commandfor=t command=--Go></button>\
+         <form><button id=f commandfor=p command=toggle-popover></button></form>",
+    );
+    let got = run(
+        &mut w,
+        "const out = []; const p = document.getElementById('p'), t = document.getElementById('t'); \
+         const b = document.getElementById('b'), c = document.getElementById('c'), f = document.getElementById('f'); \
+         p.addEventListener('command', e => out.push(e.command + ':' + (e.source === b) + ':' + e.cancelable)); \
+         t.oncommand = e => out.push(e.command); \
+         out.push(b.type, b.command, b.commandForElement === p, f.type); \
+         b.click(); out.push(p.matches(':popover-open')); \
+         c.click(); f.click(); out.push(p.matches(':popover-open')); \
+         b.command = 'BOGUS'; out.push(JSON.stringify(b.command)); \
+         try { new CommandEvent('command', { source: window }); } catch (e) { out.push(e.name); } \
+         out.join('|')",
+    );
+    assert_eq!(got, "button|show-popover|true|button|show-popover:true:true|true|--Go|true|\"\"|TypeError");
+}

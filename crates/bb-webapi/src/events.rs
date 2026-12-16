@@ -276,8 +276,10 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         }
         C::HashChangeEvent => vec![("oldURL", 's', js("")), ("newURL", 's', js(""))],
         C::ToggleEvent => {
-            vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'n', Value::Null)]
+            vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'E', Value::Null)]
         }
+        // HTML §4.10.6 CommandEventInit.
+        C::CommandEvent => vec![("source", 'E', Value::Null), ("command", 's', js(""))],
         // Service Workers §4.5 FetchEventInit (`request` is required: 'R').
         C::FetchEvent => vec![
             ("request", 'R', Value::Undefined),
@@ -455,7 +457,14 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             ('s', _) => js(&rstr(vm, &v)?),
             // USVString: lone surrogates become U+FFFD.
             ('v', _) => js(&rstr(vm, &v)?),
-            ('n', Value::Null) => Value::Null,
+            ('n' | 'E', Value::Null) => Value::Null,
+            // Element?
+            ('E', _) => {
+                if !matches!(vm.host_data(&v), Some((c, _)) if class::implements(c, C::Element)) {
+                    return vm.type_error(&format!("{name} is not an Element"));
+                }
+                v
+            }
             ('n', _) => {
                 if vm.host_data(&v).is_none()
                     && vm.window_proxy_id(&v).is_none()
@@ -743,7 +752,31 @@ pub fn setup_submit_event(vm: &mut Vm, proto: ObjRef) {
 
 /// ToggleEvent (HTML §8.1.8.4): oldState and newState.
 pub fn setup_toggle_event(vm: &mut Vm, proto: ObjRef) {
-    define_fields(vm, proto, C::ToggleEvent, &[]);
+    define_fields(vm, proto, C::ToggleEvent, &["source"]);
+    attr(vm, proto, "source", retargeted_source, None);
+}
+
+/// CommandEvent (HTML §4.10.6): command and source.
+pub fn setup_command_event(vm: &mut Vm, proto: ObjRef) {
+    define_fields(vm, proto, C::CommandEvent, &["source"]);
+    attr(vm, proto, "source", retargeted_source, None);
+}
+
+/// The `source` getter of ToggleEvent and CommandEvent: the source retargeted against the
+/// event's current target (or, after dispatch, its target), so a source in a shadow tree
+/// shows as its host to listeners outside it.
+fn retargeted_source(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+    let o = event_obj(vm, &c.this)?;
+    let src = get_field(vm, o, "source").unwrap_or(Value::Null);
+    let against = match slot(vm, o, S_CURRENT) {
+        Value::Null | Value::Undefined => slot(vm, o, S_TARGET),
+        v => v,
+    };
+    if matches!(against, Value::Null | Value::Undefined) || src.is_nullish() {
+        return Ok(src);
+    }
+    let h = host(vm)?;
+    retarget(vm, &h, &src, &against)
 }
 
 /// An event interface whose members are its init dictionary's fields.
@@ -1589,6 +1622,7 @@ pub(crate) const HANDLERS: &[&str] = &[
     "onchange",
     "onclick",
     "onclose",
+    "oncommand",
     "oncontextmenu",
     "oncopy",
     "oncuechange",

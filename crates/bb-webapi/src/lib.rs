@@ -18,6 +18,7 @@ pub mod canvas;
 pub mod ce;
 pub mod class;
 pub mod collections;
+pub mod command;
 pub mod cors;
 pub mod css;
 mod data_transfer;

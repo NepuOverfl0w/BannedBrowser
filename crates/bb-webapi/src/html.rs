@@ -1040,6 +1040,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "formNoValidate", "formnovalidate", Bool);
             crate::forms::setup_button(vm, proto);
             crate::popover::setup_invoker(vm, proto);
+            crate::command::setup_button(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLSelectElement => {

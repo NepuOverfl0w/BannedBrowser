@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/the-button-element/`; `bb-webapi`'s `popover` test covers
+  invoker commands.
 - WPT now covers `html/semantics/popovers/`; `bb-webapi`'s `popover` test covers showing,
   hiding, events, invokers, removal and attribute changes. The runner's `test_driver`
   clicks now run the DOM's activation behavior (the runner stands in for the browser,
@@ -97,6 +99,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Invoker commands (HTML §4.10.6, `command.rs`): HTMLButtonElement's `command` and
+  `commandForElement`, the CommandEvent interface (`oncommand`), and button activation that
+  fires a cancelable `command` event at the `commandfor` element and runs `show-popover`,
+  `hide-popover` and `toggle-popover` (custom `--` commands only fire the event). A button's
+  missing or invalid `type` is the Auto state (Button with `command` or `commandfor`; in a
+  form, such a button does nothing). ToggleEvent's and CommandEvent's `source` is retargeted
+  across shadow trees and must be an Element.
 - Popovers (HTML §6.12, `popover.rs`): the `popover` attribute (auto, manual and hint),
   `showPopover()`, `hidePopover()` and `togglePopover()` with a `source`, cancelable
   `beforetoggle` and coalesced `toggle` events (ToggleEvent's `source`, `onbeforetoggle`),

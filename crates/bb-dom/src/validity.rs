@@ -213,8 +213,7 @@ impl Document {
             return self.attr(el, "readonly").is_none();
         }
         if self.is_html(el, "button") {
-            let ty = self.attr(el, "type").map(|t| t.trim().to_ascii_lowercase());
-            return !matches!(ty.as_deref(), Some("reset" | "button"));
+            return self.button_type(el) == "submit";
         }
         if self.is_html(el, "input") {
             let ty = self.input_type(el);

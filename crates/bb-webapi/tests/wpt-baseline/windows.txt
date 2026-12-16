@@ -3792,7 +3792,6 @@ html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation w
 html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with command/commandfor invocation
 html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with imperative invocation
 html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with popovertarget invocation
-html/semantics/popovers/popover-focus-3.html	Popover focus returns when popover is hidden by invoker with commandfor invocation
 html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with command/commandfor invocation
 html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with imperative invocation
 html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with popovertarget invocation
@@ -3883,14 +3882,10 @@ html/semantics/popovers/popover-hover-active-ancestors.html	Removing pressed slo
 html/semantics/popovers/popover-light-dismiss-command-edge-cases.html	commandfor with show-popover does not light dismiss an already-open popover
 html/semantics/popovers/popover-light-dismiss-command-edge-cases.html	commandfor with type=button in form and valid command does not light dismiss
 html/semantics/popovers/popover-light-dismiss-command.html	A popover inside an invoking element doesn't participate in that invoker's ancestor chain
-html/semantics/popovers/popover-light-dismiss-command.html	Clicking inside a shadow DOM popover does not close that popover
 html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover
 html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case)
 html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case, not used for invocation)
 html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, even if it wasn't used for activation, shouldn't close its popover
-html/semantics/popovers/popover-light-dismiss-command.html	Clicking outside a shadow DOM popover should close that popover
-html/semantics/popovers/popover-light-dismiss-command.html	Ensure circular/convoluted ancestral relationships are functional
-html/semantics/popovers/popover-light-dismiss-command.html	Ensure circular/convoluted ancestral relationships are functional, with a direct showPopover()
 html/semantics/popovers/popover-light-dismiss-command.html	Moving focus back to the invoker element should not dismiss the popover
 html/semantics/popovers/popover-light-dismiss-command.html	Pointer down in one document and pointer up in another document shouldn't dismiss popover
 html/semantics/popovers/popover-light-dismiss-command.html	Pointer down inside invoker and up outside that invoker shouldn't dismiss popover
@@ -4013,12 +4008,247 @@ html/semantics/popovers/popover-types-with-hints.html	If you: a) show a popover=
 html/semantics/popovers/popover-types-with-hints.html	When showing an auto popover, hint popovers should be closed before auto popovers.
 html/semantics/popovers/popover-types-with-hints.html	autos close hints but not manuals
 html/semantics/popovers/popover-types-with-hints.html	manuals do not close popovers
-html/semantics/popovers/popovertarget-disabled-fieldset.html	Disabled fieldset ancestor should prevent popovertarget/command behavior.
 html/semantics/popovers/toggleevent-interface.html	source retains legacy retargeting after dispatch in a shadow tree
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1000 must work
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1001 must be treated as 1000
 html/semantics/tabular-data/processing-model-1/rowspan-0-quirks.html	clientHeight
 html/semantics/tabular-data/processing-model-1/rowspan-0.html	clientHeight
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch-content-attribute.html	oncommand content attribute works
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	event dispatches if invokee is non-HTML Element and command is custom
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to -foo (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to -foo bar (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to -foo- (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to foo-bar (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to hidedocument (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to —-emdash (no dash) did not dispatch an event with an svg target
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to close did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to hide-popover did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to request-close did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to show-modal did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to show-popover did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command to toggle-popover did not dispatch an event for svg element
+html/semantics/the-button-element/command-and-commandfor/commandfor-shadow-host.html	A custom command targeting its inner shadow host stops at the outer shadow boundary
+html/semantics/the-button-element/command-and-commandfor/event-interface.html	source retains legacy retargeting after dispatch in a shadow tree
+html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking div with request-fullscreen action makes div fullscreen
+html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking div with toggle-fullscreen action makes div fullscreen
+html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking fullscreen div with exit-fullscreen action exits fullscreen
+html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking fullscreen div with toggle-fullscreen (case-insensitive) action exits fullscreen
+html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking fullscreen div with toggle-fullscreen action exits fullscreen
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	*
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with pause action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with pause action is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action (without user activation) is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action makes audio play
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action (without user activation) is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action makes audio play
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with toggle-muted action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with toggle-muted action mutes it
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking muted audio with toggle-muted action unmutes it
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with pause action makes it pause
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with play action is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with play-pause action pauses it
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as ) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as close) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as foo-bar) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as open) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as playpause) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-modal) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-picker) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-popover) on audio does nothing
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as cLoSe) open details closes
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as close) open details closes
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as oPeN) closed details opens
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as open) closed details opens
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as tOgGlE) closed details opens
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as tOgGlE) open details closes
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as toggle) closed details opens
+html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as toggle) open details closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	*
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) already closed dialog is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) detached dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog as open popover=auto is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog as open popover=manual is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog that is removed is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) already closed dialog is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) detached dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog as open popover=auto is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog as open popover=manual is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog that is removed is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) closed popover dialog opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) detached dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog as open popover=auto is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog as open popover=manual is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog from a detached invoker
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog that is removed is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) open dialog is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) open modal, while changing command still a no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) closed dialog opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) closed dialog with preventDefault is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) while changing command still opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) closed dialog opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) closed dialog with preventDefault is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) while changing command still opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) closed dialog opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) closed dialog with preventDefault is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) while changing command still opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) closed dialog opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) closed dialog with preventDefault is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) while changing command still opens as modal
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open modal dialog while changing command still closes
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open modal dialog with preventDefault is no-op
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and doesn't override returnValue when missing value attribute
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and overrides returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and overrides returnValue when empty string
+html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and sets returnValue
+html/semantics/the-button-element/command-and-commandfor/on-dialog-disconnect.html	invoking a dialog and removing during command event does not raise an error
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	*
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as close) dialog as open popover=auto is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as close) dialog as open popover=manual is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open modal dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-modal) dialog as open popover=auto is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-modal) dialog as open popover=manual is noop
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open modal dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open modal dialog does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open modal dialog fires event
+html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open modal while changing the attributer does nothing
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action (case-insensitive) decrements value
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action and preventDefault does not decrement value
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action decrements value
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-up action (case-insensitive) increments value
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-up action and preventDefault does not increment value
+html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-up action increments value
+html/semantics/the-button-element/command-and-commandfor/on-popover-behavior.html	invoking (as show-popover) should create an implicit anchor reference for anchor positioning.
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	multiple buttons can target same scroll container
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-block-end scrolls down in horizontal writing mode
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-block-start scrolls up in horizontal writing mode
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-down command scrolls down
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-down works on vertical-only container
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-inline-end scrolls right in LTR
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-inline-end works in RTL container
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-inline-start scrolls left in LTR
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-left command scrolls left
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-right command scrolls right
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-right works on horizontal-only container
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	page-up command scrolls up
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	scroll amount is approximately one page
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	scroll command is case-insensitive: PAGE-UP
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	scroll command is case-insensitive: PaGe-Up
+html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html	scroll command is case-insensitive: page-up
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	*
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking muted video with toggle-muted action unmutes it
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with pause action makes it pause
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with play action is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with play-pause action pauses it
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with pause action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with pause action is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play action makes video play
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play-pause action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play-pause action makes video play
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with toggle-muted action and preventDefault is a no-op
+html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with toggle-muted action mutes it
+html/semantics/the-button-element/command-and-commandfor/toggleevent-source-attribute-retargeting.html	ToggleEvent.source should not be set to null after dispatch without ShadowDOM.
 html/user-activation/activation-trigger-pointerevent.html?pen	Activation through pen pointerevent click
 html/user-activation/activation-trigger-pointerevent.html?touch	Activation through touch pointerevent click
 html/user-activation/activation-trigger-touch.tentative.html	*
@@ -5620,11 +5850,9 @@ shadow-dom/reference-target/tentative/dom-mutation.html	New referenced element p
 shadow-dom/reference-target/tentative/dom-mutation.html	Removing the referenced element results in an empty computed label
 shadow-dom/reference-target/tentative/dom-mutation.html	The existing label supercedes new element (with same id as the existing label) appended to the shadow
 shadow-dom/reference-target/tentative/event-path.html	*
-shadow-dom/reference-target/tentative/event-path.html	Constructed events given a source don't become composed
 shadow-dom/reference-target/tentative/event-path.html	Event path includes all shadow hosts and shadow roots up to the root of the source, but non-bubbling event fires only where currentTarget == retargeted original target
 shadow-dom/reference-target/tentative/event-path.html	Event path should go all the way to window if source is not in a shadow, but should only fire when currentTarget == retargeted original target
 shadow-dom/reference-target/tentative/event-path.html	Event path skips root containing neither source nor target. Non-bubbling event fires only where currentTarget == retargeted original target
-shadow-dom/reference-target/tentative/event-path.html	Event propagates to source's shadow tree only; source in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	Event propagates to source's shadow tree only; target in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	beforetoggle event propagates to source's shadow tree only; target in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	interest event propagates to source's shadow tree only; target in deeper shadow root

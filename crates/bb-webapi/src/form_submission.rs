@@ -22,8 +22,7 @@ pub struct FormSubmission {
 
 pub fn is_submit_button(doc: &Document, el: NodeId) -> bool {
     if doc.is_html(el, "button") {
-        let ty = doc.attr(el, "type").map(|t| t.trim().to_ascii_lowercase());
-        return !matches!(ty.as_deref(), Some("button") | Some("reset"));
+        return doc.button_type(el) == "submit";
     }
     doc.is_html(el, "input") && matches!(doc.input_type(el), InputType::Submit | InputType::Image)
 }

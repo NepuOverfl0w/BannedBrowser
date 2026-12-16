@@ -78,6 +78,7 @@ const DIRS: &[&str] = &[
     "html/semantics/forms/the-progress-element",
     "html/semantics/forms/the-label-element",
     "html/semantics/popovers",
+    "html/semantics/the-button-element",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

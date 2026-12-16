@@ -135,16 +135,8 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
         let n = t.id;
         let is_input = d.is_html(n, "input");
         let ty = if is_input { Some(d.input_type(n)) } else { None };
-        let button_type = d.is_html(n, "button").then(|| {
-            // HTML §4.10.6: a missing or invalid type is the Submit Button state.
-            let t = d.attr(n, "type").map(|t| t.trim().to_ascii_lowercase()).unwrap_or_default();
-            if matches!(t.as_str(), "reset" | "button") {
-                t
-            } else {
-                "submit".into()
-            }
-        });
-        match (ty, button_type.as_deref()) {
+        let button_type = d.is_html(n, "button").then(|| d.button_type(n));
+        match (ty, button_type) {
             (Some(InputType::Checkbox), _) => What::Changed,
             (Some(InputType::Radio), _) => {
                 if matches!(saved, Saved::Radio(false, _)) {
@@ -241,7 +233,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
     // form behavior: a submit button with a form owner has no popover target element).
     let button = with_doc(vm, h, t.doc, |d| d.is_html(t.id, "button") || d.is_html(t.id, "input"))?;
     if button {
-        crate::popover::activate(vm, h, t, origin)?;
+        crate::command::activate(vm, h, t, origin)?;
     }
     Ok(())
 }

@@ -74,7 +74,7 @@ fn showing(d: &Document, n: NodeId) -> bool {
 }
 
 /// The window of `n`'s document if that document is fully active (its window's document).
-fn window_of(h: &Host, n: NodeRef) -> Option<Rc<Host>> {
+pub(crate) fn window_of(h: &Host, n: NodeRef) -> Option<Rc<Host>> {
     crate::frames::doc_window(h, n.doc).filter(|w| w.main() == n.doc)
 }
 
@@ -122,7 +122,7 @@ fn validity(
 }
 
 /// "Check popover validity" as the algorithms use it: throws if `throw_exceptions`.
-fn check(
+pub(crate) fn check(
     vm: &mut Vm,
     h: &Host,
     n: NodeRef,
@@ -727,14 +727,26 @@ fn is_button(d: &Document, n: NodeId) -> bool {
 /// element"): its explicitly set element if that is in its tree or a shadow-including
 /// ancestor's tree, else the element in its tree with the `popovertarget` attribute's ID.
 fn associated(h: &Host, d: &Document, n: NodeRef) -> Option<NodeId> {
-    if let Some(t) = h.popover_targets.borrow().get(&n.pack()).map(|&t| NodeRef::unpack(t)) {
+    attr_element(&h.popover_targets.borrow(), d, n, "popovertarget")
+}
+
+/// HTML §2.6.2 "get the attr-associated element" for content attribute `attr` of `n`: its
+/// explicitly set element (in `explicit`) if that is in its tree or a shadow-including
+/// ancestor's tree, else the element in its tree with the attribute's value as its ID.
+pub(crate) fn attr_element(
+    explicit: &HashMap<u64, u64>,
+    d: &Document,
+    n: NodeRef,
+    attr: &str,
+) -> Option<NodeId> {
+    if let Some(t) = explicit.get(&n.pack()).map(|&t| NodeRef::unpack(t)) {
         let root = d.tree_root(t.id);
         let ok = t.doc == n.doc
             && d.element(t.id).is_some()
             && d.is_shadow_including_inclusive_ancestor(root, n.id);
         return ok.then_some(t.id);
     }
-    let id = d.attr(n.id, "popovertarget").filter(|v| !v.is_empty())?;
+    let id = d.attr(n.id, attr).filter(|v| !v.is_empty())?;
     let root = d.tree_root(n.id);
     d.descendants(root).find(|&x| d.element(x).and_then(|e| e.id()) == Some(id))
 }
@@ -746,8 +758,7 @@ fn target_element(h: &Host, d: &Document, n: NodeRef) -> Option<NodeId> {
     }
     // A submit or reset button with a form owner submits or resets instead.
     let reset = (d.is_html(n.id, "input") && d.input_type(n.id) == bb_dom::InputType::Reset)
-        || (d.is_html(n.id, "button")
-            && d.attr(n.id, "type").is_some_and(|t| t.trim().eq_ignore_ascii_case("reset")));
+        || (d.is_html(n.id, "button") && d.button_type(n.id) == "reset");
     if d.form_owner(n.id).is_some() && (crate::forms::submit_button(d, n.id) || reset) {
         return None;
     }

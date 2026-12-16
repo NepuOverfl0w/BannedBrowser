@@ -582,6 +582,8 @@ pub struct Nodes {
     /// Popover invokers' explicitly set `popoverTargetElement`s (HTML §2.6.2
     /// "explicitly set attr-element"), by packed invoker and target.
     pub popover_targets: RefCell<HashMap<u64, u64>>,
+    /// Buttons' explicitly set `commandForElement`s, likewise.
+    pub command_targets: RefCell<HashMap<u64, u64>>,
     /// Mutation observers and the nodes they observe (DOM §4.3).
     pub mo: RefCell<crate::mutation::State>,
     /// Ranges' boundary points, by the objects' payloads (DOM §5).
@@ -754,6 +756,7 @@ impl Host {
             submitting_forms: RefCell::new(HashSet::new()),
             input_files: RefCell::default(),
             popover_targets: RefCell::default(),
+            command_targets: RefCell::default(),
             mo: RefCell::default(),
             ranges: RefCell::default(),
             traversers: RefCell::default(),
