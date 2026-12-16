@@ -4146,6 +4146,7 @@ navigation-timing/nested-unload-timing.html	*
 navigation-timing/prefetch-transfer-size-executor.html	*
 navigation-timing/prefetch-transfer-size-executor.html	Navigation timing transfer size for a prefetched navigation should be 0.
 navigation-timing/prefetch-transfer-size-iframe.html	Navigation timing transfer size for a prefetched navigation should be 0.
+navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in to the destination origin
 navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in with a wildcard
 navigation-timing/redirect-tao.html	Exposed when every redirect in the chain opts in to the destination origin
 navigation-timing/redirect-tao.html	Exposed when the redirect opts in to a cross-origin destination origin
