@@ -80,6 +80,7 @@ const DIRS: &[&str] = &[
     "html/semantics/popovers",
     "html/semantics/the-button-element",
     "html/semantics/interactive-elements/the-dialog-element",
+    "html/semantics/forms/the-input-element",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

@@ -96,11 +96,14 @@ pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
         proto,
         "indeterminate",
         |vm, c| {
-            el(vm, &c, C::HTMLInputElement)?;
-            Ok(Value::Bool(false))
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            Ok(Value::Bool(with_doc(vm, &h, n.doc, |d| d.indeterminate(n.id))?))
         },
         Some(|vm, c| {
-            el(vm, &c, C::HTMLInputElement)?;
+            let on = vm.to_boolean(&c.arg(0));
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            with_doc_mut(vm, &h, n.doc, |d| d.set_indeterminate(n.id, on))?;
+            h.mark_dirty();
             Ok(Value::Undefined)
         }),
     );
@@ -110,6 +113,135 @@ pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     setup_validation(vm, proto);
+    setup_input_numbers(vm, proto);
+}
+
+/// The input's value set from script (its dirty value flag set, not a user edit).
+fn set_input_value(vm: &mut Vm, h: &Host, n: NodeRef, v: &str) -> JsResult<()> {
+    with_doc_mut(vm, h, n.doc, |d| {
+        d.set_control_value(n.id, v);
+        d.mark_user_edited(n.id, false);
+    })?;
+    h.mark_dirty();
+    Ok(())
+}
+
+/// HTML §4.10.5.1 "convert a number to a string" for input type `ty`: the date and time
+/// types' own forms, and for number and range the JavaScript Number to String conversion.
+fn number_to_value(ty: bb_dom::InputType, x: f64) -> Option<String> {
+    match ty {
+        bb_dom::InputType::Number | bb_dom::InputType::Range => {
+            x.is_finite().then(|| bb_js::vm::value::number_to_string(x))
+        }
+        _ => bb_dom::validity::number_to_value(ty, x),
+    }
+}
+
+/// valueAsNumber, valueAsDate, stepUp() and stepDown() (HTML §4.10.5.4).
+fn setup_input_numbers(vm: &mut Vm, proto: ObjRef) {
+    use bb_dom::InputType as T;
+    attr(
+        vm,
+        proto,
+        "valueAsNumber",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            let v = with_doc(vm, &h, n.doc, |d| {
+                bb_dom::validity::is_numeric(d.input_type(n.id)).then(|| d.value_as_number(n.id)).flatten()
+            })?;
+            Ok(Value::Number(v.unwrap_or(f64::NAN)))
+        },
+        Some(|vm, c| {
+            let x = vm.to_number(&c.arg(0))?;
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            if x.is_infinite() {
+                return vm.type_error("valueAsNumber can't be infinite");
+            }
+            let ty = with_doc(vm, &h, n.doc, |d| d.input_type(n.id))?;
+            if !bb_dom::validity::is_numeric(ty) {
+                return crate::exception::throw(
+                    vm,
+                    "InvalidStateError",
+                    "valueAsNumber doesn't apply to this input",
+                );
+            }
+            let v = if x.is_nan() { String::new() } else { number_to_value(ty, x).unwrap_or_default() };
+            set_input_value(vm, &h, n, &v)?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(
+        vm,
+        proto,
+        "valueAsDate",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            let t = with_doc(vm, &h, n.doc, |d| {
+                bb_dom::validity::value_to_date_ms(d.input_type(n.id), &d.control_value(n.id))
+            })?;
+            // A time value outside a Date's range (ECMA-262 TimeClip) is none.
+            Ok(match t.filter(|t| t.abs() <= 8.64e15) {
+                Some(t) => Value::Object(vm.new_date(t)),
+                None => Value::Null,
+            })
+        },
+        Some(|vm, c| {
+            let v = c.arg(0);
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            let ty = with_doc(vm, &h, n.doc, |d| d.input_type(n.id))?;
+            if !matches!(ty, T::Date | T::Month | T::Week | T::Time) {
+                return crate::exception::throw(
+                    vm,
+                    "InvalidStateError",
+                    "valueAsDate doesn't apply to this input",
+                );
+            }
+            let t = match &v {
+                Value::Null => None,
+                Value::Object(o) => match vm.heap.obj(*o).kind {
+                    bb_js::vm::heap::Kind::Date(t) => Some(t),
+                    _ => return vm.type_error("valueAsDate must be a Date or null"),
+                },
+                _ => return vm.type_error("valueAsDate must be a Date or null"),
+            };
+            let s = t.and_then(|t| bb_dom::validity::date_ms_to_value(ty, t)).unwrap_or_default();
+            set_input_value(vm, &h, n, &s)?;
+            Ok(Value::Undefined)
+        }),
+    );
+    for (name, up) in [("stepUp", true), ("stepDown", false)] {
+        let f = if up { step_up as fn(&mut Vm, NativeCall) -> R } else { step_down };
+        op(vm, proto, name, 0, f);
+    }
+}
+
+fn step_up(vm: &mut Vm, c: NativeCall) -> R {
+    step(vm, c, true)
+}
+
+fn step_down(vm: &mut Vm, c: NativeCall) -> R {
+    step(vm, c, false)
+}
+
+/// stepUp(n) / stepDown(n) (HTML §4.10.5.4 "step up" and "step down").
+fn step(vm: &mut Vm, c: NativeCall, up: bool) -> R {
+    // (optional long n = 1)
+    let k = match c.arg(0) {
+        Value::Undefined => 1,
+        v => vm.to_int32(&v)?,
+    };
+    let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+    let (r, ty) = with_doc(vm, &h, n.doc, |d| (d.step_input(n.id, f64::from(k), up), d.input_type(n.id)))?;
+    match r {
+        Err(name) => crate::exception::throw(vm, name, "stepUp() and stepDown() don't apply to this input"),
+        Ok(None) => Ok(Value::Undefined),
+        Ok(Some(x)) => {
+            if let Some(s) = number_to_value(ty, x) {
+                set_input_value(vm, &h, n, &s)?;
+            }
+            Ok(Value::Undefined)
+        }
+    }
 }
 
 pub fn setup_button(vm: &mut Vm, proto: ObjRef) {

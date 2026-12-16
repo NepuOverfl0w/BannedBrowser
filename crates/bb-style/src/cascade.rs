@@ -468,7 +468,15 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::OutOfRange => self.doc.out_of_range(self.id) == Some(true),
             PseudoClass::Scope => self.is_root(),
             PseudoClass::Default => e.has_attr("checked") || e.has_attr("selected"),
-            PseudoClass::Target | PseudoClass::Indeterminate => false,
+            // HTML §4.16.3: a checkbox whose indeterminate IDL attribute is true, or a progress
+            // element without a value.
+            PseudoClass::Indeterminate => {
+                (e.is_html("input")
+                    && self.doc.input_type(self.id) == bb_dom::InputType::Checkbox
+                    && self.doc.indeterminate(self.id))
+                    || (e.is_html("progress") && !e.has_attr("value"))
+            }
+            PseudoClass::Target => false,
             _ => false,
         }
     }

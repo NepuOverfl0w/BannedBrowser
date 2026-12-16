@@ -136,3 +136,32 @@ fn legacy_webkit_aliases_set_their_property() {
     );
     assert_eq!(got, "filter: grayscale(20%);|grayscale(20%)|none|none|box-shadow: none;");
 }
+
+#[test]
+fn input_numbers_dates_and_steps() {
+    // HTML §4.10.5.4: valueAsNumber, valueAsDate, stepUp/stepDown; range sanitization;
+    // cloning steps.
+    let got = eval(
+        "const i = document.createElement('input'); i.type = 'number'; const out = []; \
+         i.value = '1.5'; out.push(i.valueAsNumber); i.valueAsNumber = 2.25; out.push(i.value); \
+         i.step = '0.1'; i.value = '0.2'; i.stepUp(); out.push(i.value); i.stepDown(3); out.push(i.value); \
+         i.step = 'any'; try { i.stepUp(); } catch (e) { out.push(e.name); } \
+         const d = document.createElement('input'); d.type = 'date'; d.value = '2024-02-29'; \
+         out.push(d.valueAsNumber, d.valueAsDate.toISOString()); d.stepUp(1); out.push(d.value); \
+         d.valueAsDate = new Date(Date.UTC(2000, 0, 31)); out.push(d.value); \
+         const wk = document.createElement('input'); wk.type = 'week'; wk.valueAsNumber = Date.UTC(2021, 0, 4); out.push(wk.value); \
+         const t = document.createElement('input'); t.type = 'time'; t.valueAsNumber = 45296500; out.push(t.value); \
+         const l = document.createElement('input'); l.type = 'datetime-local'; l.value = '2014-01-01 11:11'; out.push(l.value); \
+         const r = document.createElement('input'); r.type = 'range'; r.min = '2'; r.max = '7'; out.push(r.value); \
+         r.value = '100'; out.push(r.value); \
+         const tx = document.createElement('input'); try { tx.valueAsNumber = 1; } catch (e) { out.push(e.name); } \
+         const c = document.createElement('input'); c.type = 'checkbox'; c.checked = true; c.indeterminate = true; \
+         const cc = c.cloneNode(); out.push(cc.checked, cc.indeterminate); \
+         out.join('|')",
+    );
+    assert_eq!(
+        got,
+        "1.5|2.25|0.3|0|InvalidStateError|1709164800000|2024-02-29T00:00:00.000Z|2024-03-01|2000-01-31|\
+         2021-W01|12:34:56.5|2014-01-01T11:11|5|7|InvalidStateError|true|true"
+    );
+}

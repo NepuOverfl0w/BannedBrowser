@@ -27,6 +27,8 @@ pub(crate) struct FormState {
     pub(crate) custom_validity: HashMap<NodeId, String>,
     /// Controls whose value was last changed by a user edit.
     pub(crate) user_edited: std::collections::HashSet<NodeId>,
+    /// Inputs whose indeterminate IDL attribute is true (HTML §4.10.5.4).
+    indeterminate: std::collections::HashSet<NodeId>,
 }
 
 impl Clone for FormState {
@@ -43,6 +45,7 @@ impl Clone for FormState {
             face: self.face.clone(),
             custom_validity: self.custom_validity.clone(),
             user_edited: self.user_edited.clone(),
+            indeterminate: self.indeterminate.clone(),
         }
     }
 }
@@ -266,6 +269,15 @@ pub(crate) fn is_valid_float(s: &str) -> bool {
 }
 
 /// §4.10.5.1 value sanitization algorithms for the types we edit as text.
+/// The best representation of `x` as a floating-point number (HTML §2.3.4.3; as JavaScript's
+/// Number to String for the values ranges hold).
+pub fn format_number(x: f64) -> String {
+    if x == 0.0 {
+        return "0".into();
+    }
+    format!("{x}")
+}
+
 pub fn sanitize_value(ty: InputType, v: &str) -> String {
     match ty {
         InputType::Text | InputType::Search | InputType::Tel | InputType::Password => strip_newlines(v),
@@ -281,7 +293,11 @@ pub fn sanitize_value(ty: InputType, v: &str) -> String {
         }
         // §4.10.5.1.7–11: a value that isn't a valid date, month, week, time or local
         // date-time string becomes the empty string.
-        InputType::Date | InputType::Month | InputType::Week | InputType::Time | InputType::DateTimeLocal => {
+        // §4.10.5.1.12: a local date and time becomes its normalized form ("T", shortest time).
+        InputType::DateTimeLocal => crate::validity::to_number(ty, v)
+            .and_then(|n| crate::validity::number_to_value(ty, n))
+            .unwrap_or_default(),
+        InputType::Date | InputType::Month | InputType::Week | InputType::Time => {
             if crate::validity::to_number(ty, v).is_some() {
                 v.to_string()
             } else {
@@ -311,6 +327,48 @@ impl Document {
         self.is_html(el, "textarea") || (self.is_html(el, "input") && self.input_type(el).is_text_entry())
     }
 
+    /// §4.10.5.1.13 the range state's value sanitization: not a valid number becomes the
+    /// default (the middle of the range, or the minimum when the maximum is below it); then
+    /// the value is clamped to the range and moved to the nearest allowed step (the higher
+    /// one on a tie).
+    fn sanitize_range(&self, el: NodeId, v: &str) -> String {
+        let (min, max) = self.input_range(el);
+        let (lo, hi) = (min.unwrap_or(0.0), max.unwrap_or(100.0));
+        let mut x = if is_valid_float(v) {
+            v.parse::<f64>().unwrap_or(f64::NAN)
+        } else if hi < lo {
+            lo
+        } else {
+            lo + (hi - lo) / 2.0
+        };
+        if !x.is_finite() {
+            x = lo + (hi - lo) / 2.0;
+        }
+        x = x.max(lo);
+        if hi >= lo {
+            x = x.min(hi);
+        }
+        if let Some(step) = self.allowed_step(el) {
+            let base = self.step_base(el);
+            if crate::step::mismatch(x, base, step) {
+                let k = ((x - base) / step).round();
+                let mut c = base + k * step;
+                // Ties go up; stay inside the range.
+                if ((x - base) / step).fract().abs() == 0.5 {
+                    c = base + ((x - base) / step).ceil() * step;
+                }
+                if c > hi && hi >= lo {
+                    c -= step;
+                }
+                if c < lo {
+                    c += step;
+                }
+                x = crate::validity::round_to_step(c, base, step);
+            }
+        }
+        format_number(x)
+    }
+
     /// The control's current value (§4.10.5.4 for inputs, §4.10.11 "raw value" for textareas;
     /// LF line breaks). For inputs in the "default" mode it is the `value` attribute (or ""),
     /// in "default/on" (checkbox, radio) the attribute or "on".
@@ -333,7 +391,8 @@ impl Document {
             if let Some(v) = self.form_state.values.get(&el) {
                 return v.clone();
             }
-            return sanitize_value(ty, self.attr(el, "value").unwrap_or(""));
+            let v = sanitize_value(ty, self.attr(el, "value").unwrap_or(""));
+            return if ty == InputType::Range { self.sanitize_range(el, &v) } else { v };
         }
         match ty {
             InputType::Checkbox | InputType::Radio => self.attr(el, "value").unwrap_or("on").to_string(),
@@ -365,7 +424,13 @@ impl Document {
             return;
         }
         let v = if self.is_html(el, "input") {
-            sanitize_value(self.input_type(el), value)
+            let ty = self.input_type(el);
+            let v = sanitize_value(ty, value);
+            if ty == InputType::Range {
+                self.sanitize_range(el, &v)
+            } else {
+                v
+            }
         } else {
             crate::normalize_newlines(value)
         };
@@ -464,6 +529,43 @@ impl Document {
             }
         }
         s
+    }
+
+    /// HTML §4.10.5 / §4.10.11 cloning steps: a cloned input or textarea gets its source's
+    /// value and checkedness with their dirty flags.
+    pub fn copy_control_state(&mut self, from: NodeId, to: NodeId) {
+        if !(self.is_html(from, "input") || self.is_html(from, "textarea")) {
+            return;
+        }
+        if let Some(v) = self.form_state.values.get(&from).cloned() {
+            self.form_state.values.insert(to, v);
+        }
+        if let Some(c) = self.form_state.checked.get(&from).copied() {
+            self.form_state.checked.insert(to, c);
+        }
+        if self.form_state.user_edited.contains(&from) {
+            self.form_state.user_edited.insert(to);
+        }
+        if self.form_state.indeterminate.contains(&from) {
+            self.form_state.indeterminate.insert(to);
+        }
+    }
+
+    /// An input's indeterminate IDL state (it only changes how a checkbox looks).
+    pub fn indeterminate(&self, el: NodeId) -> bool {
+        self.form_state.indeterminate.contains(&el)
+    }
+
+    pub fn set_indeterminate(&mut self, el: NodeId, on: bool) {
+        let changed = if on {
+            self.form_state.indeterminate.insert(el)
+        } else {
+            self.form_state.indeterminate.remove(&el)
+        };
+        if changed {
+            self.mark_style_dirty(el);
+            self.generation += 1;
+        }
     }
 
     /// An `<output>`'s default value override (HTML §4.10.12; None when null).

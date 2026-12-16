@@ -645,6 +645,12 @@ pub fn clone_node_with(
         return Ok(NodeRef { doc: nd, id: Document::ROOT });
     }
     let (id, pairs) = with_doc_mut(vm, h, n.doc, |d| d.clone_node_pairs(n.id, deep))?;
+    // HTML §4.10.5 / §4.10.11 cloning steps: form controls keep their values.
+    with_doc_mut(vm, h, n.doc, |d| {
+        for &(a, b) in &pairs {
+            d.copy_control_state(a, b);
+        }
+    })?;
     let pairs: Vec<(NodeRef, NodeRef)> = pairs.into_iter().map(|(a, b)| (n.with(a), n.with(b))).collect();
     // HTML §4.12.1 cloning steps: a script's "already started" goes with its clone.
     let started: Vec<u64> = {

@@ -172,6 +172,137 @@ pub(crate) fn to_number(ty: InputType, s: &str) -> Option<f64> {
     }
 }
 
+/// Civil date (year, month, day) of `days` since 1970-01-01 (proleptic Gregorian).
+fn civil_from_days(days: i128) -> (i128, i128, i128) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// §2.3.5.4 a valid normalized time string for `ms` since midnight: the shortest form.
+fn time_string(ms: f64) -> String {
+    let total = ms.round() as i64;
+    let (h, rest) = (total / 3_600_000, total % 3_600_000);
+    let (mi, rest) = (rest / 60_000, rest % 60_000);
+    let (s, milli) = (rest / 1000, rest % 1000);
+    let mut out = format!("{h:02}:{mi:02}");
+    if s != 0 || milli != 0 {
+        out.push_str(&format!(":{s:02}"));
+        if milli != 0 {
+            out.push_str(format!(".{milli:03}").trim_end_matches('0'));
+        }
+    }
+    out
+}
+
+fn date_string(days: i128) -> Option<String> {
+    let (y, m, d) = civil_from_days(days);
+    (y >= 1).then(|| format!("{y:04}-{m:02}-{d:02}"))
+}
+
+/// §4.10.5.1 "convert a number to a string" for the date and time types (number and range
+/// numbers are the JavaScript Number to String conversion, which the host does).
+pub fn number_to_value(ty: InputType, n: f64) -> Option<String> {
+    // Beyond a Date's range (ECMA-262 TimeClip) there is no such date or time.
+    if !n.is_finite() || (!matches!(ty, InputType::Month | InputType::Time) && n.abs() > 8.64e15) {
+        return None;
+    }
+    const DAY: f64 = 86_400_000.0;
+    match ty {
+        InputType::Date => date_string((n / DAY).floor() as i128),
+        InputType::Month => {
+            let months = n.floor() as i128;
+            let y = 1970 + months.div_euclid(12);
+            (y >= 1).then(|| format!("{y:04}-{:02}", months.rem_euclid(12) + 1))
+        }
+        InputType::Week => {
+            let days = (n / DAY).floor() as i128;
+            // The ISO week of that day: its Thursday decides the year.
+            let dow = (days + 3).rem_euclid(7); // 0 = Monday
+            let thursday = days - dow + 3;
+            let (y, _, _) = civil_from_days(thursday);
+            let jan1 = days_from_civil(y as i64, 1, 1);
+            let week = (thursday - jan1) / 7 + 1;
+            (y >= 1).then(|| format!("{y:04}-W{week:02}"))
+        }
+        InputType::Time => Some(time_string(n.rem_euclid(DAY))),
+        InputType::DateTimeLocal => {
+            let days = (n / DAY).floor() as i128;
+            Some(format!("{}T{}", date_string(days)?, time_string(n - days as f64 * DAY)))
+        }
+        _ => None,
+    }
+}
+
+/// §4.10.5.1 "convert a string to a Date object": the time value (ms since the epoch) the
+/// date, month, week or time value names.
+pub fn value_to_date_ms(ty: InputType, s: &str) -> Option<f64> {
+    match ty {
+        InputType::Date | InputType::Week | InputType::Time => to_number(ty, s),
+        InputType::Month => {
+            let (y, m) = parse_month(s)?;
+            Some((days_from_civil(y, m, 1) * 86_400_000) as f64)
+        }
+        _ => None,
+    }
+}
+
+/// §4.10.5.1 "convert a Date object to a string" for time value `t`.
+pub fn date_ms_to_value(ty: InputType, t: f64) -> Option<String> {
+    if !t.is_finite() {
+        return None;
+    }
+    match ty {
+        InputType::Date | InputType::Week | InputType::Time => number_to_value(ty, t),
+        InputType::Month => {
+            let (y, m, _) = civil_from_days((t / 86_400_000.0).floor() as i128);
+            (y >= 1).then(|| format!("{y:04}-{m:02}"))
+        }
+        _ => None,
+    }
+}
+
+/// Whether valueAsNumber, stepUp() and stepDown() apply to an input of type `ty`.
+pub fn is_numeric(ty: InputType) -> bool {
+    step_params(ty).is_some()
+}
+
+/// Digits after the decimal point in `x`'s shortest representation.
+fn decimals(x: f64) -> i32 {
+    let s = x.abs().to_string();
+    let (coefficient, exponent) = s.split_once('e').unwrap_or((&s, "0"));
+    let frac = coefficient.split_once('.').map_or(0, |(_, f)| f.len() as i32);
+    (frac - exponent.parse::<i32>().unwrap_or(0)).max(0)
+}
+
+/// `x` rounded to the decimals of `base` and `step`.
+pub(crate) fn round_to_step(x: f64, base: f64, step: f64) -> f64 {
+    round_like(x, base, step)
+}
+
+/// `x` rounded to the decimals of `base` and `step` (so 0.1 steps give 0.3, not
+/// 0.30000000000000004).
+fn round_like(x: f64, base: f64, step: f64) -> f64 {
+    let d = decimals(base).max(decimals(step));
+    if d > 15 {
+        return x;
+    }
+    let p = 10f64.powi(d);
+    let r = (x * p).round() / p;
+    if r.is_finite() {
+        r
+    } else {
+        x
+    }
+}
+
 /// (default step, step scale factor, default step base) for types with a step (§4.10.5.4).
 fn step_params(ty: InputType) -> Option<(f64, f64, f64)> {
     Some(match ty {
@@ -357,6 +488,109 @@ impl Document {
             }
         }
         v
+    }
+
+    /// §4.10.5.4 the input's allowed value step (None: "any"), in the type's number units.
+    pub fn allowed_step(&self, el: NodeId) -> Option<f64> {
+        let ty = self.input_type(el);
+        let (def_step, scale, _) = step_params(ty)?;
+        let step = match self.attr(el, "step").map(str::trim) {
+            Some(s) if s.eq_ignore_ascii_case("any") => return None,
+            Some(s) => match s.parse::<f64>() {
+                Ok(x) if x.is_finite() && x > 0.0 && crate::forms::is_valid_float(s) => x,
+                _ => def_step,
+            },
+            None => def_step,
+        };
+        // Dates, months and weeks step by whole units.
+        let step = if matches!(ty, InputType::Date | InputType::Month | InputType::Week) {
+            step.round().max(1.0)
+        } else {
+            step
+        };
+        Some(step * scale)
+    }
+
+    /// §4.10.5.4 the step base: the minimum, else the value attribute, else the type's default.
+    pub fn step_base(&self, el: NodeId) -> f64 {
+        let ty = self.input_type(el);
+        let def = step_params(ty).map_or(0.0, |p| p.2);
+        self.attr(el, "min")
+            .and_then(|m| to_number(ty, m))
+            .or_else(|| self.attr(el, "value").and_then(|v| to_number(ty, v)))
+            .unwrap_or(def)
+    }
+
+    /// §4.10.5.1 the minimum and maximum (range inputs default to 0 and 100).
+    pub fn input_range(&self, el: NodeId) -> (Option<f64>, Option<f64>) {
+        let ty = self.input_type(el);
+        let min = self.attr(el, "min").and_then(|m| to_number(ty, m));
+        let max = self.attr(el, "max").and_then(|m| to_number(ty, m));
+        if ty == InputType::Range {
+            let lo = min.unwrap_or(0.0);
+            return (Some(lo), Some(max.unwrap_or(100.0).max(lo)));
+        }
+        (min, max)
+    }
+
+    /// The input's value as a number (§4.10.5.4 valueAsNumber; None for NaN).
+    pub fn value_as_number(&self, el: NodeId) -> Option<f64> {
+        to_number(self.input_type(el), &self.control_value(el))
+    }
+
+    /// §4.10.5.4 "step up"/"step down" by `n` steps: the new value as a number, Ok(None) to
+    /// leave the value alone, or Err with the exception name.
+    pub fn step_input(&self, el: NodeId, n: f64, up: bool) -> Result<Option<f64>, &'static str> {
+        let ty = self.input_type(el);
+        if !is_numeric(ty) {
+            return Err("InvalidStateError");
+        }
+        let Some(step) = self.allowed_step(el) else { return Err("InvalidStateError") };
+        let base = self.step_base(el);
+        let (min, max) = self.input_range(el);
+        if let (Some(lo), Some(hi)) = (min, max) {
+            if lo > hi {
+                return Ok(None);
+            }
+            // No step-aligned value between them.
+            let first = base + ((lo - base) / step).ceil() * step;
+            if round_like(first, base, step) > hi {
+                return Ok(None);
+            }
+        }
+        let current = self.value_as_number(el);
+        let value = current.unwrap_or(0.0);
+        let before = value;
+        let mut value = if crate::step::mismatch(value, base, step) {
+            let k = (value - base) / step;
+            let k = if up { k.ceil() } else { k.floor() };
+            let k = if up && base + k * step <= value {
+                k + 1.0
+            } else if !up && base + k * step >= value {
+                k - 1.0
+            } else {
+                k
+            };
+            base + k * step
+        } else {
+            value + if up { step * n } else { -step * n }
+        };
+        value = round_like(value, base, step);
+        if let Some(lo) = min {
+            if value < lo {
+                value = round_like(base + ((lo - base) / step).ceil() * step, base, step);
+            }
+        }
+        if let Some(hi) = max {
+            if value > hi {
+                value = round_like(base + ((hi - base) / step).floor() * step, base, step);
+            }
+        }
+        // (A value that was empty can't step the wrong way: it moves into the range.)
+        if current.is_some() && ((up && value < before) || (!up && value > before)) {
+            return Ok(None);
+        }
+        Ok(Some(value))
     }
 
     fn length_checks(&self, el: NodeId, value: &str, v: &mut Validity) {
