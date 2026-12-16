@@ -270,6 +270,8 @@ pub enum Task {
     Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
     Toggle(NodeRef, u64),
+    /// A popover's toggle event task (HTML §6.12), with its number.
+    PopoverToggle(NodeRef, u64),
     /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
     /// image data".
     ImageLoad(NodeRef, u64),
@@ -532,8 +534,13 @@ pub struct Host {
     pub frames: RefCell<crate::frames::FrameState>,
     /// HTML §7.2.2 the window's current event.
     pub current_event: Cell<Option<ObjRef>>,
+    /// Set while the WPT runner's `test_driver` input dispatches a trusted click: the runner
+    /// is the browser there, so the click gets the DOM's activation behavior (DOM §2.9).
+    pub driver_click: Cell<bool>,
     /// Queued details toggle event tasks (HTML §4.11.1).
     pub toggles: RefCell<crate::details::Toggles>,
+    /// The popovers of the window's document (HTML §6.12).
+    pub popovers: RefCell<crate::popover::State>,
     /// A focus change scripts made in the window's document, including its scroll policy.
     pub focus_request: Cell<Option<crate::focus::FocusRequest>>,
     pub autofocus_processed: Cell<bool>,
@@ -572,6 +579,9 @@ pub struct Nodes {
     pub submitting_forms: RefCell<HashSet<NodeRef>>,
     /// A file input's current FileList: native live selection and traced wrapper.
     pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
+    /// Popover invokers' explicitly set `popoverTargetElement`s (HTML §2.6.2
+    /// "explicitly set attr-element"), by packed invoker and target.
+    pub popover_targets: RefCell<HashMap<u64, u64>>,
     /// Mutation observers and the nodes they observe (DOM §4.3).
     pub mo: RefCell<crate::mutation::State>,
     /// Ranges' boundary points, by the objects' payloads (DOM §5).
@@ -743,6 +753,7 @@ impl Host {
             dirty_docs: RefCell::default(),
             submitting_forms: RefCell::new(HashSet::new()),
             input_files: RefCell::default(),
+            popover_targets: RefCell::default(),
             mo: RefCell::default(),
             ranges: RefCell::default(),
             traversers: RefCell::default(),
@@ -830,7 +841,9 @@ impl Host {
             fonts: RefCell::default(),
             frames: RefCell::default(),
             current_event: Cell::new(None),
+            driver_click: Cell::new(false),
             toggles: RefCell::default(),
+            popovers: RefCell::default(),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
             import_map: RefCell::default(),
@@ -884,6 +897,7 @@ impl Host {
                 | Task::Navigate(..)
                 | Task::Submit(..)
                 | Task::Toggle(..)
+                | Task::PopoverToggle(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
                 | Task::Close

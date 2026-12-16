@@ -1255,8 +1255,10 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
     // Step 3: a script's click event gets the activation behavior of its target (or the
     // nearest inclusive ancestor in its path with one); the browser does that itself for
     // trusted clicks.
+    // (The WPT runner's emulated input is the browser's own: its clicks activate too.)
+    let driver = h.driver_click.replace(false);
     let is_activation = ty == "click"
-        && f0 & TRUSTED == 0
+        && (f0 & TRUSTED == 0 || driver)
         && matches!(vm.host_data(&Value::Object(e)), Some((c, _)) if c == C::MouseEvent as u32);
     let mut activation: Option<NodeRef> = None;
     let has_activation = |vm: &mut Vm, v: &Value| -> JsResult<Option<NodeRef>> {
@@ -1579,6 +1581,7 @@ pub(crate) const HANDLERS: &[&str] = &[
     "onabort",
     "onauxclick",
     "onbeforeinput",
+    "onbeforetoggle",
     "onblur",
     "oncancel",
     "oncanplay",
@@ -2021,7 +2024,13 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     for (name, v) in fields {
         set_field(vm, e, name, v);
     }
-    let r = dispatch(vm, &h, e, target)?;
+    let target_node = node_of(vm, &target).filter(|n| n.doc == h.main()).map(|n| n.id);
+    crate::popover::pointer_event(vm, &h, &ty, target_node)?;
+    h.driver_click.set(ty == "click");
+    let r = dispatch(vm, &h, e, target);
+    h.driver_click.set(false);
+    let r = r?;
+    crate::popover::input_event(vm, &h, &ty, key.as_deref(), target_node, r)?;
     crate::fullscreen::key_event(vm, &h, &ty, key.as_deref())?;
     Ok(Value::Bool(r))
 }

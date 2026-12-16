@@ -9,6 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/popovers/`; `bb-webapi`'s `popover` test covers showing,
+  hiding, events, invokers, removal and attribute changes. The runner's `test_driver`
+  clicks now run the DOM's activation behavior (the runner stands in for the browser,
+  whose own clicks activate), so its clicks press buttons, follow labels and invoke
+  popovers.
 - WPT now covers `html/semantics/forms/` `the-output-element/`, `the-meter-element/`,
   `the-progress-element/` and `the-label-element/`; `bb-webapi`'s `form_values` test
   covers progress, meter and output values, labels, the options collection and the editing
@@ -92,6 +97,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Popovers (HTML §6.12, `popover.rs`): the `popover` attribute (auto, manual and hint),
+  `showPopover()`, `hidePopover()` and `togglePopover()` with a `source`, cancelable
+  `beforetoggle` and coalesced `toggle` events (ToggleEvent's `source`, `onbeforetoggle`),
+  the auto and hint popover stacks (nested popovers, an auto popover inside a hint joining
+  the hint stack), focusing a popover's autofocus delegate and restoring focus,
+  `:popover-open` with the UA style sheet's popover rules, light dismiss (a press outside,
+  Escape), hiding on removal or when the attribute changes, and `popovertarget` invokers on
+  buttons (`popoverTargetElement`, `popoverTargetAction`).
 - Form control values and labels: HTMLProgressElement's `value`, `max` and `position`
   (HTML §4.10.13), HTMLMeterElement's `value`, `min`, `max`, `low`, `high` and `optimum`
   (HTML §4.10.14), HTMLOutputElement's `defaultValue` (with its default value override,
@@ -929,6 +942,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- An `<input type=button>` has activation behavior, a `<button>` with an invalid `type` is
+  a submit button, and a label without a labeled control has no activation behavior (so a
+  button around it is activated).
 - Clicking an input inside a label no longer recurses until the stack overflows: a label
   does nothing for clicks aimed at interactive content inside it (HTML §4.10.4), doesn't
   click a disabled control, and doesn't run again for the click it sends to a

@@ -227,6 +227,7 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     setup_editing_attrs(vm, proto);
+    crate::popover::setup_html_element(vm, proto);
     attr(vm, proto, "innerText", inner_text_get, Some(inner_text_set));
     attr(vm, proto, "outerText", inner_text_get, Some(outer_text_set));
     op(vm, proto, "click", 0, |vm, c| {
@@ -1030,6 +1031,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "maxLength", "maxlength", Long(-1));
             reflect(vm, proto, "minLength", "minlength", Long(-1));
             crate::forms::setup_input(vm, proto);
+            crate::popover::setup_invoker(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLButtonElement => {
@@ -1037,6 +1039,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "disabled", "disabled", Bool);
             reflect(vm, proto, "formNoValidate", "formnovalidate", Bool);
             crate::forms::setup_button(vm, proto);
+            crate::popover::setup_invoker(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLSelectElement => {

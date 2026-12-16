@@ -46,6 +46,8 @@ pub enum PseudoClass {
     FocusWithin,
     /// Fullscreen §5.1 `:fullscreen`: an element whose fullscreen flag is set.
     Fullscreen,
+    /// HTML §6.12 `:popover-open`: a popover element in the showing state.
+    PopoverOpen,
     Target,
     Checked,
     Disabled,
@@ -421,6 +423,7 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
         "focus-visible" => P::FocusVisible,
         "focus-within" => P::FocusWithin,
         "fullscreen" => P::Fullscreen,
+        "popover-open" => P::PopoverOpen,
         "target" => P::Target,
         "checked" => P::Checked,
         "disabled" => P::Disabled,

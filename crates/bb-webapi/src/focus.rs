@@ -132,6 +132,22 @@ fn focus(vm: &mut Vm, c: NativeCall) -> R {
     Ok(Value::Undefined)
 }
 
+/// HTML §6.6.4 "focusing steps" for `n` run by the user agent's own algorithms (popovers):
+/// its focus target, if it is a rendered focusable area.
+pub fn focusing_steps(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    let (target, old, connected) =
+        with_doc(vm, h, n.doc, |d| (d.focus_target(n.id), d.focused(), d.is_connected(n.id)))?;
+    let Some(t) = target else { return Ok(()) };
+    if !connected || !rendered(vm, h, n.with(t))? {
+        return Ok(());
+    }
+    update(vm, h, n.doc, old, Some(t))?;
+    if n.doc == h.main() {
+        request(h, with_doc(vm, h, h.main(), |d| d.focused())?, false);
+    }
+    Ok(())
+}
+
 /// blur() (§6.6.5): if the element is focused, focus moves to the viewport.
 fn blur(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, C::Element)?;

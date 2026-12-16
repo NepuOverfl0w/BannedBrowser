@@ -229,8 +229,6 @@ custom-elements/reactions/Animation.html	Animation.animate must enqueue an attri
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
-custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when adding popover content attribute
-custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/HTMLOptionElement.html	selected on HTMLOptionElement must enqueue connectedCallback when cloning a custom element into selectedcontent
 custom-elements/reactions/HTMLOptionsCollection.html	selectedIndex on HTMLOptionsCollection must enqueue connectedCallback when cloning a custom element into selectedcontent
 custom-elements/reactions/HTMLSelectElement.html	selectedIndex on HTMLSelectElement must enqueue connectedCallback when cloning a custom element into selectedcontent
@@ -679,7 +677,6 @@ dom/nodes/moveBefore/moveBefore-shadow-root.html	moveBefore() preserves active f
 dom/nodes/moveBefore/moveBefore-size-query.html	moveBefore() between different size containers invalidates target
 dom/nodes/moveBefore/nonce.html	Element nonce content attribute is not cleared after move
 dom/nodes/moveBefore/pointer-events.html	Pointer capture should not be released when moving
-dom/nodes/moveBefore/popover-preserve.html	when reparenting an open popover, it shouldn't be closed automatically
 dom/nodes/moveBefore/relevant-mutations.html	*
 dom/nodes/moveBefore/relevant-mutations.html	Moving <img> into a <picture> triggers a relevant mutation on the <img>, loading <source>
 dom/nodes/moveBefore/relevant-mutations.html	Moving <source> out of <picture> triggers a relevant mutation on sibling <img>
@@ -1336,9 +1333,6 @@ fullscreen/api/element-request-fullscreen-svg-rect.html	Element#requestFullscree
 fullscreen/api/element-request-fullscreen-svg-svg.html	Element#requestFullscreen() for SVG svg element
 fullscreen/api/element-request-fullscreen-without-user-activation.tentative.https.html	Element#requestFullscreen() resolves without user activation with permission
 fullscreen/api/fullscreen-display-contents.html	         Test that display:contents on fullscreen elements acts like         display:block     
-fullscreen/api/fullscreen-hides-popovers.html	*
-fullscreen/api/fullscreen-hides-popovers.html	fullscreen-an-element: hides auto popovers but leaves manual popovers open
-fullscreen/api/fullscreen-hides-popovers.html	fullscreen-an-element: hides open auto popover when fullscreening a non-popover element
 fullscreen/api/fullscreen-reordering.html	Requesting fullscreen on A, then B, then A
 fullscreen/api/fullscreen-request-preconditions.html	*
 fullscreen/api/fullscreen-request-preconditions.html	requestFullscreen: rejects when the element is a popover in showing state
@@ -3570,10 +3564,6 @@ html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html	
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label.click() is not trusted
-html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on alt click
-html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on click
-html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on meta click
-html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on shift click
 html/semantics/interactive-elements/the-details-element/auto-expand-details-element-fragment.html	auto-expand-details-element-fragment
 html/semantics/interactive-elements/the-details-element/closed-details-layout-apis.tentative.html	Verifies the layout results of elements inside a closed <details> based on the usage of content-visibility:hidden.
 html/semantics/interactive-elements/the-details-element/details-keyboard-activation.html	Details activation with space bar
@@ -3582,6 +3572,449 @@ html/semantics/interactive-elements/the-details-element/details-toggle-source.ht
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: details.open.
 html/semantics/interactive-elements/the-details-element/name-attribute.html	mutation event and toggle event order
+html/semantics/popovers/light-dismiss-event-ordering.tentative.html	Tests the order of pointer/mouse events during popover light dismiss.
+html/semantics/popovers/light-dismiss-remove-target.html	Light dismiss should still happen if the clicked element is removed during pointerdown.
+html/semantics/popovers/popover-anchor-display-none.tentative.html	Tests that a popover can be anchored to an unrendered element.
+html/semantics/popovers/popover-anchor-multicol-display.html	.target 1
+html/semantics/popovers/popover-anchor-multicol-display.html	.target 2
+html/semantics/popovers/popover-anchor-nesting.tentative.html	Nested popovers (inside anchor elements) do not affect light dismiss
+html/semantics/popovers/popover-attribute-all-elements.html	A <a popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <a> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <abbr popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <abbr> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <address popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <address> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <article popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <article> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <aside popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <aside> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <b popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <b> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <bdi popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <bdi> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <bdo popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <bdo> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <blockquote popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <blockquote> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <body popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <body> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <button popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <button> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <canvas popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <canvas> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <caption popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <caption> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <cite popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <cite> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <code popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <code> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <col popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <col> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <colgroup popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <colgroup> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <data popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <data> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dd popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dd> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <del popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <del> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <details popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <details> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dfn popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dfn> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <div popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <div> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dl popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dl> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dt popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <dt> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <em popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <em> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <fieldset popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <fieldset> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <figcaption popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <figcaption> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <figure popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <figure> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <footer popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <footer> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <form popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <form> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h1 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h1> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h2 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h2> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h3 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h3> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h4 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h4> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h5 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h5> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h6 popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <h6> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <header popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <header> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <hr popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <hr> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <html popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <html> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <i popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <i> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <iframe popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <iframe> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <img popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <img> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <input popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <input> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ins popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ins> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <kbd popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <kbd> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <label popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <label> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <legend popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <legend> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <li popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <li> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <main popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <main> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <map popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <map> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <mark popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <mark> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <menu popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <menu> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <meter popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <meter> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <nav popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <nav> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <object popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <object> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ol popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ol> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <output popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <output> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <p popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <p> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <pre popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <pre> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <progress popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <progress> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <q popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <q> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <rt popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <rt> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ruby popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ruby> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <s popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <s> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <samp popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <samp> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <search popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <search> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <section popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <section> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <select popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <select> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <small popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <small> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <source popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <source> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <span popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <span> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <strong popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <strong> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <sub popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <sub> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <summary popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <summary> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <sup popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <sup> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <table popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <table> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tbody popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tbody> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <td popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <td> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <textarea popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <textarea> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tfoot popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tfoot> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <th popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <th> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <thead popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <thead> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <time popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <time> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tr popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <tr> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <track popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <track> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <u popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <u> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ul popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <ul> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <var popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <var> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <video popover> should behave as a popover.
+html/semantics/popovers/popover-attribute-all-elements.html	A <video> element without popover attr should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	A popover=auto never matches :open or :closed
+html/semantics/popovers/popover-attribute-basic.html	A popover=hint never matches :open or :closed
+html/semantics/popovers/popover-attribute-basic.html	A popover=manual never matches :open or :closed
+html/semantics/popovers/popover-attribute-basic.html	A showing popover=auto does not match :modal
+html/semantics/popovers/popover-attribute-basic.html	A showing popover=hint does not match :modal
+html/semantics/popovers/popover-attribute-basic.html	A showing popover=manual does not match :modal
+html/semantics/popovers/popover-attribute-basic.html	Changing attribute values for popover should work
+html/semantics/popovers/popover-attribute-basic.html	Popover attribute value should be case insensitive
+html/semantics/popovers/popover-attribute-basic.html	The element <article popover="">Different element type</article> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <dialog open="">Dialog without popover attribute</dialog> should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <dialog popover="">Dialog with popover attribute</dialog> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <dialog popover="manual">Dialog with popover=manual</dialog> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="" id="boolean">Popover</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="">Popover</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="auto">Popover</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="hint">Popover</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="invalid">Invalid popover value - defaults to popover=manual</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="manual">Popover</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="popover">Invalid popover value - defaults to popover=manual</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div popover="true">Invalid popover value - defaults to popover=manual</div> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <div>Not a popover</div> should *not* behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <header popover="">Different element type</header> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <input type="text" popover="" value="Different element type"> should behave as a popover.
+html/semantics/popovers/popover-attribute-basic.html	The element <nav popover="">Different element type</nav> should behave as a popover.
+html/semantics/popovers/popover-events.html	The toggle event is still fired if the popover is removed during focus/blur
+html/semantics/popovers/popover-focus-2.html?test1	Popover focus navigation with popovertarget invocation
+html/semantics/popovers/popover-focus-2.html?test2	Popover focus navigation with command/commandfor invocation
+html/semantics/popovers/popover-focus-2.html?test3	Popover focus navigation with imperative invocation
+html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with command/commandfor invocation
+html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with imperative invocation
+html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with popovertarget invocation
+html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with command/commandfor invocation
+html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with imperative invocation
+html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with popovertarget invocation
+html/semantics/popovers/popover-focus-3.html	Popover focus returns when popover is hidden by invoker with commandfor invocation
+html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with command/commandfor invocation
+html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with imperative invocation
+html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with popovertarget invocation
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a custom-element with a slotted button inside, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a details element inside, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with form controls inside, using commandfor
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a custom-element with a slotted button inside, using commandforelement
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using commandforelement
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using commandforelement
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a details element inside, using commandforelement
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using commandforelement
+html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with form controls inside, using commandforelement
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a custom-element with a slotted button inside, using imperative
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using imperative
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using imperative
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a details element inside, using imperative
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using imperative
+html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with form controls inside, using imperative
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a custom-element with a slotted button inside, using popovertargetelement
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using popovertargetelement
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using popovertargetelement
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a details element inside, using popovertargetelement
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using popovertargetelement
+html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with form controls inside, using popovertargetelement
+html/semantics/popovers/popover-focus-across-slot.html	Popover focus behaviors in form control elements
+html/semantics/popovers/popover-focus-form-control.html	Focus navigation for form controls contained in a popover
+html/semantics/popovers/popover-focus-harness.html	Test sendShiftTab
+html/semantics/popovers/popover-focus-inert-invoker.html	Popover focus navigation with an inert invoker
+html/semantics/popovers/popover-focus-inside-shadow-dom.html	Focus behavior of popover elements inside shadow DOM
+html/semantics/popovers/popover-focus-inside-slot.html	Focus behavior of popover elements inside slot
+html/semantics/popovers/popover-focus-invoker-inside-popover.html	Popover with an internal tabindex=-1 invoker does not cause infinite recursion
+html/semantics/popovers/popover-focus-invoker-with-children.tentative.html	Focus navigation goes to popover contents and then children of popover invoker.
+html/semantics/popovers/popover-focus-invoker-with-children.tentative.html	Focus navigation goes to popover contents and then shadow root of popover invoker.
+html/semantics/popovers/popover-focus-overflow-visible.html	Popover focus navigation with overflow:visible
+html/semantics/popovers/popover-focus-slotted.html	Tabbing backwards out of a <slot popover> should not hang.
+html/semantics/popovers/popover-focus-slotted.html	Tabbing forward out of a <slot popover> should not hang.
+html/semantics/popovers/popover-focus-source-contenteditable.html	Focus navigation goes to popover after contenteditable source.
+html/semantics/popovers/popover-focus-tabindex.html	Cases where the popover invoker has different tabindex
+html/semantics/popovers/popover-focus.html	Popover button click focus test: Opening dialogs as popovers should use dialog initial focus algorithm.
+html/semantics/popovers/popover-focus.html	Popover button click focus test: Opening dialogs as popovers which have autofocus should focus the dialog.
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus child
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus empty popover
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus multiple children
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus on tabindex=0 element
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus popover
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus popover and multiple autofocus children
+html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus popover with button
+html/semantics/popovers/popover-focus.html	Popover button click focus test: default behavior - popover is not focused
+html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers should use dialog initial focus algorithm.
+html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers which have autofocus should focus the dialog.
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus child
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus empty popover
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus multiple children
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus on tabindex=0 element
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover and multiple autofocus children
+html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover with button
+html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers should use dialog initial focus algorithm.
+html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers which have autofocus should focus the dialog.
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus child
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus empty popover
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus multiple children
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus on tabindex=0 element
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover and multiple autofocus children
+html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover with button
+html/semantics/popovers/popover-focus.html	Popover focus test: default behavior - popover is not focused
+html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=auto once its iframe is removed
+html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=auto once its iframe navigates away
+html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=manual once its iframe is removed
+html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=manual once its iframe navigates away
+html/semantics/popovers/popover-hide-inactive-document.html	togglePopover() hides a showing popover=auto once its iframe is removed
+html/semantics/popovers/popover-hide-inactive-document.html	togglePopover() hides a showing popover=auto once its iframe navigates away
+html/semantics/popovers/popover-hide-inactive-document.html	togglePopover() hides a showing popover=manual once its iframe is removed
+html/semantics/popovers/popover-hide-inactive-document.html	togglePopover() hides a showing popover=manual once its iframe navigates away
+html/semantics/popovers/popover-hint-hierarchy.html	Clicking outside consistently closes both auto and hint popovers.
+html/semantics/popovers/popover-hint-hierarchy.html	Hiding an auto popover closes only its child popovers.
+html/semantics/popovers/popover-hint-hierarchy.html	Opening a hint popover closes only other non-ancestor hint popovers.
+html/semantics/popovers/popover-hint-hierarchy.html	Opening a hint popover will not hide unrelated auto popovers.
+html/semantics/popovers/popover-hint-hierarchy.html	Opening an auto popover inside a hint popover is allowed and it downgrades to hint.
+html/semantics/popovers/popover-hint-loseinterest-show-child.html	Showing a child hint popover in loseinterest should function
+html/semantics/popovers/popover-hover-active-ancestors.html	Hiding a popover restores :hover on the ancestors of slotted content it was showing.
+html/semantics/popovers/popover-hover-active-ancestors.html	Hover still applies after removing the hovered slotted content of a showing popover.
+html/semantics/popovers/popover-hover-active-ancestors.html	Removing pressed slotted content does not leave :active on the popover.
+html/semantics/popovers/popover-light-dismiss-command-edge-cases.html	commandfor with show-popover does not light dismiss an already-open popover
+html/semantics/popovers/popover-light-dismiss-command-edge-cases.html	commandfor with type=button in form and valid command does not light dismiss
+html/semantics/popovers/popover-light-dismiss-command.html	A popover inside an invoking element doesn't participate in that invoker's ancestor chain
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking inside a shadow DOM popover does not close that popover
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case)
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case, not used for invocation)
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking on invoking element, even if it wasn't used for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss-command.html	Clicking outside a shadow DOM popover should close that popover
+html/semantics/popovers/popover-light-dismiss-command.html	Ensure circular/convoluted ancestral relationships are functional
+html/semantics/popovers/popover-light-dismiss-command.html	Ensure circular/convoluted ancestral relationships are functional, with a direct showPopover()
+html/semantics/popovers/popover-light-dismiss-command.html	Moving focus back to the invoker element should not dismiss the popover
+html/semantics/popovers/popover-light-dismiss-command.html	Pointer down in one document and pointer up in another document shouldn't dismiss popover
+html/semantics/popovers/popover-light-dismiss-command.html	Pointer down inside invoker and up outside that invoker shouldn't dismiss popover
+html/semantics/popovers/popover-light-dismiss-contextmenu.html	Popovers should not be light dismissed during contextmenu event.
+html/semantics/popovers/popover-light-dismiss-flat-tree-nested.html	Popover light dismiss uses the flat tree when nested shadow root
+html/semantics/popovers/popover-light-dismiss-flat-tree.html	Popover light dismiss uses the flat tree
+html/semantics/popovers/popover-light-dismiss-hint.html	Clicking an auto nested inside a hint keeps the whole chain open
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on auto1
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on auto2
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on hint1
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on hint2
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on innerhint1
+html/semantics/popovers/popover-light-dismiss-hint.html	Mixed auto/hint light dismiss behavior, click on innerhint2
+html/semantics/popovers/popover-light-dismiss-input-button.html	A popover inside an invoking element doesn't participate in that invoker's ancestor chain
+html/semantics/popovers/popover-light-dismiss-input-button.html	Clicking on invoking element, after using it for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss-input-button.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case)
+html/semantics/popovers/popover-light-dismiss-input-button.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case, not used for invocation)
+html/semantics/popovers/popover-light-dismiss-input-button.html	Clicking on invoking element, even if it wasn't used for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss-input-button.html	Moving focus back to the invoker element should not dismiss the popover
+html/semantics/popovers/popover-light-dismiss-scroll-within.html	Scrolling within a popover should not close the popover
+html/semantics/popovers/popover-light-dismiss-touch-scroll.html	Popovers should not be light dismissed when scrolling via touch.
+html/semantics/popovers/popover-light-dismiss.html	*
+html/semantics/popovers/popover-light-dismiss.html	A popover inside an invoking element doesn't participate in that invoker's ancestor chain
+html/semantics/popovers/popover-light-dismiss.html	Clicking inside a child popover shouldn't close either popover
+html/semantics/popovers/popover-light-dismiss.html	Clicking inside a parent popover should close child popover
+html/semantics/popovers/popover-light-dismiss.html	Clicking inside a popover does not close that popover
+html/semantics/popovers/popover-light-dismiss.html	Clicking on invoking element, after using it for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case)
+html/semantics/popovers/popover-light-dismiss.html	Clicking on invoking element, after using it for activation, shouldn't close its popover (nested case, not used for invocation)
+html/semantics/popovers/popover-light-dismiss.html	Clicking on invoking element, even if it wasn't used for activation, shouldn't close its popover
+html/semantics/popovers/popover-light-dismiss.html	Moving focus back to the invoker element should not dismiss the popover
+html/semantics/popovers/popover-light-dismiss.html	Moving focus outside the popover should not dismiss the popover
+html/semantics/popovers/popover-light-dismiss.html	Nested showPopover
+html/semantics/popovers/popover-light-dismiss.html	Opening a new auto popover should hide all hint popovers, even in the nested case
+html/semantics/popovers/popover-light-dismiss.html	Show a sibling popover during "hide all popovers until"
+html/semantics/popovers/popover-light-dismiss.html	Show an unrelated popover during "hide popover"
+html/semantics/popovers/popover-light-dismiss.html	Show other auto popover during "hide all popover until"
+html/semantics/popovers/popover-light-dismiss.html	Test "hint stack parent" behavior
+html/semantics/popovers/popover-light-dismiss.html	Test "hint stack parent" behavior with deep nested auto popovers - closing grandparent closes hint
+html/semantics/popovers/popover-light-dismiss.html	Test "hint stack parent" behavior with deep nested auto popovers - closing parent closes hint
+html/semantics/popovers/popover-minimum-role.html	Dynamic changes to popover attribute should change the role.
+html/semantics/popovers/popover-minimum-role.html	The popover attribute, on an element with no implicit role, then the element's role instead maps to group.
+html/semantics/popovers/popover-move-documents-during-hide.html	A popover moved and re-shown in another document closes on Escape there
+html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() does not hide a popover moved and re-shown by its child's beforetoggle
+html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() does not hide a popover moved and re-shown by its own beforetoggle
+html/semantics/popovers/popover-not-keyboard-focusable.html	Popover should not be keyboard focusable
+html/semantics/popovers/popover-open-in-beforetoggle.html	*
+html/semantics/popovers/popover-open-in-beforetoggle.html	Open double-nested popovers from closing beforetoggle event, dialog open
+html/semantics/popovers/popover-overlay.html	dialog.show() should not put popover dialog in top layer
+html/semantics/popovers/popover-overlay.html	dialog.showModal() should put popover dialog in top layer
+html/semantics/popovers/popover-overlay.html	dialog.showPopover() should put popover dialog in top layer
+html/semantics/popovers/popover-overlay.html	div.showPopover() should put popover div in top layer
+html/semantics/popovers/popover-removal-hides.html	Removing a showing popover=auto hides its popover=hint child
+html/semantics/popovers/popover-remove-attribute-during-focusing-steps.html	Remove popover attribute during the popover focusing steps
+html/semantics/popovers/popover-self-invoke.html	mouse on a popover button that is its own target should open it.
+html/semantics/popovers/popover-self-invoke.html	touch on a popover button that is its own target should open it.
+html/semantics/popovers/popover-shadow-dom.html	Popover ancestor relationships are within a root, not within the document
+html/semantics/popovers/popover-shadow-dom.html	Popovers located inside shadow DOM can still be shown
+html/semantics/popovers/popover-shadow-dom.html	The popover stack is preserved across shadow-inclusive ancestors
+html/semantics/popovers/popover-shadowhost-focus-navigation.html	Focus behavior of popover that is shadow host
+html/semantics/popovers/popover-stacking.html	dialogs should not be closed by popovers
+html/semantics/popovers/popover-stacking.html	popovers should be closed by dialogs
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a command button.
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a popovertarget button.
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: popovertarget button then hidePopover().
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: showPopover() then popovertarget button.
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: showPopover() with source.
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: showPopover() without source.
+html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: showPopover(invoker) then popovertarget button.
+html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Fullscreen Open Non-modal Popover Dialog
+html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Fullscreen Popover
+html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Fullscreen Popover Dialog
+html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Open Non-modal Popover Dialog
+html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Popover Dialog
+html/semantics/popovers/popover-top-layer-interactions.html	A Fullscreen Element should *not* close a Modal Dialog.
+html/semantics/popovers/popover-top-layer-interactions.html	A Fullscreen Element should close a Popover.
+html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should *not* close a Fullscreen Element.
+html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should *not* close a Modal Dialog.
+html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should close a Popover.
+html/semantics/popovers/popover-top-layer-interactions.html	A Popover should *not* close a Modal Dialog.
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors with dialog
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with dialog
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with fullscreen
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=auto ancestor with dialog
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=auto ancestor with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=manual ancestor with dialog
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=manual ancestor with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Top layer inside of nested element with dialog
+html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Top layer inside of nested element with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors with dialog
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with dialog
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with fullscreen
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Single popover=hint ancestor with dialog
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Single popover=hint ancestor with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=auto with dialog
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=auto with dialog, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=auto with fullscreen
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=auto with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with dialog
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with dialog, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with fullscreen
+html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors with dialog
+html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with dialog
+html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with fullscreen
+html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting.html	Single popover=auto ancestor with dialog
+html/semantics/popovers/popover-top-layer-nesting.html	Single popover=auto ancestor with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting.html	Single popover=manual ancestor with dialog
+html/semantics/popovers/popover-top-layer-nesting.html	Single popover=manual ancestor with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-top-layer-nesting.html	Top layer inside of nested element with dialog
+html/semantics/popovers/popover-top-layer-nesting.html	Top layer inside of nested element with fullscreen, top layer element *is* a popover
+html/semantics/popovers/popover-types-with-hints.html	If you: a) show a popover=auto (call it D), then b) show a descendent popover=hint of D (call it T), then c) hide D, then T should be hidden. (A popover=hint gets hidden when its ancestral popover=auto is hidden)
+html/semantics/popovers/popover-types-with-hints.html	If you: a) show a popover=auto (call it D), then b) show a non-descendent popover=hint of D (call it T), then c) hide D, then T should stay open. (Non-nested popover=hint does not get hidden when unrelated popover=autos are hidden)
+html/semantics/popovers/popover-types-with-hints.html	When showing an auto popover, hint popovers should be closed before auto popovers.
+html/semantics/popovers/popover-types-with-hints.html	autos close hints but not manuals
+html/semantics/popovers/popover-types-with-hints.html	manuals do not close popovers
+html/semantics/popovers/popovertarget-disabled-fieldset.html	Disabled fieldset ancestor should prevent popovertarget/command behavior.
+html/semantics/popovers/toggleevent-interface.html	source retains legacy retargeting after dispatch in a shadow tree
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1000 must work
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1001 must be treated as 1000
 html/semantics/tabular-data/processing-model-1/rowspan-0-quirks.html	clientHeight
@@ -3605,16 +4038,10 @@ html/user-activation/message-event-activation-api-iframe-cross-origin.sub.tentat
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation not set
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation set
 html/user-activation/navigate-sameorigin-chain.html	User activation propagation across a chain of same-origin navigations and a reload
-html/user-activation/navigate-to-crossorigin-redirect.html?cross-site	*
-html/user-activation/navigate-to-crossorigin-redirect.html?cross-site	User activation propagation across a cross-origin redirection
-html/user-activation/navigate-to-crossorigin-redirect.html?same-site	*
-html/user-activation/navigate-to-crossorigin-redirect.html?same-site	User activation propagation across a cross-origin redirection
 html/user-activation/navigate-to-csp-sandboxed-document.html	User activation propagation across a navigation to a document sandboxed by Content-Security-Policy
 html/user-activation/navigate-to-javascript-url.html	*
 html/user-activation/navigate-to-javascript-url.html	User activation propagation across a navigation to a javascript: URL
-html/user-activation/navigate-to-sameorigin-redirect.html	*
 html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
-html/user-activation/navigate-to-sameorigin.html	*
 html/user-activation/navigate-to-sameorigin.html	User activation propagation across a same-origin navigation
 html/user-activation/navigate-with-coop-group-switch.https.html	User activation propagation across a same-origin navigation that switches the browsing context group
 html/user-activation/navigation-api-entry-points.html?go-zero	*
@@ -3719,7 +4146,6 @@ navigation-timing/nested-unload-timing.html	*
 navigation-timing/prefetch-transfer-size-executor.html	*
 navigation-timing/prefetch-transfer-size-executor.html	Navigation timing transfer size for a prefetched navigation should be 0.
 navigation-timing/prefetch-transfer-size-iframe.html	Navigation timing transfer size for a prefetched navigation should be 0.
-navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in to the destination origin
 navigation-timing/redirect-tao.html	Exposed when a cross-origin redirect opts in with a wildcard
 navigation-timing/redirect-tao.html	Exposed when every redirect in the chain opts in to the destination origin
 navigation-timing/redirect-tao.html	Exposed when the redirect opts in to a cross-origin destination origin
@@ -5198,7 +5624,6 @@ shadow-dom/reference-target/tentative/event-path.html	Event path skips root cont
 shadow-dom/reference-target/tentative/event-path.html	Event propagates to source's shadow tree only; source in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	Event propagates to source's shadow tree only; target in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	beforetoggle event propagates to source's shadow tree only; target in deeper shadow root
-shadow-dom/reference-target/tentative/event-path.html	beforetoggle event propagates to source's shadow tree only; target in deeper shadow root; showPopover called directly with source option
 shadow-dom/reference-target/tentative/event-path.html	interest event propagates to source's shadow tree only; target in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	loseinterest event propagates to source's shadow tree only; target in deeper shadow root
 shadow-dom/reference-target/tentative/event-path.html	submit event propagates to submitter's shadow tree only; target in deeper shadow root
@@ -6650,4 +7075,3 @@ workers/worker-request-animation-frame.html	requestAnimationTime reports frame t
 workers/worker-url-encoding.html	Worker URL is parsed using document encoding
 xhr/formdata/constructor-formelement.html	test that FormData is correctly constructed from the form data set
 xhr/formdata/constructor-submitter-coordinate.html	The constructed FormData object should contain correct entries for Image Button submitter's dispatched coordinate
-xhr/formdata/submitter-coordinate-value.html	dispatched event coordinates should match user intention coordinates

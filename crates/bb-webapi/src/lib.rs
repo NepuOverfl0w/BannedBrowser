@@ -55,6 +55,7 @@ pub mod offscreen;
 pub mod paint;
 pub mod perf;
 mod pi_attrs;
+pub mod popover;
 pub mod port;
 pub mod preload;
 pub mod range;
@@ -574,11 +575,15 @@ impl Window {
             Some(n) => host::wrap(&mut self.vm, &h, NodeRef { doc: h.main(), id: n }),
             None => Ok(h.window.get().map_or(Value::Undefined, Value::Object)),
         };
-        let r = match t {
-            Ok(t) => events::dispatch(&mut self.vm, &h, e, t),
-            Err(e) => Err(e),
+        let r = popover::pointer_event(&mut self.vm, &h, ty, target);
+        let r = match (r, t) {
+            (Ok(()), Ok(t)) => events::dispatch(&mut self.vm, &h, e, t),
+            (Err(e), _) | (_, Err(e)) => Err(e),
         };
         let proceed = *r.as_ref().unwrap_or(&true);
+        let r = r.and_then(|_| {
+            popover::input_event(&mut self.vm, &h, ty, field("key").as_deref(), target, proceed)
+        });
         let r = r.and_then(|_| fullscreen::key_event(&mut self.vm, &h, ty, field("key").as_deref()));
         self.end_task(r);
         proceed
@@ -698,6 +703,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 frames::submit_now(vm, h, form, target, submission)
             }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
+            host::Task::PopoverToggle(n, seq) => popover::run_toggle(vm, h, n, seq),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
             host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),

@@ -206,6 +206,8 @@ bitflags! {
         const FOCUS_VISIBLE = 256;
         /// Fullscreen §2 the fullscreen flag (`:fullscreen` matches).
         const FULLSCREEN = 512;
+        /// HTML §6.12 a popover in the showing state (`:popover-open` matches).
+        const POPOVER_OPEN = 1024;
     }
 }
 

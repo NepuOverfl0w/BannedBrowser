@@ -27,12 +27,19 @@ pub fn has_activation(d: &bb_dom::Document, n: NodeId) -> bool {
     if d.is_html(n, "input") {
         return matches!(
             d.input_type(n),
-            InputType::Checkbox | InputType::Radio | InputType::Submit | InputType::Image | InputType::Reset
+            InputType::Checkbox
+                | InputType::Radio
+                | InputType::Submit
+                | InputType::Image
+                | InputType::Reset
+                | InputType::Button
         );
     }
     (d.is_html(n, "a") || d.is_html(n, "area")) && d.attr(n, "href").is_some()
         || d.is_html(n, "button")
-        || d.is_html(n, "label")
+        // A label with a labeled control (one without does nothing, so a button around it
+        // stays the activation target).
+        || d.is_html(n, "label") && d.labeled_control(n).is_some()
         || d.is_html(n, "summary") && d.parent(n).is_some_and(|p| d.is_html(p, "details"))
 }
 
@@ -129,7 +136,13 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
         let is_input = d.is_html(n, "input");
         let ty = if is_input { Some(d.input_type(n)) } else { None };
         let button_type = d.is_html(n, "button").then(|| {
-            d.attr(n, "type").map(|t| t.trim().to_ascii_lowercase()).unwrap_or_else(|| "submit".into())
+            // HTML §4.10.6: a missing or invalid type is the Submit Button state.
+            let t = d.attr(n, "type").map(|t| t.trim().to_ascii_lowercase()).unwrap_or_default();
+            if matches!(t.as_str(), "reset" | "button") {
+                t
+            } else {
+                "submit".into()
+            }
         });
         match (ty, button_type.as_deref()) {
             (Some(InputType::Checkbox), _) => What::Changed,
@@ -223,6 +236,12 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
             crate::mutation::set_or_remove(vm, h, el, "open", if open { None } else { Some("") })?;
         }
         What::Nothing => {}
+    }
+    // HTML §6.12.3: a button's popover target attribute activation behavior (after its
+    // form behavior: a submit button with a form owner has no popover target element).
+    let button = with_doc(vm, h, t.doc, |d| d.is_html(t.id, "button") || d.is_html(t.id, "input"))?;
+    if button {
+        crate::popover::activate(vm, h, t, origin)?;
     }
     Ok(())
 }

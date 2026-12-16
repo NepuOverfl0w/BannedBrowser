@@ -659,6 +659,7 @@ fn handle_change_steps(
     if ns == Namespace::None {
         crate::shadow::attribute_changed(vm, h, n, local);
         crate::details::attribute_changed(vm, h, n, local, old_value.as_deref())?;
+        crate::popover::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         if matches!(local, "form" | "id" | "disabled") {
             crate::internals::forms_changed(vm, h, n.doc);
         }
