@@ -103,6 +103,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   `isContentEditable`; HTMLMetaElement's `httpEquiv`; settable `text` on HTMLAnchorElement
   and HTMLTitleElement (and `text` of title and script elements is their child text
   content). A label that can't take focus passes `focus()` on to its labeled control.
+- Legacy `-webkit-` aliases in inline styles (`-webkit-filter`, `-webkit-transform`,
+  `-webkit-transition`, `-webkit-box-shadow`, `-webkit-appearance`; CSS Cascade 4 §2.1) set,
+  read and serialize as their unprefixed property, and `style.webkitFilter` exists.
 - A parser-blocking classic script consumes a matching preload's response (HTML §4.6.7),
   waiting for it if it is still loading, instead of fetching the script again.
 - The table API (`tables.rs`, HTML §4.9): HTMLTableElement's `caption`, `tHead`, `tFoot`

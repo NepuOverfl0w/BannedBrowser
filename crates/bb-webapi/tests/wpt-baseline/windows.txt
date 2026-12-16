@@ -228,14 +228,6 @@ custom-elements/perform-microtask-checkpoint-before-construction.html	HTML parse
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it adds the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it mutates the observed style attribute
 custom-elements/reactions/Animation.html	Animation.animate must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it adds the observed style attribute
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it mutates the observed style attribute
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it adds the style attribute but the style attribute is not observed
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed camel case attribute (webkitFilter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it adds the observed style attribute
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must enqueue an attributeChanged reaction when it mutates the observed style attribute
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it adds the style attribute but the style attribute is not observed
-custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
 custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when adding popover content attribute
 custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute

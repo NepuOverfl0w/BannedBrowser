@@ -245,12 +245,31 @@ const PROPERTIES: &[&str] = &[
     "writing-mode",
     "z-index",
     "-webkit-appearance",
+    "-webkit-filter",
     "-webkit-transform",
     "-webkit-transition",
     "-webkit-user-select",
     "-webkit-box-shadow",
     "-webkit-text-size-adjust",
 ];
+
+/// Legacy name aliases (CSS Cascade 4 §2.1 "legacy name alias", Compatibility Standard §5): a
+/// declaration of the alias is one of the property it aliases, and serializes as that.
+const ALIASES: &[(&str, &str)] = &[
+    ("-webkit-appearance", "appearance"),
+    ("-webkit-box-shadow", "box-shadow"),
+    ("-webkit-filter", "filter"),
+    ("-webkit-transform", "transform"),
+    ("-webkit-transition", "transition"),
+];
+
+/// The property a (lowercase) property name names: itself, or the one it is an alias of.
+fn unalias(p: String) -> String {
+    match ALIASES.iter().find(|(alias, _)| *alias == p) {
+        Some((_, real)) => real.to_string(),
+        None => p,
+    }
+}
 
 /// CSSOM §6.7 "IDL attribute to CSS property": `backgroundColor` for `background-color`.
 fn camel(p: &str) -> String {
@@ -281,8 +300,9 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
             let mut out: Vec<(String, String, bool)> = Vec::new();
             for d in bb_css::parser::parse_declaration_list(&text) {
                 let v = bb_css::parser::serialize_cvs(&d.value);
-                out.retain(|x| x.0 != d.name);
-                out.push((d.name, v, d.important));
+                let name = unalias(d.name);
+                out.retain(|x| x.0 != name);
+                out.push((name, v, d.important));
             }
             out
         }
@@ -326,7 +346,7 @@ fn property_name(p: &str) -> String {
     if p.starts_with("--") {
         p.to_string()
     } else {
-        p.to_ascii_lowercase()
+        unalias(p.to_ascii_lowercase())
     }
 }
 
@@ -368,6 +388,7 @@ fn prop_get(vm: &mut Vm, c: NativeCall) -> R {
         Some(v) => rstr(vm, v)?,
         None => return Ok(js("")),
     };
+    let p = unalias(p);
     let (h, k) = this_decl(vm, &c)?;
     let v = decls(&h, &k).into_iter().find(|d| d.0 == p).map(|d| d.1).unwrap_or_default();
     Ok(js(&v))
@@ -402,8 +423,9 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
             let mut ds: Vec<(String, String, bool)> = Vec::new();
             for d in bb_css::parser::parse_declaration_list(&v) {
                 let val = bb_css::parser::serialize_cvs(&d.value);
-                ds.retain(|x| x.0 != d.name);
-                ds.push((d.name, val, d.important));
+                let name = if d.name.starts_with("--") { d.name } else { unalias(d.name) };
+                ds.retain(|x| x.0 != name);
+                ds.push((name, val, d.important));
             }
             write(vm, &h, &k, &ds)?;
             Ok(Value::Undefined)

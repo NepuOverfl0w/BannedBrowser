@@ -123,3 +123,16 @@ fn options_collection_members() {
     );
     assert_eq!(got, "true|true|3|3|a|1|3|4|z|1|1");
 }
+
+#[test]
+fn legacy_webkit_aliases_set_their_property() {
+    // CSS Cascade 4 §2.1: `-webkit-filter` (and the other legacy aliases) is `filter`.
+    let got = eval(
+        "const d = document.createElement('div'); const out = []; \
+         d.style.webkitFilter = 'grayscale(20%)'; out.push(d.getAttribute('style'), d.style.filter); \
+         d.style['-webkit-transform'] = 'none'; out.push(d.style.transform, d.style.getPropertyValue('-webkit-transform')); \
+         d.style.cssText = '-webkit-box-shadow: none'; out.push(d.style.cssText); \
+         out.join('|')",
+    );
+    assert_eq!(got, "filter: grayscale(20%);|grayscale(20%)|none|none|box-shadow: none;");
+}
