@@ -22,6 +22,7 @@ pub use forms::{
     sanitize_value, FaceSubmission, FileSelection, InputType, SelectedFile, SelectedFiles, FORM_ASSOCIATED,
     LISTED,
 };
+pub use select::SelectedContentUpdate;
 pub use shadow::{ShadowRootInfo, SlotAssignment};
 pub use validity::Validity;
 

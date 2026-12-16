@@ -35,6 +35,18 @@ pub(crate) struct SelectState {
     /// can't recursively start another update (e.g. an `<option>` cloned from an option that
     /// script gave option children).
     updating: bool,
+    /// The selectedcontent updates made since the host last took them (see
+    /// [`Document::take_selectedcontent_log`]).
+    log: Vec<SelectedContentUpdate>,
+}
+
+/// One "update a selectedcontent": the children it removed, and each node it cloned with its
+/// clone (the host runs custom element reactions for them).
+#[derive(Clone, Debug, Default)]
+pub struct SelectedContentUpdate {
+    pub selectedcontent: NodeId,
+    pub removed: Vec<NodeId>,
+    pub clones: Vec<(NodeId, NodeId)>,
 }
 
 /// HTML §2.3.4.1 rules for parsing non-negative integers.
@@ -298,14 +310,23 @@ impl Document {
         let option =
             self.list_of_options(select).into_iter().find(|&o| self.select_state.selected.contains(&o));
         self.select_state.updating = true;
+        let mut entry = SelectedContentUpdate { selectedcontent: sc, ..Default::default() };
         // "Replace all": remove the old children, then insert the new ones.
         while let Some(c) = self.first_child(sc) {
             self.detach(c);
+            entry.removed.push(c);
         }
         if let Some(option) = option {
             // §4.10.17 "clone an option into a selectedcontent".
             let children: Vec<NodeId> = self.children(option).collect();
-            let clones: Vec<NodeId> = children.into_iter().map(|c| self.clone_node(c, true)).collect();
+            let clones: Vec<NodeId> = children
+                .into_iter()
+                .map(|c| {
+                    let (clone, pairs) = self.clone_node_pairs(c, true);
+                    entry.clones.extend(pairs);
+                    clone
+                })
+                .collect();
             let mut removed = Vec::new();
             for &clone in &clones {
                 for d in self.descendants(clone) {
@@ -336,6 +357,15 @@ impl Document {
             }
         }
         self.select_state.updating = false;
+        if !entry.removed.is_empty() || !entry.clones.is_empty() {
+            self.select_state.log.push(entry);
+        }
+    }
+
+    /// The selectedcontent updates made since the last call (cloned nodes that `removed`
+    /// lists again were taken out by a later update).
+    pub fn take_selectedcontent_log(&mut self) -> Vec<SelectedContentUpdate> {
+        std::mem::take(&mut self.select_state.log)
     }
 
     /// §4.10.17 "recalculate a selectedcontent element's disabledness". Returns its select.

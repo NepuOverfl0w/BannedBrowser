@@ -458,6 +458,7 @@ pub fn enter(h: &Host) {
 
 /// Leave a [CEReactions] scope: pop its element queue and invoke its reactions.
 pub fn leave(vm: &mut Vm, h: &Host) {
+    selectedcontent_updates(vm, h);
     let q = h.ce.borrow_mut().stack.pop().unwrap_or_default();
     invoke(vm, h, q);
 }
@@ -728,6 +729,54 @@ pub fn inserted(vm: &mut Vm, h: &Host, roots: &[NodeRef]) {
                 }
             }
         });
+    }
+}
+
+/// HTML §4.10.17: the selectedcontent updates bb-dom made (it replaces a selectedcontent's
+/// children with clones of the selected option's) get the reactions of the DOM steps they
+/// stand for: the removed custom elements their disconnectedCallback, the clones those of
+/// "clone a node" and "insert" (upgrades, connectedCallback).
+pub fn selectedcontent_updates(vm: &mut Vm, h: &Host) {
+    let count = h.docs.borrow().len();
+    for doc in 0..count {
+        let log = match h.docs.borrow_mut().get_mut(doc) {
+            Some(d) => d.take_selectedcontent_log(),
+            None => continue,
+        };
+        let doc = doc as u32;
+        for u in log {
+            if !h.ce.borrow().elems.is_empty() {
+                let removed: Vec<NodeRef> = with_doc(vm, h, doc, |d| {
+                    u.removed
+                        .iter()
+                        .flat_map(|&r| d.shadow_including_descendants(r))
+                        .map(|x| NodeRef { doc, id: x })
+                        .collect()
+                })
+                .unwrap_or_default();
+                for n in removed {
+                    if is_custom(h, n).is_some() {
+                        enqueue_callback(h, n, "disconnectedCallback", Vec::new());
+                    }
+                }
+            }
+            if u.clones.is_empty() {
+                continue;
+            }
+            let pairs: Vec<(NodeRef, NodeRef)> =
+                u.clones.iter().map(|&(a, b)| (NodeRef { doc, id: a }, NodeRef { doc, id: b })).collect();
+            cloned(vm, h, &pairs, None, doc);
+            // The clones that are the selectedcontent's children are the inserted roots.
+            let roots: Vec<NodeRef> = with_doc(vm, h, doc, |d| {
+                u.clones
+                    .iter()
+                    .filter(|&&(_, c)| d.parent(c) == Some(u.selectedcontent))
+                    .map(|&(_, c)| NodeRef { doc, id: c })
+                    .collect()
+            })
+            .unwrap_or_default();
+            inserted(vm, h, &roots);
+        }
     }
 }
 

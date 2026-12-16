@@ -635,12 +635,16 @@ fn options_selected_index(vm: &mut Vm, h: &Host, n: NodeRef) -> R {
 
 fn options_set_selected_index(vm: &mut Vm, h: &Host, n: NodeRef, v: &Value) -> R {
     let i = vm.to_int32(v)?;
-    with_doc_mut(vm, h, n.doc, |d| {
+    // [CEReactions]: the selectedcontent's new clones get theirs before this returns.
+    crate::ce::enter(h);
+    let r = with_doc_mut(vm, h, n.doc, |d| {
         let opts = d.list_of_options(n.id);
         if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
             d.user_select_option(n.id, o);
         }
-    })?;
+    });
+    crate::ce::leave(vm, h);
+    r?;
     Ok(Value::Undefined)
 }
 
@@ -793,12 +797,15 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
             let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
-            with_doc_mut(vm, &h, n.doc, |d| {
+            crate::ce::enter(&h);
+            let r = with_doc_mut(vm, &h, n.doc, |d| {
                 let opts = d.list_of_options(n.id);
                 if let Some(&o) = opts.iter().find(|&&o| option_value(d, o) == v) {
                     d.user_select_option(n.id, o);
                 }
-            })?;
+            });
+            crate::ce::leave(vm, &h);
+            r?;
             Ok(Value::Undefined)
         }),
     );
@@ -862,13 +869,16 @@ pub fn setup_option(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let v = vm.to_boolean(&c.arg(0));
             let (h, n) = el(vm, &c, C::HTMLOptionElement)?;
-            with_doc_mut(vm, &h, n.doc, |d| {
+            crate::ce::enter(&h);
+            let r = with_doc_mut(vm, &h, n.doc, |d| {
                 if v {
                     if let Some(s) = d.nearest_ancestor_select(n.id) {
                         d.user_select_option(s, n.id);
                     }
                 }
-            })?;
+            });
+            crate::ce::leave(vm, &h);
+            r?;
             Ok(Value::Undefined)
         }),
     );

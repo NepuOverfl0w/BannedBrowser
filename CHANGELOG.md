@@ -977,6 +977,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- The clones a `<selectedcontent>` gets of the selected option's content now get their custom
+  element reactions (upgrades, `connectedCallback`), and the custom elements it removes their
+  `disconnectedCallback`: bb-dom logs its selectedcontent updates and bb-webapi runs their
+  reactions at the end of each [CEReactions] scope (including the `selectedIndex`, `value`
+  and `selected` setters).
 - Changing an input's type runs the value mode change steps (HTML §4.10.5): a value moves
   into the `value` attribute when the new type has no value of its own (checkbox, button,
   …), an input entering the value mode starts from the attribute, and the value is
