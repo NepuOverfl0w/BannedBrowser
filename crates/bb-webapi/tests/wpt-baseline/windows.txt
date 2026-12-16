@@ -3557,7 +3557,6 @@ html/semantics/forms/textfieldselection/selection-readonly-keyboard.tentative.ht
 html/semantics/forms/textfieldselection/selection-readonly-keyboard.tentative.html	Arrow keys modify caret position in readonly input
 html/semantics/forms/textfieldselection/selection-readonly-keyboard.tentative.html	Shift+Arrow keys modify selection range in readonly input
 html/semantics/forms/textfieldselection/selection-start-end-extra.html	Removing child nodes in non-dirty textarea should make selection{Start,End} 0
-html/semantics/forms/textfieldselection/selection-start-end-extra.html	Shortening value by turning the input type into 'url' should correct selection{Start,End}
 html/semantics/forms/textfieldselection/selection.html	test scrollLeft preservation for input
 html/semantics/forms/the-input-element/change-set-value.html	Change event when restoring pre-focused value then setting it again
 html/semantics/forms/the-input-element/change-to-empty-value.html	Change event when clearing an input
@@ -3620,9 +3619,6 @@ html/semantics/forms/the-input-element/email-value-idn.html	IDN domain in dynami
 html/semantics/forms/the-input-element/email-value-idn.html	IDN domain in parser-created email value attribute is converted to ASCII
 html/semantics/forms/the-input-element/email-value-idn.html	IDN domain is converted when type changes to email
 html/semantics/forms/the-input-element/email-value-idn.html	IDN domains in multiple email value attribute are converted to ASCII
-html/semantics/forms/the-input-element/email.html	When the multiple attribute is removed, the user agent must run the value sanitization algorithm
-html/semantics/forms/the-input-element/email.html	When the multiple attribute is set, the user agent must run the value sanitization algorithm
-html/semantics/forms/the-input-element/email.html	run the value sanitization algorithm after setting a new value
 html/semantics/forms/the-input-element/hidden-charset-case-sensitive.html	keyword _charset_
 html/semantics/forms/the-input-element/hidden.html	list attribute must return null for hidden
 html/semantics/forms/the-input-element/image-width-height.html	*
@@ -3902,146 +3898,6 @@ html/semantics/forms/the-input-element/show-picker-user-gesture.html	input[type=
 html/semantics/forms/the-input-element/text.html	list attribute must return null for search
 html/semantics/forms/the-input-element/text.html	list attribute must return null for text
 html/semantics/forms/the-input-element/type-change-in-keypress-listener.html	characters are not dropped when type changes to password during keypress
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from color to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from color to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from email to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from email to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from month to color
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from month to range
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from password to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from password to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from range to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from range to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from search to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from search to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from tel to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from tel to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from text to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from text to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from url to month
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from url to week
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from week to color
-html/semantics/forms/the-input-element/type-change-state-weekmonth.html	change state from week to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from color to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from date to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from date to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from datetime-local to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from datetime-local to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from email to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from number to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from number to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to email
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from password to url
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from range to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to email
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from search to url
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to email
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from tel to url
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to email
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to time
-html/semantics/forms/the-input-element/type-change-state.html	change state from text to url
-html/semantics/forms/the-input-element/type-change-state.html	change state from time to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from time to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to button
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to checkbox
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to color
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to date
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to datetime-local
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to hidden
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to image
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to number
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to radio
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to range
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to reset
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to submit
-html/semantics/forms/the-input-element/type-change-state.html	change state from url to time
-html/semantics/forms/the-input-element/type-change-text-to-file-to-text.html	The dirty value flag is false after text to file to text
-html/semantics/forms/the-input-element/type-change-text-to-file-to-text.html	With a value attribute, the value is the attribute's value after text to file to text
-html/semantics/forms/the-input-element/type-change-text-to-file-to-text.html	Without a value attribute, the value is the empty string after text to file to text
 html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html	Control should be :active on mousedown when clicking the label twice in succession.
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata

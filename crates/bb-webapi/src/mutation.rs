@@ -664,12 +664,20 @@ fn handle_change_steps(
         crate::dialog::attribute_changed(h, n, local);
         // HTML §4.10.5 type change: a control the selection API now applies to starts with
         // its cursor at the beginning.
+        if matches!(local, "multiple" | "min" | "max" | "step") {
+            with_doc_mut(vm, h, n.doc, |d| d.resanitize(n.id))?;
+        }
         if local == "type" {
-            with_doc_mut(vm, h, n.doc, |d| {
+            let attr = with_doc_mut(vm, h, n.doc, |d| {
                 if d.is_html(n.id, "input") {
-                    d.input_type_changed(n.id, bb_dom::InputType::parse(old_value.as_deref()));
+                    d.input_type_changed(n.id, bb_dom::InputType::parse(old_value.as_deref()))
+                } else {
+                    None
                 }
             })?;
+            if let Some(v) = attr {
+                set_or_remove(vm, h, n, "value", Some(&v))?;
+            }
         }
         if matches!(local, "form" | "id" | "disabled") {
             crate::internals::forms_changed(vm, h, n.doc);

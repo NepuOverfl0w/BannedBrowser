@@ -331,6 +331,35 @@ impl Document {
         self.is_html(el, "textarea") || (self.is_html(el, "input") && self.input_type(el).is_text_entry())
     }
 
+    /// The value sanitization steps that depend on the element besides its type: ranges
+    /// (§4.10.5.1.13) and e-mail inputs with `multiple` (§4.10.5.1.5: each address trimmed,
+    /// joined with commas).
+    fn sanitize_for(&self, el: NodeId, ty: InputType, v: String) -> String {
+        match ty {
+            InputType::Range => self.sanitize_range(el, &v),
+            InputType::Email if self.attr(el, "multiple").is_some() => {
+                v.split(',').map(|s| s.trim_matches(is_ascii_ws)).collect::<Vec<_>>().join(",")
+            }
+            _ => v,
+        }
+    }
+
+    /// An attribute that value sanitization depends on changed (`multiple`, `min`, `max`,
+    /// `step`): a dirty value is sanitized again.
+    pub fn resanitize(&mut self, el: NodeId) {
+        if !self.is_html(el, "input") {
+            return;
+        }
+        let ty = self.input_type(el);
+        if let Some(v) = self.form_state.values.get(&el).cloned() {
+            let s = self.sanitize_for(el, ty, sanitize_value(ty, &v));
+            if s != v {
+                self.form_state.values.insert(el, s);
+                self.generation += 1;
+            }
+        }
+    }
+
     /// §4.10.5.1.13 the range state's value sanitization: not a valid number becomes the
     /// default (the middle of the range, or the minimum when the maximum is below it); then
     /// the value is clamped to the range and moved to the nearest allowed step (the higher
@@ -396,7 +425,7 @@ impl Document {
                 return v.clone();
             }
             let v = sanitize_value(ty, self.attr(el, "value").unwrap_or(""));
-            return if ty == InputType::Range { self.sanitize_range(el, &v) } else { v };
+            return self.sanitize_for(el, ty, v);
         }
         match ty {
             InputType::Checkbox | InputType::Radio => self.attr(el, "value").unwrap_or("on").to_string(),
@@ -430,11 +459,7 @@ impl Document {
         let v = if self.is_html(el, "input") {
             let ty = self.input_type(el);
             let v = sanitize_value(ty, value);
-            if ty == InputType::Range {
-                self.sanitize_range(el, &v)
-            } else {
-                v
-            }
+            self.sanitize_for(el, ty, v)
         } else {
             crate::normalize_newlines(value)
         };
@@ -597,7 +622,12 @@ impl Document {
 
     /// The input's type changed from `old` (HTML §4.10.5 type change steps): a control that
     /// the selection API newly applies to starts with its cursor at the beginning.
-    pub fn input_type_changed(&mut self, el: NodeId, old: InputType) {
+    ///
+    /// Also the value mode change steps: leaving the value mode for default or default/on
+    /// returns the value the `value` content attribute should get (the host sets it, with
+    /// its mutation steps); entering the value mode starts from the content attribute; the
+    /// value is then sanitized for the new type.
+    pub fn input_type_changed(&mut self, el: NodeId, old: InputType) -> Option<String> {
         let applied = matches!(
             old,
             InputType::Text | InputType::Search | InputType::Url | InputType::Tel | InputType::Password
@@ -605,6 +635,34 @@ impl Document {
         if !applied && self.selection_applies(el) {
             self.form_state.selection.insert(el, (0, 0, 0));
         }
+        let new = self.input_type(el);
+        let (old_value_mode, new_value_mode) = (old.value_mode_is_value(), new.value_mode_is_value());
+        let mut set_attr = None;
+        if old_value_mode && !new_value_mode && new != InputType::File {
+            // The value under the old type (dirty, or the sanitized content attribute).
+            let v = match self.form_state.values.get(&el) {
+                Some(v) => v.clone(),
+                None => sanitize_value(old, self.attr(el, "value").unwrap_or("")),
+            };
+            self.form_state.values.remove(&el);
+            if !v.is_empty() {
+                set_attr = Some(v);
+            }
+        } else if !old_value_mode && new_value_mode {
+            self.form_state.values.remove(&el);
+            self.form_state.user_edited.remove(&el);
+        } else if new == InputType::File {
+            self.form_state.values.remove(&el);
+        }
+        if new_value_mode {
+            if let Some(v) = self.form_state.values.get(&el).cloned() {
+                let s = sanitize_value(new, &v);
+                let s = self.sanitize_for(el, new, s);
+                self.form_state.values.insert(el, s);
+            }
+        }
+        self.generation += 1;
+        set_attr
     }
 
     /// An input's indeterminate IDL state (it only changes how a checkbox looks).

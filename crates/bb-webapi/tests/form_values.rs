@@ -191,3 +191,19 @@ fn text_control_selection_api() {
          InvalidStateError|0|0|0|5"
     );
 }
+
+#[test]
+fn type_changes_resanitize_values() {
+    // HTML §4.10.5 type change steps and value sanitization.
+    let got = eval(
+        "const i = document.createElement('input'); const out = []; \
+         i.value = '  foobar  '; i.type = 'email'; out.push(i.value); \
+         i.type = 'month'; out.push(JSON.stringify(i.value)); i.type = 'text'; out.push(JSON.stringify(i.value)); \
+         const c = document.createElement('input'); c.type = 'color'; c.value = '#ABCDEF'; c.type = 'checkbox'; \
+         out.push(c.value, c.getAttribute('value')); c.type = 'range'; out.push(c.value); \
+         const e = document.createElement('input'); e.type = 'email'; e.value = 'a@b.c , d@e.f'; out.push(e.value); \
+         e.multiple = true; out.push(e.value); \
+         out.join('|')",
+    );
+    assert_eq!(got, "foobar|\"\"|\"\"|#abcdef|#abcdef|50|a@b.c , d@e.f|a@b.c,d@e.f");
+}

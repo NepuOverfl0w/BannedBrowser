@@ -977,6 +977,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Changing an input's type runs the value mode change steps (HTML §4.10.5): a value moves
+  into the `value` attribute when the new type has no value of its own (checkbox, button,
+  …), an input entering the value mode starts from the attribute, and the value is
+  sanitized for the new type. E-mail inputs with `multiple` trim and comma-join their
+  addresses, and a change of `multiple`, `min`, `max` or `step` sanitizes a dirty value again.
 - Inertness (`inert` and modal dialogs) is decided once per element: the focus checks no
   longer treated an element as inert because an ancestor outside a modal dialog was.
 - An `<input type=button>` has activation behavior, a `<button>` with an invalid `type` is
