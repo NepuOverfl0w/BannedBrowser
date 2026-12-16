@@ -48,6 +48,8 @@ pub enum PseudoClass {
     Fullscreen,
     /// HTML §6.12 `:popover-open`: a popover element in the showing state.
     PopoverOpen,
+    /// Selectors 4 `:modal` (HTML §4.16.3): a modal dialog, or a fullscreen element.
+    Modal,
     Target,
     Checked,
     Disabled,
@@ -424,6 +426,7 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
         "focus-within" => P::FocusWithin,
         "fullscreen" => P::Fullscreen,
         "popover-open" => P::PopoverOpen,
+        "modal" => P::Modal,
         "target" => P::Target,
         "checked" => P::Checked,
         "disabled" => P::Disabled,

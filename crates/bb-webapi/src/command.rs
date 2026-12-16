@@ -12,8 +12,7 @@ use crate::host::*;
 use crate::idl::attr;
 use crate::popover::{check, hide, kind, show, Kind};
 
-/// The command attribute's keywords this engine knows. Dialog commands are listed so they
-/// reflect, though dialogs don't run them yet.
+/// The command attribute's keywords this engine knows.
 const KEYWORDS: &[&str] =
     &["toggle-popover", "show-popover", "hide-popover", "close", "request-close", "show-modal"];
 
@@ -68,8 +67,7 @@ pub fn activate(vm: &mut Vm, h: &Host, n: NodeRef, event_target: Option<NodeRef>
     let custom = cmd.starts_with("--");
     let is_popover = popover_kind != Kind::None;
     let popover_command = matches!(cmd.as_str(), "toggle-popover" | "show-popover" | "hide-popover");
-    // A built-in command fires only at an element it applies to; it acts only on popovers
-    // (dialogs' command steps aren't implemented).
+    // A built-in command fires only at an element it applies to.
     if !custom && !html {
         return Ok(());
     }
@@ -80,11 +78,14 @@ pub fn activate(vm: &mut Vm, h: &Host, n: NodeRef, event_target: Option<NodeRef>
     crate::events::set_field(vm, e, "source", src);
     let tv = wrap(vm, h, target)?;
     let proceed = crate::events::dispatch(vm, h, e, tv)?;
-    if !proceed
-        || custom
-        || !(is_popover && popover_command)
-        || !with_doc(vm, h, n.doc, |d| d.is_connected(t))?
-    {
+    if !proceed || custom || !with_doc(vm, h, n.doc, |d| d.is_connected(t))? {
+        return Ok(());
+    }
+    // A dialog's command steps.
+    if matches!(cmd.as_str(), "show-modal" | "close" | "request-close") {
+        return crate::dialog::command(vm, h, target, &cmd, n);
+    }
+    if !(is_popover && popover_command) {
         return Ok(());
     }
     match cmd.as_str() {

@@ -48,6 +48,8 @@ pub struct State {
     /// Each popover's toggle task tracker: (old state open, new state open, source, task).
     toggles: HashMap<NodeId, (bool, bool, Option<NodeId>, u64)>,
     next_task: u64,
+    /// Each showing auto or hint popover's close watcher number (`dialog::next_watcher`).
+    watcher: HashMap<NodeId, u64>,
     /// The document's "popover pointerdown target".
     pointerdown_target: Option<NodeId>,
     /// Showing popovers whose popover attribute was just removed: they still count as popovers
@@ -82,9 +84,8 @@ fn doc<T>(w: &Host, f: impl FnOnce(&Document) -> T) -> T {
     f(&w.docs.borrow()[w.main() as usize])
 }
 
-fn is_dialog_modal(_d: &Document, _n: NodeId) -> bool {
-    // Modal dialogs (showModal) aren't implemented, so no dialog is in the modal state.
-    false
+fn is_dialog_modal(d: &Document, n: NodeId) -> bool {
+    d.is_html(n, "dialog") && crate::dialog::is_modal(d, n)
 }
 
 /// "Check popover validity" for `n`. Err(name) is the exception to throw (when
@@ -457,8 +458,10 @@ pub fn show(
         remove_from_lists(&mut s, n.id);
         if k == Kind::Hint {
             s.hint.push(n.id);
+            s.watcher.insert(n.id, crate::dialog::next_watcher(&w));
         } else {
             s.auto.push(n.id);
+            s.watcher.insert(n.id, crate::dialog::next_watcher(&w));
         }
     } else {
         w.popovers.borrow_mut().mode.insert(n.id, Kind::Manual);
@@ -668,6 +671,7 @@ pub fn pointer_event(vm: &mut Vm, h: &Rc<Host>, ty: &str, target: Option<NodeId>
     if !matches!(ty, "pointerdown" | "pointerup") {
         return Ok(());
     }
+    crate::dialog::pointer_event(vm, h, ty, target)?;
     let Some(t) = target else { return Ok(()) };
     if topmost_auto_or_hint(h).is_none() {
         return Ok(());
@@ -701,10 +705,26 @@ pub fn input_event(
     if crate::fullscreen::fullscreen_element(&crate::frames::top_of(h)).is_some() {
         return Ok(());
     }
-    if let Some(p) = topmost_auto_or_hint(h) {
-        hide(vm, h, NodeRef { doc: h.main(), id: p }, true, true, false, None)?;
+    // The newest close watcher takes the request: the topmost popover's or a dialog's.
+    let popover =
+        topmost_auto_or_hint(h).map(|p| (p, h.popovers.borrow().watcher.get(&p).copied().unwrap_or(0)));
+    let dialog = crate::dialog::newest_watcher(h);
+    match (popover, dialog) {
+        (Some((p, ps)), d) if d.is_none_or(|(_, ds)| ps > ds) => {
+            hide(vm, h, NodeRef { doc: h.main(), id: p }, true, true, false, None)?;
+        }
+        (_, Some((d, _))) => crate::dialog::close_request(vm, h, d)?,
+        _ => {}
     }
     Ok(())
+}
+
+/// Opening dialog `n` hides the popovers that aren't its ancestors (HTML §4.11.4 show steps:
+/// hide all popovers until its topmost popover ancestor, or the document).
+pub fn hide_popovers_for(vm: &mut Vm, w: &Host, n: NodeId) -> JsResult<()> {
+    let auto = w.popovers.borrow().auto.clone();
+    let ancestor = doc(w, |d| topmost_ancestor(d, n, &auto, None, false, false));
+    hide_all_until(vm, w, ancestor, false, true)
 }
 
 // ---- invokers (HTML §6.12.3 popover target attributes) ----

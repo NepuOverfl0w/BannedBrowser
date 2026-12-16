@@ -1211,7 +1211,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "open", "open", Bool);
             reflect(vm, proto, "name", "name", Str);
         }
-        C::HTMLDialogElement => reflect(vm, proto, "open", "open", Bool),
+        C::HTMLDialogElement => crate::dialog::setup(vm, proto),
         C::HTMLDataElement => reflect(vm, proto, "value", "value", Str),
         C::HTMLTimeElement => reflect(vm, proto, "dateTime", "datetime", Str),
         C::HTMLProgressElement => crate::form_values::setup_progress(vm, proto),

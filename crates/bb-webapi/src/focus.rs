@@ -272,11 +272,12 @@ pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
 /// HTML §6.6.2: an inert or non-rendered element is not a focusable area.
 fn rendered(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
     with_doc(vm, h, n.doc, |d| {
+        // (Inertness looks at the ancestors itself.)
+        if d.is_inert(n.id) {
+            return false;
+        }
         let mut cur = Some(n.id);
         while let Some(x) = cur {
-            if d.attr(x, "inert").is_some() {
-                return false;
-            }
             if h.embedder.computed_style(d, x).iter().any(|(k, v)| {
                 (k == "display" && v == "none") || (x == n.id && k == "visibility" && v != "visible")
             }) {

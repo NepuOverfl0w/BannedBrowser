@@ -568,6 +568,7 @@ fn remove_steps(vm: &mut Vm, h: &Host, node: NodeRef, suppress: bool) -> JsResul
     crate::internals::forms_changed(vm, h, node.doc);
     // HTML §6.12: a removed showing popover hides.
     crate::popover::removed(h, node);
+    crate::dialog::removed(h, node);
     // Fullscreen §2 "removing steps".
     if let Some(rc) = vm.realm_host::<Host>(h.frames.borrow().realm) {
         crate::fullscreen::removed(vm, &rc, node)?;

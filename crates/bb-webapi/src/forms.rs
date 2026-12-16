@@ -748,6 +748,16 @@ pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<No
 /// later task, or hand a top-level navigation to the embedder. New auxiliary
 /// contexts, sandbox policy and dialog submission are not implemented here yet.
 pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+    // The dialog method closes the form's dialog (the submitter's formmethod wins).
+    let method = with_doc(vm, h, form.doc, |d| {
+        submitter
+            .and_then(|s| d.attr(s.id, "formmethod"))
+            .or_else(|| d.attr(form.id, "method"))
+            .map(str::to_ascii_lowercase)
+    })?;
+    if method.as_deref() == Some("dialog") {
+        return crate::dialog::submit_form(vm, h, form, submitter);
+    }
     if form.doc != h.main() {
         return Ok(());
     }

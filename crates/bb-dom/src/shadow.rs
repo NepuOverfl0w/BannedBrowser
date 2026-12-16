@@ -318,6 +318,32 @@ impl Document {
 
     /// The parent of `id` in the flat tree: a slotted node's slot, a shadow tree's top-level
     /// node's host, else the parent; None for a host's child that isn't slotted.
+    /// HTML §6.3 whether `id` is inert: it or a flat tree ancestor has the `inert` attribute,
+    /// or a modal dialog blocks the document and `id` isn't a flat tree inclusive descendant
+    /// of that dialog.
+    pub fn is_inert(&self, id: NodeId) -> bool {
+        let mut cur = Some(id);
+        let mut in_modal = false;
+        while let Some(x) = cur {
+            if self.attr(x, "inert").is_some() {
+                return true;
+            }
+            if self.blocking_modal == Some(x) {
+                in_modal = true;
+            }
+            cur = self.flat_parent(x);
+        }
+        self.blocking_modal.is_some() && !in_modal
+    }
+
+    /// The modal dialog blocking the document (HTML §4.11.4: its topmost modal dialog).
+    pub fn set_blocking_modal(&mut self, dialog: Option<NodeId>) {
+        if self.blocking_modal != dialog {
+            self.blocking_modal = dialog;
+            self.generation += 1;
+        }
+    }
+
     pub fn flat_parent(&self, id: NodeId) -> Option<NodeId> {
         let p = self.parent(id)?;
         if self.shadow.roots.is_empty() {

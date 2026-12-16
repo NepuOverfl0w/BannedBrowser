@@ -644,19 +644,13 @@ dom/nodes/moveBefore/css-transition-to-disconnected-document.html	*
 dom/nodes/moveBefore/css-transition-to-disconnected-document.html	Moving an element with a transition to a disconnected document should reset the transitionm state
 dom/nodes/moveBefore/css-transition-trigger.html	*
 dom/nodes/moveBefore/css-transition-trigger.html	Node.moveBefore should trigger CSS transition state (left) if needed
-dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	*
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore into a shadow host with no matching slot clears :focus-within on old ancestors
-dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of a shadow host containing an open non-modal dialog updates :focus-within
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of a slotted open non-modal dialog into its host's ShadowRoot clears :focus-within on the old slot
-dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an element containing an open non-modal dialog into a ShadowRoot updates :focus-within
-dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog into a ShadowRoot updates :focus-within
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog into a slotted position updates :focus-within on the slot and host
-dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog out of a ShadowRoot updates :focus-within
 dom/nodes/moveBefore/focus-preserve.html	moveBefore() preserves focus and a backward selection in a text input
 dom/nodes/moveBefore/hover-style-update.html	Element loses hover when moved to different position
 dom/nodes/moveBefore/hover-style-update.html	Hover works immediately after moved
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
-dom/nodes/moveBefore/modal-dialog.html	when reparenting a modal dialog, the dialog should stay modal
 dom/nodes/moveBefore/moveBefore-dir.html	moveBefore() correctly updates the computed dir for moved nodes
 dom/nodes/moveBefore/moveBefore-from-light-to-shadow.html	moveBefore-from-light-to-shadow
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
@@ -3569,6 +3563,149 @@ html/semantics/interactive-elements/the-details-element/details-toggle-source.ht
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: details.open.
 html/semantics/interactive-elements/the-details-element/name-attribute.html	mutation event and toggle event order
+html/semantics/interactive-elements/the-dialog-element/backdrop-receives-element-events.html	*
+html/semantics/interactive-elements/the-dialog-element/backdrop-receives-element-events.html	Test that ::backdrop receives events for the associated element
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb (container vertical-rl) (dialog horizontal-tb): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb (container vertical-rl) (dialog horizontal-tb): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb (container vertical-rl): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb (container vertical-rl): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: dialog and viewport match, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: square viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: square viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: wide viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	horizontal-tb: wide viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-lr (dialog horizontal-tb): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-lr (dialog horizontal-tb): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-lr: tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-lr: tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (container horizontal-tb) (dialog vertical-rl): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (container horizontal-tb) (dialog vertical-rl): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (container horizontal-tb): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (container horizontal-tb): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (dialog horizontal-tb): tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl (dialog horizontal-tb): tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl: tall viewport, default-sizes: false
+html/semantics/interactive-elements/the-dialog-element/centering.html	vertical-rl: tall viewport, default-sizes: true
+html/semantics/interactive-elements/the-dialog-element/child-sequential-focus.html	Only keyboard-focusable elements should get dialog initial focus including in nested buttons.
+html/semantics/interactive-elements/the-dialog-element/child-sequential-focus.html	Only keyboard-focusable elements should get dialog initial focus including in subtrees.
+html/semantics/interactive-elements/the-dialog-element/child-sequential-focus.html	Only keyboard-focusable elements should get dialog initial focus.
+html/semantics/interactive-elements/the-dialog-element/closed-dialog-does-not-block-mouse-events.html	Ensure that closed dialogs do not block mouse events. To test manually, click the red box. The test succeeds if the red box turns green.
+html/semantics/interactive-elements/the-dialog-element/dialog-autofocus-multiple-times.html	autofocus is run every time a dialog is opened
+html/semantics/interactive-elements/the-dialog-element/dialog-autofocus.html	autofocus when a modal dialog is opened
+html/semantics/interactive-elements/the-dialog-element/dialog-canceling.html	Modal dialogs should close when the escape key is pressed.
+html/semantics/interactive-elements/the-dialog-element/dialog-close-focus-no-previous.html	Closing a dialog with no previously focused element should not leave focus inside it.
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside of the dialog bounds
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside of the dialog bounds (bottom right)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside the overflowing div bounds (bottom right)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside the overflowing div bounds (center)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside of the dialog bounds
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside of the dialog bounds (bottom right)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside the overflowing div bounds (bottom right)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside the overflowing div bounds (center)
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html	Pressing escape, when focusin calls showModal, modeless
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	*
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=any, the outer dialog stays open but the inner dialogs should close, when Esc is pressed
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=any, the outer dialog stays open but the inner dialogs should close, when clicked outside
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=none, the outer & inner dialogs stays open when Esc is pressed
+html/semantics/interactive-elements/the-dialog-element/dialog-closedby-start-open.html	Dialogs that start open and have closedby should still function
+html/semantics/interactive-elements/the-dialog-element/dialog-focus-previous-outside.html	Focus restore should occur when the focused element is slotted into a dialog.
+html/semantics/interactive-elements/the-dialog-element/dialog-focus-shadow-double-nested.html	showModal()
+html/semantics/interactive-elements/the-dialog-element/dialog-focusability.html	The dialog element itself should not be keyboard focusable.
+html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-inert.html	dialog.showModal(): focusing steps should apply focus fixup rule when dialog is inert
+html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	*
+html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	calling form.submit() in click handler of submit button should start the submission synchronously
+html/semantics/interactive-elements/the-dialog-element/dialog-inert.html	dialog-inert
+html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	*
+html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	Light dismiss on dialog with mouse input with pointer capture.
+html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	Light dismiss on dialog with touch input with pointer capture.
+html/semantics/interactive-elements/the-dialog-element/dialog-open.html	On setting it to false, the close event should not be fired
+html/semantics/interactive-elements/the-dialog-element/dialog-overlay.html	Opening and closing a modal dialog changes computed overlay to 'auto' and back to 'none'
+html/semantics/interactive-elements/the-dialog-element/dialog-overlay.html	dialog computed overlay initially 'none'
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modal dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modal dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modal dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modeless dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modeless dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogA with modeless dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modal dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modal dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modal dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modeless dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modeless dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking dialogB with modeless dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modal dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modal dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modal dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modeless dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modeless dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking outside all with modeless dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modal dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modal dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modal dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modeless dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modeless dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverA with modeless dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modal dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modal dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modal dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modeless dialogA and modal dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modeless dialogA and modeless dialogB, normal DOM nesting
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-complex.html	clicking popoverB with modeless dialogA and modeless dialogB, same structure, but with shadow DOM slots
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Dialog closedby=any parent, popover child
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Dialog closedby=closerequest parent, popover child
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Dialog closedby=none parent, popover child
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Popover parent, dialog closedby=any child
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Popover parent, dialog closedby=closerequest child
+html/semantics/interactive-elements/the-dialog-element/dialog-popover-closedby-simple.html	Popover parent, dialog closedby=none child
+html/semantics/interactive-elements/the-dialog-element/dialog-showModal.html	when opening multiple dialogs, the most recently opened is rendered on top
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.soruce on <dialog> elements: open with button, close with dialog.close().
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.source on <dialog> elements: command button.
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.source on <dialog> elements: dialog.showModal().
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.source on <dialog> elements: open with button, close with light dismiss.
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.source on <dialog> elements: open with showModal, close with button.
+html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html	ToggleEvent.source on <dialog> elements: open with showModal, close with request-close button.
+html/semantics/interactive-elements/the-dialog-element/focus-after-close.html	*
+html/semantics/interactive-elements/the-dialog-element/focus-after-close.html	Focus should not scroll if the previously focused element is outside the viewport
+html/semantics/interactive-elements/the-dialog-element/focus-previous-iframe.tentative.html	*
+html/semantics/interactive-elements/the-dialog-element/inert-label-focus.html	Tests focusing of an inert label for a non-inert target.
+html/semantics/interactive-elements/the-dialog-element/inert-node-is-uneditable.html	Test that inert nodes cannot be edited. The test passes if the only text you can edit is in the dialog.
+html/semantics/interactive-elements/the-dialog-element/inert-node-is-unfocusable.html	*
+html/semantics/interactive-elements/the-dialog-element/inert-node-is-unselectable.html	Test that inert nodes cannot be selected. The test passes if the only text you can select is inside the dialog.
+html/semantics/interactive-elements/the-dialog-element/inert-svg-hittest.html	Hit-testing can reach contents of a no longer inert SVG
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialog in the inner iframe marks outer nodes in that iframe as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialog in the main document marks outer nodes as inert. Contents of the outer iframe aren't marked as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialog in the outer iframe marks outer nodes in that iframe as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialogs in both iframes mark outer nodes in these iframes as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialogs in the main document and both iframes mark outer nodes as inert. Contents of the outer iframe aren't marked as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialogs in the main document and inner iframe mark outer nodes as inert. Contents of the outer iframe aren't marked as inert.
+html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialogs in the main document and outer iframe mark outer nodes as inert. Contents of the outer iframe aren't marked as inert.
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-ancestor-is-inert.html	*
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-ancestor-is-inert.html	Test that ancestors of modal dialog are inert.
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-blocks-mouse-events.html	Ensure that mouse events are not dispatched to an inert node.
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-in-visibility-hidden.html	Modal dialog should have visibility: visible by default in UA sheet
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-scroll-height.html	dialogs should be centered before computing overflow.
+html/semantics/interactive-elements/the-dialog-element/modal-dialog-selection.html	By default, text inside a modal dialog can be selected
+html/semantics/interactive-elements/the-dialog-element/multiple-centered-dialogs.html	Test that multiple dialogs are centered properly.
+html/semantics/interactive-elements/the-dialog-element/non-modal-dialog-layout.html	Tests layout of non-modal dialogs.
+html/semantics/interactive-elements/the-dialog-element/popover-dialog-does-not-block-mouse-events.html	Ensure that popover dialogs do not block mouse events. To test manually, click the red box. The test succeeds if the red box turns green.
+html/semantics/interactive-elements/the-dialog-element/show-modal-focusing-steps.html	focus when a modal dialog is opened
+html/semantics/interactive-elements/the-dialog-element/toggle-events.html	*
+html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should coalesce asynchronous toggle events.
+html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should fire beforetoggle and toggle events.
+html/semantics/interactive-elements/the-dialog-element/top-layer-position.html	Verifies that position:static and position:relative computed to position:absolute in the top layer.
+html/semantics/interactive-elements/the-dialog-element/top-layer-removal-invalidates-ua-styles.html	Top layer UA styles stop applying once a dialog leaves the top layer
 html/semantics/popovers/light-dismiss-event-ordering.tentative.html	Tests the order of pointer/mouse events during popover light dismiss.
 html/semantics/popovers/light-dismiss-remove-target.html	Light dismiss should still happen if the clicked element is removed during pointerdown.
 html/semantics/popovers/popover-anchor-display-none.tentative.html	Tests that a popover can be anchored to an unrendered element.
@@ -3758,9 +3895,6 @@ html/semantics/popovers/popover-attribute-all-elements.html	A <video> element wi
 html/semantics/popovers/popover-attribute-basic.html	A popover=auto never matches :open or :closed
 html/semantics/popovers/popover-attribute-basic.html	A popover=hint never matches :open or :closed
 html/semantics/popovers/popover-attribute-basic.html	A popover=manual never matches :open or :closed
-html/semantics/popovers/popover-attribute-basic.html	A showing popover=auto does not match :modal
-html/semantics/popovers/popover-attribute-basic.html	A showing popover=hint does not match :modal
-html/semantics/popovers/popover-attribute-basic.html	A showing popover=manual does not match :modal
 html/semantics/popovers/popover-attribute-basic.html	Changing attribute values for popover should work
 html/semantics/popovers/popover-attribute-basic.html	Popover attribute value should be case insensitive
 html/semantics/popovers/popover-attribute-basic.html	The element <article popover="">Different element type</article> should behave as a popover.
@@ -3842,23 +3976,8 @@ html/semantics/popovers/popover-focus.html	Popover button click focus test: auto
 html/semantics/popovers/popover-focus.html	Popover button click focus test: default behavior - popover is not focused
 html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers should use dialog initial focus algorithm.
 html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers which have autofocus should focus the dialog.
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus child
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus empty popover
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus multiple children
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus on tabindex=0 element
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover and multiple autofocus children
-html/semantics/popovers/popover-focus.html	Popover corner cases test: autofocus popover with button
 html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers should use dialog initial focus algorithm.
 html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers which have autofocus should focus the dialog.
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus child
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus empty popover
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus multiple children
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus on tabindex=0 element
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover and multiple autofocus children
-html/semantics/popovers/popover-focus.html	Popover focus test: autofocus popover with button
-html/semantics/popovers/popover-focus.html	Popover focus test: default behavior - popover is not focused
 html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=auto once its iframe is removed
 html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=auto once its iframe navigates away
 html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=manual once its iframe is removed
@@ -3930,7 +4049,6 @@ html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() do
 html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() does not hide a popover moved and re-shown by its own beforetoggle
 html/semantics/popovers/popover-not-keyboard-focusable.html	Popover should not be keyboard focusable
 html/semantics/popovers/popover-open-in-beforetoggle.html	*
-html/semantics/popovers/popover-open-in-beforetoggle.html	Open double-nested popovers from closing beforetoggle event, dialog open
 html/semantics/popovers/popover-overlay.html	dialog.show() should not put popover dialog in top layer
 html/semantics/popovers/popover-overlay.html	dialog.showModal() should put popover dialog in top layer
 html/semantics/popovers/popover-overlay.html	dialog.showPopover() should put popover dialog in top layer
@@ -3943,8 +4061,6 @@ html/semantics/popovers/popover-shadow-dom.html	Popover ancestor relationships a
 html/semantics/popovers/popover-shadow-dom.html	Popovers located inside shadow DOM can still be shown
 html/semantics/popovers/popover-shadow-dom.html	The popover stack is preserved across shadow-inclusive ancestors
 html/semantics/popovers/popover-shadowhost-focus-navigation.html	Focus behavior of popover that is shadow host
-html/semantics/popovers/popover-stacking.html	dialogs should not be closed by popovers
-html/semantics/popovers/popover-stacking.html	popovers should be closed by dialogs
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a command button.
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a popovertarget button.
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: popovertarget button then hidePopover().
@@ -3957,26 +4073,15 @@ html/semantics/popovers/popover-top-layer-combinations.html	Popover combination:
 html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Fullscreen Popover Dialog
 html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Open Non-modal Popover Dialog
 html/semantics/popovers/popover-top-layer-combinations.html	Popover combination: Popover Dialog
-html/semantics/popovers/popover-top-layer-interactions.html	A Fullscreen Element should *not* close a Modal Dialog.
 html/semantics/popovers/popover-top-layer-interactions.html	A Fullscreen Element should close a Popover.
-html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should *not* close a Fullscreen Element.
-html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should *not* close a Modal Dialog.
-html/semantics/popovers/popover-top-layer-interactions.html	A Modal Dialog should close a Popover.
-html/semantics/popovers/popover-top-layer-interactions.html	A Popover should *not* close a Modal Dialog.
-html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors with dialog
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with dialog
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with fullscreen
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Nested popover=auto ancestors, target is outer with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=auto ancestor with dialog
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=auto ancestor with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=manual ancestor with dialog
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Single popover=manual ancestor with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Top layer inside of nested element with dialog
 html/semantics/popovers/popover-top-layer-nesting-anchor.tentative.html	Top layer inside of nested element with fullscreen, top layer element *is* a popover
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors with dialog
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with dialog
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with fullscreen
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Nested auto/hint ancestors, target is auto with fullscreen, top layer element *is* a popover
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Single popover=hint ancestor with dialog
@@ -3989,16 +4094,11 @@ html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, tar
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with dialog, top layer element *is* a popover
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with fullscreen
 html/semantics/popovers/popover-top-layer-nesting-hints.html	Unrelated hint, target=hint with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors with dialog
 html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with dialog
 html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with fullscreen
 html/semantics/popovers/popover-top-layer-nesting.html	Nested popover=auto ancestors, target is outer with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting.html	Single popover=auto ancestor with dialog
 html/semantics/popovers/popover-top-layer-nesting.html	Single popover=auto ancestor with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting.html	Single popover=manual ancestor with dialog
 html/semantics/popovers/popover-top-layer-nesting.html	Single popover=manual ancestor with fullscreen, top layer element *is* a popover
-html/semantics/popovers/popover-top-layer-nesting.html	Top layer inside of nested element with dialog
 html/semantics/popovers/popover-top-layer-nesting.html	Top layer inside of nested element with fullscreen, top layer element *is* a popover
 html/semantics/popovers/popover-types-with-hints.html	If you: a) show a popover=auto (call it D), then b) show a descendent popover=hint of D (call it T), then c) hide D, then T should be hidden. (A popover=hint gets hidden when its ancestral popover=auto is hidden)
 html/semantics/popovers/popover-types-with-hints.html	If you: a) show a popover=auto (call it D), then b) show a non-descendent popover=hint of D (call it T), then c) hide D, then T should stay open. (Non-nested popover=hint does not get hidden when unrelated popover=autos are hidden)
@@ -4062,153 +4162,6 @@ html/semantics/the-button-element/command-and-commandfor/on-details-behavior.ten
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as tOgGlE) open details closes
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as toggle) closed details opens
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as toggle) open details closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	*
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) already closed dialog is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) detached dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog as open popover=auto is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog as open popover=manual is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as close) dialog that is removed is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) already closed dialog is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) detached dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog as open popover=auto is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog as open popover=manual is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as request-close) dialog that is removed is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) closed popover dialog opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) detached dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog as open popover=auto is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog as open popover=manual is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog from a detached invoker
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) dialog that is removed is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) open dialog is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (as show-modal) open modal, while changing command still a no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) closed dialog opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) closed dialog with preventDefault is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as sHoW-mOdAl) while changing command still opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) closed dialog opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) closed dialog with preventDefault is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command attribute as show-modal) while changing command still opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) closed dialog opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) closed dialog with preventDefault is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as sHoW-mOdAl) while changing command still opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) closed dialog opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) closed dialog with preventDefault is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking (with command property as show-modal) while changing command still opens as modal
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as cLoSe) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command attribute as close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as cLoSe) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to close (with command property as close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as reQuEst-Close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command attribute as request-close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as reQuEst-Close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open modal dialog while changing command still closes
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close (with command property as request-close) open modal dialog with preventDefault is no-op
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as reQuEst-Close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command attribute as request-close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as reQuEst-Close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and doesn't override returnValue when missing value attribute
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and overrides returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and overrides returnValue when empty string
-html/semantics/the-button-element/command-and-commandfor/on-dialog-behavior.html	invoking to request-close with value (with command property as request-close) open dialog closes and sets returnValue
-html/semantics/the-button-element/command-and-commandfor/on-dialog-disconnect.html	invoking a dialog and removing during command event does not raise an error
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	*
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as ) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as auto) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as close) dialog as open popover=auto is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as close) dialog as open popover=manual is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as foo-bar) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open modal dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as hide-popover) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-modal) dialog as open popover=auto is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-modal) dialog as open popover=manual is noop
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-picker) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open modal dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as show-popover) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open modal dialog does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as showmodal) on open modal while changing the attributer does nothing
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open modal dialog fires event
-html/semantics/the-button-element/command-and-commandfor/on-dialog-invalid-behavior.html	invoking (as toggle-popover) on open modal while changing the attributer does nothing
 html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action (case-insensitive) decrements value
 html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action and preventDefault does not decrement value
 html/semantics/the-button-element/command-and-commandfor/on-input-number.tentative.html	invoking number input with step-down action decrements value

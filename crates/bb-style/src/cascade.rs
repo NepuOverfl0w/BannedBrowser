@@ -419,6 +419,7 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::Focus => flags.contains(NodeFlags::FOCUS),
             PseudoClass::FocusVisible => flags.contains(NodeFlags::FOCUS_VISIBLE),
             PseudoClass::Fullscreen => flags.contains(NodeFlags::FULLSCREEN),
+            PseudoClass::Modal => flags.intersects(NodeFlags::MODAL | NodeFlags::FULLSCREEN),
             PseudoClass::PopoverOpen => flags.contains(NodeFlags::POPOVER_OPEN) && e.has_attr("popover"),
             // The focused element is a shadow-including descendant (Selectors 4 §11.5).
             PseudoClass::FocusWithin => self

@@ -29,6 +29,7 @@ blockquote, figure, listing, p, plaintext, pre, xmp { margin-block: 1em; }
 blockquote, figure { margin-inline: 40px; }
 address { font-style: italic; }
 listing, plaintext, pre, xmp { font-family: monospace; white-space: pre; }
+dialog:modal { overflow: auto; position: fixed; inset-block: 0; max-width: calc(100% - 6px - 2em); max-height: calc(100% - 6px - 2em); }
 dialog { position: absolute; inset-inline-start: 0; inset-inline-end: 0; width: fit-content; height: fit-content; margin: auto; border: solid; padding: 1em; background-color: Canvas; color: CanvasText; }
 center { text-align: -webkit-center; }
 

@@ -272,6 +272,10 @@ pub enum Task {
     Toggle(NodeRef, u64),
     /// A popover's toggle event task (HTML §6.12), with its number.
     PopoverToggle(NodeRef, u64),
+    /// A dialog's toggle event task (HTML §4.11.4), with its number.
+    DialogToggle(NodeRef, u64),
+    /// A dialog's `close` event.
+    DialogClose(NodeRef),
     /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
     /// image data".
     ImageLoad(NodeRef, u64),
@@ -541,6 +545,10 @@ pub struct Host {
     pub toggles: RefCell<crate::details::Toggles>,
     /// The popovers of the window's document (HTML §6.12).
     pub popovers: RefCell<crate::popover::State>,
+    /// The dialogs of the window's document (HTML §4.11.4).
+    pub dialogs: RefCell<crate::dialog::State>,
+    /// The window's last close watcher number (dialogs and popovers, HTML §6.9).
+    pub close_watchers: Cell<u64>,
     /// A focus change scripts made in the window's document, including its scroll policy.
     pub focus_request: Cell<Option<crate::focus::FocusRequest>>,
     pub autofocus_processed: Cell<bool>,
@@ -847,6 +855,8 @@ impl Host {
             driver_click: Cell::new(false),
             toggles: RefCell::default(),
             popovers: RefCell::default(),
+            dialogs: RefCell::default(),
+            close_watchers: Cell::new(0),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
             import_map: RefCell::default(),
@@ -901,6 +911,8 @@ impl Host {
                 | Task::Submit(..)
                 | Task::Toggle(..)
                 | Task::PopoverToggle(..)
+                | Task::DialogToggle(..)
+                | Task::DialogClose(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
                 | Task::Close

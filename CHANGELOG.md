@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/interactive-elements/the-dialog-element/`; `bb-webapi`'s
+  `dialog` test covers modal dialogs, focus, closing, cancel, `closedBy` and `method=dialog`.
 - WPT now covers `html/semantics/the-button-element/`; `bb-webapi`'s `popover` test covers
   invoker commands.
 - WPT now covers `html/semantics/popovers/`; `bb-webapi`'s `popover` test covers showing,
@@ -99,6 +101,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The dialog element (HTML §4.11.4, `dialog.rs`): `show()`, `showModal()`, `close()` and
+  `requestClose()`, `returnValue`, `closedBy`, `beforetoggle`/`toggle`, `cancel` and
+  `close` events, the dialog focusing steps (autofocus, then the first focusable
+  descendant, else the dialog) and focus restoration, modal dialogs (`:modal`, which also
+  matches fullscreen elements, and the rest of the document inert while one is open),
+  close requests (Escape, going to the newest dialog or popover) with history-action
+  activation deciding whether `cancel` can be canceled, light dismiss for `closedby=any`,
+  `method=dialog` form submission, and the `show-modal`, `close` and `request-close`
+  commands.
 - Invoker commands (HTML §4.10.6, `command.rs`): HTMLButtonElement's `command` and
   `commandForElement`, the CommandEvent interface (`oncommand`), and button activation that
   fires a cancelable `command` event at the `commandfor` element and runs `show-popover`,
@@ -951,6 +962,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Inertness (`inert` and modal dialogs) is decided once per element: the focus checks no
+  longer treated an element as inert because an ancestor outside a modal dialog was.
 - An `<input type=button>` has activation behavior, a `<button>` with an invalid `type` is
   a submit button, and a label without a labeled control has no activation behavior (so a
   button around it is activated).

@@ -661,6 +661,7 @@ fn handle_change_steps(
         crate::details::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         crate::popover::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         crate::command::attribute_changed(h, n, local);
+        crate::dialog::attribute_changed(h, n, local);
         if matches!(local, "form" | "id" | "disabled") {
             crate::internals::forms_changed(vm, h, n.doc);
         }

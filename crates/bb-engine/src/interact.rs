@@ -907,11 +907,12 @@ impl Page {
         if s.display == bb_style::Display::None || s.visibility != bb_style::Visibility::Visible {
             return false;
         }
+        if self.doc.is_inert(n) {
+            return false;
+        }
         let mut cur = Some(n);
         while let Some(a) = cur {
-            if self.doc.attr(a, "inert").is_some()
-                || self.styles.get(a).is_some_and(|s| s.display == bb_style::Display::None)
-            {
+            if self.styles.get(a).is_some_and(|s| s.display == bb_style::Display::None) {
                 return false;
             }
             cur = self.doc.flat_parent(a);

@@ -208,6 +208,8 @@ bitflags! {
         const FULLSCREEN = 512;
         /// HTML §6.12 a popover in the showing state (`:popover-open` matches).
         const POPOVER_OPEN = 1024;
+        /// HTML §4.11.4 a dialog whose "is modal" flag is set (`:modal` matches).
+        const MODAL = 2048;
     }
 }
 
@@ -284,6 +286,8 @@ pub struct Document {
     focus_path: Vec<NodeId>,
     keyboard_focus: bool,
     focus_visible: bool,
+    /// HTML §6.3 the modal dialog that blocks the document (its topmost modal dialog).
+    blocking_modal: Option<NodeId>,
 }
 
 impl Default for Document {
@@ -313,6 +317,7 @@ impl Document {
             focus_path: Vec::new(),
             keyboard_focus: true,
             focus_visible: false,
+            blocking_modal: None,
         }
     }
 
