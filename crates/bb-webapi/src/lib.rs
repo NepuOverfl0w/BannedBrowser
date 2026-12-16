@@ -708,6 +708,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::PopoverToggle(n, seq) => popover::run_toggle(vm, h, n, seq),
             host::Task::DialogToggle(n, seq) => dialog::run_toggle(vm, h, n, seq),
             host::Task::DialogClose(n) => dialog::run_close(vm, h, n),
+            host::Task::Select(n) => forms::run_select(vm, h, n),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
             host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),

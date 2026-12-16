@@ -29,6 +29,9 @@ pub(crate) struct FormState {
     pub(crate) user_edited: std::collections::HashSet<NodeId>,
     /// Inputs whose indeterminate IDL attribute is true (HTML §4.10.5.4).
     indeterminate: std::collections::HashSet<NodeId>,
+    /// Text controls' selections (HTML §4.10.18.4): start, end (UTF-16 offsets into the
+    /// API value) and direction (0 none, 1 forward, 2 backward). Absent: (0, 0, none).
+    selection: HashMap<NodeId, (u32, u32, u8)>,
 }
 
 impl Clone for FormState {
@@ -46,6 +49,7 @@ impl Clone for FormState {
             custom_validity: self.custom_validity.clone(),
             user_edited: self.user_edited.clone(),
             indeterminate: self.indeterminate.clone(),
+            selection: self.selection.clone(),
         }
     }
 }
@@ -434,9 +438,16 @@ impl Document {
         } else {
             crate::normalize_newlines(value)
         };
+        // HTML §4.10.5.4 / §4.10.11: a value that changes moves the text entry cursor to the
+        // end, unselecting any selection.
+        let changed = self.control_value(el) != v;
+        let len = v.encode_utf16().count() as u32;
         if self.form_state.values.get(&el) != Some(&v) {
             self.form_state.values.insert(el, v);
             self.generation += 1;
+        }
+        if changed {
+            self.form_state.selection.insert(el, (len, len, 0));
         }
     }
 
@@ -548,6 +559,51 @@ impl Document {
         }
         if self.form_state.indeterminate.contains(&from) {
             self.form_state.indeterminate.insert(to);
+        }
+    }
+
+    /// Whether the selection API (selectionStart, setSelectionRange, …) applies to `el`
+    /// (HTML §4.10.5.4 table): textareas and text, search, url, tel and password inputs.
+    pub fn selection_applies(&self, el: NodeId) -> bool {
+        self.is_html(el, "textarea")
+            || (self.is_html(el, "input")
+                && matches!(
+                    self.input_type(el),
+                    InputType::Text
+                        | InputType::Search
+                        | InputType::Url
+                        | InputType::Tel
+                        | InputType::Password
+                ))
+    }
+
+    /// The selection of text control `el`: (start, end, direction), clamped to its value.
+    pub fn selection(&self, el: NodeId) -> (u32, u32, u8) {
+        let len = self.control_value(el).encode_utf16().count() as u32;
+        let (s, e, d) = self.form_state.selection.get(&el).copied().unwrap_or((0, 0, 0));
+        (s.min(len), e.min(len), d)
+    }
+
+    /// HTML §4.10.18.4 "set the selection range" (offsets clamped to the value, start not
+    /// after end). Returns whether the selection changed.
+    pub fn set_selection(&mut self, el: NodeId, start: u32, end: u32, direction: u8) -> bool {
+        let len = self.control_value(el).encode_utf16().count() as u32;
+        let end = end.min(len);
+        let start = start.min(end);
+        let old = self.selection(el);
+        self.form_state.selection.insert(el, (start, end, direction));
+        old != (start, end, direction)
+    }
+
+    /// The input's type changed from `old` (HTML §4.10.5 type change steps): a control that
+    /// the selection API newly applies to starts with its cursor at the beginning.
+    pub fn input_type_changed(&mut self, el: NodeId, old: InputType) {
+        let applied = matches!(
+            old,
+            InputType::Text | InputType::Search | InputType::Url | InputType::Tel | InputType::Password
+        );
+        if !applied && self.selection_applies(el) {
+            self.form_state.selection.insert(el, (0, 0, 0));
         }
     }
 

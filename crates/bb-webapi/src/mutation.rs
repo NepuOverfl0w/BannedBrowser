@@ -662,6 +662,15 @@ fn handle_change_steps(
         crate::popover::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         crate::command::attribute_changed(h, n, local);
         crate::dialog::attribute_changed(h, n, local);
+        // HTML §4.10.5 type change: a control the selection API now applies to starts with
+        // its cursor at the beginning.
+        if local == "type" {
+            with_doc_mut(vm, h, n.doc, |d| {
+                if d.is_html(n.id, "input") {
+                    d.input_type_changed(n.id, bb_dom::InputType::parse(old_value.as_deref()));
+                }
+            })?;
+        }
         if matches!(local, "form" | "id" | "disabled") {
             crate::internals::forms_changed(vm, h, n.doc);
         }

@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/forms/textfieldselection/`; `bb-webapi`'s `form_values` test
+  covers the selection API.
 - WPT now covers `html/semantics/forms/the-input-element/`; `bb-webapi`'s `form_values` test
   covers valueAsNumber, valueAsDate, stepping, range sanitization and cloning steps.
 - WPT now covers `html/semantics/interactive-elements/the-dialog-element/`; `bb-webapi`'s
@@ -103,6 +105,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The text control selection API (HTML §4.10.18.4) on textareas and text, search, url, tel
+  and password inputs: `selectionStart`, `selectionEnd`, `selectionDirection`,
+  `setSelectionRange()`, `setRangeText()` (with its select modes) and `select()`, with a
+  coalesced `select` event. A value that changes moves the cursor to the end; a type change
+  that makes the API apply starts it at the beginning.
 - HTMLInputElement's `valueAsNumber`, `valueAsDate`, `stepUp()` and `stepDown()` (HTML
   §4.10.5.4) for number, range, date, month, week, time and datetime-local inputs, with the
   number and date conversions of each type; `indeterminate` (and `:indeterminate` for

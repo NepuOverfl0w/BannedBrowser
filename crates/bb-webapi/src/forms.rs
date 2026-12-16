@@ -107,13 +107,213 @@ pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
             Ok(Value::Undefined)
         }),
     );
-    // select(): the text selection is the browser's (nothing to select from scripts yet).
-    op(vm, proto, "select", 0, |vm, c| {
-        el(vm, &c, C::HTMLInputElement)?;
-        Ok(Value::Undefined)
-    });
+    setup_selection(vm, proto);
     setup_validation(vm, proto);
     setup_input_numbers(vm, proto);
+}
+
+// ---- the text control selection API (HTML §4.10.18.4) ----
+
+/// `this` as a textarea or input.
+fn text_control(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeRef)> {
+    el(vm, c, C::HTMLElement)
+}
+
+fn direction_name(d: u8) -> &'static str {
+    match d {
+        1 => "forward",
+        2 => "backward",
+        _ => "none",
+    }
+}
+
+fn direction_of(s: &str) -> u8 {
+    match s {
+        "forward" => 1,
+        "backward" => 2,
+        _ => 0,
+    }
+}
+
+/// Queue the `select` event for `n`, unless one is already queued.
+fn queue_select(h: &Host, n: NodeRef) {
+    if h.select_scheduled.borrow_mut().insert(n.pack()) {
+        h.tasks.borrow_mut().push_back(Task::Select(n));
+    }
+}
+
+/// Fire the queued `select` event (bubbles, not cancelable).
+pub fn run_select(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    h.select_scheduled.borrow_mut().remove(&n.pack());
+    let e = crate::events::trusted_event(vm, h, C::Event, "select", true, false);
+    let t = wrap(vm, h, n)?;
+    crate::events::dispatch(vm, h, e, t)?;
+    Ok(())
+}
+
+/// "Set the selection range" on `n`, queuing `select` when it changed.
+fn set_range(vm: &mut Vm, h: &Host, n: NodeRef, start: u32, end: u32, direction: u8) -> JsResult<()> {
+    let changed = with_doc_mut(vm, h, n.doc, |d| d.set_selection(n.id, start, end, direction))?;
+    if changed {
+        queue_select(h, n);
+        h.mark_dirty();
+    }
+    Ok(())
+}
+
+/// The selection API applies to `n`, or InvalidStateError.
+fn require_selection(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
+    if with_doc(vm, h, n.doc, |d| d.selection_applies(n.id))? {
+        Ok(())
+    } else {
+        crate::exception::throw(vm, "InvalidStateError", "the selection API doesn't apply to this control")
+    }
+}
+
+/// select(), selectionStart, selectionEnd, selectionDirection, setSelectionRange() and
+/// setRangeText() on textareas and inputs.
+fn setup_selection(vm: &mut Vm, proto: ObjRef) {
+    op(vm, proto, "select", 0, |vm, c| {
+        let (h, n) = text_control(vm, &c)?;
+        // Controls without selectable text (and those the API doesn't apply to) do nothing.
+        if !with_doc(vm, &h, n.doc, |d| d.selection_applies(n.id))? {
+            return Ok(Value::Undefined);
+        }
+        let len = with_doc(vm, &h, n.doc, |d| d.control_value(n.id).encode_utf16().count() as u32)?;
+        set_range(vm, &h, n, 0, len, 0)?;
+        Ok(Value::Undefined)
+    });
+    for (name, which) in [("selectionStart", 0u8), ("selectionEnd", 1u8)] {
+        let get: fn(&mut Vm, NativeCall) -> R = if which == 0 {
+            |vm, c| {
+                let (h, n) = text_control(vm, &c)?;
+                let s = with_doc(vm, &h, n.doc, |d| d.selection_applies(n.id).then(|| d.selection(n.id)))?;
+                Ok(s.map_or(Value::Null, |s| Value::Number(f64::from(s.0))))
+            }
+        } else {
+            |vm, c| {
+                let (h, n) = text_control(vm, &c)?;
+                let s = with_doc(vm, &h, n.doc, |d| d.selection_applies(n.id).then(|| d.selection(n.id)))?;
+                Ok(s.map_or(Value::Null, |s| Value::Number(f64::from(s.1))))
+            }
+        };
+        let set: fn(&mut Vm, NativeCall) -> R = if which == 0 {
+            |vm, c| {
+                // unsigned long? : null is 0.
+                let v = if matches!(c.arg(0), Value::Null) { 0 } else { vm.to_uint32(&c.arg(0))? };
+                let (h, n) = text_control(vm, &c)?;
+                require_selection(vm, &h, n)?;
+                let (_, end, dir) = with_doc(vm, &h, n.doc, |d| d.selection(n.id))?;
+                set_range(vm, &h, n, v, end.max(v), dir)?;
+                Ok(Value::Undefined)
+            }
+        } else {
+            |vm, c| {
+                let v = if matches!(c.arg(0), Value::Null) { 0 } else { vm.to_uint32(&c.arg(0))? };
+                let (h, n) = text_control(vm, &c)?;
+                require_selection(vm, &h, n)?;
+                let (start, _, dir) = with_doc(vm, &h, n.doc, |d| d.selection(n.id))?;
+                set_range(vm, &h, n, start, v, dir)?;
+                Ok(Value::Undefined)
+            }
+        };
+        attr(vm, proto, name, get, Some(set));
+    }
+    attr(
+        vm,
+        proto,
+        "selectionDirection",
+        |vm, c| {
+            let (h, n) = text_control(vm, &c)?;
+            let s = with_doc(vm, &h, n.doc, |d| d.selection_applies(n.id).then(|| d.selection(n.id)))?;
+            Ok(s.map_or(Value::Null, |s| js(direction_name(s.2))))
+        },
+        Some(|vm, c| {
+            let dir = if matches!(c.arg(0), Value::Null) { String::new() } else { rstr(vm, &c.arg(0))? };
+            let (h, n) = text_control(vm, &c)?;
+            require_selection(vm, &h, n)?;
+            let (start, end, _) = with_doc(vm, &h, n.doc, |d| d.selection(n.id))?;
+            set_range(vm, &h, n, start, end, direction_of(&dir))?;
+            Ok(Value::Undefined)
+        }),
+    );
+    op(vm, proto, "setSelectionRange", 2, |vm, c| {
+        let start = vm.to_uint32(&c.arg(0))?;
+        let end = vm.to_uint32(&c.arg(1))?;
+        let dir = match c.arg(2) {
+            Value::Undefined => String::new(),
+            v => rstr(vm, &v)?,
+        };
+        let (h, n) = text_control(vm, &c)?;
+        require_selection(vm, &h, n)?;
+        set_range(vm, &h, n, start, end, direction_of(&dir))?;
+        Ok(Value::Undefined)
+    });
+    op(vm, proto, "setRangeText", 1, |vm, c| {
+        // WebIDL overload resolution: (replacement) or (replacement, start, end, mode?).
+        if c.args.is_empty() || c.args.len() == 2 {
+            return vm.type_error("setRangeText takes a replacement, or a replacement, start and end");
+        }
+        let replacement = rstr(vm, &c.arg(0))?;
+        let explicit = c.args.len() >= 3;
+        let (start_arg, end_arg) =
+            if explicit { (vm.to_uint32(&c.arg(1))?, vm.to_uint32(&c.arg(2))?) } else { (0, 0) };
+        let mode = match c.arg(3) {
+            Value::Undefined => "preserve".to_string(),
+            v => rstr(vm, &v)?,
+        };
+        if explicit && !matches!(mode.as_str(), "select" | "start" | "end" | "preserve") {
+            return vm.type_error("setRangeText's selectMode must be select, start, end or preserve");
+        }
+        let (h, n) = text_control(vm, &c)?;
+        require_selection(vm, &h, n)?;
+        let (value, (sel_start, sel_end, _)) =
+            with_doc(vm, &h, n.doc, |d| (d.control_value(n.id), d.selection(n.id)))?;
+        let units: Vec<u16> = value.encode_utf16().collect();
+        let len = units.len() as u32;
+        let (mut start, mut end) = if explicit { (start_arg, end_arg) } else { (sel_start, sel_end) };
+        if start > end {
+            return crate::exception::throw(vm, "IndexSizeError", "the start is after the end");
+        }
+        start = start.min(len);
+        end = end.min(len);
+        let repl: Vec<u16> = replacement.encode_utf16().collect();
+        let mut out: Vec<u16> = units[..start as usize].to_vec();
+        out.extend_from_slice(&repl);
+        out.extend_from_slice(&units[end as usize..]);
+        let new_value = String::from_utf16_lossy(&out);
+        let new_end = start + repl.len() as u32;
+        let (s, e) = match if explicit { mode.as_str() } else { "preserve" } {
+            "select" => (start, new_end),
+            "start" => (start, start),
+            "end" => (new_end, new_end),
+            _ => {
+                let delta = repl.len() as i64 - i64::from(end - start);
+                let s = if sel_start > end {
+                    (i64::from(sel_start) + delta) as u32
+                } else if sel_start > start {
+                    start
+                } else {
+                    sel_start
+                };
+                let e = if sel_end > end {
+                    (i64::from(sel_end) + delta) as u32
+                } else if sel_end > start {
+                    new_end
+                } else {
+                    sel_end
+                };
+                (s, e)
+            }
+        };
+        // The value changes with its dirty value flag set, then the selection is set.
+        with_doc_mut(vm, &h, n.doc, |d| {
+            d.set_control_value(n.id, &new_value);
+            d.mark_user_edited(n.id, false);
+        })?;
+        set_range(vm, &h, n, s, e, 0)?;
+        Ok(Value::Undefined)
+    });
 }
 
 /// The input's value set from script (its dirty value flag set, not a user edit).
@@ -266,6 +466,7 @@ pub fn setup_button(vm: &mut Vm, proto: ObjRef) {
 
 pub fn setup_textarea(vm: &mut Vm, proto: ObjRef) {
     setup_validation(vm, proto);
+    setup_selection(vm, proto);
     attr(vm, proto, "value", value_get, Some(value_set));
     attr(vm, proto, "form", form_attr, None);
     attr(vm, proto, "defaultValue", crate::dom::text_content_get, Some(crate::dom::text_content_set));

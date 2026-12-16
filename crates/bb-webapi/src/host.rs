@@ -276,6 +276,8 @@ pub enum Task {
     DialogToggle(NodeRef, u64),
     /// A dialog's `close` event.
     DialogClose(NodeRef),
+    /// A text control's `select` event (HTML §4.10.18.4), once per batch of changes.
+    Select(NodeRef),
     /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
     /// image data".
     ImageLoad(NodeRef, u64),
@@ -549,6 +551,8 @@ pub struct Host {
     pub dialogs: RefCell<crate::dialog::State>,
     /// The window's last close watcher number (dialogs and popovers, HTML §6.9).
     pub close_watchers: Cell<u64>,
+    /// Text controls with a `select` event task queued.
+    pub select_scheduled: RefCell<HashSet<u64>>,
     /// A focus change scripts made in the window's document, including its scroll policy.
     pub focus_request: Cell<Option<crate::focus::FocusRequest>>,
     pub autofocus_processed: Cell<bool>,
@@ -857,6 +861,7 @@ impl Host {
             popovers: RefCell::default(),
             dialogs: RefCell::default(),
             close_watchers: Cell::new(0),
+            select_scheduled: RefCell::default(),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
             import_map: RefCell::default(),
@@ -913,6 +918,7 @@ impl Host {
                 | Task::PopoverToggle(..)
                 | Task::DialogToggle(..)
                 | Task::DialogClose(..)
+                | Task::Select(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
                 | Task::Close

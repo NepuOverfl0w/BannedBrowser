@@ -165,3 +165,29 @@ fn input_numbers_dates_and_steps() {
          2021-W01|12:34:56.5|2014-01-01T11:11|5|7|InvalidStateError|true|true"
     );
 }
+
+#[test]
+fn text_control_selection_api() {
+    // HTML §4.10.18.4: selectionStart/End/Direction, setSelectionRange, setRangeText, select().
+    let got = eval(
+        "const i = document.createElement('input'); const out = []; \
+         out.push(i.selectionStart, i.selectionEnd, i.selectionDirection); \
+         i.value = 'hello world'; out.push(i.selectionStart); \
+         i.setSelectionRange(2, 5, 'backward'); out.push(i.selectionStart, i.selectionEnd, i.selectionDirection); \
+         i.setSelectionRange(9, 4); out.push(i.selectionStart, i.selectionEnd, i.selectionDirection); \
+         i.setSelectionRange(0, 5); i.setRangeText('HELLO'); out.push(i.value, i.selectionStart, i.selectionEnd); \
+         i.setRangeText('X', 6, 11, 'select'); out.push(i.value, i.selectionStart, i.selectionEnd); \
+         try { i.setRangeText('y', 5, 2); } catch (e) { out.push(e.name); } \
+         try { i.setRangeText(); } catch (e) { out.push(e.name); } \
+         const n = document.createElement('input'); n.type = 'number'; out.push(String(n.selectionStart)); \
+         try { n.setSelectionRange(0, 0); } catch (e) { out.push(e.name); } \
+         n.type = 'text'; out.push(n.selectionStart, n.selectionEnd); \
+         const t = document.createElement('textarea'); t.value = 'ab\\ncd'; t.select(); out.push(t.selectionStart, t.selectionEnd); \
+         out.join('|')",
+    );
+    assert_eq!(
+        got,
+        "0|0|none|11|2|5|backward|4|4|none|HELLO world|0|5|HELLO X|6|7|IndexSizeError|TypeError|null|\
+         InvalidStateError|0|0|0|5"
+    );
+}
