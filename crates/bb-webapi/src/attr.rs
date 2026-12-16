@@ -462,17 +462,12 @@ pub fn setup_named_node_map(vm: &mut Vm, proto: ObjRef) {
         let (h, n) = map_this(vm, &c)?;
         let a = with_doc(vm, &h, n.doc, |d| {
             crate::dom::attr_index_by_name(&h, n, d, &q)
-                .and_then(|i| d.element(n.id).map(|e| e.attrs[i].clone()))
+                .and_then(|i| d.element(n.id).map(|e| (i, e.attrs[i].clone())))
         })?;
-        let Some(a) = a else { return throw(vm, "NotFoundError", "no such attribute") };
+        let Some((i, a)) = a else { return throw(vm, "NotFoundError", "no such attribute") };
         let obj = attr_node(vm, &h, n, &a)?;
-        with_doc_mut(vm, &h, n.doc, |d| {
-            if let Some(e) = d.element_mut(n.id) {
-                e.attrs.retain(|x| !(x.ns == a.ns && x.name == a.name));
-            }
-            d.mark_style_dirty(n.id);
-        })?;
-        detach_attr(&h, n, &a);
+        // DOM §4.9 "remove an attribute" (mutation records, attributeChangedCallback).
+        crate::mutation::remove_attr_at(vm, &h, n, i)?;
         Ok(obj)
     });
     op(vm, proto, "removeNamedItemNS", 2, |vm, c| {
@@ -481,17 +476,13 @@ pub fn setup_named_node_map(vm: &mut Vm, proto: ObjRef) {
         let (h, n) = map_this(vm, &c)?;
         let ns = Namespace::from_url(&ns);
         let a = with_doc(vm, &h, n.doc, |d| {
-            d.element(n.id).and_then(|e| e.attrs.iter().find(|a| a.ns == ns && a.name == local).cloned())
+            d.element(n.id).and_then(|e| {
+                e.attrs.iter().position(|a| a.ns == ns && a.name == local).map(|i| (i, e.attrs[i].clone()))
+            })
         })?;
-        let Some(a) = a else { return throw(vm, "NotFoundError", "no such attribute") };
+        let Some((i, a)) = a else { return throw(vm, "NotFoundError", "no such attribute") };
         let obj = attr_node(vm, &h, n, &a)?;
-        with_doc_mut(vm, &h, n.doc, |d| {
-            if let Some(e) = d.element_mut(n.id) {
-                e.attrs.retain(|x| !(x.ns == a.ns && x.name == a.name));
-            }
-            d.mark_style_dirty(n.id);
-        })?;
-        detach_attr(&h, n, &a);
+        crate::mutation::remove_attr_at(vm, &h, n, i)?;
         Ok(obj)
     });
 }

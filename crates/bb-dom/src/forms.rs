@@ -442,8 +442,8 @@ impl Document {
         }
     }
 
-    /// A textarea's child text content (its default value).
-    fn child_text(&self, el: NodeId) -> String {
+    /// DOM §4.4 "child text content" (for a textarea, its default value).
+    pub fn child_text(&self, el: NodeId) -> String {
         let mut s = String::new();
         for c in self.children(el) {
             if let Some(t) = self.node(c).as_text() {
@@ -451,6 +451,22 @@ impl Document {
             }
         }
         s
+    }
+
+    /// An `<output>`'s default value override (HTML §4.10.12; None when null).
+    pub fn output_default_override(&self, el: NodeId) -> Option<&str> {
+        self.form_state.values.get(&el).map(String::as_str).filter(|_| self.is_html(el, "output"))
+    }
+
+    /// Set or clear an `<output>`'s default value override (cleared by its form's reset).
+    pub fn set_output_default_override(&mut self, el: NodeId, v: Option<String>) {
+        if !self.is_html(el, "output") {
+            return;
+        }
+        match v {
+            Some(v) => self.form_state.values.insert(el, v),
+            None => self.form_state.values.remove(&el),
+        };
     }
 
     /// A checkbox's or radio button's checkedness.
@@ -627,8 +643,17 @@ impl Document {
                     || self.is_form_associated_custom(n)
             })
         };
+        // HTML §4.10.4: with a for attribute, the first element in tree order in the label's
+        // tree whose ID is its value, if that is labelable (IDs are never empty).
         if let Some(id) = self.attr(label, "for") {
-            return self.get_element_by_id(id).filter(|&n| labelable(n));
+            if id.is_empty() {
+                return None;
+            }
+            let root = self.tree_root(label);
+            return self
+                .descendants(root)
+                .find(|&n| self.element(n).and_then(|e| e.id()) == Some(id))
+                .filter(|&n| labelable(n));
         }
         self.descendants(label).skip(1).find(|&n| labelable(n))
     }

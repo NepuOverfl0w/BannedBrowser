@@ -84,6 +84,43 @@ pub fn arrived(h: &Host, id: u64, response: Result<crate::net::HttpResponse, Str
     }
 }
 
+/// "Consume a preloaded resource" for a fetch outside the event loop (the parser's
+/// blocking scripts, which the embedder fetches): if the map has an entry for `key`, wait
+/// for its response (running the network meanwhile, up to 30 s) and take it.
+pub fn take_now(vm: &mut Vm, h: &Host, key: &str) -> Option<Result<crate::net::HttpResponse, String>> {
+    if !h.preloads.borrow().map.contains_key(key) {
+        return None;
+    }
+    let rc = crate::host::host(vm).ok().filter(|rc| std::ptr::eq(&**rc, h))?;
+    let start = std::time::Instant::now();
+    loop {
+        {
+            let mut p = rc.preloads.borrow_mut();
+            let entry = p.map.get_mut(key)?;
+            if let Some(r) = entry.response.take() {
+                p.map.remove(key);
+                return Some(r);
+            }
+            // Another fetch already waits for it: it takes the response.
+            if !entry.waiters.is_empty() {
+                return None;
+            }
+        }
+        if start.elapsed() > std::time::Duration::from_secs(30) {
+            return None;
+        }
+        let ids: Vec<u64> =
+            rc.preloads.borrow().by_id.iter().filter(|(_, k)| *k == key).map(|(id, _)| *id).collect();
+        if ids.is_empty() && !rc.preloads.borrow().map.get(key).is_some_and(|e| e.response.is_some()) {
+            // The preload's fetch is gone without a response.
+            return None;
+        }
+        if !crate::stylesheet::step_fetches(vm, &rc, &ids) {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+}
+
 impl Preloads {
     /// Whether link `n` has a current preload fetch.
     pub fn has(&self, n: NodeRef) -> bool {

@@ -322,7 +322,6 @@ pub fn wait_for_script_blocking(vm: &mut Vm, h: &Host) {
     let h = &rc;
     let start = std::time::Instant::now();
     while !h.links.borrow().blocking.is_empty() && start.elapsed() < std::time::Duration::from_secs(30) {
-        let mut progressed = false;
         // Style sheet requests the embedder doesn't fetch in the background are queued as
         // tasks: they run now.
         let ids: Vec<u64> = h
@@ -332,35 +331,44 @@ pub fn wait_for_script_blocking(vm: &mut Vm, h: &Host) {
             .filter(|(_, p)| matches!(p, crate::net::Pending::Style(..)))
             .map(|(id, _)| *id)
             .collect();
-        let mine = |t: &Task| matches!(t, Task::Fetch(id, _) | Task::FetchResult(id, _) if ids.contains(id));
-        let taken: Vec<Task> = {
-            let mut tasks = h.tasks.borrow_mut();
-            let (mine, rest): (Vec<Task>, Vec<Task>) = tasks.drain(..).partition(|t| mine(t));
-            tasks.extend(rest);
-            mine
-        };
-        for t in taken {
-            progressed = true;
-            let r = match t {
-                Task::Fetch(id, req) => {
-                    let r = crate::net::fetch_now(vm, h, *req);
-                    crate::net::complete(vm, h, id, r)
-                }
-                Task::FetchResult(id, r) => crate::net::complete(vm, h, id, *r),
-                _ => Ok(()),
-            };
-            if let Err(e) = r {
-                crate::events::report_exception(vm, e);
-            }
-        }
-        for (id, r) in h.embedder.poll_fetches() {
-            progressed = true;
-            if let Err(e) = crate::net::complete(vm, h, id, r) {
-                crate::events::report_exception(vm, e);
-            }
-        }
+        let progressed = step_fetches(vm, h, &ids);
         if !progressed {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
     }
+}
+
+/// One round of waiting on the network outside the event loop: the queued fetch tasks of
+/// requests `ids` run now, and the embedder's finished background fetches complete.
+/// Returns whether anything happened.
+pub(crate) fn step_fetches(vm: &mut Vm, h: &std::rc::Rc<Host>, ids: &[u64]) -> bool {
+    let mut progressed = false;
+    let mine = |t: &Task| matches!(t, Task::Fetch(id, _) | Task::FetchResult(id, _) if ids.contains(id));
+    let taken: Vec<Task> = {
+        let mut tasks = h.tasks.borrow_mut();
+        let (mine, rest): (Vec<Task>, Vec<Task>) = tasks.drain(..).partition(|t| mine(t));
+        tasks.extend(rest);
+        mine
+    };
+    for t in taken {
+        progressed = true;
+        let r = match t {
+            Task::Fetch(id, req) => {
+                let r = crate::net::fetch_now(vm, h, *req);
+                crate::net::complete(vm, h, id, r)
+            }
+            Task::FetchResult(id, r) => crate::net::complete(vm, h, id, *r),
+            _ => Ok(()),
+        };
+        if let Err(e) = r {
+            crate::events::report_exception(vm, e);
+        }
+    }
+    for (id, r) in h.embedder.poll_fetches() {
+        progressed = true;
+        if let Err(e) = crate::net::complete(vm, h, id, r) {
+            crate::events::report_exception(vm, e);
+        }
+    }
+    progressed
 }

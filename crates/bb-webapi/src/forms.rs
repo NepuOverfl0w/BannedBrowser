@@ -217,6 +217,150 @@ pub(crate) fn set_select_index(
     Ok(())
 }
 
+/// §4.10.7 / §2.6.3 add(element, before) of a select or its HTMLOptionsCollection: an option
+/// or optgroup goes in before `before` (an element, or the index of an option), or at the end.
+fn options_add(vm: &mut Vm, h: &Host, n: NodeRef, c: &NativeCall) -> R {
+    let elm = match vm.host_data(&c.arg(0)) {
+        Some((k, _)) if k == C::HTMLOptionElement as u32 || k == C::HTMLOptGroupElement as u32 => {
+            node_of(vm, &c.arg(0)).ok_or(())
+        }
+        _ => Err(()),
+    };
+    let Ok(elm) = elm else { return vm.type_error("add() takes an option or optgroup") };
+    let before = match c.arg(1) {
+        Value::Undefined | Value::Null => None,
+        v if node_of(vm, &v).is_some() => node_of(vm, &v),
+        v => {
+            let i = vm.to_int32(&v)?;
+            let opts = with_doc(vm, h, n.doc, |d| d.list_of_options(n.id))?;
+            usize::try_from(i).ok().and_then(|i| opts.get(i).copied()).map(|o| n.with(o))
+        }
+    };
+    let (cycle, foreign) = with_doc(vm, h, n.doc, |d| {
+        let cycle = elm.doc == n.doc && crate::tree::is_inclusive_ancestor(d, elm.id, n.id);
+        let foreign = before.is_some_and(|b| b.doc != n.doc || !d.ancestors(b.id).any(|a| a == n.id));
+        (cycle, foreign)
+    })?;
+    if cycle {
+        return crate::exception::throw(vm, "HierarchyRequestError", "the element contains the select");
+    }
+    if foreign {
+        return crate::exception::throw(vm, "NotFoundError", "the reference element isn't in the select");
+    }
+    if before == Some(elm) {
+        return Ok(Value::Undefined);
+    }
+    let parent = match before {
+        Some(b) => with_doc(vm, h, n.doc, |d| d.parent(b.id))?.map_or(n, |p| n.with(p)),
+        None => n,
+    };
+    crate::tree::pre_insert(vm, h, elm, parent, before)?;
+    Ok(Value::Undefined)
+}
+
+/// §2.6.3 remove(index): remove the option at `index` from its parent, if any.
+fn options_remove(vm: &mut Vm, h: &Host, n: NodeRef, index: &Value) -> R {
+    let i = vm.to_int32(index)?;
+    let opts = with_doc(vm, h, n.doc, |d| d.list_of_options(n.id))?;
+    if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
+        crate::tree::remove(vm, h, n.with(o), false)?;
+    }
+    Ok(Value::Undefined)
+}
+
+/// §2.6.3 setting the length of the options: add new blank options at the end of the select,
+/// or remove the last options from their parents.
+fn options_set_length(vm: &mut Vm, h: &Host, n: NodeRef, v: &Value) -> R {
+    let len = vm.to_uint32(v)? as usize;
+    let opts = with_doc(vm, h, n.doc, |d| d.list_of_options(n.id))?;
+    if len > opts.len() {
+        // A resource ceiling against hostile lengths, as for the indexed setter.
+        if len - opts.len() > 100_000 {
+            return crate::exception::throw(vm, "QuotaExceededError", "too many generated select options");
+        }
+        let frag = with_doc_mut(vm, h, n.doc, |d| {
+            let frag = d.create_fragment();
+            for _ in opts.len()..len {
+                let o = d.create_element(bb_dom::Namespace::Html, "option", Vec::new());
+                d.append_child(frag, o);
+            }
+            frag
+        })?;
+        crate::tree::pre_insert(vm, h, n.with(frag), n, None)?;
+    } else {
+        for &o in opts[len..].iter().rev() {
+            crate::tree::remove(vm, h, n.with(o), false)?;
+        }
+    }
+    Ok(Value::Undefined)
+}
+
+fn options_selected_index(vm: &mut Vm, h: &Host, n: NodeRef) -> R {
+    let i =
+        with_doc(vm, h, n.doc, |d| d.list_of_options(n.id).iter().position(|&o| d.option_selectedness(o)))?;
+    Ok(Value::Number(i.map_or(-1.0, |i| i as f64)))
+}
+
+fn options_set_selected_index(vm: &mut Vm, h: &Host, n: NodeRef, v: &Value) -> R {
+    let i = vm.to_int32(v)?;
+    with_doc_mut(vm, h, n.doc, |d| {
+        let opts = d.list_of_options(n.id);
+        if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
+            d.user_select_option(n.id, o);
+        }
+    })?;
+    Ok(Value::Undefined)
+}
+
+/// The select of an HTMLOptionsCollection `this`.
+fn options_select(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeRef)> {
+    let (_, id) = this_of(vm, &c.this, C::HTMLOptionsCollection)?;
+    let h = host(vm)?;
+    match crate::collections::kind_of(&h, id) {
+        Some(CollKind::Options(n)) => Ok((h, n)),
+        _ => vm.type_error("Illegal invocation"),
+    }
+}
+
+/// HTMLOptionsCollection (HTML §2.6.3): length (settable), add, remove and selectedIndex;
+/// its indexed setter is the select's (`set_select_index`).
+pub fn setup_options_collection(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "length",
+        |vm, c| {
+            let (h, n) = options_select(vm, &c)?;
+            Ok(Value::Number(with_doc(vm, &h, n.doc, |d| d.list_of_options(n.id).len())? as f64))
+        },
+        Some(|vm, c| {
+            let (h, n) = options_select(vm, &c)?;
+            options_set_length(vm, &h, n, &c.arg(0))
+        }),
+    );
+    op(vm, proto, "add", 1, |vm, c| {
+        let (h, n) = options_select(vm, &c)?;
+        options_add(vm, &h, n, &c)
+    });
+    op(vm, proto, "remove", 1, |vm, c| {
+        let (h, n) = options_select(vm, &c)?;
+        options_remove(vm, &h, n, &c.arg(0))
+    });
+    attr(
+        vm,
+        proto,
+        "selectedIndex",
+        |vm, c| {
+            let (h, n) = options_select(vm, &c)?;
+            options_selected_index(vm, &h, n)
+        },
+        Some(|vm, c| {
+            let (h, n) = options_select(vm, &c)?;
+            options_set_selected_index(vm, &h, n, &c.arg(0))
+        }),
+    );
+}
+
 pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
     // WebIDL §3.7.11: implicit iteration uses the live indexed properties.
     crate::collections::array_iterable(vm, proto, false);
@@ -225,42 +369,7 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
     // element, or the index of an option), or at the end.
     op(vm, proto, "add", 1, |vm, c| {
         let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
-        let elm = match vm.host_data(&c.arg(0)) {
-            Some((k, _)) if k == C::HTMLOptionElement as u32 || k == C::HTMLOptGroupElement as u32 => {
-                node_of(vm, &c.arg(0)).ok_or(())
-            }
-            _ => Err(()),
-        };
-        let Ok(elm) = elm else { return vm.type_error("add() takes an option or optgroup") };
-        let before = match c.arg(1) {
-            Value::Undefined | Value::Null => None,
-            v if node_of(vm, &v).is_some() => node_of(vm, &v),
-            v => {
-                let i = vm.to_int32(&v)?;
-                let opts = with_doc(vm, &h, n.doc, |d| d.list_of_options(n.id))?;
-                usize::try_from(i).ok().and_then(|i| opts.get(i).copied()).map(|o| n.with(o))
-            }
-        };
-        let (cycle, foreign) = with_doc(vm, &h, n.doc, |d| {
-            let cycle = elm.doc == n.doc && crate::tree::is_inclusive_ancestor(d, elm.id, n.id);
-            let foreign = before.is_some_and(|b| b.doc != n.doc || !d.ancestors(b.id).any(|a| a == n.id));
-            (cycle, foreign)
-        })?;
-        if cycle {
-            return crate::exception::throw(vm, "HierarchyRequestError", "the element contains the select");
-        }
-        if foreign {
-            return crate::exception::throw(vm, "NotFoundError", "the reference element isn't in the select");
-        }
-        if before == Some(elm) {
-            return Ok(Value::Undefined);
-        }
-        let parent = match before {
-            Some(b) => with_doc(vm, &h, n.doc, |d| d.parent(b.id))?.map_or(n, |p| n.with(p)),
-            None => n,
-        };
-        crate::tree::pre_insert(vm, &h, elm, parent, before)?;
-        Ok(Value::Undefined)
+        options_add(vm, &h, n, &c)
     });
     // remove(index) removes an option; remove() is ChildNode's.
     op(vm, proto, "remove", 0, |vm, c| {
@@ -269,12 +378,7 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
             crate::tree::remove(vm, &h, n, false)?;
             return Ok(Value::Undefined);
         }
-        let i = vm.to_int32(&c.arg(0))?;
-        let opts = with_doc(vm, &h, n.doc, |d| d.list_of_options(n.id))?;
-        if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
-            crate::tree::remove(vm, &h, n.with(o), false)?;
-        }
-        Ok(Value::Undefined)
+        options_remove(vm, &h, n, &c.arg(0))
     });
     op(vm, proto, "item", 1, |vm, c| {
         let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
@@ -311,7 +415,10 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
             let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
             Ok(Value::Number(with_doc(vm, &h, n.doc, |d| d.list_of_options(n.id).len())? as f64))
         },
-        None,
+        Some(|vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
+            options_set_length(vm, &h, n, &c.arg(0))
+        }),
     );
     attr(
         vm,
@@ -330,21 +437,11 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
         "selectedIndex",
         |vm, c| {
             let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
-            let i = with_doc(vm, &h, n.doc, |d| {
-                d.list_of_options(n.id).iter().position(|&o| d.option_selectedness(o))
-            })?;
-            Ok(Value::Number(i.map_or(-1.0, |i| i as f64)))
+            options_selected_index(vm, &h, n)
         },
         Some(|vm, c| {
-            let i = vm.to_int32(&c.arg(0))?;
             let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
-            with_doc_mut(vm, &h, n.doc, |d| {
-                let opts = d.list_of_options(n.id);
-                if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
-                    d.user_select_option(n.id, o);
-                }
-            })?;
-            Ok(Value::Undefined)
+            options_set_selected_index(vm, &h, n, &c.arg(0))
         }),
     );
     attr(
@@ -684,6 +781,17 @@ pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) 
 /// (Called from `form.reset()` its callbacks run at the end of that [CEReactions] scope;
 /// from a reset button, in the backup element queue.)
 pub fn reset(vm: &mut Vm, h: &Host, form: NodeRef) -> JsResult<()> {
+    // An output's reset algorithm changes its children (HTML §4.10.12).
+    let outputs: Vec<NodeRef> = with_doc(vm, h, form.doc, |d| {
+        d.form_controls(form.id)
+            .into_iter()
+            .filter(|&x| d.is_html(x, "output"))
+            .map(|x| form.with(x))
+            .collect()
+    })?;
+    for o in outputs {
+        crate::form_values::reset_output(vm, h, o)?;
+    }
     let r = with_doc_mut(vm, h, form.doc, |d| d.reset_form(form.id));
     crate::internals::form_reset(vm, h, form);
     h.mark_dirty();

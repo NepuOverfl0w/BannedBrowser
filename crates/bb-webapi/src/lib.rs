@@ -31,6 +31,7 @@ mod file_list;
 pub mod focus;
 pub mod fonts;
 pub mod form_submission;
+pub mod form_values;
 pub mod forms;
 pub mod frames;
 pub mod fullscreen;

@@ -122,6 +122,7 @@ interfaces! {
     MathMLElement: Element;
     NodeList: None;
     HTMLCollection: None;
+    HTMLOptionsCollection: HTMLCollection;
     DOMTokenList: None;
     NamedNodeMap: None;
     DOMStringMap: None;
@@ -779,6 +780,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::NodeList => crate::collections::setup_node_list(vm, proto),
         C::HTMLCollection => crate::collections::setup_html_collection(vm, proto),
+        C::HTMLOptionsCollection => crate::forms::setup_options_collection(vm, proto),
         C::DOMTokenList => crate::collections::setup_token_list(vm, proto),
         C::NamedNodeMap => crate::attr::setup_named_node_map(vm, proto),
         C::DOMImplementation => crate::dom::setup_implementation(vm, proto),

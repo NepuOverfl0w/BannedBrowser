@@ -98,8 +98,23 @@ fn fire(vm: &mut Vm, h: &Host, t: NodeRef, ty: &str, cancelable: bool) -> JsResu
     crate::events::dispatch(vm, h, e, target)
 }
 
-/// Activation behavior.
-pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()> {
+/// Whether `n` is interactive content (HTML §3.2.5.2.7).
+fn interactive(d: &bb_dom::Document, n: NodeId) -> bool {
+    let Some(name) = d.element(n).filter(|e| e.ns == bb_dom::Namespace::Html).map(|e| e.name.as_str()) else {
+        return false;
+    };
+    match name {
+        "button" | "details" | "embed" | "iframe" | "label" | "select" | "textarea" => true,
+        "a" => d.attr(n, "href").is_some(),
+        "audio" | "video" => d.attr(n, "controls").is_some(),
+        "img" => d.attr(n, "usemap").is_some(),
+        "input" => d.input_type(n) != InputType::Hidden,
+        _ => false,
+    }
+}
+
+/// Activation behavior of `t` for an event whose target was `origin`.
+pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option<NodeRef>) -> JsResult<()> {
     enum What {
         Changed,
         Submit(NodeId),
@@ -135,7 +150,21 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
                 d.attr(n, "href").unwrap_or("").to_string(),
                 d.attr(n, "target").unwrap_or("").trim().to_ascii_lowercase(),
             ),
-            _ if d.is_html(n, "label") => What::Label,
+            // HTML §4.10.4: for events targeted at interactive content descendants of the
+            // label (or their descendants) the label does nothing.
+            _ if d.is_html(n, "label") => {
+                let inside_interactive = origin.filter(|o| o.doc == t.doc).is_some_and(|o| {
+                    std::iter::once(o.id)
+                        .chain(d.ancestors(o.id))
+                        .take_while(|&a| a != n)
+                        .any(|a| interactive(d, a))
+                });
+                if inside_interactive {
+                    What::Nothing
+                } else {
+                    What::Label
+                }
+            }
             _ if d.is_html(n, "summary") => d.parent(n).map_or(What::Nothing, What::Summary),
             _ => What::Nothing,
         }
@@ -174,10 +203,18 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved) -> JsResult<()
             }
         }
         What::Label => {
-            // §4.10.4: the labeled control gets a click, unless the click came from inside it.
-            let control = with_doc(vm, h, t.doc, |d| d.labeled_control(t.id))?;
-            if let Some(c) = control {
-                crate::events::fire_synthetic_click(vm, h, t.with(c))?;
+            // §4.10.4: the labeled control gets a click.
+            // A disabled control gets no click (as for click(), HTML §6.5.3).
+            let control = with_doc(vm, h, t.doc, |d| d.labeled_control(t.id).filter(|&c| !d.is_disabled(c)))?;
+            // A label whose control is a non-interactive labelable element (meter, output,
+            // progress, a form-associated custom element) gets that click back: like other
+            // engines, a label's click doesn't run label activation again while it is going on.
+            thread_local!(static ACTIVATING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+            if let Some(c) = control.filter(|_| !ACTIVATING.with(|a| a.get())) {
+                ACTIVATING.with(|a| a.set(true));
+                let r = crate::events::fire_synthetic_click(vm, h, t.with(c));
+                ACTIVATING.with(|a| a.set(false));
+                r?;
             }
         }
         What::Summary(details) => {

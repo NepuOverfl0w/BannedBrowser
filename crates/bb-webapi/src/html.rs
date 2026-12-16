@@ -226,6 +226,7 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+    setup_editing_attrs(vm, proto);
     attr(vm, proto, "innerText", inner_text_get, Some(inner_text_set));
     attr(vm, proto, "outerText", inner_text_get, Some(outer_text_set));
     op(vm, proto, "click", 0, |vm, c| {
@@ -248,6 +249,167 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         let ep = h.proto(C::Element);
         crate::css::setup_element_geometry(vm, ep, proto);
     }
+}
+
+/// A getter returning the child text content (DOM §4.4) of `this`.
+fn child_text_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+    let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+    Ok(js(&with_doc(vm, &h, n.doc, |d| d.child_text(n.id))?))
+}
+
+/// Set content attribute `name` of `this` to `v`.
+fn set_attr_of_this(vm: &mut Vm, c: &NativeCall, name: &str, v: &str) -> JsResult<Value> {
+    let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+    crate::mutation::set_or_remove(vm, &h, n, name, Some(v))?;
+    Ok(Value::Undefined)
+}
+
+/// The contenteditable state of `el` (HTML §6.8.1): Some("true" | "false" | "plaintext-only"),
+/// or None for the inherit state.
+fn editable_state(d: &Document, el: NodeId) -> Option<&'static str> {
+    let v = d.attr(el, "contenteditable")?;
+    if v.is_empty() || v.eq_ignore_ascii_case("true") {
+        Some("true")
+    } else if v.eq_ignore_ascii_case("false") {
+        Some("false")
+    } else if v.eq_ignore_ascii_case("plaintext-only") {
+        Some("plaintext-only")
+    } else {
+        None
+    }
+}
+
+/// Whether `el` is editable or an editing host (HTML §6.8.1): the nearest HTML element ancestor
+/// (inclusive) with a contenteditable state other than inherit decides.
+fn is_content_editable(d: &Document, el: NodeId) -> bool {
+    let mut x = Some(el);
+    while let Some(e) = x {
+        if d.element(e).is_some_and(|el| el.ns == Namespace::Html) {
+            if let Some(s) = editable_state(d, e) {
+                return s != "false";
+            }
+        }
+        x = d.parent(e).filter(|&p| d.element(p).is_some());
+    }
+    false
+}
+
+/// HTMLElement's translate, draggable, spellcheck, contentEditable and isContentEditable.
+fn setup_editing_attrs(vm: &mut Vm, proto: ObjRef) {
+    // HTML §3.2.6.4 the translate attribute: "yes" or "" is the yes state, "no" the no state;
+    // otherwise the parent element's translation mode (yes at the root).
+    attr(
+        vm,
+        proto,
+        "translate",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let yes = with_doc(vm, &h, n.doc, |d| {
+                let mut x = Some(n.id);
+                while let Some(e) = x {
+                    match d.attr(e, "translate").map(str::to_ascii_lowercase).as_deref() {
+                        Some("yes" | "") => return true,
+                        Some("no") => return false,
+                        _ => {}
+                    }
+                    x = d.parent(e).filter(|&p| d.element(p).is_some());
+                }
+                true
+            })?;
+            Ok(Value::Bool(yes))
+        },
+        Some(|vm, c| {
+            let on = vm.to_boolean(&c.arg(0));
+            set_attr_of_this(vm, &c, "translate", if on { "yes" } else { "no" })
+        }),
+    );
+    // HTML §6.11.7 the draggable attribute: "true" or "false" (ASCII case-insensitive);
+    // otherwise images and links with an href are draggable by default.
+    attr(
+        vm,
+        proto,
+        "draggable",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let v = with_doc(vm, &h, n.doc, |d| match d.attr(n.id, "draggable") {
+                Some(v) if v.eq_ignore_ascii_case("true") => true,
+                Some(v) if v.eq_ignore_ascii_case("false") => false,
+                _ => d.is_html(n.id, "img") || (d.is_html(n.id, "a") && d.attr(n.id, "href").is_some()),
+            })?;
+            Ok(Value::Bool(v))
+        },
+        Some(|vm, c| {
+            let on = vm.to_boolean(&c.arg(0));
+            set_attr_of_this(vm, &c, "draggable", if on { "true" } else { "false" })
+        }),
+    );
+    // HTML §6.8.4 spelling and grammar checking: "" or "true" is the true state, "false" the
+    // false state; the default state follows the parent element (checked at the root).
+    attr(
+        vm,
+        proto,
+        "spellcheck",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let on = with_doc(vm, &h, n.doc, |d| {
+                let mut x = Some(n.id);
+                while let Some(e) = x {
+                    match d.attr(e, "spellcheck") {
+                        Some(v) if v.is_empty() || v.eq_ignore_ascii_case("true") => return true,
+                        Some(v) if v.eq_ignore_ascii_case("false") => return false,
+                        _ => {}
+                    }
+                    x = d.parent(e).filter(|&p| d.element(p).is_some());
+                }
+                true
+            })?;
+            Ok(Value::Bool(on))
+        },
+        Some(|vm, c| {
+            let on = vm.to_boolean(&c.arg(0));
+            set_attr_of_this(vm, &c, "spellcheck", if on { "true" } else { "false" })
+        }),
+    );
+    // HTML §6.8.1 contentEditable: the state's keyword or "inherit"; setting "inherit" removes
+    // the attribute, other keywords are set in lowercase, anything else is a SyntaxError.
+    attr(
+        vm,
+        proto,
+        "contentEditable",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let s = with_doc(vm, &h, n.doc, |d| editable_state(d, n.id))?;
+            Ok(js(s.unwrap_or("inherit")))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?.to_ascii_lowercase();
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            match v.as_str() {
+                "inherit" => crate::mutation::set_or_remove(vm, &h, n, "contenteditable", None)?,
+                "true" | "false" | "plaintext-only" => {
+                    crate::mutation::set_or_remove(vm, &h, n, "contenteditable", Some(&v))?
+                }
+                _ => {
+                    return throw(
+                        vm,
+                        "SyntaxError",
+                        "contentEditable must be true, false, plaintext-only or inherit",
+                    )
+                }
+            }
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(
+        vm,
+        proto,
+        "isContentEditable",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            Ok(Value::Bool(with_doc(vm, &h, n.doc, |d| is_content_editable(d, n.id))?))
+        },
+        None,
+    );
 }
 
 /// innerText without layout: the text content, with `<br>` as a line break (HTML §3.2.7,
@@ -770,8 +932,12 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             if c == C::HTMLAreaElement {
                 s(vm, &["alt", "coords", "shape"]);
             }
-            attr(vm, proto, "text", crate::dom::text_content_get, None);
+            // HTML §4.6.3: text is the element's descendant text content; setting it is
+            // string replace all.
+            attr(vm, proto, "text", crate::dom::text_content_get, Some(crate::dom::text_content_set));
         }
+        // HTML §4.2.2: text is the child text content; setting it is string replace all.
+        C::HTMLTitleElement => attr(vm, proto, "text", child_text_get, Some(crate::dom::text_content_set)),
         C::HTMLImageElement => {
             reflect(vm, proto, "src", "src", Url);
             s(
@@ -820,7 +986,8 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             );
             reflect(vm, proto, "defer", "defer", Bool);
             reflect(vm, proto, "noModule", "nomodule", Bool);
-            attr(vm, proto, "text", crate::dom::text_content_get, Some(crate::dom::text_content_set));
+            // HTML §4.12.1: text is the child text content; setting it is string replace all.
+            attr(vm, proto, "text", child_text_get, Some(crate::dom::text_content_set));
         }
         C::HTMLLinkElement => {
             crate::collections::setup_blocking(vm, proto);
@@ -863,12 +1030,14 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "maxLength", "maxlength", Long(-1));
             reflect(vm, proto, "minLength", "minlength", Long(-1));
             crate::forms::setup_input(vm, proto);
+            crate::collections::setup_labels(vm, proto);
         }
         C::HTMLButtonElement => {
             s(vm, &["name", "value", "formAction", "formEnctype", "formMethod", "formTarget"]);
             reflect(vm, proto, "disabled", "disabled", Bool);
             reflect(vm, proto, "formNoValidate", "formnovalidate", Bool);
             crate::forms::setup_button(vm, proto);
+            crate::collections::setup_labels(vm, proto);
         }
         C::HTMLSelectElement => {
             reflect(vm, proto, "name", "name", Str);
@@ -877,6 +1046,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "required", "required", Bool);
             reflect(vm, proto, "size", "size", ULong(0));
             crate::forms::setup_select(vm, proto);
+            crate::collections::setup_labels(vm, proto);
         }
         C::HTMLTextAreaElement => {
             s(vm, &["name", "placeholder", "wrap", "autocomplete", "dirName"]);
@@ -887,6 +1057,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "cols", "cols", ULong(20));
             reflect(vm, proto, "maxLength", "maxlength", Long(-1));
             crate::forms::setup_textarea(vm, proto);
+            crate::collections::setup_labels(vm, proto);
         }
         C::HTMLOptionElement => {
             reflect(vm, proto, "disabled", "disabled", Bool);
@@ -967,7 +1138,10 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             s(vm, &["kind", "srclang", "label"]);
             reflect(vm, proto, "default", "default", Bool);
         }
-        C::HTMLMetaElement => s(vm, &["name", "content", "media", "scheme"]),
+        C::HTMLMetaElement => {
+            s(vm, &["name", "content", "media", "scheme"]);
+            reflect(vm, proto, "httpEquiv", "http-equiv", Str);
+        }
         C::HTMLStyleElement => {
             crate::collections::setup_blocking(vm, proto);
             s(vm, &["media", "type"]);
@@ -1036,9 +1210,11 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLDialogElement => reflect(vm, proto, "open", "open", Bool),
         C::HTMLDataElement => reflect(vm, proto, "value", "value", Str),
         C::HTMLTimeElement => reflect(vm, proto, "dateTime", "datetime", Str),
-        C::HTMLProgressElement | C::HTMLMeterElement => {}
+        C::HTMLProgressElement => crate::form_values::setup_progress(vm, proto),
+        C::HTMLMeterElement => crate::form_values::setup_meter(vm, proto),
         C::HTMLOutputElement => {
             reflect(vm, proto, "name", "name", Str);
+            crate::form_values::setup_output(vm, proto);
             crate::forms::setup_validation(vm, proto);
         }
         C::HTMLCanvasElement => {

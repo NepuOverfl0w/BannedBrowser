@@ -204,9 +204,6 @@ custom-elements/form-associated/form-elements-namedItem.html	Form associated cus
 custom-elements/form-associated/form-elements-namedItem.html	Form associated custom elements should work with document.forms.elements.namedItem() after updating the name attribute
 custom-elements/form-associated/form-elements-namedItem.html	Form associated custom elements should work with document.forms.elements.namedItem() after upgrading
 custom-elements/form-associated/form-reset-callback.html	Clicking a reset button invokes formResetCallback in a microtask
-custom-elements/form-associated/form-reset-callback.html	form.reset(): formResetCallback is called synchronously at the end of form reset, with custom element reaction timing, *after* built-in form control reset algorithms run.
-custom-elements/form-associated/label-delegatesFocus.html	Clicking on a label for a form associated custom element with delegatesFocus should focus the custom element's focus delegate.
-custom-elements/form-associated/label-delegatesFocus.html	Clicking on a span in a label for a form associated custom element with delegatesFocus should focus the custom element's focus delegate.
 custom-elements/htmlconstructor/newtarget-customized-builtins.html	If prototype is not object (5), derives the fallback from NewTarget's GetFunctionRealm (customized built-in elements)
 custom-elements/htmlconstructor/newtarget-customized-builtins.html	If prototype is not object (5), derives the fallback from NewTarget's realm (customized built-in elements)
 custom-elements/htmlconstructor/newtarget-customized-builtins.html	If prototype is not object (null), derives the fallback from NewTarget's GetFunctionRealm (customized built-in elements)
@@ -240,51 +237,12 @@ custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed prop
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it adds the style attribute but the style attribute is not observed
 custom-elements/reactions/CSSStyleDeclaration.html	A webkit prefixed dashed property (-webkit-filter) on CSSStyleDeclaration must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
-custom-elements/reactions/Document.html	title on Document must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/ElementContentEditable.html	contentEditable on ElementContentEditable must enqueue an attributeChanged reaction when adding contenteditable content attribute
-custom-elements/reactions/ElementContentEditable.html	contentEditable on ElementContentEditable must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/HTMLAnchorElement.html	text on HTMLAnchorElement must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/HTMLElement.html	draggable on HTMLElement must enqueue an attributeChanged reaction when adding draggable content attribute
-custom-elements/reactions/HTMLElement.html	draggable on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when adding popover content attribute
 custom-elements/reactions/HTMLElement.html	popover on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/HTMLElement.html	spellcheck on HTMLElement must enqueue an attributeChanged reaction when adding spellcheck content attribute
-custom-elements/reactions/HTMLElement.html	spellcheck on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/HTMLElement.html	translate on HTMLElement must enqueue an attributeChanged reaction when adding translate content attribute
-custom-elements/reactions/HTMLElement.html	translate on HTMLElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/reactions/HTMLOptionElement.html	selected on HTMLOptionElement must enqueue connectedCallback when cloning a custom element into selectedcontent
-custom-elements/reactions/HTMLOptionsCollection.html	The indexed setter on HTMLOptionsCollection must enqueue connectedCallback when inserting a custom element
-custom-elements/reactions/HTMLOptionsCollection.html	The indexed setter on HTMLOptionsCollection must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/HTMLOptionsCollection.html	add on HTMLOptionsCollection must enqueue connectedCallback when inserting a custom element
-custom-elements/reactions/HTMLOptionsCollection.html	length on HTMLOptionsCollection must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/HTMLOptionsCollection.html	remove on HTMLOptionsCollection must enqueue disconnectedCallback when removing a custom element
 custom-elements/reactions/HTMLOptionsCollection.html	selectedIndex on HTMLOptionsCollection must enqueue connectedCallback when cloning a custom element into selectedcontent
-custom-elements/reactions/HTMLOutputElement.html	defaultValue on HTMLOutputElement must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/HTMLOutputElement.html	value on HTMLOutputElement must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/HTMLSelectElement.html	length on HTMLSelectElement must enqueue disconnectedCallback when removing a custom element
 custom-elements/reactions/HTMLSelectElement.html	selectedIndex on HTMLSelectElement must enqueue connectedCallback when cloning a custom element into selectedcontent
 custom-elements/reactions/HTMLSelectElement.html	value on HTMLSelectElement must enqueue connectedCallback when cloning a custom element into selectedcontent
-custom-elements/reactions/HTMLTitleElement.html	text on HTMLTitleElement must enqueue disconnectedCallback when removing a custom element
-custom-elements/reactions/NamedNodeMap.html	removeNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute
-custom-elements/reactions/NamedNodeMap.html	removeNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMetaElement.html	httpEquiv on HTMLMetaElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMetaElement.html	httpEquiv on HTMLMetaElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	high on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	high on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	low on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	low on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	max on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	max on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	min on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	min on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	optimum on HTMLMeterElement must enqueue an attributeChanged reaction when adding a new attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	optimum on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	value on HTMLMeterElement must enqueue an attributeChanged reaction when adding value content attribute
-custom-elements/reactions/customized-builtins/HTMLMeterElement.html	value on HTMLMeterElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLProgressElement.html	max on HTMLProgressElement must enqueue an attributeChanged reaction when adding max content attribute
-custom-elements/reactions/customized-builtins/HTMLProgressElement.html	max on HTMLProgressElement must enqueue an attributeChanged reaction when replacing an existing attribute
-custom-elements/reactions/customized-builtins/HTMLProgressElement.html	value on HTMLProgressElement must enqueue an attributeChanged reaction when adding value content attribute
-custom-elements/reactions/customized-builtins/HTMLProgressElement.html	value on HTMLProgressElement must enqueue an attributeChanged reaction when replacing an existing attribute
 custom-elements/registries/Document-importNode.html	importNode should clone a template content using a specified scoped registry
 custom-elements/registries/Document-importNode.html	importNode should clone a template content with a nested template element using a scoped registry
 custom-elements/registries/Element-innerHTML.html	createContextualFragment on a range inside a template should use null registry even when the template has a scoped registry
@@ -327,10 +285,6 @@ dom/abort/abort-signal-any.any.js#worker	Abort events for AbortSignal.any() sign
 dom/events/CustomEvent.html	First parameter to initCustomEvent should be mandatory.
 dom/events/Event-dispatch-click.html	*
 dom/events/Event-dispatch-click.html	pick the first with activation behavior <a href>
-dom/events/Event-dispatch-click.tentative.html	disabled checkbox should not be checked from label click
-dom/events/Event-dispatch-click.tentative.html	disabled checkbox should not be checked from label click by dispatchEvent
-dom/events/Event-dispatch-click.tentative.html	disabled radio should not be checked from label click
-dom/events/Event-dispatch-click.tentative.html	disabled radio should not be checked from label click by dispatchEvent
 dom/events/Event-dispatch-on-disabled-elements.html	*
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
@@ -552,7 +506,6 @@ dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.o
 dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/2000/svg namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	iframe.sandbox in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	link.sizes in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
-dom/lists/DOMTokenList-coverage-for-attributes.html	output.htmlFor in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/nodes/CharacterData-appendData.html	Comment.appendData()
 dom/nodes/CharacterData-appendData.html	Text.appendData()
 dom/nodes/CharacterData-surrogates.html	Comment.deleteData() splitting and creating surrogate pairs
@@ -3621,6 +3574,14 @@ html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.
 html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html	Setting textarea.defaultValue from the input event handler should trigger validation
 html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html	User keystrokes should trigger validation
 html/semantics/forms/constraints/input-maxlength-emoji.html	Emoji gets truncated due to maxlength attribute
+html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html	Control should be :active on mousedown when clicking the label twice in succession.
+html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
+html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
+html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label.click() is not trusted
+html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on alt click
+html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on click
+html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on meta click
+html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html	label with for attribute should proxy click events to the associated element on shift click
 html/semantics/interactive-elements/the-details-element/auto-expand-details-element-fragment.html	auto-expand-details-element-fragment
 html/semantics/interactive-elements/the-details-element/closed-details-layout-apis.tentative.html	Verifies the layout results of elements inside a closed <details> based on the usage of content-visibility:hidden.
 html/semantics/interactive-elements/the-details-element/details-keyboard-activation.html	Details activation with space bar
@@ -5159,7 +5120,6 @@ shadow-dom/focus/click-focus-slot-ancestor.html	Clicking on non-focusable slot i
 shadow-dom/focus/click-focus-slot-ancestor.html	Select on non-focusable non-editable slot in a contenteditable shadow DOM and inside focusable div will select text
 shadow-dom/focus/click-focus-slot-ancestor.html	Select on non-focusable slot inside focusable div will select text
 shadow-dom/focus/focus-click-on-shadow-host.html	:focus should be applied to the host and the child node when the focus is moved by mouse click
-shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking a label for a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking non-focusable content in a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking slotted content in a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-scroll-under-delegatesFocus.html	*
@@ -5365,7 +5325,6 @@ shadow-dom/untriaged/html-elements-in-shadow-trees/inert-html-elements/test-002.
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/dom-tree-accessors-001.html	Elements in a shadow tree should not be accessible from owner document's "all" attribute.
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/dom-tree-accessors-001.html	Elements in a shadow tree should not be accessible from owner document's getElementsByName() method.
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-005.html	A_04_01_05_T02
-shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-007.html	A_04_01_07_T01
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-007.html	A_04_01_07_T02
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-011.html	A_04_01_11_T2
 shadow-dom/untriaged/styles/test-001.html	A_06_00_01_T01
@@ -5375,7 +5334,6 @@ shadow-dom/untriaged/styles/test-003.html	A_06_00_03_T02
 shadow-dom/untriaged/styles/test-003.html	A_06_00_03_T03
 shadow-dom/untriaged/styles/test-005.html	A_06_00_06_T01
 shadow-dom/untriaged/styles/test-008.html	A_06_00_09_T01
-shadow-dom/untriaged/user-interaction/editing/inheritance-of-content-editable-001.html	contentEditable of shadow trees must be undefined when contentEditable attribute of shadow host is "inherit"
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_01_02_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_07_02_T02
 shadow-dom/wheel-event-related-target.html	*

@@ -385,6 +385,26 @@ fn fetch_with_timing(
     url: &bb_url::Url,
     element: Option<NodeRef>,
 ) -> Result<String, String> {
+    // HTML §4.6.7: a matching preload's response is consumed (no entry of its own), as
+    // `net::start` does for fetches in the event loop.
+    if let Some(s) = element.filter(|_| matches!(url.scheme(), "http" | "https")) {
+        // A classic script's request (HTML §4.12.1.1: no-cors without `crossorigin`).
+        let mode = with_doc(vm, h, s.doc, |d| {
+            (script_type(d, s.id) == ScriptType::Classic).then(|| match d.attr(s.id, "crossorigin") {
+                None => ("no-cors", "include"),
+                Some(v) if v.eq_ignore_ascii_case("use-credentials") => ("cors", "include"),
+                Some(_) => ("cors", "same-origin"),
+            })
+        })
+        .ok()
+        .flatten();
+        if let Some((mode, credentials)) = mode {
+            let key = crate::preload::key(url, "script", mode, credentials);
+            if let Some(r) = crate::preload::take_now(vm, h, &key) {
+                return r.and_then(|r| response_source(vm, h, s, &r));
+            }
+        }
+    }
     let id = h.next_fetch.get();
     h.next_fetch.set(id + 1);
     let origin = crate::frames::origin(h).serialize();
@@ -638,40 +658,58 @@ pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::n
     }
 }
 
+/// The source of script element `s` from its fetched `r`: decoded with the response's
+/// charset, else the element's or document's encoding; an integrity mismatch or a status that
+/// isn't ok is an error (an opaque response's status 0 counts as fetched).
+fn response_source(
+    vm: &mut Vm,
+    h: &Host,
+    s: NodeRef,
+    r: &crate::net::HttpResponse,
+) -> Result<String, String> {
+    // A no-cors script may come back opaque (a service worker's cached response: status
+    // 0 here); "fetch a classic script" checks its internal response, whose body this is.
+    // Fetch §4.1 main fetch step 22: a response whose bytes don't match the element's
+    // integrity metadata is a network error (an opaque one can't match).
+    if !integrity_ok(vm, h, s, r) {
+        return Err("integrity check failed".to_string());
+    }
+    if !((200..300).contains(&r.status) || r.status == 0) {
+        return Err(format!("HTTP {}", r.status));
+    }
+    let fallback = with_doc(vm, h, s.doc, |doc| {
+        doc.attr(s.id, "charset")
+            .and_then(|label| encoding_rs::Encoding::for_label(label.as_bytes()))
+            .unwrap_or(doc.encoding)
+    })
+    .unwrap_or(encoding_rs::UTF_8);
+    let content_type = r
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+        .map(|(_, v)| v.clone())
+        .unwrap_or_default();
+    let encoding = encoding_rs::Encoding::for_bom(&r.body)
+        .map(|(e, _)| e)
+        .or_else(|| {
+            crate::multipart::parameters(&content_type).and_then(|(_, params)| {
+                params
+                    .into_iter()
+                    .find(|(n, _)| n == "charset")
+                    .and_then(|(_, l)| encoding_rs::Encoding::for_label(l.as_bytes()))
+            })
+        })
+        .unwrap_or(fallback);
+    Ok(encoding.decode_with_bom_removal(&r.body).0.into_owned())
+}
+
 fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::net::HttpResponse, String>) {
     let source = match result {
         // A no-cors script may come back opaque (a service worker's cached response: status
         // 0 here); "fetch a classic script" checks its internal response, whose body this is.
         // Fetch §4.1 main fetch step 22: a response whose bytes don't match the element's
         // integrity metadata is a network error (an opaque one can't match).
-        Ok(r) if !integrity_ok(vm, h, s, &r) => Err("integrity check failed".to_string()),
-        Ok(r) if (200..300).contains(&r.status) || r.status == 0 => {
-            let fallback = with_doc(vm, h, s.doc, |doc| {
-                doc.attr(s.id, "charset")
-                    .and_then(|label| encoding_rs::Encoding::for_label(label.as_bytes()))
-                    .unwrap_or(doc.encoding)
-            })
-            .unwrap_or(encoding_rs::UTF_8);
-            let content_type = r
-                .headers
-                .iter()
-                .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
-                .map(|(_, v)| v.clone())
-                .unwrap_or_default();
-            let encoding = encoding_rs::Encoding::for_bom(&r.body)
-                .map(|(e, _)| e)
-                .or_else(|| {
-                    crate::multipart::parameters(&content_type).and_then(|(_, params)| {
-                        params
-                            .into_iter()
-                            .find(|(n, _)| n == "charset")
-                            .and_then(|(_, l)| encoding_rs::Encoding::for_label(l.as_bytes()))
-                    })
-                })
-                .unwrap_or(fallback);
-            Ok(encoding.decode_with_bom_removal(&r.body).0.into_owned())
-        }
-        Ok(r) => Err(format!("HTTP {}", r.status)),
+        Ok(r) => response_source(vm, h, s, &r),
         // A CORS request's network error (a failed CORS check) is the script's error.
         Err(e) if with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) => {
             Err(e)

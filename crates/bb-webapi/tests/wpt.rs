@@ -73,6 +73,10 @@ const DIRS: &[&str] = &[
     "event-timing",
     "preload",
     "html/semantics/tabular-data",
+    "html/semantics/forms/the-output-element",
+    "html/semantics/forms/the-meter-element",
+    "html/semantics/forms/the-progress-element",
+    "html/semantics/forms/the-label-element",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

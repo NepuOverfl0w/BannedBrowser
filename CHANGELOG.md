@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/forms/` `the-output-element/`, `the-meter-element/`,
+  `the-progress-element/` and `the-label-element/`; `bb-webapi`'s `form_values` test
+  covers progress, meter and output values, labels, the options collection and the editing
+  attributes.
 - WPT now covers `html/semantics/tabular-data/`; `bb-webapi`'s `tables` test covers the
   table API.
 - WPT now covers `preload/`; `bb-webapi`'s `resource_timing` test covers preload,
@@ -88,6 +92,19 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Form control values and labels: HTMLProgressElement's `value`, `max` and `position`
+  (HTML §4.10.13), HTMLMeterElement's `value`, `min`, `max`, `low`, `high` and `optimum`
+  (HTML §4.10.14), HTMLOutputElement's `defaultValue` (with its default value override,
+  cleared by a form reset), `value`, `type` and `htmlFor` (HTML §4.10.12), and `labels` on
+  every labelable element (a live NodeList, HTML §4.10.4). An HTMLOptionsCollection
+  interface for `select.options`, with a settable `length`, `add()`, `remove()`,
+  `selectedIndex` and an indexed setter; `select.length` is settable too (HTML §2.6.3).
+- HTMLElement's `translate`, `draggable`, `spellcheck`, `contentEditable` and
+  `isContentEditable`; HTMLMetaElement's `httpEquiv`; settable `text` on HTMLAnchorElement
+  and HTMLTitleElement (and `text` of title and script elements is their child text
+  content). A label that can't take focus passes `focus()` on to its labeled control.
+- A parser-blocking classic script consumes a matching preload's response (HTML §4.6.7),
+  waiting for it if it is still loading, instead of fetching the script again.
 - The table API (`tables.rs`, HTML §4.9): HTMLTableElement's `caption`, `tHead`, `tFoot`
   (with their create and delete methods), `tBodies`, `createTBody()`, `rows`,
   `insertRow()` and `deleteRow()`; HTMLTableSectionElement's `rows`, `insertRow()` and
@@ -909,6 +926,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Clicking an input inside a label no longer recurses until the stack overflows: a label
+  does nothing for clicks aimed at interactive content inside it (HTML §4.10.4), doesn't
+  click a disabled control, and doesn't run again for the click it sends to a
+  non-interactive control such as a meter.
+- A label's `for` attribute finds its control in the label's own tree (so a detached tree
+  labels its own elements), and an empty `for` labels nothing.
+- `removeNamedItem()` and `removeNamedItemNS()` remove attributes through the DOM's
+  "remove an attribute", so they queue mutation records and attributeChangedCallback.
 - A FetchEvent's request carries its integrity metadata (fetch()'s `integrity`, a
   script element's `integrity` attribute); it was always empty.
 - A script-inserted script's fetch delays its document's load event (HTML §4.12.1.1);

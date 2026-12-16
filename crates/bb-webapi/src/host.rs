@@ -336,6 +336,10 @@ pub enum CollKind {
     Blocking(NodeRef),
     /// The `relList` DOMTokenList of a link, a, area or form element (HTML §4.6.6).
     RelList(NodeRef),
+    /// HTMLOutputElement.htmlFor (HTML §4.10.12: DOMTokenList over `for`).
+    HtmlFor(NodeRef),
+    /// A labelable element's `labels` NodeList (HTML §4.10.4).
+    Labels(NodeRef),
     /// HTMLElement.dataset.
     Dataset(NodeRef),
     /// Element.style (the declarations of its style attribute).

@@ -23,11 +23,14 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
         }
     }
     let class = match &kind {
-        CollKind::ChildNodes(_) | CollKind::Static(_) => C::NodeList,
+        CollKind::ChildNodes(_) | CollKind::Static(_) | CollKind::Labels(_) => C::NodeList,
         CollKind::Attributes(_) => C::NamedNodeMap,
-        CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) => C::DOMTokenList,
+        CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) | CollKind::HtmlFor(_) => {
+            C::DOMTokenList
+        }
         CollKind::Dataset(_) => C::DOMStringMap,
         CollKind::InlineStyle(_) | CollKind::Computed(..) => C::CSSStyleDeclaration,
+        CollKind::Options(_) => C::HTMLOptionsCollection,
         _ => C::HTMLCollection,
     };
     let id = {
@@ -57,7 +60,7 @@ pub fn cached_object(
     Ok(Value::Object(o))
 }
 
-fn kind_of(h: &Host, id: u64) -> Option<CollKind> {
+pub(crate) fn kind_of(h: &Host, id: u64) -> Option<CollKind> {
     h.collections.borrow().get(id as usize).cloned()
 }
 
@@ -181,10 +184,14 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         CollKind::Table(n, which) => doc_of(n)
             .map(|d| crate::tables::collection_nodes(d, n.id, which).into_iter().map(|x| n.with(x)).collect())
             .unwrap_or_default(),
+        CollKind::Labels(n) => {
+            doc_of(n).map(|d| labels_of(d, n.id).into_iter().map(|x| n.with(x)).collect()).unwrap_or_default()
+        }
         CollKind::Attributes(_)
         | CollKind::ClassList(_)
         | CollKind::Blocking(_)
         | CollKind::RelList(_)
+        | CollKind::HtmlFor(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
         | CollKind::Computed(..) => Vec::new(),
@@ -341,6 +348,7 @@ fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeR
         (h, CollKind::ClassList(n)) => Ok((h, n, "class")),
         (h, CollKind::Blocking(n)) => Ok((h, n, "blocking")),
         (h, CollKind::RelList(n)) => Ok((h, n, "rel")),
+        (h, CollKind::HtmlFor(n)) => Ok((h, n, "for")),
         _ => vm.type_error("Illegal invocation"),
     }
 }
@@ -471,8 +479,8 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
         let (h, n, a) = token_this(vm, &c)?;
         // DOM §7.1 supports(): classList has no supported tokens; `blocking`'s is "render"
         // (HTML §2.6.4); relList's are the link types the element processes (HTML §4.6.6).
-        if a == "class" {
-            return vm.type_error("classList has no supported tokens");
+        if a == "class" || a == "for" {
+            return vm.type_error("the token list has no supported tokens");
         }
         let t = rstr(vm, &c.arg(0))?.to_ascii_lowercase();
         if a == "blocking" {
@@ -546,11 +554,14 @@ impl Exotic {
     /// (indexed items, named items, named enumerable) for object `o` of `class`.
     fn indexed_len(&self, h: &Host, class: C, kind: &CollKind) -> usize {
         match class {
-            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => node_count(h, kind),
+            C::NodeList | C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
+                node_count(h, kind)
+            }
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").len(),
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").len(),
+                CollKind::HtmlFor(n) => tokens_in(h, *n, "for").len(),
                 _ => 0,
             },
             C::NamedNodeMap => crate::attr::map_len(h, kind),
@@ -568,14 +579,17 @@ impl Exotic {
         i: usize,
     ) -> JsResult<Option<Value>> {
         Ok(match class {
-            C::NodeList | C::HTMLCollection | C::HTMLSelectElement => match node_at(h, kind, i) {
-                Some(n) => Some(wrap(vm, h, n)?),
-                None => None,
-            },
+            C::NodeList | C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
+                match node_at(h, kind, i) {
+                    Some(n) => Some(wrap(vm, h, n)?),
+                    None => None,
+                }
+            }
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).get(i).map(|s| js(s)),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").get(i).map(|s| js(s)),
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").get(i).map(|s| js(s)),
+                CollKind::HtmlFor(n) => tokens_in(h, *n, "for").get(i).map(|s| js(s)),
                 _ => None,
             },
             C::NamedNodeMap => crate::attr::map_item(vm, h, kind, i)?,
@@ -587,7 +601,7 @@ impl Exotic {
     /// The supported property names and their values.
     fn names(&self, vm: &mut Vm, h: &Host, class: C, kind: &CollKind) -> JsResult<Vec<(String, Value)>> {
         Ok(match class {
-            C::HTMLCollection | C::HTMLSelectElement => {
+            C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
                 let list = items(h, kind);
                 let mut out = Vec::new();
                 for (name, n) in collection_names(h, &list) {
@@ -602,6 +616,16 @@ impl Exotic {
             }
             _ => Vec::new(),
         })
+    }
+}
+
+/// The select whose options an indexed setter (HTML §4.10.7, §2.6.3) sets: a select's own, or
+/// an HTMLOptionsCollection's.
+fn indexed_select(c: C, id: u64, kind: &CollKind) -> Option<NodeRef> {
+    match (c, kind) {
+        (C::HTMLSelectElement, _) => Some(NodeRef::unpack(id)),
+        (C::HTMLOptionsCollection, CollKind::Options(n)) => Some(*n),
+        _ => None,
     }
 }
 
@@ -634,7 +658,7 @@ impl HostExotic for Exotic {
         let named_only = class == C::DOMStringMap as u32 || class == C::Storage as u32;
         let named_and_indexed = matches!(
             class::from_u32(class),
-            Some(C::HTMLCollection | C::HTMLSelectElement | C::NamedNodeMap)
+            Some(C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement | C::NamedNodeMap)
         );
         if named_only || (named_and_indexed && !matches!(k, PropKey::Index(_))) {
             return Ok(None);
@@ -783,18 +807,12 @@ impl HostExotic for Exotic {
         if c == C::DOMStringMap {
             return crate::html::dataset_define(vm, &h, &kind, k, d);
         }
-        if c == C::HTMLSelectElement {
+        if let Some(select) = indexed_select(c, id, &kind) {
             if let PropKey::Index(index) = k {
                 if !d.is_data() {
                     return Ok(Some(false));
                 }
-                crate::forms::set_select_index(
-                    vm,
-                    &h,
-                    NodeRef::unpack(id),
-                    *index,
-                    &d.value.clone().unwrap_or_default(),
-                )?;
+                crate::forms::set_select_index(vm, &h, select, *index, &d.value.clone().unwrap_or_default())?;
                 return Ok(Some(true));
             }
         }
@@ -880,9 +898,9 @@ impl HostExotic for Exotic {
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });
         }
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(None) };
-        if c == C::HTMLSelectElement {
+        if let Some(select) = indexed_select(c, id, &kind) {
             if let PropKey::Index(index) = k {
-                crate::forms::set_select_index(vm, &h, NodeRef::unpack(id), *index, v)?;
+                crate::forms::set_select_index(vm, &h, select, *index, v)?;
                 return Ok(Some(true));
             }
         }
@@ -971,5 +989,66 @@ pub fn setup_rel_list(vm: &mut Vm, proto: ObjRef) {
             }
             Ok(Value::Undefined)
         }),
+    );
+}
+
+/// HTML §4.10.4: the label elements in `el`'s tree whose labeled control is `el`, in tree order.
+pub fn labels_of(d: &bb_dom::Document, el: bb_dom::NodeId) -> Vec<bb_dom::NodeId> {
+    let root = d.tree_root(el);
+    d.descendants(root).filter(|&x| d.is_html(x, "label") && d.labeled_control(x) == Some(el)).collect()
+}
+
+/// A [SameObject, PutForwards=value] DOMTokenList attribute `idl` over a content attribute
+/// (`relList`, `htmlFor`, ...), made by `kind` and cached under `key`.
+fn token_list_attr(vm: &mut Vm, c: &NativeCall, kind: fn(NodeRef) -> CollKind, key: u8) -> JsResult<Value> {
+    let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+    let h = crate::host::host(vm)?;
+    let Some(n) = crate::host::node_of(vm, &Value::Object(o)) else {
+        return vm.type_error("Illegal invocation");
+    };
+    collection(vm, &h, kind(n), Some((key, n.pack())))
+}
+
+fn put_forwards_value(vm: &mut Vm, c: &NativeCall, idl: &'static str) -> JsResult<Value> {
+    let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+    let list = vm.get(o, &PropKey::lit(idl))?;
+    if let Value::Object(l) = list {
+        vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
+    }
+    Ok(Value::Undefined)
+}
+
+/// HTMLOutputElement.htmlFor (HTML §4.10.12: [SameObject, PutForwards=value] over `for`).
+pub fn setup_html_for(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "htmlFor",
+        |vm, c| token_list_attr(vm, &c, CollKind::HtmlFor, 14),
+        Some(|vm, c| put_forwards_value(vm, &c, "htmlFor")),
+    );
+}
+
+/// The `labels` attribute of a labelable element (HTML §4.10.4): a live NodeList of its
+/// labels, the same object each time (null for a hidden input).
+pub fn setup_labels(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "labels",
+        |vm, c| {
+            let h = crate::host::host(vm)?;
+            let Some(n) = crate::host::node_of(vm, &c.this) else {
+                return vm.type_error("Illegal invocation");
+            };
+            let hidden = with_doc(vm, &h, n.doc, |d| {
+                d.is_html(n.id, "input") && d.input_type(n.id) == bb_dom::InputType::Hidden
+            })?;
+            if hidden {
+                return Ok(Value::Null);
+            }
+            collection(vm, &h, CollKind::Labels(n), Some((15, n.pack())))
+        },
+        None,
     );
 }

@@ -1378,7 +1378,8 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
             if f & CANCELED != 0 {
                 crate::activation::canceled(vm, h, t, &saved)?;
             } else {
-                crate::activation::activate(vm, h, t, &saved)?;
+                let origin = node_of(vm, &target);
+                crate::activation::activate(vm, h, t, &saved, origin)?;
             }
         }
         return Ok(f & CANCELED == 0);

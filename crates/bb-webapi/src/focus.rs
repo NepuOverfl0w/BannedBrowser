@@ -100,10 +100,27 @@ fn focus(vm: &mut Vm, c: NativeCall) -> R {
     };
     let (target, old, connected) =
         with_doc(vm, &h, n.doc, |d| (d.focus_target(n.id), d.focused(), d.is_connected(n.id)))?;
-    let Some(t) = target else { return Ok(Value::Undefined) };
-    if !connected || !rendered(vm, &h, n.with(t))? {
-        return Ok(Value::Undefined);
+    let mut target = match target {
+        Some(t) if connected && rendered(vm, &h, n.with(t))? => Some(t),
+        _ => None,
+    };
+    // A label that can't take focus itself forwards it to its labeled control, as other
+    // engines do (the "platform's label behavior" of HTML §4.10.4).
+    if target.is_none() && connected {
+        let control = with_doc(vm, &h, n.doc, |d| {
+            if d.is_html(n.id, "label") {
+                d.labeled_control(n.id).and_then(|c| d.focus_target(c))
+            } else {
+                None
+            }
+        })?;
+        if let Some(c) = control {
+            if rendered(vm, &h, n.with(c))? {
+                target = Some(c);
+            }
+        }
     }
+    let Some(t) = target else { return Ok(Value::Undefined) };
     update(vm, &h, n.doc, old, Some(t))?;
     if let Some(visible) = visible {
         with_doc_mut(vm, &h, n.doc, |d| d.set_focus_visible(visible))?;

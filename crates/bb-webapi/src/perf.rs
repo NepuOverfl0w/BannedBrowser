@@ -2048,7 +2048,7 @@ pub fn parse_server_timing(value: &str) -> Vec<ServerMetric> {
                 }
             }
             match param.as_str() {
-                "dur" if dur.is_none() => dur = Some(parse_float(&v).unwrap_or(0.0)),
+                "dur" if dur.is_none() => dur = Some(crate::form_values::parse_float(&v).unwrap_or(0.0)),
                 "desc" if desc.is_none() => desc = Some(v),
                 _ => {}
             }
@@ -2060,51 +2060,6 @@ pub fn parse_server_timing(value: &str) -> Vec<ServerMetric> {
         i += 1;
     }
     out
-}
-
-/// HTML §2.3.4.3 "rules for parsing floating-point number values" (None for an error).
-fn parse_float(s: &str) -> Option<f64> {
-    let s = s.trim_start_matches([' ', '\t', '\n', '\x0c', '\r']);
-    let b = s.as_bytes();
-    let mut i = 0;
-    if i < b.len() && (b[i] == b'-' || b[i] == b'+') {
-        i += 1;
-    }
-    let digits_start = i;
-    while i < b.len() && b[i].is_ascii_digit() {
-        i += 1;
-    }
-    let mut had = i > digits_start;
-    if i < b.len() && b[i] == b'.' {
-        let f = i + 1;
-        let mut j = f;
-        while j < b.len() && b[j].is_ascii_digit() {
-            j += 1;
-        }
-        if j > f {
-            had = true;
-            i = j;
-        } else if had {
-            i = f - 1;
-        }
-    }
-    if !had {
-        return None;
-    }
-    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
-        let mut j = i + 1;
-        if j < b.len() && (b[j] == b'-' || b[j] == b'+') {
-            j += 1;
-        }
-        let e = j;
-        while j < b.len() && b[j].is_ascii_digit() {
-            j += 1;
-        }
-        if j > e {
-            i = j;
-        }
-    }
-    s[..i].parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
 /// The entry's `serverTiming`: a frozen array of PerformanceServerTiming objects.

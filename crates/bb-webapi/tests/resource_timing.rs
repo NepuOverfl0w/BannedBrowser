@@ -64,6 +64,8 @@ impl Embedder for Network {
             headers,
             body: if path == "/importer.css" {
                 b"@import url(imported.css); @import 'importer.css';".to_vec()
+            } else if path == "/preloaded.js" {
+                b"window.ran = (window.ran || 0) + 1;".to_vec()
             } else {
                 b"hello".to_vec()
             },
@@ -286,6 +288,26 @@ fn a_preloaded_response_is_consumed_once() {
          document.head.append(p);",
     );
     assert_eq!(got, "1|2");
+}
+
+#[test]
+fn parser_scripts_consume_preloaded_responses() {
+    // HTML §4.6.7: a parser-blocking script with a preload's key takes its response (this
+    // embedder can't fetch scripts itself), and only the preload has a resource entry.
+    let net = Rc::new(Network { clock: Cell::new(100.0) });
+    let mut w = Window::new(Url::parse("https://example.test/page").unwrap(), net.clone());
+    w.load_html(
+        "<!doctype html><head><link rel=preload as=script href=/preloaded.js>\
+         <script src=/preloaded.js></script>\
+         <script>var seen = window.ran + '|' + performance.getEntriesByType('resource') \
+           .map(e => e.name + ',' + e.initiatorType);</script>",
+    );
+    match w.vm.run_script("seen") {
+        Ok(Value::String(s)) => {
+            assert_eq!(bb_js::vm::to_rust(&s), "1|https://example.test/preloaded.js,link")
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]

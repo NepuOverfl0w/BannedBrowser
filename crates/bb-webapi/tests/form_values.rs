@@ -1,0 +1,125 @@
+//! The value interfaces of progress, meter and output (HTML §4.10.12–14), labels, and the
+//! editing-related HTMLElement attributes (translate, draggable, spellcheck, contentEditable).
+use std::rc::Rc;
+
+use bb_js::Value;
+use bb_url::Url;
+use bb_webapi::{Embedder, Window};
+
+struct Offline;
+impl Embedder for Offline {
+    fn fetch_script(&self, _: &Url) -> Result<String, String> {
+        Err("offline".into())
+    }
+    fn now_ms(&self) -> f64 {
+        0.0
+    }
+}
+
+fn eval(src: &str) -> String {
+    let mut w = Window::new(Url::parse("https://example.test/").unwrap(), Rc::new(Offline));
+    w.load_html("<!doctype html><body>");
+    match w.vm.run_script(src) {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn progress_and_meter_values() {
+    let got = eval(
+        "const p = document.createElement('progress'); \
+         const out = [p.value, p.max, p.position]; \
+         p.setAttribute('value', '3'); p.setAttribute('max', '2'); out.push(p.value, p.position); \
+         p.max = -1; out.push(p.getAttribute('max')); \
+         p.value = 0.5; out.push(p.getAttribute('value')); \
+         try { p.value = NaN; } catch (e) { out.push(e.name); } \
+         const m = document.createElement('meter'); \
+         m.setAttribute('min', '10'); m.setAttribute('max', '5'); m.setAttribute('value', 'x'); \
+         m.setAttribute('high', '1'); \
+         out.push(m.min, m.max, m.value, m.low, m.high, m.optimum); \
+         m.optimum = 1e21; out.push(m.getAttribute('optimum')); \
+         out.join('|')",
+    );
+    assert_eq!(got, "0|1|-1|2|1|2|0.5|TypeError|10|10|10|10|10|10|1e+21");
+}
+
+#[test]
+fn output_default_value_and_reset() {
+    let got = eval(
+        "const f = document.createElement('form'); document.body.append(f); \
+         const o = document.createElement('output'); f.append(o); o.textContent = 'a'; \
+         const out = [o.type, o.value, o.defaultValue]; \
+         o.value = 'b'; out.push(o.value, o.defaultValue); \
+         o.defaultValue = 'c'; out.push(o.textContent, o.defaultValue); \
+         f.reset(); out.push(o.textContent, o.defaultValue); \
+         o.defaultValue = 'd'; out.push(o.textContent); \
+         o.htmlFor = 'x y'; out.push(o.htmlFor.length, o.getAttribute('for')); \
+         const l = document.createElement('label'); l.htmlFor = 'out'; o.id = 'out'; f.append(l); \
+         out.push(o.labels.length, o.labels === o.labels); \
+         out.join('|')",
+    );
+    assert_eq!(got, "output|a|a|b|a|b|c|c|c|d|2|x y|1|true");
+}
+
+#[test]
+fn editing_attributes() {
+    let got = eval(
+        "const d = document.createElement('div'); const s = document.createElement('span'); d.append(s); \
+         const out = [s.translate, s.draggable, s.spellcheck, s.contentEditable, s.isContentEditable]; \
+         d.translate = false; d.spellcheck = false; d.contentEditable = 'TRUE'; \
+         out.push(s.translate, s.spellcheck, d.getAttribute('contenteditable'), s.isContentEditable); \
+         s.contentEditable = 'false'; out.push(s.isContentEditable); \
+         d.contentEditable = 'inherit'; out.push(d.hasAttribute('contenteditable')); \
+         try { d.contentEditable = 'maybe'; } catch (e) { out.push(e.name); } \
+         const a = document.createElement('a'); a.href = '#'; out.push(a.draggable, document.createElement('img').draggable); \
+         a.draggable = false; out.push(a.getAttribute('draggable'), d.getAttribute('translate')); \
+         out.join('|')",
+    );
+    assert_eq!(
+        got,
+        "true|false|true|inherit|false|false|false|true|true|false|false|SyntaxError|true|true|false|no"
+    );
+}
+
+#[test]
+fn labels_forward_clicks_without_looping() {
+    // A label around a meter (labelable, not interactive) or an input gets each click once;
+    // a disabled control gets none; an empty for labels nothing; detached trees label alone.
+    let got = eval(
+        "const out = []; \
+         const l1 = document.createElement('label'); const m = document.createElement('meter'); \
+         l1.append(m); document.body.append(l1); let n = 0; m.onclick = () => n++; l1.click(); out.push(n); \
+         const l2 = document.createElement('label'); const i = document.createElement('input'); \
+         l2.append(i); document.body.append(l2); n = 0; i.onclick = () => n++; i.click(); l2.click(); out.push(n); \
+         i.disabled = true; n = 0; l2.click(); out.push(n); \
+         const l3 = document.createElement('label'); l3.htmlFor = ''; const e = document.createElement('input'); \
+         e.id = ''; document.body.append(l3, e); out.push(l3.control === null); \
+         const box = document.createElement('div'); const l4 = document.createElement('label'); l4.htmlFor = 'x'; \
+         const x = document.createElement('input'); x.id = 'x'; box.append(l4, x); \
+         out.push(l4.control === x, x.labels.length); \
+         const l5 = document.createElement('label'); const t = document.createElement('input'); \
+         l5.append(t); document.body.append(l5); l5.focus(); out.push(document.activeElement === t); \
+         out.join('|')",
+    );
+    assert_eq!(got, "1|2|0|true|true|1|true");
+}
+
+#[test]
+fn options_collection_members() {
+    let got = eval(
+        "const s = document.createElement('select'); const o = s.options; \
+         const out = [Object.getPrototypeOf(o) === HTMLOptionsCollection.prototype, o instanceof HTMLCollection]; \
+         o.length = 3; out.push(s.length, s.children.length); \
+         o.add(new Option('a', 'a'), 0); out.push(s.firstChild.value); \
+         o.selectedIndex = 1; out.push(s.selectedIndex); \
+         o.remove(0); out.push(o.length); \
+         o[3] = new Option('z', 'z'); out.push(o.length, o[3].value); \
+         s.length = 1; out.push(o.length); \
+         const div = document.createElement('div'); div.setAttribute('a', '1'); \
+         const rec = new MutationObserver(() => {}); rec.observe(div, { attributes: true }); \
+         div.attributes.removeNamedItem('a'); out.push(rec.takeRecords().length); \
+         out.join('|')",
+    );
+    assert_eq!(got, "true|true|3|3|a|1|3|4|z|1|1");
+}
