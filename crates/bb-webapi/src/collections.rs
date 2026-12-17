@@ -210,6 +210,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                     DescFilter::Scripts => html(x, "script"),
                     DescFilter::Nothing => false,
                     DescFilter::Options => html(x, "option"),
+                    DescFilter::Areas => html(x, "area"),
                     DescFilter::FieldsetElements => {
                         d.element(x).is_some_and(|e| {
                             e.ns == Namespace::Html && bb_dom::LISTED.contains(&e.name.as_str())

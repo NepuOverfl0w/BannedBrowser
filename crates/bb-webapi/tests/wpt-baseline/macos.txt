@@ -641,7 +641,6 @@ dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open no
 dom/nodes/moveBefore/hover-style-update.html	Element loses hover when moved to different position
 dom/nodes/moveBefore/hover-style-update.html	Hover works immediately after moved
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
-dom/nodes/moveBefore/moveBefore-dir.html	moveBefore() correctly updates the computed dir for moved nodes
 dom/nodes/moveBefore/moveBefore-from-light-to-shadow.html	moveBefore-from-light-to-shadow
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
 dom/nodes/moveBefore/moveBefore-image-map.html	An image moved into a shadow root uses a map in the shadow root
@@ -4742,117 +4741,19 @@ html/dom/documents/resource-metadata-management/document-promises.tentative.html
 html/dom/documents/resource-metadata-management/document-promises.tentative.html	document.parsed
 html/dom/elements/elements-in-the-dom/click-in-progress-flag.html	elements respect 'click in progress' flag
 html/dom/elements/global-attributes/cdata-dir_auto.html	*
-html/dom/elements/global-attributes/cdata-dir_auto.html	Content of CDATA is ignored for dir=auto in html document
 html/dom/elements/global-attributes/cdata-dir_auto.html	Directionality is updated when changing text of CDATASection
 html/dom/elements/global-attributes/cdata-dir_auto.html	Directionality is updated when removing CDATASection
 html/dom/elements/global-attributes/cdata-dir_auto.html	Text in CDATASection is considered when determining auto directionality
 html/dom/elements/global-attributes/dataset-binding.window.js	Setting property for key 9 with accessor property on prototype
-html/dom/elements/global-attributes/dataset.html	MathML elements should have a .dataset
-html/dom/elements/global-attributes/dataset.html	SVG elements should have a .dataset
-html/dom/elements/global-attributes/dir-assorted.window.js	Element outside the document tree has a direction
-html/dom/elements/global-attributes/dir-assorted.window.js	Element without direction has parent element direction
-html/dom/elements/global-attributes/dir-assorted.window.js	Non-HTML element outside the document tree has a direction
-html/dom/elements/global-attributes/dir-assorted.window.js	Non-HTML element text contents influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	Non-HTML element without direction has parent element direction
-html/dom/elements/global-attributes/dir-assorted.window.js	Root element has a direction
-html/dom/elements/global-attributes/dir-assorted.window.js	dir inheritance is correct after insertion and removal from document
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto empty in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto empty in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto numbers in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto numbers in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto with LTR contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto with LTR contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto with RTL contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=auto with RTL contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr empty in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr empty in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr with LTR contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr with LTR contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr with RTL contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=ltr with RTL contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl empty in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl empty in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl with LTR contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl with LTR contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl with RTL contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: dir=rtl with RTL contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute empty in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute empty in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute with LTR contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute with LTR contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute with RTL contents in ltr parent
-html/dom/elements/global-attributes/dir-assorted.window.js	directionality of bdi elements: no dir attribute with RTL contents in rtl parent
-html/dom/elements/global-attributes/dir-assorted.window.js	non-html input element text contents influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	non-html script element text contents influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	non-html style element text contents influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	non-html textarea element text contents influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	script element text contents do not influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	style element text contents do not influence dir=auto
-html/dom/elements/global-attributes/dir-assorted.window.js	text changes apply to dir=auto on further ancestor after removing dir=auto from closer ancestor
-html/dom/elements/global-attributes/dir-assorted.window.js	text changes apply to dir=auto on further ancestor after removing dir=ltr from closer ancestor
 html/dom/elements/global-attributes/dir-auto-div-append-child.html	dir auto: updates on appendChild
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	Child directionality gets updated when dir=auto is set on parent
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	Input that becomes auto directionality associated but is dir=ltr stays LTR
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	Removing child of slotted content changes direction on dir=auto slot
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	Removing slotted content resets direction on dir=auto slot
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	Slotted content affects multiple dir=auto slots
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dir=auto ancestor considers text in subtree after removing dir=ltr from it
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dir=auto changes for content insertion and removal, in and out of document
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dir=auto changes for slot reassignment
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dir=auto slot is not affected by text in value of input element children
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dynamic changes inside of non-HTML elements
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dynamic changes to subtrees excluded as a result of the dir attribute
 html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	dynamic insertion of RTL text in a child element
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	input direction changes if it stops being auto-directionality form-associated
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slot insertion makes parent dependent on host directionality
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slot provides updated directionality from host to a dir=auto container
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slot removal can impact multiple dir=auto nodes
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slot removal resets parent's dependency on host directionality
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slotted non-HTML elements
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	slotted non-HTML elements after dynamically assigning dir=auto, and dir attribute ignored on non-HTML elements
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	text changes affecting both slot and ancestor with dir=auto
-html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.js	text input and textarea value changes should only be reflected in :dir() when dir=auto (value changes)
 html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=button> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=checkbox> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=color> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=date> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=datetime-local> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=email> directionality
 html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=hidden> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=image> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=month> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=number> directionality
 html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=password> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=radio> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=range> directionality
 html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=reset> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=search> directionality
 html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=submit> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=tel> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=text> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=time> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=url> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<input dir=auto type=week> directionality
-html/dom/elements/global-attributes/dir-auto-form-associated.window.js	<textarea dir=auto> directionality
 html/dom/elements/global-attributes/dir-bdi-script.html	BDI test: Directionality
-html/dom/elements/global-attributes/dir-not-changed-text-input-typing.html	entering LTR text doesn't change directionality of a text input without dir=auto
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slot assigned node manual removal
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=auto in shadow tree with Arabic light tree content
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=auto in shadow tree with Arabic shadow tree content
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=auto on host with Arabic shadow tree content
 html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=auto on slot with Arabic light tree content
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=rtl on host
-html/dom/elements/global-attributes/dir-slots-directionality.html	Slots: Directionality: dir=rtl on slot
-html/dom/elements/global-attributes/dir-slots-directionality.html	children with dir attribute are skipped by dir=auto
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot ignores assigned nodes with dir attribute
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot ignores text in bdi assigned nodes
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot ignores text in value of input element children
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot is not affected by content inside inner slot (version 1)
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot is not affected by content inside inner slot (version 2)
-html/dom/elements/global-attributes/dir-slots-directionality.html	dir=auto slot is not affected by value of auto-directionality form associated elements
-html/dom/elements/global-attributes/dir-slots-directionality.html	inner slot is given directionality from slotted content
-html/dom/elements/global-attributes/dir-slots-directionality.html	slot provides its directionality (from host) to a dir=auto container
-html/dom/elements/global-attributes/dir-slots-directionality.html	slot with dir attribute is skipped by dir=auto
 html/dom/elements/global-attributes/lang-attribute-shadow.window.js	lang on host and slotted element
 html/dom/elements/global-attributes/lang-attribute-shadow.window.js	lang only on host
 html/dom/elements/global-attributes/lang-attribute.window.js	unnamespaced lang attribute only works on elements in the HTML namespace
@@ -5812,20 +5713,8 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElem
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute search
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute username
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute autofocus
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute dataset
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute nonce
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onbeforematch
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute oncontextlost
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute oncontextrestored
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onmouseenter
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onmouseleave
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onsecuritypolicyviolation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onwebkitanimationend
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onwebkitanimationiteration
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onwebkitanimationstart
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onwebkittransitionend
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute tabIndex
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: attribute code
@@ -6128,20 +6017,8 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement inte
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute search
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute username
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute autofocus
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute dataset
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute nonce
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onbeforematch
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute oncontextlost
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute oncontextrestored
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onmouseenter
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onmouseleave
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onsecuritypolicyviolation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onwebkitanimationend
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onwebkitanimationiteration
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onwebkitanimationstart
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute onwebkittransitionend
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGElement interface: attribute tabIndex
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onafterprint
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onbeforeprint
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onbeforeunload
@@ -6456,71 +6333,32 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: opera
 html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: operation namedItem(DOMString)
 html/dom/idlharness.https.html?include=HTML.+	HTMLAnchorElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLAreaElement interface: attribute relList
-html/dom/idlharness.https.html?include=HTML.+	HTMLBodyElement interface: attribute onpagereveal
-html/dom/idlharness.https.html?include=HTML.+	HTMLBodyElement interface: attribute onpageswap
-html/dom/idlharness.https.html?include=HTML.+	HTMLBodyElement interface: document.createElement("body") must inherit property "onpagereveal" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLBodyElement interface: document.createElement("body") must inherit property "onpageswap" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLButtonElement interface: calling setCustomValidity(DOMString) on document.createElement("button") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLCanvasElement interface: calling getContext(DOMString, optional any) on document.createElement("canvas") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocapitalize
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocorrect
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute headingOffset
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute headingReset
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onbeforematch
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute oncontextlost
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute oncontextrestored
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onmouseenter
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onmouseleave
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onsecuritypolicyviolation
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onwebkitanimationend
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onwebkitanimationiteration
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onwebkitanimationstart
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute onwebkittransitionend
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute writingSuggestions
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "accessKeyLabel" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocapitalize" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocorrect" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "headingOffset" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "headingReset" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onbeforematch" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "oncontextlost" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "oncontextrestored" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onsecuritypolicyviolation" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onwebkitanimationend" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onwebkitanimationiteration" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onwebkitanimationstart" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "onwebkittransitionend" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "writingSuggestions" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: attribute hspace
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: attribute vspace
 html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: document.createElement("embed") must inherit property "getSVGDocument()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: document.createElement("embed") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: document.createElement("embed") must inherit property "vspace" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: operation getSVGDocument()
 html/dom/idlharness.https.html?include=HTML.+	HTMLFormControlsCollection interface: calling namedItem(DOMString) on document.createElement("form").elements with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLFormElement interface: attribute relList
-html/dom/idlharness.https.html?include=HTML.+	HTMLFrameSetElement interface: attribute onpagereveal
-html/dom/idlharness.https.html?include=HTML.+	HTMLFrameSetElement interface: attribute onpageswap
-html/dom/idlharness.https.html?include=HTML.+	HTMLFrameSetElement interface: document.createElement("frameset") must inherit property "onpagereveal" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLFrameSetElement interface: document.createElement("frameset") must inherit property "onpageswap" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: attribute sandbox
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "getSVGDocument()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "sandbox" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "srcdoc" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: operation getSVGDocument()
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: attribute controls
-html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: attribute fetchPriority
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: document.createElement("img") must inherit property "controls" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: document.createElement("img") must inherit property "fetchPriority" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: new Image() must inherit property "controls" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: new Image() must inherit property "fetchPriority" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: operation decode()
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute alpha
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute colorSpace
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute hspace
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute size
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute vspace
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("button") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("checkbox") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("color") with too few arguments must throw TypeError
@@ -6567,114 +6405,10 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: callin
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("url") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("week") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on document.createElement("input") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("button") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("button") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("button") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("button") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("checkbox") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("checkbox") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("checkbox") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("checkbox") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("color") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("color") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("color") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("color") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("date") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("date") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("date") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("date") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("datetime-local") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("datetime-local") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("datetime-local") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("datetime-local") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("email") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("email") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("email") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("email") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("file") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("file") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("file") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("file") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("hidden") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("hidden") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("hidden") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("hidden") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("image") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("image") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("image") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("image") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("month") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("month") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("month") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("month") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("number") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("number") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("number") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("number") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("password") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("password") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("password") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("password") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("radio") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("radio") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("radio") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("radio") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("range") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("range") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("range") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("range") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("reset") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("reset") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("reset") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("reset") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("search") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("search") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("search") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("search") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("submit") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("submit") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("submit") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("submit") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("tel") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("tel") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("tel") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("tel") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("text") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("text") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("text") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("text") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("time") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("time") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("time") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("time") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("url") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("url") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("url") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("url") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("week") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("week") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("week") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: createInput("week") must inherit property "vspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: document.createElement("input") must inherit property "alpha" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: document.createElement("input") must inherit property "colorSpace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: document.createElement("input") must inherit property "hspace" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: document.createElement("input") must inherit property "vspace" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute blocking
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute fetchPriority
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute imageSizes
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute imageSrcset
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute relList
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: document.createElement("link") must inherit property "fetchPriority" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: document.createElement("link") must inherit property "imageSizes" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: document.createElement("link") must inherit property "imageSrcset" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: document.createElement("link") must inherit property "sizes" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMapElement interface: attribute areas
-html/dom/idlharness.https.html?include=HTML.+	HTMLMapElement interface: document.createElement("map") must inherit property "areas" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: attribute behavior
-html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: attribute direction
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: attribute loop
-html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "behavior" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "direction" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "loop" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "start()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "stop()" with the proper type
@@ -6862,11 +6596,9 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: attri
 html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: attribute type
 html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: calling setCustomValidity(DOMString) on document.createElement("output") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute blocking
-html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute fetchPriority
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute innerText
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute textContent
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: calling supports(DOMString) on document.createElement("script") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: document.createElement("script") must inherit property "fetchPriority" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: document.createElement("script") must inherit property "src" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectElement interface: calling item(unsigned long) on document.createElement("select") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectElement interface: calling namedItem(DOMString) on document.createElement("select") with too few arguments must throw TypeError
@@ -6877,10 +6609,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interfa
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface prototype object
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?include=HTML.+	HTMLSourceElement interface: attribute height
-html/dom/idlharness.https.html?include=HTML.+	HTMLSourceElement interface: attribute width
-html/dom/idlharness.https.html?include=HTML.+	HTMLSourceElement interface: document.createElement("source") must inherit property "height" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLSourceElement interface: document.createElement("source") must inherit property "width" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLStyleElement interface: attribute blocking
 html/dom/idlharness.https.html?include=HTML.+	HTMLTableElement interface: calling deleteRow(long) on document.createElement("table") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLTableRowElement interface: calling deleteCell(long) on document.createElement("tr") with too few arguments must throw TypeError
@@ -7360,8 +7088,6 @@ html/semantics/forms/the-input-element/click-user-gesture.html	input[type=file] 
 html/semantics/forms/the-input-element/click-user-gesture.html	input[type=month] click() consumes user activation
 html/semantics/forms/the-input-element/click-user-gesture.html	input[type=time] click() consumes user activation
 html/semantics/forms/the-input-element/click-user-gesture.html	input[type=week] click() consumes user activation
-html/semantics/forms/the-input-element/color-attributes.window.js	<input type=color>: alpha attribute
-html/semantics/forms/the-input-element/color-attributes.window.js	<input type=color>: colorspace attribute
 html/semantics/forms/the-input-element/color.html	System colors are parsed
 html/semantics/forms/the-input-element/color.html	Valid color: AccentColor
 html/semantics/forms/the-input-element/color.html	Valid color: color(display-p3 .5 0 0)

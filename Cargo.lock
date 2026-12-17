@@ -207,6 +207,7 @@ version = "0.2.0-dev"
 dependencies = [
  "bitflags 2.13.2",
  "encoding_rs",
+ "unicode-bidi",
 ]
 
 [[package]]

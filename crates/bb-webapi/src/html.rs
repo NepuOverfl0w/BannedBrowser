@@ -166,6 +166,18 @@ pub const ENUMS: &[EnumSpec] = &[
         missing: Some(""),
         invalid: "get",
     },
+    // 12: fetchpriority (HTML §2.5.8).
+    EnumSpec {
+        keywords: &[("high", "high"), ("low", "low"), ("auto", "auto")],
+        missing: Some("auto"),
+        invalid: "auto",
+    },
+    // 13: a color input's colorspace (HTML §4.10.5.1.16).
+    EnumSpec {
+        keywords: &[("limited-srgb", "limited-srgb"), ("display-p3", "display-p3")],
+        missing: Some("limited-srgb"),
+        invalid: "limited-srgb",
+    },
 ];
 
 /// Indices into [`ENUMS`].
@@ -182,6 +194,8 @@ pub mod enums {
     pub const INPUT_MODE: u32 = 9;
     pub const ENTER_KEY_HINT: u32 = 10;
     pub const BUTTON_FORM_METHOD: u32 = 11;
+    pub const FETCH_PRIORITY: u32 = 12;
+    pub const COLOR_SPACE: u32 = 13;
 }
 
 /// The IDL value of enumerated attribute `spec` whose content attribute is `v`.
@@ -433,38 +447,17 @@ pub fn setup_document_reflection(vm: &mut Vm, proto: ObjRef) {
     }
 }
 
-pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
-    reflect(vm, proto, "inputMode", "inputmode", Reflect::Enum(enums::INPUT_MODE));
-    reflect(vm, proto, "enterKeyHint", "enterkeyhint", Reflect::Enum(enums::ENTER_KEY_HINT));
-    for (idl, content) in [("title", "title"), ("lang", "lang"), ("accessKey", "accesskey")] {
-        reflect(vm, proto, idl, content, Reflect::Str);
-    }
-    reflect(vm, proto, "hidden", "hidden", Reflect::Bool);
-    reflect(vm, proto, "inert", "inert", Reflect::Bool);
+/// The HTMLOrSVGElement mixin (HTML §3.2.6): `dataset`, `nonce`, `autofocus` and `tabIndex`,
+/// on HTML, SVG and MathML elements.
+pub fn setup_html_or_svg_element(vm: &mut Vm, proto: ObjRef) {
     reflect(vm, proto, "autofocus", "autofocus", Reflect::Bool);
     reflect(vm, proto, "nonce", "nonce", Reflect::Str);
     attr(
         vm,
         proto,
-        "dir",
-        |vm, c| {
-            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
-            let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "dir").unwrap_or("").to_ascii_lowercase())?;
-            Ok(js(if matches!(v.as_str(), "ltr" | "rtl" | "auto") { &v } else { "" }))
-        },
-        Some(|vm, c| {
-            let v = rstr(vm, &c.arg(0))?;
-            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
-            crate::mutation::set_or_remove(vm, &h, n, "dir", Some(&v))?;
-            Ok(Value::Undefined)
-        }),
-    );
-    attr(
-        vm,
-        proto,
         "tabIndex",
         |vm, c| {
-            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let (h, n) = this_node(vm, &c.this, C::Element)?;
             let (v, focusable) = with_doc(vm, &h, n.doc, |d| {
                 let v = d.attr(n.id, "tabindex").and_then(parse_int);
                 let f = d.element(n.id).is_some_and(|e| {
@@ -481,7 +474,7 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         },
         Some(|vm, c| {
             let v = vm.to_int32(&c.arg(0))?;
-            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let (h, n) = this_node(vm, &c.this, C::Element)?;
             crate::mutation::set_or_remove(vm, &h, n, "tabindex", Some(&v.to_string()))?;
             Ok(Value::Undefined)
         }),
@@ -491,10 +484,39 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         proto,
         "dataset",
         |vm, c| {
-            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let (h, n) = this_node(vm, &c.this, C::Element)?;
             collection(vm, &h, CollKind::Dataset(n), Some((4, n.pack())))
         },
         None,
+    );
+}
+
+pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
+    reflect(vm, proto, "inputMode", "inputmode", Reflect::Enum(enums::INPUT_MODE));
+    reflect(vm, proto, "headingOffset", "headingoffset", Reflect::Clamped(0, 0, 8));
+    reflect(vm, proto, "headingReset", "headingreset", Reflect::Bool);
+    reflect(vm, proto, "enterKeyHint", "enterkeyhint", Reflect::Enum(enums::ENTER_KEY_HINT));
+    for (idl, content) in [("title", "title"), ("lang", "lang"), ("accessKey", "accesskey")] {
+        reflect(vm, proto, idl, content, Reflect::Str);
+    }
+    reflect(vm, proto, "hidden", "hidden", Reflect::Bool);
+    reflect(vm, proto, "inert", "inert", Reflect::Bool);
+    setup_html_or_svg_element(vm, proto);
+    attr(
+        vm,
+        proto,
+        "dir",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, "dir").unwrap_or("").to_ascii_lowercase())?;
+            Ok(js(if matches!(v.as_str(), "ltr" | "rtl" | "auto") { &v } else { "" }))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            crate::mutation::set_or_remove(vm, &h, n, "dir", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
     );
     setup_editing_attrs(vm, proto);
     crate::popover::setup_html_element(vm, proto);
@@ -1579,7 +1601,25 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLBRElement => reflect(vm, proto, "clear", "clear", Str),
         C::HTMLFontElement => s(vm, &["color", "face", "size"]),
         C::HTMLParamElement => s(vm, &["name", "value", "type", "valueType"]),
-        C::HTMLMapElement => reflect(vm, proto, "name", "name", Str),
+        C::HTMLMapElement => {
+            reflect(vm, proto, "name", "name", Str);
+            // HTML §4.8.13: the map's area descendants, live.
+            attr(
+                vm,
+                proto,
+                "areas",
+                |vm, c| {
+                    let (h, n) = this_node(vm, &c.this, C::HTMLMapElement)?;
+                    crate::collections::collection(
+                        vm,
+                        &h,
+                        CollKind::Filtered(n, crate::host::DescFilter::Areas),
+                        Some((18, n.pack())),
+                    )
+                },
+                None,
+            );
+        }
         C::HTMLFrameSetElement => s(vm, &["cols", "rows"]),
         C::HTMLTableSectionElement => {
             crate::tables::setup_section(vm, proto);
@@ -1625,7 +1665,13 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
             ("vAlign", "valign", Str),
             ("width", "width", Str),
         ],
-        C::HTMLEmbedElement => &[("align", "align", Str), ("name", "name", Str)],
+        C::HTMLEmbedElement => &[
+            ("align", "align", Str),
+            ("name", "name", Str),
+            ("hspace", "hspace", ULong(0)),
+            ("vspace", "vspace", ULong(0)),
+        ],
+        C::HTMLSourceElement => &[("width", "width", ULong(0)), ("height", "height", ULong(0))],
         C::HTMLFontElement => &[("color", "color", NullToEmpty)],
         C::HTMLFrameElement => &[
             ("longDesc", "longdesc", Url),
@@ -1650,6 +1696,7 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
             ("longDesc", "longdesc", Url),
             ("lowsrc", "lowsrc", Url),
             ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+            ("fetchPriority", "fetchpriority", Enum(FETCH_PRIORITY)),
         ],
         C::HTMLInputElement => &[
             ("align", "align", Str),
@@ -1660,6 +1707,10 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
             ("width", "width", ULong(0)),
             ("height", "height", ULong(0)),
             ("switch", "switch", Bool),
+            ("hspace", "hspace", ULong(0)),
+            ("vspace", "vspace", ULong(0)),
+            ("alpha", "alpha", Bool),
+            ("colorSpace", "colorspace", Enum(COLOR_SPACE)),
         ],
         C::HTMLButtonElement => &[
             ("formEnctype", "formenctype", Enum(FORM_ENCTYPE)),
@@ -1671,8 +1722,13 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
             ("target", "target", Str),
             ("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)),
             ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+            ("fetchPriority", "fetchpriority", Enum(FETCH_PRIORITY)),
+            ("imageSizes", "imagesizes", Str),
+            ("imageSrcset", "imagesrcset", Str),
         ],
         C::HTMLMarqueeElement => &[
+            ("behavior", "behavior", Str),
+            ("direction", "direction", Str),
             ("bgColor", "bgcolor", Str),
             ("height", "height", Str),
             ("width", "width", Str),
@@ -1694,7 +1750,10 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
             ("hspace", "hspace", ULong(0)),
             ("vspace", "vspace", ULong(0)),
         ],
-        C::HTMLScriptElement => &[("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN))],
+        C::HTMLScriptElement => &[
+            ("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)),
+            ("fetchPriority", "fetchpriority", Enum(FETCH_PRIORITY)),
+        ],
         C::HTMLTableElement => &[
             ("bgColor", "bgcolor", NullToEmpty),
             ("cellPadding", "cellpadding", NullToEmpty),

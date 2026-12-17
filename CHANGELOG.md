@@ -115,6 +115,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Directionality (HTML §3.2.6.4) and the `:dir()` pseudo-class: an element's `dir`, `dir=auto`
+  from the first strong character of its text (skipping bdi, script, style, textarea and
+  elements with their own `dir`, and taking the host's direction at a slot) or of a text
+  control's value, a bdi's own text, and otherwise its parent's or shadow host's direction.
+- More of HTML's IDL: `fetchPriority` (img, link, script), link `imageSizes` and
+  `imageSrcset`, input `alpha` and `colorSpace`, `headingOffset`/`headingReset`, embed, input
+  and marquee spacing, marquee `behavior`/`direction`, source `width`/`height`, `map.areas`,
+  the HTMLOrSVGElement members (`dataset`, `nonce`, `tabIndex`, `autofocus`) on SVG and
+  MathML elements, and the `onbeforematch`, `oncontextlost`, `oncontextrestored`,
+  `onsecuritypolicyviolation`, `onwebkit*`, `onpagereveal` and `onpageswap` handlers.
 - Reflection (HTML §2.6.1): enumerated attributes limited to known values (with missing and
   invalid value defaults, nullable `crossOrigin`) for `referrerPolicy`, `crossOrigin`,
   `formEnctype`, `formMethod`, `decoding`, `preload`, `scope`, track `kind`, `inputMode` and

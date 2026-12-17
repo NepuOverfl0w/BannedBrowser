@@ -309,6 +309,8 @@ pub enum DescFilter {
     FieldsetElements,
     /// A datalist's option descendants (HTML §4.10.8).
     Options,
+    /// A map's area descendants (HTML §4.8.13).
+    Areas,
 }
 
 /// The table API's live collections (HTML §4.9).

@@ -421,6 +421,8 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::Fullscreen => flags.contains(NodeFlags::FULLSCREEN),
             PseudoClass::Modal => flags.intersects(NodeFlags::MODAL | NodeFlags::FULLSCREEN),
             PseudoClass::PopoverOpen => flags.contains(NodeFlags::POPOVER_OPEN) && e.has_attr("popover"),
+            // HTML §3.2.6.4 the element's directionality.
+            PseudoClass::Dir(d) => d.is_some_and(|rtl| self.doc.is_rtl(self.id) == rtl),
             // The focused element is a shadow-including descendant (Selectors 4 §11.5).
             PseudoClass::FocusWithin => self
                 .doc

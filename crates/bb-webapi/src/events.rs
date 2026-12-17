@@ -1696,6 +1696,14 @@ pub(crate) const HANDLERS: &[&str] = &[
     "ontransitionstart",
     "ontransitionrun",
     "ontransitioncancel",
+    "onbeforematch",
+    "oncontextlost",
+    "oncontextrestored",
+    "onsecuritypolicyviolation",
+    "onwebkitanimationend",
+    "onwebkitanimationiteration",
+    "onwebkitanimationstart",
+    "onwebkittransitionend",
 ];
 
 /// WindowEventHandlers (HTML §8.1.8.2): on the window, and reflected by body/frameset.
@@ -1711,6 +1719,8 @@ pub(crate) const WINDOW_HANDLERS: &[&str] = &[
     "ononline",
     "onpagehide",
     "onpageshow",
+    "onpagereveal",
+    "onpageswap",
     "onpopstate",
     "onrejectionhandled",
     "onstorage",

@@ -35,6 +35,9 @@ pub enum PseudoClass {
     Where(SelectorList),
     Has(SelectorList),
     Lang(String),
+    /// Selectors 4 §7.1 `:dir()`: Some(true) for rtl, Some(false) for ltr, None for any other
+    /// value (valid, but matching nothing). Answered by the Element implementation.
+    Dir(Option<bool>),
     // Element state (answered by the Element implementation):
     Link,
     AnyLink,
@@ -485,6 +488,17 @@ fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
                 _ => None,
             })?;
             P::Lang(v)
+        }
+        "dir" => {
+            let v = args.iter().find_map(|c| match c {
+                Cv::Token(Token::Ident(s)) => Some(s.to_ascii_lowercase()),
+                _ => None,
+            })?;
+            P::Dir(match v.as_str() {
+                "rtl" => Some(true),
+                "ltr" => Some(false),
+                _ => None,
+            })
         }
         _ => return None,
     })

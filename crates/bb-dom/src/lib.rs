@@ -8,6 +8,7 @@
 //! style/layout stages can later do incremental work.
 
 mod autofill;
+mod dir;
 mod dump;
 mod focus;
 pub mod form_data;
