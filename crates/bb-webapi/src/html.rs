@@ -28,6 +28,12 @@ pub enum Reflect {
     Url,
     /// `unsigned long` with a default, clamped to [min, max] (HTML §2.6.1).
     Clamped(u32, u32, u32),
+    /// A form's `action` or a submit button's `formAction` (HTML §4.10.18.6): a URL, or the
+    /// document's URL when the attribute is missing or empty.
+    Action,
+    /// `long` limited to only non-negative numbers (HTML §2.6.1): -1 by default; setting a
+    /// negative number throws.
+    NonNeg,
 }
 
 fn reflect_kind(slots: &[Value]) -> Reflect {
@@ -49,6 +55,8 @@ fn reflect_kind(slots: &[Value]) -> Reflect {
         3 => Reflect::ULong(def as u32),
         4 => Reflect::Url,
         5 => Reflect::Clamped(def as u32, num(3), num(4)),
+        6 => Reflect::Action,
+        7 => Reflect::NonNeg,
         _ => Reflect::Str,
     }
 }
@@ -62,6 +70,8 @@ pub fn reflect(vm: &mut Vm, proto: ObjRef, idl: &str, content: &str, kind: Refle
         Reflect::ULong(d) => (3.0, d as f64, 0.0, 0.0),
         Reflect::Url => (4.0, 0.0, 0.0, 0.0),
         Reflect::Clamped(d, lo, hi) => (5.0, d as f64, lo as f64, hi as f64),
+        Reflect::Action => (6.0, 0.0, 0.0, 0.0),
+        Reflect::NonNeg => (7.0, 0.0, 0.0, 0.0),
     };
     attr_with(
         vm,
@@ -91,6 +101,9 @@ fn reflect_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         Reflect::ULong(d) => Value::Number(
             v.and_then(|s| parse_int(&s)).filter(|x| (0..=2147483647).contains(x)).unwrap_or(d as i64) as f64,
         ),
+        Reflect::NonNeg => Value::Number(
+            v.and_then(|s| parse_int(&s)).filter(|x| (0..=2147483647).contains(x)).unwrap_or(-1) as f64,
+        ),
         // A non-negative integer below min is min, above max is max; else the default.
         Reflect::Clamped(d, lo, hi) => {
             Value::Number(match v.and_then(|s| parse_int(&s)).filter(|x| *x >= 0) {
@@ -98,7 +111,10 @@ fn reflect_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
                 None => d as f64,
             })
         }
-        Reflect::Url => match v {
+        Reflect::Action if v.as_deref().is_none_or(str::is_empty) => {
+            js(&with_doc(vm, &h, n.doc, |d| d.url.clone())?)
+        }
+        Reflect::Url | Reflect::Action => match v {
             None => js(""),
             Some(s) => {
                 let base = base_url(&h, n.doc);
@@ -128,6 +144,13 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             }
         }
         Reflect::Long(_) => Some(vm.to_int32(&c.arg(0))?.to_string()),
+        Reflect::NonNeg => {
+            let x = vm.to_int32(&c.arg(0))?;
+            if x < 0 {
+                return crate::exception::throw(vm, "IndexSizeError", "the value can't be negative");
+            }
+            Some(x.to_string())
+        }
         Reflect::ULong(d) | Reflect::Clamped(d, _, _) => {
             let x = vm.to_uint32(&c.arg(0))?;
             Some(if x > 2147483647 { d } else { x }.to_string())
@@ -1008,34 +1031,35 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
                     "name",
                     "accept",
                     "alt",
-                    "autocomplete",
                     "dirName",
                     "max",
                     "min",
                     "pattern",
                     "placeholder",
                     "step",
-                    "formAction",
                     "formEnctype",
                     "formMethod",
                     "formTarget",
                 ],
             );
             reflect(vm, proto, "src", "src", Url);
+            reflect(vm, proto, "formAction", "formaction", Action);
             for b in ["disabled", "required", "readOnly", "multiple", "autofocus", "formNoValidate"] {
                 reflect(vm, proto, b, &b.to_ascii_lowercase(), Bool);
             }
             reflect(vm, proto, "defaultChecked", "checked", Bool);
             reflect(vm, proto, "defaultValue", "value", Str);
             reflect(vm, proto, "size", "size", ULong(20));
-            reflect(vm, proto, "maxLength", "maxlength", Long(-1));
-            reflect(vm, proto, "minLength", "minlength", Long(-1));
+            reflect(vm, proto, "maxLength", "maxlength", NonNeg);
+            reflect(vm, proto, "minLength", "minlength", NonNeg);
             crate::forms::setup_input(vm, proto);
+            crate::forms::setup_autocomplete(vm, proto);
             crate::popover::setup_invoker(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLButtonElement => {
-            s(vm, &["name", "value", "formAction", "formEnctype", "formMethod", "formTarget"]);
+            s(vm, &["name", "value", "formEnctype", "formMethod", "formTarget"]);
+            reflect(vm, proto, "formAction", "formaction", Action);
             reflect(vm, proto, "disabled", "disabled", Bool);
             reflect(vm, proto, "formNoValidate", "formnovalidate", Bool);
             crate::forms::setup_button(vm, proto);
@@ -1050,22 +1074,25 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "required", "required", Bool);
             reflect(vm, proto, "size", "size", ULong(0));
             crate::forms::setup_select(vm, proto);
+            crate::forms::setup_autocomplete(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLTextAreaElement => {
-            s(vm, &["name", "placeholder", "wrap", "autocomplete", "dirName"]);
+            s(vm, &["name", "placeholder", "wrap", "dirName"]);
+            crate::forms::setup_autocomplete(vm, proto);
             for b in ["disabled", "required", "readOnly"] {
                 reflect(vm, proto, b, &b.to_ascii_lowercase(), Bool);
             }
             reflect(vm, proto, "rows", "rows", ULong(2));
             reflect(vm, proto, "cols", "cols", ULong(20));
-            reflect(vm, proto, "maxLength", "maxlength", Long(-1));
+            reflect(vm, proto, "maxLength", "maxlength", NonNeg);
+            reflect(vm, proto, "minLength", "minlength", NonNeg);
             crate::forms::setup_textarea(vm, proto);
             crate::collections::setup_labels(vm, proto);
         }
         C::HTMLOptionElement => {
             reflect(vm, proto, "disabled", "disabled", Bool);
-            reflect(vm, proto, "label", "label", Str);
+            crate::forms::setup_option_label(vm, proto);
             reflect(vm, proto, "defaultSelected", "selected", Bool);
             crate::forms::setup_option(vm, proto);
         }
@@ -1076,8 +1103,8 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLFormElement => {
             crate::collections::setup_rel_list(vm, proto);
             reflect(vm, proto, "acceptCharset", "accept-charset", Str);
-            s(vm, &["name", "rel", "target", "autocomplete"]);
-            reflect(vm, proto, "action", "action", Url);
+            s(vm, &["name", "rel", "target"]);
+            reflect(vm, proto, "action", "action", Action);
             reflect(vm, proto, "noValidate", "novalidate", Bool);
             crate::forms::setup_form(vm, proto);
         }
@@ -1118,6 +1145,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "data", "data", Url);
             s(vm, &["type", "name", "useMap", "width", "height"]);
             crate::forms::setup_validation(vm, proto);
+            crate::forms::setup_form_getter(vm, proto);
         }
         C::HTMLMediaElement => {
             reflect(vm, proto, "src", "src", Url);
@@ -1291,7 +1319,12 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         | C::HTMLParagraphElement
         | C::HTMLDivElement
         | C::HTMLTableCaptionElement
-        | C::HTMLLegendElement => reflect(vm, proto, "align", "align", Str),
+        | C::HTMLLegendElement => {
+            reflect(vm, proto, "align", "align", Str);
+            if c == C::HTMLLegendElement {
+                crate::forms::setup_legend(vm, proto);
+            }
+        }
         C::HTMLHRElement => s(vm, &["align", "color", "size", "width"]),
         C::HTMLPreElement => reflect(vm, proto, "width", "width", Long(0)),
         C::HTMLBRElement => reflect(vm, proto, "clear", "clear", Str),

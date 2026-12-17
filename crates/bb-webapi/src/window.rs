@@ -441,14 +441,10 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
                     if default_selected {
                         d.set_attr(n.id, "selected", "");
                     }
+                    // HTML §4.10.10: selectedness is `selected`, whatever defaultSelected was.
+                    d.init_option_selectedness(n.id, selected);
                 })?;
-                let o = wrap(vm, &h, n)?;
-                if selected {
-                    if let Value::Object(oo) = o {
-                        vm.set(oo, PropKey::lit("selected"), Value::Bool(true), Value::Object(oo))?;
-                    }
-                }
-                Ok(o)
+                wrap(vm, &h, n)
             },
             C::HTMLOptionElement,
         ),

@@ -24,16 +24,11 @@ pub enum Saved {
 
 /// Whether element `n` of document `doc` has activation behavior.
 pub fn has_activation(d: &bb_dom::Document, n: NodeId) -> bool {
+    // HTML §4.10.5: an input element's activation behavior runs its type's input activation
+    // behavior, so its type is the one it has when that runs. A hidden input, which isn't
+    // interactive content, leaves a click to an enclosing label (§4.10.4).
     if d.is_html(n, "input") {
-        return matches!(
-            d.input_type(n),
-            InputType::Checkbox
-                | InputType::Radio
-                | InputType::Submit
-                | InputType::Image
-                | InputType::Reset
-                | InputType::Button
-        );
+        return d.input_type(n) != InputType::Hidden;
     }
     (d.is_html(n, "a") || d.is_html(n, "area")) && d.attr(n, "href").is_some()
         || d.is_html(n, "button")
@@ -101,6 +96,10 @@ fn connected(d: &bb_dom::Document, n: NodeId) -> bool {
 
 fn fire(vm: &mut Vm, h: &Host, t: NodeRef, ty: &str, cancelable: bool) -> JsResult<bool> {
     let e = crate::events::trusted_event(vm, h, crate::class::C::Event, ty, true, cancelable);
+    // Only `input` is a composed UI event; HTML fires change and reset uncomposed.
+    if ty != "input" {
+        crate::events::uncomposed(vm, e);
+    }
     let target = wrap(vm, h, t)?;
     crate::events::dispatch(vm, h, e, target)
 }

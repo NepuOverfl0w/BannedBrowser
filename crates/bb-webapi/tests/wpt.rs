@@ -49,7 +49,6 @@ const DIRS: &[&str] = &[
     "streams",
     "shadow-dom",
     "html/semantics/interactive-elements/the-details-element",
-    "html/semantics/forms/constraints",
     "import-maps",
     "service-workers/service-worker",
     "service-workers/cache-storage",
@@ -73,15 +72,10 @@ const DIRS: &[&str] = &[
     "event-timing",
     "preload",
     "html/semantics/tabular-data",
-    "html/semantics/forms/the-output-element",
-    "html/semantics/forms/the-meter-element",
-    "html/semantics/forms/the-progress-element",
-    "html/semantics/forms/the-label-element",
     "html/semantics/popovers",
     "html/semantics/the-button-element",
     "html/semantics/interactive-elements/the-dialog-element",
-    "html/semantics/forms/the-input-element",
-    "html/semantics/forms/textfieldselection",
+    "html/semantics/forms",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

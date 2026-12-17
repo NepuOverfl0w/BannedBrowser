@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers all of `html/semantics/forms/` (select, form, fieldset, textarea, option,
+  form submission, resetting and the others); `bb-webapi`'s `form_values` test covers form
+  named properties, RadioNodeList, autocomplete and the reflection details.
 - The runner's `test_driver` moves focus like the browser: Tab and Shift+Tab follow the
   sequential focus navigation order (shadow and slot scopes, positive tabindex, invoked
   popovers after their invokers), and a mousedown focuses what was pressed. Popovers used as
@@ -109,6 +112,20 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Forms (HTML §4.10): HTMLFormElement's indexed and named properties (its controls by id
+  and name, then its img elements, then its past names map; named properties override the
+  prototype's, so a control named "submit" hides `submit()`), HTMLFormControlsCollection and
+  RadioNodeList (`value`), `document.getElementsByName()`, the `autocomplete` IDL attribute
+  from the autofill processing model, the form's enumerated `autocomplete`, `action` and
+  `formAction` that fall back to the document's URL, `minLength`/`maxLength` limited to
+  non-negative numbers, `option.label` falling back to the text, `legend.form`, objects'
+  `form`, and input `showPicker()` (activation, cross-origin and mutability checks).
+- Script form submission constructs the entry list with the `formdata` event (so its
+  listeners' entries are submitted) and honours the constructing-entry-list flag; file names
+  normalize line breaks in urlencoded and text/plain bodies.
+- Every input element but a hidden one has activation behavior, so a click listener that
+  changes an input's type to submit submits the form.
+
 - The text control selection API (HTML §4.10.18.4) on textareas and text, search, url, tel
   and password inputs: `selectionStart`, `selectionEnd`, `selectionDirection`,
   `setSelectionRange()`, `setRangeText()` (with its select modes) and `select()`, with a
@@ -981,6 +998,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Setting `option.selected` now sets the option's selectedness either way (false was ignored,
+  and true toggled in a `multiple` select); the `Option()` constructor's `selected` argument
+  wins over `defaultSelected`.
+- An empty `form` attribute associates with no form; a parser-associated control that is
+  removed from its form's tree loses that association.
+- `change` and `reset` events fired by activation are no longer composed.
+- A textarea's `defaultValue` is its child text content, not its text content.
 - The clones a `<selectedcontent>` gets of the selected option's content now get their custom
   element reactions (upgrades, `connectedCallback`), and the custom elements it removes their
   `disconnectedCallback`: bb-dom logs its selectedcontent updates and bb-webapi runs their

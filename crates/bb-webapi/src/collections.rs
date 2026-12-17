@@ -23,7 +23,11 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
         }
     }
     let class = match &kind {
-        CollKind::ChildNodes(_) | CollKind::Static(_) | CollKind::Labels(_) => C::NodeList,
+        CollKind::ChildNodes(_) | CollKind::Static(_) | CollKind::Labels(_) | CollKind::ByName(..) => {
+            C::NodeList
+        }
+        CollKind::Radio(..) => C::RadioNodeList,
+        CollKind::FormElements(_) => C::HTMLFormControlsCollection,
         CollKind::Attributes(_) => C::NamedNodeMap,
         CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) | CollKind::HtmlFor(_) => {
             C::DOMTokenList
@@ -154,12 +158,32 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                 .collect()
         }
         CollKind::Static(v) => v.clone(),
+        // HTML §3.1.5: HTML elements whose name attribute is identical to the argument.
+        CollKind::ByName(n, name) => {
+            let Some(d) = doc_of(n) else { return Vec::new() };
+            descendant_elements(d, n.id)
+                .filter(|&x| {
+                    d.element(x).is_some_and(|e| e.ns == Namespace::Html)
+                        && d.attr(x, "name") == Some(name.as_str())
+                })
+                .map(|x| n.with(x))
+                .collect()
+        }
         CollKind::Options(n) => doc_of(n)
             .map(|d| d.list_of_options(n.id).into_iter().map(|k| n.with(k)).collect())
             .unwrap_or_default(),
-        CollKind::FormElements(n) => doc_of(n)
-            .map(|d| d.form_controls(n.id).into_iter().map(|k| n.with(k)).collect())
-            .unwrap_or_default(),
+        CollKind::FormElements(n) => doc_of(n).map(|d| form_elements(d, n.id, n)).unwrap_or_default(),
+        CollKind::Radio(n, name, images) => {
+            let Some(d) = doc_of(n) else { return Vec::new() };
+            let named = |x: NodeId| {
+                d.attr(x, "id") == Some(name.as_str()) || d.attr(x, "name") == Some(name.as_str())
+            };
+            if *images {
+                form_images(d, n.id).into_iter().filter(|&x| named(x)).map(|x| n.with(x)).collect()
+            } else {
+                form_elements(d, n.id, n).into_iter().filter(|x| named(x.id)).collect()
+            }
+        }
         CollKind::Filtered(n, f) => {
             let Some(d) = doc_of(n) else { return Vec::new() };
             let html = |x: NodeId, name: &str| d.is_html(x, name);
@@ -221,6 +245,178 @@ pub fn tokens_in(h: &Host, n: NodeRef, attr: &str) -> Vec<String> {
 }
 
 /// HTMLCollection's supported property names (DOM §4.2.10.2).
+/// HTML §4.10.3 a form's `elements`: its listed elements but image buttons, in tree order.
+fn form_elements(d: &Document, form: NodeId, n: &NodeRef) -> Vec<NodeRef> {
+    d.form_controls(form)
+        .into_iter()
+        .filter(|&x| !(d.is_html(x, "input") && d.input_type(x) == bb_dom::InputType::Image))
+        .map(|x| n.with(x))
+        .collect()
+}
+
+/// The img elements whose form owner is `form`, in tree order.
+fn form_images(d: &Document, form: NodeId) -> Vec<NodeId> {
+    d.descendants(d.tree_root(form))
+        .filter(|&x| d.is_html(x, "img") && d.form_owner(x) == Some(form))
+        .collect()
+}
+
+/// HTML §2.6.2.1 HTMLFormControlsCollection namedItem(name): nothing for "", the one element
+/// whose id or name is `name`, or a live RadioNodeList of several.
+fn controls_named(vm: &mut Vm, h: &Host, form: NodeRef, name: &str) -> JsResult<Option<Value>> {
+    if name.is_empty() {
+        return Ok(None);
+    }
+    let kind = CollKind::Radio(form, name.to_string(), false);
+    let found = items(h, &kind);
+    match found.len() {
+        0 => Ok(None),
+        1 => wrap(vm, h, found[0]).map(Some),
+        _ => collection(vm, h, kind, None).map(Some),
+    }
+}
+
+/// HTML §4.10.3 the form's named getter: its controls with that id or name (or else its img
+/// elements), or else the past names map; one element found goes into that map.
+fn form_named(vm: &mut Vm, h: &Host, form: NodeRef, name: &str) -> JsResult<Option<Value>> {
+    if name.is_empty() {
+        return Ok(None);
+    }
+    let mut kind = CollKind::Radio(form, name.to_string(), false);
+    let mut found = items(h, &kind);
+    if found.is_empty() {
+        kind = CollKind::Radio(form, name.to_string(), true);
+        found = items(h, &kind);
+    }
+    match found.len() {
+        0 => {
+            // Step 3. An entry whose element has since changed form owner is gone.
+            let past =
+                h.past_names.borrow().get(&form).and_then(|m| m.iter().find(|x| x.0 == name).map(|x| x.1));
+            let Some(p) = past else { return Ok(None) };
+            let owned = h
+                .docs
+                .borrow()
+                .get(p.doc as usize)
+                .is_some_and(|d| p.doc == form.doc && d.form_owner(p.id) == Some(form.id));
+            if !owned {
+                if let Some(m) = h.past_names.borrow_mut().get_mut(&form) {
+                    m.retain(|x| x.1 != p);
+                }
+                return Ok(None);
+            }
+            wrap(vm, h, p).map(Some)
+        }
+        1 => {
+            let mut map = h.past_names.borrow_mut();
+            let m = map.entry(form).or_default();
+            m.retain(|x| x.0 != name);
+            m.push((name.to_string(), found[0]));
+            drop(map);
+            wrap(vm, h, found[0]).map(Some)
+        }
+        _ => collection(vm, h, kind, None).map(Some),
+    }
+}
+
+/// HTML §4.10.3 a form's supported property names: its controls' then its img elements' ids
+/// and names, then its past names, in tree order, without "" or repeats.
+fn form_names(vm: &mut Vm, h: &Host, form: NodeRef) -> JsResult<Vec<(String, Value)>> {
+    let mut sourced: Vec<(NodeId, u8, String)> = Vec::new();
+    {
+        let docs = h.docs.borrow();
+        let Some(d) = docs.get(form.doc as usize) else { return Ok(Vec::new()) };
+        let elements = form_elements(d, form.id, &form).into_iter().map(|x| x.id);
+        for x in elements.chain(form_images(d, form.id)) {
+            if let Some(id) = d.attr(x, "id") {
+                sourced.push((x, 0, id.to_string()));
+            }
+            if let Some(nm) = d.attr(x, "name") {
+                sourced.push((x, 1, nm.to_string()));
+            }
+        }
+        if let Some(m) = h.past_names.borrow().get(&form) {
+            for (name, p) in m {
+                if p.doc == form.doc && d.form_owner(p.id) == Some(form.id) {
+                    sourced.push((p.id, 2, name.clone()));
+                }
+            }
+        }
+        // Tree order, then id, name and past entries (a stable sort keeps the past ones by age).
+        let order: std::collections::HashMap<NodeId, usize> =
+            d.descendants(d.tree_root(form.id)).enumerate().map(|(i, x)| (x, i)).collect();
+        sourced.sort_by_key(|(x, src, _)| (order.get(x).copied().unwrap_or(usize::MAX), *src));
+    }
+    let mut out: Vec<(String, Value)> = Vec::new();
+    for (_, _, name) in sourced {
+        if name.is_empty() || out.iter().any(|x| x.0 == name) {
+            continue;
+        }
+        let Some(v) = form_named(vm, h, form, &name)? else { continue };
+        out.push((name, v));
+    }
+    Ok(out)
+}
+
+/// HTMLFormControlsCollection (HTML §2.6.2.1): namedItem gives a RadioNodeList for several.
+pub fn setup_form_controls_collection(vm: &mut Vm, proto: ObjRef) {
+    op(vm, proto, "namedItem", 1, |vm, c| {
+        let name = rstr(vm, &c.arg(0))?;
+        let (h, k) = this_coll(vm, &c, C::HTMLFormControlsCollection)?;
+        let CollKind::FormElements(form) = k else { return vm.type_error("Illegal invocation") };
+        Ok(controls_named(vm, &h, form, &name)?.unwrap_or(Value::Null))
+    });
+}
+
+/// RadioNodeList (HTML §2.6.2.2): `value`, over its radio buttons.
+pub fn setup_radio_node_list(vm: &mut Vm, proto: ObjRef) {
+    fn radios(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, Vec<NodeRef>)> {
+        let (h, k) = this_coll(vm, c, C::RadioNodeList)?;
+        let list = {
+            let docs = h.docs.borrow();
+            items(&h, &k)
+                .into_iter()
+                .filter(|x| {
+                    docs.get(x.doc as usize).is_some_and(|d| {
+                        d.is_html(x.id, "input") && d.input_type(x.id) == bb_dom::InputType::Radio
+                    })
+                })
+                .collect()
+        };
+        Ok((h, list))
+    }
+    attr(
+        vm,
+        proto,
+        "value",
+        |vm, c| {
+            let (h, list) = radios(vm, &c)?;
+            // The first checked radio button's value ("on" without a value attribute).
+            let docs = h.docs.borrow();
+            let v = list.iter().find_map(|x| {
+                let d = docs.get(x.doc as usize)?;
+                d.checkedness(x.id).then(|| d.attr(x.id, "value").unwrap_or("on").to_string())
+            });
+            Ok(js(&v.unwrap_or_default()))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, list) = radios(vm, &c)?;
+            // The first radio button whose value is the new value becomes checked.
+            let target = {
+                let docs = h.docs.borrow();
+                list.into_iter().find(|x| {
+                    docs.get(x.doc as usize).is_some_and(|d| d.attr(x.id, "value").unwrap_or("on") == v)
+                })
+            };
+            if let Some(t) = target {
+                with_doc_mut(vm, &h, t.doc, |d| d.set_checkedness(t.id, true))?;
+            }
+            Ok(Value::Undefined)
+        }),
+    );
+}
+
 fn collection_names(h: &Host, nodes: &[NodeRef]) -> Vec<(String, NodeRef)> {
     let docs = h.docs.borrow();
     let mut out: Vec<(String, NodeRef)> = Vec::new();
@@ -546,6 +742,15 @@ fn named_visible(vm: &mut Vm, o: ObjRef, k: &PropKey) -> JsResult<bool> {
     }
 }
 
+/// [`named_visible`], where an interface with [LegacyOverrideBuiltIns] (HTMLFormElement)
+/// lets only own properties hide its names.
+fn visible_named(vm: &mut Vm, o: ObjRef, c: C, k: &PropKey) -> JsResult<bool> {
+    if c == C::HTMLFormElement {
+        return Ok(vm.heap.obj(o).props.get(k).is_none());
+    }
+    named_visible(vm, o, k)
+}
+
 fn index_desc(v: Value) -> PropDesc {
     PropDesc::data(v, false, true, true)
 }
@@ -554,9 +759,13 @@ impl Exotic {
     /// (indexed items, named items, named enumerable) for object `o` of `class`.
     fn indexed_len(&self, h: &Host, class: C, kind: &CollKind) -> usize {
         match class {
-            C::NodeList | C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
-                node_count(h, kind)
-            }
+            C::NodeList
+            | C::RadioNodeList
+            | C::HTMLCollection
+            | C::HTMLOptionsCollection
+            | C::HTMLFormControlsCollection
+            | C::HTMLSelectElement
+            | C::HTMLFormElement => node_count(h, kind),
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).len(),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").len(),
@@ -579,12 +788,16 @@ impl Exotic {
         i: usize,
     ) -> JsResult<Option<Value>> {
         Ok(match class {
-            C::NodeList | C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
-                match node_at(h, kind, i) {
-                    Some(n) => Some(wrap(vm, h, n)?),
-                    None => None,
-                }
-            }
+            C::NodeList
+            | C::RadioNodeList
+            | C::HTMLCollection
+            | C::HTMLOptionsCollection
+            | C::HTMLFormControlsCollection
+            | C::HTMLSelectElement
+            | C::HTMLFormElement => match node_at(h, kind, i) {
+                Some(n) => Some(wrap(vm, h, n)?),
+                None => None,
+            },
             C::DOMTokenList => match kind {
                 CollKind::ClassList(n) => tokens(h, *n).get(i).map(|s| js(s)),
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").get(i).map(|s| js(s)),
@@ -601,6 +814,21 @@ impl Exotic {
     /// The supported property names and their values.
     fn names(&self, vm: &mut Vm, h: &Host, class: C, kind: &CollKind) -> JsResult<Vec<(String, Value)>> {
         Ok(match class {
+            C::HTMLFormElement => match kind {
+                CollKind::FormElements(form) => form_names(vm, h, *form)?,
+                _ => Vec::new(),
+            },
+            C::HTMLFormControlsCollection => {
+                let CollKind::FormElements(form) = kind else { return Ok(Vec::new()) };
+                let list = items(h, kind);
+                let mut out = Vec::new();
+                for (name, _) in collection_names(h, &list) {
+                    if let Some(v) = controls_named(vm, h, *form, &name)? {
+                        out.push((name, v));
+                    }
+                }
+                out
+            }
             C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
                 let list = items(h, kind);
                 let mut out = Vec::new();
@@ -635,6 +863,9 @@ fn setup(vm: &mut Vm, class: u32, id: u64) -> JsResult<Option<(std::rc::Rc<Host>
     if c == C::HTMLSelectElement {
         return Ok(Some((h, c, CollKind::Options(NodeRef::unpack(id)))));
     }
+    if c == C::HTMLFormElement {
+        return Ok(Some((h, c, CollKind::FormElements(NodeRef::unpack(id)))));
+    }
     if c == C::Storage {
         // Storage's payload is its area (0 local, 1 session), not a collection.
         return Ok(Some((h, c, CollKind::Static(Vec::new()))));
@@ -658,7 +889,14 @@ impl HostExotic for Exotic {
         let named_only = class == C::DOMStringMap as u32 || class == C::Storage as u32;
         let named_and_indexed = matches!(
             class::from_u32(class),
-            Some(C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement | C::NamedNodeMap)
+            Some(
+                C::HTMLCollection
+                    | C::HTMLOptionsCollection
+                    | C::HTMLFormControlsCollection
+                    | C::HTMLSelectElement
+                    | C::HTMLFormElement
+                    | C::NamedNodeMap
+            )
         );
         if named_only || (named_and_indexed && !matches!(k, PropKey::Index(_))) {
             return Ok(None);
@@ -689,7 +927,7 @@ impl HostExotic for Exotic {
             let PropKey::Index(index) = k else { return Ok(None) };
             return Ok(crate::data_transfer::list_at(vm, o, *index).map(index_desc));
         }
-        if class == C::NodeList as u32 {
+        if class == C::NodeList as u32 || class == C::RadioNodeList as u32 {
             // NodeList has indexed properties only. Ordinary own/prototype
             // properties (including a replaced length getter) are still
             // resolved by the VM after this WebIDL §3.9.1 hook returns None.
@@ -727,6 +965,23 @@ impl HostExotic for Exotic {
             return Ok(None);
         }
         let name = k.display();
+        // A form's and its controls collection's named getters look up just this name.
+        if let (C::HTMLFormElement | C::HTMLFormControlsCollection, CollKind::FormElements(form)) = (c, &kind)
+        {
+            let found = if c == C::HTMLFormElement {
+                // [LegacyOverrideBuiltIns]: only own properties hide the form's names.
+                if vm.heap.obj(o).props.get(k).is_some() {
+                    return Ok(None);
+                }
+                form_named(vm, &h, *form, &name)?
+            } else {
+                match controls_named(vm, &h, *form, &name)? {
+                    Some(v) if named_visible(vm, o, k)? => Some(v),
+                    _ => None,
+                }
+            };
+            return Ok(found.map(|v| PropDesc::data(v, false, false, true)));
+        }
         let names = self.names(vm, &h, c, &kind)?;
         let Some((_, v)) = names.into_iter().find(|x| x.0 == name) else { return Ok(None) };
         // DOMStringMap has [LegacyOverrideBuiltIns]: its names win over the prototype's.
@@ -770,7 +1025,7 @@ impl HostExotic for Exotic {
         let mut keys: Vec<PropKey> = (0..self.indexed_len(&h, c, &kind) as u32).map(PropKey::Index).collect();
         for (name, _) in self.names(vm, &h, c, &kind)? {
             let k = PropKey::named(&name);
-            if c == C::DOMStringMap || named_visible(vm, o, &k)? {
+            if c == C::DOMStringMap || visible_named(vm, o, c, &k)? {
                 keys.push(k);
             }
         }
@@ -871,7 +1126,7 @@ impl HostExotic for Exotic {
             return Ok(None);
         }
         let name = k.display();
-        if self.names(vm, &h, c, &kind)?.iter().any(|x| x.0 == name) && named_visible(vm, o, k)? {
+        if self.names(vm, &h, c, &kind)?.iter().any(|x| x.0 == name) && visible_named(vm, o, c, k)? {
             return Ok(Some(false));
         }
         Ok(None)

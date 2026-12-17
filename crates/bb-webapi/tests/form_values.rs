@@ -207,3 +207,50 @@ fn type_changes_resanitize_values() {
     );
     assert_eq!(got, "foobar|\"\"|\"\"|#abcdef|#abcdef|50|a@b.c , d@e.f|a@b.c,d@e.f");
 }
+
+#[test]
+fn form_named_and_indexed_properties() {
+    let got = eval(
+        "const f = document.createElement('form'); document.body.append(f); \
+         f.innerHTML = '<input name=submit><input id=a name=r type=radio value=x>' + \
+           '<input name=r type=radio checked><input type=image name=img><img name=pic>'; \
+         const out = [typeof f.submit, f.submit === f.elements[0], f.length, f.elements.length]; \
+         const r = f.r; out.push(r.constructor.name, r.length, r.value); \
+         r.value = 'x'; out.push(f.a.checked, f.elements.namedItem('r') instanceof RadioNodeList); \
+         out.push(f.pic.localName, f[1] === f.a, 'img' in f, f.elements.constructor.name); \
+         const a = f.a; a.id = 'b'; out.push(f.a === a); \
+         a.remove(); out.push(f.a); \
+         out.push(document.getElementsByName('r').length); \
+         out.join('|')",
+    );
+    // The control named "submit" overrides the method ([LegacyOverrideBuiltIns]); image buttons
+    // aren't in elements; a renamed control stays reachable through the past names map until it
+    // leaves the form.
+    assert_eq!(
+        got,
+        "object|true|3|3|RadioNodeList|2|on|true|true|img|true|false|HTMLFormControlsCollection|true||1"
+    );
+}
+
+#[test]
+fn autocomplete_and_reflection_details() {
+    let got = eval(
+        "const t = document.createElement('textarea'); \
+         t.setAttribute('autocomplete', ' section-A  Shipping HOME tel '); const out = [t.autocomplete]; \
+         t.setAttribute('autocomplete', 'nope'); out.push(JSON.stringify(t.autocomplete)); \
+         const f = document.createElement('form'); out.push(f.autocomplete, f.action === document.URL); \
+         f.setAttribute('autocomplete', 'OFF'); out.push(f.autocomplete); \
+         try { t.maxLength = -1; } catch (e) { out.push(e.name); } \
+         t.setAttribute('minlength', '-3'); out.push(t.minLength); \
+         const o = new Option('a b', 'v', true, false); out.push(o.selected, o.defaultSelected, o.label); \
+         const s = document.createElement('select'); s.multiple = true; \
+         s.append(new Option('1', '1', false, true), new Option('2', '2', false, true)); \
+         s.options[0].selected = true; s.options[1].selected = false; \
+         out.push(s.options[0].selected, s.options[1].selected); \
+         out.join('|')",
+    );
+    assert_eq!(
+        got,
+        "section-a shipping home tel|\"\"|on|true|off|IndexSizeError|-1|false|true|a b|true|false"
+    );
+}

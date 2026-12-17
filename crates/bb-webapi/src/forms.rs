@@ -110,6 +110,50 @@ pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
     setup_selection(vm, proto);
     setup_validation(vm, proto);
     setup_input_numbers(vm, proto);
+    op(vm, proto, "showPicker", 0, show_picker);
+}
+
+/// HTML §4.10.5.4 `showPicker()` for input elements. The runner and the browser have no picker
+/// UI to show from script, so showing one only consumes the activation ("show the picker, if
+/// applicable").
+fn show_picker(vm: &mut Vm, c: NativeCall) -> R {
+    use bb_dom::InputType as T;
+    let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+    // Step 1: "If this is not mutable, then throw" (readonly only where it applies).
+    let (ty, mutable) = with_doc(vm, &h, n.doc, |d| {
+        let ty = d.input_type(n.id);
+        let readonly_applies = matches!(
+            ty,
+            T::Text
+                | T::Search
+                | T::Url
+                | T::Tel
+                | T::Email
+                | T::Password
+                | T::Date
+                | T::Month
+                | T::Week
+                | T::Time
+                | T::DateTimeLocal
+                | T::Number
+        );
+        (ty, !d.is_disabled(n.id) && !(readonly_applies && d.attr(n.id, "readonly").is_some()))
+    })?;
+    if !mutable {
+        return crate::exception::throw(vm, "InvalidStateError", "the input isn't mutable");
+    }
+    // Step 2: a cross-origin frame may show only file and color pickers.
+    let top = crate::frames::top_of(&h);
+    if !matches!(ty, T::File | T::Color) && !crate::frames::same_origin(&h, &top) {
+        return crate::exception::throw(vm, "SecurityError", "showPicker() from a cross-origin frame");
+    }
+    // Step 3.
+    if !crate::auxiliary::has_transient(&h) {
+        return crate::exception::throw(vm, "NotAllowedError", "showPicker() needs user activation");
+    }
+    // Step 4: show the picker, if applicable — it consumes the user activation.
+    crate::auxiliary::consume(&h);
+    Ok(Value::Undefined)
 }
 
 // ---- the text control selection API (HTML §4.10.18.4) ----
@@ -469,7 +513,17 @@ pub fn setup_textarea(vm: &mut Vm, proto: ObjRef) {
     setup_selection(vm, proto);
     attr(vm, proto, "value", value_get, Some(value_set));
     attr(vm, proto, "form", form_attr, None);
-    attr(vm, proto, "defaultValue", crate::dom::text_content_get, Some(crate::dom::text_content_set));
+    // HTML §4.10.11: the default value is the child text content.
+    attr(
+        vm,
+        proto,
+        "defaultValue",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLTextAreaElement)?;
+            Ok(js(&with_doc(vm, &h, n.doc, |d| d.child_text(n.id))?))
+        },
+        Some(crate::dom::text_content_set),
+    );
     attr(
         vm,
         proto,
@@ -870,13 +924,7 @@ pub fn setup_option(vm: &mut Vm, proto: ObjRef) {
             let v = vm.to_boolean(&c.arg(0));
             let (h, n) = el(vm, &c, C::HTMLOptionElement)?;
             crate::ce::enter(&h);
-            let r = with_doc_mut(vm, &h, n.doc, |d| {
-                if v {
-                    if let Some(s) = d.nearest_ancestor_select(n.id) {
-                        d.user_select_option(s, n.id);
-                    }
-                }
-            });
+            let r = with_doc_mut(vm, &h, n.doc, |d| d.set_option_selected(n.id, v));
             crate::ce::leave(vm, &h);
             r?;
             Ok(Value::Undefined)
@@ -951,6 +999,73 @@ pub fn setup_label(vm: &mut Vm, proto: ObjRef) {
     );
 }
 
+/// The `autocomplete` IDL attribute of input, select and textarea elements (HTML §4.10.18.7.1):
+/// the IDL-exposed autofill value; setting it sets the content attribute.
+pub fn setup_autocomplete(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "autocomplete",
+        |vm, c| {
+            let Some(n) = node_of(vm, &c.this) else { return vm.type_error("Illegal invocation") };
+            let h = crate::host::host(vm)?;
+            Ok(js(&with_doc(vm, &h, n.doc, |d| d.autofill_idl_value(n.id))?))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let Some(n) = node_of(vm, &c.this) else { return vm.type_error("Illegal invocation") };
+            let h = crate::host::host(vm)?;
+            crate::mutation::set_or_remove(vm, &h, n, "autocomplete", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
+    );
+}
+
+/// HTMLOptionElement `label` (HTML §4.10.10): the label attribute, or else the option's text.
+pub fn setup_option_label(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "label",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLOptionElement)?;
+            let label = with_doc(vm, &h, n.doc, |d| {
+                d.attr(n.id, "label").map(str::to_string).unwrap_or_else(|| option_text(d, n.id))
+            })?;
+            Ok(js(&label))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, n) = el(vm, &c, C::HTMLOptionElement)?;
+            crate::mutation::set_or_remove(vm, &h, n, "label", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
+    );
+}
+
+/// HTMLLegendElement `form` (HTML §4.10.16): its fieldset parent's form owner, or null.
+pub fn setup_legend(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "form",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLLegendElement)?;
+            let f = with_doc(vm, &h, n.doc, |d| {
+                d.parent(n.id).filter(|&p| d.is_html(p, "fieldset")).and_then(|p| d.form_owner(p))
+            })?;
+            wrap_opt(vm, &h, f.map(|f| n.with(f)))
+        },
+        None,
+    );
+}
+
+/// The `form` getter of a listed element without other form members here (object; HTML
+/// §4.10.18.3).
+pub fn setup_form_getter(vm: &mut Vm, proto: ObjRef) {
+    attr(vm, proto, "form", form_attr, None);
+}
+
 pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
     attr(
         vm,
@@ -968,9 +1083,35 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
         "length",
         |vm, c| {
             let (h, n) = el(vm, &c, C::HTMLFormElement)?;
-            Ok(Value::Number(with_doc(vm, &h, n.doc, |d| d.form_controls(n.id).len())? as f64))
+            // The number of `elements`: the listed controls but image buttons (HTML §4.10.3).
+            let count = with_doc(vm, &h, n.doc, |d| {
+                d.form_controls(n.id)
+                    .into_iter()
+                    .filter(|&x| !(d.is_html(x, "input") && d.input_type(x) == bb_dom::InputType::Image))
+                    .count()
+            })?;
+            Ok(Value::Number(count as f64))
         },
         None,
+    );
+    // HTML §4.10.3: autocomplete is an enumerated attribute, "on" when missing or invalid.
+    attr(
+        vm,
+        proto,
+        "autocomplete",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLFormElement)?;
+            let off = with_doc(vm, &h, n.doc, |d| {
+                d.attr(n.id, "autocomplete").is_some_and(|v| v.eq_ignore_ascii_case("off"))
+            })?;
+            Ok(js(if off { "off" } else { "on" }))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, n) = el(vm, &c, C::HTMLFormElement)?;
+            crate::mutation::set_or_remove(vm, &h, n, "autocomplete", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
     );
     attr(
         vm,
@@ -1104,17 +1245,27 @@ pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) 
     if form.doc != h.main() {
         return Ok(());
     }
+    // Steps 12–14: the entry list, constructed with the formdata event (none while it's
+    // already being constructed).
+    let encoding =
+        with_doc(vm, h, form.doc, |d| crate::form_submission::form_encoding(d, form.id, d.encoding))?;
+    let Some(list) = crate::blob::construct_entry_list(vm, h, form, submitter.map(|n| n.id), encoding, None)?
+    else {
+        return Ok(());
+    };
+    let entries = crate::blob::entry_values(vm, list);
     let base = base_url(h, form.doc);
     let url = h.url.borrow().clone();
     let submission = with_doc(vm, h, form.doc, |doc| {
+        // Step 15: the formdata event's listeners may have disconnected the form.
         if !doc.is_connected(form.id) {
             return None;
         }
-        crate::form_submission::submission(
+        crate::form_submission::submission_of(
             doc,
             form.id,
             submitter.map(|n| n.id),
-            None,
+            entries,
             &url,
             &base,
             doc.encoding,

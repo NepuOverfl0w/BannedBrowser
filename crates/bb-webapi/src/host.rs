@@ -364,6 +364,11 @@ pub enum CollKind {
     WindowNamed(String),
     /// A table, section or row's live collection (HTML §4.9).
     Table(NodeRef, TableColl),
+    /// Document.getElementsByName's live NodeList (HTML §3.1.5).
+    ByName(NodeRef, String),
+    /// A form's RadioNodeList of the controls (or, with `true`, the img elements) it owns
+    /// whose id or name is the string (HTML §2.6.2.1, §4.10.3).
+    Radio(NodeRef, String, bool),
 }
 
 /// The document's readiness (HTML §3.1.1).
@@ -589,6 +594,11 @@ pub struct Nodes {
     pub dirty_docs: RefCell<HashSet<u32>>,
     /// Forms currently running validation/submit events (prevents recursive submission).
     pub submitting_forms: RefCell<HashSet<NodeRef>>,
+    /// Forms whose entry list is being constructed (HTML §4.10.21.4 "constructing entry list").
+    pub constructing_entry_lists: RefCell<HashSet<NodeRef>>,
+    /// Each form's past names map (HTML §4.10.3): names its named getter returned an element
+    /// for.
+    pub past_names: RefCell<HashMap<NodeRef, Vec<(String, NodeRef)>>>,
     /// A file input's current FileList: native live selection and traced wrapper.
     pub input_files: RefCell<HashMap<u64, (Option<bb_dom::FileSelection>, ObjRef)>>,
     /// Popover invokers' explicitly set `popoverTargetElement`s (HTML §2.6.2
@@ -766,6 +776,8 @@ impl Host {
             unforced_scripts: RefCell::default(),
             dirty_docs: RefCell::default(),
             submitting_forms: RefCell::new(HashSet::new()),
+            constructing_entry_lists: RefCell::default(),
+            past_names: RefCell::default(),
             input_files: RefCell::default(),
             popover_targets: RefCell::default(),
             command_targets: RefCell::default(),
@@ -1116,7 +1128,9 @@ fn wrap_here(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
         };
     }
     let proto = h.proto(c);
-    let o = vm.new_host_object(Some(proto), c as u32, n.pack(), c == C::HTMLSelectElement);
+    // Selects and forms have indexed (and forms named) properties (HTML §4.10.7, §4.10.3).
+    let exotic = c == C::HTMLSelectElement || c == C::HTMLFormElement;
+    let o = vm.new_host_object(Some(proto), c as u32, n.pack(), exotic);
     h.wrappers.borrow_mut().insert(n.pack(), o);
     Ok(Value::Object(o))
 }

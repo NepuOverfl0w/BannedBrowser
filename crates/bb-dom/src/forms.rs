@@ -753,6 +753,24 @@ impl Document {
         }
     }
 
+    /// HTML §4.10.18.3 removal steps: a removed control whose form owner is no longer in its
+    /// tree resets its form owner, which drops the parser's association.
+    pub(crate) fn forms_after_remove(&mut self, root: NodeId) {
+        if self.form_state.parser_owner.is_empty() {
+            return;
+        }
+        for node in self.shadow_including_descendants(root) {
+            if self
+                .form_state
+                .parser_owner
+                .get(&node)
+                .is_some_and(|&f| self.tree_root(f) != self.tree_root(node))
+            {
+                self.form_state.parser_owner.remove(&node);
+            }
+        }
+    }
+
     /// Make `el` a form-associated custom element (or not): the host does when such a
     /// custom element is defined (HTML §4.13.7).
     pub fn set_form_associated_custom(&mut self, el: NodeId, on: bool) {
@@ -798,7 +816,11 @@ impl Document {
         if (face || LISTED.contains(&name)) && self.is_connected(el) {
             if let Some(id) = self.attr(el, "form") {
                 // HTML §4.10.18.3: the first ID match in the element's tree,
-                // not the shadow-including document, must itself be a form.
+                // not the shadow-including document, must itself be a form (an empty
+                // value matches no ID).
+                if id.is_empty() {
+                    return None;
+                }
                 return self
                     .descendants(self.tree_root(el))
                     .find(|&node| self.attr(node, "id") == Some(id))

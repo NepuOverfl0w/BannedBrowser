@@ -1330,6 +1330,11 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     crate::focus::setup_document(vm, proto);
     crate::fullscreen::setup_document(vm, proto);
     crate::ce::setup_registry_getter(vm, proto, C::Document);
+    op(vm, proto, "getElementsByName", 1, |vm, c| {
+        let name = rstr(vm, &c.arg(0))?;
+        let (h, n) = doc_this(vm, &c)?;
+        collection(vm, &h, CollKind::ByName(n, name), None)
+    });
     op(vm, proto, "hasFocus", 0, |vm, c| {
         doc_this(vm, &c)?;
         Ok(Value::Bool(true))

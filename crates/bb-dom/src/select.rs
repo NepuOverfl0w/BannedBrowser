@@ -260,6 +260,47 @@ impl Document {
         true
     }
 
+    /// HTML §4.10.10 the Option() constructor's last step: an option not in any select gets
+    /// selectedness `v`, staying clean (not dirty).
+    pub fn init_option_selectedness(&mut self, option: NodeId, v: bool) {
+        if v {
+            self.select_state.selected.insert(option);
+        } else {
+            self.select_state.selected.remove(&option);
+        }
+    }
+
+    /// HTML §4.10.10 setting an option's `selected` IDL attribute: its selectedness becomes `v`
+    /// and it is dirty; in a select without `multiple` a selected option deselects the others
+    /// (§4.10.7); then the option asks for a reset (the selectedness setting algorithm).
+    pub fn set_option_selected(&mut self, option: NodeId, v: bool) {
+        let select = self.nearest_ancestor_select(option);
+        let options = select.map(|s| self.list_of_options(s)).unwrap_or_default();
+        let before: Vec<bool> = options.iter().map(|&o| self.option_selectedness(o)).collect();
+        if v {
+            if let Some(s) = select.filter(|&s| self.attr(s, "multiple").is_none()) {
+                for o in self.list_of_options(s) {
+                    self.select_state.selected.remove(&o);
+                }
+            }
+            self.select_state.selected.insert(option);
+        } else {
+            self.select_state.selected.remove(&option);
+        }
+        self.select_state.dirty.insert(option);
+        let Some(s) = select else {
+            self.generation += 1;
+            return;
+        };
+        self.selectedness_setting(s);
+        let after: Vec<bool> = options.iter().map(|&o| self.option_selectedness(o)).collect();
+        if before != after {
+            self.generation += 1;
+            self.queue_selectedcontent_update(s);
+            self.run_select_microtasks();
+        }
+    }
+
     /// §4.10.7 the select's reset algorithm: dirtiness false, selectedness = has `selected`,
     /// then the selectedness setting algorithm.
     pub(crate) fn reset_select(&mut self, select: NodeId) {

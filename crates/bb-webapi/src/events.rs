@@ -1958,6 +1958,12 @@ pub fn fire_composed(vm: &mut Vm, h: &Host, target: Value, ty: &str) -> JsResult
 
 /// A trusted UI event (from real input) of interface `class`, with its init fields set to
 /// their defaults and `view` to the window.
+/// HTML "fire an event" without the composed flag (a trusted event that a shadow root's
+/// boundary stops).
+pub fn uncomposed(vm: &mut Vm, e: ObjRef) {
+    flag_on(vm, e, COMPOSED, false);
+}
+
 pub fn trusted_event(vm: &mut Vm, h: &Host, class: C, ty: &str, bubbles: bool, cancelable: bool) -> ObjRef {
     let mut f = INITIALIZED | TRUSTED | COMPOSED;
     if bubbles {

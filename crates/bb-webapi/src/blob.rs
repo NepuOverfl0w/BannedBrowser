@@ -792,9 +792,8 @@ pub fn form_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("FormData requires 'new'") };
     let h = host(vm)?;
     let proto = proto_of(vm, nt)?;
-    let mut list = Vec::new();
+    let list = Vec::new();
     let form = c.arg(0);
-    let mut form_node = None;
     if !matches!(form, Value::Undefined) {
         let Some(f) = crate::host::node_of(vm, &form)
             .filter(|_| vm.host_data(&form).is_some_and(|(cl, _)| cl == C::HTMLFormElement as u32))
@@ -830,8 +829,47 @@ pub fn form_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Some(sn.id)
             }
         };
-        let (raw, sources) = crate::host::with_doc(vm, &h, f.doc, |d| {
-            bb_dom::form_data::entry_list_with_file_sources(d, f.id, submitter, None, encoding_rs::UTF_8)
+        // Step 4: a form whose entry list is already being constructed gives none.
+        match construct_entry_list(vm, &h, f, submitter, encoding_rs::UTF_8, proto)? {
+            Some(o) => return Ok(Value::Object(o)),
+            None => return throw(vm, "InvalidStateError", "the form's entry list is being constructed"),
+        }
+    }
+    Ok(Value::Object(new_form_data(vm, &h, list, proto)))
+}
+
+/// HTML §4.10.21.4 "constructing the entry list" of form `f` as a FormData object (with
+/// prototype `proto`, else the realm's): the controls' entries, then the `formdata` event,
+/// whose listeners can change them. None if `f`'s entry list is already being constructed.
+pub fn construct_entry_list(
+    vm: &mut Vm,
+    h: &Host,
+    f: crate::NodeRef,
+    submitter: Option<bb_dom::NodeId>,
+    encoding: &'static encoding_rs::Encoding,
+    proto: Option<ObjRef>,
+) -> JsResult<Option<ObjRef>> {
+    // Steps 1–2: the form's constructing entry list flag.
+    if !h.constructing_entry_lists.borrow_mut().insert(f) {
+        return Ok(None);
+    }
+    let r = construct_entries(vm, h, f, submitter, encoding, proto);
+    h.constructing_entry_lists.borrow_mut().remove(&f);
+    r.map(Some)
+}
+
+fn construct_entries(
+    vm: &mut Vm,
+    h: &Host,
+    f: crate::NodeRef,
+    submitter: Option<bb_dom::NodeId>,
+    encoding: &'static encoding_rs::Encoding,
+    proto: Option<ObjRef>,
+) -> JsResult<ObjRef> {
+    let mut list = Vec::new();
+    {
+        let (raw, sources) = crate::host::with_doc(vm, h, f.doc, |d| {
+            bb_dom::form_data::entry_list_with_file_sources(d, f.id, submitter, None, encoding)
         })?;
         let mut sources = sources.into_iter().peekable();
         for (index, (name, v)) in raw.into_iter().enumerate() {
@@ -839,7 +877,7 @@ pub fn form_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 sources.peek().copied().filter(|(entry, _, _)| *entry == index)
             {
                 let _ = sources.next();
-                let list = crate::file_list::for_input(vm, &h, f.with(input))?;
+                let list = crate::file_list::for_input(vm, h, f.with(input))?;
                 let Value::Object(list) = list else { return vm.type_error("selected file list is missing") };
                 crate::file_list::at(vm, list, file_index as u32)
                     .ok_or_else(|| vm.error(bb_js::vm::ErrorKind::Type, "selected file is missing"))?
@@ -848,23 +886,20 @@ pub fn form_data_ctor(vm: &mut Vm, c: NativeCall) -> R {
                     bb_dom::form_data::EntryValue::Text(t) => js(&t),
                     bb_dom::form_data::EntryValue::File { name: fname, content_type, bytes } => {
                         let fname = if fname.is_empty() { String::new() } else { fname };
-                        Value::Object(new_blob(vm, &h, bytes, &content_type, Some((&fname, 0.0)), None))
+                        Value::Object(new_blob(vm, h, bytes, &content_type, Some((&fname, 0.0)), None))
                     }
                 }
             };
             list.push((name, value));
         }
-        form_node = Some(f);
     }
-    let o = new_form_data(vm, &h, list, proto);
-    // HTML §4.10.21.4 step 6: the formdata event, whose listeners can change the list.
-    if let Some(f) = form_node {
-        let e = crate::events::trusted_event(vm, &h, C::FormDataEvent, "formdata", true, false);
-        crate::events::set_field(vm, e, "formData", Value::Object(o));
-        let t = crate::host::wrap(vm, &h, f)?;
-        crate::events::dispatch(vm, &h, e, t)?;
-    }
-    Ok(Value::Object(o))
+    let o = new_form_data(vm, h, list, proto);
+    // Steps 6–7: the formdata event, whose listeners can change the list.
+    let e = crate::events::trusted_event(vm, h, C::FormDataEvent, "formdata", true, false);
+    crate::events::set_field(vm, e, "formData", Value::Object(o));
+    let t = crate::host::wrap(vm, h, f)?;
+    crate::events::dispatch(vm, h, e, t)?;
+    Ok(o)
 }
 
 fn fd_this(vm: &mut Vm, c: &NativeCall) -> JsResult<ObjRef> {

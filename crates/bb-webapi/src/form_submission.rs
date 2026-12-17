@@ -58,6 +58,21 @@ pub fn submission(
     base_url: &Url,
     doc_encoding: &'static Encoding,
 ) -> Option<FormSubmission> {
+    let entries = entry_list(doc, form, submitter, image_point, form_encoding(doc, form, doc_encoding));
+    submission_of(doc, form, submitter, entries, document_url, base_url, doc_encoding)
+}
+
+/// [`submission`] with an entry list already constructed (a script's, after its `formdata`
+/// event).
+pub fn submission_of(
+    doc: &Document,
+    form: NodeId,
+    submitter: Option<NodeId>,
+    entries: Vec<(String, bb_dom::form_data::EntryValue)>,
+    document_url: &Url,
+    base_url: &Url,
+    doc_encoding: &'static Encoding,
+) -> Option<FormSubmission> {
     let from = |attr: &str, form_attr: &str| -> Option<String> {
         submitter
             .filter(|&s| is_submit_button(doc, s))
@@ -66,7 +81,6 @@ pub fn submission(
             .map(str::to_string)
     };
     let enc = form_encoding(doc, form, doc_encoding);
-    let entries = entry_list(doc, form, submitter, image_point, enc);
     let action = from("formaction", "action").unwrap_or_default();
     let mut url =
         if action.trim().is_empty() { document_url.clone() } else { base_url.join(action.trim()).ok()? };

@@ -197,7 +197,8 @@ pub fn urlencode(entries: &[(String, EntryValue)], enc: &'static Encoding) -> St
         }
         let v = match value {
             EntryValue::Text(t) => crlf(t),
-            EntryValue::File { name, .. } => name.clone(),
+            // A File value becomes its name, whose line breaks are normalized too.
+            EntryValue::File { name, .. } => crlf(name),
         };
         urlencode_bytes(&encode(&crlf(name), enc), &mut out);
         out.push('=');
@@ -212,7 +213,8 @@ pub fn text_plain(entries: &[(String, EntryValue)], enc: &'static Encoding) -> V
     for (name, value) in entries {
         let v = match value {
             EntryValue::Text(t) => crlf(t),
-            EntryValue::File { name, .. } => name.clone(),
+            // A File value becomes its name, whose line breaks are normalized too.
+            EntryValue::File { name, .. } => crlf(name),
         };
         s.push_str(&crlf(name));
         s.push('=');

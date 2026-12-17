@@ -7,6 +7,7 @@
 //! Every mutation bumps [`Document::generation`] and marks dirty flags so the
 //! style/layout stages can later do incremental work.
 
+mod autofill;
 mod dump;
 mod focus;
 pub mod form_data;
@@ -529,6 +530,7 @@ impl Document {
         }
         self.detach_links(id);
         self.select_after_remove(id);
+        self.forms_after_remove(id);
     }
 
     /// Unlink without HTML removing steps (also used by the atomic move primitive).
