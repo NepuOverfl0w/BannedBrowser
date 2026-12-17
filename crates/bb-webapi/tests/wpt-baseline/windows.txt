@@ -3960,7 +3960,6 @@ html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stac
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-start-open.html	Dialogs that start open and have closedby should still function
 html/semantics/interactive-elements/the-dialog-element/dialog-focus-previous-outside.html	Focus restore should occur when the focused element is slotted into a dialog.
 html/semantics/interactive-elements/the-dialog-element/dialog-focus-shadow-double-nested.html	showModal()
-html/semantics/interactive-elements/the-dialog-element/dialog-focusability.html	The dialog element itself should not be keyboard focusable.
 html/semantics/interactive-elements/the-dialog-element/dialog-focusing-steps-inert.html	dialog.showModal(): focusing steps should apply focus fixup rule when dialog is inert
 html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	*
 html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	calling form.submit() in click handler of submit button should start the submission synchronously
@@ -4027,7 +4026,6 @@ html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html
 html/semantics/interactive-elements/the-dialog-element/focus-after-close.html	*
 html/semantics/interactive-elements/the-dialog-element/focus-after-close.html	Focus should not scroll if the previously focused element is outside the viewport
 html/semantics/interactive-elements/the-dialog-element/focus-previous-iframe.tentative.html	*
-html/semantics/interactive-elements/the-dialog-element/inert-label-focus.html	Tests focusing of an inert label for a non-inert target.
 html/semantics/interactive-elements/the-dialog-element/inert-node-is-uneditable.html	Test that inert nodes cannot be edited. The test passes if the only text you can edit is in the dialog.
 html/semantics/interactive-elements/the-dialog-element/inert-node-is-unfocusable.html	*
 html/semantics/interactive-elements/the-dialog-element/inert-node-is-unselectable.html	Test that inert nodes cannot be selected. The test passes if the only text you can select is inside the dialog.
@@ -4262,56 +4260,12 @@ html/semantics/popovers/popover-attribute-basic.html	The element <header popover
 html/semantics/popovers/popover-attribute-basic.html	The element <input type="text" popover="" value="Different element type"> should behave as a popover.
 html/semantics/popovers/popover-attribute-basic.html	The element <nav popover="">Different element type</nav> should behave as a popover.
 html/semantics/popovers/popover-events.html	The toggle event is still fired if the popover is removed during focus/blur
-html/semantics/popovers/popover-focus-2.html?test1	Popover focus navigation with popovertarget invocation
-html/semantics/popovers/popover-focus-2.html?test2	Popover focus navigation with command/commandfor invocation
-html/semantics/popovers/popover-focus-2.html?test3	Popover focus navigation with imperative invocation
-html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with command/commandfor invocation
-html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with imperative invocation
-html/semantics/popovers/popover-focus-3.html	Circular reference tab navigation with popovertarget invocation
-html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with command/commandfor invocation
-html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with imperative invocation
-html/semantics/popovers/popover-focus-3.html	Popover focus only returns to invoker when focus is within the popover with popovertarget invocation
-html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with command/commandfor invocation
-html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with imperative invocation
-html/semantics/popovers/popover-focus-4.html	Cases where the next focus candidate isn't in the direct parent scope with popovertarget invocation
-html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a custom-element with a slotted button inside, using commandfor
-html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using commandfor
 html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using commandfor
-html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with a details element inside, using commandfor
-html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using commandfor
-html/semantics/popovers/popover-focus-5.html?commandfor	Focusing elements inside a popover with form controls inside, using commandfor
-html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a custom-element with a slotted button inside, using commandforelement
-html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using commandforelement
 html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using commandforelement
-html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with a details element inside, using commandforelement
-html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using commandforelement
-html/semantics/popovers/popover-focus-5.html?commandforelement	Focusing elements inside a popover with form controls inside, using commandforelement
-html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a custom-element with a slotted button inside, using imperative
-html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using imperative
 html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using imperative
-html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with a details element inside, using imperative
-html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using imperative
-html/semantics/popovers/popover-focus-5.html?imperative	Focusing elements inside a popover with form controls inside, using imperative
-html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a custom-element with a slotted button inside, using popovertargetelement
-html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a custom-element with delegatesfocus inside, using popovertargetelement
 html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a details element inside, and the after button adjacent to invoker, using popovertargetelement
-html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with a details element inside, using popovertargetelement
-html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with custom-element with a slotted button, followed by a details element, where the after button is adjacent to the invoker, using popovertargetelement
-html/semantics/popovers/popover-focus-5.html?popovertargetelement	Focusing elements inside a popover with form controls inside, using popovertargetelement
-html/semantics/popovers/popover-focus-across-slot.html	Popover focus behaviors in form control elements
-html/semantics/popovers/popover-focus-form-control.html	Focus navigation for form controls contained in a popover
-html/semantics/popovers/popover-focus-harness.html	Test sendShiftTab
-html/semantics/popovers/popover-focus-inert-invoker.html	Popover focus navigation with an inert invoker
-html/semantics/popovers/popover-focus-inside-shadow-dom.html	Focus behavior of popover elements inside shadow DOM
-html/semantics/popovers/popover-focus-inside-slot.html	Focus behavior of popover elements inside slot
 html/semantics/popovers/popover-focus-invoker-inside-popover.html	Popover with an internal tabindex=-1 invoker does not cause infinite recursion
-html/semantics/popovers/popover-focus-invoker-with-children.tentative.html	Focus navigation goes to popover contents and then children of popover invoker.
 html/semantics/popovers/popover-focus-invoker-with-children.tentative.html	Focus navigation goes to popover contents and then shadow root of popover invoker.
-html/semantics/popovers/popover-focus-overflow-visible.html	Popover focus navigation with overflow:visible
-html/semantics/popovers/popover-focus-slotted.html	Tabbing backwards out of a <slot popover> should not hang.
-html/semantics/popovers/popover-focus-slotted.html	Tabbing forward out of a <slot popover> should not hang.
-html/semantics/popovers/popover-focus-source-contenteditable.html	Focus navigation goes to popover after contenteditable source.
-html/semantics/popovers/popover-focus-tabindex.html	Cases where the popover invoker has different tabindex
 html/semantics/popovers/popover-focus.html	Popover button click focus test: Opening dialogs as popovers should use dialog initial focus algorithm.
 html/semantics/popovers/popover-focus.html	Popover button click focus test: Opening dialogs as popovers which have autofocus should focus the dialog.
 html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus child
@@ -4323,7 +4277,6 @@ html/semantics/popovers/popover-focus.html	Popover button click focus test: auto
 html/semantics/popovers/popover-focus.html	Popover button click focus test: autofocus popover with button
 html/semantics/popovers/popover-focus.html	Popover button click focus test: default behavior - popover is not focused
 html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers should use dialog initial focus algorithm.
-html/semantics/popovers/popover-focus.html	Popover corner cases test: Opening dialogs as popovers which have autofocus should focus the dialog.
 html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers should use dialog initial focus algorithm.
 html/semantics/popovers/popover-focus.html	Popover focus test: Opening dialogs as popovers which have autofocus should focus the dialog.
 html/semantics/popovers/popover-hide-inactive-document.html	hidePopover() hides a showing popover=auto once its iframe is removed
@@ -4395,7 +4348,6 @@ html/semantics/popovers/popover-minimum-role.html	The popover attribute, on an e
 html/semantics/popovers/popover-move-documents-during-hide.html	A popover moved and re-shown in another document closes on Escape there
 html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() does not hide a popover moved and re-shown by its child's beforetoggle
 html/semantics/popovers/popover-move-documents-during-hide.html	hidePopover() does not hide a popover moved and re-shown by its own beforetoggle
-html/semantics/popovers/popover-not-keyboard-focusable.html	Popover should not be keyboard focusable
 html/semantics/popovers/popover-open-in-beforetoggle.html	*
 html/semantics/popovers/popover-overlay.html	dialog.show() should not put popover dialog in top layer
 html/semantics/popovers/popover-overlay.html	dialog.showModal() should put popover dialog in top layer
@@ -4408,7 +4360,6 @@ html/semantics/popovers/popover-self-invoke.html	touch on a popover button that 
 html/semantics/popovers/popover-shadow-dom.html	Popover ancestor relationships are within a root, not within the document
 html/semantics/popovers/popover-shadow-dom.html	Popovers located inside shadow DOM can still be shown
 html/semantics/popovers/popover-shadow-dom.html	The popover stack is preserved across shadow-inclusive ancestors
-html/semantics/popovers/popover-shadowhost-focus-navigation.html	Focus behavior of popover that is shadow host
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a command button.
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: Calling click() on a popovertarget button.
 html/semantics/popovers/popover-toggle-source.html	ToggleEvent.source on popover elements: popovertarget button then hidePopover().
@@ -5927,43 +5878,11 @@ shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadopteds
 shadow-dom/dragenter-related-target.html	dragleave relatedTarget should be retargeted to shadow host when entering shadow DOM
 shadow-dom/dragleave-related-target.html	dragleave relatedTarget should be retargeted to shadow host when entering shadow DOM
 shadow-dom/execcommand-insertList-in-shadow.html	Toggle off List for all the child nodes in the ShadowRoot
-shadow-dom/focus-navigation/delegatesFocus-highlight-sibling.html	crbug/474687 :focus style should properly be applied to shadow hosts.
 shadow-dom/focus-navigation/focus-navigation-slot-fallback-default-tabindex.html	Default tabindex for a slot node should be 0.
-shadow-dom/focus-navigation/focus-navigation-slot-fallback.html	Focus should jump to fallback elements when a slot does not have any assigned nodes.
-shadow-dom/focus-navigation/focus-navigation-slot-nested-2levels.html	Focus controller should treat each slot as a focus scope.
-shadow-dom/focus-navigation/focus-navigation-slot-nested-delegatesFocus.html	Focus controller should treat each slot as a focus scope.
-shadow-dom/focus-navigation/focus-navigation-slot-nested-fallback.html	Focus should cover assigned elements of an assigned slot espacially there are fallback contents.
-shadow-dom/focus-navigation/focus-navigation-slot-nested.html	Focus controller should treat each slot as a focus scope.
 shadow-dom/focus-navigation/focus-navigation-slot-shadow-in-fallback.html	Focus should cover assigned elements of an assigned slot, as well as elements that are directly assigned to a slot.
 shadow-dom/focus-navigation/focus-navigation-slot-shadow-in-slot.html	Focus should cover assigned elements of an assigned slot, as well as elements that are directly assigned to a slot.
 shadow-dom/focus-navigation/focus-navigation-slot-with-tabindex.html	Slots tabindex should be considred in focus navigation.
-shadow-dom/focus-navigation/focus-navigation-slots-in-slot.html	Focus should cover assigned nodes of slot, especially for nested slots in slot scope.
 shadow-dom/focus-navigation/focus-navigation-slots.html	Focus should cover assigned elements of an assigned slot, as well as elements that are directly assigned to a slot.
-shadow-dom/focus-navigation/focus-navigation-web-component-radio.html	Focus for web component input type elements should be bound by <form> inside shadow DOM
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, no tabindex and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, no tabindex and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=-1 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=-1 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=0 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=0 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=1 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode closed, tabindex=1 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, no tabindex and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, no tabindex and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=-1 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=-1 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=0 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=0 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=1 and delegatesFocus=false.
-shadow-dom/focus-navigation/focus-navigation-with-delegatesFocus.html	Testing tab navigation order with mode open, tabindex=1 and delegatesFocus=true.
-shadow-dom/focus-navigation/focus-navigation.html	Focus controller should treat slots as a focus scope.
-shadow-dom/focus-navigation/focus-negative-tabindex-at-end-of-shadow-tree.html	Shift+Tab moves focus before the shadow host, not back to the end of the shadow tree
-shadow-dom/focus-navigation/focus-negative-tabindex-at-end-of-shadow-tree.html	Tab moves focus past the shadow host, not back to the start of the shadow tree
-shadow-dom/focus-navigation/focus-nested-slots.html	Verifies that focus order goes in flat tree order with buttons inside nested slots which have a mixture of assigned and unassigned states.
-shadow-dom/focus-navigation/focus-reverse-unassignable-slot.html	Verifies that focusing backwards from an input inside a slot which has no shadow root goes to the previous focusable element in light DOM.
-shadow-dom/focus-navigation/focus-reverse-unassigned-slot.html	Verifies that focusing backwards from a button inside a slot which has no assigned nodes goes to the previous focusable element.
-shadow-dom/focus-navigation/focus-unassignable-slot.html	Verifies that focusing forwards from an input inside a slot which has no shadow root goes to the next focusable element in light DOM.
-shadow-dom/focus-navigation/focus-with-negative-index.html	Focus controller should treat slots as a focus scope.
 shadow-dom/focus-navigation/focus-with-negative-index.html	This is a regression test: After focusing negative tabindex-ed elements, focus moves in tree order.
 shadow-dom/focus-navigation/menu/tentative/focus-menu-elements.html	Focus navigation should skip over other menuitems in menubars.
 shadow-dom/focus-navigation/reading-flow/carousel-grid-order.html	Grid items in carousel should follow grid-order reading flow
@@ -5972,21 +5891,14 @@ shadow-dom/focus-navigation/reading-flow/flex-flow.html	Flex items in rtl flexbo
 shadow-dom/focus-navigation/reading-flow/flex-flow.html	Flex items in vertical-lr flexbox should follow flex-flow reading flow
 shadow-dom/focus-navigation/reading-flow/flex-flow.html	Flex-flow follows order-modified items with row-reverse and wrap-reverse
 shadow-dom/focus-navigation/reading-flow/flex-visual-fragmentation.html	CSS order is honored across fragments: flex-visual reading order follows visual placement, not source order
-shadow-dom/focus-navigation/reading-flow/flex-visual-fragmentation.html	Nested reading-flow flex that itself fragments across 3 columns keeps all items in reading order
-shadow-dom/focus-navigation/reading-flow/flex-visual-fragmentation.html	Reading-flow flex items fragmented across 3 columns are all reachable in flex-visual order
-shadow-dom/focus-navigation/reading-flow/flex-visual-order.html	Flex items in flexbox should follow flex-visual reading flow
 shadow-dom/focus-navigation/reading-flow/flex-visual-order.html	Flex items in row-reverse and vertical-lr flexbox should follow flex-visual reading flow
 shadow-dom/focus-navigation/reading-flow/flex-visual-order.html	Flex items in row-reverse flexbox should follow flex-visual reading flow
 shadow-dom/focus-navigation/reading-flow/flex-visual-order.html	Flex items in row-reverse rtl flexbox should follow flex-visual reading flow
-shadow-dom/focus-navigation/reading-flow/flex-visual-wrapped-fragmentation.html	CSS Display: reading-flow: flex-visual finishes reading down each column, across fragments, before moving on to the next column 
 shadow-dom/focus-navigation/reading-flow/grid-auto-flow-reading-order.html	Grid items should follow grid-rows reading flow, but let reading-order can move item's focus order to the top.
 shadow-dom/focus-navigation/reading-flow/grid-auto-flow-reading-order.html	Grid items should follow reading flow, mix of reading-order and order values.
 shadow-dom/focus-navigation/reading-flow/grid-columns-fragmentation.html	grid-columns follows complete grid columns across three multicol fragments
 shadow-dom/focus-navigation/reading-flow/grid-columns.html	Grid items in grid template columns should follow grid-columns reading flow
-shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-001.html	`normal` follows source order and overrides visual placement
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-001.html	`source-order` groups by `reading-order` and breaks ties by `source-order`
-shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-001.html	`source-order` ignores CSS order on Grid Lanes items
-shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-002.html	Invalid `column` keyword for reading-flow falls back to normal focus order
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-003.html	`grid-lanes-track` follows CSS order right-to-left within columns in `vertical-rl`
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-004.html	CSS Grid Lanes: reading-flow reads down each stacking axis with auto-placement
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-006.html	Grid-lanes-order uses CSS order and source order for ties
@@ -5997,7 +5909,6 @@ shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-008.html
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-010.tentative.html	Grid-lanes-track reads fill-reverse columns from top-to-bottom
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-011.tentative.html	Fill-reverse reads each complete column in reversed order across fragments
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-011.tentative.html	Grid-lanes-track reads each complete column across fragments
-shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-012.html	CSS Grid Lanes: grid-lanes-track reading flow with equal stacking axis offsets
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-013.html	CSS Grid Lanes: stacking axis reading flow with densely-packed items
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-014.tentative.html	CSS Grid Lanes: reading-flow across columns tracks with auto-placement
 shadow-dom/focus-navigation/reading-flow/grid-lanes-column-reading-flow-015.tentative.html	CSS Grid Lanes: reading-flow across column tracks with track-reverse
@@ -6046,13 +5957,9 @@ shadow-dom/focus-navigation/reading-flow/grid-order-with-slots.html	Slot is insi
 shadow-dom/focus-navigation/reading-flow/grid-order-with-slots.html	Slot is not inside a shadow host.
 shadow-dom/focus-navigation/reading-flow/grid-order.html	Grid items with `order` property
 shadow-dom/focus-navigation/reading-flow/grid-order.html	Grid items with `order` property and tabindex. Positive tabindex doesn't reorder reading flow item, but can affect its descendants.
-shadow-dom/focus-navigation/reading-flow/grid-order.html	Grid items without `order` property
 shadow-dom/focus-navigation/reading-flow/grid-order.html	Items in display block are not in parent grid container.
 shadow-dom/focus-navigation/reading-flow/grid-rows.html	Grid items in grid template columns should follow grid-rows reading flow
-shadow-dom/focus-navigation/reading-flow/normal.html	Block elements. Focus should be in DOM tabindexed-order.
-shadow-dom/focus-navigation/reading-flow/normal.html	Grid items. Focus should be in DOM tabindexed-order.
 shadow-dom/focus-navigation/reading-flow/simplified-layout.html	simplified-layout
-shadow-dom/focus-navigation/reading-flow/source-order-invalid.html	Inline elements. Focus should be in DOM tabindexed-order.
 shadow-dom/focus-navigation/reading-flow/source-order-valid.html	Block elements. Focus should be in DOM tabindexed-order, but reading-order takes effect.
 shadow-dom/focus-navigation/reading-flow/source-order-valid.html	Block inline elements. Focus should be in DOM tabindexed-order, but reading-order takes effect.
 shadow-dom/focus-navigation/reading-flow/source-order-valid.html	Flex elements. Focus should be in DOM tabindexed-order, but reading-order takes effect.
@@ -6060,27 +5967,17 @@ shadow-dom/focus-navigation/reading-flow/source-order-valid.html	Flow root eleme
 shadow-dom/focus-navigation/reading-flow/source-order-valid.html	Grid elements. Focus should be in DOM tabindexed-order, but reading-order takes effect.
 shadow-dom/focus-navigation/tentative/focus-navigation-scroller-interactive-child.html	While focusing a keyboard-focusable scroller, adding interactive content should not cancel focusability
 shadow-dom/focus-navigation/tentative/focus-scroller-layout-update.html	When checking that element is a scroller, layout information should be up to date.
-shadow-dom/focus/click-focus-delegatesFocus-click.html	click on the host with no delegatesFocus with another host with delegatesFocus and a focusable child
-shadow-dom/focus/click-focus-delegatesFocus-click.html	click on the host with no delegatesFocus with another host with no delegatesFocus and a focusable child
-shadow-dom/focus/click-focus-slot-ancestor.html	Clicking on non-focusable slot inside focusable div will make the flat-tree focusable ancestor get focused
 shadow-dom/focus/click-focus-slot-ancestor.html	Select on non-focusable non-editable slot in a contenteditable shadow DOM and inside focusable div will select text
 shadow-dom/focus/click-focus-slot-ancestor.html	Select on non-focusable slot inside focusable div will select text
-shadow-dom/focus/focus-click-on-shadow-host.html	:focus should be applied to the host and the child node when the focus is moved by mouse click
 shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking non-focusable content in a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-delegatesFocus-display-contents.html	Clicking slotted content in a display: contents host with delegatesFocus focuses the delegate
 shadow-dom/focus/focus-scroll-under-delegatesFocus.html	*
 shadow-dom/focus/focus-scroll-under-delegatesFocus.html	delegatesFocus shouldn't cause extra focus steps
-shadow-dom/focus/focus-slot-box-generated-tabindex-0.html	slot with tabindex=0 that generates a box should be focusable
-shadow-dom/focus/focus-tab-on-shadow-host.html	:focus should be applied to the host and :focus-visible should be applied to the child node when the focus is moved by <tab>
-shadow-dom/focus/focus-tabindex-order-shadow-negative-delegatesFocus.html	Order when all tabindex=-1 is and delegatesFocus = true
-shadow-dom/focus/focus-tabindex-order-shadow-negative.html	Order when all elements in shadow tree has negative tabindex
 shadow-dom/focus/focus-tabindex-order-shadow-slot-one.html	Order when all tabindex=0, except for one slot that has tabindex=1
 shadow-dom/focus/focus-tabindex-order-shadow-varying-delegatesFocus.html	Order when tabindex varies and delegatesFocus = true
-shadow-dom/focus/focus-tabindex-order-shadow-varying-tabindex-2.html	Order with different tabindex on host
 shadow-dom/focus/focus-tabindex-order-shadow-varying-tabindex-3.html	Order with different tabindex on host
 shadow-dom/focus/focus-tabindex-order-shadow-varying-tabindex.html	Order with various tabindex values
 shadow-dom/focus/focus-tabindex-order-shadow-zero-delegatesFocus.html	Order when all tabindex=0 is and delegatesFocus = true
-shadow-dom/focus/focus-tabindex-order-shadow-zero-host-negative.html	Order when all tabindex=0 except for host, which has tabindex=-1
 shadow-dom/focus/focus-tabindex-order-shadow-zero-host-not-set-scrollable.html	Order when all tabindex=0 except scrollable host (tabindex not set)
 shadow-dom/focus/focus-tabindex-order-shadow-zero-host-not-set.html	Order when all tabindex=0 except host (tabindex not set)
 shadow-dom/focus/focus-tabindex-order-shadow-zero-host-one.html	Order when all tabindex=0 except for host, which has tabindex=1

@@ -108,7 +108,10 @@ inherit the parent's base URL and cookie/storage origin context.
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered
-shadow-host and slot scopes instead of globally sorting the flat tree.
+shadow-host and slot scopes instead of globally sorting the flat tree. bb-dom's
+`Document::sequential_focus_order` gives the same order for a document alone (the WPT
+runner's Tab), with an open popover's scope placed right after its invoker; which areas are
+rendered and not inert is the caller's to say.
 
 ## Realms, scripts and Blob URLs
 

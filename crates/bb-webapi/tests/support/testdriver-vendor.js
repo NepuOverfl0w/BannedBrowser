@@ -4,9 +4,9 @@
 // trusted event as real input would (bb-webapi installs it only for test runners). Each
 // event goes out in a task of its own, as a browser's input events do.
 //
-// This runner has no layout, text editing or focus navigation (those live in bb-engine).
-// So a click goes to the element it names, with no hit testing and no scrolling into view.
-// Keys send key events only: they don't type into text controls or move focus with Tab;
+// This runner has no layout or text editing (those live in bb-engine). So a click goes to
+// the element it names, with no hit testing and no scrolling into view. Keys send key events:
+// they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
 // Space on a button and Enter on a link or button do click it (HTML's activation by key).
 // The other test_driver commands keep testdriver.js's "unimplemented" rejection.
 (function () {

@@ -2066,6 +2066,20 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     let r = r?;
     crate::popover::input_event(vm, &h, &ty, key.as_deref(), target_node, r)?;
     crate::fullscreen::key_event(vm, &h, &ty, key.as_deref())?;
+    // The runner is the browser here: an uncanceled primary-button mousedown focuses what was
+    // pressed; an uncanceled Tab moves focus (Shift+Tab backwards).
+    if ty == "mousedown" && r {
+        let button = dict_get(vm, &init, "button")?;
+        if matches!(button, Value::Undefined) || vm.to_number(&button)? == 0.0 {
+            if let Some(t) = target_node {
+                crate::focus::pointer_pressed(vm, &h, t)?;
+            }
+        }
+    }
+    if ty == "keydown" && key.as_deref() == Some("Tab") && r {
+        let shift = flag(vm, "shiftKey")?;
+        crate::focus::sequential_navigation(vm, &h, !shift)?;
+    }
     Ok(Value::Bool(r))
 }
 

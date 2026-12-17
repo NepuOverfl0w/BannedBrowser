@@ -146,7 +146,7 @@ fn set_modal(w: &Host, n: NodeId, modal: bool) {
 
 /// The "dialog focusing steps": the dialog's autofocus control, else its focus delegate,
 /// else the dialog itself.
-fn focusing_steps(vm: &mut Vm, w: &Host, n: NodeRef) -> JsResult<()> {
+pub(crate) fn focusing_steps(vm: &mut Vm, w: &Host, n: NodeRef) -> JsResult<()> {
     let control = doc(w, |d| {
         if d.attr(n.id, "autofocus").is_some() {
             return n.id;

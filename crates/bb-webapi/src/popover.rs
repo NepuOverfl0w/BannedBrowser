@@ -358,6 +358,10 @@ fn hide_all_until(
 /// The "popover focusing steps" (a dialog's own steps aren't implemented: dialogs focus
 /// like other popovers).
 fn focusing_steps(vm: &mut Vm, w: &Host, n: NodeRef) -> JsResult<()> {
+    // A dialog popover uses the dialog focusing steps.
+    if doc(w, |d| d.is_html(n.id, "dialog")) {
+        return crate::dialog::focusing_steps(vm, w, n);
+    }
     let control = doc(w, |d| {
         if d.attr(n.id, "autofocus").is_some() {
             return Some(n.id);
@@ -725,6 +729,13 @@ pub fn hide_popovers_for(vm: &mut Vm, w: &Host, n: NodeId) -> JsResult<()> {
     let auto = w.popovers.borrow().auto.clone();
     let ancestor = doc(w, |d| topmost_ancestor(d, n, &auto, None, false, false));
     hide_all_until(vm, w, ancestor, false, true)
+}
+
+/// The window's showing popovers that have an invoker: (invoker, popover) — sequential
+/// focus navigation puts each popover right after its invoker (HTML §6.6.3).
+pub fn invoked(w: &Host) -> Vec<(NodeId, NodeId)> {
+    let s = w.popovers.borrow();
+    s.invoker.iter().map(|(&p, &i)| (i, p)).collect()
 }
 
 // ---- invokers (HTML §6.12.3 popover target attributes) ----

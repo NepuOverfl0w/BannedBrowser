@@ -168,4 +168,104 @@ impl Document {
         }
         self.is_focusable(n).then_some(n)
     }
+
+    /// HTML §6.6.3 the document's sequential focus navigation order: the flattened
+    /// tabindex-ordered focus navigation scope's sequentially focusable areas. Shadow hosts and
+    /// slots own scopes whose positive tabindex values sort only within them; an open popover
+    /// with an invoker (`popover_of(invoker)` gives it) owns a scope that comes right after its
+    /// invoker instead of at its own place (`is_invoked_popover`). `include(n)` says whether `n`
+    /// is being rendered and not inert (the host knows).
+    pub fn sequential_focus_order(
+        &self,
+        include: &dyn Fn(NodeId) -> bool,
+        popover_of: &dyn Fn(NodeId) -> Option<NodeId>,
+        is_invoked_popover: &dyn Fn(NodeId) -> bool,
+    ) -> Vec<NodeId> {
+        let owner = |n: NodeId| {
+            self.shadow_root(n).is_some()
+                || (self.is_slot(n) && self.containing_shadow_root(n).is_some())
+                || is_invoked_popover(n)
+        };
+        let scope = |root: NodeId| {
+            let mut entries = Vec::new();
+            let mut stack = self.flat_children(root);
+            stack.reverse();
+            while let Some(n) = stack.pop() {
+                // An invoked popover is listed after its invoker, not here.
+                if is_invoked_popover(n) {
+                    continue;
+                }
+                let listed = owner(n) || self.is_focusable(n) || popover_of(n).is_some();
+                if listed && !self.tabindex(n).is_some_and(|t| t < 0) {
+                    entries.push(n);
+                }
+                if !owner(n) {
+                    stack.extend(self.flat_children(n).into_iter().rev());
+                }
+            }
+            entries.sort_by_key(|&n| self.tabindex(n).filter(|&t| t > 0).unwrap_or(i64::MAX));
+            entries
+        };
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = scope(Self::ROOT).into_iter().rev().collect();
+        let mut seen_popovers = Vec::new();
+        while let Some(n) = stack.pop() {
+            let delegates =
+                self.shadow_root(n).and_then(|r| self.shadow_info(r)).is_some_and(|i| i.delegates_focus);
+            if !delegates && self.is_focusable(n) && include(n) && !self.tabindex(n).is_some_and(|t| t < 0) {
+                out.push(n);
+            }
+            // The invoker's open popover follows the invoker (and the invoker's own scope).
+            if let Some(p) = popover_of(n).filter(|p| !seen_popovers.contains(p)) {
+                seen_popovers.push(p);
+                stack.push(p);
+            }
+            if owner(n) {
+                stack.extend(scope(n).into_iter().rev());
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Document, Namespace, NodeId, ShadowRootInfo};
+
+    fn el(d: &mut Document, parent: NodeId, name: &str, tabindex: Option<&str>) -> NodeId {
+        let n = d.create_element(Namespace::Html, name, Vec::new());
+        if let Some(t) = tabindex {
+            d.set_attr(n, "tabindex", t);
+        }
+        d.append_child(parent, n);
+        n
+    }
+
+    #[test]
+    fn sequential_order_scopes() {
+        let mut d = Document::new();
+        let a = el(&mut d, Document::ROOT, "button", None);
+        let host = el(&mut d, Document::ROOT, "div", None);
+        let b = el(&mut d, Document::ROOT, "button", Some("1"));
+        let hidden = el(&mut d, Document::ROOT, "button", Some("-1"));
+        let sr = d.attach_shadow(host, ShadowRootInfo { open: true, ..Default::default() });
+        let s1 = el(&mut d, sr, "button", None);
+        let s2 = el(&mut d, sr, "button", Some("2"));
+        let all = |_: NodeId| true;
+        let none = |_: NodeId| None;
+        let no = |_: NodeId| false;
+        // Positive tabindex sorts first within its own scope only.
+        assert_eq!(d.sequential_focus_order(&all, &none, &no), vec![b, a, s2, s1]);
+        assert!(!d.sequential_focus_order(&all, &none, &no).contains(&hidden));
+        // An invoked popover's contents follow its invoker.
+        let pop = el(&mut d, Document::ROOT, "div", None);
+        let p1 = el(&mut d, pop, "button", None);
+        let popover_of = move |n: NodeId| (n == a).then_some(pop);
+        let invoked = move |n: NodeId| n == pop;
+        assert_eq!(d.sequential_focus_order(&all, &popover_of, &invoked), vec![b, a, p1, s2, s1]);
+        // Excluded (not rendered or inert) areas are skipped; a popover nobody invoked keeps
+        // its tree place.
+        let not_a = move |n: NodeId| n != a;
+        assert_eq!(d.sequential_focus_order(&not_a, &none, &no), vec![b, s2, s1, p1]);
+    }
 }

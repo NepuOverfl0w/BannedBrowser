@@ -148,6 +148,76 @@ pub fn focusing_steps(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     Ok(())
 }
 
+/// HTML §6.6.3 sequential focus navigation in window `h` (Tab, or Shift+Tab when not
+/// `forward`): the next (or previous) element in the document's sequential focus navigation
+/// order after the focused one gets focus; past the end, focus goes to the viewport.
+pub fn sequential_navigation(vm: &mut Vm, h: &Host, forward: bool) -> JsResult<()> {
+    let doc = h.main();
+    let pairs = crate::popover::invoked(h);
+    let (order, current, positions) = with_doc(vm, h, doc, |d| {
+        let include = |n: NodeId| rendered_in(h, d, n);
+        let popover_of = |n: NodeId| pairs.iter().find(|&&(i, _)| i == n).map(|&(_, p)| p);
+        let invoked = |n: NodeId| pairs.iter().any(|&(_, p)| p == n);
+        let order = d.sequential_focus_order(&include, &popover_of, &invoked);
+        // Flat tree positions, to start from a focused element that isn't in the order.
+        let mut positions = std::collections::HashMap::new();
+        let mut stack = vec![bb_dom::Document::ROOT];
+        while let Some(n) = stack.pop() {
+            positions.insert(n, positions.len());
+            stack.extend(d.flat_children(n).into_iter().rev());
+        }
+        (order, d.focused(), positions)
+    })?;
+    let next = match current.and_then(|c| order.iter().position(|&x| x == c)) {
+        Some(i) if forward => order.get(i + 1).copied(),
+        Some(i) => i.checked_sub(1).and_then(|j| order.get(j).copied()),
+        None => match current.and_then(|c| positions.get(&c).copied()) {
+            // From an element outside the order: the next one after it in the flat tree.
+            Some(pos) if forward => {
+                order.iter().copied().find(|x| positions.get(x).is_some_and(|&p| p > pos))
+            }
+            Some(pos) => order.iter().rev().copied().find(|x| positions.get(x).is_some_and(|&p| p < pos)),
+            None if forward => order.first().copied(),
+            None => order.last().copied(),
+        },
+    };
+    let old = with_doc(vm, h, doc, |d| d.focused())?;
+    update(vm, h, doc, old, next)?;
+    request(h, with_doc(vm, h, doc, |d| d.focused())?, false);
+    if next.is_some() {
+        with_doc_mut(vm, h, doc, |d| d.set_focus_visible(true))?;
+    }
+    Ok(())
+}
+
+/// A press of the primary pointer button at `target` in window `h` (the runner's input; the
+/// browser does this itself): its nearest flat tree inclusive ancestor that is a click
+/// focusable area takes focus, or else focus goes to the viewport (HTML §6.6.1 "click
+/// focusable"; what a press focuses is the user agent's).
+pub fn pointer_pressed(vm: &mut Vm, h: &Host, target: NodeId) -> JsResult<()> {
+    let doc = h.main();
+    let next = with_doc(vm, h, doc, |d| {
+        let mut cur = Some(target);
+        while let Some(x) = cur {
+            if let Some(t) = d.focus_target(x) {
+                if rendered_in(h, d, t) {
+                    return Some(t);
+                }
+            }
+            cur = d.flat_parent(x);
+        }
+        None
+    })?;
+    let old = with_doc(vm, h, doc, |d| d.focused())?;
+    if next.is_some() && old == next {
+        return Ok(());
+    }
+    update(vm, h, doc, old, next)?;
+    request(h, with_doc(vm, h, doc, |d| d.focused())?, true);
+    with_doc_mut(vm, h, doc, |d| d.set_focus_visible(false))?;
+    Ok(())
+}
+
 /// blur() (§6.6.5): if the element is focused, focus moves to the viewport.
 fn blur(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, C::Element)?;
@@ -271,22 +341,26 @@ pub fn moved(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
 
 /// HTML §6.6.2: an inert or non-rendered element is not a focusable area.
 fn rendered(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
-    with_doc(vm, h, n.doc, |d| {
-        // (Inertness looks at the ancestors itself.)
-        if d.is_inert(n.id) {
+    with_doc(vm, h, n.doc, |d| rendered_in(h, d, n.id))
+}
+
+fn rendered_in(h: &Host, d: &bb_dom::Document, n: NodeId) -> bool {
+    // (Inertness looks at the ancestors itself.)
+    if d.is_inert(n) {
+        return false;
+    }
+    let mut cur = Some(n);
+    while let Some(x) = cur {
+        if h.embedder
+            .computed_style(d, x)
+            .iter()
+            .any(|(k, v)| (k == "display" && v == "none") || (x == n && k == "visibility" && v != "visible"))
+        {
             return false;
         }
-        let mut cur = Some(n.id);
-        while let Some(x) = cur {
-            if h.embedder.computed_style(d, x).iter().any(|(k, v)| {
-                (k == "display" && v == "none") || (x == n.id && k == "visibility" && v != "visible")
-            }) {
-                return false;
-            }
-            cur = d.flat_parent(x);
-        }
-        true
-    })
+        cur = d.flat_parent(x);
+    }
+    true
 }
 
 /// HTML §6.6.7 "flush autofocus candidates": process once a focusable candidate is

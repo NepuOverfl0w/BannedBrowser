@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The runner's `test_driver` moves focus like the browser: Tab and Shift+Tab follow the
+  sequential focus navigation order (shadow and slot scopes, positive tabindex, invoked
+  popovers after their invokers), and a mousedown focuses what was pressed. Popovers used as
+  dialogs focus with the dialog focusing steps.
 - WPT now covers `html/semantics/forms/textfieldselection/`; `bb-webapi`'s `form_values` test
   covers the selection API.
 - WPT now covers `html/semantics/forms/the-input-element/`; `bb-webapi`'s `form_values` test

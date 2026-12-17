@@ -87,8 +87,12 @@
   * There's no layout, so a click goes straight to the element it names: no hit testing,
     no scrolling into view. Input at an iframe goes to the body of its document, where
     hit testing would send it.
-  * Keys don't type into text controls or move focus with Tab, because editing and focus
-    navigation are bb-engine's.
+  * An uncanceled Tab keydown moves focus along the document's sequential focus navigation
+    order (Shift+Tab backwards; bb-dom's `Document::sequential_focus_order`, with open
+    popovers after their invokers), and an uncanceled primary-button mousedown focuses the
+    nearest focusable flat tree ancestor of what was pressed, or else the viewport: the
+    browser does both itself.
+  * Keys don't type into text controls, because editing is bb-engine's.
   * The other commands (cookies, permissions, window management, …) reject as
     unimplemented.
 * **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics,
