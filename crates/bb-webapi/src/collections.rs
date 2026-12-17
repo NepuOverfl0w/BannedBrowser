@@ -169,6 +169,10 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                 .map(|x| n.with(x))
                 .collect()
         }
+        CollKind::DocNamed(n, name) => {
+            let Some(map) = doc_named_map(h, n.doc) else { return Vec::new() };
+            map.get(name).map(|v| v.iter().map(|&x| n.with(x)).collect()).unwrap_or_default()
+        }
         CollKind::SelectedOptions(n) => doc_of(n)
             .map(|d| {
                 d.list_of_options(n.id)
@@ -255,6 +259,65 @@ pub fn tokens_in(h: &Host, n: NodeRef, attr: &str) -> Vec<String> {
 }
 
 /// HTMLCollection's supported property names (DOM §4.2.10.2).
+/// HTML §3.1.6 a document's named elements by name, in tree order: exposed embed, form,
+/// iframe, img and exposed object elements by `name`, exposed objects by `id`, and img
+/// elements with a non-empty `name` by `id` (an embed or object is exposed when no object
+/// encloses it). Cached until the document changes.
+fn doc_named_map(h: &Host, doc: u32) -> Option<std::rc::Rc<std::collections::HashMap<String, Vec<NodeId>>>> {
+    let docs = h.docs.borrow();
+    let d = docs.get(doc as usize)?;
+    if let Some((generation, map)) = h.doc_named.borrow().get(&doc) {
+        if *generation == d.generation {
+            return Some(map.clone());
+        }
+    }
+    let mut map: std::collections::HashMap<String, Vec<NodeId>> = std::collections::HashMap::new();
+    for x in d.descendants(Document::ROOT) {
+        let Some(e) = d.element(x).filter(|e| e.ns == Namespace::Html) else { continue };
+        let name = e.name.as_str();
+        if !matches!(name, "embed" | "form" | "iframe" | "img" | "object") {
+            continue;
+        }
+        let exposed = !matches!(name, "embed" | "object") || !d.ancestors(x).any(|a| d.is_html(a, "object"));
+        if !exposed {
+            continue;
+        }
+        let nm = e.attr("name").filter(|v| !v.is_empty());
+        let mut keys: Vec<&str> = nm.into_iter().collect();
+        if let Some(id) = e.attr("id").filter(|v| !v.is_empty()) {
+            if name == "object" || (name == "img" && nm.is_some()) {
+                keys.push(id);
+            }
+        }
+        keys.dedup();
+        for k in keys {
+            map.entry(k.to_string()).or_default().push(x);
+        }
+    }
+    let map = std::rc::Rc::new(map);
+    h.doc_named.borrow_mut().insert(doc, (d.generation, map.clone()));
+    Some(map)
+}
+
+/// HTML §3.1.6 Document's named getter: one iframe gives its WindowProxy, one element itself,
+/// several an HTMLCollection.
+fn doc_named(vm: &mut Vm, h: &Host, doc: NodeRef, name: &str) -> JsResult<Option<Value>> {
+    let found: Vec<NodeId> = match doc_named_map(h, doc.doc).and_then(|m| m.get(name).cloned()) {
+        Some(v) if !v.is_empty() => v,
+        _ => return Ok(None),
+    };
+    if let [x] = found[..] {
+        let is_iframe = h.docs.borrow().get(doc.doc as usize).is_some_and(|d| d.is_html(x, "iframe"));
+        if is_iframe {
+            if let Some(w) = crate::frames::iframe_window(vm, h, doc.with(x))? {
+                return Ok(Some(w));
+            }
+        }
+        return wrap(vm, h, doc.with(x)).map(Some);
+    }
+    collection(vm, h, CollKind::DocNamed(doc, name.to_string()), None).map(Some)
+}
+
 /// HTML §4.10.3 a form's `elements`: its listed elements but image buttons, in tree order.
 fn form_elements(d: &Document, form: NodeId, n: &NodeRef) -> Vec<NodeRef> {
     d.form_controls(form)
@@ -755,7 +818,10 @@ fn named_visible(vm: &mut Vm, o: ObjRef, k: &PropKey) -> JsResult<bool> {
 /// [`named_visible`], where an interface with [LegacyOverrideBuiltIns] (HTMLFormElement)
 /// lets only own properties hide its names.
 fn visible_named(vm: &mut Vm, o: ObjRef, c: C, k: &PropKey) -> JsResult<bool> {
-    if c == C::HTMLFormElement {
+    if matches!(c, C::Document | C::HTMLDocument | C::XMLDocument) && k.display() == "location" {
+        return Ok(false);
+    }
+    if matches!(c, C::HTMLFormElement | C::Document | C::HTMLDocument | C::XMLDocument) {
         return Ok(vm.heap.obj(o).props.get(k).is_none());
     }
     named_visible(vm, o, k)
@@ -828,6 +894,35 @@ impl Exotic {
                 CollKind::FormElements(form) => form_names(vm, h, *form)?,
                 _ => Vec::new(),
             },
+            C::Document | C::HTMLDocument | C::XMLDocument => {
+                let CollKind::DocNamed(doc, _) = kind else { return Ok(Vec::new()) };
+                // Supported names in tree order of their first element.
+                let mut names: Vec<(NodeId, String)> = doc_named_map(h, doc.doc)
+                    .map(|m| m.iter().filter_map(|(k, v)| v.first().map(|&x| (x, k.clone()))).collect())
+                    .unwrap_or_default();
+                let order: std::collections::HashMap<NodeId, usize> = {
+                    let docs = h.docs.borrow();
+                    match docs.get(doc.doc as usize) {
+                        Some(d) => d.descendants(Document::ROOT).enumerate().map(|(i, x)| (x, i)).collect(),
+                        None => Default::default(),
+                    }
+                };
+                // Tree order; of one element's names, its id comes before its name.
+                let from_name = |x: NodeId, name: &str| {
+                    let docs = h.docs.borrow();
+                    docs.get(doc.doc as usize).is_some_and(|d| d.attr(x, "id") != Some(name))
+                };
+                names.sort_by_cached_key(|(x, name)| {
+                    (order.get(x).copied().unwrap_or(usize::MAX), from_name(*x, name), name.clone())
+                });
+                let mut out = Vec::new();
+                for (_, name) in names {
+                    if let Some(v) = doc_named(vm, h, *doc, &name)? {
+                        out.push((name, v));
+                    }
+                }
+                out
+            }
             C::HTMLFormControlsCollection => {
                 let CollKind::FormElements(form) = kind else { return Ok(Vec::new()) };
                 let list = items(h, kind);
@@ -877,6 +972,9 @@ fn setup(vm: &mut Vm, class: u32, id: u64) -> JsResult<Option<(std::rc::Rc<Host>
     if c == C::HTMLFormElement {
         return Ok(Some((h, c, CollKind::FormElements(NodeRef::unpack(id)))));
     }
+    if matches!(c, C::Document | C::HTMLDocument | C::XMLDocument) {
+        return Ok(Some((h, c, CollKind::DocNamed(NodeRef::unpack(id), String::new()))));
+    }
     if c == C::Storage {
         // Storage's payload is its area (0 local, 1 session), not a collection.
         return Ok(Some((h, c, CollKind::Static(Vec::new()))));
@@ -907,6 +1005,9 @@ impl HostExotic for Exotic {
                     | C::HTMLSelectElement
                     | C::HTMLFormElement
                     | C::NamedNodeMap
+                    | C::Document
+                    | C::HTMLDocument
+                    | C::XMLDocument
             )
         );
         if named_only || (named_and_indexed && !matches!(k, PropKey::Index(_))) {
@@ -976,6 +1077,16 @@ impl HostExotic for Exotic {
             return Ok(None);
         }
         let name = k.display();
+        // Document's named getter ([LegacyOverrideBuiltIns], enumerable names) looks up just
+        // this name.
+        if let (C::Document | C::HTMLDocument | C::XMLDocument, CollKind::DocNamed(doc, _)) = (c, &kind) {
+            // Own properties hide the names, and `location` is [LegacyUnforgeable], an own
+            // property of every Document under WebIDL §3.7.5 (defined on the prototype here).
+            if vm.heap.obj(o).props.get(k).is_some() || name == "location" {
+                return Ok(None);
+            }
+            return Ok(doc_named(vm, &h, *doc, &name)?.map(|v| PropDesc::data(v, false, true, true)));
+        }
         // A form's and its controls collection's named getters look up just this name.
         if let (C::HTMLFormElement | C::HTMLFormControlsCollection, CollKind::FormElements(form)) = (c, &kind)
         {

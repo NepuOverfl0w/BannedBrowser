@@ -34,6 +34,160 @@ pub enum Reflect {
     /// `long` limited to only non-negative numbers (HTML §2.6.1): -1 by default; setting a
     /// negative number throws.
     NonNeg,
+    /// An enumerated attribute limited to only known values (HTML §2.6.1, §2.3.3): an index
+    /// into [`ENUMS`].
+    Enum(u32),
+    /// A string with [LegacyNullToEmptyString]: setting null sets "".
+    NullToEmpty,
+    /// `unsigned long` limited to only positive numbers, with a default (HTML §2.6.1):
+    /// setting 0 throws.
+    Positive(u32),
+    /// `unsigned long` limited to only positive numbers with fallback: setting 0 sets the
+    /// default.
+    PositiveFallback(u32),
+}
+
+/// An enumerated attribute's keywords (lowercase; a non-canonical keyword maps to the state
+/// of the canonical one after it), its missing value default (None: the IDL attribute is
+/// nullable and gives null) and its invalid value default ("" when it has none).
+pub struct EnumSpec {
+    pub keywords: &'static [(&'static str, &'static str)],
+    pub missing: Option<&'static str>,
+    pub invalid: &'static str,
+}
+
+const REFERRER_POLICY: EnumSpec = EnumSpec {
+    keywords: &[
+        ("", ""),
+        ("no-referrer", "no-referrer"),
+        ("no-referrer-when-downgrade", "no-referrer-when-downgrade"),
+        ("same-origin", "same-origin"),
+        ("origin", "origin"),
+        ("strict-origin", "strict-origin"),
+        ("origin-when-cross-origin", "origin-when-cross-origin"),
+        ("strict-origin-when-cross-origin", "strict-origin-when-cross-origin"),
+        ("unsafe-url", "unsafe-url"),
+    ],
+    missing: Some(""),
+    invalid: "",
+};
+
+/// The enumerated attributes reflected through [`Reflect::Enum`] (HTML's attribute tables).
+pub const ENUMS: &[EnumSpec] = &[
+    // 0: referrerpolicy (Referrer Policy §8.1, HTML §2.5.5).
+    REFERRER_POLICY,
+    // 1: crossorigin (HTML §2.5.4): nullable; "" is anonymous.
+    EnumSpec {
+        keywords: &[("anonymous", "anonymous"), ("", "anonymous"), ("use-credentials", "use-credentials")],
+        missing: None,
+        invalid: "anonymous",
+    },
+    // 2: formenctype (HTML §4.10.18.6): no missing value default.
+    EnumSpec {
+        keywords: &[
+            ("application/x-www-form-urlencoded", "application/x-www-form-urlencoded"),
+            ("multipart/form-data", "multipart/form-data"),
+            ("text/plain", "text/plain"),
+        ],
+        missing: Some(""),
+        invalid: "application/x-www-form-urlencoded",
+    },
+    // 3: an input's formmethod (get, post, dialog).
+    EnumSpec {
+        keywords: &[("get", "get"), ("post", "post"), ("dialog", "dialog")],
+        missing: Some(""),
+        invalid: "get",
+    },
+    // 4: th/td scope (HTML §4.9.10).
+    EnumSpec {
+        keywords: &[("row", "row"), ("col", "col"), ("rowgroup", "rowgroup"), ("colgroup", "colgroup")],
+        missing: Some(""),
+        invalid: "",
+    },
+    // 5: img decoding (HTML §4.8.4).
+    EnumSpec {
+        keywords: &[("async", "async"), ("sync", "sync"), ("auto", "auto")],
+        missing: Some("auto"),
+        invalid: "auto",
+    },
+    // 6: loading (HTML §2.5.7).
+    EnumSpec { keywords: &[("lazy", "lazy"), ("eager", "eager")], missing: Some("eager"), invalid: "eager" },
+    // 7: media preload (HTML §4.8.11.5): the missing value default is the user agent's; this
+    // one's is metadata, and "" is auto.
+    EnumSpec {
+        keywords: &[("none", "none"), ("metadata", "metadata"), ("auto", "auto"), ("", "auto")],
+        missing: Some("metadata"),
+        invalid: "metadata",
+    },
+    // 8: track kind (HTML §4.8.12).
+    EnumSpec {
+        keywords: &[
+            ("subtitles", "subtitles"),
+            ("captions", "captions"),
+            ("descriptions", "descriptions"),
+            ("chapters", "chapters"),
+            ("metadata", "metadata"),
+        ],
+        missing: Some("subtitles"),
+        invalid: "metadata",
+    },
+    // 9: inputmode (HTML §6.8.8).
+    EnumSpec {
+        keywords: &[
+            ("none", "none"),
+            ("text", "text"),
+            ("tel", "tel"),
+            ("url", "url"),
+            ("email", "email"),
+            ("numeric", "numeric"),
+            ("decimal", "decimal"),
+            ("search", "search"),
+        ],
+        missing: Some(""),
+        invalid: "",
+    },
+    // 10: enterkeyhint (HTML §6.8.9).
+    EnumSpec {
+        keywords: &[
+            ("enter", "enter"),
+            ("done", "done"),
+            ("go", "go"),
+            ("next", "next"),
+            ("previous", "previous"),
+            ("search", "search"),
+            ("send", "send"),
+        ],
+        missing: Some(""),
+        invalid: "",
+    },
+    // 11: a button's formmethod (get, post, dialog).
+    EnumSpec {
+        keywords: &[("get", "get"), ("post", "post"), ("dialog", "dialog")],
+        missing: Some(""),
+        invalid: "get",
+    },
+];
+
+/// Indices into [`ENUMS`].
+pub mod enums {
+    pub const REFERRER_POLICY: u32 = 0;
+    pub const CROSS_ORIGIN: u32 = 1;
+    pub const FORM_ENCTYPE: u32 = 2;
+    pub const FORM_METHOD: u32 = 3;
+    pub const SCOPE: u32 = 4;
+    pub const DECODING: u32 = 5;
+    pub const LOADING: u32 = 6;
+    pub const PRELOAD: u32 = 7;
+    pub const TRACK_KIND: u32 = 8;
+    pub const INPUT_MODE: u32 = 9;
+    pub const ENTER_KEY_HINT: u32 = 10;
+    pub const BUTTON_FORM_METHOD: u32 = 11;
+}
+
+/// The IDL value of enumerated attribute `spec` whose content attribute is `v`.
+pub fn enum_value(spec: &EnumSpec, v: Option<&str>) -> Option<&'static str> {
+    let Some(v) = v else { return spec.missing };
+    Some(spec.keywords.iter().find(|(k, _)| k.eq_ignore_ascii_case(v)).map_or(spec.invalid, |(_, s)| *s))
 }
 
 fn reflect_kind(slots: &[Value]) -> Reflect {
@@ -57,6 +211,10 @@ fn reflect_kind(slots: &[Value]) -> Reflect {
         5 => Reflect::Clamped(def as u32, num(3), num(4)),
         6 => Reflect::Action,
         7 => Reflect::NonNeg,
+        8 => Reflect::Enum(def as u32),
+        9 => Reflect::NullToEmpty,
+        10 => Reflect::Positive(def as u32),
+        11 => Reflect::PositiveFallback(def as u32),
         _ => Reflect::Str,
     }
 }
@@ -72,6 +230,10 @@ pub fn reflect(vm: &mut Vm, proto: ObjRef, idl: &str, content: &str, kind: Refle
         Reflect::Clamped(d, lo, hi) => (5.0, d as f64, lo as f64, hi as f64),
         Reflect::Action => (6.0, 0.0, 0.0, 0.0),
         Reflect::NonNeg => (7.0, 0.0, 0.0, 0.0),
+        Reflect::Enum(i) => (8.0, i as f64, 0.0, 0.0),
+        Reflect::NullToEmpty => (9.0, 0.0, 0.0, 0.0),
+        Reflect::Positive(d) => (10.0, d as f64, 0.0, 0.0),
+        Reflect::PositiveFallback(d) => (11.0, d as f64, 0.0, 0.0),
     };
     attr_with(
         vm,
@@ -100,6 +262,14 @@ fn reflect_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         ),
         Reflect::ULong(d) => Value::Number(
             v.and_then(|s| parse_int(&s)).filter(|x| (0..=2147483647).contains(x)).unwrap_or(d as i64) as f64,
+        ),
+        Reflect::Enum(i) => match ENUMS.get(i as usize).and_then(|spec| enum_value(spec, v.as_deref())) {
+            Some(s) => js(s),
+            None => Value::Null,
+        },
+        Reflect::NullToEmpty => js(v.as_deref().unwrap_or("")),
+        Reflect::Positive(d) | Reflect::PositiveFallback(d) => Value::Number(
+            v.and_then(|s| parse_int(&s)).filter(|x| (1..=2147483647).contains(x)).unwrap_or(d as i64) as f64,
         ),
         Reflect::NonNeg => Value::Number(
             v.and_then(|s| parse_int(&s)).filter(|x| (0..=2147483647).contains(x)).unwrap_or(-1) as f64,
@@ -144,6 +314,25 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             }
         }
         Reflect::Long(_) => Some(vm.to_int32(&c.arg(0))?.to_string()),
+        // A nullable enumerated attribute: null (or undefined, WebIDL §3.2.6) removes it.
+        Reflect::Enum(i)
+            if ENUMS.get(i as usize).is_some_and(|s| s.missing.is_none())
+                && matches!(c.arg(0), Value::Null | Value::Undefined) =>
+        {
+            None
+        }
+        Reflect::NullToEmpty if matches!(c.arg(0), Value::Null) => Some(String::new()),
+        Reflect::Positive(d) | Reflect::PositiveFallback(d) => {
+            let x = vm.to_uint32(&c.arg(0))?;
+            if x == 0 {
+                if matches!(kind, Reflect::Positive(_)) {
+                    return crate::exception::throw(vm, "IndexSizeError", "the value must be positive");
+                }
+                Some(d.to_string())
+            } else {
+                Some(if x > 2147483647 { d } else { x }.to_string())
+            }
+        }
         Reflect::NonNeg => {
             let x = vm.to_int32(&c.arg(0))?;
             if x < 0 {
@@ -188,7 +377,65 @@ pub fn parse_int(s: &str) -> Option<i64> {
 
 // ---- HTMLElement ----
 
+/// Document's `dir` (HTML §3.1.5: the html element's `dir`, limited to known values) and the
+/// legacy colour attributes (HTML §16.3.4: the body element's `text`, `link`, `vlink`,
+/// `alink` and `bgcolor`, with [LegacyNullToEmptyString]). Without that element the getter
+/// gives "" and the setter does nothing.
+pub fn setup_document_reflection(vm: &mut Vm, proto: ObjRef) {
+    fn target(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, Option<NodeRef>, String)> {
+        let slots = callee_slots(vm, c.callee);
+        let content = match slots.first() {
+            Some(v) => rstr(vm, v)?,
+            None => String::new(),
+        };
+        let (h, n) = this_node(vm, &c.this, C::Document)?;
+        let el = with_doc(vm, &h, n.doc, |d| {
+            if content == "dir" {
+                d.document_element().filter(|&e| d.is_html(e, "html"))
+            } else {
+                d.body().filter(|&b| d.is_html(b, "body"))
+            }
+        })?;
+        Ok((h, el.map(|e| n.with(e)), content))
+    }
+    fn get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+        let (h, el, content) = target(vm, &c)?;
+        let Some(el) = el else { return Ok(js("")) };
+        let v = with_doc(vm, &h, el.doc, |d| d.attr(el.id, &content).unwrap_or("").to_string())?;
+        if content == "dir" {
+            let v = v.to_ascii_lowercase();
+            return Ok(js(if matches!(v.as_str(), "ltr" | "rtl" | "auto") { &v } else { "" }));
+        }
+        Ok(js(&v))
+    }
+    fn set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+        let (h, el, content) = target(vm, &c)?;
+        // The colours treat null as ""; dir doesn't.
+        let v = if content != "dir" && matches!(c.arg(0), Value::Null) {
+            String::new()
+        } else {
+            rstr(vm, &c.arg(0))?
+        };
+        if let Some(el) = el {
+            crate::mutation::set_or_remove(vm, &h, el, &content, Some(&v))?;
+        }
+        Ok(Value::Undefined)
+    }
+    for (idl, content) in [
+        ("dir", "dir"),
+        ("fgColor", "text"),
+        ("linkColor", "link"),
+        ("vlinkColor", "vlink"),
+        ("alinkColor", "alink"),
+        ("bgColor", "bgcolor"),
+    ] {
+        attr_with(vm, proto, idl, get, Some(set), vec![js(content)]);
+    }
+}
+
 pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
+    reflect(vm, proto, "inputMode", "inputmode", Reflect::Enum(enums::INPUT_MODE));
+    reflect(vm, proto, "enterKeyHint", "enterkeyhint", Reflect::Enum(enums::ENTER_KEY_HINT));
     for (idl, content) in [("title", "title"), ("lang", "lang"), ("accessKey", "accesskey")] {
         reflect(vm, proto, idl, content, Reflect::Str);
     }
@@ -1343,5 +1590,137 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             s(vm, &["align", "ch", "chOff", "vAlign", "bgColor"]);
         }
         _ => {}
+    }
+    setup_more_reflection(vm, c, proto);
+}
+/// Reflected attributes beyond the ones above: enumerated attributes, the obsolete
+/// presentational attributes (HTML §16.3.4) and the length-limited numbers. Each entry is
+/// (IDL name, content attribute, how it reflects); a later definition replaces an earlier one.
+fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
+    use enums::*;
+    use Reflect::*;
+    let list: &[(&str, &str, Reflect)] = match c {
+        C::HTMLAnchorElement => &[
+            ("charset", "charset", Str),
+            ("coords", "coords", Str),
+            ("name", "name", Str),
+            ("rev", "rev", Str),
+            ("shape", "shape", Str),
+            ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+        ],
+        C::HTMLAreaElement => {
+            &[("noHref", "nohref", Bool), ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY))]
+        }
+        C::HTMLBodyElement => &[
+            ("text", "text", NullToEmpty),
+            ("link", "link", NullToEmpty),
+            ("vLink", "vlink", NullToEmpty),
+            ("aLink", "alink", NullToEmpty),
+            ("bgColor", "bgcolor", NullToEmpty),
+        ],
+        C::HTMLTableColElement => &[
+            ("align", "align", Str),
+            ("ch", "char", Str),
+            ("chOff", "charoff", Str),
+            ("vAlign", "valign", Str),
+            ("width", "width", Str),
+        ],
+        C::HTMLEmbedElement => &[("align", "align", Str), ("name", "name", Str)],
+        C::HTMLFontElement => &[("color", "color", NullToEmpty)],
+        C::HTMLFrameElement => &[
+            ("longDesc", "longdesc", Url),
+            ("noResize", "noresize", Bool),
+            ("marginHeight", "marginheight", NullToEmpty),
+            ("marginWidth", "marginwidth", NullToEmpty),
+        ],
+        C::HTMLHRElement => &[("noShade", "noshade", Bool)],
+        C::HTMLIFrameElement => &[
+            ("align", "align", Str),
+            ("longDesc", "longdesc", Url),
+            ("marginHeight", "marginheight", NullToEmpty),
+            ("marginWidth", "marginwidth", NullToEmpty),
+            ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+        ],
+        C::HTMLImageElement => &[
+            ("border", "border", NullToEmpty),
+            ("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)),
+            ("decoding", "decoding", Enum(DECODING)),
+            ("hspace", "hspace", ULong(0)),
+            ("vspace", "vspace", ULong(0)),
+            ("longDesc", "longdesc", Url),
+            ("lowsrc", "lowsrc", Url),
+            ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+        ],
+        C::HTMLInputElement => &[
+            ("align", "align", Str),
+            ("useMap", "usemap", Str),
+            ("formEnctype", "formenctype", Enum(FORM_ENCTYPE)),
+            ("formMethod", "formmethod", Enum(FORM_METHOD)),
+            ("size", "size", Positive(20)),
+            ("width", "width", ULong(0)),
+            ("height", "height", ULong(0)),
+            ("switch", "switch", Bool),
+        ],
+        C::HTMLButtonElement => &[
+            ("formEnctype", "formenctype", Enum(FORM_ENCTYPE)),
+            ("formMethod", "formmethod", Enum(BUTTON_FORM_METHOD)),
+        ],
+        C::HTMLLinkElement => &[
+            ("charset", "charset", Str),
+            ("rev", "rev", Str),
+            ("target", "target", Str),
+            ("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)),
+            ("referrerPolicy", "referrerpolicy", Enum(REFERRER_POLICY)),
+        ],
+        C::HTMLMarqueeElement => &[
+            ("bgColor", "bgcolor", Str),
+            ("height", "height", Str),
+            ("width", "width", Str),
+            ("hspace", "hspace", ULong(0)),
+            ("vspace", "vspace", ULong(0)),
+            ("scrollAmount", "scrollamount", ULong(6)),
+            ("scrollDelay", "scrolldelay", ULong(85)),
+            ("trueSpeed", "truespeed", Bool),
+        ],
+        C::HTMLObjectElement => &[
+            ("align", "align", Str),
+            ("archive", "archive", Str),
+            ("code", "code", Str),
+            ("codeType", "codetype", Str),
+            ("standby", "standby", Str),
+            ("border", "border", NullToEmpty),
+            ("codeBase", "codebase", Url),
+            ("declare", "declare", Bool),
+            ("hspace", "hspace", ULong(0)),
+            ("vspace", "vspace", ULong(0)),
+        ],
+        C::HTMLScriptElement => &[("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN))],
+        C::HTMLTableElement => &[
+            ("bgColor", "bgcolor", NullToEmpty),
+            ("cellPadding", "cellpadding", NullToEmpty),
+            ("cellSpacing", "cellspacing", NullToEmpty),
+        ],
+        C::HTMLTableSectionElement => &[("ch", "char", Str), ("chOff", "charoff", Str)],
+        C::HTMLTableRowElement => {
+            &[("ch", "char", Str), ("chOff", "charoff", Str), ("bgColor", "bgcolor", NullToEmpty)]
+        }
+        C::HTMLTableCellElement => &[
+            ("ch", "char", Str),
+            ("chOff", "charoff", Str),
+            ("bgColor", "bgcolor", NullToEmpty),
+            ("scope", "scope", Enum(SCOPE)),
+        ],
+        C::HTMLTextAreaElement => {
+            &[("cols", "cols", PositiveFallback(20)), ("rows", "rows", PositiveFallback(2))]
+        }
+        C::HTMLTrackElement => &[("kind", "kind", Enum(TRACK_KIND))],
+        C::HTMLUListElement => &[("type", "type", Str)],
+        C::HTMLMediaElement => {
+            &[("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)), ("preload", "preload", Enum(PRELOAD))]
+        }
+        _ => &[],
+    };
+    for &(idl, content, kind) in list {
+        reflect(vm, proto, idl, content, kind);
     }
 }

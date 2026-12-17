@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/dom/` (reflection of every element's attributes, the document's tree
+  accessors and named properties, global attributes, idlharness); `bb-webapi`'s
+  `form_values` test covers enumerated and limited reflection and document named properties.
 - WPT now covers all of `html/semantics/forms/` (select, form, fieldset, textarea, option,
   form submission, resetting and the others); `bb-webapi`'s `form_values` test covers form
   named properties, RadioNodeList, autocomplete and the reflection details.
@@ -112,6 +115,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Reflection (HTML §2.6.1): enumerated attributes limited to known values (with missing and
+  invalid value defaults, nullable `crossOrigin`) for `referrerPolicy`, `crossOrigin`,
+  `formEnctype`, `formMethod`, `decoding`, `preload`, `scope`, track `kind`, `inputMode` and
+  `enterKeyHint`; `[LegacyNullToEmptyString]` colour and spacing attributes; `size`,
+  `cols` and `rows` limited to positive numbers; and the obsolete attributes of HTML §16.3.4
+  (`hspace`, `longDesc`, `ch`/`chOff` over `char`/`charoff`, marquee's attributes, …).
+- Document's named properties (HTML §3.1.6): `document[name]` gives the named embed, form,
+  iframe (its WindowProxy), img or object, or an HTMLCollection of several, overriding the
+  prototype's members; `document.dir` and the legacy `fgColor`, `bgColor`, `linkColor`,
+  `vlinkColor` and `alinkColor`.
 - Selects (HTML §4.10.7): `selectedOptions`, `showPicker()` (which also needs the select to
   be rendered), `datalist.options`, `input.list`, `option.form` (its select's form) and
   `output.form`.
@@ -1001,6 +1014,7 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `document.body` is null unless the document element is an HTML `html` element.
 - A select's `selectedIndex` and `value` setters leave only the chosen option selected (none
   for -1 or an unknown value) instead of running the user's selection, which toggled in a
   `multiple` select; options inserted together keep the last selected one; a select has no

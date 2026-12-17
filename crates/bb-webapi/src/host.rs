@@ -366,6 +366,8 @@ pub enum CollKind {
     WindowNamed(String),
     /// A table, section or row's live collection (HTML §4.9).
     Table(NodeRef, TableColl),
+    /// A document's named elements with one name (HTML §3.1.6), for its named getter.
+    DocNamed(NodeRef, String),
     /// HTMLSelectElement.selectedOptions (HTML §4.10.7).
     SelectedOptions(NodeRef),
     /// Document.getElementsByName's live NodeList (HTML §3.1.5).
@@ -600,6 +602,9 @@ pub struct Nodes {
     pub submitting_forms: RefCell<HashSet<NodeRef>>,
     /// Forms whose entry list is being constructed (HTML §4.10.21.4 "constructing entry list").
     pub constructing_entry_lists: RefCell<HashSet<NodeRef>>,
+    /// Each document's named elements (HTML §3.1.6) by name, with the document generation
+    /// they were computed at.
+    pub doc_named: RefCell<HashMap<u32, (u64, std::rc::Rc<HashMap<String, Vec<NodeId>>>)>>,
     /// Each form's past names map (HTML §4.10.3): names its named getter returned an element
     /// for.
     pub past_names: RefCell<HashMap<NodeRef, Vec<(String, NodeRef)>>>,
@@ -782,6 +787,7 @@ impl Host {
             submitting_forms: RefCell::new(HashSet::new()),
             constructing_entry_lists: RefCell::default(),
             past_names: RefCell::default(),
+            doc_named: RefCell::default(),
             input_files: RefCell::default(),
             popover_targets: RefCell::default(),
             command_targets: RefCell::default(),
@@ -1133,7 +1139,11 @@ fn wrap_here(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
     }
     let proto = h.proto(c);
     // Selects and forms have indexed (and forms named) properties (HTML §4.10.7, §4.10.3).
-    let exotic = c == C::HTMLSelectElement || c == C::HTMLFormElement;
+    // Documents have named properties (HTML §3.1.6).
+    let exotic = matches!(
+        c,
+        C::HTMLSelectElement | C::HTMLFormElement | C::Document | C::HTMLDocument | C::XMLDocument
+    );
     let o = vm.new_host_object(Some(proto), c as u32, n.pack(), exotic);
     h.wrappers.borrow_mut().insert(n.pack(), o);
     Ok(Value::Object(o))

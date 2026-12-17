@@ -1330,6 +1330,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     crate::focus::setup_document(vm, proto);
     crate::fullscreen::setup_document(vm, proto);
     crate::ce::setup_registry_getter(vm, proto, C::Document);
+    crate::html::setup_document_reflection(vm, proto);
     op(vm, proto, "getElementsByName", 1, |vm, c| {
         let name = rstr(vm, &c.arg(0))?;
         let (h, n) = doc_this(vm, &c)?;

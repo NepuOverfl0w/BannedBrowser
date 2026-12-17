@@ -880,9 +880,10 @@ impl Document {
         self.child_html(self.document_element(), "head")
     }
 
-    /// The body element: first `<body>` or `<frameset>` child of `<html>`.
+    /// The body element (HTML §3.1.6): the first `<body>` or `<frameset>` child of the document
+    /// element, if that is an HTML `html` element.
     pub fn body(&self) -> Option<NodeId> {
-        let html = self.document_element()?;
+        let html = self.document_element().filter(|&e| self.is_html(e, "html"))?;
         self.element_children(html).find(|&c| self.is_html(c, "body") || self.is_html(c, "frameset"))
     }
 

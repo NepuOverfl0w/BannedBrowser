@@ -1072,6 +1072,19 @@ pub fn content_window(vm: &mut Vm, c: NativeCall) -> R {
     }
 }
 
+/// The WindowProxy of iframe `n`'s content navigable, if it has one (for Document's named
+/// getter, HTML §3.1.6).
+pub fn iframe_window(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<Value>> {
+    let Some(w) = doc_window(h, n.doc) else { return Ok(None) };
+    if n.doc != w.main() {
+        return Ok(None);
+    }
+    match child_of(&w, n.id) {
+        Some(k) => proxy_for(vm, &w, &k).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// contentDocument: the child's document, if same origin (HTML §4.8.5).
 pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;

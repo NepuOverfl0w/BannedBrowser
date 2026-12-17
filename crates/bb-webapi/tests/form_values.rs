@@ -280,3 +280,25 @@ fn select_setters_and_lists() {
     // can have nothing selected; of options inserted together the last selected one wins.
     assert_eq!(got, "0|1|true|-1|true|2|c|-1|3|true|true|true||y|true|1");
 }
+
+#[test]
+fn reflection_and_document_named_properties() {
+    let got = eval(
+        "const out = []; const img = document.createElement('img'); \
+         out.push(img.crossOrigin, img.decoding, img.referrerPolicy === ''); \
+         img.crossOrigin = ''; out.push(img.crossOrigin); img.crossOrigin = undefined; \
+         out.push(img.hasAttribute('crossorigin')); img.setAttribute('decoding', 'SYNC'); \
+         out.push(img.decoding); img.border = null; out.push(JSON.stringify(img.getAttribute('border'))); \
+         const t = document.createElement('textarea'); t.cols = 0; out.push(t.getAttribute('cols')); \
+         const i = document.createElement('input'); try { i.size = 0; } catch (e) { out.push(e.name); } \
+         const td = document.createElement('td'); td.ch = 'x'; out.push(td.getAttribute('char'), td.scope); \
+         document.body.innerHTML = '<img name=body><form name=f></form><form name=f></form>'; \
+         out.push(document.body.localName, document.f.length, 'f' in document); \
+         document.body.remove(); out.push(document.body.localName); \
+         out.push(document.dir, document.fgColor); \
+         out.join('|')",
+    );
+    // A named element overrides Document's own `body` ([LegacyOverrideBuiltIns]) until it's
+    // removed.
+    assert_eq!(got, "|auto|true|anonymous|false|sync|\"\"|20|IndexSizeError|x||img|2|true|body||");
+}
