@@ -169,6 +169,15 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                 .map(|x| n.with(x))
                 .collect()
         }
+        CollKind::SelectedOptions(n) => doc_of(n)
+            .map(|d| {
+                d.list_of_options(n.id)
+                    .into_iter()
+                    .filter(|&o| d.option_selectedness(o))
+                    .map(|k| n.with(k))
+                    .collect()
+            })
+            .unwrap_or_default(),
         CollKind::Options(n) => doc_of(n)
             .map(|d| d.list_of_options(n.id).into_iter().map(|k| n.with(k)).collect())
             .unwrap_or_default(),
@@ -196,6 +205,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                     DescFilter::Anchors => html(x, "a") && d.attr(x, "name").is_some(),
                     DescFilter::Scripts => html(x, "script"),
                     DescFilter::Nothing => false,
+                    DescFilter::Options => html(x, "option"),
                     DescFilter::FieldsetElements => {
                         d.element(x).is_some_and(|e| {
                             e.ns == Namespace::Html && bb_dom::LISTED.contains(&e.name.as_str())
@@ -829,7 +839,8 @@ impl Exotic {
                 }
                 out
             }
-            C::HTMLCollection | C::HTMLOptionsCollection | C::HTMLSelectElement => {
+            // A select has indexed properties but no named ones (HTML §4.10.7).
+            C::HTMLCollection | C::HTMLOptionsCollection => {
                 let list = items(h, kind);
                 let mut out = Vec::new();
                 for (name, n) in collection_names(h, &list) {

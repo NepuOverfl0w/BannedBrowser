@@ -254,3 +254,29 @@ fn autocomplete_and_reflection_details() {
         "section-a shipping home tel|\"\"|on|true|off|IndexSizeError|-1|false|true|a b|true|false"
     );
 }
+
+#[test]
+fn select_setters_and_lists() {
+    let got = eval(
+        "const f = document.createElement('form'); document.body.append(f); \
+         const s = document.createElement('select'); f.append(s); \
+         for (const v of ['a', 'b', 'c']) s.append(new Option(v)); \
+         const out = [s.selectedIndex, s.selectedOptions.length, s.selectedOptions === s.selectedOptions]; \
+         s.selectedIndex = -1; out.push(s.selectedIndex, s.value === ''); \
+         s.value = 'c'; out.push(s.selectedIndex, s.selectedOptions[0].text); \
+         s.value = 'zzz'; out.push(s.selectedIndex); \
+         s.options.length = 100001; out.push(s.options.length); \
+         out.push(s.options[0].form === f, new Option().form === null, s.namedItem('') === null, s.a); \
+         const g = document.createElement('optgroup'); \
+         const o1 = new Option('x', 'x', true, true), o2 = new Option('y', 'y', true, true); g.append(o1, o2); \
+         s.append(g); out.push(s.value); \
+         const i = document.createElement('input'); i.setAttribute('list', 'dl'); \
+         const dl = document.createElement('datalist'); dl.id = 'dl'; dl.append(new Option('p')); \
+         const box = document.createElement('div'); box.append(i, dl); \
+         out.push(i.list === dl, dl.options.length); \
+         out.join('|')",
+    );
+    // Setting selectedIndex or value runs no selectedness setting algorithm, so a drop-down
+    // can have nothing selected; of options inserted together the last selected one wins.
+    assert_eq!(got, "0|1|true|-1|true|2|c|-1|3|true|true|true||y|true|1");
+}

@@ -615,7 +615,9 @@ impl Document {
         if selected.is_empty() {
             return true;
         }
+        // Only a drop-down box (no `multiple`, display size 1) has a placeholder label option.
         let placeholder = self.attr(select, "multiple").is_none()
+            && self.display_size(select) == 1
             && options.first().is_some_and(|&o| {
                 self.parent(o) == Some(select) && crate::form_data::option_value(self, o).is_empty()
             });

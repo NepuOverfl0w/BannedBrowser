@@ -307,6 +307,8 @@ pub enum DescFilter {
     Nothing,
     /// A fieldset's listed elements.
     FieldsetElements,
+    /// A datalist's option descendants (HTML §4.10.8).
+    Options,
 }
 
 /// The table API's live collections (HTML §4.9).
@@ -364,6 +366,8 @@ pub enum CollKind {
     WindowNamed(String),
     /// A table, section or row's live collection (HTML §4.9).
     Table(NodeRef, TableColl),
+    /// HTMLSelectElement.selectedOptions (HTML §4.10.7).
+    SelectedOptions(NodeRef),
     /// Document.getElementsByName's live NodeList (HTML §3.1.5).
     ByName(NodeRef, String),
     /// A form's RadioNodeList of the controls (or, with `true`, the img elements) it owns

@@ -1244,10 +1244,12 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLTimeElement => reflect(vm, proto, "dateTime", "datetime", Str),
         C::HTMLProgressElement => crate::form_values::setup_progress(vm, proto),
         C::HTMLMeterElement => crate::form_values::setup_meter(vm, proto),
+        C::HTMLDataListElement => crate::forms::setup_datalist(vm, proto),
         C::HTMLOutputElement => {
             reflect(vm, proto, "name", "name", Str);
             crate::form_values::setup_output(vm, proto);
             crate::forms::setup_validation(vm, proto);
+            crate::forms::setup_form_getter(vm, proto);
         }
         C::HTMLCanvasElement => {
             reflect(vm, proto, "width", "width", ULong(300));

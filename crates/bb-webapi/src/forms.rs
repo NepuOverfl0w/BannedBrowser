@@ -111,6 +111,64 @@ pub fn setup_input(vm: &mut Vm, proto: ObjRef) {
     setup_validation(vm, proto);
     setup_input_numbers(vm, proto);
     op(vm, proto, "showPicker", 0, show_picker);
+    // HTML §4.10.5.3.9: the first element in the input's tree whose ID is the list
+    // attribute's value, if it is a datalist.
+    attr(
+        vm,
+        proto,
+        "list",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLInputElement)?;
+            let found = with_doc(vm, &h, n.doc, |d| {
+                let id = d.attr(n.id, "list").filter(|v| !v.is_empty())?;
+                let first = d.descendants(d.tree_root(n.id)).find(|&x| d.attr(x, "id") == Some(id))?;
+                d.is_html(first, "datalist").then_some(first)
+            })?;
+            wrap_opt(vm, &h, found.map(|x| n.with(x)))
+        },
+        None,
+    );
+}
+
+/// HTML §4.10.5.4 `showPicker()` for select elements: like an input's, and it must be
+/// being rendered.
+fn select_show_picker(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
+    if with_doc(vm, &h, n.doc, |d| d.is_disabled(n.id))? {
+        return crate::exception::throw(vm, "InvalidStateError", "the select isn't mutable");
+    }
+    let top = crate::frames::top_of(&h);
+    if !crate::frames::same_origin(&h, &top) {
+        return crate::exception::throw(vm, "SecurityError", "showPicker() from a cross-origin frame");
+    }
+    if !crate::auxiliary::has_transient(&h) {
+        return crate::exception::throw(vm, "NotAllowedError", "showPicker() needs user activation");
+    }
+    if !with_doc(vm, &h, n.doc, |d| being_rendered(&h, d, n.id))? {
+        return crate::exception::throw(vm, "NotSupportedError", "the select isn't being rendered");
+    }
+    crate::auxiliary::consume(&h);
+    Ok(Value::Undefined)
+}
+
+/// HTML §15.1 "being rendered": the element has a box, so neither it nor a flat tree
+/// ancestor has `display: none`, and no ancestor skips its contents (`content-visibility:
+/// hidden`).
+fn being_rendered(h: &Host, d: &bb_dom::Document, n: bb_dom::NodeId) -> bool {
+    if !d.is_connected(n) {
+        return false;
+    }
+    let mut cur = Some(n);
+    while let Some(x) = cur {
+        let style = h.embedder.computed_style(d, x);
+        if style.iter().any(|(k, v)| {
+            (k == "display" && v == "none") || (x != n && k == "content-visibility" && v == "hidden")
+        }) {
+            return false;
+        }
+        cur = d.flat_parent(x);
+    }
+    true
 }
 
 /// HTML §4.10.5.4 `showPicker()` for input elements. The runner and the browser have no picker
@@ -659,11 +717,11 @@ fn options_remove(vm: &mut Vm, h: &Host, n: NodeRef, index: &Value) -> R {
 fn options_set_length(vm: &mut Vm, h: &Host, n: NodeRef, v: &Value) -> R {
     let len = vm.to_uint32(v)? as usize;
     let opts = with_doc(vm, h, n.doc, |d| d.list_of_options(n.id))?;
+    // Growing to more than 100,000 options does nothing.
+    if len > opts.len() && len > 100_000 {
+        return Ok(Value::Undefined);
+    }
     if len > opts.len() {
-        // A resource ceiling against hostile lengths, as for the indexed setter.
-        if len - opts.len() > 100_000 {
-            return crate::exception::throw(vm, "QuotaExceededError", "too many generated select options");
-        }
         let frag = with_doc_mut(vm, h, n.doc, |d| {
             let frag = d.create_fragment();
             for _ in opts.len()..len {
@@ -691,12 +749,7 @@ fn options_set_selected_index(vm: &mut Vm, h: &Host, n: NodeRef, v: &Value) -> R
     let i = vm.to_int32(v)?;
     // [CEReactions]: the selectedcontent's new clones get theirs before this returns.
     crate::ce::enter(h);
-    let r = with_doc_mut(vm, h, n.doc, |d| {
-        let opts = d.list_of_options(n.id);
-        if let Some(&o) = usize::try_from(i).ok().and_then(|i| opts.get(i)) {
-            d.user_select_option(n.id, o);
-        }
-    });
+    let r = with_doc_mut(vm, h, n.doc, |d| d.set_selected_index(n.id, usize::try_from(i).ok()));
     crate::ce::leave(vm, h);
     r?;
     Ok(Value::Undefined)
@@ -779,6 +832,10 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "namedItem", 1, |vm, c| {
         let name = rstr(vm, &c.arg(0))?;
         let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
+        // HTML §2.6.2 namedItem: nothing for the empty string.
+        if name.is_empty() {
+            return Ok(Value::Null);
+        }
         let o = with_doc(vm, &h, n.doc, |d| {
             d.list_of_options(n.id)
                 .into_iter()
@@ -787,6 +844,18 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
         wrap_opt(vm, &h, o.map(|o| n.with(o)))
     });
     attr(vm, proto, "form", form_attr, None);
+    op(vm, proto, "showPicker", 0, select_show_picker);
+    // HTML §4.10.7: the selected options, live.
+    attr(
+        vm,
+        proto,
+        "selectedOptions",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
+            collection(vm, &h, CollKind::SelectedOptions(n), Some((16, n.pack())))
+        },
+        None,
+    );
     attr(
         vm,
         proto,
@@ -852,11 +921,11 @@ pub fn setup_select(vm: &mut Vm, proto: ObjRef) {
             let v = rstr(vm, &c.arg(0))?;
             let (h, n) = el(vm, &c, C::HTMLSelectElement)?;
             crate::ce::enter(&h);
+            // HTML §4.10.7: only the first option with that value stays selected (none if no
+            // option has it).
             let r = with_doc_mut(vm, &h, n.doc, |d| {
-                let opts = d.list_of_options(n.id);
-                if let Some(&o) = opts.iter().find(|&&o| option_value(d, o) == v) {
-                    d.user_select_option(n.id, o);
-                }
+                let i = d.list_of_options(n.id).iter().position(|&o| option_value(d, o) == v);
+                d.set_selected_index(n.id, i);
             });
             crate::ce::leave(vm, &h);
             r?;
@@ -878,7 +947,13 @@ fn option_text(d: &bb_dom::Document, o: bb_dom::NodeId) -> String {
     let mut s = String::new();
     for x in d.descendants(o) {
         if let NodeData::Text(t) = &d.node(x).data {
-            if !d.ancestors(x).take_while(|&a| a != o).any(|a| d.is_html(a, "script")) {
+            // Not inside an HTML or SVG script element.
+            let script = |a: bb_dom::NodeId| {
+                d.element(a).is_some_and(|e| {
+                    e.name == "script" && matches!(e.ns, bb_dom::Namespace::Html | bb_dom::Namespace::Svg)
+                })
+            };
+            if !d.ancestors(x).take_while(|&a| a != o).any(script) {
                 s.push_str(t);
             }
         }
@@ -887,6 +962,23 @@ fn option_text(d: &bb_dom::Document, o: bb_dom::NodeId) -> String {
 }
 
 pub fn setup_option(vm: &mut Vm, proto: ObjRef) {
+    // HTML §4.10.10: the form of the select that is its parent (or its optgroup parent's
+    // parent), else null.
+    attr(
+        vm,
+        proto,
+        "form",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLOptionElement)?;
+            let f = with_doc(vm, &h, n.doc, |d| {
+                let parent = d.parent(n.id)?;
+                let select = if d.is_html(parent, "optgroup") { d.parent(parent)? } else { parent };
+                d.is_html(select, "select").then(|| d.form_owner(select)).flatten()
+            })?;
+            wrap_opt(vm, &h, f.map(|f| n.with(f)))
+        },
+        None,
+    );
     attr(
         vm,
         proto,
@@ -944,7 +1036,6 @@ pub fn setup_option(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    attr(vm, proto, "form", form_attr, None);
 }
 
 /// HTMLFieldSetElement (§4.10.15): `elements`, `form`, `type`.
@@ -1055,6 +1146,20 @@ pub fn setup_legend(vm: &mut Vm, proto: ObjRef) {
                 d.parent(n.id).filter(|&p| d.is_html(p, "fieldset")).and_then(|p| d.form_owner(p))
             })?;
             wrap_opt(vm, &h, f.map(|f| n.with(f)))
+        },
+        None,
+    );
+}
+
+/// HTMLDataListElement `options` (HTML §4.10.8): its option descendants.
+pub fn setup_datalist(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "options",
+        |vm, c| {
+            let (h, n) = el(vm, &c, C::HTMLDataListElement)?;
+            collection(vm, &h, CollKind::Filtered(n, crate::host::DescFilter::Options), Some((17, n.pack())))
         },
         None,
     );

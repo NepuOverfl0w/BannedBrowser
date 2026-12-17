@@ -148,8 +148,10 @@ impl Document {
     }
 
     /// §4.10.7 display size.
-    fn display_size(&self, select: NodeId) -> u64 {
-        match self.attr(select, "size").and_then(parse_non_negative_integer) {
+    /// §4.10.7 the select's display size: its `size` if greater than zero, else 4 with
+    /// `multiple` and 1 without.
+    pub(crate) fn display_size(&self, select: NodeId) -> u64 {
+        match self.attr(select, "size").and_then(parse_non_negative_integer).filter(|&n| n > 0) {
             Some(n) => n,
             None if self.attr(select, "multiple").is_some() => 4,
             None => 1,
@@ -258,6 +260,27 @@ impl Document {
         self.queue_selectedcontent_update(select);
         self.run_select_microtasks();
         true
+    }
+
+    /// HTML §4.10.7 setting `selectedIndex`: no option stays selected but the one at `index`
+    /// (if any), which becomes dirty. The selectedness setting algorithm doesn't run, so a
+    /// drop-down box can end up with nothing selected.
+    pub fn set_selected_index(&mut self, select: NodeId, index: Option<usize>) {
+        let options = self.list_of_options(select);
+        let before: Vec<bool> = options.iter().map(|&o| self.option_selectedness(o)).collect();
+        for o in &options {
+            self.select_state.selected.remove(o);
+        }
+        if let Some(&o) = index.and_then(|i| options.get(i)) {
+            self.select_state.selected.insert(o);
+            self.select_state.dirty.insert(o);
+        }
+        let after: Vec<bool> = options.iter().map(|&o| self.option_selectedness(o)).collect();
+        if before != after {
+            self.generation += 1;
+            self.queue_selectedcontent_update(select);
+            self.run_select_microtasks();
+        }
     }
 
     /// HTML §4.10.10 the Option() constructor's last step: an option not in any select gets
@@ -456,14 +479,21 @@ impl Document {
             return;
         }
         let connected = self.is_connected(node);
+        // Options inserted together go last to first, so that of several selected ones the
+        // last stays selected (the selectedness setting algorithm's "last selected wins").
+        let options: Vec<NodeId> =
+            nodes.iter().rev().copied().filter(|&n| self.is_html(n, "option")).collect();
+        for n in options {
+            let selects = self.update_option_nearest_select(n);
+            if connected {
+                for s in selects {
+                    self.queue_selectedcontent_update(s);
+                }
+            }
+        }
         for &n in &nodes {
             if self.is_html(n, "option") {
-                let selects = self.update_option_nearest_select(n);
-                if connected {
-                    for s in selects {
-                        self.queue_selectedcontent_update(s);
-                    }
-                }
+                continue;
             } else {
                 let select = self.recalculate_selectedcontent_disabledness(n);
                 if !connected || self.select_state.sc_disabled.contains(&n) {

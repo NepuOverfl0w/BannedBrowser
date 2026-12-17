@@ -83,7 +83,7 @@ fn select_index_setters_replace_pad_and_remove_options_in_the_actual_tree() {
         var replaced=select[0]===replacement && replacement.parentNode.localName==='optgroup';
         select[1]=null;
         var descriptor=Object.getOwnPropertyDescriptor(select,'0');
-        replaced && select.length===4 && select[3]===appended && select.last===appended &&
+        replaced && select.length===4 && select[3]===appended && select.namedItem('last')===appended && select.last===undefined &&
           select[1].textContent==='' && descriptor.writable && descriptor.enumerable &&
           descriptor.configurable && Reflect.deleteProperty(select,'0')===false &&
           Array.from(select).map(function(option){return option.textContent}).join(',')==='R,,,L'

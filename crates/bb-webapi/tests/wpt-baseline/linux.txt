@@ -670,9 +670,6 @@ dom/nodes/moveBefore/selection-preserve.html	moveBefore move intersecting nodes 
 dom/nodes/moveBefore/selection-preserve.html	moveBefore resets selection that enters a subtree, when the whole selection is moved
 dom/nodes/moveBefore/selection-preserve.html	moveBefore selection is not preserved, especially when underlying range gets inverted
 dom/nodes/moveBefore/selection-preserve.html	moveBefore should not reset selection with preceding text
-dom/nodes/namespaced-attribute-mutations.html	A namespaced multiple attribute does not reset a select
-dom/nodes/namespaced-attribute-mutations.html	A namespaced selected attribute does not change an option's selectedness
-dom/nodes/namespaced-attribute-mutations.html	A namespaced size attribute does not reset a select
 dom/nodes/node-creation-realm.html	DOMImplementation.createDocument() creates the document in the target realm
 dom/nodes/node-creation-realm.html	DOMImplementation.createHTMLDocument() creates the document and its contents in the target realm
 dom/nodes/node-creation-realm.html	Document.createAttribute() creates a node in the target document's realm
@@ -3560,21 +3557,6 @@ html/semantics/forms/customizable-combobox/customizable-combobox-pointer-behavio
 html/semantics/forms/customizable-combobox/customizable-combobox-pointer-behavior.tentative.html	touch: activating an option in a combobox should set the text of the input element.
 html/semantics/forms/customizable-combobox/customizable-combobox-popover-exception.tentative.html	Datalist popover should not show when an exception is encountered when showing the popover.
 html/semantics/forms/customizable-combobox/datalist-popover.tentative.html	Focusing input should show datalist as a popover.
-html/semantics/forms/form-control-infrastructure/form.html	output.form
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] A control that is not in the document but has the form attribute set is associated with the nearest ancestor form if one exists
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Basic form association - control with no form attribute is associated with ancestor
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Changing form attibute of control resets form owner to correct form
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Control whose form attribute is an empty string has no form owner
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Control whose form attribute is an empty string has no form owner even when form with empty attribute is present
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Control's form attribute must be a case sensitive match for the form's id
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Form owner is reset to null when control's form attribute is set to an ID that does not exist in the document
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Moving a control with form attribute within the document does not change the form owner
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Removing form id from a control resets the form owner to ancestor
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Removing the form owner of a control with form attribute resets the form owner to null
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] Setting the form attribute of a control to the id of a non-ancestor form works
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] When form element with same ID as the control's form attribute is inserted earlier in tree order, the form owner is changed to the inserted form
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] When non-form element with same ID as the control's form attribute is inserted earlier in tree order, the control does not have a form owner
-html/semantics/forms/form-control-infrastructure/form_attribute.html	[OUTPUT] When the id of a non-ancestor form changes from not being a match for the form attribute to being a match, the control's form owner is reset
 html/semantics/forms/form-submission-0/action-encoding.html	Encoding of form action URL
 html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	*
 html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	Verifies that one form used to target multiple frames in succession navigates all of them.
@@ -3682,8 +3664,6 @@ html/semantics/forms/the-button-element/controls-inside-link-activation.tentativ
 html/semantics/forms/the-button-element/controls-inside-link-activation.tentative.html	Link that gains href during click on <button> is followed
 html/semantics/forms/the-button-element/controls-inside-link-activation.tentative.html	Link that gains href during click on <input> is followed
 html/semantics/forms/the-button-element/controls-inside-link-activation.tentative.html	Link that gains href during click on a <span> is followed
-html/semantics/forms/the-datalist-element/datalistoptions.html	options label/value
-html/semantics/forms/the-datalist-element/input-list-detached.html	The list getter finds a datalist in a detached element tree
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	auto border-box
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	auto content-box
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	max-content border-box
@@ -3691,7 +3671,6 @@ html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	max-conte
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	min-content border-box
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	min-content content-box
 html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html	An action URL should be resolved relative to the document's base URL (not the document's URL)
-html/semantics/forms/the-form-element/form-attribute-form-owner.html	`form` property of elements connected via 'form' attribute is correct
 html/semantics/forms/the-form-element/form-nameditem.html	The form attribute should be taken into account for named getters (multiple elements)
 html/semantics/forms/the-input-element/change-set-value.html	Change event when restoring pre-focused value then setting it again
 html/semantics/forms/the-input-element/change-to-empty-value.html	Change event when clearing an input
@@ -3755,7 +3734,6 @@ html/semantics/forms/the-input-element/email-value-idn.html	IDN domain in parser
 html/semantics/forms/the-input-element/email-value-idn.html	IDN domain is converted when type changes to email
 html/semantics/forms/the-input-element/email-value-idn.html	IDN domains in multiple email value attribute are converted to ASCII
 html/semantics/forms/the-input-element/hidden-charset-case-sensitive.html	keyword _charset_
-html/semantics/forms/the-input-element/hidden.html	list attribute must return null for hidden
 html/semantics/forms/the-input-element/image-width-height.html	*
 html/semantics/forms/the-input-element/image-width-height.html	SVG image with a natural aspect ratio only
 html/semantics/forms/the-input-element/image-width-height.html	SVG image with a natural aspect ratio only, and a width attribute
@@ -3790,12 +3768,6 @@ html/semantics/forms/the-input-element/image-width-height.html	width and height 
 html/semantics/forms/the-input-element/image-width-height.html	width and height attributes
 html/semantics/forms/the-input-element/image-width-height.html	width attribute only
 html/semantics/forms/the-input-element/input-disabled-fieldset-dynamic.html	input-disabled-fieldset-dynamic
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return null if it has no list attribute
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return null if the list attribute is a non-datalist's id
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return null if the list attribute is no element's id
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return null if the list attribute is used in a non-datalist earlier than a datalist
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return the datalist with that id
-html/semantics/forms/the-input-element/input-list.html	getting .list of input must return the datalist with that id even if a later non-datalist also has the id
 html/semantics/forms/the-input-element/input-type-button.html	label value
 html/semantics/forms/the-input-element/input-type-checkbox-switch-activation.window.js	A required switch suffers from being missing while it is off
 html/semantics/forms/the-input-element/input-type-checkbox-switch-activation.window.js	A switch contributes to form data like a checkbox
@@ -3876,15 +3848,11 @@ html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts ac
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=time> should not cancel selection
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=url> should not cancel selection
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=week> should not cancel selection
-html/semantics/forms/the-input-element/text.html	list attribute must return null for search
-html/semantics/forms/the-input-element/text.html	list attribute must return null for text
 html/semantics/forms/the-input-element/type-change-in-keypress-listener.html	characters are not dropped when type changes to password during keypress
 html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html	Control should be :active on mousedown when clicking the label twice in succession.
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label.click() is not trusted
-html/semantics/forms/the-option-element/option-form.html	form
-html/semantics/forms/the-option-element/option-text-recurse.html	option.text should not recurse into SVG script elements
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Base appearance listbox selects should not be focusable.
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select multiple>
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select size=4>
@@ -3920,7 +3888,6 @@ html/semantics/forms/the-select-element/customizable-select/base-appearance-inhe
 html/semantics/forms/the-select-element/customizable-select/button-in-popover.html	Buttons in the popover should be rendered and should not close the popover when clicked.
 html/semantics/forms/the-select-element/customizable-select/button-in-popover.html	Non-interactive content in the popover should not close the popover when clicked.
 html/semantics/forms/the-select-element/customizable-select/checkmark-animation.html	::checkmark pseudo-element animates
-html/semantics/forms/the-select-element/customizable-select/nested-options.html	Showing the popup with nested <option>s should not crash.
 html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup-wrapper.html	:disabled matches option in wrapper inside disabled optgroup
 html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup-wrapper.html	:disabled updates dynamically when optgroup disabled changes with wrapper
 html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup-wrapper.html	selectedness setting algorithm skips wrapped options in disabled optgroup
@@ -3928,38 +3895,7 @@ html/semantics/forms/the-select-element/customizable-select/option-disabled-optg
 html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup.html	nesting options and optgroups in disabled select
 html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup.html	options should check ancestor optgroup for disabled state.
 html/semantics/forms/the-select-element/customizable-select/option-form-ancestor-select.html	option.form should look up the ancestor chain for a select element to get its form from.
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: cloning a select with selected options in a wrapper
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a select with innerHTML does not select an option later
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a selected option followed by a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a selected option into a wrapper
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a selected option into an optgroup
 html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a selected option into selectedcontent does not select it
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a wrapper with a selected option followed by a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a wrapper with a selected option into a select that is not connected
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting a wrapper with a selected option updates selectedcontent
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: inserting nested wrappers with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: moving a wrapper with a selected option into the select
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: moving an ancestor of the select does not select an option later
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: parsing a selected option in wrappers after a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: setting innerHTML of a wrapper to a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	drop-down box: setting innerHTML to a selected option followed by a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: cloning a select with selected options in a wrapper
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a select with innerHTML does not select an option later
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a selected option followed by a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a selected option into a wrapper
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a selected option into an optgroup
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a wrapper with a selected option followed by a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting a wrapper with a selected option into a select that is not connected
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: inserting nested wrappers with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: moving a wrapper with a selected option into the select
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: moving an ancestor of the select does not select an option later
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: parsing a selected option in wrappers after a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: setting innerHTML of a wrapper to a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	list box: setting innerHTML to a selected option followed by a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	multiple: inserting a wrapper with a selected option
-html/semantics/forms/the-select-element/customizable-select/option-selectedness-wrapper.html	multiple: parsing a selected option in wrappers after a selected option
 html/semantics/forms/the-select-element/customizable-select/picker-icon-animation.html	::picker-icon pseudo-element animates
 html/semantics/forms/the-select-element/customizable-select/placeholder-label-option-wrapper.html	An option inside a wrapper element can be the placeholder label option.
 html/semantics/forms/the-select-element/customizable-select/placeholder-label-option-wrapper.html	Selecting past the wrapped placeholder label option validates the select.
@@ -4046,8 +3982,6 @@ html/semantics/forms/the-select-element/customizable-select/select-optgroup-tabi
 html/semantics/forms/the-select-element/customizable-select/select-option-arrow-scroll.optional.html	bottomofdocument: Arrow keys on options should not scroll the document.
 html/semantics/forms/the-select-element/customizable-select/select-option-arrow-scroll.optional.html	topofdocument: Arrow keys on options should not scroll the document.
 html/semantics/forms/the-select-element/customizable-select/select-option-hover-styles.html	Hover styles should be present for appearance:base-select options.
-html/semantics/forms/the-select-element/customizable-select/select-options-id.html	Options in wrapper div in multiple should work after re-parsing and re-attaching.
-html/semantics/forms/the-select-element/customizable-select/select-options-id.html	Options in wrapper div should still work when the multiple attribute is added.
 html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html	Picking an option that is already selected sets its dirtiness.
 html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html	Picking an option that is not selected sets its dirtiness.
 html/semantics/forms/the-select-element/customizable-select/select-pick-option-keydown.html	Canceling keypress does not prevent an option from being picked.
@@ -4090,17 +4024,6 @@ html/semantics/forms/the-select-element/customizable-select/select-pseudo-open.h
 html/semantics/forms/the-select-element/customizable-select/select-synthetic-events.html	custombutton: Synthetic events should not trigger behaviors of select element.
 html/semantics/forms/the-select-element/customizable-select/select-synthetic-events.html	defaultbutton: Synthetic events should not trigger behaviors of select element.
 html/semantics/forms/the-select-element/customizable-select/select-type-to-search.tentative.html	Type to search should focus but not select an option until selection is confirmed.
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that HTMLOption.selected updates select.value and select.selectedOptions
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that HTMLOption.value updates select.value
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that HTMLselect with no options has empty string for value and null for selectedOption
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that option parts in a slotted-in listbox are reflected in the value property
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that slotted-in selected-value part is updated to value of select
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that value and selectedOption are correctly updated
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test that value and selectedOption are updated when options are removed
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test value and selectedOption when value is null
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test value and selectedOption when value is undefined
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test value and selectedOption with HTMLOptionElement element option parts
-html/semantics/forms/the-select-element/customizable-select/select-value-selectedOption.html	Test value with non-HTMLOptionElement elements labeled as parts
 html/semantics/forms/the-select-element/customizable-select/select-vertical-writing-mode-navigation.optional.html	*
 html/semantics/forms/the-select-element/customizable-select/select-vertical-writing-mode-navigation.optional.html	sideways-lr: Down/Up keys navigate as secondary axis
 html/semantics/forms/the-select-element/customizable-select/select-vertical-writing-mode-navigation.optional.html	sideways-lr: Right/Left keys navigate as primary axis
@@ -4131,7 +4054,6 @@ html/semantics/forms/the-select-element/customizable-select/selectedcontent-omit
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting a select that already contains options updates its selectedcontent once.
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting an option followed by selectedcontent updates selectedcontent once.
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting an option followed by selectedcontent while an update is pending updates the selectedcontent once.
-html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting an option that causes another option to be selected updates selectedcontent.
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting an option that changes selectedness followed by selectedcontent updates every selectedcontent once.
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting multiple options together updates selectedcontent once.
 html/semantics/forms/the-select-element/customizable-select/selectedcontent-option-insertion.html	Inserting selectedcontent followed by an option that changes selectedness updates every selectedcontent once.
@@ -4174,20 +4096,7 @@ html/semantics/forms/the-select-element/filterable-select/filterable-select-keyb
 html/semantics/forms/the-select-element/filterable-select/filterable-select-keyboard-behavior.tentative.html	nested input in dropdown select: Keyboard behavior for filterable select.
 html/semantics/forms/the-select-element/filterable-select/filterable-select-keyboard-behavior.tentative.html	nested input in listbox select: Keyboard behavior for filterable select.
 html/semantics/forms/the-select-element/filterable-select/select-beforefilter.tentative.html	beforefilter event for customizable combobox.
-html/semantics/forms/the-select-element/inserted-or-removed.html	If an OPTION says it is selected, it should be selected after it is inserted.
-html/semantics/forms/the-select-element/inserted-or-removed.html	The last selected OPTION should win; Inserted by DOM API
-html/semantics/forms/the-select-element/inserted-or-removed.html	The last selected OPTION should win; Inserted by innerHTML
-html/semantics/forms/the-select-element/inserted-or-removed.html	The last selected OPTION should win; Inserted by jQuery append()
-html/semantics/forms/the-select-element/inserted-or-removed.html	The last selected OPTION should win; Inserted by parser
-html/semantics/forms/the-select-element/option-selectedness-script-mutation.html	multi-select keeps multiple selected options when selected attribute changes from script
-html/semantics/forms/the-select-element/option-selectedness-script-mutation.html	multi-select responds to option.selected without selected attribute reflection
-html/semantics/forms/the-select-element/option-selectedness-script-mutation.html	single-select responds to removing selected attribute from script
-html/semantics/forms/the-select-element/option-selectedness-script-mutation.html	single-select responds to setting option.selected from script
-html/semantics/forms/the-select-element/option-selectedness-script-mutation.html	single-select responds to setting selected attribute from script
 html/semantics/forms/the-select-element/options-length-too-large.html	*
-html/semantics/forms/the-select-element/options-length-too-large.html	select options.length too large
-html/semantics/forms/the-select-element/options-length-too-large.html	select options.length too large 1
-html/semantics/forms/the-select-element/options-length-too-large.html	select options.length too large 2
 html/semantics/forms/the-select-element/select-attribute-change-reset.html	Removing an optgroup's disabled attribute selects the option inside it.
 html/semantics/forms/the-select-element/select-clear-reappend.tentative.html	select.value should stay the same after clearing and re-appending options.
 html/semantics/forms/the-select-element/select-click-does-not-open-picker.html	Synthetic click events do not open select picker
@@ -4203,53 +4112,15 @@ html/semantics/forms/the-select-element/select-label-click.tentative.html	Clicki
 html/semantics/forms/the-select-element/select-listbox-touch.optional.html	Using touch inputs should not deselect other options in a listbox <select multiple>.
 html/semantics/forms/the-select-element/select-many-options.tentative.html	The popover should be bottom left positioned
 html/semantics/forms/the-select-element/select-multiple-resize-does-not-autoscroll.html	Resizing <select multiple> should not autoscroll the listbox.
-html/semantics/forms/the-select-element/select-multiple.html	Removing multiple attribute reduces the number of selected OPTIONs to 1
-html/semantics/forms/the-select-element/select-named-getter.html	Empty string name
-html/semantics/forms/the-select-element/select-named-getter.html	Option with id
-html/semantics/forms/the-select-element/select-named-getter.html	Option with name
-html/semantics/forms/the-select-element/select-named-getter.html	Option with name and id
 html/semantics/forms/the-select-element/select-option-display-inherit.tentative.html	display:inherit on option in multiple select computes to contents
 html/semantics/forms/the-select-element/select-option-display-inherit.tentative.html	display:inherit on option in single select computes to contents
 html/semantics/forms/the-select-element/select-option-focusable.tentative.html	Validate <option> is focusable when is a descendant of <select>
 html/semantics/forms/the-select-element/select-required-attribute.tentative.html	Test required attribute
-html/semantics/forms/the-select-element/select-selectedOptions-and-selected.html	HTMLSelectElement's selectedOptions and HTMLOptionElement's selected
-html/semantics/forms/the-select-element/select-selectedOptions-and-value.html	`HTMLSelectElement.selectedOptions` is correctly updated when `HTMLSelectElement.value` changes
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select> containing <hr><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select> containing <option><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select> containing <select><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><div><optgroup><div> containing <hr><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><div><optgroup><div> containing <optgroup><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><div><optgroup><div> containing <option><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><div><optgroup><div> containing <select><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><optgroup> containing <hr><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><optgroup> containing <optgroup><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><optgroup> containing <option><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.js	<select><optgroup> containing <select><option selected>
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions should not go stale when a form reset runs the selectedness setting algorithm on a script-created select
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions should not go stale when the selectedness setting algorithm runs on a script-created select
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions should return `HTMLCollection` instance
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions should return the same object after selection changes - [SameObject]
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions using the 'multiple' attribute with no selected options
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions using the 'multiple' attribute with two selected options
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions with no selected option
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions with one selected option
-html/semantics/forms/the-select-element/select-selectedOptions.html	.selectedOptions without the 'multiple' attribute but more than one selected option should return the last one
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking an option in a list box sets its dirtiness
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking an option in a select with multiple sets its dirtiness
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking the selected option in a list box sets its dirtiness
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Typing to select an option in a dropdown box sets its dirtiness
-html/semantics/forms/the-select-element/select-validity.html	Validation on selects with display size set as more than one
-html/semantics/forms/the-select-element/selected-index.html	removing a non-selected option with nothing selected asks for a reset
-html/semantics/forms/the-select-element/selected-index.html	set selectedIndex=-1
 html/semantics/forms/the-select-element/show-picker-being-cv-hidden.html	select showPicker() throws when content-visibility hidden
-html/semantics/forms/the-select-element/show-picker-being-rendered.html	select showPicker() throws when not being rendered
-html/semantics/forms/the-select-element/show-picker-cross-origin-iframe.html	Test showPicker() called from cross-origin iframe 1
-html/semantics/forms/the-select-element/show-picker-cross-origin-iframe.html	Test showPicker() called from cross-origin iframe 3
-html/semantics/forms/the-select-element/show-picker-disabled.html	select showPicker() throws when disabled
-html/semantics/forms/the-select-element/show-picker-multiple.html	select showPicker() does not throw when called on a <select multiple>
-html/semantics/forms/the-select-element/show-picker-size.html	select showPicker() does not throw when called on a <select size="4">
-html/semantics/forms/the-select-element/show-picker-user-gesture.html	select showPicker() does not throw when user activation is active.
-html/semantics/forms/the-select-element/show-picker-user-gesture.html	select showPicker() requires a user gesture
 html/semantics/forms/the-textarea-element/change-to-empty-value.html	Change event when clearing a textarea
 html/semantics/forms/the-textarea-element/textarea-placeholder-lineheight.html	Bounding rect height for textarea must be the same as line-height
 html/semantics/forms/the-textarea-element/wrap-enumerated-ascii-case-insensitive.html	keywords
@@ -6340,8 +6211,6 @@ shadow-dom/focus/text-selection-with-delegatesFocus.html	shadow root has selecta
 shadow-dom/imperative-slot-api-cross-shadow-root.html	HTMLSlotElement.assign drops DidSlotChange for previous_slot in different shadow root
 shadow-dom/imperative-slot-initial-fallback.html	Unassigned imperative slot can render element as the initial fallback
 shadow-dom/imperative-slot-initial-fallback.html	Unassigned imperative slot can render text node as the initial fallback
-shadow-dom/input-element-list.html	Input element's list attribute should point to the datalist element in Shadow DOM.
-shadow-dom/input-element-list.html	Input element's list attribute should point to the datalist element.
 shadow-dom/leaktests/html-collection.html	document.all should not contain shadow nodes
 shadow-dom/leaktests/selection.html	selection API should not leak nodes in Shadow DOM.
 shadow-dom/offsetParent-across-shadow-boundaries.html	offsetParent must find the first offset parent which is a shadow-including ancestor of the context object even some shadow tree of closed mode did not have any offset parent
@@ -6459,6 +6328,7 @@ shadow-dom/reference-target/tentative/popovertarget.html	Shadow root reference t
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	button.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	fieldset.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	input.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
+shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	input.list has reflection behavior ReflectsHostReadOnly when pointing to datalist with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to button with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to input with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to meter with reference target with imperative setup
@@ -6467,12 +6337,14 @@ shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to select with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to textarea with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	object.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
+shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	output.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	select.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection-imperative-setup.html	textarea.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target with imperative setup
 shadow-dom/reference-target/tentative/property-reflection.html	The .labels property of the referenced input element should point to the referencing label element
 shadow-dom/reference-target/tentative/property-reflection.html	button.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	fieldset.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	input.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
+shadow-dom/reference-target/tentative/property-reflection.html	input.list has reflection behavior ReflectsHostReadOnly when pointing to datalist with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to button with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to input with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to meter with reference target
@@ -6481,6 +6353,7 @@ shadow-dom/reference-target/tentative/property-reflection.html	label.control has
 shadow-dom/reference-target/tentative/property-reflection.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to select with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	label.control has reflection behavior ReflectsHostReadOnly when pointing to textarea with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	object.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
+shadow-dom/reference-target/tentative/property-reflection.html	output.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	select.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
 shadow-dom/reference-target/tentative/property-reflection.html	textarea.form has reflection behavior ReflectsHostReadOnly when pointing to form with reference target
 shadow-dom/reference-target/tentative/reference-target-basics.html	<template> shadowrootreferencetarget sets referenceTarget on shadow root
@@ -6514,8 +6387,6 @@ shadow-dom/untriaged/events/retargeting-relatedtarget/test-003.html	A_05_02_03_T
 shadow-dom/untriaged/html-elements-in-shadow-trees/html-forms/test-003.html	A_08_02_03_T01
 shadow-dom/untriaged/html-elements-in-shadow-trees/inert-html-elements/test-002.html	A_08_01_02_T01
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/dom-tree-accessors-001.html	Elements in a shadow tree should not be accessible from owner document's "all" attribute.
-shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-005.html	A_04_01_05_T02
-shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-007.html	A_04_01_07_T02
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-011.html	A_04_01_11_T2
 shadow-dom/untriaged/styles/test-001.html	A_06_00_01_T01
 shadow-dom/untriaged/styles/test-001.html	A_06_00_01_T02

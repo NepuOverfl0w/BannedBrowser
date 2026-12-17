@@ -112,6 +112,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Selects (HTML §4.10.7): `selectedOptions`, `showPicker()` (which also needs the select to
+  be rendered), `datalist.options`, `input.list`, `option.form` (its select's form) and
+  `output.form`.
 - Forms (HTML §4.10): HTMLFormElement's indexed and named properties (its controls by id
   and name, then its img elements, then its past names map; named properties override the
   prototype's, so a control named "submit" hides `submit()`), HTMLFormControlsCollection and
@@ -998,6 +1001,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A select's `selectedIndex` and `value` setters leave only the chosen option selected (none
+  for -1 or an unknown value) instead of running the user's selection, which toggled in a
+  `multiple` select; options inserted together keep the last selected one; a select has no
+  named properties; `options.length` growing past 100,000 does nothing (shrinking works);
+  `size=0` is display size 1; and a list box (display size above 1) has no placeholder
+  label option, so a selected empty first option is a value.
+- `option.text` skips SVG `script` elements too.
 - Setting `option.selected` now sets the option's selectedness either way (false was ignored,
   and true toggled in a `multiple` select); the `Option()` constructor's `selected` argument
   wins over `defaultSelected`.
