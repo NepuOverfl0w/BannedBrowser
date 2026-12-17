@@ -60,6 +60,7 @@ mod pi_attrs;
 pub mod popover;
 pub mod port;
 pub mod preload;
+pub mod promise_ops;
 pub mod range;
 pub mod sanitizer;
 pub mod selection;

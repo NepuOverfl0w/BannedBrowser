@@ -768,14 +768,14 @@ impl Vm {
     ) -> JsResult<Option<Value>> {
         enum K {
             Closure,
-            Native(NativeFn, bool, bool),
+            Native(NativeFn, bool, bool, u32),
             Bound(ObjRef, Value, Vec<Value>),
             Proxy(bool, bool),
             None,
         }
         let k = match &self.heap.obj(f).kind {
             Kind::Function(_) => K::Closure,
-            Kind::Native(n) => K::Native(n.f, n.constructor, n.gc_safe),
+            Kind::Native(n) => K::Native(n.f, n.constructor, n.gc_safe, n.min_args),
             Kind::Bound(b) => K::Bound(b.target, b.this.clone(), b.args.clone()),
             Kind::Proxy(p) => K::Proxy(p.callable, p.constructor),
             _ => K::None,
@@ -804,7 +804,7 @@ impl Vm {
                     self.type_error("not a function")
                 }
             }
-            K::Native(nf, ctor, gc_safe) => {
+            K::Native(nf, ctor, gc_safe, min_args) => {
                 if new_target.is_some() && !ctor {
                     return self.type_error("not a constructor");
                 }
@@ -820,6 +820,15 @@ impl Vm {
                 if self.realm_dropped(nr) || !self.switch_realm(nr) {
                     self.nested -= 1;
                     return self.type_error("the realm of this function is gone");
+                }
+                // Too few arguments for a host's operation: a TypeError from its realm.
+                if (args.len() as u32) < min_args {
+                    let s = if min_args == 1 { "" } else { "s" };
+                    let msg = format!("{min_args} argument{s} required, but only {} present", args.len());
+                    let r = self.type_error(&msg);
+                    self.switch_realm(saved);
+                    self.nested -= 1;
+                    return r;
                 }
                 let caller = std::mem::replace(&mut self.caller_realm, saved);
                 // A GC-safe native's `this` and arguments are rooted, and the run it calls

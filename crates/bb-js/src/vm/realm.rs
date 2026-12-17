@@ -209,6 +209,7 @@ pub fn init(vm: &mut Vm) {
             gc_safe: false,
             slots: Vec::new(),
             realm: vm.cur_realm,
+            min_args: 0,
         })),
     ));
     vm.realm.function_proto = function_proto;
@@ -304,12 +305,27 @@ pub fn native_with(
     let fp = vm.realm.function_proto;
     let o = vm.heap.alloc(Object::new(
         Some(fp),
-        Kind::Native(Box::new(Native { f, constructor, gc_safe: false, slots, realm: vm.cur_realm })),
+        Kind::Native(Box::new(Native {
+            f,
+            constructor,
+            gc_safe: false,
+            slots,
+            realm: vm.cur_realm,
+            min_args: 0,
+        })),
     ));
     let obj = vm.heap.obj_mut(o);
     obj.props.insert(PropKey::lit("length"), Prop::data(Value::Number(length as f64), false, false, true));
     obj.props.insert(PropKey::lit("name"), Prop::data(Value::str(name), false, false, true));
     o
+}
+
+/// Make native function `f` throw a TypeError when called with fewer than `n` arguments,
+/// before it runs (a host's WebIDL operations: WebIDL §3.7.6 overload resolution).
+pub fn set_min_args(vm: &mut Vm, f: ObjRef, n: u32) {
+    if let Kind::Native(native) = &mut vm.heap.obj_mut(f).kind {
+        native.min_args = n;
+    }
 }
 
 /// A method: writable, non-enumerable, configurable (§18).

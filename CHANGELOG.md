@@ -115,6 +115,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WebIDL operations called with fewer arguments than their shortest overload takes throw a
+  TypeError before they run (WebIDL §3.7.6): bb-js natives carry a minimum argument count,
+  which `bb-webapi`'s operation helper sets to the operation's length.
 - Directionality (HTML §3.2.6.4) and the `:dir()` pseudo-class: an element's `dir`, `dir=auto`
   from the first strong character of its text (skipping bdi, script, style, textarea and
   elements with their own `dir`, and taking the host's direction at a slot) or of a text

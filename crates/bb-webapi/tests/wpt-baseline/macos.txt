@@ -263,7 +263,6 @@ custom-elements/upgrading/upgrade-custom-element-error-event.html	customized bui
 custom-elements/upgrading/upgrade-custom-element-error-event.html	customized built-in: exception thrown in constructor is reported to definition's global
 dom/abort/abort-signal-any.any.js	Abort events for AbortSignal.any() signals fire in the right order (using AbortController)
 dom/abort/abort-signal-any.any.js#worker	Abort events for AbortSignal.any() signals fire in the right order (using AbortController)
-dom/events/CustomEvent.html	First parameter to initCustomEvent should be mandatory.
 dom/events/Event-dispatch-click.html	*
 dom/events/Event-dispatch-click.html	pick the first with activation behavior <a href>
 dom/events/Event-dispatch-on-disabled-elements.html	*
@@ -278,7 +277,6 @@ dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <F
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <INPUT type=checkbox></INPUT> of parent <INPUT type=radio></INPUT>, only child should be activated.
 dom/events/Event-dispatch-throwing-multiple-globals.html	exception thrown in event listener function should result in error event on listener's global
 dom/events/Event-dispatch-throwing-multiple-globals.html	exception thrown in event listener interface object should result in error event on listener's global
-dom/events/Event-initEvent.html	First parameter to initEvent should be mandatory.
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with default values)
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with non-default values)
 dom/events/Event-subclasses-constructors.html	WheelEvent constructor (empty argument)
@@ -483,15 +481,12 @@ dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.o
 dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/2000/svg namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	iframe.sandbox in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/lists/DOMTokenList-coverage-for-attributes.html	link.sizes in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
-dom/nodes/CharacterData-appendData.html	Comment.appendData()
-dom/nodes/CharacterData-appendData.html	Text.appendData()
 dom/nodes/CharacterData-surrogates.html	Comment.deleteData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.insertData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.replaceData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Text.deleteData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Text.insertData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Text.replaceData() splitting and creating surrogate pairs
-dom/nodes/DOMImplementation-createDocument.html	createDocument with missing arguments
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content into browsing-context document
 dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js	adoptNode() template.content: adopts fragment + children, returns it
 dom/nodes/Document-adoptNode.html	Adopting an Element should adopt its Attr nodes.
@@ -1722,7 +1717,6 @@ html/canvas/element/2d.text-root-font-relative-units.html	font: rex resolves aga
 html/canvas/element/2d.text-root-font-relative-units.html	font: ric resolves against the root element
 html/canvas/element/2d.text-root-font-relative-units.html	font: save and restore keep the root-resolved font of each saved state
 html/canvas/element/canvas-context/2d.canvas.context.extraargs.create.html	The 2D context doesn't throw with extra getContext arguments (new context)
-html/canvas/element/canvas-context/2d.canvas.context.invalid.args.html	Calling getContext with invalid arguments.
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.decimal.html	Parsing of non-negative integers
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.percent.html	Parsing of non-negative integers
 html/canvas/element/canvas-host/2d.canvas.host.size.attributes.parse.plus.html	Parsing of non-negative integers
@@ -5613,29 +5607,16 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingC
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling arcTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling bezierCurveTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling clearRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling createImageData(ImageData) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling createImageData(long, long, optional ImageDataSettings) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling drawFocusIfNeeded(Element) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling drawFocusIfNeeded(Path2D, Element) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling ellipse(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, optional boolean) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling fillRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling fillText(DOMString, unrestricted double, unrestricted double, optional unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling getImageData(long, long, long, long, optional ImageDataSettings) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling isPointInPath(Path2D, unrestricted double, unrestricted double, optional CanvasFillRule) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling isPointInPath(unrestricted double, unrestricted double, optional CanvasFillRule) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling isPointInStroke(Path2D, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling isPointInStroke(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling lineTo(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling measureText(DOMString) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling moveTo(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling quadraticCurveTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling rect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling rotate(unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling roundRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double, optional (unrestricted double or DOMPointInit or sequence<(unrestricted double or DOMPointInit)>)) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling scale(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling strokeRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling strokeText(DOMString, unrestricted double, unrestricted double, optional unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling transform(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling translate(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "drawFocusIfNeeded(Element)" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "drawFocusIfNeeded(Path2D, Element)" with the proper type
@@ -5661,11 +5642,7 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher int
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: operation requestClose()
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CustomElementRegistry interface: operation whenDefined(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CustomStateSet interface: setlike<DOMString>
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	DOMStringList interface: calling contains(DOMString) on location.ancestorOrigins with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	DOMStringList interface: calling item(unsigned long) on location.ancestorOrigins with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	DataTransfer interface: operation setDragImage(Element, long, long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: calling insertAdjacentHTML(DOMString, (TrustedHTML or DOMString)) on document.createElement("div") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: calling insertAdjacentHTML(DOMString, (TrustedHTML or DOMString)) on document.createElement("noscript") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("div") must inherit property "innerHTML" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("div") must inherit property "outerHTML" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("noscript") must inherit property "innerHTML" with the proper type
@@ -5681,11 +5658,8 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interfa
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: window.external must inherit property "AddSearchProvider()" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: window.external must inherit property "IsSearchProviderInstalled()" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External must be primary interface of window.external
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	History interface: calling pushState(any, DOMString, optional USVString?) on window.history with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	History interface: calling replaceState(any, DOMString, optional USVString?) on window.history with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: attribute pixelFormat
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: new ImageData(10, 10) must inherit property "pixelFormat" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: calling assign(USVString) on window.location with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: calling replace(USVString) on window.location with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: stringifier
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "ancestorOrigins"
@@ -6037,15 +6011,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onstorage
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunhandledrejection
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunload
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling getItem(DOMString) on localStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling getItem(DOMString) on sessionStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling key(unsigned long) on localStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling key(unsigned long) on sessionStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling removeItem(DOMString) on localStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling removeItem(DOMString) on sessionStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling setItem(DOMString, DOMString) on localStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Storage interface: calling setItem(DOMString, DOMString) on sessionStorage with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	StorageEvent interface: calling initStorageEvent(DOMString, optional boolean, optional boolean, optional DOMString?, optional DOMString?, optional DOMString?, optional USVString, optional Storage?) on new StorageEvent("storage") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("track").track
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").addTextTrack("subtitles").cues
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").buffered
@@ -6207,9 +6172,6 @@ html/dom/idlharness.https.html?include=(Document|Window)	Document interface: att
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on documentWithHandlers with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on new Document() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling getElementsByName(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling getElementsByName(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling getElementsByName(DOMString) on new Document() with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTML(DOMString, optional SetHTMLOptions) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTMLUnsafe((TrustedHTML or DOMString), optional (ParseHTMLUnsafeOptions or TrustedHTMLParserOptions)) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandEnabled(DOMString) on documentWithHandlers with too few arguments must throw TypeError
@@ -6333,8 +6295,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: opera
 html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: operation namedItem(DOMString)
 html/dom/idlharness.https.html?include=HTML.+	HTMLAnchorElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLAreaElement interface: attribute relList
-html/dom/idlharness.https.html?include=HTML.+	HTMLButtonElement interface: calling setCustomValidity(DOMString) on document.createElement("button") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLCanvasElement interface: calling getContext(DOMString, optional any) on document.createElement("canvas") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocapitalize
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocorrect
@@ -6347,7 +6307,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.cr
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "writingSuggestions" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: document.createElement("embed") must inherit property "getSVGDocument()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: operation getSVGDocument()
-html/dom/idlharness.https.html?include=HTML.+	HTMLFormControlsCollection interface: calling namedItem(DOMString) on document.createElement("form").elements with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLFormElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: attribute sandbox
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "getSVGDocument()" with the proper type
@@ -6359,52 +6318,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: docume
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: new Image() must inherit property "controls" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: operation decode()
 html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: attribute size
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("button") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("checkbox") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("color") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("date") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("datetime-local") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("email") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("file") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("hidden") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("image") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("month") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("number") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("password") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("radio") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("range") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("reset") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("search") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("submit") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("tel") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("text") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("time") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("url") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on createInput("week") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setCustomValidity(DOMString) on document.createElement("input") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("button") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("checkbox") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("color") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("date") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("datetime-local") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("email") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("file") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("hidden") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("image") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("month") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("number") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("password") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("radio") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("range") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("reset") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("search") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("submit") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("tel") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("text") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("time") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("url") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on createInput("week") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLInputElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on document.createElement("input") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute blocking
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLLinkElement interface: document.createElement("link") must inherit property "sizes" with the proper type
@@ -6586,7 +6499,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operat
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation play()
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentDocument
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentWindow
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: calling setCustomValidity(DOMString) on document.createElement("object") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "contentDocument" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "contentWindow" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "getSVGDocument()" with the proper type
@@ -6594,15 +6506,10 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: opera
 html/dom/idlharness.https.html?include=HTML.+	HTMLOptionsCollection interface: calling remove(long) on document.createElement("select").options with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: attribute htmlFor
 html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: attribute type
-html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: calling setCustomValidity(DOMString) on document.createElement("output") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute blocking
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute innerText
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute textContent
-html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: calling supports(DOMString) on document.createElement("script") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: document.createElement("script") must inherit property "src" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLSelectElement interface: calling item(unsigned long) on document.createElement("select") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLSelectElement interface: calling namedItem(DOMString) on document.createElement("select") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLSelectElement interface: calling setCustomValidity(DOMString) on document.createElement("select") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface object length
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface object name
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface object
@@ -6610,15 +6517,8 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interfa
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?include=HTML.+	HTMLStyleElement interface: attribute blocking
-html/dom/idlharness.https.html?include=HTML.+	HTMLTableElement interface: calling deleteRow(long) on document.createElement("table") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLTableRowElement interface: calling deleteCell(long) on document.createElement("tr") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLTableSectionElement interface: calling deleteRow(long) on document.createElement("tbody") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLTableSectionElement interface: calling deleteRow(long) on document.createElement("tfoot") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLTableSectionElement interface: calling deleteRow(long) on document.createElement("thead") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLTemplateElement interface: attribute htmlFor
 html/dom/idlharness.https.html?include=HTML.+	HTMLTemplateElement interface: document.createElement("template") must inherit property "htmlFor" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTextAreaElement interface: calling setCustomValidity(DOMString) on document.createElement("textarea") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLTextAreaElement interface: calling setSelectionRange(unsigned long, unsigned long, optional DOMString) on document.createElement("textarea") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: attribute readyState
 html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: attribute track
 html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant ERROR on interface object

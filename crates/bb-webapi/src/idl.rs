@@ -8,6 +8,11 @@ use bb_js::{JsResult, Value, Vm};
 /// A regular operation: writable, enumerable, configurable.
 pub fn op(vm: &mut Vm, on: ObjRef, name: &str, len: u32, f: NativeFn) -> ObjRef {
     let m = realm::native(vm, name, len, f);
+    // WebIDL §3.7.6: `len` is the shortest overload's argument count; fewer is a TypeError
+    // (a promise-returning operation rejects with it instead, so those check for themselves).
+    if crate::promise_ops::PROMISE_OPS.binary_search(&name).is_err() {
+        realm::set_min_args(vm, m, len);
+    }
     vm.heap.obj_mut(on).props.insert(
         PropKey::named(name),
         Prop { slot: Slot::Data(Value::Object(m)), writable: true, enumerable: true, configurable: true },

@@ -359,6 +359,9 @@ pub struct Native {
     pub slots: Vec<Value>,
     /// [[Realm]].
     pub realm: u32,
+    /// The fewest arguments a call may pass, or a TypeError is thrown before the function
+    /// runs (WebIDL §3.7.6 overload resolution for a host's operations; 0 for built-ins).
+    pub min_args: u32,
 }
 
 pub struct Bound {
