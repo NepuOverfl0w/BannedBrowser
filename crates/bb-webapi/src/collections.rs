@@ -27,6 +27,7 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
             C::NodeList
         }
         CollKind::Radio(..) => C::RadioNodeList,
+        CollKind::All(_) => C::HTMLAllCollection,
         CollKind::FormElements(_) => C::HTMLFormControlsCollection,
         CollKind::Attributes(_) => C::NamedNodeMap,
         CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) | CollKind::HtmlFor(_) => {
@@ -166,6 +167,17 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
                     d.element(x).is_some_and(|e| e.ns == Namespace::Html)
                         && d.attr(x, "name") == Some(name.as_str())
                 })
+                .map(|x| n.with(x))
+                .collect()
+        }
+        CollKind::All(n) => {
+            let Some(d) = doc_of(n) else { return Vec::new() };
+            descendant_elements(d, Document::ROOT).map(|x| n.with(x)).collect()
+        }
+        CollKind::AllNamed(n, name) => {
+            let Some(d) = doc_of(n) else { return Vec::new() };
+            descendant_elements(d, Document::ROOT)
+                .filter(|&x| all_named(d, x, name))
                 .map(|x| n.with(x))
                 .collect()
         }
@@ -317,6 +329,103 @@ fn doc_named(vm: &mut Vm, h: &Host, doc: NodeRef, name: &str) -> JsResult<Option
         return wrap(vm, h, doc.with(x)).map(Some);
     }
     collection(vm, h, CollKind::DocNamed(doc, name.to_string()), None).map(Some)
+}
+
+/// HTML §2.6.2.1: whether element `x` is "all"-named `name`: its id is `name`, or it is one
+/// of the elements whose `name` attribute names them and that attribute is `name`.
+fn all_named(d: &Document, x: NodeId, name: &str) -> bool {
+    if d.attr(x, "id") == Some(name) {
+        return true;
+    }
+    const NAMED: &[&str] = &[
+        "a", "button", "embed", "form", "frame", "frameset", "iframe", "img", "input", "map", "meta",
+        "object", "select", "textarea",
+    ];
+    d.element(x).is_some_and(|e| e.ns == Namespace::Html && NAMED.contains(&e.name.as_str()))
+        && d.attr(x, "name") == Some(name)
+}
+
+/// HTML §2.6.2.1 "get the 'all'-named element(s)": null for "" or no match, the element for
+/// one, an HTMLCollection of several.
+fn all_named_value(vm: &mut Vm, h: &Host, doc: NodeRef, name: &str) -> JsResult<Value> {
+    if name.is_empty() {
+        return Ok(Value::Null);
+    }
+    let kind = CollKind::AllNamed(doc, name.to_string());
+    let found = items(h, &kind);
+    match found.len() {
+        0 => Ok(Value::Null),
+        1 => wrap(vm, h, found[0]),
+        _ => collection(vm, h, kind, None),
+    }
+}
+
+/// HTMLAllCollection item(nameOrIndex) and its legacy caller (HTML §2.6.2.1): an array index
+/// gives that element, anything else the "all"-named element(s).
+fn all_item(vm: &mut Vm, h: &Host, doc: NodeRef, arg: &Value) -> JsResult<Value> {
+    if arg.is_undefined() {
+        return Ok(Value::Null);
+    }
+    let s = rstr(vm, arg)?;
+    if let Some(i) = s.parse::<u32>().ok().filter(|i| *i != u32::MAX && i.to_string() == s) {
+        let n = items(h, &CollKind::All(doc)).get(i as usize).copied();
+        return wrap_opt(vm, h, n);
+    }
+    all_named_value(vm, h, doc, &s)
+}
+
+/// The document of an HTMLAllCollection `this`.
+fn all_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeRef)> {
+    match this_coll(vm, c, C::HTMLAllCollection)? {
+        (h, CollKind::All(doc)) => Ok((h, doc)),
+        _ => vm.type_error("Illegal invocation"),
+    }
+}
+
+/// HTMLAllCollection (HTML §2.6.2): length, item, namedItem.
+pub fn setup_all_collection(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "length",
+        |vm, c| {
+            let (h, doc) = all_this(vm, &c)?;
+            Ok(Value::Number(items(&h, &CollKind::All(doc)).len() as f64))
+        },
+        None,
+    );
+    op(vm, proto, "item", 0, |vm, c| {
+        let (h, doc) = all_this(vm, &c)?;
+        all_item(vm, &h, doc, &c.arg(0))
+    });
+    op(vm, proto, "namedItem", 1, |vm, c| {
+        let name = rstr(vm, &c.arg(0))?;
+        let (h, doc) = all_this(vm, &c)?;
+        all_named_value(vm, &h, doc, &name)
+    });
+}
+
+/// `document.all` (HTML §16.3.4): the document's HTMLAllCollection, an [[IsHTMLDDA]] object
+/// whose legacy caller is `item`.
+pub fn document_all(vm: &mut Vm, h: &Host, doc: NodeRef) -> JsResult<Value> {
+    let v = collection(vm, h, CollKind::All(doc), Some((19, doc.pack())))?;
+    if let Value::Object(o) = v {
+        vm.heap.obj_mut(o).html_dda = true;
+        if let Some(ho) = vm.host_obj_mut(o) {
+            // The legacy caller works on the collection itself, whatever `this` is.
+            ho.call = Some(|vm, c| {
+                let call = NativeCall {
+                    callee: c.callee,
+                    this: Value::Object(c.callee),
+                    args: c.args,
+                    new_target: None,
+                };
+                let (h, doc) = all_this(vm, &call)?;
+                all_item(vm, &h, doc, &call.arg(0))
+            });
+        }
+    }
+    Ok(v)
 }
 
 /// HTML §4.10.3 a form's `elements`: its listed elements but image buttons, in tree order.
@@ -841,6 +950,7 @@ impl Exotic {
             | C::HTMLCollection
             | C::HTMLOptionsCollection
             | C::HTMLFormControlsCollection
+            | C::HTMLAllCollection
             | C::HTMLSelectElement
             | C::HTMLFormElement => node_count(h, kind),
             C::DOMTokenList => match kind {
@@ -870,6 +980,7 @@ impl Exotic {
             | C::HTMLCollection
             | C::HTMLOptionsCollection
             | C::HTMLFormControlsCollection
+            | C::HTMLAllCollection
             | C::HTMLSelectElement
             | C::HTMLFormElement => match node_at(h, kind, i) {
                 Some(n) => Some(wrap(vm, h, n)?),
@@ -921,6 +1032,29 @@ impl Exotic {
                     if let Some(v) = doc_named(vm, h, *doc, &name)? {
                         out.push((name, v));
                     }
+                }
+                out
+            }
+            // HTMLAllCollection's supported names: ids, and names of the elements they name.
+            C::HTMLAllCollection => {
+                let CollKind::All(doc) = kind else { return Ok(Vec::new()) };
+                let mut names: Vec<String> = Vec::new();
+                {
+                    let docs = h.docs.borrow();
+                    if let Some(d) = docs.get(doc.doc as usize) {
+                        for x in descendant_elements(d, Document::ROOT) {
+                            for v in [d.attr(x, "id"), d.attr(x, "name")].into_iter().flatten() {
+                                if !v.is_empty() && all_named(d, x, v) && !names.iter().any(|n| n == v) {
+                                    names.push(v.to_string());
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut out = Vec::new();
+                for name in names {
+                    let v = all_named_value(vm, h, *doc, &name)?;
+                    out.push((name, v));
                 }
                 out
             }
@@ -1003,6 +1137,7 @@ impl HostExotic for Exotic {
                 C::HTMLCollection
                     | C::HTMLOptionsCollection
                     | C::HTMLFormControlsCollection
+                    | C::HTMLAllCollection
                     | C::HTMLSelectElement
                     | C::HTMLFormElement
                     | C::NamedNodeMap

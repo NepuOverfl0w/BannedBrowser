@@ -1449,7 +1449,30 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "disabled", "disabled", Bool);
         }
         C::HTMLBaseElement => {
-            reflect(vm, proto, "href", "href", Url);
+            // HTML §4.2.3: href resolves against the document's fallback base URL (its URL
+            // here), not the base element itself; a missing attribute is "".
+            attr(
+                vm,
+                proto,
+                "href",
+                |vm, c| {
+                    let (h, n) = this_node(vm, &c.this, C::HTMLBaseElement)?;
+                    let (url, doc_url, encoding) = with_doc(vm, &h, n.doc, |d| {
+                        (d.attr(n.id, "href").unwrap_or("").to_string(), d.url.clone(), d.encoding)
+                    })?;
+                    let base = bb_url::Url::parse(&doc_url).ok();
+                    Ok(js(&match bb_url::Url::parse_with_base_and_encoding(&url, base.as_ref(), encoding) {
+                        Ok(u) => u.href(),
+                        Err(_) => url,
+                    }))
+                },
+                Some(|vm, c| {
+                    let v = rstr(vm, &c.arg(0))?;
+                    let (h, n) = this_node(vm, &c.this, C::HTMLBaseElement)?;
+                    crate::mutation::set_or_remove(vm, &h, n, "href", Some(&v))?;
+                    Ok(Value::Undefined)
+                }),
+            );
             reflect(vm, proto, "target", "target", Str);
         }
         C::HTMLQuoteElement | C::HTMLModElement => {

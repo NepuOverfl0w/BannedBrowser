@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers more of `html/semantics/` (document metadata, grouping and text-level
+  semantics, sections, links, selectors, disabled elements, all of the interactive elements)
+  and `html/infrastructure/`.
 - WPT now covers `html/dom/` (reflection of every element's attributes, the document's tree
   accessors and named properties, global attributes, idlharness); `bb-webapi`'s
   `form_values` test covers enumerated and limited reflection and document named properties.
@@ -115,6 +118,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `document.all` (HTML §16.3.4): an HTMLAllCollection that is `[[IsHTMLDDA]]` (typeof
+  "undefined", falsy, `== null`), with indexed and "all"-named properties, `item()`,
+  `namedItem()` and a legacy caller; bb-js host objects can now be callable.
+- Heading levels (HTML §4.3.11.1): `headingoffset`/`headingreset` and the `:heading` and
+  `:heading(…)` pseudo-classes.
+- `:read-write`/`:read-only` follow HTML §4.16.3: mutable text inputs, textareas and
+  editable content (contenteditable) are read-write, everything else read-only.
+- Attribute selectors match the values of HTML's case-insensitive attributes (HTML §4.16.2,
+  the full list) ASCII case-insensitively only on HTML elements in HTML documents, and the
+  `s` flag forces case-sensitive matching; `new Document()` is an XML document.
 - WebIDL operations called with fewer arguments than their shortest overload takes throw a
   TypeError before they run (WebIDL §3.7.6): bb-js natives carry a minimum argument count,
   which `bb-webapi`'s operation helper sets to the operation's length.
@@ -1027,6 +1040,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `base.href` resolves against the document's fallback base URL and is the document's URL
+  when the attribute is missing.
 - `document.body` is null unless the document element is an HTML `html` element.
 - A select's `selectedIndex` and `value` setters leave only the chosen option selected (none
   for -1 or an unknown value) instead of running the user's selection, which toggled in a

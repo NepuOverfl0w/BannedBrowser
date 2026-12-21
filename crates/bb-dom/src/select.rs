@@ -50,7 +50,7 @@ pub struct SelectedContentUpdate {
 }
 
 /// HTML §2.3.4.1 rules for parsing non-negative integers.
-fn parse_non_negative_integer(s: &str) -> Option<u64> {
+pub(crate) fn parse_non_negative_integer(s: &str) -> Option<u64> {
     let s = s.trim_start_matches([' ', '\t', '\n', '\x0C', '\r']);
     let s = s.strip_prefix('+').unwrap_or(s);
     let digits: &str = &s[..s.bytes().take_while(u8::is_ascii_digit).count()];

@@ -5395,7 +5395,6 @@ html/dom/elements/the-innertext-and-outertext-properties/outertext-setter.html	R
 html/dom/elements/the-innertext-and-outertext-properties/outertext-setter.html	Replacing a node and merging with the previous text node
 html/dom/elements/the-innertext-and-outertext-properties/outertext-setter.html	Setting outerText to a bunch of newlines creates a bunch of <br>s with no text nodes
 html/dom/elements/the-innertext-and-outertext-properties/outertext-setter.html	Start with CR
-html/dom/historical.html	document.all cannot find applet
 html/dom/idlharness.any.js#worker	*
 html/dom/idlharness.any.js#worker	DOMStringList interface object length
 html/dom/idlharness.any.js#worker	DOMStringList interface object name
@@ -6284,20 +6283,6 @@ html/dom/idlharness.https.html?include=(Document|Window)	Window interface: windo
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "releaseEvents()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface object length
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface object name
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: attribute length
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: calling item(optional DOMString) on document.all with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: calling namedItem(DOMString) on document.all with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: document.all must inherit property "item(optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: document.all must inherit property "length" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: document.all must inherit property "namedItem(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: existence and properties of interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: operation item(optional DOMString)
-html/dom/idlharness.https.html?include=HTML.+	HTMLAllCollection interface: operation namedItem(DOMString)
 html/dom/idlharness.https.html?include=HTML.+	HTMLAnchorElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLAreaElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
@@ -6544,7 +6529,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: attrib
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: attribute videoWidth
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: document.createElement("video") must inherit property "videoHeight" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: document.createElement("video") must inherit property "videoWidth" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	Stringification of document.all
 html/dom/partial-updates/tentative/fragment/sanitize-default.html	*
 html/dom/partial-updates/tentative/fragment/sanitize-default.html	Template with src applies default safe sanitization unless sanitize="unsafe" is specified
 html/dom/partial-updates/tentative/fragment/sanitize-nested.html	*
@@ -6819,6 +6803,738 @@ html/dom/usvstring-reflection.https.html	UnregisterProtocolHandler URL: unpaired
 html/dom/usvstring-reflection.https.html	location.href : unpaired surrogate codepoint should be replaced with U+FFFD
 html/dom/usvstring-reflection.https.html	sendBeacon URL: unpaired surrogate codepoint should not make any exceptions.
 html/dom/usvstring-reflection.https.html	window.open : unpaired surrogate codepoint should be replaced with U+FFFD
+html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js	Growable SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js#serviceworker	Growable SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js#sharedworker	Growable SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js#worker	Growable SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	blob frame: self.crossOriginIsolated
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	blob frame: self.isSecureContext
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	blob worker: self.crossOriginIsolated
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	blob worker: self.isSecureContext
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	data frame: self.crossOriginIsolated
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	data frame: self.isSecureContext
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/blob-data.https.html	data worker: self.isSecureContext
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/broadcastchannel-success-and-failure.https.html	*
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/broadcastchannel-success-and-failure.https.html	SharedArrayBuffer cannot cross agent clusters, BroadcastChannel edition
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/nested-sharedworker-success.https.html	Bonus: self.crossOriginIsolated
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/nested-worker-success.https.html	Bonus: self.crossOriginIsolated
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js	SharedArrayBuffer constructor does not exist without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js	SharedArrayBuffer over BroadcastChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js	SharedArrayBuffer over MessageChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js	SharedArrayBuffer over postMessage() without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#serviceworker	SharedArrayBuffer constructor does not exist without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#serviceworker	SharedArrayBuffer over BroadcastChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#serviceworker	SharedArrayBuffer over MessageChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#sharedworker	SharedArrayBuffer constructor does not exist without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#sharedworker	SharedArrayBuffer over BroadcastChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#sharedworker	SharedArrayBuffer over MessageChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer constructor does not exist without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer over BroadcastChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer over MessageChannel without COOP+COEP
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.pushState(): is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.pushState(): simple case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.replaceState(): is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.replaceState(): simple case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js	SharedArrayBuffer cloning via IndexedDB: basic case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js	SharedArrayBuffer cloning via the IndexedDB: is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js#worker	SharedArrayBuffer cloning via IndexedDB: basic case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js#worker	SharedArrayBuffer cloning via the IndexedDB: is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js	SharedArrayBuffer cloning via the Notifications API's data member: basic case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js	SharedArrayBuffer cloning via the Notifications API's data member: is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js#worker	SharedArrayBuffer cloning via the Notifications API's data member: basic case
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js#worker	SharedArrayBuffer cloning via the Notifications API's data member: is interleaved correctly
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-domain-failure.https.sub.html	SharedArrayBuffer and a same-origin-domain (but not same-origin) iframe
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-failure.https.html	SharedArrayBuffer and a cross-site <iframe>
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-iframe-messagechannel.https.html	postMessaging to a cross-site iframe via MessageChannel should fail
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-iframe-messagechannel.https.html	postMessaging to a same-site iframe via MessageChannel should fail
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-iframe-not-cross-origin-isolated.https.html	A cross-origin frame with allow="cross-origin-isolated" is cross-origin isolated and can serialize a SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-iframe-not-cross-origin-isolated.https.html	A cross-origin frame without allow="cross-origin-isolated" is not cross-origin isolated and cannot serialize a SharedArrayBuffer
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-noopener-failure.https.html	SharedArrayBuffer and a same-origin noopener popup
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-serviceworker-failure.https.html	SharedArrayBuffer cannot cross agent clusters, service worker edition
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-sharedworker-failure.https.html	SharedArrayBuffer cannot cross agent clusters, shared worker edition
+html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-simple-success.https.html	postMessaging to a same-origin deeply-nested iframe allows them to see each others' modifications
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (cross-site iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (same-origin iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (structuredClone())
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (worker)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created DOMException (cross-site iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created DOMException (same-origin iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created DOMException (structuredClone())
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created DOMException (worker)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created Error (cross-site iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created Error (same-origin iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created Error (structuredClone())
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	page-created Error (worker)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created DOMException (cross-site iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created DOMException (same-origin iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created DOMException (structuredClone())
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created DOMException (worker)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created TypeError (cross-site iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created TypeError (same-origin iframe)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created TypeError (structuredClone())
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	web API-created TypeError (worker)
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on Error
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on EvalError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on RangeError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on ReferenceError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on SyntaxError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on TypeError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on URIError
+html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack via [[Stack]] internal slot, not as own property
+html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html	QuotaExceededError objects can be cloned
+html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html	QuotaExceededError objects with empty quota/requested can be cloned
+html/infrastructure/safe-passing-of-structured-data/transfer-audiodata.html	AudioData can be transferred through a MessageChannel
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Cannot transfer MessagePort detached while the message was serialized
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Cannot transfer OffscreenCanvas detached while the message was serialized
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Serialize should throw before a detached ArrayBuffer is found
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Serialize should throw before a detached ImageBitmap is found
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Serialize should throw before a detached MessagePort is found
+html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Serialize should throw before a detached OffscreenCanvas is found
+html/infrastructure/safe-passing-of-structured-data/transfer-mediasourcehandle.html	MediaSourceHandle can be transferred through a MessageChannel
+html/infrastructure/safe-passing-of-structured-data/transfer-videoframe.html	VideoFrame can be transferred through a MessageChannel
+html/infrastructure/safe-passing-of-structured-data/window-postmessage.window.js	Growable SharedArrayBuffer
+html/infrastructure/urls/base-url/base-url-detached-document-blank.https.window.js	*
+html/infrastructure/urls/base-url/base-url-detached-document-blank.https.window.js	about:blank
+html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	*
+html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	about:srcdoc
+html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	*
+html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	javascript: url nav base url test
+html/infrastructure/urls/base-url/document-base-uri-synthetic-document.html	Synthetic documents should incorporate <base> href URLs correctly.
+html/infrastructure/urls/base-url/document-base-uri-synthetic-document.html	Synthetic documents should return about:blank for document.baseURI.
+html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html	document-base-url-changes-about-srcdoc-2
+html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
+html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
+html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-origin with its parent
+html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-site with its parent
+html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document same-origin with its parent
+html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	*
+html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	window.open() gets base url from initiator not opener.
+html/infrastructure/urls/base-url/document-base-url-window-open-about-blank.https.window.js	window.open() gets base url from initiator.
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial iframe about:blank gets base url from creator
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator != opener
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator = opener
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient iframe about:blank gets base url from creator
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator != opener
+html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator = opener
+html/infrastructure/urls/base-url/matches-about-blank-base-url.window.js	about:blank and about:blank?foo#bar both 'match about:blank'
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <body background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <table background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <tbody background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <td background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <tfoot background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <th background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <thead background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <tr background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <body background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <table background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <tbody background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <td background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <tfoot background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <th background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <thead background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=windows-1252	getComputedStyle <tr background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <body background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <table background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <tbody background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <td background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <tfoot background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <th background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <thead background>
+html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <tr background>
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location [PutForwards]
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.assign()
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.href
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.replace()
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location [PutForwards]
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.assign()
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.href
+html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.replace()
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	*
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	don't follow hyperlink <link href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	follow hyperlink <a href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	follow hyperlink <area href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	hyperlink auditing <a ping>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	hyperlink auditing <area ping>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	*
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	don't follow hyperlink <link href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	follow hyperlink <a href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	follow hyperlink <area href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	hyperlink auditing <a ping>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=windows-1252	hyperlink auditing <area ping>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	*
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	don't follow hyperlink <link href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	follow hyperlink <a href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	follow hyperlink <area href>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	hyperlink auditing <a ping>
+html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	hyperlink auditing <area ping>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=base-href	<base href>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-8) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=loading	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=nested-browsing	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <a>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <feImage>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <image>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <use>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=xml	<?xml-stylesheet?> (CSS)
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=base-href	<base href>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-8) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=loading	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=nested-browsing	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <a>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <feImage>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <image>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <use>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=xml	<?xml-stylesheet?> (CSS)
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=base-href	<base href>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (windows-1252) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=loading	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=nested-browsing	*
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <a>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <feImage>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <image>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <use>
+html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=xml	<?xml-stylesheet?> (CSS)
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=base-href	<base href>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (windows-1251) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.pushState
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.replaceState
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=hyperlink-search	<a>.search
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=hyperlink-search	<area>.search
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=loading	*
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=nested-browsing	*
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <button formaction>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <form action>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <input formaction>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <a>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <feImage>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <image>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <use>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=window-open	window.open()
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=workers	SharedWorker constructor
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=workers	Worker constructor
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=xhr	XMLHttpRequest#open()
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=xml	<?xml-stylesheet?> (CSS)
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=base-href	<base href>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (windows-1252) @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { background-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { border-image-source:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { cursor:<url>, pointer }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id>::before { content:<url> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> @import <url>;
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.pushState
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.replaceState
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=hyperlink-search	<a>.search
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=hyperlink-search	<area>.search
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=loading	*
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=nested-browsing	*
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <button formaction>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <form action>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <input formaction>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <a>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <feImage>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <image>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <use>
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=window-open	window.open()
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=workers	SharedWorker constructor
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=workers	Worker constructor
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xhr	XMLHttpRequest#open()
+html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xml	<?xml-stylesheet?> (CSS)
+html/infrastructure/urls/terminology-0/document-base-url-about-srcdoc.https.window.js	allow-same-origin
+html/infrastructure/urls/terminology-0/document-base-url-about-srcdoc.https.window.js	disallow-same-origin
+html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
+html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
+html/infrastructure/urls/terminology-0/document-base-url.html	The base URL of an iframe srcdoc document with a <base> tag should be set by that tag.
+html/infrastructure/urls/terminology-0/document-base-url.html	The document base URL of a document containing one or more base elements with href attributes is the frozen base URL of the first base element in the document that has an href attribute, in tree order.
+html/infrastructure/urls/terminology-0/document-base-url.html	The fallback base URL of a document whose address is about:blank is the document base URL of the creator document.
+html/infrastructure/urls/terminology-0/document-base-url.html	The fallback base URL of an iframe srcdoc document is the document base URL of the document's browsing context's browsing context container's document.
+html/infrastructure/urls/terminology-0/document-base-url.html	about:blank with a base element.
+html/infrastructure/urls/terminology-0/multiple-base.sub.html	If there are multiple <base> elements, the document base URL is the frozen base URL of the first one that has an href attribute
+html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	*
+html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc navigated via a `javascript:` URL is treated like a normal about:srcdoc document
+html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc with URL changed by history.replaceState() is treated like a normal about:srcdoc document
+html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc with document.open() is treated like a normal about:srcdoc document
+html/semantics/disabled-elements/disabled-checkbox-click.html	Disabled checkbox does not change state when clicked
+html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking child of disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking child of disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking child of disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking child of disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mouseup events when clicking child of disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mouseup events when clicking child of disabled my-control.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mouseup events when clicking disabled button.
+html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mouseup events when clicking disabled my-control.
+html/semantics/disabled-elements/event-propagate-disabled-keyboard.tentative.html	Untrusted key events on <custom-control disabled="">Text</custom-control>, observed from <form>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <button disabled=""><span class="target">Span</span></button>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <button disabled=""><span class="target">Span</span></button>, observed from <button>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <button disabled="">Text</button>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <button disabled="">Text</button>, observed from <button>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="button">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="button">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="checkbox">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="checkbox">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="color" value="#000000">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="color" value="#000000">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="date">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="date">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="datetime-local">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="datetime-local">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="email">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="email">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="file">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="file">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="image">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="image">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="month">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="month">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="number">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="number">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="password">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="password">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="radio">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="radio">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="range" value="0">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="range" value="0">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="range" value="50">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="range" value="50">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="reset">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="reset">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="search">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="search">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="submit">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="submit">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="tel">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="tel">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="text">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="text">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="time">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="time">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="url">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="url">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="week">, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="week">, observed from <input>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <my-control disabled="">Text</my-control>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <my-control disabled="">Text</my-control>, observed from <my-control>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <select disabled="">     <!-- <option> can't be clicked as it doesn't have its own painting area -->     <option>foo</option>   </select>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <select disabled="">     <!-- <option> can't be clicked as it doesn't have its own painting area -->     <option>foo</option>   </select>, observed from <select>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <select disabled=""></select>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <select disabled=""></select>, observed from <select>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <textarea disabled=""></textarea>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <textarea disabled=""></textarea>, observed from <textarea>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	click() on <my-control disabled="">Text</my-control>, observed from <body>
+html/semantics/disabled-elements/event-propagate-disabled.tentative.html	click() on <my-control disabled="">Text</my-control>, observed from <my-control>
+html/semantics/document-metadata/interactions-of-styling-and-scripting/conditionally-block-rendering-on-link-media-attr.html	Both style sheets loaded via the link elements should be registered as style sheets for the document after 2 seconds
+html/semantics/document-metadata/interactions-of-styling-and-scripting/conditionally-block-rendering-on-link-media-attr.html	Only the style sheet loaded via a link element whose media attribute matches the environment should block following script execution
+html/semantics/document-metadata/interactions-of-styling-and-scripting/dynamic-render-blocking-link-stylesheet-does-not-block-script.html	Script-created render-blocking link stylesheet is not script-blocking
+html/semantics/document-metadata/interactions-of-styling-and-scripting/dynamic-render-blocking-style-element-does-not-block-script.html	Script-created render-blocking style element is not script-blocking
+html/semantics/document-metadata/interactions-of-styling-and-scripting/link-stylesheet-with-non-match-media-does-not-block-render.tentative.html	   Delayed Stylesheet imported using link tag should not block rendering   or JS execution when media doesn't match. 
+html/semantics/document-metadata/interactions-of-styling-and-scripting/script-created-link-stylesheet-does-not-block-script.html	Script-created link stylesheet is not script-blocking
+html/semantics/document-metadata/interactions-of-styling-and-scripting/script-created-style-element-does-not-block-script.html	Script-created style element is not script-blocking
+html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-match-block-script.html	Style element is script-blocking when media matches
+html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-not-match-does-not-block-script.html	Style element is not script-blocking when media doesn't match
+html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface's sheet attribute must return StyleSheet object; the disabled attribute must be same as the StyleSheet's disabled attribute
+html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface's sheet attribute must return null if the corresponding element is not in a Document
+html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface's sheet attribute must return null; the disabled attribute must be false
+html/semantics/document-metadata/the-base-element/base-data.html	Dynamically inserted first <base> has a data: URL so fallback is used
+html/semantics/document-metadata/the-base-element/base-data.html	First <base> has a data: URL so fallback is used
+html/semantics/document-metadata/the-base-element/base-javascript.html	Dynamically inserted first <base> has a javascript: URL so fallback is used
+html/semantics/document-metadata/the-base-element/base-javascript.html	First <base> has a javascript: URL so fallback is used
+html/semantics/document-metadata/the-base-element/base_about_blank.html	base element in about:blank document should resolve against its fallback base URI
+html/semantics/document-metadata/the-base-element/base_multiple.html	The attributes of the a element must be affected by the first base element
+html/semantics/document-metadata/the-base-element/base_srcdoc.html	base element in srcdoc document should resolve against its fallback base URI
+html/semantics/document-metadata/the-link-element/document-without-browsing-context.html	Create a document, adopt the node
+html/semantics/document-metadata/the-link-element/document-without-browsing-context.html	Create a stylesheet in innerHTML document
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Fast successful import, slow failing import
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of import of non-CSS stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of import of nonexistent stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of non-CSS stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of nonexistent stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.html	Slow successful import, fast failing import
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Fast successful import, slow failing import
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of http:// stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of import of http:// stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of import of non-CSS stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of import of nonexistent stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of non-CSS stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Import of nonexistent stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Load of http:// stylesheet
+html/semantics/document-metadata/the-link-element/link-load-error-events.https.html	Slow successful import, fast failing import
+html/semantics/document-metadata/the-link-element/link-load-event-alt-001.html	*
+html/semantics/document-metadata/the-link-element/link-load-event-alt-001.html	link-load-event-alt-001
+html/semantics/document-metadata/the-link-element/link-load-event-alt-002.html	*
+html/semantics/document-metadata/the-link-element/link-load-event-alt-002.html	link-load-event-alt-002
+html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'href' attribute, if its value never changes
+html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'media' attribute, if its value never changes
+html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'rel' attribute, if its value never changes
+html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'type' attribute, if its value never changes
+html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html	data: URL stylesheet with text/css loads in quirks mode
+html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html	data: URL stylesheet with text/plain is blocked in quirks mode
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using <link> with broken Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using <link> with broken Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using <link> with no Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using <link> with no Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with broken Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with broken Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with no Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with no Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with wrong Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-01.html	Stylesheet loading using @import with wrong Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using <link> with broken Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using <link> with broken Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using <link> with no Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using <link> with no Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with broken Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with broken Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with no Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with no Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with wrong Content-Type, same-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html	Stylesheet loading using @import with wrong Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using <link> with broken Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using <link> with broken Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using <link> with no Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using <link> with no Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using <link> with wrong Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with broken Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with broken Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with no Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with no Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and no nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with wrong Content-Type, cross-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-error-quirks.html	Stylesheet loading using @import with wrong Content-Type, same-origin, and nosniff
+html/semantics/document-metadata/the-link-element/link-style-quirks-crossorigin.html	Cross-origin stylesheet with wrong MIME type, with CORS
+html/semantics/document-metadata/the-link-element/link-style-quirks-crossorigin.html	Same-origin redirect to cross-origin stylesheet with wrong MIME type, with CORS
+html/semantics/document-metadata/the-link-element/stylesheet-encoding-parse.html	link element stylesheet should use document encoding (windows-1252)
+html/semantics/document-metadata/the-link-element/stylesheet-not-removed-until-next-stylesheet-loads.html	Check that a style sheet loaded by a <link> is available until its successor is loaded
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-basic.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-basic.html	A module stylesheet link is exposed via styleSheets, not adoptedStyleSheets.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-basic.html	A module stylesheet link resolves, connects, and applies styles.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-basic.html	Module links expose pending, completed, and cached CSS module fetches.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-basic.html	The import attribute takes precedence over href.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cache-lifetime.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cache-lifetime.html	A connected clone shares the original module link's sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cache-lifetime.html	A module link retries a failed fetch after the server recovers.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cached-csp.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cached-csp.html	document: a CSP-rejected cached module link exposes and applies only an approved sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cached-csp.html	document: a permitted cached module link exposes and applies only an approved sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cached-csp.html	shadowRoot: a CSP-rejected cached module link exposes and applies only an approved sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-cached-csp.html	shadowRoot: a permitted cached module link exposes and applies only an approved sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classic-sharing.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classic-sharing.html	Module links expose one shared CSSOM object; classic links do not.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classic-sharing.html	declaration recalculates styles for shared module links and adopted sheets.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classic-sharing.html	insertRule recalculates styles for shared module links and adopted sheets.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classic-sharing.html	replaceSync recalculates styles for shared module links and adopted sheets.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	A module stylesheet link with type="" uses import.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	A module stylesheet link with type="text/css" uses import.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	A module stylesheet link with type="text/plain" uses import.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	A module stylesheet link with type=null uses import.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	A nonempty import attribute takes precedence over a valid href.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	Changing to preload before insertion selects the appropriate fetching mode.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	Removing import before insertion selects classic fetching.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	Restoring import before insertion selects module fetching.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-classification.html	Restoring stylesheet before insertion selects the appropriate fetching mode.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-constructed.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-constructed.html	@import is ignored (dropped, not fetched) in CSS module sheets.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-constructed.html	Module sheets are ownerless; classic sheets are link-owned.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	A detached link enabled while classified as a module link can later load a classic stylesheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	A parser-created initially disabled module link can be enabled.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Adding and removing the disabled attribute disconnects and reconnects the same module sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Becoming ineligible while disabled supersedes a pending module load.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Changing import while disabled supersedes an in-flight module fetch before re-enabling.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Disabling and re-enabling during a module fetch does not restart it.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Enabling a classic link after adding import loads and applies its module stylesheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Enabling a detached module link preserves explicitly enabled state when it becomes an alternate classic link.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Initially disabled module links defer fetching until enabled and can finish loading while disabled.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Initially disabled module links report errors only after enabling, including retries.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Re-enabling a module link retries a failed fetch and can recover.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Re-enabling a module link with rel='stylesheet expect' does not load it.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	Toggling disabled before a cached module's completion reconnects it immediately.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	document: disabled removes only one link's association and enabling restores its cached sheet in DOM order.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-disabled.html	shadowRoot: disabled removes only one link's association and enabling restores its cached sheet in DOM order.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-document-context.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-document-context.html	A module link in a document without a window fires an asynchronous error.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-document-context.html	A module link inserted after iframe detachment can be reprocessed without crashing.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-document-context.html	A module link pending during iframe detachment can be reprocessed without crashing.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-encoding.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-encoding.html	UTF-8 CSS module versus classic response charset, BOM false
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-encoding.html	UTF-8 CSS module versus classic response charset, BOM true
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Changing import cancels the queued failure for "".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Changing import cancels the queued failure for "https://[invalid]/".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Changing import cancels the queued failure for "unmapped-specifier".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Removing a link cancels its queued failure for "".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Removing a link cancels its queued failure for "https://[invalid]/".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Removing a link cancels its queued failure for "unmapped-specifier".
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Resolution failure for "" fires asynchronously.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Resolution failure for "https://[invalid]/" fires asynchronously.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-failure-events.html	Resolution failure for "unmapped-specifier" fires asynchronously.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	A CSS response with HTTP status 404 fires error.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	A CSS response with HTTP status 503 fires error.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	A malformed absolute URL fires error and connects no sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	A revoked CSS blob URL fires error and connects no sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	A successful CSS module fetch fires load.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	Non-CSS MIME type fires error and connects no sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-fetch.html	Unresolvable module specifier fires error and connects no sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-implicit-scope.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-implicit-scope.html	Duplicate module links retain an implicit scope until the last reference is removed.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-implicit-scope.html	Empty-prelude @scope in a module sheet is rooted at the shadow host.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-import-map.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-import-map.html	Import-map addresses keep the base URL used when the map was parsed.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-import-map.html	Late import maps can satisfy previously-unresolved bare specifiers.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-module-map-reuse.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-module-map-reuse.html	A script-added import map resolves a module link and shares its module with JavaScript.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-module-map-reuse.html	JavaScript loads a CSS module first: the other consumer reuses the module map.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-module-map-reuse.html	link loads a CSS module first: the other consumer reuses the module map.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-modulepreload.html	modulepreload as=style, a module stylesheet link, and JavaScript import() share one CSSStyleSheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-network.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-network.html	A failed network fetch fires error and connects no sheet.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-network.html	A network CSS module connects after fetching and shares its identity.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-network.html	A redirected CSS module loads and resolves relative URLs from its response.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-ordering.html	document.styleSheets orders shared module links around a classic sheet that finishes fetching first.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-ordering.html	document.styleSheets preserves interleaved shared module and classic entries after moving and removing links.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-ordering.html	shadowRoot.styleSheets orders shared module links around a classic sheet that finishes fetching first.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-ordering.html	shadowRoot.styleSheets preserves interleaved shared module and classic entries after moving and removing links.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-pending-import-removal.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-pending-import-removal.html	Removing import while a connected module link's failed fetch is pending ignores its completion.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-pending-import-removal.html	Removing import while a connected module link's successful fetch is pending ignores its completion.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-reference-lifetime.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-reference-lifetime.html	Async replace, declaration mutation, deleteRule, and disabled survive mixed reference removal.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	Request counter negative control does not merge ordinary fetches
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	import first, cached consumers share one request
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	import first, pending consumers share one request
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	link first, cached consumers share one request
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-request-counts.html	link first, pending consumers share one request
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-scopes.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-scopes.html	Mixed duplicate adoptions and module links retain independent counted tree-scope references.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-scopes.html	Moving a module link transfers its stylesheet and mutation invalidation to the new tree scope.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-shared-identity.html	*
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-shared-identity.html	Distinct specifiers resolving to a data URL share sheet identity.
+html/semantics/document-metadata/the-link-element/tentative/module-stylesheet-shared-identity.html	Distinct specifiers resolving to a static CSS file share sheet identity.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Meta color-scheme initially 'dark'.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Removed name attribute from meta color-scheme.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Removed the content attribute of meta color-scheme.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Set content attribute of meta color-scheme to 'dark'.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Set content attribute of meta color-scheme to 'light'.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Set content attribute of meta color-scheme to an invalid value.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Set content attribute of meta color-scheme to empty string.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-attribute-changes.html	Set meta name to color-scheme.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-empty-content-value.html	Meta color-scheme with empty content attribute has no effect.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-first-valid-applies.html	Tree order decides which meta color-scheme applies.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-insert.html	Initial color-scheme
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-insert.html	Inserted meta color-scheme applies
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-insert.html	Inserted meta color-scheme before existing in head applies
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-no-content-value.html	Meta color-scheme without content attribute has no effect.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-normal-descendant-change.html	Normal initially dark
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove-head.html	Initial value after removing head including meta color-scheme.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove-head.html	Meta color-scheme applies.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove.html	First meta applies.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove.html	Initial color-scheme with both meta elements removed.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-remove.html	Second meta applies after first one is removed.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-body.html	Meta color-scheme in body should apply.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-head.html	Meta color-scheme in head applies.
+html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-shadow-tree.html	Meta color-scheme in shadow tree does not apply.
+html/semantics/document-metadata/the-meta-element/http-equiv-and-name-1.html	<meta> set the color-scheme to dark
+html/semantics/document-metadata/the-meta-element/http-equiv-and-name-2.html	<meta> set the content-language to de-DE
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-1.html	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-1.html	Meta refresh is blocked by the allow-scripts sandbox flag at its creation time, not when refresh comes due
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-2.html	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-2.html	Meta refresh of the original iframe is not blocked if moved into a sandboxed iframe
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/dynamic-append.html	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/dynamic-append.html	Meta refresh applies even when dynamically appended
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?1-10	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?101-110	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?11-20	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?111-120	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?121-130	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	<meta>: "-0.1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	Refresh header: "-0.1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	Refresh header: "10e-1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?21-30	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?31-40	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?41-50	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?51-60	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?61-70	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?71-80	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "+0; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "+1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "-0; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "-1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "+0; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "+1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: ",foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "-1; url=foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "foo"
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?91-100	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/remove-from-document.html	*
+html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/remove-from-document.html	A meta must refresh the original document even if it was removed.
+html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-enumerated-ascii-case-insensitive.html	keyword content-security-policy
+html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-removal.html	Removal of <meta> with content-language should not reset pragma directive
+html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-end.html	Whitespace at end of content attribute should be ignored for content-language
+html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-start.html	Whitespace at start of content attribute should be ignored for content-language
+html/semantics/document-metadata/the-meta-element/the-lang-attribute-012.html	The UA will not recognize a language declaration in the Content-Language meta element when more than one language is declared.
+html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: inserting a Comment node
+html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: mutating a Comment node
+html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: removing a Comment node
+html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: using normalize()
+html/semantics/document-metadata/the-style-element/no-browsing-context-import.html	*
+html/semantics/document-metadata/the-style-element/no-browsing-context-import.html	Connected style elements load imports even without a browsing context
+html/semantics/document-metadata/the-style-element/non-parser-created-doc.html	CSS API should work on non-parser-created documents
+html/semantics/document-metadata/the-style-element/non-parser-style.html	Non-parser-inserted style elements should still work
+html/semantics/document-metadata/the-style-element/sheet-with-disconnected-style.html	After removing a style element, it should have a null sheet property
+html/semantics/document-metadata/the-style-element/sheet-with-disconnected-style.html	Never-connected style elements should have a null sheet property
+html/semantics/document-metadata/the-style-element/sheet-with-empty-style.html	The sheet property should work even with an empty style element
+html/semantics/document-metadata/the-style-element/style-error-01.html	*
+html/semantics/document-metadata/the-style-element/style-error-01.html	Should get an error event for a text/plain response.
+html/semantics/document-metadata/the-style-element/style-load-after-mutate.html	*
+html/semantics/document-metadata/the-style-element/style-load-after-mutate.html	The 'load' event on the style element should still fire after mutation
+html/semantics/document-metadata/the-style-element/style_disabled.html	The style is not applied when it is disabled
+html/semantics/document-metadata/the-style-element/style_events.html	*
+html/semantics/document-metadata/the-style-element/style_events.html	If the style is loaded successfully, the 'load' event must be fired
+html/semantics/document-metadata/the-style-element/style_events.html	If the style is loaded unsuccessfully, the 'error' event must be fired
+html/semantics/document-metadata/the-style-element/style_load_async.html	*
+html/semantics/document-metadata/the-style-element/style_load_async.html	style load should be async
+html/semantics/document-metadata/the-style-element/style_load_event.html	style load event should fire when textContent changed
+html/semantics/document-metadata/the-style-element/style_non_matching_media.html	HTML Test: Non-matching media type should have stylesheet
+html/semantics/document-metadata/the-style-element/style_type_change.html	Change type from invalid type to valid type
+html/semantics/document-metadata/the-style-element/style_type_change.html	Change type from valid type to invalid type
+html/semantics/document-metadata/the-style-element/style_type_change.html	Check initial styleSheets length type
+html/semantics/document-metadata/the-style-element/style_type_html.html	With a charset parameter in the type attribute, the style should not apply
+html/semantics/document-metadata/the-style-element/style_type_html.html	With a whitespace-surrounded type attribute, the style should not apply
+html/semantics/document-metadata/the-style-element/tentative/style-element-basic-import.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-allowed.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-allowed.html	Test error event doesn't fire on Declarative CSS Module when allowed via CSP
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-allowed.html	Test securitypolicyviolation event doesn't fire on Declarative CSS Module when allowed via CSP
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-blocked.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-blocked.html	Test error event fires on inline style
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-blocked.html	style-src CSP can block Declarative CSS Modules.
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-both-blocked.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-both-blocked.html	Both style-src and script-src CSP block Declarative CSS Modules.
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-both-blocked.html	error event fires on style module blocked by both CSPs
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-both-blocked.html	securitypolicyviolation events fire for both style-src and script-src
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-allowed.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-allowed.html	Test error event doesn't fire when nonce satisfies both CSPs
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-allowed.html	Test securitypolicyviolation event doesn't fire when nonce satisfies both CSPs
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-script-only.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-script-only.html	A nonce matching only script-src does not satisfy style-src CSP for style modules.
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-script-only.html	error event fires when nonce satisfies script-src but not style-src
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-script-only.html	securitypolicyviolation event fires when nonce satisfies script-src but not style-src
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-style-only.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-style-only.html	A nonce matching only style-src does not satisfy script-src CSP for style modules.
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-style-only.html	error event fires when nonce satisfies style-src but not script-src
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-nonce-style-only.html	securitypolicyviolation event fires when nonce satisfies style-src but not script-src
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-allowed.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-allowed.html	Test error event doesn't fire when both CSPs allow
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-allowed.html	Test securitypolicyviolation event doesn't fire when both CSPs allow
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-blocked.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-blocked.html	error event fires on style module blocked by script-src CSP
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-blocked.html	script-src CSP can block Declarative CSS Modules.
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-script-src-blocked.html	securitypolicyviolation event fires under script-src for declarative style module
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	*
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	error event fires on style module when style-src blocks but script-src allows
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	securitypolicyviolation event fires under style-src when style-src blocks but script-src allows
+html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	style-src CSP blocks Declarative CSS Modules even when script-src allows inline.
+html/semantics/document-metadata/the-style-element/tentative/style-element-fixed.html	*
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality to FormData, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-rtl-auto.html	submit input element directionality
@@ -7388,6 +8104,14 @@ html/semantics/forms/the-textarea-element/textarea-placeholder-lineheight.html	B
 html/semantics/forms/the-textarea-element/wrap-enumerated-ascii-case-insensitive.html	keywords
 html/semantics/forms/the-textarea-element/wrapping-transformation.window.js	Textarea hard-wrapping should honor the col count unconditionally,
 html/semantics/forms/the-textarea-element/wrapping-transformation.window.js	Textarea wrapping transformation: Wrapping happens with LF newlines.
+html/semantics/interactive-elements/commands/option/option-accesskey-dirtiness.html	*
+html/semantics/interactive-elements/commands/option/option-accesskey-dirtiness.html	The access key of an option sets its dirtiness when it toggles the option in a select with multiple
+html/semantics/interactive-elements/commands/option/option-accesskey-dirtiness.html	The access key of the selected option of a dropdown box sets its dirtiness
+html/semantics/interactive-elements/commands/option/option-accesskey.html	*
+html/semantics/interactive-elements/commands/option/option-accesskey.html	The access key of an option picks it in a dropdown box
+html/semantics/interactive-elements/commands/option/option-accesskey.html	The access key of an option picks it in a list box
+html/semantics/interactive-elements/commands/option/option-accesskey.html	The access key of an option toggles it in a select with multiple
+html/semantics/interactive-elements/contextmenu-historical.html	:default must not match menuitems
 html/semantics/interactive-elements/the-details-element/auto-expand-details-element-fragment.html	auto-expand-details-element-fragment
 html/semantics/interactive-elements/the-details-element/closed-details-layout-apis.tentative.html	Verifies the layout results of elements inside a closed <details> based on the usage of content-visibility:hidden.
 html/semantics/interactive-elements/the-details-element/details-keyboard-activation.html	Details activation with space bar
@@ -7537,6 +8261,72 @@ html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog
 html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should fire beforetoggle and toggle events.
 html/semantics/interactive-elements/the-dialog-element/top-layer-position.html	Verifies that position:static and position:relative computed to position:absolute in the top layer.
 html/semantics/interactive-elements/the-dialog-element/top-layer-removal-invalidates-ua-styles.html	Top layer UA styles stop applying once a dialog leaves the top layer
+html/semantics/interactive-elements/the-summary-element/activation-behavior.html	Should stay closed if another summary element precedes the summary
+html/semantics/interactive-elements/the-summary-element/anchor-with-inline-element.html	*
+html/semantics/interactive-elements/the-summary-element/anchor-with-inline-element.html	Clicking on anchor with embedded inline element should navigate instead of opening details
+html/semantics/interactive-elements/the-summary-element/anchor-with-inline-element.html	Expected <a>, inside svg, containing <circle> to navigate
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking a <label> doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking a <video> doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking an <audio> element doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking an <img> with a 'usemap' attribute doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking an SVG <a> link doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking in a <textarea> doesn't open <details>
+html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking the content of an <embed> doesn't open <details>
+html/semantics/links/downloading-resources/header-origin-no-referrer-when-downgrade.html	*
+html/semantics/links/downloading-resources/header-origin-no-referrer-when-downgrade.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-no-referrer.html	*
+html/semantics/links/downloading-resources/header-origin-no-referrer.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-origin-when-cross-origin.html	*
+html/semantics/links/downloading-resources/header-origin-origin-when-cross-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-origin.html	*
+html/semantics/links/downloading-resources/header-origin-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-same-origin.html	*
+html/semantics/links/downloading-resources/header-origin-same-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-strict-origin-when-cross-origin.html	*
+html/semantics/links/downloading-resources/header-origin-strict-origin-when-cross-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-strict-origin.html	*
+html/semantics/links/downloading-resources/header-origin-strict-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin-unsafe-url.html	*
+html/semantics/links/downloading-resources/header-origin-unsafe-url.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-origin.html	*
+html/semantics/links/downloading-resources/header-origin.html	Test origin header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-no-referrer-when-downgrade.html	*
+html/semantics/links/downloading-resources/header-referrer-no-referrer-when-downgrade.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-no-referrer.html	*
+html/semantics/links/downloading-resources/header-referrer-no-referrer.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-origin-when-cross-origin.html	*
+html/semantics/links/downloading-resources/header-referrer-origin-when-cross-origin.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-origin.html	*
+html/semantics/links/downloading-resources/header-referrer-origin.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-same-origin.html	*
+html/semantics/links/downloading-resources/header-referrer-same-origin.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-strict-origin-when-cross-origin.html	*
+html/semantics/links/downloading-resources/header-referrer-strict-origin-when-cross-origin.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-strict-origin.html	*
+html/semantics/links/downloading-resources/header-referrer-strict-origin.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer-unsafe-url.html	*
+html/semantics/links/downloading-resources/header-referrer-unsafe-url.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/downloading-resources/header-referrer.html	*
+html/semantics/links/downloading-resources/header-referrer.html	Test referer header /html/semantics/links/downloading-resources/resources/
+html/semantics/links/following-hyperlinks/activation-behavior.window.js	<a> that is not connected should be followed
+html/semantics/links/hyperlink-auditing/headers.optional.html	headers
+html/semantics/links/links-created-by-a-and-area-elements/anchor-src-encoding.html	anchor href URL is parsed using document encoding
+html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	*
+html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that rel=noopener with target=_parent does a normal load
+html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that rel=noopener with target=_top does a normal load
+html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that targeting of rel=noopener with a given name reuses an existing subframe with that name
+html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that targeting of rel=noopener with a given name reuses an existing window with that name
+html/semantics/links/links-created-by-a-and-area-elements/rel-attribute-clearing.html	*
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_implicit_noopener.html	*
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_implicit_noopener_base.html	*
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	*
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<a target=_blank"> mouse click
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<a target=_blank">.click()
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<area target=_blank"> mouse click
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<area target=_blank">.click()
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	*
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	<a target=_blank">.click()
+html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	<area target=_blank">.click()
 html/semantics/popovers/light-dismiss-event-ordering.tentative.html	Tests the order of pointer/mouse events during popover light dismiss.
 html/semantics/popovers/light-dismiss-remove-target.html	Light dismiss should still happen if the clicked element is removed during pointerdown.
 html/semantics/popovers/popover-anchor-display-none.tentative.html	Tests that a popover can be anchored to an unrendered element.
@@ -7890,10 +8680,54 @@ html/semantics/popovers/popover-types-with-hints.html	When showing an auto popov
 html/semantics/popovers/popover-types-with-hints.html	autos close hints but not manuals
 html/semantics/popovers/popover-types-with-hints.html	manuals do not close popovers
 html/semantics/popovers/toggleevent-interface.html	source retains legacy retargeting after dispatch in a shadow tree
+html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a child of a disabled button should make the button match the :active selector.
+html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled button should make it match the :active selector.
+html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled input should make it match the :active selector.
+html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled textarea should make it match the :active selector.
+html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking the label for a disabled button should make the button match the :active selector.
+html/semantics/selectors/pseudo-classes/autofill.html	*
+html/semantics/selectors/pseudo-classes/checked-002.html	The result of a previous query is invalidated when the selection changes
+html/semantics/selectors/pseudo-classes/checked-after-clone.html	Cloned checked checkboxes get their checked state copied correctly
+html/semantics/selectors/pseudo-classes/checked-indeterminate.window.js	An element can be :checked and :indeterminate at the same time
+html/semantics/selectors/pseudo-classes/checked-type-change.html	Evaluation of :checked changes on input type change.
+html/semantics/selectors/pseudo-classes/checked.html	':checked' matches clicked checkbox and radio buttons
+html/semantics/selectors/pseudo-classes/checked.html	':checked' should no longer match <input>s whose type checkbox/radio has been removed
+html/semantics/selectors/pseudo-classes/default.html	':default' matches <button>s that are their form's default button, <input>s of type submit/image that are their form's default button, checked <input>s and selected <option>s
+html/semantics/selectors/pseudo-classes/default.html	':default' matches dynamically changed form's default buttons
+html/semantics/selectors/pseudo-classes/dir.html	':dir(ltr)' doesn't match elements not in the document.
+html/semantics/selectors/pseudo-classes/dir.html	':dir(ltr)' matches all elements whose directionality is 'ltr'.
+html/semantics/selectors/pseudo-classes/dir.html	':dir(rtl)' matches all elements whose directionality is 'rtl'.
+html/semantics/selectors/pseudo-classes/disabled.html	':disabled' should match elements that are appended to a disabled fieldset dynamically
+html/semantics/selectors/pseudo-classes/focus.html	':focus' doesn't match focused elements in iframe
+html/semantics/selectors/pseudo-classes/indeterminate-type-change.html	Evaluation of :indeterminate changes on input type change.
+html/semantics/selectors/pseudo-classes/indeterminate.html	':progress' matches <input>s radio buttons whose radio button group contains no checked input and <progress> elements without value attribute
+html/semantics/selectors/pseudo-classes/indeterminate.html	dynamically check a radio input in a radio button group
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	A switch control that becomes a checkbox in a roundabout way
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	Checkbox that becomes a switch control does not match :indeterminate
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	Checkbox that is no longer a switch control does match :indeterminate
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	Parent of a checkbox that becomes a switch control does not match :has(:indeterminate)
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	Parent of a switch control that becomes a checkbox continues to match :has(:checked)
+html/semantics/selectors/pseudo-classes/input-checkbox-switch.window.js	Switch control does not match :indeterminate
+html/semantics/selectors/pseudo-classes/inrange-outofrange.html	':in-range' matches all elements that are candidates for constraint validation, have range limitations, and that are neither suffering from an underflow nor suffering from an overflow
+html/semantics/selectors/pseudo-classes/inrange-outofrange.html	':in-range' update number1's value < min
+html/semantics/selectors/pseudo-classes/inrange-outofrange.html	':in-range' update number3's min < value
+html/semantics/selectors/pseudo-classes/invalid-after-clone.html	Cloned invalid inputs / textareas with interactive changes get their validity state copied correctly
+html/semantics/selectors/pseudo-classes/placeholder-shown-type-change.html	Evaluation of :placeholder-shown changes for input type change.
+html/semantics/selectors/pseudo-classes/readwrite-readonly.html	The :read-only pseudo-class must not match elements that are editing hosts
+html/semantics/selectors/pseudo-classes/readwrite-readonly.html	The :read-write pseudo-class must match elements that are editing hosts
+html/semantics/selectors/pseudo-classes/required-optional-hidden.html	Evaluation of :required and :optional changes for input type change.
+html/semantics/selectors/pseudo-classes/required-optional.html	':optional' doesn't match elements whose required attribute has been added
+html/semantics/selectors/pseudo-classes/required-optional.html	':optional' matches elements <input>s, <select>s and <textarea>s that are not required
+html/semantics/selectors/pseudo-classes/required-optional.html	':optional' matches elements whose required attribute has been removed
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1000 must work
 html/semantics/tabular-data/processing-model-1/col-span-limits.html	col span of 1001 must be treated as 1000
 html/semantics/tabular-data/processing-model-1/rowspan-0-quirks.html	clientHeight
 html/semantics/tabular-data/processing-model-1/rowspan-0.html	clientHeight
+html/semantics/text-level-semantics/the-a-element/a-download-click-404.html	Do not navigate to 404 for anchor with download
+html/semantics/text-level-semantics/the-a-element/a-download-click-redirect-to-javascript.html	Do not navigate or execute JS when redirecting a download to 'javascript:..'
+html/semantics/text-level-semantics/the-a-element/a-download-click.html	Clicking on an <a> element with a download attribute must not throw an exception
+html/semantics/text-level-semantics/the-a-element/a-type.historical.html	*
+html/semantics/text-level-semantics/the-a-element/a-type.historical.html	type attribute on anchor doesn't cause document to be loaded as HTML
 html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	event dispatches if invokee is non-HTML Element and command is custom
 html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to -foo (no dash) did not dispatch an event with an svg target
 html/semantics/the-button-element/command-and-commandfor/button-event-dispatch.html	setting command attribute to -foo bar (no dash) did not dispatch an event with an svg target
@@ -9475,7 +10309,6 @@ shadow-dom/focus/text-selection-with-delegatesFocus.html	shadow root has selecta
 shadow-dom/imperative-slot-api-cross-shadow-root.html	HTMLSlotElement.assign drops DidSlotChange for previous_slot in different shadow root
 shadow-dom/imperative-slot-initial-fallback.html	Unassigned imperative slot can render element as the initial fallback
 shadow-dom/imperative-slot-initial-fallback.html	Unassigned imperative slot can render text node as the initial fallback
-shadow-dom/leaktests/html-collection.html	document.all should not contain shadow nodes
 shadow-dom/leaktests/selection.html	selection API should not leak nodes in Shadow DOM.
 shadow-dom/offsetParent-across-shadow-boundaries.html	offsetParent must find the first offset parent which is a shadow-including ancestor of the context object even some shadow tree of closed mode did not have any offset parent
 shadow-dom/offsetParent-across-shadow-boundaries.html	offsetParent must find the first offset parent which is a shadow-including ancestor of the context object even some shadow tree of open mode did not have any offset parent
@@ -9650,7 +10483,6 @@ shadow-dom/untriaged/events/retargeting-relatedtarget/test-002.html	A_05_02_02_T
 shadow-dom/untriaged/events/retargeting-relatedtarget/test-003.html	A_05_02_03_T01
 shadow-dom/untriaged/html-elements-in-shadow-trees/html-forms/test-003.html	A_08_02_03_T01
 shadow-dom/untriaged/html-elements-in-shadow-trees/inert-html-elements/test-002.html	A_08_01_02_T01
-shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/dom-tree-accessors-001.html	Elements in a shadow tree should not be accessible from owner document's "all" attribute.
 shadow-dom/untriaged/shadow-trees/upper-boundary-encapsulation/test-011.html	A_04_01_11_T2
 shadow-dom/untriaged/styles/test-001.html	A_06_00_01_T01
 shadow-dom/untriaged/styles/test-001.html	A_06_00_01_T02

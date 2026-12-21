@@ -124,6 +124,7 @@ interfaces! {
     HTMLCollection: None;
     HTMLOptionsCollection: HTMLCollection;
     HTMLFormControlsCollection: HTMLCollection;
+    HTMLAllCollection: None;
     RadioNodeList: NodeList;
     DOMTokenList: None;
     NamedNodeMap: None;
@@ -788,6 +789,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::HTMLOptionsCollection => crate::forms::setup_options_collection(vm, proto),
         C::HTMLFormControlsCollection => crate::collections::setup_form_controls_collection(vm, proto),
         C::RadioNodeList => crate::collections::setup_radio_node_list(vm, proto),
+        C::HTMLAllCollection => crate::collections::setup_all_collection(vm, proto),
         C::DOMTokenList => crate::collections::setup_token_list(vm, proto),
         C::NamedNodeMap => crate::attr::setup_named_node_map(vm, proto),
         C::DOMImplementation => crate::dom::setup_implementation(vm, proto),

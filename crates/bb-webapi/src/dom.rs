@@ -629,6 +629,7 @@ pub fn clone_node_with(
         let nd = new_document(h, &ty);
         if h.xml_documents.borrow().contains(&n.doc) {
             h.xml_documents.borrow_mut().insert(nd);
+            h.docs.borrow_mut()[nd as usize].is_html = false;
         }
         if deep {
             let mut docs = h.docs.borrow_mut();
@@ -1114,8 +1115,10 @@ pub fn document_ctor(vm: &mut Vm, c: NativeCall) -> R {
         return vm.type_error("Document requires 'new'");
     }
     let h = host(vm)?;
-    // DOM §4.5: a new document's URL is about:blank (its origin is the window's).
+    // DOM §4.5: a new document's URL is about:blank (its origin is the window's), and it is
+    // an XML document.
     let d = new_document(&h, "");
+    h.docs.borrow_mut()[d as usize].is_html = false;
     wrap(vm, &h, NodeRef { doc: d, id: Document::ROOT })
 }
 
@@ -1331,6 +1334,16 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     crate::fullscreen::setup_document(vm, proto);
     crate::ce::setup_registry_getter(vm, proto, C::Document);
     crate::html::setup_document_reflection(vm, proto);
+    attr(
+        vm,
+        proto,
+        "all",
+        |vm, c| {
+            let (h, n) = doc_this(vm, &c)?;
+            crate::collections::document_all(vm, &h, n)
+        },
+        None,
+    );
     op(vm, proto, "getElementsByName", 1, |vm, c| {
         let name = rstr(vm, &c.arg(0))?;
         let (h, n) = doc_this(vm, &c)?;
@@ -1563,6 +1576,7 @@ pub fn setup_implementation(vm: &mut Vm, proto: ObjRef) {
         let _ = d;
         let nd = new_document(&h, ty);
         h.xml_documents.borrow_mut().insert(nd);
+        h.docs.borrow_mut()[nd as usize].is_html = false;
         let root = NodeRef { doc: nd, id: Document::ROOT };
         if let Some(dt) = doctype {
             tree::append(vm, &h, dt, root)?;

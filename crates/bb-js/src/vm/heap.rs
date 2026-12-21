@@ -676,6 +676,7 @@ impl Object {
         match &self.kind {
             Kind::Function(_) | Kind::Native(_) | Kind::Bound(_) => true,
             Kind::Proxy(p) => p.callable,
+            Kind::Host(h) => h.call.is_some(),
             _ => false,
         }
     }

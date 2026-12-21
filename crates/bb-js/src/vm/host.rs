@@ -29,6 +29,8 @@ pub struct HostObj {
     /// Opaque native state, destroyed with the platform object. It must not contain
     /// untraced references to GC objects; managed values belong in `slots` instead.
     pub native: Option<Box<dyn std::any::Any>>,
+    /// A legacy callable platform object's [[Call]] (WebIDL §3.9: HTML's `document.all`).
+    pub call: Option<super::heap::NativeFn>,
 }
 
 /// Exotic internal methods of legacy platform objects. Each returns `None` to let the
@@ -88,6 +90,7 @@ impl Vm {
                 slots: Vec::new(),
                 realm: self.cur_realm,
                 native: None,
+                call: None,
             })),
         ))
     }

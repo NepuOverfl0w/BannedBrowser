@@ -753,6 +753,46 @@ impl Document {
         }
     }
 
+    /// HTML §4.16.3 `:read-write` (and `:read-only` is the rest): mutable inputs that the
+    /// readonly attribute applies to, textareas without readonly that aren't disabled, and
+    /// editing hosts and editable elements that are neither.
+    pub fn is_read_write(&self, el: NodeId) -> bool {
+        if self.is_html(el, "input") {
+            let applies = matches!(
+                self.input_type(el),
+                InputType::Text
+                    | InputType::Search
+                    | InputType::Url
+                    | InputType::Tel
+                    | InputType::Email
+                    | InputType::Password
+                    | InputType::Date
+                    | InputType::Month
+                    | InputType::Week
+                    | InputType::Time
+                    | InputType::DateTimeLocal
+                    | InputType::Number
+            );
+            return applies && self.attr(el, "readonly").is_none() && !self.is_disabled(el);
+        }
+        if self.is_html(el, "textarea") {
+            return self.attr(el, "readonly").is_none() && !self.is_disabled(el);
+        }
+        // HTML §6.8.1: the nearest contenteditable attribute in a known state decides.
+        let mut cur = Some(el);
+        while let Some(x) = cur {
+            if self.element(x).is_some_and(|e| e.ns == crate::Namespace::Html) {
+                match self.attr(x, "contenteditable").map(str::to_ascii_lowercase).as_deref() {
+                    Some("" | "true" | "plaintext-only") => return true,
+                    Some("false") => return false,
+                    _ => {}
+                }
+            }
+            cur = self.parent(x).filter(|&p| self.element(p).is_some());
+        }
+        false
+    }
+
     /// HTML §4.10.18.3 removal steps: a removed control whose form owner is no longer in its
     /// tree resets its form owner, which drops the parser's association.
     pub(crate) fn forms_after_remove(&mut self, root: NodeId) {

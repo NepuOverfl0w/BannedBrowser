@@ -373,6 +373,9 @@ impl<'a> Element for DomElement<'a> {
     fn is_html(&self) -> bool {
         self.data().ns == Namespace::Html
     }
+    fn in_html_document(&self) -> bool {
+        self.doc.is_html
+    }
     fn in_no_namespace(&self) -> bool {
         self.data().ns == Namespace::None
     }
@@ -422,6 +425,10 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::Modal => flags.intersects(NodeFlags::MODAL | NodeFlags::FULLSCREEN),
             PseudoClass::PopoverOpen => flags.contains(NodeFlags::POPOVER_OPEN) && e.has_attr("popover"),
             // HTML §3.2.6.4 the element's directionality.
+            // HTML §4.3.11.1 the element's computed heading level.
+            PseudoClass::Heading(levels) => {
+                self.doc.heading_level(self.id).is_some_and(|l| levels.is_empty() || levels.contains(&l))
+            }
             PseudoClass::Dir(d) => d.is_some_and(|rtl| self.doc.is_rtl(self.id) == rtl),
             // The focused element is a shadow-including descendant (Selectors 4 §11.5).
             PseudoClass::FocusWithin => self
@@ -437,10 +444,8 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::Enabled => form_control && !self.doc.is_disabled(self.id),
             PseudoClass::Required => form_control && e.has_attr("required"),
             PseudoClass::Optional => form_control && !e.has_attr("required"),
-            PseudoClass::ReadOnly => !(e.is_html("input") || e.is_html("textarea")) || e.has_attr("readonly"),
-            PseudoClass::ReadWrite => {
-                (e.is_html("input") || e.is_html("textarea")) && !e.has_attr("readonly")
-            }
+            PseudoClass::ReadOnly => !self.doc.is_read_write(self.id),
+            PseudoClass::ReadWrite => self.doc.is_read_write(self.id),
             PseudoClass::PlaceholderShown => {
                 (e.is_html("input") || e.is_html("textarea"))
                     && e.has_attr("placeholder")

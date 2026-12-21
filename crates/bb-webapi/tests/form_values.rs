@@ -302,3 +302,27 @@ fn reflection_and_document_named_properties() {
     // removed.
     assert_eq!(got, "|auto|true|anonymous|false|sync|\"\"|20|IndexSizeError|x||img|2|true|body||");
 }
+
+#[test]
+fn document_all_and_selector_details() {
+    let got = eval(
+        "const out = [typeof document.all, !document.all, document.all == null, document.all === undefined]; \
+         out.push(document.all.length, document.all[0] === document.documentElement, document.all(0) === document.documentElement); \
+         document.body.innerHTML = '<img name=x><a name=x></a><p id=y></p><p name=z></p>'; \
+         out.push(document.all.x.length, document.all.y.localName, document.all.z, document.all.namedItem('y').id); \
+         out.push(Function.prototype.call.call(document.all, null, 'y').localName, document.all.item(), Object.prototype.toString.call(document.all)); \
+         const a = document.createElement('a'); a.setAttribute('type', 'HeY'); \
+         out.push(a.matches('[type^=hey]'), a.matches('[type^=hey s]')); \
+         const x = new Document().createElementNS('http://www.w3.org/1999/xhtml', 'a'); x.setAttribute('type', 'HeY'); \
+         out.push(x.matches('[type^=hey]')); \
+         const i = document.createElement('input'); out.push(i.matches(':read-write')); i.type = 'checkbox'; out.push(i.matches(':read-only')); \
+         const p = document.createElement('p'); p.contentEditable = 'true'; out.push(p.matches(':read-write')); \
+         const d = document.createElement('div'); d.setAttribute('headingoffset', '2'); d.innerHTML = '<h2></h2>'; \
+         out.push(d.firstChild.matches(':heading(4)'), d.firstChild.matches(':heading'), d.matches(':heading')); \
+         out.join('|')",
+    );
+    assert_eq!(
+        got,
+        "undefined|true|true|false|3|true|true|2|p||y|p||[object HTMLAllCollection]|true|false|false|true|true|true|true|true|false"
+    );
+}

@@ -13,6 +13,7 @@ mod dump;
 mod focus;
 pub mod form_data;
 mod forms;
+mod headings;
 mod select;
 mod shadow;
 mod step;
@@ -267,6 +268,8 @@ pub struct Document {
     pub encoding: &'static encoding_rs::Encoding,
     nodes: Vec<Node>,
     pub quirks_mode: QuirksMode,
+    /// DOM §4.5 the document's type: true for an HTML document, false for an XML one.
+    pub is_html: bool,
     /// The document's URL (string form; the engine owns the parsed `Url`).
     pub url: String,
     /// Incremented on every mutation.
@@ -308,6 +311,7 @@ impl Document {
             encoding: encoding_rs::UTF_8,
             nodes: vec![Node::new(NodeData::Document)],
             quirks_mode: QuirksMode::NoQuirks,
+            is_html: true,
             url: "about:blank".to_string(),
             generation: 0,
             select_state: Default::default(),

@@ -776,6 +776,7 @@ impl Vm {
         let k = match &self.heap.obj(f).kind {
             Kind::Function(_) => K::Closure,
             Kind::Native(n) => K::Native(n.f, n.constructor, n.gc_safe, n.min_args),
+            Kind::Host(h) if h.call.is_some() => K::Native(h.call.expect("checked"), false, false, 0),
             Kind::Bound(b) => K::Bound(b.target, b.this.clone(), b.args.clone()),
             Kind::Proxy(p) => K::Proxy(p.callable, p.constructor),
             _ => K::None,
@@ -815,6 +816,7 @@ impl Vm {
                 let saved = self.cur_realm;
                 let nr = match &self.heap.obj(f).kind {
                     Kind::Native(n) => n.realm,
+                    Kind::Host(h) => h.realm,
                     _ => saved,
                 };
                 if self.realm_dropped(nr) || !self.switch_realm(nr) {

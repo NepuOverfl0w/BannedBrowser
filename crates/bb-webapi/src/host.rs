@@ -368,6 +368,10 @@ pub enum CollKind {
     WindowNamed(String),
     /// A table, section or row's live collection (HTML §4.9).
     Table(NodeRef, TableColl),
+    /// `document.all` (HTML §2.6.2): every element of the document.
+    All(NodeRef),
+    /// The "all"-named elements with one name, of `document.all` (HTML §2.6.2.1).
+    AllNamed(NodeRef, String),
     /// A document's named elements with one name (HTML §3.1.6), for its named getter.
     DocNamed(NodeRef, String),
     /// HTMLSelectElement.selectedOptions (HTML §4.10.7).
@@ -1167,6 +1171,7 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::Attr,
         C::NodeList,
         C::HTMLCollection,
+        C::HTMLAllCollection,
         C::NamedNodeMap,
         C::DOMTokenList,
         C::DOMStringMap,

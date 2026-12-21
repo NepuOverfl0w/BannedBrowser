@@ -38,6 +38,10 @@ pub enum PseudoClass {
     /// Selectors 4 §7.1 `:dir()`: Some(true) for rtl, Some(false) for ltr, None for any other
     /// value (valid, but matching nothing). Answered by the Element implementation.
     Dir(Option<bool>),
+    /// Selectors 5 `:heading` (empty list) and `:heading(<integer>#)`: a heading element, of
+    /// one of the listed levels (HTML §4.3.11.1 computed heading level). Answered by the
+    /// Element implementation.
+    Heading(Vec<u32>),
     // Element state (answered by the Element implementation):
     Link,
     AnyLink,
@@ -103,7 +107,8 @@ pub enum Simple {
         name: String,
         op: AttrOp,
         value: String,
-        case_insensitive: bool,
+        /// The `i` (Some(true)) or `s` (Some(false)) flag, if any.
+        case_insensitive: Option<bool>,
     },
     Pseudo(PseudoClass),
 }
@@ -141,6 +146,10 @@ pub trait Element: Copy {
     /// Lowercase local name for HTML elements.
     fn local_name(&self) -> &str;
     fn is_html(&self) -> bool;
+    /// Whether the element's node document is an HTML document (not an XML one).
+    fn in_html_document(&self) -> bool {
+        true
+    }
     /// Whether the element is in no namespace.
     fn in_no_namespace(&self) -> bool {
         false
@@ -429,6 +438,7 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
         "focus-within" => P::FocusWithin,
         "fullscreen" => P::Fullscreen,
         "popover-open" => P::PopoverOpen,
+        "heading" => P::Heading(Vec::new()),
         "modal" => P::Modal,
         "target" => P::Target,
         "checked" => P::Checked,
@@ -488,6 +498,26 @@ fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
                 _ => None,
             })?;
             P::Lang(v)
+        }
+        "heading" => {
+            // A comma-separated list of integers.
+            let mut levels = Vec::new();
+            let mut want_number = true;
+            for c in args {
+                match c {
+                    Cv::Token(Token::Whitespace) => {}
+                    Cv::Token(Token::Number { value, int: true }) if want_number && *value >= 0.0 => {
+                        levels.push(*value as u32);
+                        want_number = false;
+                    }
+                    Cv::Token(Token::Comma) if !want_number => want_number = true,
+                    _ => return None,
+                }
+            }
+            if levels.is_empty() || want_number {
+                return None;
+            }
+            P::Heading(levels)
         }
         "dir" => {
             let v = args.iter().find_map(|c| match c {
@@ -559,12 +589,7 @@ fn parse_attr(inner: &[Cv]) -> Option<Simple> {
     };
     i += 1;
     let Some(op_tok) = toks.get(i) else {
-        return Some(Simple::Attr {
-            name,
-            op: AttrOp::Exists,
-            value: String::new(),
-            case_insensitive: false,
-        });
+        return Some(Simple::Attr { name, op: AttrOp::Exists, value: String::new(), case_insensitive: None });
     };
     let op = if op_tok.is_delim('=') {
         i += 1;
@@ -590,11 +615,13 @@ fn parse_attr(inner: &[Cv]) -> Option<Simple> {
         _ => return None,
     };
     i += 1;
-    let mut ci = false;
+    let mut ci = None;
     if let Some(f) = toks.get(i) {
         if f.is_ident("i") {
-            ci = true;
-        } else if !f.is_ident("s") {
+            ci = Some(true);
+        } else if f.is_ident("s") {
+            ci = Some(false);
+        } else {
             return None;
         }
     }
@@ -771,6 +798,57 @@ fn nth_matches(a: i32, b: i32, index: i32) -> bool {
     diff % a == 0 && diff / a >= 0
 }
 
+/// HTML §4.16.2: attributes whose values selectors match ASCII case-insensitively (on HTML
+/// elements in HTML documents, without an `s` flag).
+const HTML_CI_ATTRS: &[&str] = &[
+    "accept",
+    "accept-charset",
+    "align",
+    "alink",
+    "axis",
+    "bgcolor",
+    "charset",
+    "checked",
+    "clear",
+    "codetype",
+    "color",
+    "compact",
+    "declare",
+    "defer",
+    "dir",
+    "direction",
+    "disabled",
+    "enctype",
+    "face",
+    "frame",
+    "hreflang",
+    "http-equiv",
+    "lang",
+    "language",
+    "link",
+    "media",
+    "method",
+    "multiple",
+    "nohref",
+    "noresize",
+    "noshade",
+    "nowrap",
+    "readonly",
+    "rel",
+    "rev",
+    "rules",
+    "scope",
+    "scrolling",
+    "selected",
+    "shape",
+    "target",
+    "text",
+    "type",
+    "valign",
+    "valuetype",
+    "vlink",
+];
+
 fn match_simple<E: Element>(s: &Simple, el: E, depth: usize) -> bool {
     match s {
         Simple::Universal => true,
@@ -793,14 +871,11 @@ fn match_simple<E: Element>(s: &Simple, el: E, depth: usize) -> bool {
         }
         Simple::Attr { name, op, value, case_insensitive } => {
             let Some(v) = el.attr(name) else { return false };
-            // HTML attribute values for some attributes are case-insensitive (e.g. type);
-            // we honour only the explicit `i` flag plus a few legacy attributes.
-            let ci = *case_insensitive
-                || (el.is_html()
-                    && matches!(
-                        name.as_str(),
-                        "type" | "lang" | "dir" | "align" | "valign" | "method" | "nowrap" | "clear"
-                    ));
+            // HTML §4.16.2: without a flag, these attributes' values match ASCII
+            // case-insensitively on HTML elements in HTML documents.
+            let ci = case_insensitive.unwrap_or_else(|| {
+                el.is_html() && el.in_html_document() && HTML_CI_ATTRS.contains(&name.as_str())
+            });
             let (v, value) = if ci {
                 (v.to_ascii_lowercase(), value.to_ascii_lowercase())
             } else {
