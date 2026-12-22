@@ -5,7 +5,8 @@
 
 use crate::parser::{parse_declarations_from, serialize_cvs, Cv, Declaration, RawRule};
 use crate::selectors::{
-    parse_selector_list, AttrOp, Combinator, PseudoClass, PseudoElement, Selector, SelectorList, Simple,
+    parse_selector_list_ns, AttrOp, Combinator, Namespaces, PseudoClass, PseudoElement, Selector,
+    SelectorList, Simple,
 };
 use crate::tokenizer::Token;
 
@@ -105,22 +106,22 @@ fn prelude_text(cvs: &[Cv]) -> String {
     serialize_cvs(cvs).split_ascii_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
+fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
     if depth > 32 {
         return None;
     }
     Some(match raw {
         RawRule::Qualified { prelude, block } => {
-            let selectors = parse_selector_list(&prelude)?;
+            let selectors = parse_selector_list_ns(&prelude, ns)?;
             CssomRule::Style { selectors, declarations: parse_declarations_from(&block) }
         }
         RawRule::At { name, prelude, block } => match name.as_str() {
             "media" => CssomRule::Media {
                 media: serialize_media(&prelude_text(&prelude)),
-                rules: children(block?, depth),
+                rules: children(block?, depth, ns),
             },
             "supports" => {
-                CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, depth) }
+                CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, depth, ns) }
             }
             "font-face" => CssomRule::FontFace { declarations: parse_declarations_from(&block?) },
             "import" => {
@@ -148,16 +149,11 @@ fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
                 if block.is_some() {
                     return None;
                 }
-                let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
-                let (prefix, uri) = match items.as_slice() {
-                    [Cv::Token(Token::Ident(p)), u] => (p.clone(), url_of(u)?),
-                    [u] => (String::new(), url_of(u)?),
-                    _ => return None,
-                };
+                let (prefix, uri) = crate::parser::namespace_rule(&prelude)?;
                 CssomRule::Namespace { prefix, uri }
             }
             "layer" | "container" | "scope" | "starting-style" if block.is_some() => {
-                CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth), name }
+                CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth, ns), name }
             }
             // CSS Animations §3: `@keyframes <keyframes-name> { <keyframe rules> }`.
             "keyframes" => {
@@ -215,20 +211,6 @@ fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
             _ => return None,
         },
     })
-}
-
-fn url_of(cv: &Cv) -> Option<String> {
-    match cv {
-        Cv::Token(Token::String(s)) | Cv::Token(Token::Url(s)) => Some(s.clone()),
-        Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => {
-            let args: Vec<&Cv> = args.iter().filter(|c| !c.is_ws()).collect();
-            match args.as_slice() {
-                [Cv::Token(Token::String(s))] => Some(s.clone()),
-                _ => None,
-            }
-        }
-        _ => None,
-    }
 }
 
 /// The queries of a media query list's text, each serialized (CSSOM §4.2 "serialize a
@@ -369,19 +351,42 @@ pub fn parse_keyframe(text: &str) -> Option<CssomRule> {
     keyframe(crate::parser::raw_single_rule(text)?)
 }
 
-fn children(block: Vec<Cv>, depth: usize) -> Vec<CssomRule> {
-    crate::parser::raw_block_rules(&block).into_iter().filter_map(|r| convert(r, depth + 1)).collect()
+fn children(block: Vec<Cv>, depth: usize, ns: &Namespaces) -> Vec<CssomRule> {
+    crate::parser::raw_block_rules(&block).into_iter().filter_map(|r| convert(r, depth + 1, ns)).collect()
 }
 
 /// CSS Syntax §5.3.3 "parse a stylesheet", as the CSSOM's rules (invalid rules dropped).
 pub fn parse_sheet(css: &str) -> Vec<CssomRule> {
-    crate::parser::raw_rules(css, true).into_iter().filter_map(|r| convert(r, 0)).collect()
+    let raw = crate::parser::raw_rules(css, true);
+    let ns = crate::parser::sheet_namespaces(&raw);
+    raw.into_iter().filter_map(|r| convert(r, 0, &ns)).collect()
+}
+
+/// The namespaces a sheet's rules declare (its @namespace rules, which come first).
+pub fn namespaces_of(rules: &[CssomRule]) -> Namespaces {
+    let mut ns = Namespaces::default();
+    for r in rules {
+        if let CssomRule::Namespace { prefix, uri } = r {
+            ns.declare(prefix.clone(), uri.clone());
+        }
+    }
+    ns
+}
+
+/// A selector list's text in a sheet that declares `ns`, or None when it's invalid.
+pub fn parse_selectors(text: &str, ns: &Namespaces) -> Option<SelectorList> {
+    parse_selector_list_ns(&crate::parser::parse_component_values(text), ns)
 }
 
 /// CSSOM §6.3 "parse a CSS rule" (CSS Syntax §5.3.5 "parse a rule"): exactly one valid rule,
 /// with only whitespace around it.
 pub fn parse_rule(text: &str) -> Option<CssomRule> {
-    convert(crate::parser::raw_single_rule(text)?, 0)
+    parse_rule_ns(text, &Namespaces::default())
+}
+
+/// `parse_rule` in a sheet that declares `ns`.
+pub fn parse_rule_ns(text: &str, ns: &Namespaces) -> Option<CssomRule> {
+    convert(crate::parser::raw_single_rule(text)?, 0, ns)
 }
 
 /// CSSOM §6.6.1 "serialize a CSS declaration block".
@@ -585,7 +590,10 @@ fn serialize_selector(sel: &Selector) -> String {
             }
         }
         // An implicit `*` before a pseudo-element stays out.
-        if i == 0 && sel.pseudo_element.is_some() && compound.as_slice() == [Simple::Universal] {
+        if i == 0
+            && sel.pseudo_element.is_some()
+            && compound.iter().all(|s| matches!(s, Simple::Universal | Simple::DefaultNamespace(_)))
+        {
             continue;
         }
         out.push_str(&serialize_compound(compound));
@@ -606,21 +614,33 @@ fn serialize_selector(sel: &Selector) -> String {
 
 fn serialize_compound(c: &[Simple]) -> String {
     let mut out = String::new();
-    let no_ns = c.contains(&Simple::NoNamespace);
+    // An explicit namespace prefix (CSSOM §6.6.1 "serialize a simple selector").
+    let prefix = c.iter().find_map(|s| match s {
+        Simple::NoNamespace => Some(String::new()),
+        Simple::Namespace(p, _) => Some(serialize_ident(p)),
+        Simple::AnyNamespace => Some("*".to_string()),
+        _ => None,
+    });
+    let alone = c.iter().filter(|s| !matches!(s, Simple::DefaultNamespace(_))).count() == 1;
     for s in c {
         match s {
             Simple::Universal => {
                 // An implicit universal selector before other simple selectors stays out.
-                if no_ns {
+                if let Some(p) = &prefix {
+                    out.push_str(p);
                     out.push('|');
                 }
-                if c.len() == 1 || no_ns {
+                if alone || prefix.is_some() {
                     out.push('*');
                 }
             }
-            Simple::NoNamespace => {}
+            Simple::NoNamespace
+            | Simple::Namespace(..)
+            | Simple::AnyNamespace
+            | Simple::DefaultNamespace(_) => {}
             Simple::Type(t) => {
-                if no_ns {
+                if let Some(p) = &prefix {
+                    out.push_str(p);
                     out.push('|');
                 }
                 out.push_str(&serialize_ident(t));
@@ -778,6 +798,16 @@ mod tests {
         );
         assert!(parse_rule("@keyframes none {}").is_none());
         assert_eq!(round("@page {}"), "@page { }");
+        assert_eq!(
+            round("@namespace s url(svg); s|a, *|b, |c, s|* {}"),
+            "@namespace s url(\"svg\");\ns|a, b, |c, s|* { }"
+        );
+        assert_eq!(
+            round("@namespace url(d); @namespace dd url(d); dd|e, *|e, *|*, e {}"),
+            "@namespace url(\"d\");\n@namespace dd url(\"d\");\ne, *|e, *|*, e { }"
+        );
+        // An undeclared prefix, or @namespace after a style rule, makes the selector invalid.
+        assert_eq!(round("x|a {} b {}"), "b { }");
         assert_eq!(
             round("@page Named:First , :left { margin: 1in }"),
             "@page Named:first, :left { margin: 1in; }"

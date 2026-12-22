@@ -134,6 +134,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   restyling as the array or its sheets change; a constructed sheet's `baseURL` resolves
   its URLs.
 - The `CSS` namespace: `CSS.escape()` and `CSS.supports()`.
+- Namespace prefixes in selectors (Selectors 4 §5.3, §6.2): a style sheet's `@namespace`
+  rules declare the default namespace and the prefixes its `ns|E`, `*|E` and `|E` selectors
+  use, in the cascade and the CSSOM (`insertRule()`, `selectorText` and their serialization).
 - CSSPageRule (CSSOM §6.4.6): `@page` rules keep their page selectors (CSS Paged Media
   §4.1) and declarations; `selectorText` and `style`.
 - CSSKeyframesRule and CSSKeyframeRule (CSS Animations §6): `name`, `cssRules`, the indexed

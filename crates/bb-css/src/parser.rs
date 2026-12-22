@@ -2,7 +2,7 @@
 //! and BannedBrowser's stylesheet object model.
 
 use crate::media::MediaQueryList;
-use crate::selectors::{parse_selector_list, SelectorList};
+use crate::selectors::{parse_selector_list_ns, Namespaces, SelectorList};
 use crate::tokenizer::{Token, Tokenizer};
 
 /// A component value (CSS Syntax §5.?): a preserved token, a function or a block.
@@ -79,7 +79,8 @@ impl Stylesheet {
         let tokens = Tokenizer::new(css).tokenize();
         let mut p = Parser { tokens, pos: 0 };
         let rules = p.consume_rule_list(true);
-        Stylesheet { rules: convert_rules(rules, 0) }
+        let ns = sheet_namespaces(&rules);
+        Stylesheet { rules: convert_rules(rules, 0, &ns) }
     }
 
     /// Number of style rules (recursively), for diagnostics.
@@ -381,14 +382,59 @@ pub(crate) fn raw_block_rules(block: &[Cv]) -> Vec<RawRule> {
     Parser { tokens: toks, pos: 0 }.consume_rule_list(false)
 }
 
-fn nested_rules(block: &[Cv], depth: usize) -> Vec<Rule> {
+/// A `url()` or string: a URL as @import and @namespace take it.
+pub(crate) fn url_of(cv: &Cv) -> Option<String> {
+    match cv {
+        Cv::Token(Token::String(s)) | Cv::Token(Token::Url(s)) => Some(s.clone()),
+        Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => {
+            let args: Vec<&Cv> = args.iter().filter(|c| !c.is_ws()).collect();
+            match args.as_slice() {
+                [Cv::Token(Token::String(s))] => Some(s.clone()),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// CSS Namespaces §3 `@namespace <prefix>? [<string> | <url>];`: the prefix ("" for the
+/// default namespace) and the namespace.
+pub(crate) fn namespace_rule(prelude: &[Cv]) -> Option<(String, String)> {
+    let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
+    match items.as_slice() {
+        [Cv::Token(Token::Ident(p)), u] => Some((p.clone(), url_of(u)?)),
+        [u] => Some((String::new(), url_of(u)?)),
+        _ => None,
+    }
+}
+
+/// The namespaces a sheet declares: its @namespace rules before any rule but @charset,
+/// @import and @layer statements (CSS Namespaces §3; later ones are invalid).
+pub(crate) fn sheet_namespaces(raw: &[RawRule]) -> Namespaces {
+    let mut ns = Namespaces::default();
+    for r in raw {
+        match r {
+            RawRule::At { name, block: None, .. }
+                if matches!(name.as_str(), "charset" | "import" | "layer") => {}
+            RawRule::At { name, prelude, block: None } if name == "namespace" => {
+                if let Some((prefix, url)) = namespace_rule(prelude) {
+                    ns.declare(prefix, url);
+                }
+            }
+            _ => break,
+        }
+    }
+    ns
+}
+
+fn nested_rules(block: &[Cv], depth: usize, ns: &Namespaces) -> Vec<Rule> {
     let mut toks = Vec::new();
     flatten(block, &mut toks);
     let mut p = Parser { tokens: toks, pos: 0 };
-    convert_rules(p.consume_rule_list(false), depth + 1)
+    convert_rules(p.consume_rule_list(false), depth + 1, ns)
 }
 
-fn convert_rules(raw: Vec<RawRule>, depth: usize) -> Vec<Rule> {
+fn convert_rules(raw: Vec<RawRule>, depth: usize, ns: &Namespaces) -> Vec<Rule> {
     if depth > 32 {
         return Vec::new();
     }
@@ -396,7 +442,7 @@ fn convert_rules(raw: Vec<RawRule>, depth: usize) -> Vec<Rule> {
     for r in raw {
         match r {
             RawRule::Qualified { prelude, block } => {
-                let Some(selectors) = parse_selector_list(&prelude) else {
+                let Some(selectors) = parse_selector_list_ns(&prelude, ns) else {
                     log::debug!("dropping rule with invalid selector {:?}", prelude_text(&prelude));
                     continue;
                 };
@@ -409,19 +455,19 @@ fn convert_rules(raw: Vec<RawRule>, depth: usize) -> Vec<Rule> {
                     if let Some(block) = block {
                         out.push(Rule::Media {
                             query: MediaQueryList::parse(&prelude),
-                            rules: nested_rules(&block, depth),
+                            rules: nested_rules(&block, depth, ns),
                         });
                     }
                 }
                 "supports" => {
                     if let Some(block) = block {
                         let supported = crate::supports::evaluate(&prelude);
-                        out.push(Rule::Supports { supported, rules: nested_rules(&block, depth) });
+                        out.push(Rule::Supports { supported, rules: nested_rules(&block, depth, ns) });
                     }
                 }
                 "layer" => {
                     if let Some(block) = block {
-                        out.push(Rule::Layer(nested_rules(&block, depth)));
+                        out.push(Rule::Layer(nested_rules(&block, depth, ns)));
                     }
                 }
                 "import" => {

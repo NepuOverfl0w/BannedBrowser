@@ -107,6 +107,13 @@ impl Store {
         data
     }
 
+    /// The namespaces sheet `id`'s @namespace rules declare.
+    fn sheet_namespaces(&self, id: u64) -> bb_css::selectors::Namespaces {
+        let rules: Vec<CssomRule> =
+            self.sheets[id as usize].rules.iter().map(|&r| self.rules[r as usize].data.clone()).collect();
+        model::namespaces_of(&rules)
+    }
+
     fn sheet_text(&self, id: u64) -> String {
         let rules: Vec<CssomRule> = self.sheets[id as usize].rules.iter().map(|&r| self.rebuild(r)).collect();
         model::serialize_sheet(&rules)
@@ -670,7 +677,16 @@ fn insert_rule(vm: &mut Vm, h: &Host, parent: Result<u64, u64>, text: &str, inde
     if index > len {
         return throw(vm, "IndexSizeError", "the index is past the end of the rule list");
     }
-    let Some(rule) = model::parse_rule(text) else {
+    // Selectors use the namespaces the sheet's @namespace rules declare.
+    let ns = {
+        let st = h.cssom.borrow();
+        let sheet = match parent {
+            Ok(s) => Some(s),
+            Err(r) => st.rules[r as usize].sheet,
+        };
+        sheet.map(|s| st.sheet_namespaces(s)).unwrap_or_default()
+    };
+    let Some(rule) = model::parse_rule_ns(text, &ns) else {
         return throw(vm, "SyntaxError", "the rule doesn't parse");
     };
     let mut st = h.cssom.borrow_mut();
@@ -1192,8 +1208,11 @@ fn setup_style_rule(vm: &mut Vm, proto: ObjRef) {
             let v = rstr(vm, &c.arg(0))?;
             let (h, id) = this_rule(vm, &c, C::CSSStyleRule)?;
             // CSSOM §6.4.3: an invalid selector list changes nothing.
-            let cvs = bb_css::parser::parse_component_values(&v);
-            let Some(list) = bb_css::selectors::parse_selector_list(&cvs) else {
+            let ns = {
+                let st = h.cssom.borrow();
+                st.rules[id as usize].sheet.map(|s| st.sheet_namespaces(s)).unwrap_or_default()
+            };
+            let Some(list) = model::parse_selectors(&v, &ns) else {
                 return Ok(Value::Undefined);
             };
             let sheet = {

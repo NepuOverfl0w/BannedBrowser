@@ -379,6 +379,9 @@ impl<'a> Element for DomElement<'a> {
     fn in_no_namespace(&self) -> bool {
         self.data().ns == Namespace::None
     }
+    fn namespace_url(&self) -> &str {
+        self.data().ns.url()
+    }
     fn id(&self) -> Option<&str> {
         self.data().id()
     }

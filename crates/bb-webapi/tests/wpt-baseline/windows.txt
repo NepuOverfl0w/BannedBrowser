@@ -119,10 +119,7 @@ css/cssom/CSSKeyframesRule.html	name, cssRules, appendRule, findRule, deleteRule
 css/cssom/CSSStyleDeclaration-indexed-properties.html	indexed access works after setting cssText
 css/cssom/CSSStyleDeclaration-iterator.html	CSSStyleDeclaration should expose Symbol.iterator
 css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: | *.style1  | isMatch: false
-css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |*|*.style1  | isMatch: true
 css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |.style1| isMatch: false
-css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |p| isMatch: false
-css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |svg|*.style1  | isMatch: true
 css/cssom/CSSStyleRule-set-selectorText.html	CSSStyleRule: selectorText value: |[*|lang]| isMatch: true
 css/cssom/CSSStyleSheet-constructable.html	Adding non-constructed stylesheet to AdoptedStyleSheets is not allowed when the owner document of the stylesheet and the AdoptedStyleSheets are in different document trees
 css/cssom/CSSStyleSheet-constructable.html	Adopting a shadow host will empty adoptedStyleSheets if adopting to a different document
@@ -185,7 +182,6 @@ css/cssom/computed-style-004.html	Check that the resolved width of the inner div
 css/cssom/computed-style-005.html	absolute_computed_margins
 css/cssom/computed-style-005.html	relative_computed_left_and_right
 css/cssom/computed-style-005.html	relative_computed_margins
-css/cssom/css-rule-selector-text.html	cssRules
 css/cssom/css-style-attr-decl-block.html	Changes to CSS declaration block after a base URL change
 css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setting invalid value on CSS declaration block shouldn't queue mutation record
 css/cssom/css-style-reparse.html	style.innerHTML modification
@@ -196,7 +192,6 @@ css/cssom/cssimportrule.html	Values of CSSRule attributes
 css/cssom/cssom-fontfacerule-constructors.html	The style attribute must return a CSSFontFaceDescriptors block
 css/cssom/cssom-fontfacerule.html	CSSStyleDeclaration values are represented within CSSFontFaceRule
 css/cssom/cssom-getPropertyValue-common-checks.html	Properties serialize their computed initial value when representable
-css/cssom/cssom-ruleTypeAndOrder.html	Type of #s-3 is expected to be style rule
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property via insertRule
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides shorthand 'margin'
@@ -1265,8 +1260,6 @@ css/cssom/resolved-border-width.html	checkbox
 css/cssom/resolved-border-width.html	radio
 css/cssom/rule-restrictions.html	@keyframe
 css/cssom/rule-restrictions.html	@page
-css/cssom/selectorSerialize.html	escaped character (*) in element prefix
-css/cssom/selectorSerialize.html	escaped character (\) in element name with any namespace with default
 css/cssom/selectorSerialize.html	escaped character in attribute name with any namespace
 css/cssom/selectorSerialize.html	escaped character in attribute prefix
 css/cssom/selectorSerialize.html	escaped character in both attribute prefix and name
@@ -1276,42 +1269,6 @@ css/cssom/serialize-custom-props.html	An <integer> custom prop can take a 12-dig
 css/cssom/serialize-custom-props.html	An <integer> custom prop can take a 25-digit integer
 css/cssom/serialize-custom-props.html	An unregistered custom prop can take a 12-digit integer
 css/cssom/serialize-custom-props.html	An unregistered custom prop can take a 25-digit integer
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with any namespace followed by pseudo element
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace equal to default namespace followed by pseudo element
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Type selector with namespace followed by pseudo element
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector in any namespace followed by pseudo element
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace equal to default namespace followed by pseudo element
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace followed by attribute selector
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace followed by class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace followed by id
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace followed by pseudo class
-css/cssom/serialize-namespaced-type-selectors.html	Universal selector with namespace followed by pseudo element
 css/cssom/serialize-values.html	alignment-baseline: alphabetic
 css/cssom/serialize-values.html	alignment-baseline: baseline
 css/cssom/serialize-values.html	alignment-baseline: central

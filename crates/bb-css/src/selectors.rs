@@ -99,6 +99,13 @@ pub enum Simple {
     Universal,
     /// Selectors 4 §5.3 `|E` / `|*`: an element in no namespace.
     NoNamespace,
+    /// `prefix|E` / `prefix|*`: an element in the namespace @namespace declared for the
+    /// prefix (prefix, namespace URL).
+    Namespace(String, String),
+    /// `*|E` / `*|*`: an element in any namespace.
+    AnyNamespace,
+    /// `E` / `*` while a default namespace is declared: an element in it (Selectors 4 §6.2).
+    DefaultNamespace(String),
     /// Lowercased local name.
     Type(String),
     Id(String),
@@ -154,6 +161,14 @@ pub trait Element: Copy {
     fn in_no_namespace(&self) -> bool {
         false
     }
+    /// The element's namespace URL ("" for none).
+    fn namespace_url(&self) -> &str {
+        if self.is_html() {
+            "http://www.w3.org/1999/xhtml"
+        } else {
+            ""
+        }
+    }
     fn id(&self) -> Option<&str>;
     fn has_class(&self, name: &str) -> bool;
     fn attr(&self, name: &str) -> Option<&str>;
@@ -187,9 +202,34 @@ pub trait Element: Copy {
 
 // ---------------- parsing ----------------
 
+/// The namespaces a style sheet's @namespace rules declare (CSS Namespaces §3): the
+/// default namespace and the prefixes (case-sensitive).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Namespaces {
+    pub default: Option<String>,
+    pub prefixes: Vec<(String, String)>,
+}
+
+impl Namespaces {
+    /// Declare `prefix` ("" for the default namespace) as `url` (a later declaration of a
+    /// prefix wins).
+    pub fn declare(&mut self, prefix: String, url: String) {
+        if prefix.is_empty() {
+            self.default = Some(url);
+        } else {
+            self.prefixes.push((prefix, url));
+        }
+    }
+
+    fn lookup(&self, prefix: &str) -> Option<&str> {
+        self.prefixes.iter().rev().find(|(p, _)| p == prefix).map(|(_, u)| u.as_str())
+    }
+}
+
 struct Cursor<'a> {
     cvs: &'a [Cv],
     pos: usize,
+    ns: &'a Namespaces,
 }
 
 impl<'a> Cursor<'a> {
@@ -213,9 +253,15 @@ impl<'a> Cursor<'a> {
 /// Parse a comma-separated selector list. `None` if any selector is invalid
 /// (which invalidates the whole style rule).
 pub fn parse_selector_list(cvs: &[Cv]) -> Option<SelectorList> {
+    parse_selector_list_ns(cvs, &Namespaces::default())
+}
+
+/// Parse a selector list in a style sheet that declares `ns` (namespace prefixes nothing
+/// declared make a selector invalid).
+pub fn parse_selector_list_ns(cvs: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
     let mut out = Vec::new();
     for part in cvs.split(|c| c.is_comma()) {
-        out.push(parse_complex(part)?);
+        out.push(parse_complex(part, ns)?);
     }
     if out.is_empty() {
         None
@@ -225,12 +271,12 @@ pub fn parse_selector_list(cvs: &[Cv]) -> Option<SelectorList> {
 }
 
 /// Forgiving selector list (for `:is()` / `:where()`): invalid entries dropped.
-fn parse_forgiving(cvs: &[Cv]) -> SelectorList {
-    cvs.split(|c| c.is_comma()).filter_map(parse_complex).collect()
+fn parse_forgiving(cvs: &[Cv], ns: &Namespaces) -> SelectorList {
+    cvs.split(|c| c.is_comma()).filter_map(|p| parse_complex(p, ns)).collect()
 }
 
-fn parse_complex(cvs: &[Cv]) -> Option<Selector> {
-    let mut cur = Cursor { cvs, pos: 0 };
+fn parse_complex(cvs: &[Cv], ns: &Namespaces) -> Option<Selector> {
+    let mut cur = Cursor { cvs, pos: 0, ns };
     cur.skip_ws();
     let mut compounds_ltr: Vec<Vec<Simple>> = Vec::new();
     let mut combs_ltr: Vec<Combinator> = Vec::new();
@@ -294,28 +340,52 @@ type Compound = (Vec<Simple>, Option<PseudoElement>, Option<Vec<Simple>>);
 fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
     let mut out = Vec::new();
     // Type or universal selector, with optional namespace prefix.
+    // The element name after a namespace prefix's "|".
+    fn name_after_bar(cur: &mut Cursor, out: &mut Vec<Simple>) -> Option<()> {
+        match cur.next() {
+            Some(Cv::Token(Token::Ident(n))) => out.push(Simple::Type(n.to_ascii_lowercase())),
+            Some(c) if c.is_delim('*') => out.push(Simple::Universal),
+            _ => return None,
+        }
+        Some(())
+    }
+    let default = cur.ns.default.clone();
     match cur.peek() {
         Some(Cv::Token(Token::Ident(name))) => {
             cur.next();
             if cur.peek().is_some_and(|c| c.is_delim('|')) {
-                // Selectors 4 §5.3: a namespace prefix nothing declared (no @namespace here)
-                // makes the selector invalid.
-                return None;
+                // Selectors 4 §5.3: a namespace prefix nothing declared makes the selector
+                // invalid.
+                cur.next();
+                let url = cur.ns.lookup(name)?.to_string();
+                name_after_bar(cur, &mut out)?;
+                // CSSOM §6.6.1: a prefix for the default namespace serializes as none.
+                if default.as_deref() == Some(url.as_str()) {
+                    out.push(Simple::DefaultNamespace(url));
+                } else {
+                    out.push(Simple::Namespace(name.clone(), url));
+                }
             } else {
                 out.push(Simple::Type(name.to_ascii_lowercase()));
+                if let Some(d) = default {
+                    out.push(Simple::DefaultNamespace(d));
+                }
             }
         }
         Some(c) if c.is_delim('*') => {
             cur.next();
             if cur.peek().is_some_and(|c| c.is_delim('|')) {
                 cur.next();
-                match cur.next() {
-                    Some(Cv::Token(Token::Ident(n))) => out.push(Simple::Type(n.to_ascii_lowercase())),
-                    Some(c) if c.is_delim('*') => out.push(Simple::Universal),
-                    _ => return None,
+                name_after_bar(cur, &mut out)?;
+                // Without a default namespace, `*|E` is just `E`.
+                if default.is_some() {
+                    out.push(Simple::AnyNamespace);
                 }
             } else {
                 out.push(Simple::Universal);
+                if let Some(d) = default {
+                    out.push(Simple::DefaultNamespace(d));
+                }
             }
         }
         Some(c) if c.is_delim('|') => {
@@ -354,7 +424,7 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
                     let pe = match cur.next() {
                         Some(Cv::Token(Token::Ident(n))) => parse_pseudo_element(n)?,
                         Some(Cv::Function(name, args)) if name.eq_ignore_ascii_case("slotted") => {
-                            return Some((out, None, Some(parse_single_compound(args)?)));
+                            return Some((out, None, Some(parse_single_compound(args, cur.ns)?)));
                         }
                         _ => return None,
                     };
@@ -375,7 +445,9 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
                         }
                         out.push(Simple::Pseudo(parse_pseudo_class(&lower)?));
                     }
-                    Some(Cv::Function(name, args)) => out.push(Simple::Pseudo(parse_functional(name, args)?)),
+                    Some(Cv::Function(name, args)) => {
+                        out.push(Simple::Pseudo(parse_functional(name, args, cur.ns)?))
+                    }
                     _ => return None,
                 }
             }
@@ -385,8 +457,8 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
 }
 
 /// The argument of `::slotted()`, `:host()` and `:host-context()`: one compound selector.
-fn parse_single_compound(args: &[Cv]) -> Option<Vec<Simple>> {
-    let mut cur = Cursor { cvs: args, pos: 0 };
+fn parse_single_compound(args: &[Cv], ns: &Namespaces) -> Option<Vec<Simple>> {
+    let mut cur = Cursor { cvs: args, pos: 0, ns };
     cur.skip_ws();
     let (compound, pe, slotted) = parse_compound(&mut cur)?;
     cur.skip_ws();
@@ -396,8 +468,8 @@ fn parse_single_compound(args: &[Cv]) -> Option<Vec<Simple>> {
     Some(if compound.is_empty() { vec![Simple::Universal] } else { compound })
 }
 
-fn compound_selector(args: &[Cv]) -> Option<SelectorList> {
-    let compound = parse_single_compound(args)?;
+fn compound_selector(args: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
+    let compound = parse_single_compound(args, ns)?;
     let mut sel =
         Selector { compounds: vec![compound], combinators: Vec::new(), pseudo_element: None, specificity: 0 };
     sel.specificity = specificity(&sel);
@@ -462,13 +534,13 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
     })
 }
 
-fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
+fn parse_functional(name: &str, args: &[Cv], ns: &Namespaces) -> Option<PseudoClass> {
     use PseudoClass as P;
     Some(match name {
-        "not" => P::Not(parse_selector_list(args)?),
-        "is" | "matches" | "-webkit-any" | "-moz-any" => P::Is(parse_forgiving(args)),
-        "where" => P::Where(parse_forgiving(args)),
-        "has" => P::Has(parse_relative_list(args)?),
+        "not" => P::Not(parse_selector_list_ns(args, ns)?),
+        "is" | "matches" | "-webkit-any" | "-moz-any" => P::Is(parse_forgiving(args, ns)),
+        "where" => P::Where(parse_forgiving(args, ns)),
+        "has" => P::Has(parse_relative_list(args, ns)?),
         "nth-child" | "nth-last-child" | "nth-of-type" | "nth-last-of-type" => {
             // `of S` filtering is not supported: such selectors are dropped.
             let (a, b) = parse_anb(args)?;
@@ -479,8 +551,8 @@ fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
                 _ => P::NthLastOfType(a, b),
             }
         }
-        "host" => P::Host(Some(compound_selector(args)?)),
-        "host-context" => P::HostContext(compound_selector(args)?),
+        "host" => P::Host(Some(compound_selector(args, ns)?)),
+        "host-context" => P::HostContext(compound_selector(args, ns)?),
         "state" => {
             let mut toks = args.iter().filter(|c| !c.is_ws());
             let name = match toks.next() {
@@ -537,7 +609,7 @@ fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
 /// `:has()` arguments: relative selectors. We support the descendant form
 /// (`:has(img)`) and the child form (`:has(> img)`) by storing a leading
 /// combinator marker in the selector's leftmost slot.
-fn parse_relative_list(args: &[Cv]) -> Option<SelectorList> {
+fn parse_relative_list(args: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
     let mut out = Vec::new();
     for part in args.split(|c| c.is_comma()) {
         let mut p: Vec<Cv> = part.to_vec();
@@ -552,7 +624,7 @@ fn parse_relative_list(args: &[Cv]) -> Option<SelectorList> {
         } else {
             None
         };
-        let mut s = parse_complex(&p)?;
+        let mut s = parse_complex(&p, ns)?;
         // Encode the anchor as a trailing combinator with an empty compound.
         s.combinators.push(lead.unwrap_or(Combinator::Descendant));
         s.compounds.push(Vec::new());
@@ -692,7 +764,11 @@ pub fn specificity(sel: &Selector) -> u32 {
                 Simple::Id(_) => a += 1,
                 Simple::Class(_) | Simple::Attr { .. } => b += 1,
                 Simple::Type(_) => c += 1,
-                Simple::Universal | Simple::NoNamespace => {}
+                Simple::Universal
+                | Simple::NoNamespace
+                | Simple::Namespace(..)
+                | Simple::AnyNamespace
+                | Simple::DefaultNamespace(_) => {}
                 Simple::Pseudo(PseudoClass::Where(_)) => {}
                 Simple::Pseudo(PseudoClass::Not(l) | PseudoClass::Is(l) | PseudoClass::Has(l)) => {
                     let (x, y, z) = list_max(l);
@@ -853,6 +929,8 @@ fn match_simple<E: Element>(s: &Simple, el: E, depth: usize) -> bool {
     match s {
         Simple::Universal => true,
         Simple::NoNamespace => el.in_no_namespace(),
+        Simple::Namespace(_, url) | Simple::DefaultNamespace(url) => el.namespace_url() == url,
+        Simple::AnyNamespace => true,
         Simple::Type(n) => {
             if el.is_html() {
                 el.local_name() == n
