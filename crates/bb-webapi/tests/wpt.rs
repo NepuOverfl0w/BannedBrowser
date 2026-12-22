@@ -32,7 +32,7 @@ const DIRS: &[&str] = &[
     "FileAPI",
     "xhr/formdata",
     "workers",
-    "html/webappapis/structured-clone",
+    "html/webappapis",
     "webmessaging",
     "html/canvas/element",
     "html/canvas/offscreen",
@@ -245,6 +245,11 @@ fn get_request(url: Url) -> bb_webapi::net::HttpRequest {
 }
 
 impl Embedder for TestEmbedder {
+    /// The runner's requests go through bb-net, which sends its User-Agent; scripts see the
+    /// same string (HTML §8.9.1.1 navigator.userAgent is the `User-Agent` header value).
+    fn user_agent(&self) -> String {
+        bb_net::USER_AGENT.to_string()
+    }
     fn decode_html(
         &self,
         bytes: &[u8],

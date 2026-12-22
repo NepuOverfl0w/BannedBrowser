@@ -840,7 +840,8 @@ fn install_navigator(vm: &mut Vm, g: ObjRef) {
         ("appName", "Netscape"),
         ("appCodeName", "Mozilla"),
         ("product", "Gecko"),
-        ("productSub", "20030107"),
+        // HTML §8.9.1.1: vendor "" is the Gecko compatibility mode, whose productSub this is.
+        ("productSub", "20100101"),
         ("vendor", ""),
         ("vendorSub", ""),
         ("language", "en-US"),
@@ -861,6 +862,22 @@ fn install_navigator(vm: &mut Vm, g: ObjRef) {
     constant(vm, nav, "hardwareConcurrency", Value::Number(cores as f64));
     constant(vm, nav, "maxTouchPoints", Value::Number(0.0));
     op(vm, nav, "javaEnabled", 0, |_, _| Ok(Value::Bool(false)));
+    // NavigatorID in Gecko compatibility mode.
+    op(vm, nav, "taintEnabled", 0, |_, _| Ok(Value::Bool(false)));
+    // HTML §8.8.1.3 custom scheme handlers ([SecureContext]).
+    let secure = host(vm).is_ok_and(|h| matches!(h.url.borrow().scheme(), "https" | "file" | "about"));
+    if secure {
+        for name in ["registerProtocolHandler", "unregisterProtocolHandler"] {
+            op(vm, nav, name, 2, |vm, c| {
+                let scheme = rstr(vm, &c.arg(0))?;
+                let url = rstr(vm, &c.arg(1))?;
+                normalize_protocol_handler(vm, &scheme, &url)?;
+                // Registering is up to the user agent, which may ignore the request; this one
+                // offers no custom scheme handlers yet.
+                Ok(Value::Undefined)
+            });
+        }
+    }
     attr(vm, nav, "serviceWorker", crate::service_worker::navigator_getter, None);
     // HTML §6.4.4 navigator.userActivation ([SameObject]): the window's activation state.
     let ua = vm.new_object();
@@ -873,6 +890,65 @@ fn install_navigator(vm: &mut Vm, g: ObjRef) {
     if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("navigator")) {
         p.configurable = true;
     }
+    // HTML §8.10.1: clientInformation is the same object, [Replaceable].
+    constant(vm, g, "clientInformation", Value::Object(nav));
+    if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("clientInformation")) {
+        p.configurable = true;
+        p.writable = true;
+    }
+}
+
+/// HTML §8.8.1.3 "normalize protocol handler parameters": the scheme must be safelisted or
+/// `web+` and lowercase letters, and the URL must contain "%s" and parse to a same-origin
+/// HTTP(S) URL.
+fn normalize_protocol_handler(vm: &mut Vm, scheme: &str, url: &str) -> JsResult<()> {
+    const SAFELISTED: &[&str] = &[
+        "bitcoin",
+        "ftp",
+        "ftps",
+        "geo",
+        "im",
+        "irc",
+        "ircs",
+        "magnet",
+        "mailto",
+        "matrix",
+        "mms",
+        "news",
+        "nntp",
+        "openpgp4fpr",
+        "sftp",
+        "sip",
+        "sms",
+        "smsto",
+        "ssh",
+        "tel",
+        "urn",
+        "webcal",
+        "wtai",
+        "xmpp",
+    ];
+    let scheme = scheme.to_ascii_lowercase();
+    let custom = scheme
+        .strip_prefix("web+")
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_lowercase()));
+    if !custom && !SAFELISTED.contains(&scheme.as_str()) {
+        return crate::exception::throw(vm, "SecurityError", "the scheme can't have a handler");
+    }
+    if !url.contains("%s") {
+        return crate::exception::throw(vm, "SyntaxError", "the handler URL must contain %s");
+    }
+    let h = host(vm)?;
+    let base = crate::host::base_url(&h, h.main());
+    let encoding = crate::host::with_doc(vm, &h, h.main(), |d| d.encoding)?;
+    let Ok(parsed) = bb_url::Url::parse_with_base_and_encoding(url, Some(&base), encoding) else {
+        return crate::exception::throw(vm, "SyntaxError", "the handler URL doesn't parse");
+    };
+    let page = h.url.borrow().clone();
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.origin() != page.origin() {
+        return crate::exception::throw(vm, "SecurityError", "the handler URL must be same-origin HTTP(S)");
+    }
+    Ok(())
 }
 
 /// navigator.platform (HTML §8.10.1.1: the values browsers report).

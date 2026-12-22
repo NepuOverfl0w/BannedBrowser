@@ -1758,18 +1758,44 @@ pub fn setup_body_handlers(vm: &mut Vm, proto: ObjRef) {
     setup_named_handlers(vm, proto, WINDOW_HANDLERS);
 }
 
-/// The object a handler named `name` on `this` belongs to.
-fn handler_target(vm: &mut Vm, h: &Host, this: &Value, name: &str) -> JsResult<ObjRef> {
+/// HTML §8.1.8.2: the legacy handlers whose event types are camel-cased.
+const CAMEL_HANDLERS: &[(&str, &str)] = &[
+    ("onwebkitanimationend", "webkitAnimationEnd"),
+    ("onwebkitanimationiteration", "webkitAnimationIteration"),
+    ("onwebkitanimationstart", "webkitAnimationStart"),
+    ("onwebkittransitionend", "webkitTransitionEnd"),
+];
+
+/// The event type event handler `name` listens for.
+fn handler_event_type(name: &str) -> String {
+    if let Some((_, ty)) = CAMEL_HANDLERS.iter().find(|(n, _)| *n == name) {
+        return ty.to_string();
+    }
+    // Only the single "on" prefix goes: repeated trimming would turn ononline into "line".
+    name.strip_prefix("on").unwrap_or(name).to_string()
+}
+
+/// The event handler for events of type `ty`.
+fn handler_for_type(ty: &str) -> String {
+    match CAMEL_HANDLERS.iter().find(|(_, t)| *t == ty) {
+        Some((n, _)) => n.to_string(),
+        None => format!("on{ty}"),
+    }
+}
+
+/// The object a handler named `name` on `this` belongs to: a body or frameset element's
+/// Window-reflecting handlers are its document's Window's (HTML §8.1.8.2), and None when
+/// that document has no window.
+fn handler_target(vm: &mut Vm, h: &Host, this: &Value, name: &str) -> JsResult<Option<ObjRef>> {
     let t = target_of(vm, h, this)?;
     if let Some(n) = node_of(vm, this) {
         let body = with_doc(vm, h, n.doc, |d| d.is_html(n.id, "body") || d.is_html(n.id, "frameset"))?;
-        if body && n.doc == h.main() && (BODY_TO_WINDOW.contains(&name) || WINDOW_HANDLERS.contains(&name)) {
-            if let Some(w) = h.window.get() {
-                return Ok(w);
-            }
+        if body && (BODY_TO_WINDOW.contains(&name) || WINDOW_HANDLERS.contains(&name)) {
+            let window = crate::frames::doc_window(h, n.doc).filter(|w| w.main() == n.doc);
+            return Ok(window.and_then(|w| w.window.get()));
         }
     }
-    Ok(t)
+    Ok(Some(t))
 }
 
 fn handler_name(vm: &mut Vm, c: &NativeCall) -> JsResult<String> {
@@ -1782,14 +1808,14 @@ fn handler_name(vm: &mut Vm, c: &NativeCall) -> JsResult<String> {
 fn handler_get(vm: &mut Vm, c: NativeCall) -> R {
     let name = handler_name(vm, &c)?;
     let h = host(vm)?;
-    let t = handler_target(vm, &h, &c.this, &name)?;
+    let Some(t) = handler_target(vm, &h, &c.this, &name)? else { return Ok(Value::Null) };
     current_handler(vm, &h, t, &name)
 }
 
 fn handler_set(vm: &mut Vm, c: NativeCall) -> R {
     let name = handler_name(vm, &c)?;
     let h = host(vm)?;
-    let t = handler_target(vm, &h, &c.this, &name)?;
+    let Some(t) = handler_target(vm, &h, &c.this, &name)? else { return Ok(Value::Undefined) };
     // EventHandler is [LegacyTreatNonObjectAsNull]: any object is kept (and only called if
     // callable), anything else is null.
     let v = c.arg(0);
@@ -1813,9 +1839,8 @@ pub fn set_handler_value(vm: &mut Vm, h: &Host, t: ObjRef, name: &str, v: Value)
 /// the first time (HTML §8.1.8.1 "activate an event handler").
 fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
     h.handlers.borrow_mut().insert((t, name.to_string()), v);
-    // HTML §8.1.8.1: remove the single handler-attribute "on" prefix.
-    // Repeated trimming would turn ononline into the wrong event type "line".
-    let ty = name.strip_prefix("on").unwrap_or(name).to_string();
+    // HTML §8.1.8.1: the event type the handler listens for.
+    let ty = handler_event_type(name);
     let mut ls = h.listeners.borrow_mut();
     let list = ls.entry(t).or_default();
     if !list.iter().any(|l| l.handler && l.ty == ty) {
@@ -1878,7 +1903,7 @@ fn current_handler(vm: &mut Vm, h: &Host, t: ObjRef, name: &str) -> R {
 
 /// HTML §8.1.8.1 "the event handler processing algorithm".
 fn call_handler(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str) -> JsResult<()> {
-    let name = format!("on{ty}");
+    let name = handler_for_type(ty);
     let f = current_handler(vm, h, t, &name)?;
     if !vm.is_callable(&f) || not_fully_active(vm, &f) {
         return Ok(());
@@ -1915,7 +1940,7 @@ pub fn attribute_changed(vm: &mut Vm, h: &Host, n: NodeRef, name: &str) -> JsRes
     }
     let src = with_doc(vm, h, n.doc, |d| d.attr(n.id, &name).map(str::to_string))?;
     let el = wrap(vm, h, n)?;
-    let t = handler_target(vm, h, &el, &name)?;
+    let Some(t) = handler_target(vm, h, &el, &name)? else { return Ok(()) };
     let v = match src {
         Some(s) => js(&s),
         None => Value::Null,

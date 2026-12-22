@@ -6274,7 +6274,6 @@ html/dom/idlharness.https.html?include=(Document|Window)	Window interface: windo
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "top"
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "window"
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "captureEvents()" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "clientInformation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "releaseEvents()" with the proper type
@@ -6793,8 +6792,6 @@ html/dom/self-origin.sub.html	Should have the right origin for cross-origin subf
 html/dom/self-origin.sub.html	Should have the right origin for sandboxed iframe
 html/dom/usvstring-reflection.https.html	Document URLs: unpaired surrogate codepoint should be replaced with U+FFFD
 html/dom/usvstring-reflection.https.html	RTCDataChannel.send: unpaired surrogate codepoint should be replaced with U+FFFD.
-html/dom/usvstring-reflection.https.html	RegisterProtocolHandler URL: unpaired surrogate codepoint should not make any exceptions.
-html/dom/usvstring-reflection.https.html	UnregisterProtocolHandler URL: unpaired surrogate codepoint should not make any exceptions.
 html/dom/usvstring-reflection.https.html	location.href : unpaired surrogate codepoint should be replaced with U+FFFD
 html/dom/usvstring-reflection.https.html	sendBeacon URL: unpaired surrogate codepoint should not make any exceptions.
 html/dom/usvstring-reflection.https.html	window.open : unpaired surrogate codepoint should be replaced with U+FFFD
@@ -8881,8 +8878,375 @@ html/user-activation/traverse-to-sameorigin.https.html?no-store	*
 html/user-activation/traverse-to-sameorigin.https.html?no-store	User activation propagation across a traversal to a same-origin document
 html/user-activation/traverse-to-sameorigin.https.html?store	*
 html/user-activation/traverse-to-sameorigin.https.html?store	User activation propagation across a traversal to a same-origin document
+html/webappapis/animation-frames/callback-cross-realm-report-exception.html	requestAnimationFrame() reports the exception from its callback in the callback's global object
+html/webappapis/animation-frames/callback-invoked.html	requestAnimationFrame callback is invoked at least once before the timeout
+html/webappapis/animation-frames/cancel-pending.html	cancelAnimationFrame cancels a pending animation frame callback
+html/webappapis/animation-frames/no-interference-timers.html	Animation frame IDs must be unaffected by timer IDs
+html/webappapis/dynamic-markup-insertion/closing-the-input-stream/document-close-with-pending-script.html	*
+html/webappapis/dynamic-markup-insertion/closing-the-input-stream/document-close-with-pending-script.html	document.close called while a script is pending
+html/webappapis/dynamic-markup-insertion/document-write/001.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/002.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/003.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/004.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/005.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/006.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/007.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/008.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/009.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/010.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/011.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/012.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/013.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/014.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/015.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/016.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/017.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/018.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/033.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/034.html	*
+html/webappapis/dynamic-markup-insertion/document-write/034.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/035.html	*
+html/webappapis/dynamic-markup-insertion/document-write/035.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/036.html	*
+html/webappapis/dynamic-markup-insertion/document-write/036.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/037.html	*
+html/webappapis/dynamic-markup-insertion/document-write/037.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/038.html	*
+html/webappapis/dynamic-markup-insertion/document-write/038.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/039.html	*
+html/webappapis/dynamic-markup-insertion/document-write/039.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/040.html	document.write entity
+html/webappapis/dynamic-markup-insertion/document-write/041.html	document.write entity
+html/webappapis/dynamic-markup-insertion/document-write/045.html	*
+html/webappapis/dynamic-markup-insertion/document-write/045.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/046.html	*
+html/webappapis/dynamic-markup-insertion/document-write/046.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/049.html	document.write plaintext
+html/webappapis/dynamic-markup-insertion/document-write/050.html	document.write plaintext
+html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): image document
+html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): text document
+html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): video document
+html/webappapis/dynamic-markup-insertion/document-write/iframe_002.html	document.write into iframe
+html/webappapis/dynamic-markup-insertion/document-write/iframe_003.html	document.write script into iframe
+html/webappapis/dynamic-markup-insertion/document-write/iframe_004.html	document.write script into iframe write back into parent
+html/webappapis/dynamic-markup-insertion/document-write/iframe_005.html	document.write external script into iframe write back into parent
+html/webappapis/dynamic-markup-insertion/document-write/iframe_006.html	document.write external script into iframe write back into parent
+html/webappapis/dynamic-markup-insertion/document-write/iframe_008.html	document.write plaintext into iframe
+html/webappapis/dynamic-markup-insertion/document-write/iframe_009.html	document.write plaintext into iframe
+html/webappapis/dynamic-markup-insertion/document-write/module-delayed.html	async document.write in a module
+html/webappapis/dynamic-markup-insertion/document-write/module-dynamic-import.html	*
+html/webappapis/dynamic-markup-insertion/document-write/module-dynamic-import.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-static-import-delayed.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-static-import.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-delayed.html	*
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-delayed.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-immediate-promise.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-import.html	*
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-import.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module-tla-promise.html	document.write in an imported module
+html/webappapis/dynamic-markup-insertion/document-write/module.html	document.write in a module
+html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for async script element
+html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for classic script element
+html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for defer script element
+html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for module script element
+html/webappapis/dynamic-markup-insertion/document-write/script_002.html	document.write script executed synchronously
+html/webappapis/dynamic-markup-insertion/document-write/script_004.html	document.write script writing script; order of execution
+html/webappapis/dynamic-markup-insertion/document-write/script_005.html	document.write external script
+html/webappapis/dynamic-markup-insertion/document-write/script_006.html	document.write external script followed by internal script
+html/webappapis/dynamic-markup-insertion/document-write/script_009.html	document.write script that document.writes script
+html/webappapis/dynamic-markup-insertion/document-write/script_010.html	document.write external script tokenizer order
+html/webappapis/dynamic-markup-insertion/document-write/script_011.html	document.write external script that document.writes external script
+html/webappapis/dynamic-markup-insertion/document-write/script_012.html	document.write external script tokenizer order
+html/webappapis/dynamic-markup-insertion/document-write/script_013.html	*
+html/webappapis/dynamic-markup-insertion/document-write/script_013.html	document.write
+html/webappapis/dynamic-markup-insertion/document-write/write-active-document.html	document.write only writes to active documents
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-style-attribute.html	Parsing of invalid style attribute
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created normally
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created using another iframe's parseHTMLUnsafe from that frame
+html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created using another iframe's parseHTMLUnsafe from this frame
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/006.html	Cancelling error after document.open
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (fetch())
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (image loading)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (fetch())
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (image loading)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (fetch())
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through iframe loading (XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through iframe loading (fetch())
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are queued for navigation through .click() (XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are queued for navigation through .click() (fetch())
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/aborted-parser.window.js	async document.open() after parser is aborted
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; DOMParser)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; XMLHttpRequest)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; createHTMLDocument)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during beforeunload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during pagehide event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during unload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when there is an active parser executing script
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError when the throw-on-dynamic-markup-insertion counter is incremented even if the document is cross-origin
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError with XML document even if it is cross-origin
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during beforeunload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during pagehide event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during unload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when there is an active parser executing script
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during beforeunload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during pagehide event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during unload event)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-same-origin-domain.sub.window.js	document.open bailout should not have any side effects (same origin-domain (but not same origin) document)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	Regression test for crbug.com/583445
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document-open-cancels-javascript-url-navigation.html	document-open-cancels-javascript-url-navigation
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-02.html	document.open should redirect to window.open when called with three arguments
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-02.html	document.open should throw when it has no window and is called with three arguments
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Content attribute event handlers are to be deactivated
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Custom event listeners are to be removed
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Custom event listeners are to be removed from Window
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Custom event listeners are to be removed from Window for a non-active document that is the associated Document of a Window (frame is removed)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Custom event listeners are to be removed from Window for an active but not fully active document
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Event listeners are to be removed from shadow trees as well
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Event listeners are to be removed with immediate effect
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	IDL attribute event handlers are to be deactivated
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Standard event listeners are to be removed
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Standard event listeners are to be removed from Window
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Standard event listeners are to be removed from Window for a non-active document that is the associated Document of a Window (frame is removed)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Standard event listeners are to be removed from Window for an active but not fully active document
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/form-control-state.html	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/form-control-state.html	input state
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/form-control-state.html	textarea state
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during beforeunload event (in top-level browsing context)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during beforeunload event (open(parent) while unloading child only)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during beforeunload event (open(parent) while unloading parent and child)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during pagehide event (in top-level browsing context)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during pagehide event (open(parent) while unloading parent and child)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during unload event (in top-level browsing context)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during unload event (open(parent) while unloading parent and child)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (in top-level browsing context)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (open(parent) while unloading child only)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (open(parent) while unloading parent and child)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/location-set-and-document-open.html	Location sets should cancel current navigation and prevent later document.open() from doing anything
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/no-new-global.window.js	BarProp maintains its prototype and properties through open()
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/no-new-global.window.js	Navigator maintains its prototype and properties through open()
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to implicitly open same origin-domain (but not same origin) documents.
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to open same origin-domain (but not same origin) documents.
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write new doctype)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write no doctype)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write old doctype)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode, not limited-quirks mode
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/reload.window.js	Reloading a document.open()'d page should reload the URL of the entry realm's responsible document
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/remove-initial-about-blankness.window.js	document.open() removes the initial about:blank-ness of the document
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	*
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	document.open() and tasks (Promise rejection)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	tasks without document.open() (Promise rejection)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to:   (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: @ FD ; (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: NOBODY (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: application/octet-stream (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: it does not matter, you see  (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: replace (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: text/plain (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: text/xml (type argument is supposed to be ignored)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.open() changes document's URL to the entry global object's associate document's (sync call)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.write() changes document's URL to the entry global object's associate document's (sync call)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.writeln() changes document's URL to the entry global object's associate document's (sync call)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document.window.js	document.open() changes document's URL to the entry settings object's responsible document's (through timeouts)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-fragment.window.js	document.open() and document's URL containing a fragment (entry is not relevant)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url.window.js	document.open() changes document's URL (fully active document)
+html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url.window.js	document.open() does not change document's URL (active but not fully active document)
+html/webappapis/dynamic-markup-insertion/the-innerhtml-property/annotation-xml-fragment-parsing.html	HTML parsing does apply in <annotation-xml encoding="application/xhtml+xml">
+html/webappapis/microtask-queuing/queue-microtask-cross-realm-callback-report-exception.html	queueMicrotask() reports the exception from its callback in the callback's global object
+html/webappapis/microtask-queuing/queue-microtask.any.js	It does not pass any arguments
+html/webappapis/microtask-queuing/queue-microtask.any.js#serviceworker	It does not pass any arguments
+html/webappapis/microtask-queuing/queue-microtask.any.js#sharedworker	It does not pass any arguments
+html/webappapis/microtask-queuing/queue-microtask.any.js#worker	It does not pass any arguments
+html/webappapis/scripting/event-loops/new-scroll-event-dispatched-at-next-updating-rendering-time.html	new-scroll-event-dispatched-at-next-updating-rendering-time
+html/webappapis/scripting/event-loops/raf-from-animation-event-serviced-in-same-rendering-update.html	rAF scheduled at animation event is called during the same rendering update
+html/webappapis/scripting/events/compile-event-handler-lexical-scopes.html	The EventHandler is an element's event handler and has a form owner.
+html/webappapis/scripting/events/compile-event-handler-lexical-scopes.html	The EventHandler is an element's event handler and has no form owner.
+html/webappapis/scripting/events/compile-event-handler-settings-objects.html	*
+html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The entry settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
+html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The incumbent settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
+html/webappapis/scripting/events/event-handler-attributes-no-bc.html	DOMParser()
+html/webappapis/scripting/events/event-handler-attributes-no-bc.html	new Document()
+html/webappapis/scripting/events/event-handler-attributes-no-bc.html	template contents
+html/webappapis/scripting/events/event-handler-idl-attribute-realm.window.js	Event handler IDL attribute compilation errors must be fired on the element's document's global
+html/webappapis/scripting/events/event-handler-idl-attribute-realm.window.js	Event handler IDL attributes must return a function from the element's document's realm
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute does not run on an element in a DOMParser document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute does not run on an element in a createHTMLDocument document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute does not run on an element in a template contents document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute is not compiled on an element in a DOMParser document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute is not compiled on an element in a createHTMLDocument document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	Event handler content attribute is not compiled on an element in a template contents document
+html/webappapis/scripting/events/event-handler-no-browsing-context.html	addEventListener() listener runs on an element in a template contents document
+html/webappapis/scripting/events/event-handler-onmove-01.tentative.html	Window move event
+html/webappapis/scripting/events/event-handler-onmove-02.tentative.html	Window move event
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/document-synthetic-errorevent.html	error event is normal (return true does not cancel; one arg) on Document, with a synthetic ErrorEvent
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/frameset-element-synthetic-errorevent.html	error event has the right 5 args on Window, with a synthetic ErrorEvent
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/frameset-element-synthetic-errorevent.html	error event is weird (return true cancels; many args) on Window, with a synthetic ErrorEvent
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/frameset-element-synthetic-event.html	error event is normal (return true does not cancel; one arg) on Window, with a synthetic Event
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/script-element.html	error event behaves normally (return true does not cancel; one arg) on a script element, with a synthetic ErrorEvent
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/worker.html	error event is normal (return true does not cancel; one arg) on Worker, with a syntax error in the worker code
+html/webappapis/scripting/events/event-handler-processing-algorithm-error/worker.html	error event is normal (return true does not cancel; one arg) on Worker, with a synthetic ErrorEvent
+html/webappapis/scripting/events/event-handler-removal.window.js	Event handler set through IDL should be deactivated when the IDL attribute is set to null.
+html/webappapis/scripting/events/event-handler-removal.window.js	Event handler set through content attribute should be deactivated when the content attribute is removed.
+html/webappapis/scripting/events/event-handler-removal.window.js	Event handler set through content attribute should be removed when they are set to null.
+html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value ("").
+html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (42).
+html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (null).
+html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (undefined).
+html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	Event handler IDL attribute runs for an element in a sandboxed document without allow-scripts
+html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	Event handler content attribute does not run for an element in a sandboxed document without allow-scripts
+html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	addEventListener() listener runs for an element in a sandboxed document without allow-scripts
+html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	addEventListener() listener runs for the Window of a sandboxed document without allow-scripts
+html/webappapis/scripting/events/eventhandler-cancellation.html	event handler cancellation behavior
+html/webappapis/scripting/events/messageevent-constructor.https.html	Default event values
+html/webappapis/scripting/events/messageevent-constructor.https.html	MessageEventInit dictionary
+html/webappapis/scripting/events/messageevent-constructor.https.html	Passing null for ports member
+html/webappapis/scripting/events/messageevent-constructor.https.html	initMessageEvent operation
+html/webappapis/scripting/events/messageevent-constructor.https.html	initMessageEvent operation default parameter values
+html/webappapis/scripting/events/messageevent-constructor.https.html	ports attribute should be a FrozenArray
+html/webappapis/scripting/events/onerroreventhandler.html	*
+html/webappapis/scripting/events/onerroreventhandler.html	onerror + !ErrorEvent + Window
+html/webappapis/scripting/events/onerroreventhandler.html	onerror + ErrorEvent + Window
+html/webappapis/scripting/processing-model-2/body-onerror-compile-error-data-url.html	<body onerror> - compile error in <script src=data:...>
+html/webappapis/scripting/processing-model-2/compile-error-cross-origin.html	window.onerror - compile error in <script src=//www1...>
+html/webappapis/scripting/processing-model-2/compile-error-data-url.html	window.onerror - compile error in <script src=data:...>
+html/webappapis/scripting/processing-model-2/compile-error-same-origin-with-hash.html	window.onerror - compile error in <script src=...> with hash
+html/webappapis/scripting/processing-model-2/compile-error-same-origin.html	window.onerror - compile error in <script src=...>
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js	*
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js	Atomics.waitAsync notification in a Window
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js	Atomics.waitAsync timeout in a Window
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js#worker	*
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js#worker	Atomics.waitAsync notification in a DedicatedWorkerGlobalScope
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/atomics-wait-async.https.any.js#worker	Atomics.waitAsync timeout in a DedicatedWorkerGlobalScope
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-agent-formalism/requires-failure.https.any.js#serviceworker	[[CanBlock]] in a ServiceWorkerGlobalScope
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-detached-iframe.html	*
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	*
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	Fulfillment handler on fulfilled promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	Fulfillment handler on pending-then-fulfilled promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	Rejection handler on pending-then-rejected promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	Rejection handler on rejected promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-entry-different-function-realm.html	Thenable resolution
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	*
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Fulfillment handler on fulfilled promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Fulfillment handler on fulfilled promise, using backup incumbent settings object stack
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Fulfillment handler on pending-then-fulfilled promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Fulfillment handler on pending-then-fulfilled promise, using backup incumbent settings object stack
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Rejection handler on pending-then-rejected promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Rejection handler on pending-then-rejected promise, using backup incumbent settings object stack
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Rejection handler on rejected promise
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Rejection handler on rejected promise, using backup incumbent settings object stack
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Sanity check: this all works as expected with no promises involved
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Thenable resolution
+html/webappapis/scripting/processing-model-2/integration-with-the-javascript-job-queue/promise-job-incumbent.html	Thenable resolution, using backup incumbent settings object stack
+html/webappapis/scripting/processing-model-2/runtime-error-cross-origin.html	window.onerror - runtime error in <script src=//www1...>
+html/webappapis/scripting/processing-model-2/runtime-error-data-url.html	window.onerror - runtime error in <script src=data:...>
+html/webappapis/scripting/processing-model-2/runtime-error-same-origin-with-hash.html	window.onerror - runtime error in <script src=...> with hash
+html/webappapis/scripting/processing-model-2/runtime-error-same-origin.html	window.onerror - runtime error in <script src=...>
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/allow-crossorigin.html	*
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/allow-crossorigin.html	Promise rejection event should be received for the cross-origin CORS script
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	*
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection event should be muted for cross-origin non-CORS script
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection should be muted if the rejected promise is handled in cross-origin non-CORS script
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection should be muted if the rejected promise is handled in unhandledrejection event handler in cross-origin non-CORS script
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-event-during-parse.html	Promise rejection during initial parsing of document
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	*
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	delayed handling: promise is created in iframe and being rejected elsewhere
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	unhandledrejection: promise is created in iframe and being rejected elsewhere
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events.html	rejectionhandled is dispatched from a queued task, and not immediately
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-resolution-order.html	*
+html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-resolution-order.html	Promise rejection ordering
+html/webappapis/scripting/processing-model-2/window-onerror-parse-error.html	correct line number passed to window.onerror
+html/webappapis/scripting/processing-model-2/window-onerror-runtime-error-throw.html	correct line number passed to window.onerror
+html/webappapis/scripting/processing-model-2/window-onerror-runtime-error.html	correct line number passed to window.onerror
+html/webappapis/scripting/processing-model-2/window-onerror-with-cross-frame-event-listeners-1.html	The error event from an event listener should fire on that listener's global
+html/webappapis/scripting/processing-model-2/window-onerror-with-cross-frame-event-listeners-2.html	The error event from an event listener should fire on that listener's global
+html/webappapis/scripting/processing-model-2/window-onerror-with-cross-frame-event-listeners-3.html	The error event from an event listener should fire on that listener's global
+html/webappapis/scripting/processing-model-2/window-onerror-with-cross-frame-event-listeners-4.html	The error event from an event listener should fire on that listener's global
+html/webappapis/scripting/processing-model-2/window-onerror-with-cross-frame-event-listeners-5.html	window.onerror listener reports the exception in global object of its callback
+html/webappapis/scripting/reporterror-cross-realm-method.html	self.reportError() dispatches an "error" event for this's relevant global object
+html/webappapis/scripting/reporterror.any.js	self.reportError() doesn't invoke getters
+html/webappapis/scripting/reporterror.any.js	self.reportError(1)
+html/webappapis/scripting/reporterror.any.js	self.reportError(TypeError)
+html/webappapis/scripting/reporterror.any.js	self.reportError(undefined)
+html/webappapis/scripting/reporterror.any.js#worker	self.reportError() doesn't invoke getters
+html/webappapis/scripting/reporterror.any.js#worker	self.reportError(1)
+html/webappapis/scripting/reporterror.any.js#worker	self.reportError(TypeError)
+html/webappapis/scripting/reporterror.any.js#worker	self.reportError(undefined)
 html/webappapis/structured-clone/structured-clone.any.js	Growable SharedArrayBuffer
 html/webappapis/structured-clone/structured-clone.any.js#worker	Growable SharedArrayBuffer
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	getTitlebarAreaRect return type should be DOMRect
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	getTitlebarAreaRect should be a method of the windowControlsOverlay object
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	getTitlebarAreaRect should return a empty DOMRect
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	ongeometrychange should be a member of the windowControlsOverlay object
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	the windowControlsOverlay object should exist on the navigator object
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	visible should be a member of the windowControlsOverlay object
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-window-controls-overlay.tentative.html	visible should be false
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator_user_agent.https.tentative.html	navigator.userAgentData is exposed.
+html/webappapis/system-state-and-capabilities/the-navigator-object/navigator_user_agent.https.tentative.html	navigator.userAgentData returns a UserAgentMetadata object.
+html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the initial about:blank must not replace window.clientInformation
+html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the initial about:blank must not replace window.navigator
+html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the transient about:blank must not replace window.clientInformation
+html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the transient about:blank must not replace window.navigator
+html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html	navigator.mimeTypes is empty
+html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html	navigator.plugins is empty
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-fragment-nosw.https.html	*
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-fragment.https.html	*
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-path.https.html	*
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-query-nosw.https.html	*
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-query.https.html	*
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.https.html	the registerProtocolHandler method should exist on the navigator object
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.https.html	the unregisterProtocolHandler method should exist on the navigator object
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "cabal" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "dat" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "did" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "dweb" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "ethereum" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "hyper" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "ipfs" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "ipns" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "ssb" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "cabal" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "dat" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "did" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "dweb" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "ethereum" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "hyper" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "ipfs" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "ipns" protocol should work
+html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	unregisterProtocolHandler: overriding the "ssb" protocol should work
+html/webappapis/timers/setinterval-cross-realm-callback-report-exception.html	window.setInterval() reports the exception from its callback in the callback's global object
+html/webappapis/timers/settimeout-cross-realm-callback-report-exception.html	window.setTimeout() reports the exception from its callback in the callback's global object
+html/webappapis/timers/settimeout-detached-iframe.html	setTimeout() on a detached iframe's window does not throw and its callback never runs
+html/webappapis/update-rendering/child-document-raf-order.html	Ordering of steps in "Update the Rendering" - child document requestAnimationFrame order
 import-maps/bare-specifiers.sub.html	*
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL before mapping violates CSP (but not the URL after mapping)

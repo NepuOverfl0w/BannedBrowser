@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers all of `html/webappapis/` (timers, microtasks, event handlers, the
+  navigator, `document.write` and `document.open`, the scripting processing model).
 - WPT now covers more of `html/semantics/` (document metadata, grouping and text-level
   semantics, sections, links, selectors, disabled elements, all of the interactive elements)
   and `html/infrastructure/`.
@@ -118,6 +120,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `navigator.registerProtocolHandler()` and `unregisterProtocolHandler()` in secure contexts
+  (HTML §8.8.1.3: the scheme, `%s` and same-origin checks; no handler is registered yet),
+  `taintEnabled()`, `window.clientInformation`, and `productSub` matching the Gecko
+  compatibility mode that `vendor` "" selects.
 - `document.all` (HTML §16.3.4): an HTMLAllCollection that is `[[IsHTMLDDA]]` (typeof
   "undefined", falsy, `== null`), with indexed and "all"-named properties, `item()`,
   `namedItem()` and a legacy caller; bb-js host objects can now be callable.
@@ -1040,6 +1046,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- The `onwebkitanimation*` and `onwebkittransitionend` handlers listen for their camel-cased
+  event types; a body or frameset element in a document without a window ignores the
+  window's event handlers (getting gives null).
+- The WPT runner's `navigator.userAgent` is the `User-Agent` its requests send.
 - `base.href` resolves against the document's fallback base URL and is the document's URL
   when the attribute is missing.
 - `document.body` is null unless the document element is an HTML `html` element.
