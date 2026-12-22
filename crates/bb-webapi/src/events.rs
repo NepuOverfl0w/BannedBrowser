@@ -275,6 +275,18 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             vec![("state", 'a', Value::Null), ("hasUAVisualTransition", 'b', Value::Bool(false))]
         }
         C::HashChangeEvent => vec![("oldURL", 's', js("")), ("newURL", 's', js(""))],
+        // CSS Animations §4.1.1 AnimationEventInit.
+        C::AnimationEvent => vec![
+            ("animationName", 's', js("")),
+            ("elapsedTime", 'd', Value::Number(0.0)),
+            ("pseudoElement", 's', js("")),
+        ],
+        // CSS Transitions §6.1.1 TransitionEventInit.
+        C::TransitionEvent => vec![
+            ("propertyName", 's', js("")),
+            ("elapsedTime", 'd', Value::Number(0.0)),
+            ("pseudoElement", 's', js("")),
+        ],
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'E', Value::Null)]
         }

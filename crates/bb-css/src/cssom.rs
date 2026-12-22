@@ -24,6 +24,11 @@ pub enum CssomRule {
     FontFace { declarations: Vec<Declaration> },
     /// CSSNamespaceRule: the prefix ("" for the default namespace) and the namespace.
     Namespace { prefix: String, uri: String },
+    /// CSSKeyframesRule (CSS Animations §6.2): the animation's name and its keyframes.
+    Keyframes { name: String, rules: Vec<CssomRule> },
+    /// CSSKeyframeRule: the keyframe selectors, serialized ("from" as 0%, "to" as 100%),
+    /// and its declarations.
+    Keyframe { key_text: String, declarations: Vec<Declaration> },
     /// Another grouping at-rule (`@layer` with a block, `@container`, `@scope`,
     /// `@starting-style`): its name, prelude and the rules inside.
     Group { name: String, prelude: String, rules: Vec<CssomRule> },
@@ -42,6 +47,8 @@ impl CssomRule {
             CssomRule::FontFace { .. } => 5,
             CssomRule::Supports { .. } => 12,
             CssomRule::Namespace { .. } => 10,
+            CssomRule::Keyframes { .. } => 7,
+            CssomRule::Keyframe { .. } => 8,
             CssomRule::Group { .. } => 0,
             CssomRule::Other { name, .. } => match name.as_str() {
                 "page" => 6,
@@ -58,7 +65,8 @@ impl CssomRule {
         match self {
             CssomRule::Media { rules, .. }
             | CssomRule::Supports { rules, .. }
-            | CssomRule::Group { rules, .. } => Some(rules),
+            | CssomRule::Group { rules, .. }
+            | CssomRule::Keyframes { rules, .. } => Some(rules),
             _ => None,
         }
     }
@@ -67,7 +75,8 @@ impl CssomRule {
         match self {
             CssomRule::Media { rules, .. }
             | CssomRule::Supports { rules, .. }
-            | CssomRule::Group { rules, .. } => Some(rules),
+            | CssomRule::Group { rules, .. }
+            | CssomRule::Keyframes { rules, .. } => Some(rules),
             _ => None,
         }
     }
@@ -81,6 +90,8 @@ impl CssomRule {
             CssomRule::Import { .. } => "import",
             CssomRule::FontFace { .. } => "font-face",
             CssomRule::Namespace { .. } => "namespace",
+            CssomRule::Keyframes { .. } => "keyframes",
+            CssomRule::Keyframe { .. } => "",
             CssomRule::Group { name, .. } | CssomRule::Other { name, .. } => name,
         }
     }
@@ -144,8 +155,26 @@ fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
             "layer" | "container" | "scope" | "starting-style" if block.is_some() => {
                 CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth), name }
             }
+            // CSS Animations §3: `@keyframes <keyframes-name> { <keyframe rules> }`.
+            "keyframes" => {
+                let block = block?;
+                let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
+                let name = match items.as_slice() {
+                    [Cv::Token(Token::Ident(n))]
+                        if !matches!(
+                            n.to_ascii_lowercase().as_str(),
+                            "none" | "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                        ) =>
+                    {
+                        n.clone()
+                    }
+                    [Cv::Token(Token::String(s))] => s.clone(),
+                    _ => return None,
+                };
+                let rules = crate::parser::raw_block_rules(&block).into_iter().filter_map(keyframe).collect();
+                CssomRule::Keyframes { name, rules }
+            }
             "page"
-            | "keyframes"
             | "layer"
             | "counter-style"
             | "property"
@@ -252,6 +281,43 @@ pub fn serialize_media(text: &str) -> String {
     media_queries(text).join(", ")
 }
 
+/// A keyframe rule inside `@keyframes` (CSS Animations §3.1).
+fn keyframe(raw: RawRule) -> Option<CssomRule> {
+    match raw {
+        RawRule::Qualified { prelude, block } => Some(CssomRule::Keyframe {
+            key_text: key_selectors(&prelude)?,
+            declarations: parse_declarations_from(&block),
+        }),
+        RawRule::At { .. } => None,
+    }
+}
+
+/// CSS Animations §3.1 `<keyframe-selector>#`, serialized: "from" is 0% and "to" 100%.
+fn key_selectors(cvs: &[Cv]) -> Option<String> {
+    let mut out = Vec::new();
+    for part in cvs.split(|c| c.is_comma()) {
+        let items: Vec<&Cv> = part.iter().filter(|c| !c.is_ws()).collect();
+        let pct = match items.as_slice() {
+            [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("from") => 0.0,
+            [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("to") => 100.0,
+            [Cv::Token(Token::Percentage(p))] if (0.0..=100.0).contains(p) => *p,
+            _ => return None,
+        };
+        out.push(format!("{}%", crate::tokenizer::fmt_num(pct)));
+    }
+    Some(out.join(", "))
+}
+
+/// A keyframe selector list's text, serialized, or None when it's invalid.
+pub fn parse_key_text(text: &str) -> Option<String> {
+    key_selectors(&crate::parser::parse_component_values(text))
+}
+
+/// CSS Animations §6.2 appendRule(): one keyframe rule.
+pub fn parse_keyframe(text: &str) -> Option<CssomRule> {
+    keyframe(crate::parser::raw_single_rule(text)?)
+}
+
 fn children(block: Vec<Cv>, depth: usize) -> Vec<CssomRule> {
     crate::parser::raw_block_rules(&block).into_iter().filter_map(|r| convert(r, depth + 1)).collect()
 }
@@ -295,6 +361,18 @@ pub fn serialize_rule(rule: &CssomRule) -> String {
         }
         CssomRule::Media { media, rules } => grouping(&format!("@media {media}"), rules),
         CssomRule::Supports { condition, rules } => grouping(&format!("@supports {condition}"), rules),
+        CssomRule::Keyframes { name, rules } => {
+            let name = if name.is_empty() { "\"\"".to_string() } else { serialize_ident(name) };
+            grouping(&format!("@keyframes {name}"), rules)
+        }
+        CssomRule::Keyframe { key_text, declarations } => {
+            let block = serialize_declarations(declarations);
+            if block.is_empty() {
+                format!("{key_text} {{ }}")
+            } else {
+                format!("{key_text} {{ {block} }}")
+            }
+        }
         CssomRule::Group { name, prelude, rules } if prelude.is_empty() => {
             grouping(&format!("@{name}"), rules)
         }
@@ -606,5 +684,10 @@ mod tests {
         assert!(parse_rule("a {} b {}").is_none());
         assert!(parse_rule("  p { color: blue } ").is_some());
         assert_eq!(serialize_ident("1a"), "\\31 a");
+        assert_eq!(
+            round("@keyframes spin { FROM { color: red } 50%, to { color: blue } bad {} }"),
+            "@keyframes spin {\n  0% { color: red; }\n  50%, 100% { color: blue; }\n}"
+        );
+        assert!(parse_rule("@keyframes none {}").is_none());
     }
 }

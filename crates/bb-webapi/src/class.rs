@@ -167,6 +167,7 @@ interfaces! {
     CSSFontFaceRule: CSSRule;
     CSSPageRule: CSSGroupingRule;
     CSSKeyframesRule: CSSRule;
+    CSSKeyframeRule: CSSRule;
     CSSNamespaceRule: CSSRule;
     CSSLayerBlockRule: CSSGroupingRule;
     CSSLayerStatementRule: CSSRule;
@@ -255,6 +256,8 @@ interfaces! {
     PageTransitionEvent: Event;
     PopStateEvent: Event;
     HashChangeEvent: Event;
+    AnimationEvent: Event;
+    TransitionEvent: Event;
     History: None;
     Location: None;
     DOMStringList: None;
@@ -501,7 +504,9 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::ToggleEvent => (crate::events::event_ctor, 1),
         C::CommandEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
-        C::PopStateEvent | C::HashChangeEvent => (crate::events::event_ctor, 1),
+        C::PopStateEvent | C::HashChangeEvent | C::AnimationEvent | C::TransitionEvent => {
+            (crate::events::event_ctor, 1)
+        }
         C::MessageEvent => (crate::events::event_ctor, 1),
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
@@ -832,6 +837,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
+        C::AnimationEvent | C::TransitionEvent => crate::events::setup_simple_event(vm, proto, c),
         C::History => crate::history::setup(vm, proto),
         C::DOMStringList => crate::window::setup_string_list(vm, proto),
         C::CustomElementRegistry => crate::ce::setup_registry(vm, proto),
@@ -897,7 +903,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         | C::CSSMediaRule
         | C::CSSImportRule
         | C::CSSFontFaceRule
-        | C::CSSNamespaceRule => crate::cssom::setup(vm, c, proto, ctor),
+        | C::CSSNamespaceRule
+        | C::CSSKeyframesRule
+        | C::CSSKeyframeRule => crate::cssom::setup(vm, c, proto, ctor),
         C::DOMRectReadOnly => {
             crate::css::setup_rect_readonly(vm, proto);
             crate::geometry::setup_rect_statics(vm, ctor, c);

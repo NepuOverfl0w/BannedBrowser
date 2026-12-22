@@ -129,7 +129,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   (`selectorText`, `style`), CSSMediaRule, CSSSupportsRule, CSSImportRule (with its imported
   `styleSheet`), CSSFontFaceRule, CSSNamespaceRule and the grouping rules. Script's edits
   restyle the page. `adoptedStyleSheets` isn't supported yet.
-- The `CSS` namespace: `CSS.escape()` and `CSS.supports()`. and `unregisterProtocolHandler()` in secure contexts
+- The `CSS` namespace: `CSS.escape()` and `CSS.supports()`.
+- CSSKeyframesRule and CSSKeyframeRule (CSS Animations §6): `name`, `cssRules`, the indexed
+  keyframes, `appendRule()`, `findRule()`, `deleteRule()`, `keyText` and `style`.
+- The AnimationEvent and TransitionEvent constructors. and `unregisterProtocolHandler()` in secure contexts
   (HTML §8.8.1.3: the scheme, `%s` and same-origin checks; no handler is registered yet),
   `taintEnabled()`, `window.clientInformation`, and `productSub` matching the Gecko
   compatibility mode that `vendor` "" selects.

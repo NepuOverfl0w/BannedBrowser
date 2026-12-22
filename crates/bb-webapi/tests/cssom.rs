@@ -133,3 +133,27 @@ fn media_lists_and_the_css_namespace() {
     "#,
     );
 }
+
+#[test]
+fn keyframes_rules_list_find_append_and_delete_keyframes() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var sheet = document.styleSheets[0];
+        sheet.insertRule('@keyframes spin { from { color: red } 50% { color: blue } }', 0);
+        var k = sheet.cssRules[0], first = k[0];
+        k.appendRule('to { color: green }');
+        k.appendRule('nonsense {');
+        var found = k.findRule('100%');
+        k.deleteRule('from');
+        var threw = false;
+        try { k[0].keyText = 'sideways'; } catch (e) { threw = e.name === 'SyntaxError'; }
+        k.name = 'turn';
+        k instanceof CSSKeyframesRule && k.type === 7 && found.keyText === '100%' &&
+          found.type === 8 && found.style.color === 'green' && k.length === 2 &&
+          k.cssRules.length === 2 && k[0].keyText === '50%' && first.parentRule === null &&
+          threw && k.cssText === '@keyframes turn {\n  50% { color: blue; }\n  100% { color: green; }\n}'
+    "#,
+    );
+}

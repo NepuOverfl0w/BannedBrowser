@@ -114,34 +114,8 @@ css/cssom/CSSImportRule-layer-media.html	@import with layer and compound media q
 css/cssom/CSSImportRule-layer-media.html	@import with layer() alone (no media query)
 css/cssom/CSSImportRule-layer-media.html	@import with layer() and compound media query
 css/cssom/CSSImportRule-layer-media.html	@import with layer() function and media query
-css/cssom/CSSKeyframeRule-keyText-edge-cases.html	*
-css/cssom/CSSKeyframeRule-keyText.html	getter normalizes 'from' to '0%'
-css/cssom/CSSKeyframeRule-keyText.html	getter normalizes 'to' to '100%'
-css/cssom/CSSKeyframeRule-keyText.html	getter normalizes comma-separated selectors
-css/cssom/CSSKeyframeRule-keyText.html	getter preserves percentage values
-css/cssom/CSSKeyframeRule-keyText.html	setter accepts a valid percentage
-css/cssom/CSSKeyframeRule-keyText.html	setter accepts comma-separated percentages
-css/cssom/CSSKeyframeRule-keyText.html	setter normalizes 'from' to '0%'
-css/cssom/CSSKeyframeRule-keyText.html	setter normalizes 'to' to '100%'
-css/cssom/CSSKeyframeRule-keyText.html	setter normalizes comma-separated from/to
-css/cssom/CSSKeyframeRule-keyText.html	setter throws SyntaxError for empty string
-css/cssom/CSSKeyframeRule-keyText.html	setter throws SyntaxError for invalid selector
-css/cssom/CSSKeyframeRule.html	*
-css/cssom/CSSKeyframesRule-appendRule-invalid.html	appendRule with trailing at-rule after keyframe block is silently ignored
-css/cssom/CSSKeyframesRule-appendRule-invalid.html	appendRule with trailing garbage after keyframe block is silently ignored
-css/cssom/CSSKeyframesRule-appendRule-invalid.html	appendRule with two keyframe entries is silently ignored
-css/cssom/CSSKeyframesRule-appendRule-invalid.html	appendRule with valid single keyframe works normally
-css/cssom/CSSKeyframesRule-appendRule-multiple.html	appendRule with a single keyframe rule works
-css/cssom/CSSKeyframesRule-appendRule-multiple.html	appendRule with multiple keyframe rules silently does nothing
-css/cssom/CSSKeyframesRule-deleteRule-detach.html	deleteRule() does not detach rules that were not removed
-css/cssom/CSSKeyframesRule-deleteRule-detach.html	deleteRule() nullifies parentRule and parentStyleSheet on the removed keyframe rule
-css/cssom/CSSKeyframesRule-indexed-getter.html	indexed getter returns the last rule
-css/cssom/CSSKeyframesRule-indexed-getter.html	indexed getter returns the rule at the given index
-css/cssom/CSSKeyframesRule-indexed-getter.html	length reflects number of keyframe rules
 css/cssom/CSSKeyframesRule.html	cssText serialization of <string> names
-css/cssom/CSSKeyframesRule.html	indexed getter, length
 css/cssom/CSSKeyframesRule.html	name, cssRules, appendRule, findRule, deleteRule
-css/cssom/CSSRule-type.html	CSSKeyframeRule.type is KEYFRAME_RULE (8)
 css/cssom/CSSStyleDeclaration-indexed-properties.html	indexed access works after setting cssText
 css/cssom/CSSStyleDeclaration-iterator.html	CSSStyleDeclaration should expose Symbol.iterator
 css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: | *.style1  | isMatch: false
@@ -1970,9 +1944,6 @@ dom/events/scrolling/wheel-event-transactions-target-removal.html	Remove the ini
 dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-false	Resize the initial target and use a passive:false listener
 dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-true	Resize the initial target and use a passive:true listener
 dom/events/webkit-animation-end-event.html	*
-dom/events/webkit-animation-end-event.html	dispatchEvent of a webkitAnimationEnd event does not trigger an unprefixed event handler or listener
-dom/events/webkit-animation-end-event.html	dispatchEvent of a webkitAnimationEnd event does trigger a prefixed event handler or listener
-dom/events/webkit-animation-end-event.html	dispatchEvent of an animationend event does not trigger a prefixed event handler or listener
 dom/events/webkit-animation-end-event.html	event types for prefixed and unprefixed animationend event handlers should be named appropriately
 dom/events/webkit-animation-end-event.html	event types for prefixed and unprefixed animationend event listeners should be named appropriately
 dom/events/webkit-animation-end-event.html	onwebkitanimationend event handler should not trigger if an unprefixed event handler also exists
@@ -1983,9 +1954,6 @@ dom/events/webkit-animation-end-event.html	webkitAnimationEnd event listener sho
 dom/events/webkit-animation-end-event.html	webkitAnimationEnd event listener should not trigger if an unprefixed listener also exists
 dom/events/webkit-animation-end-event.html	webkitAnimationEnd event listener should trigger for an animation
 dom/events/webkit-animation-iteration-event.html	*
-dom/events/webkit-animation-iteration-event.html	dispatchEvent of a webkitAnimationIteration event does not trigger an unprefixed event handler or listener
-dom/events/webkit-animation-iteration-event.html	dispatchEvent of a webkitAnimationIteration event does trigger a prefixed event handler or listener
-dom/events/webkit-animation-iteration-event.html	dispatchEvent of an animationiteration event does not trigger a prefixed event handler or listener
 dom/events/webkit-animation-iteration-event.html	event types for prefixed and unprefixed animationiteration event handlers should be named appropriately
 dom/events/webkit-animation-iteration-event.html	event types for prefixed and unprefixed animationiteration event listeners should be named appropriately
 dom/events/webkit-animation-iteration-event.html	onwebkitanimationiteration event handler should not trigger if an unprefixed event handler also exists
@@ -1996,9 +1964,6 @@ dom/events/webkit-animation-iteration-event.html	webkitAnimationIteration event 
 dom/events/webkit-animation-iteration-event.html	webkitAnimationIteration event listener should not trigger if an unprefixed listener also exists
 dom/events/webkit-animation-iteration-event.html	webkitAnimationIteration event listener should trigger for an animation
 dom/events/webkit-animation-start-event.html	*
-dom/events/webkit-animation-start-event.html	dispatchEvent of a webkitAnimationStart event does not trigger an unprefixed event handler or listener
-dom/events/webkit-animation-start-event.html	dispatchEvent of a webkitAnimationStart event does trigger a prefixed event handler or listener
-dom/events/webkit-animation-start-event.html	dispatchEvent of an animationstart event does not trigger a prefixed event handler or listener
 dom/events/webkit-animation-start-event.html	event types for prefixed and unprefixed animationstart event handlers should be named appropriately
 dom/events/webkit-animation-start-event.html	event types for prefixed and unprefixed animationstart event listeners should be named appropriately
 dom/events/webkit-animation-start-event.html	onwebkitanimationstart event handler should not trigger if an unprefixed event handler also exists
@@ -2009,9 +1974,6 @@ dom/events/webkit-animation-start-event.html	webkitAnimationStart event listener
 dom/events/webkit-animation-start-event.html	webkitAnimationStart event listener should not trigger if an unprefixed listener also exists
 dom/events/webkit-animation-start-event.html	webkitAnimationStart event listener should trigger for an animation
 dom/events/webkit-transition-end-event.html	*
-dom/events/webkit-transition-end-event.html	dispatchEvent of a webkitTransitionEnd event does not trigger an unprefixed event handler or listener
-dom/events/webkit-transition-end-event.html	dispatchEvent of a webkitTransitionEnd event does trigger a prefixed event handler or listener
-dom/events/webkit-transition-end-event.html	dispatchEvent of an transitionend event does not trigger a prefixed event handler or listener
 dom/events/webkit-transition-end-event.html	event types for prefixed and unprefixed transitionend event handlers should be named appropriately
 dom/events/webkit-transition-end-event.html	event types for prefixed and unprefixed transitionend event listeners should be named appropriately
 dom/events/webkit-transition-end-event.html	onwebkittransitionend event handler should not trigger if an unprefixed event handler also exists

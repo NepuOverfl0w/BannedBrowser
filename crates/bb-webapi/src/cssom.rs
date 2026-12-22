@@ -408,6 +408,8 @@ fn rule_class(r: &CssomRule) -> C {
         CssomRule::Import { .. } => C::CSSImportRule,
         CssomRule::FontFace { .. } => C::CSSFontFaceRule,
         CssomRule::Namespace { .. } => C::CSSNamespaceRule,
+        CssomRule::Keyframes { .. } => C::CSSKeyframesRule,
+        CssomRule::Keyframe { .. } => C::CSSKeyframeRule,
         CssomRule::Group { name, .. } => match name.as_str() {
             "layer" => C::CSSLayerBlockRule,
             "container" => C::CSSContainerRule,
@@ -432,7 +434,9 @@ fn rule_value(vm: &mut Vm, h: &Host, id: u64) -> Value {
         return Value::Object(o);
     }
     let class = rule_class(&h.cssom.borrow().rules[id as usize].data);
-    let o = vm.new_host_object(Some(h.proto(class)), class as u32, id, false);
+    // CSSKeyframesRule has an indexed getter (CSS Animations §6.2).
+    let exotic = class == C::CSSKeyframesRule;
+    let o = vm.new_host_object(Some(h.proto(class)), class as u32, id, exotic);
     h.cssom.borrow_mut().wrappers.insert((1, id), o);
     Value::Object(o)
 }
@@ -454,7 +458,19 @@ fn list_value(vm: &mut Vm, h: &Host, l: List) -> Value {
 
 /// Whether objects of `class` are CSSOM lists (with indexed properties).
 pub(crate) fn is_list(class: u32) -> bool {
-    class == C::StyleSheetList as u32 || class == C::CSSRuleList as u32 || class == C::MediaList as u32
+    class == C::StyleSheetList as u32
+        || class == C::CSSRuleList as u32
+        || class == C::MediaList as u32
+        || class == C::CSSKeyframesRule as u32
+}
+
+/// The items of list object `id` of `class` (a CSSKeyframesRule's are its keyframes).
+fn class_items(vm: &mut Vm, h: &Host, class: u32, id: u64) -> JsResult<Vec<Value>> {
+    if class == C::CSSKeyframesRule as u32 {
+        let ids = h.cssom.borrow().rule_list(List::RuleRules(id));
+        return Ok(ids.into_iter().map(|r| rule_value(vm, h, r)).collect());
+    }
+    list_items(vm, h, id)
 }
 
 fn list_of(h: &Host, id: u64) -> Option<List> {
@@ -480,14 +496,14 @@ fn list_items(vm: &mut Vm, h: &Host, id: u64) -> JsResult<Vec<Value>> {
     })
 }
 
-pub(crate) fn list_len(vm: &mut Vm, _class: u32, id: u64) -> JsResult<usize> {
+pub(crate) fn list_len(vm: &mut Vm, class: u32, id: u64) -> JsResult<usize> {
     let h = host(vm)?;
-    Ok(list_items(vm, &h, id)?.len())
+    Ok(class_items(vm, &h, class, id)?.len())
 }
 
-pub(crate) fn list_get(vm: &mut Vm, _class: u32, id: u64, i: u32) -> JsResult<Option<Value>> {
+pub(crate) fn list_get(vm: &mut Vm, class: u32, id: u64, i: u32) -> JsResult<Option<Value>> {
     let h = host(vm)?;
-    Ok(list_items(vm, &h, id)?.into_iter().nth(i as usize))
+    Ok(class_items(vm, &h, class, id)?.into_iter().nth(i as usize))
 }
 
 fn this_sheet(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, u64)> {
@@ -1275,6 +1291,145 @@ fn setup_import_rule(vm: &mut Vm, proto: ObjRef) {
     attr(vm, proto, "supportsText", |_, _| Ok(Value::Null), None);
 }
 
+/// The keyframes of CSSKeyframesRule `id` whose key text is `select`'s, serialized.
+fn matching_keyframes(h: &Host, id: u64, select: &str) -> Vec<(usize, u64)> {
+    let Some(key) = model::parse_key_text(select) else { return Vec::new() };
+    let st = h.cssom.borrow();
+    st.rules[id as usize]
+        .children
+        .iter()
+        .enumerate()
+        .filter(|(_, &k)| matches!(&st.rules[k as usize].data, CssomRule::Keyframe { key_text, .. } if *key_text == key))
+        .map(|(i, &k)| (i, k))
+        .collect()
+}
+
+/// CSSKeyframesRule (CSS Animations §6.2).
+fn setup_keyframes_rule(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "name",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+            let n = rule_data(&h, id, |r| match &r.data {
+                CssomRule::Keyframes { name, .. } => name.clone(),
+                _ => String::new(),
+            });
+            Ok(js(&n))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+            let sheet = {
+                let mut st = h.cssom.borrow_mut();
+                let r = &mut st.rules[id as usize];
+                if let CssomRule::Keyframes { name, .. } = &mut r.data {
+                    *name = v;
+                }
+                r.sheet
+            };
+            commit_opt(vm, &h, sheet)?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(
+        vm,
+        proto,
+        "cssRules",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+            Ok(list_value(vm, &h, List::RuleRules(id)))
+        },
+        None,
+    );
+    attr(
+        vm,
+        proto,
+        "length",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+            Ok(Value::Number(rule_data(&h, id, |r| r.children.len()) as f64))
+        },
+        None,
+    );
+    // appendRule: a keyframe that doesn't parse is ignored.
+    op(vm, proto, "appendRule", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        let text = rstr(vm, &c.arg(0))?;
+        let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+        let Some(rule) = model::parse_keyframe(&text) else { return Ok(Value::Undefined) };
+        let sheet = {
+            let mut st = h.cssom.borrow_mut();
+            let sheet = st.rules[id as usize].sheet;
+            let k = st.add_rule(rule, sheet, Some(id));
+            st.rules[id as usize].children.push(k);
+            sheet
+        };
+        commit_opt(vm, &h, sheet)?;
+        Ok(Value::Undefined)
+    });
+    // deleteRule and findRule act on the last keyframe with the selectors.
+    op(vm, proto, "deleteRule", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        let select = rstr(vm, &c.arg(0))?;
+        let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+        let Some(&(i, k)) = matching_keyframes(&h, id, &select).last() else { return Ok(Value::Undefined) };
+        let sheet = {
+            let mut st = h.cssom.borrow_mut();
+            st.rules[id as usize].children.remove(i);
+            st.detach_rule(k, true);
+            st.rules[id as usize].sheet
+        };
+        commit_opt(vm, &h, sheet)?;
+        Ok(Value::Undefined)
+    });
+    op(vm, proto, "findRule", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        let select = rstr(vm, &c.arg(0))?;
+        let (h, id) = this_rule(vm, &c, C::CSSKeyframesRule)?;
+        Ok(match matching_keyframes(&h, id, &select).last() {
+            Some(&(_, k)) => rule_value(vm, &h, k),
+            None => Value::Null,
+        })
+    });
+}
+
+/// CSSKeyframeRule (CSS Animations §6.1).
+fn setup_keyframe_rule(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "keyText",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframeRule)?;
+            let t = rule_data(&h, id, |r| match &r.data {
+                CssomRule::Keyframe { key_text, .. } => key_text.clone(),
+                _ => String::new(),
+            });
+            Ok(js(&t))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, id) = this_rule(vm, &c, C::CSSKeyframeRule)?;
+            let Some(key) = model::parse_key_text(&v) else {
+                return throw(vm, "SyntaxError", "the keyframe selector doesn't parse");
+            };
+            let sheet = {
+                let mut st = h.cssom.borrow_mut();
+                let r = &mut st.rules[id as usize];
+                if let CssomRule::Keyframe { key_text, .. } = &mut r.data {
+                    *key_text = key;
+                }
+                r.sheet
+            };
+            commit_opt(vm, &h, sheet)?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(vm, proto, "style", rule_style, Some(rule_style_set));
+}
+
 /// CSSNamespaceRule (CSSOM §6.4.9).
 fn setup_namespace_rule(vm: &mut Vm, proto: ObjRef) {
     fn field(vm: &mut Vm, c: &NativeCall, prefix: bool) -> R {
@@ -1300,9 +1455,9 @@ fn setup_namespace_rule(vm: &mut Vm, proto: ObjRef) {
 pub(crate) fn rule_declarations(h: &Host, id: u64) -> Vec<(String, String, bool)> {
     let st = h.cssom.borrow();
     let ds = match st.rules.get(id as usize).map(|r| &r.data) {
-        Some(CssomRule::Style { declarations, .. }) | Some(CssomRule::FontFace { declarations }) => {
-            declarations
-        }
+        Some(CssomRule::Style { declarations, .. })
+        | Some(CssomRule::FontFace { declarations })
+        | Some(CssomRule::Keyframe { declarations, .. }) => declarations,
         _ => return Vec::new(),
     };
     let mut out: Vec<(String, String, bool)> = Vec::new();
@@ -1330,9 +1485,9 @@ pub(crate) fn set_rule_declarations(
         let mut st = h.cssom.borrow_mut();
         let Some(r) = st.rules.get_mut(id as usize) else { return Ok(()) };
         match &mut r.data {
-            CssomRule::Style { declarations, .. } | CssomRule::FontFace { declarations } => {
-                *declarations = parsed
-            }
+            CssomRule::Style { declarations, .. }
+            | CssomRule::FontFace { declarations }
+            | CssomRule::Keyframe { declarations, .. } => *declarations = parsed,
             _ => {}
         }
         r.sheet
@@ -1431,6 +1586,8 @@ pub fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef) {
         C::CSSImportRule => setup_import_rule(vm, proto),
         C::CSSFontFaceRule => attr(vm, proto, "style", rule_style, Some(rule_style_set)),
         C::CSSNamespaceRule => setup_namespace_rule(vm, proto),
+        C::CSSKeyframesRule => setup_keyframes_rule(vm, proto),
+        C::CSSKeyframeRule => setup_keyframe_rule(vm, proto),
         _ => {}
     }
 }
