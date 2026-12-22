@@ -9,6 +9,7 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/cssom/` (the CSSOM, `getComputedStyle()` and CSSStyleDeclaration).
 - WPT now covers all of `html/webappapis/` (timers, microtasks, event handlers, the
   navigator, `document.write` and `document.open`, the scripting processing model).
 - WPT now covers more of `html/semantics/` (document metadata, grouping and text-level
@@ -120,7 +121,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
-- `navigator.registerProtocolHandler()` and `unregisterProtocolHandler()` in secure contexts
+- The CSSOM's style sheets (CSSOM §6): `document.styleSheets` and `ShadowRoot.styleSheets`,
+  `sheet` on `<style>` and `<link>`, CSSStyleSheet (`cssRules`, `insertRule()`,
+  `deleteRule()`, the legacy `addRule()`/`removeRule()`, `media`, `disabled`, `title`,
+  `ownerNode`, `href`; cross-origin sheets hide their rules), constructable sheets with
+  `replace()`/`replaceSync()`, CSSRuleList, MediaList, and the rule interfaces: CSSStyleRule
+  (`selectorText`, `style`), CSSMediaRule, CSSSupportsRule, CSSImportRule (with its imported
+  `styleSheet`), CSSFontFaceRule, CSSNamespaceRule and the grouping rules. Script's edits
+  restyle the page. `adoptedStyleSheets` isn't supported yet.
+- The `CSS` namespace: `CSS.escape()` and `CSS.supports()`. and `unregisterProtocolHandler()` in secure contexts
   (HTML §8.8.1.3: the scheme, `%s` and same-origin checks; no handler is registered yet),
   `taintEnabled()`, `window.clientInformation`, and `productSub` matching the Gecko
   compatibility mode that `vendor` "" selects.
@@ -1046,6 +1055,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `getComputedStyle()` returns a live object: its values follow later style changes.
+- `:lang()` keeps the case of its argument when serialized.
 - The `onwebkitanimation*` and `onwebkittransitionend` handlers listen for their camel-cased
   event types; a body or frameset element in a document without a window ignores the
   window's event handlers (getting gives null).

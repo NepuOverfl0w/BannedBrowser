@@ -34,7 +34,7 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
             C::DOMTokenList
         }
         CollKind::Dataset(_) => C::DOMStringMap,
-        CollKind::InlineStyle(_) | CollKind::Computed(..) => C::CSSStyleDeclaration,
+        CollKind::InlineStyle(_) | CollKind::Computed(..) | CollKind::RuleStyle(_) => C::CSSStyleDeclaration,
         CollKind::Options(_) => C::HTMLOptionsCollection,
         _ => C::HTMLCollection,
     };
@@ -245,7 +245,8 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         | CollKind::HtmlFor(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
-        | CollKind::Computed(..) => Vec::new(),
+        | CollKind::Computed(..)
+        | CollKind::RuleStyle(_) => Vec::new(),
     }
 }
 
@@ -1171,6 +1172,10 @@ impl HostExotic for Exotic {
             let PropKey::Index(index) = k else { return Ok(None) };
             return Ok(crate::file_list::at(vm, o, *index).map(index_desc));
         }
+        if crate::cssom::is_list(class) {
+            let PropKey::Index(index) = k else { return Ok(None) };
+            return Ok(crate::cssom::list_get(vm, class, id, *index)?.map(index_desc));
+        }
         if class == C::DataTransferItemList as u32 {
             let PropKey::Index(index) = k else { return Ok(None) };
             return Ok(crate::data_transfer::list_at(vm, o, *index).map(index_desc));
@@ -1263,6 +1268,9 @@ impl HostExotic for Exotic {
         if class == C::FileList as u32 {
             return Ok((0..crate::file_list::len(vm, o) as u32).map(PropKey::Index).collect());
         }
+        if crate::cssom::is_list(class) {
+            return Ok((0..crate::cssom::list_len(vm, class, id)? as u32).map(PropKey::Index).collect());
+        }
         if class == C::DataTransferItemList as u32 {
             return Ok((0..crate::data_transfer::list_len(vm, o) as u32).map(PropKey::Index).collect());
         }
@@ -1310,6 +1318,7 @@ impl HostExotic for Exotic {
             || class == C::DOMStringList as u32
             || class == C::FileList as u32
             || class == C::DataTransferItemList as u32
+            || crate::cssom::is_list(class)
         {
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });
         }
@@ -1355,6 +1364,12 @@ impl HostExotic for Exotic {
         if class == C::DOMRectList as u32 || class == C::DOMStringList as u32 {
             return Ok(match k {
                 PropKey::Index(i) => Some(*i as usize >= crate::css::rect_list_len(vm, o)),
+                _ => None,
+            });
+        }
+        if crate::cssom::is_list(class) {
+            return Ok(match k {
+                PropKey::Index(index) => Some(*index as usize >= crate::cssom::list_len(vm, class, id)?),
                 _ => None,
             });
         }
@@ -1406,6 +1421,7 @@ impl HostExotic for Exotic {
             || class == C::DOMStringList as u32
             || class == C::FileList as u32
             || class == C::DataTransferItemList as u32
+            || crate::cssom::is_list(class)
         {
             // No indexed setter: indices can't be set (WebIDL §3.9.2).
             return Ok(if matches!(k, PropKey::Index(_)) { Some(false) } else { None });

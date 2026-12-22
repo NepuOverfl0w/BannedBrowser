@@ -1292,6 +1292,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
                 &["rel", "media", "hreflang", "type", "crossOrigin", "integrity", "referrerPolicy", "sizes"],
             );
             reflect(vm, proto, "disabled", "disabled", Bool);
+            attr(vm, proto, "sheet", crate::cssom::owner_sheet, None);
         }
         C::HTMLInputElement => {
             s(
@@ -1446,7 +1447,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLStyleElement => {
             crate::collections::setup_blocking(vm, proto);
             s(vm, &["media", "type"]);
-            reflect(vm, proto, "disabled", "disabled", Bool);
+            crate::cssom::setup_style_element(vm, proto);
         }
         C::HTMLBaseElement => {
             // HTML §4.2.3: href resolves against the document's fallback base URL (its URL

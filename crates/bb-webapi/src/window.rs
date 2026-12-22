@@ -145,6 +145,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     op(vm, g, "getComputedStyle", 1, crate::css::get_computed_style);
     install_location(vm, g);
     install_navigator(vm, g);
+    crate::cssom::install_css_namespace(vm, g);
     install_screen(vm, g);
     install_bars(vm, g);
     if host(vm).is_ok_and(|h| h.embedder.test_driver()) {

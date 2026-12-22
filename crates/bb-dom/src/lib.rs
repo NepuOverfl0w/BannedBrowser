@@ -294,6 +294,13 @@ pub struct Document {
     focus_visible: bool,
     /// HTML §6.3 the modal dialog that blocks the document (its topmost modal dialog).
     blocking_modal: Option<NodeId>,
+    /// Style sheet text that script changed through the CSSOM, by owner element (a `<style>`
+    /// or `<link>`): the cascade uses it in place of the element's own text or resource.
+    /// Each is kept with the source it was made from (the `<style>` text or the `<link>`
+    /// href), and stops applying once that changes.
+    sheet_overrides: std::collections::HashMap<NodeId, (String, String)>,
+    /// Owner elements whose style sheets script disabled (CSSOM `disabled`).
+    disabled_sheets: std::collections::HashSet<NodeId>,
 }
 
 impl Default for Document {
@@ -325,6 +332,47 @@ impl Document {
             keyboard_focus: true,
             focus_visible: false,
             blocking_modal: None,
+            sheet_overrides: Default::default(),
+            disabled_sheets: Default::default(),
+        }
+    }
+
+    /// What owner element `n`'s style sheet is made from: a `<style>`'s text or a
+    /// `<link>`'s href.
+    pub fn sheet_source(&self, n: NodeId) -> String {
+        if self.is_html(n, "link") {
+            self.attr(n, "href").unwrap_or("").to_string()
+        } else {
+            self.text_content(n)
+        }
+    }
+
+    /// The style sheet text script gave owner element `n` through the CSSOM, while the
+    /// element's source is still the one it was made from.
+    pub fn sheet_override(&self, n: NodeId) -> Option<&str> {
+        let (source, text) = self.sheet_overrides.get(&n)?;
+        (*source == self.sheet_source(n)).then_some(text.as_str())
+    }
+
+    /// Set (or, with None, drop) owner element `n`'s CSSOM text, made from `source`;
+    /// restyles the document.
+    pub fn set_sheet_override(&mut self, n: NodeId, text: Option<(String, String)>) {
+        match text {
+            Some(t) => self.sheet_overrides.insert(n, t),
+            None => self.sheet_overrides.remove(&n),
+        };
+        self.mark_style_dirty(Self::ROOT);
+    }
+
+    /// Whether script disabled owner element `n`'s style sheet.
+    pub fn sheet_disabled(&self, n: NodeId) -> bool {
+        self.disabled_sheets.contains(&n)
+    }
+
+    pub fn set_sheet_disabled(&mut self, n: NodeId, disabled: bool) {
+        let changed = if disabled { self.disabled_sheets.insert(n) } else { self.disabled_sheets.remove(&n) };
+        if changed {
+            self.mark_style_dirty(Self::ROOT);
         }
     }
 

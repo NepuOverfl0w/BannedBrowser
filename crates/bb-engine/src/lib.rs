@@ -238,6 +238,16 @@ pub(crate) fn subresource_context(page_url: &Url) -> bb_net::cookies::CookieCont
 pub(crate) fn style_signature(doc: &Document) -> String {
     let mut s = String::new();
     for n in doc.shadow_including_descendants(Document::ROOT) {
+        // CSSOM edits and disabled sheets change the sheets too.
+        if doc.is_html(n, "style") || doc.is_html(n, "link") {
+            if let Some(t) = doc.sheet_override(n) {
+                s.push('\u{2}');
+                s.push_str(t);
+            }
+            if doc.sheet_disabled(n) {
+                s.push('\u{3}');
+            }
+        }
         if doc.is_html(n, "style") {
             s.push_str(&doc.text_content(n));
             s.push('\u{1}');
@@ -367,6 +377,8 @@ pub(crate) fn collect_stylesheets(
     enum Src {
         Inline(String, MediaQueryList),
         External(Url, MediaQueryList),
+        /// Text script set through the CSSOM, with the URL it resolves against.
+        Edited(String, Url, MediaQueryList),
     }
     // Sheets in shadow trees style only their tree (CSS Scoping §3), so each has its scope.
     let mut srcs = Vec::new();
@@ -377,6 +389,18 @@ pub(crate) fn collect_stylesheets(
         }
         let scope = doc.containing_shadow_root(n);
         let media_attr = || e.attr("media").map(MediaQueryList::parse_str).unwrap_or_default();
+        // CSSOM: a sheet script disabled doesn't apply; one script edited applies its text.
+        if (e.name == "style" || e.name == "link") && doc.sheet_disabled(n) {
+            continue;
+        }
+        if let Some(text) = doc.sheet_override(n) {
+            let own = (e.name == "link")
+                .then(|| e.attr("href").and_then(|h| base.join(h.trim()).ok()))
+                .flatten()
+                .unwrap_or_else(|| base.clone());
+            srcs.push((Src::Edited(text.to_string(), own, media_attr()), scope));
+            continue;
+        }
         if e.name == "style" {
             srcs.push((Src::Inline(doc.text_content(n), media_attr()), scope));
         } else if e.name == "link" {
@@ -404,6 +428,10 @@ pub(crate) fn collect_stylesheets(
             Src::Inline(css, m) => {
                 let ss = Stylesheet::parse(&css);
                 resolve_imports(client, ss, base, m, media, deadline, 0, &mut out);
+            }
+            Src::Edited(css, u, m) => {
+                let ss = Stylesheet::parse(&css);
+                resolve_imports(client, ss, &u, m, media, deadline, 0, &mut out);
             }
             Src::External(u, m) => {
                 if let Some(Some(css)) = fetched.get(&u.href()) {

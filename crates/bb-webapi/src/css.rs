@@ -306,7 +306,24 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
             }
             out
         }
-        CollKind::Computed(_, v) => v.iter().map(|(k, v)| (k.clone(), v.clone(), false)).collect(),
+        // CSSOM §9: the declarations are live, so they're the element's values now (those
+        // from when getComputedStyle was called when its document is busy or isn't the
+        // window's).
+        CollKind::Computed(n, v) => {
+            let fresh = (n.doc == h.main())
+                .then(|| {
+                    h.docs
+                        .try_borrow()
+                        .ok()
+                        .map(|docs| h.embedder.computed_style(&docs[n.doc as usize], n.id))
+                })
+                .flatten();
+            fresh.as_ref().unwrap_or(v).iter().map(|(k, v)| (k.clone(), v.clone(), false)).collect()
+        }
+        CollKind::RuleStyle(id) => crate::cssom::rule_declarations(h, *id)
+            .into_iter()
+            .map(|(n, v, i)| (if n.starts_with("--") { n } else { unalias(n) }, v, i))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -335,6 +352,9 @@ fn this_decl(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, CollKind)> {
 
 /// Replace an inline style's declarations (the readonly computed ones refuse).
 fn write(vm: &mut Vm, h: &Host, kind: &CollKind, ds: &[(String, String, bool)]) -> JsResult<()> {
+    if let CollKind::RuleStyle(id) = kind {
+        return crate::cssom::set_rule_declarations(vm, h, *id, ds);
+    }
     let CollKind::InlineStyle(n) = kind else {
         return throw(vm, "NoModificationAllowedError", "computed styles are read-only");
     };
@@ -441,7 +461,19 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    attr(vm, proto, "parentRule", |_, _| Ok(Value::Null), None);
+    attr(
+        vm,
+        proto,
+        "parentRule",
+        |vm, c| {
+            let (h, k) = this_decl(vm, &c)?;
+            Ok(match k {
+                CollKind::RuleStyle(id) => crate::cssom::rule_object(vm, &h, id),
+                _ => Value::Null,
+            })
+        },
+        None,
+    );
     op(vm, proto, "item", 1, |vm, c| {
         let i = to_ulong(vm, &c.arg(0))?;
         let (h, k) = this_decl(vm, &c)?;

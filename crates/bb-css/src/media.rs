@@ -92,6 +92,13 @@ impl MediaQueryList {
     }
 }
 
+/// Whether one media query (no commas) is valid (Media Queries §3).
+pub fn query_is_valid(query: &str) -> bool {
+    let cvs = crate::parser::parse_component_values(query);
+    let items: Vec<&Cv> = cvs.iter().filter(|c| !c.is_ws()).collect();
+    parse_query(&items).is_some()
+}
+
 fn parse_query(items: &[&Cv]) -> Option<Query> {
     let mut i = 0;
     let mut not = false;

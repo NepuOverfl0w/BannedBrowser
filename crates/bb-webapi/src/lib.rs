@@ -21,6 +21,7 @@ pub mod collections;
 pub mod command;
 pub mod cors;
 pub mod css;
+pub mod cssom;
 mod data_transfer;
 pub mod details;
 pub mod dialog;

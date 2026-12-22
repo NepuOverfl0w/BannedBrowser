@@ -151,6 +151,30 @@ interfaces! {
     ErrorEvent: Event;
     Window: EventTarget;
     CSSStyleDeclaration: None;
+    StyleSheet: None;
+    CSSStyleSheet: StyleSheet;
+    StyleSheetList: None;
+    CSSRuleList: None;
+    MediaList: None;
+    CSSRule: None;
+    CSSGroupingRule: CSSRule;
+    CSSStyleRule: CSSGroupingRule;
+    CSSConditionRule: CSSGroupingRule;
+    CSSMediaRule: CSSConditionRule;
+    CSSSupportsRule: CSSConditionRule;
+    CSSContainerRule: CSSConditionRule;
+    CSSImportRule: CSSRule;
+    CSSFontFaceRule: CSSRule;
+    CSSPageRule: CSSGroupingRule;
+    CSSKeyframesRule: CSSRule;
+    CSSNamespaceRule: CSSRule;
+    CSSLayerBlockRule: CSSGroupingRule;
+    CSSLayerStatementRule: CSSRule;
+    CSSScopeRule: CSSGroupingRule;
+    CSSStartingStyleRule: CSSGroupingRule;
+    CSSCounterStyleRule: CSSRule;
+    CSSPropertyRule: CSSRule;
+    CSSFontFeatureValuesRule: CSSRule;
     DOMRectReadOnly: None;
     DOMRect: DOMRectReadOnly;
     DOMRectList: None;
@@ -433,6 +457,7 @@ fn illegal(vm: &mut Vm, _c: NativeCall) -> JsResult<Value> {
 fn constructor(c: C) -> Option<(NativeFn, u32)> {
     Some(match c {
         C::EventTarget => (crate::events::event_target_ctor, 0),
+        C::CSSStyleSheet => (crate::cssom::sheet_ctor, 0),
         C::Event => (crate::events::event_ctor, 1),
         C::CustomEvent => (crate::events::custom_event_ctor, 1),
         C::UIEvent | C::MouseEvent | C::KeyboardEvent | C::FocusEvent | C::ErrorEvent => {
@@ -746,6 +771,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::dom::setup_document(vm, proto);
             crate::fonts::setup_document(vm, proto);
             crate::html_insert::setup_document_statics(vm, ctor);
+            crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
         }
         // HTML §4.12.1 `HTMLScriptElement.supports(type)`: the script types this engine runs.
         C::HTMLScriptElement => {
@@ -766,7 +792,10 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::dom::setup_text(vm, proto);
             crate::shadow::setup_text(vm, proto);
         }
-        C::ShadowRoot => crate::shadow::setup_shadow_root(vm, proto),
+        C::ShadowRoot => {
+            crate::shadow::setup_shadow_root(vm, proto);
+            crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
+        }
         C::HTMLSlotElement => crate::shadow::setup_slot(vm, proto),
         C::ProcessingInstruction => crate::dom::setup_pi(vm, proto),
         C::Attr => crate::attr::setup_attr(vm, proto),
@@ -856,6 +885,19 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::selection::setup_window(vm, proto);
         }
         C::CSSStyleDeclaration => crate::css::setup_style_declaration(vm, proto),
+        C::StyleSheet
+        | C::CSSStyleSheet
+        | C::StyleSheetList
+        | C::CSSRuleList
+        | C::MediaList
+        | C::CSSRule
+        | C::CSSStyleRule
+        | C::CSSGroupingRule
+        | C::CSSConditionRule
+        | C::CSSMediaRule
+        | C::CSSImportRule
+        | C::CSSFontFaceRule
+        | C::CSSNamespaceRule => crate::cssom::setup(vm, c, proto, ctor),
         C::DOMRectReadOnly => {
             crate::css::setup_rect_readonly(vm, proto);
             crate::geometry::setup_rect_statics(vm, ctor, c);

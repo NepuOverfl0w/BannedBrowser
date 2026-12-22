@@ -1,0 +1,610 @@
+//! The CSS Object Model's view of style sheets (CSSOM): rules that keep what they need to
+//! serialize (CSSOM §6.7 "serialize a CSS rule"), parsing a sheet or a single rule (CSS
+//! Syntax §5.3.3, §5.3.5), and serializing identifiers, strings and selectors (CSSOM §2.1,
+//! §6.6.1). Hosts turn edited rules back into style sheet text for the cascade.
+
+use crate::parser::{parse_declarations_from, serialize_cvs, Cv, Declaration, RawRule};
+use crate::selectors::{
+    parse_selector_list, AttrOp, Combinator, PseudoClass, PseudoElement, Selector, SelectorList, Simple,
+};
+use crate::tokenizer::Token;
+
+/// A rule as the CSSOM sees it.
+#[derive(Debug, Clone)]
+pub enum CssomRule {
+    /// CSSStyleRule.
+    Style { selectors: SelectorList, declarations: Vec<Declaration> },
+    /// CSSMediaRule: the media query list as written, and the rules inside.
+    Media { media: String, rules: Vec<CssomRule> },
+    /// CSSSupportsRule.
+    Supports { condition: String, rules: Vec<CssomRule> },
+    /// CSSImportRule.
+    Import { href: String, media: String },
+    /// CSSFontFaceRule.
+    FontFace { declarations: Vec<Declaration> },
+    /// CSSNamespaceRule: the prefix ("" for the default namespace) and the namespace.
+    Namespace { prefix: String, uri: String },
+    /// Another grouping at-rule (`@layer` with a block, `@container`, `@scope`,
+    /// `@starting-style`): its name, prelude and the rules inside.
+    Group { name: String, prelude: String, rules: Vec<CssomRule> },
+    /// Another known at-rule (keyframes, page, namespace, a `@layer` statement, …), kept
+    /// as written.
+    Other { name: String, text: String },
+}
+
+impl CssomRule {
+    /// The rule's CSSRule type constant (CSSOM §6.4.2), 0 for the ones without one.
+    pub fn type_number(&self) -> u16 {
+        match self {
+            CssomRule::Style { .. } => 1,
+            CssomRule::Import { .. } => 3,
+            CssomRule::Media { .. } => 4,
+            CssomRule::FontFace { .. } => 5,
+            CssomRule::Supports { .. } => 12,
+            CssomRule::Namespace { .. } => 10,
+            CssomRule::Group { .. } => 0,
+            CssomRule::Other { name, .. } => match name.as_str() {
+                "page" => 6,
+                "keyframes" => 7,
+                "counter-style" => 11,
+                "font-feature-values" => 14,
+                _ => 0,
+            },
+        }
+    }
+
+    /// The child rules of a grouping rule.
+    pub fn children(&self) -> Option<&Vec<CssomRule>> {
+        match self {
+            CssomRule::Media { rules, .. }
+            | CssomRule::Supports { rules, .. }
+            | CssomRule::Group { rules, .. } => Some(rules),
+            _ => None,
+        }
+    }
+
+    pub fn children_mut(&mut self) -> Option<&mut Vec<CssomRule>> {
+        match self {
+            CssomRule::Media { rules, .. }
+            | CssomRule::Supports { rules, .. }
+            | CssomRule::Group { rules, .. } => Some(rules),
+            _ => None,
+        }
+    }
+
+    /// The at-rule's name ("" for a style rule).
+    pub fn name(&self) -> &str {
+        match self {
+            CssomRule::Style { .. } => "",
+            CssomRule::Media { .. } => "media",
+            CssomRule::Supports { .. } => "supports",
+            CssomRule::Import { .. } => "import",
+            CssomRule::FontFace { .. } => "font-face",
+            CssomRule::Namespace { .. } => "namespace",
+            CssomRule::Group { name, .. } | CssomRule::Other { name, .. } => name,
+        }
+    }
+}
+
+fn prelude_text(cvs: &[Cv]) -> String {
+    serialize_cvs(cvs).split_ascii_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
+    if depth > 32 {
+        return None;
+    }
+    Some(match raw {
+        RawRule::Qualified { prelude, block } => {
+            let selectors = parse_selector_list(&prelude)?;
+            CssomRule::Style { selectors, declarations: parse_declarations_from(&block) }
+        }
+        RawRule::At { name, prelude, block } => match name.as_str() {
+            "media" => CssomRule::Media {
+                media: serialize_media(&prelude_text(&prelude)),
+                rules: children(block?, depth),
+            },
+            "supports" => {
+                CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, depth) }
+            }
+            "font-face" => CssomRule::FontFace { declarations: parse_declarations_from(&block?) },
+            "import" => {
+                if block.is_some() {
+                    return None;
+                }
+                let mut it = prelude.iter().skip_while(|c| c.is_ws());
+                let href = match it.next()? {
+                    Cv::Token(Token::String(s)) | Cv::Token(Token::Url(s)) => s.clone(),
+                    Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => {
+                        args.iter().find_map(|a| match a {
+                            Cv::Token(Token::String(s)) => Some(s.clone()),
+                            _ => None,
+                        })?
+                    }
+                    _ => return None,
+                };
+                let rest: Vec<Cv> = it.cloned().collect();
+                CssomRule::Import { href, media: serialize_media(&prelude_text(&rest)) }
+            }
+            // @charset is not a rule the CSSOM keeps (CSS Syntax §5.3.3).
+            "charset" => return None,
+            // CSS Namespaces §3: `@namespace <prefix>? [<string> | <url>];`
+            "namespace" => {
+                if block.is_some() {
+                    return None;
+                }
+                let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
+                let (prefix, uri) = match items.as_slice() {
+                    [Cv::Token(Token::Ident(p)), u] => (p.clone(), url_of(u)?),
+                    [u] => (String::new(), url_of(u)?),
+                    _ => return None,
+                };
+                CssomRule::Namespace { prefix, uri }
+            }
+            "layer" | "container" | "scope" | "starting-style" if block.is_some() => {
+                CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth), name }
+            }
+            "page"
+            | "keyframes"
+            | "layer"
+            | "counter-style"
+            | "property"
+            | "font-feature-values"
+            | "font-palette-values"
+            | "view-transition"
+            | "position-try" => {
+                let mut text = format!("@{name}");
+                let p = prelude_text(&prelude);
+                if !p.is_empty() {
+                    text.push(' ');
+                    text.push_str(&p);
+                }
+                match block {
+                    Some(b) => {
+                        let inner = serialize_cvs(&b);
+                        let inner = inner.trim();
+                        if inner.is_empty() {
+                            text.push_str(" { }");
+                        } else {
+                            text.push_str(" { ");
+                            text.push_str(inner);
+                            text.push_str(" }");
+                        }
+                    }
+                    None => text.push(';'),
+                }
+                CssomRule::Other { name, text }
+            }
+            // Unknown at-rules are invalid (CSS Syntax §9).
+            _ => return None,
+        },
+    })
+}
+
+fn url_of(cv: &Cv) -> Option<String> {
+    match cv {
+        Cv::Token(Token::String(s)) | Cv::Token(Token::Url(s)) => Some(s.clone()),
+        Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => {
+            let args: Vec<&Cv> = args.iter().filter(|c| !c.is_ws()).collect();
+            match args.as_slice() {
+                [Cv::Token(Token::String(s))] => Some(s.clone()),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// The queries of a media query list's text, each serialized (CSSOM §4.2 "serialize a
+/// media query" for the common forms: lowercase, single spaces, "(feature: value)", no
+/// leading "all and"); an invalid query is "not all".
+pub fn media_queries(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut cur = String::new();
+    for ch in text.chars() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                out.push(std::mem::take(&mut cur));
+                continue;
+            }
+            _ => {}
+        }
+        cur.push(ch);
+    }
+    out.push(cur);
+    if out.len() == 1 && out[0].trim().is_empty() {
+        return Vec::new();
+    }
+    out.into_iter().map(|q| serialize_query(&q)).collect()
+}
+
+/// One media query, serialized ("not all" when invalid).
+pub fn serialize_query(q: &str) -> String {
+    if !crate::media::query_is_valid(q) {
+        return "not all".to_string();
+    }
+    let q = q.to_ascii_lowercase();
+    let mut s = q.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
+    for (a, b) in [("( ", "("), (" )", ")"), (" :", ":")] {
+        while s.contains(a) {
+            s = s.replace(a, b);
+        }
+    }
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        out.push(c);
+        if c == ':' && chars.peek() != Some(&' ') {
+            out.push(' ');
+        }
+    }
+    match out.strip_prefix("all and ") {
+        Some(rest) => rest.to_string(),
+        None => out,
+    }
+}
+
+/// A media query list's text, serialized (CSSOM §4.2).
+pub fn serialize_media(text: &str) -> String {
+    media_queries(text).join(", ")
+}
+
+fn children(block: Vec<Cv>, depth: usize) -> Vec<CssomRule> {
+    crate::parser::raw_block_rules(&block).into_iter().filter_map(|r| convert(r, depth + 1)).collect()
+}
+
+/// CSS Syntax §5.3.3 "parse a stylesheet", as the CSSOM's rules (invalid rules dropped).
+pub fn parse_sheet(css: &str) -> Vec<CssomRule> {
+    crate::parser::raw_rules(css, true).into_iter().filter_map(|r| convert(r, 0)).collect()
+}
+
+/// CSSOM §6.3 "parse a CSS rule" (CSS Syntax §5.3.5 "parse a rule"): exactly one valid rule,
+/// with only whitespace around it.
+pub fn parse_rule(text: &str) -> Option<CssomRule> {
+    convert(crate::parser::raw_single_rule(text)?, 0)
+}
+
+/// CSSOM §6.6.1 "serialize a CSS declaration block".
+pub fn serialize_declarations(ds: &[Declaration]) -> String {
+    ds.iter()
+        .map(|d| {
+            let v = serialize_cvs(&d.value);
+            if d.important {
+                format!("{}: {} !important;", d.name, v)
+            } else {
+                format!("{}: {};", d.name, v)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// CSSOM §6.7 "serialize a CSS rule".
+pub fn serialize_rule(rule: &CssomRule) -> String {
+    match rule {
+        CssomRule::Style { selectors, declarations } => {
+            let block = serialize_declarations(declarations);
+            if block.is_empty() {
+                format!("{} {{ }}", serialize_selector_list(selectors))
+            } else {
+                format!("{} {{ {block} }}", serialize_selector_list(selectors))
+            }
+        }
+        CssomRule::Media { media, rules } => grouping(&format!("@media {media}"), rules),
+        CssomRule::Supports { condition, rules } => grouping(&format!("@supports {condition}"), rules),
+        CssomRule::Group { name, prelude, rules } if prelude.is_empty() => {
+            grouping(&format!("@{name}"), rules)
+        }
+        CssomRule::Group { name, prelude, rules } => grouping(&format!("@{name} {prelude}"), rules),
+        CssomRule::Import { href, media } => {
+            if media.is_empty() {
+                format!("@import url({});", serialize_string(href))
+            } else {
+                format!("@import url({}) {media};", serialize_string(href))
+            }
+        }
+        CssomRule::FontFace { declarations } => {
+            let block = serialize_declarations(declarations);
+            if block.is_empty() {
+                "@font-face { }".to_string()
+            } else {
+                format!("@font-face {{ {block} }}")
+            }
+        }
+        CssomRule::Namespace { prefix, uri } if prefix.is_empty() => {
+            format!("@namespace url({});", serialize_string(uri))
+        }
+        CssomRule::Namespace { prefix, uri } => {
+            format!("@namespace {} url({});", serialize_ident(prefix), serialize_string(uri))
+        }
+        CssomRule::Other { text, .. } => text.clone(),
+    }
+}
+
+fn grouping(head: &str, rules: &[CssomRule]) -> String {
+    let mut s = format!("{head} {{\n");
+    for r in rules {
+        s.push_str("  ");
+        s.push_str(&serialize_rule(r));
+        s.push('\n');
+    }
+    s.push('}');
+    s
+}
+
+/// A whole sheet's text, for the cascade.
+pub fn serialize_sheet(rules: &[CssomRule]) -> String {
+    rules.iter().map(serialize_rule).collect::<Vec<_>>().join("\n")
+}
+
+/// CSSOM §2.1 "serialize an identifier".
+pub fn serialize_ident(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        let code = c as u32;
+        if c == '\0' {
+            out.push('\u{FFFD}');
+        } else if (1..=0x1F).contains(&code)
+            || code == 0x7F
+            || (i == 0 && c.is_ascii_digit())
+            || (i == 1 && c.is_ascii_digit() && chars[0] == '-')
+        {
+            out.push_str(&format!("\\{code:x} "));
+        } else if i == 0 && c == '-' && chars.len() == 1 {
+            out.push_str("\\-");
+        } else if code >= 0x80 || c == '-' || c == '_' || c.is_ascii_alphanumeric() {
+            out.push(c);
+        } else {
+            out.push('\\');
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// CSSOM §2.1 "serialize a string".
+pub fn serialize_string(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        let code = c as u32;
+        if c == '\0' {
+            out.push('\u{FFFD}');
+        } else if (1..=0x1F).contains(&code) || code == 0x7F {
+            out.push_str(&format!("\\{code:x} "));
+        } else if c == '"' || c == '\\' {
+            out.push('\\');
+            out.push(c);
+        } else {
+            out.push(c);
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// CSSOM §6.6.1 "serialize a group of selectors".
+pub fn serialize_selector_list(list: &SelectorList) -> String {
+    list.iter().map(serialize_selector).collect::<Vec<_>>().join(", ")
+}
+
+fn serialize_selector(sel: &Selector) -> String {
+    // Stored right to left; a relative selector (in :has()) ends with an empty compound.
+    let mut out = String::new();
+    let n = sel.compounds.len();
+    for i in (0..n).rev() {
+        let compound = &sel.compounds[i];
+        if compound.is_empty() && i == n - 1 {
+            // The relative anchor: only a child combinator shows.
+            if let Some(Combinator::Child) = sel.combinators.get(i - 1) {
+                out.push_str("> ");
+            }
+            continue;
+        }
+        if i < n - 1 && !(sel.compounds[n - 1].is_empty() && i == n - 2) {
+            match sel.combinators[i] {
+                Combinator::Descendant => out.push(' '),
+                Combinator::Child => out.push_str(" > "),
+                Combinator::NextSibling => out.push_str(" + "),
+                Combinator::SubsequentSibling => out.push_str(" ~ "),
+                Combinator::Slotted => {
+                    out.push_str("::slotted(");
+                    out.push_str(&serialize_compound(compound));
+                    out.push(')');
+                    continue;
+                }
+            }
+        }
+        // An implicit `*` before a pseudo-element stays out.
+        if i == 0 && sel.pseudo_element.is_some() && compound.as_slice() == [Simple::Universal] {
+            continue;
+        }
+        out.push_str(&serialize_compound(compound));
+    }
+    if let Some(pe) = &sel.pseudo_element {
+        out.push_str(match pe {
+            PseudoElement::Before => "::before",
+            PseudoElement::After => "::after",
+            PseudoElement::Marker => "::marker",
+            PseudoElement::FirstLine => "::first-line",
+            PseudoElement::FirstLetter => "::first-letter",
+            PseudoElement::Selection => "::selection",
+            PseudoElement::Placeholder => "::placeholder",
+        });
+    }
+    out
+}
+
+fn serialize_compound(c: &[Simple]) -> String {
+    let mut out = String::new();
+    let no_ns = c.contains(&Simple::NoNamespace);
+    for s in c {
+        match s {
+            Simple::Universal => {
+                // An implicit universal selector before other simple selectors stays out.
+                if no_ns {
+                    out.push('|');
+                }
+                if c.len() == 1 || no_ns {
+                    out.push('*');
+                }
+            }
+            Simple::NoNamespace => {}
+            Simple::Type(t) => {
+                if no_ns {
+                    out.push('|');
+                }
+                out.push_str(&serialize_ident(t));
+            }
+            Simple::Id(id) => {
+                out.push('#');
+                out.push_str(&serialize_ident(id));
+            }
+            Simple::Class(cl) => {
+                out.push('.');
+                out.push_str(&serialize_ident(cl));
+            }
+            Simple::Attr { name, op, value, case_insensitive } => {
+                out.push('[');
+                out.push_str(&serialize_ident(name));
+                let op = match op {
+                    AttrOp::Exists => None,
+                    AttrOp::Eq => Some("="),
+                    AttrOp::Includes => Some("~="),
+                    AttrOp::Dash => Some("|="),
+                    AttrOp::Prefix => Some("^="),
+                    AttrOp::Suffix => Some("$="),
+                    AttrOp::Substring => Some("*="),
+                };
+                if let Some(op) = op {
+                    out.push_str(op);
+                    out.push_str(&serialize_string(value));
+                    match case_insensitive {
+                        Some(true) => out.push_str(" i"),
+                        Some(false) => out.push_str(" s"),
+                        None => {}
+                    }
+                }
+                out.push(']');
+            }
+            Simple::Pseudo(p) => out.push_str(&serialize_pseudo(p)),
+        }
+    }
+    out
+}
+
+/// CSSOM §6.6.1 "serialize the <an+b> notation" inside a pseudo-class.
+fn anb(a: i32, b: i32) -> String {
+    if a == 0 {
+        return b.to_string();
+    }
+    let mut s = match a {
+        1 => "n".to_string(),
+        -1 => "-n".to_string(),
+        _ => format!("{a}n"),
+    };
+    if b > 0 {
+        s.push_str(&format!("+{b}"));
+    } else if b < 0 {
+        s.push_str(&b.to_string());
+    }
+    s
+}
+
+fn serialize_pseudo(p: &PseudoClass) -> String {
+    use PseudoClass as P;
+    let plain = |s: &str| format!(":{s}");
+    match p {
+        P::Root => plain("root"),
+        P::Empty => plain("empty"),
+        P::FirstChild => plain("first-child"),
+        P::LastChild => plain("last-child"),
+        P::OnlyChild => plain("only-child"),
+        P::FirstOfType => plain("first-of-type"),
+        P::LastOfType => plain("last-of-type"),
+        P::OnlyOfType => plain("only-of-type"),
+        P::NthChild(a, b) => format!(":nth-child({})", anb(*a, *b)),
+        P::NthLastChild(a, b) => format!(":nth-last-child({})", anb(*a, *b)),
+        P::NthOfType(a, b) => format!(":nth-of-type({})", anb(*a, *b)),
+        P::NthLastOfType(a, b) => format!(":nth-last-of-type({})", anb(*a, *b)),
+        P::Not(l) => format!(":not({})", serialize_selector_list(l)),
+        P::Is(l) => format!(":is({})", serialize_selector_list(l)),
+        P::Where(l) => format!(":where({})", serialize_selector_list(l)),
+        P::Has(l) => format!(":has({})", serialize_selector_list(l)),
+        P::Lang(l) => format!(":lang({})", serialize_ident(l)),
+        P::Dir(d) => format!(
+            ":dir({})",
+            match d {
+                Some(true) => "rtl",
+                Some(false) => "ltr",
+                None => "auto",
+            }
+        ),
+        P::Heading(levels) if levels.is_empty() => plain("heading"),
+        P::Heading(levels) => {
+            format!(":heading({})", levels.iter().map(u32::to_string).collect::<Vec<_>>().join(", "))
+        }
+        P::Link => plain("link"),
+        P::AnyLink => plain("any-link"),
+        P::Visited => plain("visited"),
+        P::Hover => plain("hover"),
+        P::Active => plain("active"),
+        P::Focus => plain("focus"),
+        P::FocusVisible => plain("focus-visible"),
+        P::FocusWithin => plain("focus-within"),
+        P::Fullscreen => plain("fullscreen"),
+        P::PopoverOpen => plain("popover-open"),
+        P::Modal => plain("modal"),
+        P::Target => plain("target"),
+        P::Checked => plain("checked"),
+        P::Disabled => plain("disabled"),
+        P::Enabled => plain("enabled"),
+        P::Required => plain("required"),
+        P::Optional => plain("optional"),
+        P::ReadOnly => plain("read-only"),
+        P::ReadWrite => plain("read-write"),
+        P::PlaceholderShown => plain("placeholder-shown"),
+        P::Default => plain("default"),
+        P::Indeterminate => plain("indeterminate"),
+        P::Defined => plain("defined"),
+        P::Scope => plain("scope"),
+        P::Valid => plain("valid"),
+        P::Invalid => plain("invalid"),
+        P::InRange => plain("in-range"),
+        P::OutOfRange => plain("out-of-range"),
+        P::Host(None) => plain("host"),
+        P::Host(Some(l)) => format!(":host({})", serialize_selector_list(l)),
+        P::HostContext(l) => format!(":host-context({})", serialize_selector_list(l)),
+        P::State(s) => format!(":state({})", serialize_ident(s)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn round(css: &str) -> String {
+        serialize_sheet(&parse_sheet(css))
+    }
+
+    #[test]
+    fn rules_serialize() {
+        assert_eq!(
+            round("div>p.a , #x  ~ span{color:red;margin:0 !important}"),
+            "div > p.a, #x ~ span { color: red; margin: 0 !important; }"
+        );
+        assert_eq!(round("@media screen {a{}}"), "@media screen {\n  a { }\n}");
+        assert_eq!(round("@import 'x.css' print;"), "@import url(\"x.css\") print;");
+        assert_eq!(
+            round("[data-x=\"a b\" i]:nth-child(2n+1)::before{}"),
+            "[data-x=\"a b\" i]:nth-child(2n+1)::before { }"
+        );
+        assert_eq!(round("li:not(.a, .b){}"), "li:not(.a, .b) { }");
+        assert!(parse_rule("a {} b {}").is_none());
+        assert!(parse_rule("  p { color: blue } ").is_some());
+        assert_eq!(serialize_ident("1a"), "\\31 a");
+    }
+}

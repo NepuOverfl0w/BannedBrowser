@@ -19,6 +19,27 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
     }
 }
 
+/// CSS Conditional §8.1 `CSS.supports(property, value)`: whether the declaration is one
+/// this engine supports (a custom property's name is case-sensitive, others aren't).
+pub fn supports_property(property: &str, value: &str) -> bool {
+    let name = if property.starts_with("--") { property.to_string() } else { property.to_ascii_lowercase() };
+    if name.is_empty() || name.trim() != name {
+        return false;
+    }
+    let value = crate::parser::parse_component_values(value);
+    if value.iter().all(|c| c.is_ws()) && !name.starts_with("--") {
+        return false;
+    }
+    supports_declaration(&name, &value)
+}
+
+/// CSS Conditional §8.1 `CSS.supports(conditionText)`: the condition, or failing that the
+/// condition in parentheses, evaluates true.
+pub fn supports_condition(text: &str) -> bool {
+    evaluate(&crate::parser::parse_component_values(text))
+        || evaluate(&crate::parser::parse_component_values(&format!("({text})")))
+}
+
 pub(crate) fn evaluate(prelude: &[Cv]) -> bool {
     let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
     eval_items(&items)

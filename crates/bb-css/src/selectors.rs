@@ -494,7 +494,7 @@ fn parse_functional(name: &str, args: &[Cv]) -> Option<PseudoClass> {
         }
         "lang" => {
             let v = args.iter().find_map(|c| match c {
-                Cv::Token(Token::Ident(s)) | Cv::Token(Token::String(s)) => Some(s.to_ascii_lowercase()),
+                Cv::Token(Token::Ident(s)) | Cv::Token(Token::String(s)) => Some(s.clone()),
                 _ => None,
             })?;
             P::Lang(v)
@@ -952,8 +952,9 @@ fn match_pseudo<E: Element>(pc: &PseudoClass, el: E, depth: usize) -> bool {
             let mut cur = Some(el);
             while let Some(e) = cur {
                 if let Some(v) = e.attr("lang") {
-                    let v = v.to_ascii_lowercase();
-                    return v == *l || v.starts_with(&format!("{l}-"));
+                    // Language ranges match case-insensitively (BCP 47 §2.1.1).
+                    let (v, l) = (v.to_ascii_lowercase(), l.to_ascii_lowercase());
+                    return v == l || v.starts_with(&format!("{l}-"));
                 }
                 cur = e.parent_element();
             }

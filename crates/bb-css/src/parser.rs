@@ -144,7 +144,7 @@ pub fn parse_component_values(css: &str) -> Vec<Cv> {
     p.consume_all_component_values()
 }
 
-enum RawRule {
+pub(crate) enum RawRule {
     Qualified { prelude: Vec<Cv>, block: Vec<Cv> },
     At { name: String, prelude: Vec<Cv>, block: Option<Vec<Cv>> },
 }
@@ -351,6 +351,36 @@ pub fn flatten(cvs: &[Cv], out: &mut Vec<Token>) {
 
 /// Parse the contents of a `{}` block that may contain nested rules (for
 /// `@media` etc.): re-tokenize as a rule list.
+/// The raw rules of a style sheet (`top_level`) or of a block's contents.
+pub(crate) fn raw_rules(css: &str, top_level: bool) -> Vec<RawRule> {
+    let tokens = Tokenizer::new(css).tokenize();
+    Parser { tokens, pos: 0 }.consume_rule_list(top_level)
+}
+
+/// CSS Syntax §5.3.5 "parse a rule": exactly one rule, with only whitespace around it.
+pub(crate) fn raw_single_rule(css: &str) -> Option<RawRule> {
+    let tokens = Tokenizer::new(css).tokenize();
+    let mut p = Parser { tokens, pos: 0 };
+    while matches!(p.peek(), Some(Token::Whitespace)) {
+        p.pos += 1;
+    }
+    let rule = match p.peek()? {
+        Token::AtKeyword(_) => p.consume_at_rule()?,
+        _ => p.consume_qualified_rule()?,
+    };
+    while matches!(p.peek(), Some(Token::Whitespace)) {
+        p.pos += 1;
+    }
+    p.peek().is_none().then_some(rule)
+}
+
+/// The raw rules inside a block.
+pub(crate) fn raw_block_rules(block: &[Cv]) -> Vec<RawRule> {
+    let mut toks = Vec::new();
+    flatten(block, &mut toks);
+    Parser { tokens: toks, pos: 0 }.consume_rule_list(false)
+}
+
 fn nested_rules(block: &[Cv], depth: usize) -> Vec<Rule> {
     let mut toks = Vec::new();
     flatten(block, &mut toks);

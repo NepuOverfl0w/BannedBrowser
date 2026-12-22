@@ -356,8 +356,11 @@ pub enum CollKind {
     Dataset(NodeRef),
     /// Element.style (the declarations of its style attribute).
     InlineStyle(NodeRef),
-    /// getComputedStyle's read-only declarations: (element, its computed values).
+    /// getComputedStyle's read-only declarations: (element, its computed values when
+    /// getComputedStyle was called).
     Computed(NodeRef, Vec<(String, String)>),
+    /// A style or font-face rule's declarations (CSSOM `style`), by rule id.
+    RuleStyle(u64),
     /// HTMLSelectElement.options (its list of options).
     Options(NodeRef),
     /// HTMLFormElement.elements (its listed controls).
@@ -623,6 +626,8 @@ pub struct Nodes {
     pub command_targets: RefCell<HashMap<u64, u64>>,
     /// Mutation observers and the nodes they observe (DOM §4.3).
     pub mo: RefCell<crate::mutation::State>,
+    /// Style sheets and their rules as script sees them (CSSOM §6).
+    pub cssom: RefCell<crate::cssom::Store>,
     /// Ranges' boundary points, by the objects' payloads (DOM §5).
     pub ranges: RefCell<Vec<crate::range::RangeData>>,
     /// NodeIterators' and TreeWalkers' states (DOM §6).
@@ -798,6 +803,7 @@ impl Host {
             popover_targets: RefCell::default(),
             command_targets: RefCell::default(),
             mo: RefCell::default(),
+            cssom: RefCell::default(),
             ranges: RefCell::default(),
             traversers: RefCell::default(),
             xml_documents: RefCell::default(),
@@ -1176,6 +1182,11 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::DOMTokenList,
         C::DOMStringMap,
         C::CSSStyleDeclaration,
+        C::StyleSheet,
+        C::StyleSheetList,
+        C::CSSRuleList,
+        C::CSSRule,
+        C::MediaList,
         C::DOMImplementation,
         C::AbstractRange,
         C::NodeIterator,

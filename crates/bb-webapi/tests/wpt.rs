@@ -45,6 +45,7 @@ const DIRS: &[&str] = &[
     "fetch/api/body",
     "fetch/api/cors",
     "css/geometry",
+    "css/cssom",
     "custom-elements",
     "streams",
     "shadow-dom",
@@ -194,25 +195,32 @@ impl TestEmbedder {
             if e.ns != bb_dom::Namespace::Html {
                 continue;
             }
-            let css = if e.name == "style" {
-                Some(doc.text_content(n))
-            } else if e.name == "link" {
-                let rel = e.attr("rel").unwrap_or("").to_ascii_lowercase();
-                let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
-                let url =
-                    e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
-                match url {
-                    Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
-                        serve(get_request(url), None)
-                            .ok()
-                            .filter(|r| (200..300).contains(&r.status))
-                            .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+            // CSSOM: a sheet script disabled doesn't apply; one script edited applies its text.
+            if (e.name == "style" || e.name == "link") && doc.sheet_disabled(n) {
+                continue;
+            }
+            let css =
+                if let Some(text) = doc.sheet_override(n).filter(|_| e.name == "style" || e.name == "link") {
+                    Some(text.to_string())
+                } else if e.name == "style" {
+                    Some(doc.text_content(n))
+                } else if e.name == "link" {
+                    let rel = e.attr("rel").unwrap_or("").to_ascii_lowercase();
+                    let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
+                    let url =
+                        e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
+                    match url {
+                        Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
+                            serve(get_request(url), None)
+                                .ok()
+                                .filter(|r| (200..300).contains(&r.status))
+                                .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+                        }
+                        _ => None,
                     }
-                    _ => None,
-                }
-            } else {
-                None
-            };
+                } else {
+                    None
+                };
             if let Some(css) = css {
                 out.push(bb_style::Sheet {
                     origin: bb_style::Origin::Author,
@@ -359,7 +367,16 @@ impl Embedder for TestEmbedder {
             .shadow_including_descendants(bb_dom::Document::ROOT)
             .into_iter()
             .filter(|&n| doc.is_html(n, "style") || doc.is_html(n, "link"))
-            .map(|n| format!("{}\u{1}{:?}\u{1}", doc.text_content(n), doc.attr(n, "href")))
+            .map(|n| {
+                // CSSOM edits and disabled sheets change the sheets too.
+                format!(
+                    "{}\u{1}{:?}\u{1}{:?}{}\u{1}",
+                    doc.text_content(n),
+                    doc.attr(n, "href"),
+                    doc.sheet_override(n),
+                    doc.sheet_disabled(n)
+                )
+            })
             .collect();
         let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
         let mut cache = self.styles.borrow_mut();

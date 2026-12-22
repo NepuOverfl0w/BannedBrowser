@@ -240,6 +240,12 @@ pub fn fetched(
     }
     if ok && current && connected {
         if let Ok(resp) = &result {
+            if !import {
+                // The CSSOM's sheet for the link (CSSOM §6.1 origin-clean: a no-cors
+                // cross-origin response's rules are hidden from script).
+                let source = with_doc(vm, h, n.doc, |d| d.sheet_source(n.id))?;
+                crate::cssom::link_loaded(h, n, source, &resp.body, !opaque);
+            }
             let urls = import_urls(&resp.body, &resp.url);
             let mut start = Vec::new();
             let mut report = true;

@@ -1,0 +1,135 @@
+//! CSSOM §6: style sheets and rules as script sees them, and edits that stay consistent.
+use bb_js::Value;
+use bb_url::Url;
+use bb_webapi::{Embedder, Window};
+use std::rc::Rc;
+
+struct Offline;
+impl Embedder for Offline {
+    fn fetch_script(&self, _: &Url) -> Result<String, String> {
+        Err("offline".into())
+    }
+    fn now_ms(&self) -> f64 {
+        0.0
+    }
+}
+
+fn window() -> Window {
+    let mut window = Window::new(Url::parse("https://example.test/").unwrap(), Rc::new(Offline));
+    window.load_html(
+        "<!doctype html><style id=s media='SCREEN' title=t>p { color: red } \
+         @media (min-width:10px) { a { margin: 0 } }</style><p>x</p>",
+    );
+    window
+}
+
+fn check(window: &mut Window, source: &str) {
+    let result = window.vm.run_script(source);
+    if let Err(error) = &result {
+        panic!("{}", window.vm.describe(error))
+    }
+    assert!(matches!(result, Ok(Value::Bool(true))), "{source}: {result:?}");
+}
+
+#[test]
+fn sheets_and_rules_are_listed_with_stable_identity() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var s = document.getElementById('s'), sheet = s.sheet;
+        sheet === document.styleSheets[0] && document.styleSheets.length === 1 &&
+          sheet.ownerNode === s && sheet.title === 't' && sheet.media.mediaText === 'screen' &&
+          sheet.cssRules === sheet.cssRules && sheet.cssRules.length === 2 &&
+          sheet.cssRules[0] === sheet.cssRules.item(0) &&
+          sheet.cssRules[0].selectorText === 'p' && sheet.cssRules[0].type === CSSRule.STYLE_RULE &&
+          sheet.cssRules[0].style.color === 'red' &&
+          sheet.cssRules[1] instanceof CSSMediaRule &&
+          sheet.cssRules[1].conditionText === '(min-width: 10px)' &&
+          sheet.cssRules[1].cssRules[0].parentRule === sheet.cssRules[1] &&
+          sheet.cssRules[1].cssRules[0].parentStyleSheet === sheet
+    "#,
+    );
+}
+
+#[test]
+fn insert_and_delete_rule_follow_the_ordering_rules() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var sheet = document.styleSheets[0], first = sheet.cssRules[0];
+        var i = sheet.insertRule('div { margin: 1px }', 1);
+        var names = [];
+        for (var [code, f] of [
+          ['IndexSizeError', () => sheet.insertRule('b {}', 9)],
+          ['SyntaxError', () => sheet.insertRule('b {} c {}')],
+          ['SyntaxError', () => sheet.insertRule('p { color: red; } garbage')],
+          ['HierarchyRequestError', () => sheet.insertRule('@import url(x.css);', 1)],
+          ['HierarchyRequestError', () => sheet.cssRules[2].insertRule('@import url(x.css);')],
+          ['IndexSizeError', () => sheet.deleteRule(7)],
+        ]) {
+          try { f(); names.push('none'); } catch (e) { names.push(e.name === code); }
+        }
+        sheet.deleteRule(0);
+        i === 1 && names.every(x => x === true) && sheet.cssRules.length === 2 &&
+          sheet.cssRules[0].selectorText === 'div' && first.parentStyleSheet === null &&
+          first.cssText === 'p { color: red; }'
+    "#,
+    );
+}
+
+#[test]
+fn edits_show_in_css_text_and_a_new_source_makes_a_new_sheet() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var s = document.getElementById('s'), sheet = s.sheet, rule = sheet.cssRules[0];
+        rule.selectorText = 'p > span';
+        rule.selectorText = '!!';
+        rule.style.setProperty('margin-left', '2px', 'important');
+        var text = rule.cssText;
+        s.textContent = 'q {}';
+        text === 'p > span { color: red; margin-left: 2px !important; }' &&
+          s.sheet !== sheet && sheet.ownerNode === null && s.sheet.cssRules[0].selectorText === 'q'
+    "#,
+    );
+}
+
+#[test]
+fn constructed_sheets_replace_their_rules_without_imports() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var sheet = new CSSStyleSheet({ media: 'print', disabled: true });
+        sheet.replaceSync('@import url(a.css); b { color: blue } @unknown {}');
+        var threw = false;
+        try { document.styleSheets[0].replaceSync('x {}'); } catch (e) { threw = e.name === 'NotAllowedError'; }
+        sheet.cssRules.length === 1 && sheet.media.mediaText === 'print' && sheet.disabled &&
+          sheet.ownerNode === null && threw
+    "#,
+    );
+}
+
+#[test]
+fn media_lists_and_the_css_namespace() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var m = document.styleSheets[0].media;
+        m.appendMedium('PRINT');
+        m.appendMedium('print');
+        m.appendMedium('a, b');
+        m.deleteMedium('screen');
+        var threw = false;
+        try { m.deleteMedium('tv'); } catch (e) { threw = e.name === 'NotFoundError'; }
+        m.mediaText = 'all and (color), bad$';
+        m.length === 2 && m[0] === '(color)' && m.item(1) === 'not all' && threw &&
+          CSS.escape('1a') === '\\31 a' && CSS.supports('(display: block)') &&
+          String(CSS) === '[object CSS]'
+    "#,
+    );
+}
