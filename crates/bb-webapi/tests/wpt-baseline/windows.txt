@@ -191,23 +191,11 @@ css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setti
 css/cssom/css-style-reparse.html	style.innerHTML modification
 css/cssom/css-style-reparse.html	style.textContent modification
 css/cssom/cssimportrule.html	CSSImportRule.styleSheet is null for a false supports condition
-css/cssom/cssimportrule.html	CSSStyleDeclaration cssText attribute should be updated due to [PutForwards]
 css/cssom/cssimportrule.html	Value of CSSImportRule supportsText attribute
 css/cssom/cssimportrule.html	Values of CSSRule attributes
 css/cssom/cssom-fontfacerule-constructors.html	The style attribute must return a CSSFontFaceDescriptors block
 css/cssom/cssom-fontfacerule.html	CSSStyleDeclaration values are represented within CSSFontFaceRule
 css/cssom/cssom-getPropertyValue-common-checks.html	Properties serialize their computed initial value when representable
-css/cssom/cssom-pagerule.html	Cannot set selectorText to invalid pseudo page
-css/cssom/cssom-pagerule.html	Cannot set selectorText to named page with pseudo, whitespace between
-css/cssom/cssom-pagerule.html	Cannot set selectorText to two pseudos, whitespace between
-css/cssom/cssom-pagerule.html	Page selector is initially the empty string
-css/cssom/cssom-pagerule.html	Set cssText to :left pseudo page
-css/cssom/cssom-pagerule.html	Set cssText to named page
-css/cssom/cssom-pagerule.html	Set cssText to named page with :first pseudo page
-css/cssom/cssom-pagerule.html	Set cssText to named page with case insensitive :first pseudo page
-css/cssom/cssom-pagerule.html	Set cssText to named page with pseudo pages of :first, :left, :right, :first in order.
-css/cssom/cssom-pagerule.html	Set cssText to named page with two :first pseudo page
-css/cssom/cssom-pagerule.html	Set selectorText to named page with case insensitive :first pseudo page
 css/cssom/cssom-ruleTypeAndOrder.html	Type of #s-3 is expected to be style rule
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property via insertRule
@@ -1187,24 +1175,11 @@ css/cssom/idlharness.html	CSSPageDescriptors interface: existence and properties
 css/cssom/idlharness.html	CSSPageDescriptors interface: existence and properties of interface prototype object's "constructor" property
 css/cssom/idlharness.html	CSSPageDescriptors interface: existence and properties of interface prototype object's @@unscopables property
 css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "bleed" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "margin" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "margin-bottom" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "margin-left" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "margin-right" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "margin-top" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "marginBottom" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "marginLeft" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "marginRight" with the proper type
-css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "marginTop" with the proper type
 css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "marks" with the proper type
 css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "page-orientation" with the proper type
 css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "pageOrientation" with the proper type
 css/cssom/idlharness.html	CSSPageDescriptors interface: sheet.cssRules[2].style must inherit property "size" with the proper type
 css/cssom/idlharness.html	CSSPageDescriptors must be primary interface of sheet.cssRules[2].style
-css/cssom/idlharness.html	CSSPageRule interface: attribute selectorText
-css/cssom/idlharness.html	CSSPageRule interface: attribute style
-css/cssom/idlharness.html	CSSPageRule interface: sheet.cssRules[2] must inherit property "selectorText" with the proper type
-css/cssom/idlharness.html	CSSPageRule interface: sheet.cssRules[2] must inherit property "style" with the proper type
 css/cssom/idlharness.html	CSSRule interface: attribute cssText
 css/cssom/idlharness.html	CSSRule interface: sheet.cssRules[2].cssRules[0] must inherit property "CHARSET_RULE" with the proper type
 css/cssom/idlharness.html	CSSRule interface: sheet.cssRules[2].cssRules[0] must inherit property "FONT_FACE_RULE" with the proper type
@@ -1219,15 +1194,10 @@ css/cssom/idlharness.html	CSSRule interface: sheet.cssRules[2].cssRules[0] must 
 css/cssom/idlharness.html	CSSRule interface: sheet.cssRules[2].cssRules[0] must inherit property "parentStyleSheet" with the proper type
 css/cssom/idlharness.html	CSSRule interface: sheet.cssRules[2].cssRules[0] must inherit property "type" with the proper type
 css/cssom/idlharness.html	CSSStyleDeclaration interface: calling getPropertyPriority(CSSOMString) on sheet.cssRules[2].cssRules[0].style with too few arguments must throw TypeError
-css/cssom/idlharness.html	CSSStyleDeclaration interface: calling getPropertyPriority(CSSOMString) on sheet.cssRules[2].style with too few arguments must throw TypeError
 css/cssom/idlharness.html	CSSStyleDeclaration interface: calling getPropertyValue(CSSOMString) on sheet.cssRules[2].cssRules[0].style with too few arguments must throw TypeError
-css/cssom/idlharness.html	CSSStyleDeclaration interface: calling getPropertyValue(CSSOMString) on sheet.cssRules[2].style with too few arguments must throw TypeError
 css/cssom/idlharness.html	CSSStyleDeclaration interface: calling item(unsigned long) on sheet.cssRules[2].cssRules[0].style with too few arguments must throw TypeError
-css/cssom/idlharness.html	CSSStyleDeclaration interface: calling item(unsigned long) on sheet.cssRules[2].style with too few arguments must throw TypeError
 css/cssom/idlharness.html	CSSStyleDeclaration interface: calling removeProperty(CSSOMString) on sheet.cssRules[2].cssRules[0].style with too few arguments must throw TypeError
-css/cssom/idlharness.html	CSSStyleDeclaration interface: calling removeProperty(CSSOMString) on sheet.cssRules[2].style with too few arguments must throw TypeError
 css/cssom/idlharness.html	CSSStyleDeclaration interface: calling setProperty(CSSOMString, CSSOMString, optional CSSOMString) on sheet.cssRules[2].cssRules[0].style with too few arguments must throw TypeError
-css/cssom/idlharness.html	CSSStyleDeclaration interface: calling setProperty(CSSOMString, CSSOMString, optional CSSOMString) on sheet.cssRules[2].style with too few arguments must throw TypeError
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "cssText" with the proper type
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "getPropertyPriority(CSSOMString)" with the proper type
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "getPropertyValue(CSSOMString)" with the proper type
@@ -1236,14 +1206,6 @@ css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRu
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "parentRule" with the proper type
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "removeProperty(CSSOMString)" with the proper type
 css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].cssRules[0].style must inherit property "setProperty(CSSOMString, CSSOMString, optional CSSOMString)" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "cssText" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "getPropertyPriority(CSSOMString)" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "getPropertyValue(CSSOMString)" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "item(unsigned long)" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "length" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "parentRule" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "removeProperty(CSSOMString)" with the proper type
-css/cssom/idlharness.html	CSSStyleDeclaration interface: sheet.cssRules[2].style must inherit property "setProperty(CSSOMString, CSSOMString, optional CSSOMString)" with the proper type
 css/cssom/idlharness.html	CSSStyleProperties interface object length
 css/cssom/idlharness.html	CSSStyleProperties interface object name
 css/cssom/idlharness.html	CSSStyleProperties interface: attribute cssFloat
@@ -1291,24 +1253,11 @@ css/cssom/overflow-serialization.html	Overflow-x/y longhands with different keyw
 css/cssom/overflow-serialization.html	Overflow-x/y longhands with same CSS-wide keyword should serialize correctly.
 css/cssom/overflow-serialization.html	Overflow-x/y longhands with same non-CSS-wide keyword should serialize correctly.
 css/cssom/page-descriptors.html	@page margin descriptor expands to its longhands
-css/cssom/page-descriptors.html	@page margin-bottom and marginBottom are aliases
-css/cssom/page-descriptors.html	@page margin-left and marginLeft are aliases
-css/cssom/page-descriptors.html	@page margin-right and marginRight are aliases
-css/cssom/page-descriptors.html	@page margin-top and marginTop are aliases
 css/cssom/page-descriptors.html	@page page-orientation descriptor can be set from script
 css/cssom/page-descriptors.html	@page page-orientation descriptor is parsed and serialized from CSS
 css/cssom/page-descriptors.html	@page size descriptor can be set from script
 css/cssom/page-descriptors.html	@page size descriptor is parsed and serialized from CSS
 css/cssom/page-descriptors.html	CSSPageDescriptors does not expose properties that are not @page descriptors
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "margin"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "margin-bottom"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "margin-left"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "margin-right"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "margin-top"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "marginBottom"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "marginLeft"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "marginRight"
-css/cssom/page-descriptors.html	CSSPageDescriptors exposes "marginTop"
 css/cssom/page-descriptors.html	CSSPageDescriptors exposes "page-orientation"
 css/cssom/page-descriptors.html	CSSPageDescriptors exposes "size"
 css/cssom/preferred-stylesheet-order.html	Preferred stylesheet where insertion order is reversed tree order

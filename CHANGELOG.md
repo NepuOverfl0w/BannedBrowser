@@ -134,6 +134,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   restyling as the array or its sheets change; a constructed sheet's `baseURL` resolves
   its URLs.
 - The `CSS` namespace: `CSS.escape()` and `CSS.supports()`.
+- CSSPageRule (CSSOM §6.4.6): `@page` rules keep their page selectors (CSS Paged Media
+  §4.1) and declarations; `selectorText` and `style`.
 - CSSKeyframesRule and CSSKeyframeRule (CSS Animations §6): `name`, `cssRules`, the indexed
   keyframes, `appendRule()`, `findRule()`, `deleteRule()`, `keyText` and `style`.
 - The AnimationEvent and TransitionEvent constructors. and `unregisterProtocolHandler()` in secure contexts

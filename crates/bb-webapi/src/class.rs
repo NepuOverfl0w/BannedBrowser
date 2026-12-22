@@ -907,7 +907,8 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         | C::CSSFontFaceRule
         | C::CSSNamespaceRule
         | C::CSSKeyframesRule
-        | C::CSSKeyframeRule => crate::cssom::setup(vm, c, proto, ctor),
+        | C::CSSKeyframeRule
+        | C::CSSPageRule => crate::cssom::setup(vm, c, proto, ctor),
         C::DOMRectReadOnly => {
             crate::css::setup_rect_readonly(vm, proto);
             crate::geometry::setup_rect_statics(vm, ctor, c);

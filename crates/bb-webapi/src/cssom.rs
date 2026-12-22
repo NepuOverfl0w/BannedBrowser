@@ -429,6 +429,7 @@ fn rule_class(r: &CssomRule) -> C {
         CssomRule::FontFace { .. } => C::CSSFontFaceRule,
         CssomRule::Namespace { .. } => C::CSSNamespaceRule,
         CssomRule::Keyframes { .. } => C::CSSKeyframesRule,
+        CssomRule::Page { .. } => C::CSSPageRule,
         CssomRule::Keyframe { .. } => C::CSSKeyframeRule,
         CssomRule::Group { name, .. } => match name.as_str() {
             "layer" => C::CSSLayerBlockRule,
@@ -1423,6 +1424,39 @@ fn setup_keyframes_rule(vm: &mut Vm, proto: ObjRef) {
     });
 }
 
+/// CSSPageRule (CSSOM §6.4.6): selectorText (an invalid list changes nothing) and style.
+fn setup_page_rule(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "selectorText",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSPageRule)?;
+            let t = rule_data(&h, id, |r| match &r.data {
+                CssomRule::Page { selector, .. } => selector.clone(),
+                _ => String::new(),
+            });
+            Ok(js(&t))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?;
+            let (h, id) = this_rule(vm, &c, C::CSSPageRule)?;
+            let Some(sel) = model::parse_page_selectors(&v) else { return Ok(Value::Undefined) };
+            let sheet = {
+                let mut st = h.cssom.borrow_mut();
+                let r = &mut st.rules[id as usize];
+                if let CssomRule::Page { selector, .. } = &mut r.data {
+                    *selector = sel;
+                }
+                r.sheet
+            };
+            commit_opt(vm, &h, sheet)?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(vm, proto, "style", rule_style, Some(rule_style_set));
+}
+
 /// CSSKeyframeRule (CSS Animations §6.1).
 fn setup_keyframe_rule(vm: &mut Vm, proto: ObjRef) {
     attr(
@@ -1484,6 +1518,7 @@ pub(crate) fn rule_declarations(h: &Host, id: u64) -> Vec<(String, String, bool)
     let st = h.cssom.borrow();
     let ds = match st.rules.get(id as usize).map(|r| &r.data) {
         Some(CssomRule::Style { declarations, .. })
+        | Some(CssomRule::Page { declarations, .. })
         | Some(CssomRule::FontFace { declarations })
         | Some(CssomRule::Keyframe { declarations, .. }) => declarations,
         _ => return Vec::new(),
@@ -1514,6 +1549,7 @@ pub(crate) fn set_rule_declarations(
         let Some(r) = st.rules.get_mut(id as usize) else { return Ok(()) };
         match &mut r.data {
             CssomRule::Style { declarations, .. }
+            | CssomRule::Page { declarations, .. }
             | CssomRule::FontFace { declarations }
             | CssomRule::Keyframe { declarations, .. } => *declarations = parsed,
             _ => {}
@@ -1806,6 +1842,7 @@ pub fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef) {
         C::CSSFontFaceRule => attr(vm, proto, "style", rule_style, Some(rule_style_set)),
         C::CSSNamespaceRule => setup_namespace_rule(vm, proto),
         C::CSSKeyframesRule => setup_keyframes_rule(vm, proto),
+        C::CSSPageRule => setup_page_rule(vm, proto),
         C::CSSKeyframeRule => setup_keyframe_rule(vm, proto),
         _ => {}
     }

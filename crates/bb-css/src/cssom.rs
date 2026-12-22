@@ -24,6 +24,8 @@ pub enum CssomRule {
     FontFace { declarations: Vec<Declaration> },
     /// CSSNamespaceRule: the prefix ("" for the default namespace) and the namespace.
     Namespace { prefix: String, uri: String },
+    /// CSSPageRule (CSS Paged Media §4.1): the page selectors, serialized, and declarations.
+    Page { selector: String, declarations: Vec<Declaration> },
     /// CSSKeyframesRule (CSS Animations §6.2): the animation's name and its keyframes.
     Keyframes { name: String, rules: Vec<CssomRule> },
     /// CSSKeyframeRule: the keyframe selectors, serialized ("from" as 0%, "to" as 100%),
@@ -48,6 +50,7 @@ impl CssomRule {
             CssomRule::Supports { .. } => 12,
             CssomRule::Namespace { .. } => 10,
             CssomRule::Keyframes { .. } => 7,
+            CssomRule::Page { .. } => 6,
             CssomRule::Keyframe { .. } => 8,
             CssomRule::Group { .. } => 0,
             CssomRule::Other { name, .. } => match name.as_str() {
@@ -91,6 +94,7 @@ impl CssomRule {
             CssomRule::FontFace { .. } => "font-face",
             CssomRule::Namespace { .. } => "namespace",
             CssomRule::Keyframes { .. } => "keyframes",
+            CssomRule::Page { .. } => "page",
             CssomRule::Keyframe { .. } => "",
             CssomRule::Group { name, .. } | CssomRule::Other { name, .. } => name,
         }
@@ -174,8 +178,11 @@ fn convert(raw: RawRule, depth: usize) -> Option<CssomRule> {
                 let rules = crate::parser::raw_block_rules(&block).into_iter().filter_map(keyframe).collect();
                 CssomRule::Keyframes { name, rules }
             }
-            "page"
-            | "layer"
+            "page" => CssomRule::Page {
+                selector: page_selectors(&prelude)?,
+                declarations: parse_declarations_from(&block?),
+            },
+            "layer"
             | "counter-style"
             | "property"
             | "font-feature-values"
@@ -308,6 +315,50 @@ fn key_selectors(cvs: &[Cv]) -> Option<String> {
     Some(out.join(", "))
 }
 
+/// CSS Paged Media §4.1 `<page-selector-list>`, serialized: each selector is an optional
+/// page name and pseudo-pages (`:left`, `:right`, `:first`, `:blank`, lowercased) with no
+/// whitespace between them.
+fn page_selectors(cvs: &[Cv]) -> Option<String> {
+    if cvs.iter().all(|c| c.is_ws()) {
+        return Some(String::new());
+    }
+    let mut out = Vec::new();
+    for part in cvs.split(|c| c.is_comma()) {
+        let start = part.iter().position(|c| !c.is_ws())?;
+        let end = part.iter().rposition(|c| !c.is_ws())? + 1;
+        let items = &part[start..end];
+        let mut s = String::new();
+        let mut i = 0;
+        if let Some(Cv::Token(Token::Ident(name))) = items.first() {
+            s.push_str(&serialize_ident(name));
+            i = 1;
+        }
+        while i < items.len() {
+            let (Cv::Token(Token::Colon), Some(Cv::Token(Token::Ident(p)))) = (&items[i], items.get(i + 1))
+            else {
+                return None;
+            };
+            let p = p.to_ascii_lowercase();
+            if !matches!(p.as_str(), "left" | "right" | "first" | "blank") {
+                return None;
+            }
+            s.push(':');
+            s.push_str(&p);
+            i += 2;
+        }
+        if s.is_empty() {
+            return None;
+        }
+        out.push(s);
+    }
+    Some(out.join(", "))
+}
+
+/// A page selector list's text, serialized, or None when it's invalid.
+pub fn parse_page_selectors(text: &str) -> Option<String> {
+    page_selectors(&crate::parser::parse_component_values(text))
+}
+
 /// A keyframe selector list's text, serialized, or None when it's invalid.
 pub fn parse_key_text(text: &str) -> Option<String> {
     key_selectors(&crate::parser::parse_component_values(text))
@@ -361,6 +412,15 @@ pub fn serialize_rule(rule: &CssomRule) -> String {
         }
         CssomRule::Media { media, rules } => grouping(&format!("@media {media}"), rules),
         CssomRule::Supports { condition, rules } => grouping(&format!("@supports {condition}"), rules),
+        CssomRule::Page { selector, declarations } => {
+            let block = serialize_declarations(declarations);
+            let head = if selector.is_empty() { "@page".to_string() } else { format!("@page {selector}") };
+            if block.is_empty() {
+                format!("{head} {{ }}")
+            } else {
+                format!("{head} {{ {block} }}")
+            }
+        }
         CssomRule::Keyframes { name, rules } => {
             let name = if name.is_empty() { "\"\"".to_string() } else { serialize_ident(name) };
             grouping(&format!("@keyframes {name}"), rules)
@@ -717,6 +777,13 @@ mod tests {
             "@keyframes spin {\n  0% { color: red; }\n  50%, 100% { color: blue; }\n}"
         );
         assert!(parse_rule("@keyframes none {}").is_none());
+        assert_eq!(round("@page {}"), "@page { }");
+        assert_eq!(
+            round("@page Named:First , :left { margin: 1in }"),
+            "@page Named:first, :left { margin: 1in; }"
+        );
+        assert!(parse_page_selectors("named :first").is_none());
+        assert!(parse_page_selectors(":nope").is_none());
         let abs = |u: &str| Some(format!("https://x.test/{u}"));
         assert_eq!(
             absolutize_urls("a { b: url(p.png) url( \"q.png\") }", &abs),
