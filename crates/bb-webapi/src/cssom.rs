@@ -78,6 +78,13 @@ pub struct Store {
     constructor_doc: HashMap<u64, u32>,
     /// Each document's or shadow root's adopted style sheets (CSSOM §6.2.2).
     adopted: HashMap<NodeRef, Vec<u64>>,
+    /// The document generation each window's document was last checked for style blocks at.
+    style_scan: HashMap<u32, u64>,
+    /// Each connected `<style>`'s source when its sheet was last made, for its load event.
+    style_sources: HashMap<NodeRef, String>,
+    /// `<style>` elements whose load event is due, and whether a task will fire them.
+    style_pending: Vec<NodeRef>,
+    style_task: bool,
     /// Each root's `adoptedStyleSheets` ObservableArray: (proxy, backing list, assign).
     arrays: HashMap<NodeRef, (ObjRef, ObjRef, ObjRef)>,
 }
@@ -323,7 +330,11 @@ fn imported_sheet(vm: &mut Vm, h: &Host, id: u64) -> JsResult<Option<u64>> {
     let (href, media, parent) = {
         let st = h.cssom.borrow();
         let r = &st.rules[id as usize];
-        let CssomRule::Import { href, media } = &r.data else { return Ok(None) };
+        let CssomRule::Import { href, media, supports, .. } = &r.data else { return Ok(None) };
+        // CSS Cascade 5 §6.4.1: a false supports() condition imports nothing.
+        if supports.as_deref().is_some_and(|c| !bb_css::supports::supports_condition(c)) {
+            return Ok(None);
+        }
         (href.clone(), media.clone(), r.sheet)
     };
     let Some(parent) = parent else { return Ok(None) };
@@ -357,6 +368,72 @@ fn imported_sheet(vm: &mut Vm, h: &Host, id: u64) -> JsResult<Option<u64>> {
     };
     h.cssom.borrow_mut().imported.insert(id, made);
     Ok(made)
+}
+
+/// HTML §4.2.6 "update a style block": a `<style>` whose sheet was made (it was connected,
+/// or its text or type changed) fires `load` in a task once the sheet is processed (it has
+/// no critical subresources here). Checked after each task in which the window's document
+/// changed.
+pub(crate) fn note_style_blocks(vm: &mut Vm, h: &Host) -> JsResult<()> {
+    let main = h.main();
+    let Ok(generation) = with_doc(vm, h, main, |d| d.generation) else { return Ok(()) };
+    if h.cssom.borrow().style_scan.get(&main) == Some(&generation) {
+        return Ok(());
+    }
+    let found: Vec<(NodeId, String)> = with_doc(vm, h, main, |d| {
+        d.shadow_including_descendants(Document::ROOT)
+            .into_iter()
+            .filter(|&n| d.is_html(n, "style"))
+            .filter_map(|n| owner_source(d, n).map(|s| (n, s)))
+            .collect()
+    })?;
+    let queue = {
+        let mut st = h.cssom.borrow_mut();
+        st.style_scan.insert(main, generation);
+        let mut sources = HashMap::new();
+        for (id, src) in found {
+            let n = NodeRef { doc: main, id };
+            if st.style_sources.get(&n) != Some(&src) && !st.style_pending.contains(&n) {
+                st.style_pending.push(n);
+            }
+            sources.insert(n, src);
+        }
+        st.style_sources.retain(|n, _| n.doc != main);
+        st.style_sources.extend(sources);
+        let queue = !st.style_pending.is_empty() && !st.style_task;
+        st.style_task |= queue;
+        queue
+    };
+    if queue {
+        let f = bb_js::vm::realm::native(vm, "", 0, |vm, _| {
+            let h = host(vm)?;
+            h.cssom.borrow_mut().style_task = false;
+            fire_style_loads(vm, &h)?;
+            Ok(Value::Undefined)
+        });
+        h.tasks.borrow_mut().push_back(Task::Call(Value::Object(f), Value::Undefined, Vec::new()));
+    }
+    Ok(())
+}
+
+/// Fire the due `<style>` load events (also before the window's load event, which they
+/// delay).
+pub(crate) fn fire_style_loads(vm: &mut Vm, h: &Host) -> JsResult<()> {
+    note_style_blocks(vm, h)?;
+    let due = std::mem::take(&mut h.cssom.borrow_mut().style_pending);
+    for n in due {
+        // A style element that left the document since doesn't fire.
+        if !with_doc(vm, h, n.doc, |d| d.is_connected(n.id))? {
+            continue;
+        }
+        // A sheet with @imports fires once they've loaded.
+        if crate::stylesheet::style_imports(vm, h, n)? {
+            continue;
+        }
+        let target = wrap(vm, h, n)?;
+        crate::events::fire(vm, h, target, "load", false, false)?;
+    }
+    Ok(())
 }
 
 /// DocumentOrShadowRoot's style sheets (CSSOM §6.2.2): its tree's owner elements' sheets,
@@ -1335,8 +1412,34 @@ fn setup_import_rule(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    attr(vm, proto, "layerName", |_, _| Ok(Value::Null), None);
-    attr(vm, proto, "supportsText", |_, _| Ok(Value::Null), None);
+    attr(
+        vm,
+        proto,
+        "layerName",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSImportRule)?;
+            let l = rule_data(&h, id, |r| match &r.data {
+                CssomRule::Import { layer, .. } => layer.clone(),
+                _ => None,
+            });
+            Ok(l.map_or(Value::Null, |l| js(&l)))
+        },
+        None,
+    );
+    attr(
+        vm,
+        proto,
+        "supportsText",
+        |vm, c| {
+            let (h, id) = this_rule(vm, &c, C::CSSImportRule)?;
+            let s = rule_data(&h, id, |r| match &r.data {
+                CssomRule::Import { supports, .. } => supports.clone(),
+                _ => None,
+            });
+            Ok(s.map_or(Value::Null, |s| js(&s)))
+        },
+        None,
+    );
 }
 
 /// The keyframes of CSSKeyframesRule `id` whose key text is `select`'s, serialized.

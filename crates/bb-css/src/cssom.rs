@@ -20,7 +20,14 @@ pub enum CssomRule {
     /// CSSSupportsRule.
     Supports { condition: String, rules: Vec<CssomRule> },
     /// CSSImportRule.
-    Import { href: String, media: String },
+    Import {
+        href: String,
+        media: String,
+        /// The cascade layer: "" for an anonymous one (`layer`), a name for `layer(name)`.
+        layer: Option<String>,
+        /// The `supports()` condition, as written.
+        supports: Option<String>,
+    },
     /// CSSFontFaceRule.
     FontFace { declarations: Vec<Declaration> },
     /// CSSNamespaceRule: the prefix ("" for the default namespace) and the namespace.
@@ -139,8 +146,43 @@ fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
                     }
                     _ => return None,
                 };
+                // CSS Cascade 5 §6.4.1: `[ layer | layer(<layer-name>) ]? supports(…)?
+                // <media-query-list>?`. An invalid layer() stays in the media query list
+                // (which makes that query "not all").
                 let rest: Vec<Cv> = it.cloned().collect();
-                CssomRule::Import { href, media: serialize_media(&prelude_text(&rest)) }
+                let mut i = 0;
+                let skip_ws = |i: &mut usize| {
+                    while rest.get(*i).is_some_and(|c| c.is_ws()) {
+                        *i += 1;
+                    }
+                };
+                skip_ws(&mut i);
+                let mut layer = None;
+                match rest.get(i) {
+                    Some(c) if c.is_ident("layer") => {
+                        layer = Some(String::new());
+                        i += 1;
+                    }
+                    Some(Cv::Function(f, args)) if f.eq_ignore_ascii_case("layer") => {
+                        if let Some(name) = layer_name(args) {
+                            layer = Some(name);
+                            i += 1;
+                        }
+                    }
+                    _ => {}
+                }
+                skip_ws(&mut i);
+                let mut supports = None;
+                if layer.is_some() || i == 0 || rest[..i].iter().all(|c| c.is_ws()) {
+                    if let Some(Cv::Function(f, args)) = rest.get(i) {
+                        if f.eq_ignore_ascii_case("supports") {
+                            supports = Some(prelude_text(args));
+                            i += 1;
+                        }
+                    }
+                }
+                let media = serialize_media(&prelude_text(&rest[i.min(rest.len())..]));
+                CssomRule::Import { href, media, layer, supports }
             }
             // @charset is not a rule the CSSOM keeps (CSS Syntax §5.3.3).
             "charset" => return None,
@@ -211,6 +253,22 @@ fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
             _ => return None,
         },
     })
+}
+
+/// CSS Cascade 5 §6.4.1 `<layer-name>`: identifiers joined by "." with no whitespace.
+fn layer_name(args: &[Cv]) -> Option<String> {
+    let items: Vec<&Cv> = args.iter().collect();
+    let start = items.iter().position(|c| !c.is_ws())?;
+    let end = items.iter().rposition(|c| !c.is_ws())? + 1;
+    let mut out = String::new();
+    for (k, c) in items[start..end].iter().enumerate() {
+        match c {
+            Cv::Token(Token::Ident(n)) if k % 2 == 0 => out.push_str(&serialize_ident(n)),
+            c if k % 2 == 1 && c.is_delim('.') => out.push('.'),
+            _ => return None,
+        }
+    }
+    (!out.is_empty() && !out.ends_with('.')).then_some(out)
 }
 
 /// The queries of a media query list's text, each serialized (CSSOM §4.2 "serialize a
@@ -442,12 +500,22 @@ pub fn serialize_rule(rule: &CssomRule) -> String {
             grouping(&format!("@{name}"), rules)
         }
         CssomRule::Group { name, prelude, rules } => grouping(&format!("@{name} {prelude}"), rules),
-        CssomRule::Import { href, media } => {
-            if media.is_empty() {
-                format!("@import url({});", serialize_string(href))
-            } else {
-                format!("@import url({}) {media};", serialize_string(href))
+        CssomRule::Import { href, media, layer, supports } => {
+            let mut s = format!("@import url({})", serialize_string(href));
+            match layer.as_deref() {
+                Some("") => s.push_str(" layer"),
+                Some(name) => s.push_str(&format!(" layer({name})")),
+                None => {}
             }
+            if let Some(cond) = supports {
+                s.push_str(&format!(" supports({cond})"));
+            }
+            if !media.is_empty() {
+                s.push(' ');
+                s.push_str(media);
+            }
+            s.push(';');
+            s
         }
         CssomRule::FontFace { declarations } => {
             let block = serialize_declarations(declarations);
@@ -798,6 +866,12 @@ mod tests {
         );
         assert!(parse_rule("@keyframes none {}").is_none());
         assert_eq!(round("@page {}"), "@page { }");
+        assert_eq!(round("@import 'a' layer;"), "@import url(\"a\") layer;");
+        assert_eq!(
+            round("@import 'a' layer(x.y) supports(display: grid) screen;"),
+            "@import url(\"a\") layer(x.y) supports(display: grid) screen;"
+        );
+        assert_eq!(round("@import 'a' layer(x y) screen, print;"), "@import url(\"a\") not all, print;");
         assert_eq!(
             round("@namespace s url(svg); s|a, *|b, |c, s|* {}"),
             "@namespace s url(\"svg\");\ns|a, b, |c, s|* { }"

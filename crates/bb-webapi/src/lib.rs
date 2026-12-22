@@ -642,6 +642,9 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     events::track_rejections(vm, h);
     ce::flush(vm, h);
     loader::register_handlers(vm, h);
+    if let Err(e) = cssom::note_style_blocks(vm, h) {
+        events::report_exception(vm, e);
+    }
     if let Err(e) = focus::autofocus(vm, h) {
         events::report_exception(vm, e);
     }

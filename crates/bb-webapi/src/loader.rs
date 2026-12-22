@@ -266,6 +266,11 @@ fn the_end(vm: &mut Vm, h: &Host) {
 
 /// The rest of "the end": readyState "complete" and the window's load event.
 pub fn fire_load(vm: &mut Vm, h: &Host) {
+    // HTML §4.2.6: style elements' load events come first; those whose @imports are still
+    // loading delay the load event, like links.
+    if let Err(e) = crate::cssom::fire_style_loads(vm, h) {
+        crate::events::report_exception(vm, e);
+    }
     // Images still loading delay the load event; the last one fires it.
     if crate::image::hold_load(h) || crate::stylesheet::hold_load(h) {
         return;

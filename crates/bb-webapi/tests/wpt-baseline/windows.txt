@@ -95,25 +95,6 @@ css/cssom/CSSFontFeatureValuesRule.html	Clearing all entries is possible.
 css/cssom/CSSFontFeatureValuesRule.html	Deleting single entries is possible.
 css/cssom/CSSFontFeatureValuesRule.html	Multiple rules for the same family are kept separate in CSSOM.
 css/cssom/CSSFontFeatureValuesRule.html	New rules can be added.
-css/cssom/CSSImportRule-layer-false-positive.html	*
-css/cssom/CSSImportRule-layer-false-positive.html	@import with bare top-level layer should still set empty layerName
-css/cssom/CSSImportRule-layer-false-positive.html	@import with invalid layer() followed by compound media query should preserve both as media
-css/cssom/CSSImportRule-layer-false-positive.html	@import with invalid layer() followed by media query should preserve both as media
-css/cssom/CSSImportRule-layer-false-positive.html	@import with invalid layer() followed by supports() and media query drops all modifiers
-css/cssom/CSSImportRule-layer-false-positive.html	@import with invalid layer(name with space) followed by media query should preserve both as media
-css/cssom/CSSImportRule-layer-false-positive.html	@import with invalid layer(name with space) followed by supports() and media query drops all modifiers
-css/cssom/CSSImportRule-layer-false-positive.html	@import with layer identifier inside supports declaration should not set layerName
-css/cssom/CSSImportRule-layer-false-positive.html	@import with layer() inside media query should not set layerName
-css/cssom/CSSImportRule-layer-false-positive.html	@import with layer() inside supports() condition should not set layerName
-css/cssom/CSSImportRule-layer-false-positive.html	@import with nested layer() inside supports() function argument should not set layerName
-css/cssom/CSSImportRule-layer-false-positive.html	@import with top-level layer() should still set layerName
-css/cssom/CSSImportRule-layer-media.html	*
-css/cssom/CSSImportRule-layer-media.html	@import with bare layer keyword and media query
-css/cssom/CSSImportRule-layer-media.html	@import with layer alone (no media query)
-css/cssom/CSSImportRule-layer-media.html	@import with layer and compound media query
-css/cssom/CSSImportRule-layer-media.html	@import with layer() alone (no media query)
-css/cssom/CSSImportRule-layer-media.html	@import with layer() and compound media query
-css/cssom/CSSImportRule-layer-media.html	@import with layer() function and media query
 css/cssom/CSSKeyframesRule.html	cssText serialization of <string> names
 css/cssom/CSSKeyframesRule.html	name, cssRules, appendRule, findRule, deleteRule
 css/cssom/CSSStyleDeclaration-indexed-properties.html	indexed access works after setting cssText
@@ -140,7 +121,6 @@ css/cssom/HTMLLinkElement-disabled-006.html	*
 css/cssom/HTMLLinkElement-disabled-006.html	HTMLLinkElement.disabled setter does nothing if the attribute isn't present already.
 css/cssom/HTMLLinkElement-disabled-007.html	*
 css/cssom/HTMLLinkElement-disabled-007.html	HTMLLinkElement.disabled setter sets the explicitly enabled state if toggled back and forth.
-css/cssom/HTMLStyleElement-load-event.html	style elements fire load events properly
 css/cssom/MutationObserver-style.html	Updating style property with the same value does not trigger an observation callback
 css/cssom/base-uri.html	KeyframeEffect constructor
 css/cssom/base-uri.html	KeyframeEffect.setKeyframes
@@ -186,9 +166,6 @@ css/cssom/css-style-attr-decl-block.html	Changes to CSS declaration block after 
 css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setting invalid value on CSS declaration block shouldn't queue mutation record
 css/cssom/css-style-reparse.html	style.innerHTML modification
 css/cssom/css-style-reparse.html	style.textContent modification
-css/cssom/cssimportrule.html	CSSImportRule.styleSheet is null for a false supports condition
-css/cssom/cssimportrule.html	Value of CSSImportRule supportsText attribute
-css/cssom/cssimportrule.html	Values of CSSRule attributes
 css/cssom/cssom-fontfacerule-constructors.html	The style attribute must return a CSSFontFaceDescriptors block
 css/cssom/cssom-fontfacerule.html	CSSStyleDeclaration values are represented within CSSFontFaceRule
 css/cssom/cssom-getPropertyValue-common-checks.html	Properties serialize their computed initial value when representable
@@ -1136,8 +1113,6 @@ css/cssom/getComputedStyle-ruby-width-height.html	Resolved width of a block-leve
 css/cssom/getComputedStyle-sticky-pos-percent.html	Sticky element's top property percentage value should be resolved against the div with overflow: hidden
 css/cssom/grouping-rule-no-nested-declarations.html	Declaration inside @media in nesting context is correctly wrapped as CSSNestedDeclarations
 css/cssom/idlharness.html	CSS namespace: property descriptor
-css/cssom/idlharness.html	CSSImportRule interface: attribute layerName
-css/cssom/idlharness.html	CSSImportRule interface: attribute supportsText
 css/cssom/idlharness.html	CSSMarginRule interface object length
 css/cssom/idlharness.html	CSSMarginRule interface object name
 css/cssom/idlharness.html	CSSMarginRule interface: attribute name
@@ -1228,13 +1203,6 @@ css/cssom/idlharness.html	StyleSheet interface: attribute type
 css/cssom/inline-style-001.html	shorthand_properties
 css/cssom/link-element-stylesheet-title.html	Executing setAttribute('title', '') results in the title being set to null
 css/cssom/link-element-stylesheet-title.html	StyleSheet.title
-css/cssom/medialist-mutation-after-owner-gc.html	*
-css/cssom/medialist-mutation-after-owner-gc.html	CSSImportRule media: appendMedium() after owner GC
-css/cssom/medialist-mutation-after-owner-gc.html	CSSImportRule media: deleteMedium() after owner GC
-css/cssom/medialist-mutation-after-owner-gc.html	CSSImportRule media: mediaText setter after owner GC
-css/cssom/medialist-mutation-after-owner-gc.html	CSSStyleSheet media: appendMedium() after owner GC
-css/cssom/medialist-mutation-after-owner-gc.html	CSSStyleSheet media: deleteMedium() after owner GC
-css/cssom/medialist-mutation-after-owner-gc.html	CSSStyleSheet media: mediaText setter after owner GC
 css/cssom/mediaquery-sort-dedup.html	Media queries are not deduplicated
 css/cssom/mediaquery-sort-dedup.html	Media queries are not sorted lexicographically
 css/cssom/nested-import-namespace-invalid.html	@import inside @media is dropped but subsequent rules survive
@@ -8225,6 +8193,7 @@ html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted async module script is cancellable
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted defer script is cancellable
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted module script is cancellable
+html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted inline style is cancellable
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted module script is cancellable
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted script is cancellable
 html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted stylesheet link is cancellable
@@ -8234,9 +8203,7 @@ html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-
 html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on script-inserted module script is cancellable
 html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on script-inserted script is cancellable
 html/dom/render-blocking/remove-pending-async-render-blocking-script.html	Removed render-blocking script should not indefinitely block rendering
-html/dom/render-blocking/script-inserted-style-element.html	*
 html/dom/render-blocking/script-inserted-style-element.html	Render-blocking stylesheet is applied
-html/dom/render-blocking/script-inserted-style-element.html	Rendering is blocked before render-blocking resources are loaded
 html/dom/self-origin.sub.html	Should have the right origin for IDN subframe after setting document.domain
 html/dom/self-origin.sub.html	Should have the right origin for cross-origin subframe after setting document.domain
 html/dom/self-origin.sub.html	Should have the right origin for sandboxed iframe
@@ -8429,7 +8396,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <style> @import <url>;
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=loading	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=nested-browsing	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <a>
@@ -8457,7 +8423,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <style> @import <url>;
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=loading	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=nested-browsing	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <a>
@@ -8484,7 +8449,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CS
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <style> @import <url>;
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=loading	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=nested-browsing	*
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <a>
@@ -8511,7 +8475,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> @import <url>;
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.pushState
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.replaceState
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=hyperlink-search	<a>.search
@@ -8549,7 +8512,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> @import <url>;
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.pushState
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.replaceState
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=hyperlink-search	<a>.search
@@ -8922,14 +8884,8 @@ html/semantics/document-metadata/the-style-element/no-browsing-context-import.ht
 html/semantics/document-metadata/the-style-element/no-browsing-context-import.html	Connected style elements load imports even without a browsing context
 html/semantics/document-metadata/the-style-element/style-error-01.html	*
 html/semantics/document-metadata/the-style-element/style-error-01.html	Should get an error event for a text/plain response.
-html/semantics/document-metadata/the-style-element/style-load-after-mutate.html	*
-html/semantics/document-metadata/the-style-element/style-load-after-mutate.html	The 'load' event on the style element should still fire after mutation
 html/semantics/document-metadata/the-style-element/style_events.html	*
-html/semantics/document-metadata/the-style-element/style_events.html	If the style is loaded successfully, the 'load' event must be fired
 html/semantics/document-metadata/the-style-element/style_events.html	If the style is loaded unsuccessfully, the 'error' event must be fired
-html/semantics/document-metadata/the-style-element/style_load_async.html	*
-html/semantics/document-metadata/the-style-element/style_load_async.html	style load should be async
-html/semantics/document-metadata/the-style-element/style_load_event.html	style load event should fire when textContent changed
 html/semantics/document-metadata/the-style-element/style_type_change.html	Change type from invalid type to valid type
 html/semantics/document-metadata/the-style-element/style_type_change.html	Change type from valid type to invalid type
 html/semantics/document-metadata/the-style-element/style_type_html.html	With a charset parameter in the type attribute, the style should not apply

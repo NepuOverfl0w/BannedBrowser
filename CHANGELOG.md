@@ -134,6 +134,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   restyling as the array or its sheets change; a constructed sheet's `baseURL` resolves
   its URLs.
 - The `CSS` namespace: `CSS.escape()` and `CSS.supports()`.
+- `<style>` elements fire `load` once their style sheet is made (HTML §4.2.6), after its
+  `@import`s have loaded and before the window's load event.
+- CSSImportRule's `layerName` and `supportsText` (CSS Cascade 5 §6.4.1), with `layer`,
+  `layer(name)` and `supports()` kept and serialized; a false `supports()` condition
+  imports no style sheet.
 - Namespace prefixes in selectors (Selectors 4 §5.3, §6.2): a style sheet's `@namespace`
   rules declare the default namespace and the prefixes its `ns|E`, `*|E` and `|E` selectors
   use, in the cascade and the CSSOM (`insertRule()`, `selectorText` and their serialization).

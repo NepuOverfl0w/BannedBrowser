@@ -66,6 +66,49 @@ fn import_urls(body: &[u8], base: &bb_url::Url) -> Vec<bb_url::Url> {
         .collect()
 }
 
+/// HTML §4.2.6: a `<style>` element's sheet's `@import`s are its critical subresources.
+/// They're fetched like a link's import tree, and its `load` (or `error`) fires when the
+/// last has come. False when it has none to fetch (its `load` is the caller's to fire).
+pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
+    if n.doc != h.main() || h.embedder.preloads_stylesheets() {
+        return Ok(false);
+    }
+    let text = with_doc(vm, h, n.doc, |d| d.sheet_source(n.id))?;
+    let base = crate::host::base_url(h, n.doc);
+    let urls = import_urls(text.as_bytes(), &base);
+    if urls.is_empty() {
+        return Ok(false);
+    }
+    let generation = {
+        let mut links = h.links.borrow_mut();
+        links.next += 1;
+        let g = links.next;
+        links.current.insert(n.pack(), g);
+        links.imports.insert(
+            g,
+            Imports { outstanding: 0, seen: std::collections::HashSet::new(), cors: None, report: true },
+        );
+        g
+    };
+    let mut start = Vec::new();
+    {
+        let mut links = h.links.borrow_mut();
+        if let Some(st) = links.imports.get_mut(&generation) {
+            for u in urls {
+                if st.seen.len() < IMPORT_LIMIT && st.seen.insert(u.href()) {
+                    st.outstanding += 1;
+                    start.push(u);
+                }
+            }
+        }
+        links.pending += start.len() as u32;
+    }
+    for u in start {
+        crate::net::start_style(vm, h, u, String::new(), None, n, generation, false, true);
+    }
+    Ok(true)
+}
+
 /// What a link asks for, when it's an external style sheet link that loads.
 struct Wanted {
     href: String,
