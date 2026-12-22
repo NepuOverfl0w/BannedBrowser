@@ -128,7 +128,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   `replace()`/`replaceSync()`, CSSRuleList, MediaList, and the rule interfaces: CSSStyleRule
   (`selectorText`, `style`), CSSMediaRule, CSSSupportsRule, CSSImportRule (with its imported
   `styleSheet`), CSSFontFaceRule, CSSNamespaceRule and the grouping rules. Script's edits
-  restyle the page. `adoptedStyleSheets` isn't supported yet.
+  restyle the page.
+- `adoptedStyleSheets` on documents and shadow roots (CSSOM §6.2.2): an ObservableArray of
+  constructed sheets of the same document, applied after the tree's own sheets and
+  restyling as the array or its sheets change; a constructed sheet's `baseURL` resolves
+  its URLs.
 - The `CSS` namespace: `CSS.escape()` and `CSS.supports()`.
 - CSSKeyframesRule and CSSKeyframeRule (CSS Animations §6): `name`, `cssRules`, the indexed
   keyframes, `appendRule()`, `findRule()`, `deleteRule()`, `keyText` and `style`.
@@ -1058,6 +1062,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- The CSSOM's style sheet, rule and list objects stay alive while script can reach them
+  through the page (the collector didn't see the store's cache).
 - `getComputedStyle()` returns a live object: its values follow later style changes.
 - `:lang()` keeps the case of its argument when serialized.
 - The `onwebkitanimation*` and `onwebkittransitionend` handlers listen for their camel-cased

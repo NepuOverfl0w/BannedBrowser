@@ -301,6 +301,11 @@ pub struct Document {
     sheet_overrides: std::collections::HashMap<NodeId, (String, String)>,
     /// Owner elements whose style sheets script disabled (CSSOM `disabled`).
     disabled_sheets: std::collections::HashSet<NodeId>,
+    /// The adopted style sheets (CSSOM §6.2.2 `adoptedStyleSheets`) of the document (ROOT)
+    /// and its shadow roots, as (text, media) of each enabled sheet.
+    adopted_sheets: std::collections::HashMap<NodeId, Vec<(String, String)>>,
+    /// Counts changes to the adopted sheets, for style caches.
+    pub adopted_generation: u64,
 }
 
 impl Default for Document {
@@ -334,7 +339,39 @@ impl Document {
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),
+            adopted_sheets: Default::default(),
+            adopted_generation: 0,
         }
+    }
+
+    /// The adopted style sheets of the document (`Document::ROOT`) or a shadow root:
+    /// (text, media), applying after the tree's own sheets.
+    pub fn adopted_sheets(&self, root: NodeId) -> &[(String, String)] {
+        self.adopted_sheets.get(&root).map_or(&[], Vec::as_slice)
+    }
+
+    /// Set the adopted style sheets of the document or a shadow root; restyles.
+    pub fn set_adopted_sheets(&mut self, root: NodeId, sheets: Vec<(String, String)>) {
+        if sheets.is_empty() {
+            self.adopted_sheets.remove(&root);
+        } else {
+            self.adopted_sheets.insert(root, sheets);
+        }
+        self.adopted_generation += 1;
+        self.mark_style_dirty(Self::ROOT);
+    }
+
+    /// The document and the shadow roots in it, whose adopted sheets apply, in tree order.
+    pub fn adopted_roots(&self) -> Vec<NodeId> {
+        if self.adopted_sheets.is_empty() {
+            return Vec::new();
+        }
+        let mut roots = vec![Self::ROOT];
+        roots.extend(
+            self.shadow_including_descendants(Self::ROOT).into_iter().filter(|&n| self.is_shadow_root(n)),
+        );
+        roots.retain(|r| self.adopted_sheets.contains_key(r));
+        roots
     }
 
     /// What owner element `n`'s style sheet is made from: a `<style>`'s text or a

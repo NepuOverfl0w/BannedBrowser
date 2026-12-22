@@ -701,7 +701,16 @@ impl Nodes {
             }
         };
         out.extend(self.wrappers.borrow().iter().filter(|(&k, _)| live.node(k)).map(|(_, o)| *o));
-        out.extend(self.coll_cache.borrow().iter().filter(|(&(_, k), _)| live.node(k)).map(|(_, o)| *o));
+        // A rule's `style` (cache key 40) is keyed by rule, not node; it lives with the rule.
+        out.extend(
+            self.coll_cache
+                .borrow()
+                .iter()
+                .filter(|(&(kind, k), _)| kind == 40 || live.node(k))
+                .map(|(_, o)| *o),
+        );
+        // The CSSOM's sheets, rules and lists keep their identity for the page's life.
+        self.cssom.borrow().trace(out);
         let listeners = self.listeners.borrow();
         let target_live =
             |k: &ObjRef| listeners.get(k).and_then(|ls| ls.first()).is_none_or(|l| live.realm(l.realm));

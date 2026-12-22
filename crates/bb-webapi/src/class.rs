@@ -777,6 +777,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::fonts::setup_document(vm, proto);
             crate::html_insert::setup_document_statics(vm, ctor);
             crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
+            crate::cssom::setup_adopted(vm, proto);
         }
         // HTML §4.12.1 `HTMLScriptElement.supports(type)`: the script types this engine runs.
         C::HTMLScriptElement => {
@@ -800,6 +801,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::ShadowRoot => {
             crate::shadow::setup_shadow_root(vm, proto);
             crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
+            crate::cssom::setup_adopted(vm, proto);
         }
         C::HTMLSlotElement => crate::shadow::setup_slot(vm, proto),
         C::ProcessingInstruction => crate::dom::setup_pi(vm, proto),

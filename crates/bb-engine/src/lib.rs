@@ -236,7 +236,8 @@ pub(crate) fn subresource_context(page_url: &Url) -> bb_net::cookies::CookieCont
 /// The markup stylesheets come from: `<style>` text and stylesheet `<link>`s (if scripts
 /// change it, the sheets are collected again).
 pub(crate) fn style_signature(doc: &Document) -> String {
-    let mut s = String::new();
+    // Adopted style sheets change them too.
+    let mut s = format!("{}\u{1}", doc.adopted_generation);
     for n in doc.shadow_including_descendants(Document::ROOT) {
         // CSSOM edits and disabled sheets change the sheets too.
         if doc.is_html(n, "style") || doc.is_html(n, "link") {
@@ -413,6 +414,13 @@ pub(crate) fn collect_stylesheets(
                     }
                 }
             }
+        }
+    }
+    // CSSOM §6.2.2: each tree's adopted style sheets follow its own.
+    for root in doc.adopted_roots() {
+        let scope = (root != Document::ROOT).then_some(root);
+        for (text, media) in doc.adopted_sheets(root) {
+            srcs.push((Src::Inline(text.clone(), MediaQueryList::parse_str(media)), scope));
         }
     }
     // Fetch external sheets in parallel.

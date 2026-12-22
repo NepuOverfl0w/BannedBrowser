@@ -157,3 +157,28 @@ fn keyframes_rules_list_find_append_and_delete_keyframes() {
     "#,
     );
 }
+
+#[test]
+fn adopted_style_sheets_are_an_observable_array_of_constructed_sheets() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var a = new CSSStyleSheet(), b = new CSSStyleSheet(), list = document.adoptedStyleSheets;
+        list.push(a);
+        document.adoptedStyleSheets = [a, b];
+        var names = [];
+        for (var [code, f] of [
+          ['NotAllowedError', () => list.push(document.styleSheets[0])],
+          ['TypeError', () => { document.adoptedStyleSheets = [{}]; }],
+          ['TypeError', () => { document.adoptedStyleSheets = 5; }],
+        ]) {
+          try { f(); names.push('none'); } catch (e) { names.push(e.name === code); }
+        }
+        var gap = Reflect.set(list, '5', a);
+        list.splice(0, 1);
+        list === document.adoptedStyleSheets && Array.isArray(list) && names.every(x => x === true) &&
+          !gap && list.length === 1 && list[0] === b
+    "#,
+    );
+}

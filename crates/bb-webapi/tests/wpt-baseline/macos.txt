@@ -124,36 +124,11 @@ css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorTex
 css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |p| isMatch: false
 css/cssom/CSSStyleRule-set-selectorText-namespace.html	CSSStyleRule: selectorText value: |svg|*.style1  | isMatch: true
 css/cssom/CSSStyleRule-set-selectorText.html	CSSStyleRule: selectorText value: |[*|lang]| isMatch: true
-css/cssom/CSSStyleSheet-constructable-cssRules.html	cssRules doesn't change on replace / replaceSync
-css/cssom/CSSStyleSheet-constructable-disallow-import.tentative.html	@import rules are not parsed in CSSStyleSheet.replace
-css/cssom/CSSStyleSheet-constructable-disallow-import.tentative.html	@import rules are not parsed in CSSStyleSheet.replaceSync
-css/cssom/CSSStyleSheet-constructable-duplicate.html	Appending duplicate stylesheets yields the correct cascade position in the Document
-css/cssom/CSSStyleSheet-constructable-duplicate.html	Appending duplicate stylesheets yields the correct cascade position in the ShadowRoot
-css/cssom/CSSStyleSheet-constructable-duplicate.html	Duplicate stylesheets have the right cascade position in the Document
-css/cssom/CSSStyleSheet-constructable-duplicate.html	Duplicate stylesheets have the right cascade position in the ShadowRoot
-css/cssom/CSSStyleSheet-constructable-invalidation.html	mutating constructed CSSStyleSheet applied to root invalidates styles
-css/cssom/CSSStyleSheet-constructable-invalidation.html	mutating constructed CSSStyleSheet applied to shadowdom invalidates styles
-css/cssom/CSSStyleSheet-constructable-invalidation.html	mutating dependent constructed CSSStyleSheet applied to shadowdom invalidates styles
-css/cssom/CSSStyleSheet-constructable-replace-cssRules.html	cssRules tests (sync: false)
-css/cssom/CSSStyleSheet-constructable-replace-cssRules.html	cssRules tests (sync: true)
 css/cssom/CSSStyleSheet-constructable.html	Adding non-constructed stylesheet to AdoptedStyleSheets is not allowed when the owner document of the stylesheet and the AdoptedStyleSheets are in different document trees
-css/cssom/CSSStyleSheet-constructable.html	Adding non-constructed stylesheet to AdoptedStyleSheets is not allowed when the owner document of the stylesheet is in the same document tree as the AdoptedStyleSheets
-css/cssom/CSSStyleSheet-constructable.html	Adopted sheets are ordered after non-adopted sheets in the document
-css/cssom/CSSStyleSheet-constructable.html	Adopted sheets are ordered after non-adopted sheets in the shadow root
 css/cssom/CSSStyleSheet-constructable.html	Adopting a shadow host will empty adoptedStyleSheets if adopting to a different document
 css/cssom/CSSStyleSheet-constructable.html	Adopting a shadow host's ancestor will empty adoptedStyleSheets if adopting to a different document
-css/cssom/CSSStyleSheet-constructable.html	Attaching a shadow root that already has adopted stylesheets work
-css/cssom/CSSStyleSheet-constructable.html	CSSStyleSheet.replace ignores @import rule but still loads other rules
-css/cssom/CSSStyleSheet-constructable.html	CSSStyleSheet.replaceSync correctly updates the style of its adopters synchronously
-css/cssom/CSSStyleSheet-constructable.html	Changes to constructed stylesheets through CSSOM is reflected
-css/cssom/CSSStyleSheet-constructable.html	Constructed style sheets can be applied on document
-css/cssom/CSSStyleSheet-constructable.html	Constructed style sheets can be applied on shadow root
-css/cssom/CSSStyleSheet-constructable.html	Constructed stylesheet can be used and modified in multiple TreeScopes
-css/cssom/CSSStyleSheet-constructable.html	Re-attaching shadow host and updating attributes work
-css/cssom/CSSStyleSheet-constructable.html	Re-attaching shadow host with adopted stylesheets work
 css/cssom/CSSStyleSheet-constructable.html	Stylesheet constructed on iframe cannot be used in the main Document
 css/cssom/CSSStyleSheet-constructable.html	Stylesheets constructed on the main Document cannot be used in iframes
-css/cssom/CSSStyleSheet-constructable.html	document.adoptedStyleSheets should initially have length 0.
 css/cssom/CSSStyleSheet-template-adoption.html	adoptedStyleSheets won't be cleared when adopting into/from <template>s
 css/cssom/HTMLLinkElement-disabled-001.html	<link disabled> prevents the stylesheet from being in document.styleSheets (from parser)
 css/cssom/HTMLLinkElement-disabled-001.html	HTMLLinkElement.disabled reflects the <link disabled> attribute, and behaves consistently
@@ -170,38 +145,6 @@ css/cssom/HTMLLinkElement-disabled-007.html	*
 css/cssom/HTMLLinkElement-disabled-007.html	HTMLLinkElement.disabled setter sets the explicitly enabled state if toggled back and forth.
 css/cssom/HTMLStyleElement-load-event.html	style elements fire load events properly
 css/cssom/MutationObserver-style.html	Updating style property with the same value does not trigger an observation callback
-css/cssom/adoptedstylesheets-cascade-order.html	Mutating a duplicated adopted stylesheet while inserting a leading sheet updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering a document.adoptedStyleSheets suffix after a replacement updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering a shadowRoot.adoptedStyleSheets suffix after a replacement updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering adopted stylesheets while inserting one updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering adopted stylesheets while removing one updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering adopted stylesheets with media queries updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering after an unchanged leading adopted stylesheet updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering around a mutated adopted stylesheet updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering document.adoptedStyleSheets updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering duplicated adopted stylesheets updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Reordering shadowRoot.adoptedStyleSheets updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Rotating document.adoptedStyleSheets updates cascade order
-css/cssom/adoptedstylesheets-cascade-order.html	Rotating shadowRoot.adoptedStyleSheets updates cascade order
-css/cssom/adoptedstylesheets-modify-array-and-sheet.html	Add the two sheets. Text should be red.
-css/cssom/adoptedstylesheets-modify-array-and-sheet.html	Flip the two sheet. Still red.
-css/cssom/adoptedstylesheets-modify-array-and-sheet.html	Modify the color declaration. Should now be green.
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: modifying a sheet still applies after overwriting its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: modifying a sheet still applies after popping its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: modifying a sheet still applies after reassigning the array with it
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: modifying a sheet still applies after truncating its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: setting length to 0 removes the adopted styles
-css/cssom/adoptedstylesheets-observablearray-removal.html	Document: shrinking length removes the truncated styles
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: modifying a sheet still applies after overwriting its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: modifying a sheet still applies after popping its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: modifying a sheet still applies after reassigning the array with it
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: modifying a sheet still applies after truncating its duplicate
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: setting length to 0 removes the adopted styles
-css/cssom/adoptedstylesheets-observablearray-removal.html	ShadowRoot: shrinking length removes the truncated styles
-css/cssom/adoptedstylesheets-observablearray.html	adoptedStyleSheets defineProperty should reject accessors that become non-callable during descriptor conversion
-css/cssom/adoptedstylesheets-observablearray.html	adoptedStyleSheets should return true for isArray()
-css/cssom/adoptedstylesheets-observablearray.html	document.adoptedStyleSheets should allow mutation in-place
-css/cssom/adoptedstylesheets-observablearray.html	shadowRoot.adoptedStyleSheets should allow mutation in-place
 css/cssom/base-uri.html	KeyframeEffect constructor
 css/cssom/base-uri.html	KeyframeEffect.setKeyframes
 css/cssom/base-uri.html	setProperty
@@ -1314,13 +1257,9 @@ css/cssom/idlharness.html	CSSStyleProperties must be primary interface of sheet.
 css/cssom/idlharness.html	CSSStyleProperties must be primary interface of sheet.cssRules[4].style
 css/cssom/idlharness.html	CSSStyleProperties must be primary interface of style_element.style
 css/cssom/idlharness.html	CSSStyleProperties must be primary interface of svg_element.style
-css/cssom/idlharness.html	Document interface: attribute adoptedStyleSheets
-css/cssom/idlharness.html	Document interface: document must inherit property "adoptedStyleSheets" with the proper type
-css/cssom/idlharness.html	Document interface: new Document() must inherit property "adoptedStyleSheets" with the proper type
 css/cssom/idlharness.html	ProcessingInstruction interface: attribute sheet
 css/cssom/idlharness.html	ProcessingInstruction interface: xmlss_pi must inherit property "sheet" with the proper type
 css/cssom/idlharness.html	SVGStyleElement interface: attribute sheet
-css/cssom/idlharness.html	ShadowRoot interface: attribute adoptedStyleSheets
 css/cssom/idlharness.html	Stringification of getComputedStyle(svg_element)
 css/cssom/idlharness.html	Stringification of sheet.cssRules[2].cssRules[0]
 css/cssom/idlharness.html	Stringification of sheet.cssRules[2].cssRules[0].style
@@ -1714,7 +1653,6 @@ custom-elements/registries/template.window.js	Serializing a scoped registry Shad
 custom-elements/registries/upgrade.html	Elements inside a template contents DocumentFragment node
 custom-elements/state/state-css-selector-nth-of.html	state selector has influence on nth-of when state is applied
 custom-elements/state/state-css-selector-nth-of.html	style is invalided on clear()
-custom-elements/state/state-css-selector-shadow-dom.html	*
 custom-elements/state/state-pseudo-class.html	:state(foo) and ::part()
 custom-elements/state/state-pseudo-class.html	:state(foo) and :host()
 custom-elements/state/state-pseudo-class.html	:state(foo) serialization
@@ -12287,18 +12225,14 @@ shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadopteds
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	cloneNode(true) preserves resolution semantics for whitespace-padded shadowrootadoptedstylesheets values.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	cloneNode(true) re-processes shadowrootadoptedstylesheets and the clone shares the resolved sheet.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	cloneNode(true) reflects only the shadowrootadoptedstylesheets attribute, not script mutations to adoptedStyleSheets.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	cloneNode(true) with absent shadowrootadoptedstylesheets does not crash and produces an empty adoptedStyleSheets.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	cloneNode(true) with empty shadowrootadoptedstylesheets produces an empty adoptedStyleSheets on the clone.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	document.importNode does NOT inherit the source document's import map resolution.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-clonenode.html	document.importNode resolves shadowrootadoptedstylesheets against the destination document.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-fetched-module.html	*
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-idl-absent-and-empty.html	Declarative shadow roots with absent or empty shadowrootadoptedstylesheets adopt no stylesheets.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-idl-absent-and-empty.html	shadowRootAdoptedStyleSheets reflects absent and authored-empty content attributes correctly.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-idl-feature-detection.html	shadowRootAdoptedStyleSheets is exposed as a configurable, enumerable accessor on HTMLTemplateElement.prototype.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-idl-reflection.html	Empty-string assignment and removeAttribute() are distinguishable on shadowRootAdoptedStyleSheets.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-idl-reflection.html	shadowRootAdoptedStyleSheets reflects the shadowrootadoptedstylesheets content attribute.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-invalid-specifier.html	Mixed valid/invalid specifiers: only valid ones produce entries and apply styles.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-invalid-specifier.html	Unresolvable bare specifier produces no entry and applies no styles.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-async.html	Modulepreload after shadow root creation resolves the placeholder.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-basic.html	Modulepreloaded CSS module is available synchronously for shadowrootadoptedstylesheets.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-modulepreload-failure.html	Failed modulepreload (404) results in empty sheet for shadowrootadoptedstylesheets.
@@ -12312,7 +12246,6 @@ shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadopteds
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-nested-async.html	Nested shadow roots independently resolve async adoptedStyleSheets.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-nested-sync.html	Nested sync: shadow roots independently resolve specifiers and apply styles.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-placeholder-identity.html	Placeholder CSSStyleSheet is replaced by a different object after fetch.
-shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-same-document.html	adoptedStyleSheets is populated from a <template> element's shadowrootadoptedstylesheets attribute via Document.parseHTMLUnsafe.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-serialization.html	Element.getHTML() round-trips shadowrootadoptedstylesheets across absent, empty, basic, and whitespace values.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-serialization.html	getHTML() ignores script-added entries in adoptedStyleSheets and emits only the authored shadowrootadoptedstylesheets value.
 shadow-dom/declarative/tentative/shadowrootadoptedstylesheets/shadowrootadoptedstylesheets-serialization.html	getHTML() with an empty authored shadowrootadoptedstylesheets value is unaffected by script mutations.

@@ -74,9 +74,21 @@ pub struct Store {
     list_ids: HashMap<List, u64>,
     /// Wrappers: (0, sheet), (1, rule).
     wrappers: HashMap<(u8, u64), ObjRef>,
+    /// Constructed sheets' constructor documents (CSSOM §6.1.2).
+    constructor_doc: HashMap<u64, u32>,
+    /// Each document's or shadow root's adopted style sheets (CSSOM §6.2.2).
+    adopted: HashMap<NodeRef, Vec<u64>>,
+    /// Each root's `adoptedStyleSheets` ObservableArray: (proxy, backing list, assign).
+    arrays: HashMap<NodeRef, (ObjRef, ObjRef, ObjRef)>,
 }
 
 impl Store {
+    /// The objects the store holds, for the collector.
+    pub(crate) fn trace(&self, out: &mut Vec<ObjRef>) {
+        out.extend(self.wrappers.values().copied());
+        out.extend(self.arrays.values().flat_map(|&(a, b, c)| [a, b, c]));
+    }
+
     fn add_rule(&mut self, mut data: CssomRule, sheet: Option<u64>, parent: Option<u64>) -> u64 {
         let kids = data.children_mut().map(std::mem::take).unwrap_or_default();
         let id = self.rules.len() as u64;
@@ -367,6 +379,14 @@ fn refresh(vm: &mut Vm, h: &Host, id: u64) -> JsResult<()> {
 
 /// Hand the cascade sheet `id`'s rules (and whether it's disabled).
 fn commit(vm: &mut Vm, h: &Host, id: u64) -> JsResult<()> {
+    if sheet_field(h, id, |s| s.constructed) {
+        let roots: Vec<NodeRef> =
+            h.cssom.borrow().adopted.iter().filter(|(_, ids)| ids.contains(&id)).map(|(r, _)| *r).collect();
+        for r in roots {
+            push_adopted(vm, h, r)?;
+        }
+        return Ok(());
+    }
     refresh(vm, h, id)?;
     let (owner, source, text, disabled) = {
         let st = h.cssom.borrow();
@@ -542,7 +562,10 @@ fn set_media_text(vm: &mut Vm, h: &Host, l: List, text: &str) -> JsResult<()> {
         st.list_sheet(l)
     };
     // A sheet's own media comes from its owner's media attribute in the cascade.
-    if matches!(l, List::RuleMedia(_)) {
+    // A sheet's own media comes from its owner's media attribute in the cascade, but a
+    // constructed sheet's from here.
+    let constructed = sheet.is_some_and(|s| sheet_field(h, s, |s| s.constructed));
+    if matches!(l, List::RuleMedia(_)) || constructed {
         commit_opt(vm, h, sheet)?;
     }
     Ok(())
@@ -810,6 +833,7 @@ pub fn sheet_ctor(vm: &mut Vm, c: NativeCall) -> R {
         origin_clean: true,
     };
     let id = h.cssom.borrow_mut().new_sheet(sheet, Vec::new());
+    h.cssom.borrow_mut().constructor_doc.insert(id, h.main());
     let v = sheet_value(vm, &h, id);
     // A subclass's prototype, when constructed through one.
     if let (Some(nt), Value::Object(o)) = (c.new_target, &v) {
@@ -836,7 +860,8 @@ fn replace_rules(vm: &mut Vm, h: &Host, id: u64, text: &str) -> JsResult<()> {
     }
     let ids: Vec<u64> = rules.into_iter().map(|r| st.add_rule(r, Some(id), None)).collect();
     st.sheets[id as usize].rules = ids;
-    Ok(())
+    drop(st);
+    commit(vm, h, id)
 }
 
 fn setup_style_sheet(vm: &mut Vm, proto: ObjRef) {
@@ -927,6 +952,9 @@ fn set_disabled(vm: &mut Vm, h: &Host, id: u64, v: bool) -> JsResult<()> {
     if let Some(n) = owner {
         with_doc_mut(vm, h, n.doc, |d| d.set_sheet_disabled(n.id, v))?;
         h.mark_doc_dirty(n.doc);
+    }
+    if sheet_field(h, id, |s| s.constructed) {
+        commit(vm, h, id)?;
     }
     Ok(())
 }
@@ -1498,6 +1526,197 @@ pub(crate) fn set_rule_declarations(
 /// A rule's wrapper, for CSSStyleDeclaration.parentRule.
 pub(crate) fn rule_object(vm: &mut Vm, h: &Host, id: u64) -> Value {
     rule_value(vm, h, id)
+}
+
+// ---- adoptedStyleSheets (CSSOM §6.2.2, WebIDL §3.10.25 ObservableArray) ----
+
+/// The ObservableArray exotic object: a Proxy over its backing list whose traps run the
+/// "set an indexed value" and "delete an indexed value" algorithms through `validate` and
+/// `commit` (WebIDL §3.10.25.1).
+const OBSERVABLE_ARRAY: &str = r#"(function (validate, commit) {
+  "use strict";
+  const ReflectSet = Reflect.set, ReflectDefine = Reflect.defineProperty, ReflectDelete = Reflect.deleteProperty;
+  const isIndex = (k) => typeof k === "string" && String(k >>> 0) === k && (k >>> 0) !== 4294967295;
+  return function (root) {
+    const backing = [];
+    const setIndex = (i, v) => {
+      if (i > backing.length) return false;
+      validate(root, v);
+      // CreateDataProperty: no setter on Array.prototype sees the backing list.
+      ReflectDefine(backing, i, { value: v, writable: true, enumerable: true, configurable: true });
+      commit(root, backing);
+      return true;
+    };
+    const setLength = (v) => {
+      const n = Number(v);
+      if (n !== n >>> 0) throw new RangeError("Invalid array length");
+      if (n > backing.length) return false;
+      backing.length = n;
+      commit(root, backing);
+      return true;
+    };
+    const handler = {
+      set(target, key, value) {
+        if (isIndex(key)) return setIndex(key >>> 0, value);
+        if (key === "length") return setLength(value);
+        return ReflectSet(target, key, value);
+      },
+      defineProperty(target, key, desc) {
+        if (isIndex(key) || key === "length") {
+          if (!("value" in desc) || desc.get || desc.set) return false;
+          return isIndex(key) ? setIndex(key >>> 0, desc.value) : setLength(desc.value);
+        }
+        return ReflectDefine(target, key, desc);
+      },
+      deleteProperty(target, key) {
+        if (isIndex(key)) {
+          const i = key >>> 0;
+          if (i !== backing.length - 1) return false;
+          backing.length = i;
+          commit(root, backing);
+          return true;
+        }
+        if (key === "length") return false;
+        return ReflectDelete(target, key);
+      },
+      preventExtensions() {
+        return false;
+      },
+    };
+    const assign = (list) => {
+      if ((typeof list !== "object" && typeof list !== "function") || list === null) {
+        throw new TypeError("adoptedStyleSheets must be a sequence");
+      }
+      const items = [...list];
+      for (const s of items) validate(root, s);
+      backing.length = 0;
+      for (let i = 0; i < items.length; i++) {
+        ReflectDefine(backing, i, { value: items[i], writable: true, enumerable: true, configurable: true });
+      }
+      commit(root, backing);
+    };
+    return [new Proxy(backing, handler), backing, assign];
+  };
+})"#;
+
+/// Whether `v` may be adopted by `root`: a constructed sheet of `root`'s document.
+fn adoptable(vm: &mut Vm, c: NativeCall) -> R {
+    let root = NodeRef::unpack(vm.to_number(&c.arg(0))? as u64);
+    let v = c.arg(1);
+    let h = host(vm)?;
+    let id = match vm.host_data(&v) {
+        Some((class, id)) if crate::class::implements(class, C::CSSStyleSheet) => id,
+        _ => return vm.type_error("adoptedStyleSheets takes CSSStyleSheet objects"),
+    };
+    let doc = h.cssom.borrow().constructor_doc.get(&id).copied();
+    if doc != Some(root.doc) {
+        return throw(vm, "NotAllowedError", "only sheets constructed in this document can be adopted");
+    }
+    Ok(Value::Undefined)
+}
+
+/// The backing list of `root`'s adoptedStyleSheets changed.
+fn adopted_changed(vm: &mut Vm, c: NativeCall) -> R {
+    let root = NodeRef::unpack(vm.to_number(&c.arg(0))? as u64);
+    let Value::Object(list) = c.arg(1) else { return Ok(Value::Undefined) };
+    let h = host(vm)?;
+    let len = vm.get(list, &bb_js::vm::PropKey::lit("length"))?;
+    let len = vm.to_number(&len)? as u32;
+    let mut ids = Vec::new();
+    for i in 0..len {
+        let v = vm.get(list, &bb_js::vm::PropKey::Index(i))?;
+        if let Some((_, id)) = vm.host_data(&v) {
+            ids.push(id);
+        }
+    }
+    h.cssom.borrow_mut().adopted.insert(root, ids);
+    push_adopted(vm, &h, root)?;
+    Ok(Value::Undefined)
+}
+
+/// Hand the cascade `root`'s adopted sheets.
+fn push_adopted(vm: &mut Vm, h: &Host, root: NodeRef) -> JsResult<()> {
+    let sheets: Vec<(String, String)> = {
+        let st = h.cssom.borrow();
+        st.adopted
+            .get(&root)
+            .map(|ids| {
+                ids.iter()
+                    .filter(|&&id| !st.sheets[id as usize].disabled)
+                    .map(|&id| {
+                        let s = &st.sheets[id as usize];
+                        // Relative URLs resolve against the sheet's base URL.
+                        let base = s.href.as_deref().and_then(|b| bb_url::Url::parse(b).ok());
+                        let text = match base {
+                            Some(base) => model::absolutize_urls(&st.sheet_text(id), &|u| {
+                                bb_url::Url::parse_with_base(u, Some(&base))
+                                    .ok()
+                                    .map(|u| u.href().to_string())
+                            }),
+                            None => st.sheet_text(id),
+                        };
+                        (text, s.media.clone())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    with_doc_mut(vm, h, root.doc, |d| d.set_adopted_sheets(root.id, sheets))?;
+    h.mark_doc_dirty(root.doc);
+    Ok(())
+}
+
+/// `root`'s ObservableArray, made the first time.
+fn adopted_array(vm: &mut Vm, h: &Host, root: NodeRef) -> JsResult<(ObjRef, ObjRef, ObjRef)> {
+    if let Some(&a) = h.cssom.borrow().arrays.get(&root) {
+        return Ok(a);
+    }
+    let maker = h.misc.borrow().get("observable_array").copied();
+    let maker = match maker {
+        Some(m) => m,
+        None => {
+            let f = vm.run_script_at(OBSERVABLE_ARRAY, Some("bb:observable-array.js"))?;
+            let validate = bb_js::vm::realm::native(vm, "", 2, adoptable);
+            let commit = bb_js::vm::realm::native(vm, "", 2, adopted_changed);
+            let m = vm.call(&f, Value::Undefined, vec![Value::Object(validate), Value::Object(commit)])?;
+            let Value::Object(m) = m else { return vm.type_error("adoptedStyleSheets didn't install") };
+            h.misc.borrow_mut().insert("observable_array", m);
+            m
+        }
+    };
+    let made = vm.call(&Value::Object(maker), Value::Undefined, vec![Value::Number(root.pack() as f64)])?;
+    let Value::Object(made) = made else { return vm.type_error("adoptedStyleSheets didn't install") };
+    let mut parts = Vec::new();
+    for i in 0..3 {
+        match vm.get(made, &bb_js::vm::PropKey::Index(i))? {
+            Value::Object(o) => parts.push(o),
+            _ => return vm.type_error("adoptedStyleSheets didn't install"),
+        }
+    }
+    let a = (parts[0], parts[1], parts[2]);
+    h.cssom.borrow_mut().arrays.insert(root, a);
+    Ok(a)
+}
+
+/// `adoptedStyleSheets` of a Document or ShadowRoot.
+pub fn setup_adopted(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "adoptedStyleSheets",
+        |vm, c| {
+            let Some(n) = node_of(vm, &c.this) else { return vm.type_error("Illegal invocation") };
+            let h = host(vm)?;
+            Ok(Value::Object(adopted_array(vm, &h, n)?.0))
+        },
+        Some(|vm, c| {
+            let Some(n) = node_of(vm, &c.this) else { return vm.type_error("Illegal invocation") };
+            let h = host(vm)?;
+            let (_, _, assign) = adopted_array(vm, &h, n)?;
+            vm.call(&Value::Object(assign), Value::Undefined, vec![c.arg(0)])?;
+            Ok(Value::Undefined)
+        }),
+    );
 }
 
 // ---- the CSS namespace ----

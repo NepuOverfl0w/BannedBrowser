@@ -230,6 +230,17 @@ impl TestEmbedder {
                 });
             }
         }
+        // CSSOM §6.2.2: each tree's adopted style sheets follow its own.
+        for root in doc.adopted_roots() {
+            for (text, media) in doc.adopted_sheets(root) {
+                out.push(bb_style::Sheet {
+                    origin: bb_style::Origin::Author,
+                    stylesheet: Rc::new(bb_css::Stylesheet::parse(text)),
+                    media: bb_css::MediaQueryList::parse_str(media),
+                    scope: (root != bb_dom::Document::ROOT).then_some(root),
+                });
+            }
+        }
         out
     }
 }
@@ -378,6 +389,7 @@ impl Embedder for TestEmbedder {
                 )
             })
             .collect();
+        let signature = format!("{}\u{1}{signature}", doc.adopted_generation);
         let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
         let mut cache = self.styles.borrow_mut();
         if cache.as_ref().is_none_or(|(k, _)| *k != key) {
