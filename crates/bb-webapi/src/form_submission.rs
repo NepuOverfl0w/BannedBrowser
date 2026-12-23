@@ -82,8 +82,12 @@ pub fn submission_of(
     };
     let enc = form_encoding(doc, form, doc_encoding);
     let action = from("formaction", "action").unwrap_or_default();
-    let mut url =
-        if action.trim().is_empty() { document_url.clone() } else { base_url.join(action.trim()).ok()? };
+    // HTML §4.10.21.3 step 18: encoding-parse the action (the document's encoding).
+    let mut url = if action.trim().is_empty() {
+        document_url.clone()
+    } else {
+        bb_url::Url::parse_with_base_and_encoding(action.trim(), Some(base_url), doc_encoding).ok()?
+    };
     let method = from("formmethod", "method").map(|m| m.trim().to_ascii_lowercase()).unwrap_or_default();
     let method = match method.as_str() {
         "post" => "post",

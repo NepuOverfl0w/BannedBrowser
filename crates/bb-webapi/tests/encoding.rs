@@ -38,7 +38,9 @@ fn html_hyperlinks_use_document_encoding_but_the_url_api_uses_utf8() {
         var image=document.createElement('img');
         image.src='https://example.test/?あ';
         href==='https://example.test/%E3%81%82?%82%A0#%E3%81%82' &&
-        a.search==='?%82%A2' &&
+        // HTML §4.6.4: the search setter is the basic URL parser's query state, so UTF-8
+        // (WPT html/infrastructure/urls/resolving-urls/query-encoding: "<a>.search").
+        a.search==='?%E3%81%84' &&
         image.src==='https://example.test/?%82%A0' &&
         new URL('https://example.test/?あ').search==='?%E3%81%82'
     "#,

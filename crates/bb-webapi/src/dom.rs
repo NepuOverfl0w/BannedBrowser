@@ -242,10 +242,19 @@ pub fn setup_node(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         proto,
         "baseURI",
         |vm, c| {
+            // DOM §4.4: the node document's document base URL (HTML §2.4.1), from the
+            // window the document belongs to.
             let h = host(vm)?;
             this_of(vm, &c.this, C::Node)?;
-            let u = h.url.borrow().href();
-            Ok(js(&u))
+            let doc = match node_of(vm, &c.this) {
+                Some(n) => n.doc,
+                None => crate::attr::attr_of(vm, &c.this).map_or(h.main(), |a| a.doc),
+            };
+            let u = match crate::frames::doc_window(&h, doc).filter(|w| w.main() == doc) {
+                Some(w) => base_url(&w, doc),
+                None => base_url(&h, doc),
+            };
+            Ok(js(&u.href()))
         },
         None,
     );
@@ -631,17 +640,32 @@ pub fn clone_node_with(
             h.xml_documents.borrow_mut().insert(nd);
             h.docs.borrow_mut()[nd as usize].is_html = false;
         }
+        // DOM §4.5 "clone a node": the copy has the document's encoding, URL and mode, and
+        // its base URL as the fallback base URL (whatwg/dom#454).
+        let base = match crate::frames::doc_window(h, n.doc).filter(|w| w.main() == n.doc) {
+            Some(w) => base_url(&w, n.doc),
+            None => base_url(h, n.doc),
+        };
+        h.inherited_base.borrow_mut().insert(nd, base);
+        {
+            let mut docs = h.docs.borrow_mut();
+            let (url, quirks, encoding) = (
+                docs[n.doc as usize].url.clone(),
+                docs[n.doc as usize].quirks_mode,
+                docs[n.doc as usize].encoding,
+            );
+            docs[nd as usize].url = url;
+            docs[nd as usize].quirks_mode = quirks;
+            docs[nd as usize].encoding = encoding;
+        }
         if deep {
             let mut docs = h.docs.borrow_mut();
             let kids: Vec<NodeId> = docs[n.doc as usize].children(Document::ROOT).collect();
-            let (url, quirks) = (docs[n.doc as usize].url.clone(), docs[n.doc as usize].quirks_mode);
             for k in kids {
                 let (src, dst) = split2(&mut docs, n.doc as usize, nd as usize);
                 let copy = dst.import_clone(src, k);
                 dst.append_child(Document::ROOT, copy);
             }
-            docs[nd as usize].url = url;
-            docs[nd as usize].quirks_mode = quirks;
         }
         return Ok(NodeRef { doc: nd, id: Document::ROOT });
     }

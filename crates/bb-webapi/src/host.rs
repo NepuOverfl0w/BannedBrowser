@@ -656,6 +656,9 @@ pub struct Nodes {
     pub traversers: RefCell<Vec<crate::traversal::Traverser>>,
     /// Documents made by createDocument: their interface is XMLDocument (DOM §4.5.1).
     pub xml_documents: RefCell<HashSet<u32>>,
+    /// Cloned documents' fallback base URLs: the base URL their source had (DOM §4.5
+    /// "clone a node" copies it; whatwg/dom#454).
+    pub inherited_base: RefCell<HashMap<u32, Url>>,
     /// Custom element definitions and element states (HTML §4.13).
     pub ce: RefCell<crate::ce::Registry>,
     /// Slots' last-known assigned nodes and the signal slots (DOM §4.2.2.5).
@@ -794,6 +797,7 @@ impl Nodes {
         self.started_scripts.borrow_mut().retain(|&k| !dead(k));
         self.unforced_scripts.borrow_mut().retain(|&k| !dead(k));
         self.dirty_docs.borrow_mut().retain(|d| !dead_docs.contains(d));
+        self.inherited_base.borrow_mut().retain(|d, _| !dead_docs.contains(d));
         self.mo.borrow_mut().release(realm, &dead);
         self.ce.borrow_mut().release(realm, &dead);
         self.internals.borrow_mut().release(&dead);
@@ -838,6 +842,7 @@ impl Host {
             ranges: RefCell::default(),
             traversers: RefCell::default(),
             xml_documents: RefCell::default(),
+            inherited_base: RefCell::default(),
             ce: RefCell::default(),
             slots: RefCell::default(),
             internals: RefCell::default(),
@@ -1081,6 +1086,19 @@ impl Host {
 
 /// The document base URL of document `doc` (HTML §2.4.1): the first `<base href>`'s URL
 /// resolved against the document's URL, else the document's URL.
+/// HTML §2.4.2 "encoding-parse a URL": `input` against document `doc`'s base URL, its
+/// query encoded in the document's character encoding.
+pub fn encoding_parse_url(h: &Host, doc: u32, input: &str) -> Option<Url> {
+    let base = base_url(h, doc);
+    let encoding = h
+        .docs
+        .try_borrow()
+        .ok()
+        .and_then(|d| d.get(doc as usize).map(|d| d.encoding))
+        .unwrap_or(encoding_rs::UTF_8);
+    Url::parse_with_base_and_encoding(input, Some(&base), encoding).ok()
+}
+
 pub fn base_url(h: &Host, doc: u32) -> Url {
     let doc_url = {
         let docs = h.docs.borrow();
@@ -1097,17 +1115,23 @@ pub fn base_url(h: &Host, doc: u32) -> Url {
         }
         _ => doc_url,
     };
-    let href = {
+    // A cloned document's fallback base URL is the base URL its source had.
+    let doc_url = h.inherited_base.borrow().get(&doc).cloned().unwrap_or(doc_url);
+    let (href, encoding) = {
         let docs = h.docs.borrow();
-        docs.get(doc as usize).and_then(|d| {
+        let d = docs.get(doc as usize);
+        let href = d.and_then(|d| {
             d.descendants(bb_dom::Document::ROOT)
                 .find(|&n| d.is_html(n, "base") && d.attr(n, "href").is_some())
                 .and_then(|n| d.attr(n, "href").map(str::to_string))
-        })
+        });
+        (href, d.map_or(encoding_rs::UTF_8, |d| d.encoding))
     };
-    match href {
-        Some(href) => Url::parse_with_base(&href, Some(&doc_url)).unwrap_or(doc_url),
-        None => doc_url,
+    // HTML §4.2.3 "set the frozen base URL": the href, encoding-parsed against the fallback
+    // base URL; one that fails, or is a data: or javascript: URL, leaves the fallback.
+    match href.and_then(|href| Url::parse_with_base_and_encoding(&href, Some(&doc_url), encoding).ok()) {
+        Some(u) if !matches!(u.scheme(), "data" | "javascript") => u,
+        _ => doc_url,
     }
 }
 

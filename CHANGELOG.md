@@ -1072,6 +1072,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- URLs given to `window.open()`, `XMLHttpRequest.open()`, the Worker and SharedWorker
+  constructors, `history.pushState()`/`replaceState()`, Location navigation, form actions
+  and `<base href>` are encoding-parsed (HTML §2.4.2): their queries use the document's
+  encoding, as attribute URLs already did.
+- `Node.baseURI` is the node document's base URL, with its `<base>` element (DOM §4.4),
+  not the window's URL. A `<base>` whose URL is `data:` or `javascript:` falls back to the
+  fallback base URL (HTML §2.4.1).
+- Cloning a document copies its URL, encoding and mode even when shallow, and the clone's
+  fallback base URL is the source's base URL (DOM §4.5, whatwg/dom#454).
+- The `search` setter of `<a>` and `<area>` encodes as UTF-8 (HTML §4.6.4).
 - `getComputedStyle(element, "::before")` (and `::after`, `::marker`, `::first-line`,
   `::first-letter`, `::selection`, `::placeholder`) gives the pseudo-element's own style,
   whether or not it generates a box, not the element's (`Embedder::computed_pseudo_style`).

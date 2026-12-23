@@ -1174,10 +1174,9 @@ fn hyperlink_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         "hostname" => u.set_hostname(&v),
         "port" => u.set_port(&v),
         "pathname" => u.set_pathname(&v),
-        "search" => {
-            let encoding = with_doc(vm, &h, n.doc, |d| d.encoding)?;
-            u.set_search_with_encoding(&v, encoding);
-        }
+        // HTML §4.6.4: the basic URL parser with the query state override, so UTF-8 (only
+        // parsing the href attribute uses the document's encoding).
+        "search" => u.set_search(&v),
         "hash" => u.set_hash(&v),
         _ => return Ok(Value::Undefined),
     }

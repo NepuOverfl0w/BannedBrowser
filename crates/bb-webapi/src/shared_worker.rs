@@ -114,8 +114,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         v => (rstr(vm, v)?, false, "same-origin".to_string(), false),
     };
     let h = host(vm)?;
-    let base = crate::host::base_url(&h, h.main());
-    let Ok(url) = Url::parse_with_base(&href, Some(&base)) else {
+    let Some(url) = crate::host::encoding_parse_url(&h, h.main(), &href) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };
     let proto = match vm.get(nt, &PropKey::lit("prototype"))? {

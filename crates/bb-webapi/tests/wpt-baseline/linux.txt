@@ -4,7 +4,6 @@ FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL area element clic
 FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL link click should enforce noopener for a cross-top-level-site navigation
 FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL should partition subframe navigation.
 FileAPI/BlobURL/cross-partition-navigation.https.html	Blob URL window.open should enforce noopener for a cross-top-level-site navigation
-FileAPI/BlobURL/cross-partition-self-fetch.https.html	*
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Dedicated worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition-worker-creation.https.html	Cross-partition Shared worker shouldn't be created from blob URL.
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be fetched from a cross-partition dedicated worker
@@ -1776,24 +1775,9 @@ dom/nodes/Document-adoptNode.html	Inserting an Element into another document sho
 dom/nodes/Document-base-url-not-live.window.js	about:blank base URL is not live
 dom/nodes/Document-base-url-not-live.window.js	about:srcdoc base URL is not live
 dom/nodes/Document-cloneNode-about-base-url-relative.window.js	A data: <base> in an about:blank document and its clone falls back to the inherited base URL
-dom/nodes/Document-cloneNode-about-base-url-relative.window.js	A relative <base> in an about:blank document resolves against the inherited base URL
-dom/nodes/Document-cloneNode-about-base-url-relative.window.js	A relative <base> inserted into a shallow clone of an about:blank document resolves against the inherited base URL
 dom/nodes/Document-cloneNode-about-base-url-relative.window.js	Clone of an about:blank document with a relative <base>
-dom/nodes/Document-cloneNode-about-base-url.window.js	An about:blank document inherits the initiator base URL
-dom/nodes/Document-cloneNode-about-base-url.window.js	Clone of an about:blank document with a <base>
-dom/nodes/Document-cloneNode-base-url-xml.window.js	Clone of an XHTML document with a <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Clone of a createHTMLDocument() document with a <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Clone of a createHTMLDocument() document without a <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Deep clone of a document with a <base>
 dom/nodes/Document-cloneNode-base-url.window.js	Deep clone of a document with a relative <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Inserting a <base> into a shallow clone overrides the copied base URL
-dom/nodes/Document-cloneNode-base-url.window.js	Shallow clone is unaffected by later mutation of the source
-dom/nodes/Document-cloneNode-base-url.window.js	Shallow clone of a document with a <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Shallow clone of a document with a relative <base>
-dom/nodes/Document-cloneNode-base-url.window.js	Shallow clone's base URL survives later mutation of the clone
 dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A data: <base> in an about:srcdoc document and its clone falls back to the inherited base URL
-dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A relative <base> in an about:srcdoc document resolves against the inherited base URL
-dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	A relative <base> inserted into a shallow clone of an about:srcdoc document resolves against the inherited base URL
 dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	Clone of an about:srcdoc document with a relative <base>
 dom/nodes/Document-contentType/contentType/contenttype_bmp.html	BMP document.contentType === 'image/bmp'
 dom/nodes/Document-contentType/contentType/contenttype_css.html	CSS document.contentType === 'text/css'
@@ -2684,9 +2668,6 @@ html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test of toggle of masked at first origin != parentDocOrigin, A1 -> B1 -> B2 -> A2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test sandboxed iframe in A1, A1 iframe attribute sandbox -> C1 -> B1 -> C2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test toggle of masked A1 -> B1 iframe for A2 sets no-referrer -> A2
-html/browsers/history/the-location-interface/location-encoding-parse.html	location.assign() should use document encoding (windows-1252)
-html/browsers/history/the-location-interface/location-encoding-parse.html	location.href setter should use document encoding (windows-1252)
-html/browsers/history/the-location-interface/location-encoding-parse.html	location.replace() should use document encoding (windows-1252)
 html/browsers/history/the-location-interface/location-hash-setter-empty-string.html	Location hash setter with the empty string
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to %09ht%09%0AtP (percent-encoded here for clarity)
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to ht%0Atp (percent-encoded here for clarity)
@@ -8269,10 +8250,8 @@ html/infrastructure/urls/base-url/base-url-detached-document-blank.https.window.
 html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	*
 html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	about:srcdoc
 html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	*
-html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	javascript: url nav base url test
-html/infrastructure/urls/base-url/document-base-uri-synthetic-document.html	Synthetic documents should incorporate <base> href URLs correctly.
-html/infrastructure/urls/base-url/document-base-uri-synthetic-document.html	Synthetic documents should return about:blank for document.baseURI.
 html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html	document-base-url-changes-about-srcdoc-2
+html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-origin with its parent
@@ -8281,10 +8260,8 @@ html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	window.open() gets base url from initiator not opener.
 html/infrastructure/urls/base-url/document-base-url-window-open-about-blank.https.window.js	window.open() gets base url from initiator.
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial iframe about:blank gets base url from creator
 html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator != opener
 html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator = opener
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient iframe about:blank gets base url from creator
 html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator != opener
 html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator = opener
 html/infrastructure/urls/base-url/matches-about-blank-base-url.window.js	about:blank and about:blank?foo#bar both 'match about:blank'
@@ -8312,14 +8289,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encod
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <th background>
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <thead background>
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=x-cp1251	getComputedStyle <tr background>
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location [PutForwards]
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.assign()
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.href
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=windows-1252	location.replace()
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location [PutForwards]
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.assign()
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.href
-html/infrastructure/urls/resolving-urls/query-encoding/location.sub.html?encoding=x-cp1251	location.replace()
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	*
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	don't follow hyperlink <link href>
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=utf8	follow hyperlink <a href>
@@ -8338,7 +8307,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encod
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	follow hyperlink <area href>
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	hyperlink auditing <a ping>
 html/infrastructure/urls/resolving-urls/query-encoding/navigation.sub.html?encoding=x-cp1251	hyperlink auditing <area ping>
-html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=base-href	<base href>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { background-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { border-image-source:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=css	CSS <link> (utf-16be) #<id> { cursor:<url>, pointer }
@@ -8365,7 +8333,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <image>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=svg	SVG <use>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=xml	<?xml-stylesheet?> (CSS)
-html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=base-href	<base href>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { background-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { border-image-source:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=css	CSS <link> (utf-16le) #<id> { cursor:<url>, pointer }
@@ -8392,7 +8359,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <image>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=svg	SVG <use>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=xml	<?xml-stylesheet?> (CSS)
-html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=base-href	<base href>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
@@ -8418,7 +8384,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SV
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <image>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=svg	SVG <use>
 html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=xml	<?xml-stylesheet?> (CSS)
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=base-href	<base href>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
@@ -8437,25 +8402,13 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.pushState
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history	history.replaceState
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=hyperlink-search	<a>.search
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=hyperlink-search	<area>.search
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=loading	*
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=nested-browsing	*
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <button formaction>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <form action>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=submit	submit form <input formaction>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <a>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <feImage>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <image>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=svg	SVG <use>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=window-open	window.open()
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=workers	SharedWorker constructor
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=workers	Worker constructor
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=xhr	XMLHttpRequest#open()
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=xml	<?xml-stylesheet?> (CSS)
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=base-href	<base href>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { background-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { border-image-source:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <link> (utf-8) #<id> { cursor:<url>, pointer }
@@ -8474,38 +8427,18 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id> { display:list-item; list-style-image:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> #<id>::before { content:<url> }
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=css	CSS <style> @font-face { font-family:<id>; src:<url> } #<id> { font-family:<id> }
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.pushState
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history	history.replaceState
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=hyperlink-search	<a>.search
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=hyperlink-search	<area>.search
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=loading	*
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=nested-browsing	*
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <button formaction>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <form action>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=submit	submit form <input formaction>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <a>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <feImage>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <image>
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=svg	SVG <use>
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=window-open	window.open()
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=workers	SharedWorker constructor
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=workers	Worker constructor
-html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xhr	XMLHttpRequest#open()
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xml	<?xml-stylesheet?> (CSS)
-html/infrastructure/urls/terminology-0/document-base-url-about-srcdoc.https.window.js	allow-same-origin
-html/infrastructure/urls/terminology-0/document-base-url-about-srcdoc.https.window.js	disallow-same-origin
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
-html/infrastructure/urls/terminology-0/document-base-url.html	The base URL of an iframe srcdoc document with a <base> tag should be set by that tag.
-html/infrastructure/urls/terminology-0/document-base-url.html	The document base URL of a document containing one or more base elements with href attributes is the frozen base URL of the first base element in the document that has an href attribute, in tree order.
-html/infrastructure/urls/terminology-0/document-base-url.html	The fallback base URL of a document whose address is about:blank is the document base URL of the creator document.
-html/infrastructure/urls/terminology-0/document-base-url.html	The fallback base URL of an iframe srcdoc document is the document base URL of the document's browsing context's browsing context container's document.
-html/infrastructure/urls/terminology-0/document-base-url.html	about:blank with a base element.
-html/infrastructure/urls/terminology-0/multiple-base.sub.html	If there are multiple <base> elements, the document base URL is the frozen base URL of the first one that has an href attribute
 html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	*
 html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc navigated via a `javascript:` URL is treated like a normal about:srcdoc document
 html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc with URL changed by history.replaceState() is treated like a normal about:srcdoc document
-html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc with document.open() is treated like a normal about:srcdoc document
 html/semantics/disabled-elements/disabled-checkbox-click.html	Disabled checkbox does not change state when clicked
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled my-control.
@@ -8592,10 +8525,6 @@ html/semantics/document-metadata/interactions-of-styling-and-scripting/script-cr
 html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-match-block-script.html	Style element is script-blocking when media matches
 html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-not-match-does-not-block-script.html	Style element is not script-blocking when media doesn't match
 html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface's sheet attribute must return StyleSheet object; the disabled attribute must be same as the StyleSheet's disabled attribute
-html/semantics/document-metadata/the-base-element/base-data.html	Dynamically inserted first <base> has a data: URL so fallback is used
-html/semantics/document-metadata/the-base-element/base-data.html	First <base> has a data: URL so fallback is used
-html/semantics/document-metadata/the-base-element/base-javascript.html	Dynamically inserted first <base> has a javascript: URL so fallback is used
-html/semantics/document-metadata/the-base-element/base-javascript.html	First <base> has a javascript: URL so fallback is used
 html/semantics/document-metadata/the-base-element/base_about_blank.html	base element in about:blank document should resolve against its fallback base URI
 html/semantics/document-metadata/the-base-element/base_multiple.html	The attributes of the a element must be affected by the first base element
 html/semantics/document-metadata/the-base-element/base_srcdoc.html	base element in srcdoc document should resolve against its fallback base URI
@@ -8907,7 +8836,6 @@ html/semantics/forms/customizable-combobox/customizable-combobox-pointer-behavio
 html/semantics/forms/customizable-combobox/customizable-combobox-pointer-behavior.tentative.html	touch: activating an option in a combobox should set the text of the input element.
 html/semantics/forms/customizable-combobox/customizable-combobox-popover-exception.tentative.html	Datalist popover should not show when an exception is encountered when showing the popover.
 html/semantics/forms/customizable-combobox/datalist-popover.tentative.html	Focusing input should show datalist as a popover.
-html/semantics/forms/form-submission-0/action-encoding.html	Encoding of form action URL
 html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	*
 html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	Verifies that one form used to target multiple frames in succession navigates all of them.
 html/semantics/forms/form-submission-0/implicit-submission.optional.html	Submit event with a submit button
@@ -9020,7 +8948,6 @@ html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	max-conte
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	max-content content-box
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	min-content border-box
 html/semantics/forms/the-fieldset-element/fieldset-intrinsic-size.html	min-content content-box
-html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html	An action URL should be resolved relative to the document's base URL (not the document's URL)
 html/semantics/forms/the-form-element/form-nameditem.html	The form attribute should be taken into account for named getters (multiple elements)
 html/semantics/forms/the-input-element/change-set-value.html	Change event when restoring pre-focused value then setting it again
 html/semantics/forms/the-input-element/change-to-empty-value.html	Change event when clearing an input
@@ -10496,30 +10423,6 @@ html/webappapis/dynamic-markup-insertion/document-write/script_013.html	*
 html/webappapis/dynamic-markup-insertion/document-write/script_013.html	document.write
 html/webappapis/dynamic-markup-insertion/document-write/write-active-document.html	document.write only writes to active documents
 html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-style-attribute.html	Parsing of invalid style attribute
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-base.html	valid: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url-pushstate.html	valid: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	invalid XML: created using another iframe's parseHTMLUnsafe from this frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created normally
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created using another iframe's parseHTMLUnsafe from that frame
-html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-url.html	valid: created using another iframe's parseHTMLUnsafe from this frame
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/006.html	Cancelling error after document.open
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (XMLHttpRequest)
@@ -11960,8 +11863,6 @@ service-workers/service-worker/xhr-content-length.https.window.js	Synthetic resp
 service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response with bogus Content-Length header
 service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response with two Content-Length headers value larger than response body length
 service-workers/service-worker/xhr-content-length.https.window.js	Synthetic response without Content-Length header
-service-workers/service-worker/xhr-response-url.https.html	XHR Document should use the response URL
-service-workers/service-worker/xhr-response-url.https.html	XHR Document should use the response URL (generated response)
 service-workers/service-worker/xsl-base-url.https.html	base URL when service worker does respondWith(fetch(responseUrl))
 shadow-dom/Document-caretPositionFromPoint.tentative.html	document.caretPositionFromPoint() for a point after a forced break should return a CaretPosition at the specified location pointing to a textarea element which is the offsetNode.
 shadow-dom/Document-caretPositionFromPoint.tentative.html	document.caretPositionFromPoint() should return a CaretPosition at the specified location
@@ -13689,6 +13590,5 @@ workers/shared-worker-runtime-error-is-not-parse-error.html	Script parse error d
 workers/worker-performance.worker.js	Resource timing seems to work in workers
 workers/worker-request-animation-frame.html	*
 workers/worker-request-animation-frame.html	requestAnimationTime reports frame time relative to worker load
-workers/worker-url-encoding.html	Worker URL is parsed using document encoding
 xhr/formdata/constructor-formelement.html	test that FormData is correctly constructed from the form data set
 xhr/formdata/constructor-submitter-coordinate.html	The constructed FormData object should contain correct entries for Image Button submitter's dispatched coordinate

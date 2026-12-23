@@ -420,8 +420,7 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
     let url_arg = c.arg(2);
     if !url_arg.is_nullish() {
         let text = rstr(vm, &url_arg)?;
-        let base = base_url(&h, h.main());
-        let Ok(u) = Url::parse_with_base(&text, Some(&base)) else {
+        let Some(u) = crate::host::encoding_parse_url(&h, h.main(), &text) else {
             return throw(vm, "SecurityError", &format!("'{text}' is not a valid URL"));
         };
         if !can_rewrite(&h.url.borrow(), &u) {

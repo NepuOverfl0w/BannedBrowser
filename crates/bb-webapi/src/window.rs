@@ -599,8 +599,7 @@ fn navigate(vm: &mut Vm, to: &str) -> R {
 fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
     let h = host(vm)?;
     let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
-    let base = base_url(&source, source.main());
-    match bb_url::Url::parse_with_base(to, Some(&base)) {
+    match crate::host::encoding_parse_url(&source, source.main(), to).ok_or(()) {
         Ok(u) => {
             crate::frames::navigate_with(vm, &source, &h, u, replace, false);
             Ok(Value::Undefined)

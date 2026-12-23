@@ -3728,8 +3728,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         } else {
             method
         };
-        let base = base_url(&h, h.main());
-        let Ok(u) = Url::parse_with_base(&url, Some(&base)) else {
+        let Some(u) = crate::host::encoding_parse_url(&h, h.main(), &url) else {
             return throw(vm, "SyntaxError", &format!("'{url}' is not a valid URL"));
         };
         // XHR §3.5.1 open(): parsing captures the URL's blob URL entry.
