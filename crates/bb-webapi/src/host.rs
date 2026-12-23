@@ -357,8 +357,9 @@ pub enum CollKind {
     /// Element.style (the declarations of its style attribute).
     InlineStyle(NodeRef),
     /// getComputedStyle's read-only declarations: (element, its computed values when
-    /// getComputedStyle was called).
-    Computed(NodeRef, Vec<(String, String)>),
+    /// getComputedStyle was called, whether they follow the element's style; an invalid
+    /// pseudo-element argument's empty declarations don't).
+    Computed(NodeRef, Vec<(String, String)>, bool),
     /// A style or font-face rule's declarations (CSSOM `style`), by rule id.
     RuleStyle(u64),
     /// HTMLSelectElement.options (its list of options).

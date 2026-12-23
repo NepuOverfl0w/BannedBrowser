@@ -309,8 +309,8 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
         // CSSOM §9: the declarations are live, so they're the element's values now (those
         // from when getComputedStyle was called when its document is busy or isn't the
         // window's).
-        CollKind::Computed(n, v) => {
-            let fresh = (n.doc == h.main())
+        CollKind::Computed(n, v, live) => {
+            let fresh = (*live && n.doc == h.main())
                 .then(|| {
                     h.docs
                         .try_borrow()
@@ -561,13 +561,83 @@ pub fn get_computed_style(vm: &mut Vm, c: NativeCall) -> R {
     if !is_el {
         return vm.type_error("getComputedStyle: parameter 1 is not an Element");
     }
+    // CSSOM §9 step 3: a pseudo-element argument that doesn't parse, or names one that
+    // isn't supported, gets an empty declaration block.
+    let pseudo = match c.arg(1) {
+        Value::Undefined | Value::Null => String::new(),
+        v => rstr(vm, &v)?,
+    };
+    if !pseudo_element_arg_ok(&pseudo) {
+        return collection(vm, &h, CollKind::Computed(n, Vec::new(), false), None);
+    }
     let values = if n.doc == h.main() {
         let docs = h.docs.borrow();
         h.embedder.computed_style(&docs[h.main() as usize], n.id)
     } else {
         Vec::new()
     };
-    collection(vm, &h, CollKind::Computed(n, values), None)
+    collection(vm, &h, CollKind::Computed(n, values, true), None)
+}
+
+/// CSSOM §9 getComputedStyle step 3: whether `arg` is no pseudo-element (empty, or not
+/// starting with a colon, which is ignored), a legacy single-colon one (`:before`,
+/// `:after`, `:first-line`, `:first-letter`), or a `<pseudo-element-selector>` naming a
+/// pseudo-element that getComputedStyle supports (`::part()` and `::slotted()` aren't).
+fn pseudo_element_arg_ok(arg: &str) -> bool {
+    use bb_css::parser::Cv;
+    use bb_css::tokenizer::Token;
+    if !arg.starts_with(':') {
+        return true;
+    }
+    let legacy = ["before", "after", "first-line", "first-letter"];
+    let Some(rest) = arg.strip_prefix("::") else {
+        return legacy.iter().any(|l| arg[1..].eq_ignore_ascii_case(l));
+    };
+    if rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+        return false;
+    }
+    let mut cvs = bb_css::parser::parse_component_values(rest);
+    while cvs.last().is_some_and(|c| c.is_ws()) {
+        cvs.pop();
+    }
+    let ident = |cv: &[&Cv]| matches!(cv, [Cv::Token(Token::Ident(_))]);
+    match cvs.as_slice() {
+        [Cv::Token(Token::Ident(n))] => matches!(
+            n.to_ascii_lowercase().as_str(),
+            "before"
+                | "after"
+                | "marker"
+                | "first-line"
+                | "first-letter"
+                | "placeholder"
+                | "selection"
+                | "backdrop"
+                | "file-selector-button"
+                | "target-text"
+                | "spelling-error"
+                | "grammar-error"
+                | "view-transition"
+                | "details-content"
+                | "checkmark"
+                | "picker-icon"
+                | "cue"
+        ),
+        [Cv::Function(f, args)] => {
+            let args: Vec<&Cv> = args.iter().filter(|c| !c.is_ws()).collect();
+            match f.to_ascii_lowercase().as_str() {
+                "highlight"
+                | "view-transition-group"
+                | "view-transition-image-pair"
+                | "view-transition-old"
+                | "view-transition-new" => ident(&args),
+                "picker" => {
+                    matches!(args.as_slice(), [Cv::Token(Token::Ident(s))] if s.eq_ignore_ascii_case("select"))
+                }
+                _ => false,
+            }
+        }
+        _ => false,
+    }
 }
 
 // ---- geometry ----

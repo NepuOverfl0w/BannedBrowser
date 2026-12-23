@@ -1072,6 +1072,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `getComputedStyle()` with a pseudo-element argument that doesn't parse or isn't
+  supported (`::part()`, `::slotted()`, `::highlight` without a name…) returns an empty
+  declaration block (CSSOM §9), not the element's style.
 - The CSSOM's style sheet, rule and list objects stay alive while script can reach them
   through the page (the collector didn't see the store's cache).
 - `getComputedStyle()` returns a live object: its values follow later style changes.

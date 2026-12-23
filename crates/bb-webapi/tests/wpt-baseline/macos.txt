@@ -1034,36 +1034,9 @@ css/cssom/getComputedStyle-pointerEvents.html	Child element inherits the pointer
 css/cssom/getComputedStyle-pointerEvents.html	Parent element returns the directly specified value for pointerEvents
 css/cssom/getComputedStyle-property-order.html	Computed style properties should be sorted lexicographically
 css/cssom/getComputedStyle-pseudo-checkmark.html	Resolution of width is correct for pseudo-element (due to double-colon)
-css/cssom/getComputedStyle-pseudo-checkmark.html	Resolution of width is correct when pseudo-element argument is ignored (due to single-colon)
 css/cssom/getComputedStyle-pseudo-picker-icon.html	Resolution of width is correct for pseudo-element (due to double-colon)
-css/cssom/getComputedStyle-pseudo-picker-icon.html	Resolution of width is correct when pseudo-element argument is ignored (due to single-colon)
 css/cssom/getComputedStyle-pseudo-picker.html	::picker(select) on non-select element resolves the style
 css/cssom/getComputedStyle-pseudo-picker.html	::picker(select) returns picker element style
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: ::picker
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: ::picker( )
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: ::picker()
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: ::picker(div)
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: ::picker(select)a
-css/cssom/getComputedStyle-pseudo-picker.html	Invalid pseudo-element should return empty style: :picker(select)
-css/cssom/getComputedStyle-pseudo-shadow.html	getComputedStyle() returns an empty declaration for ::part(foo)
-css/cssom/getComputedStyle-pseudo-shadow.html	getComputedStyle() returns an empty declaration for ::slotted(foo)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::before(test)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight (name)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight(
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight($)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight()
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight(1)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::highlight(name)a
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::view-transition-group(*)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::view-transition-image-pair(*)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::view-transition-new(*)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: ::view-transition-old(*)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: :highlight(name)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: :view-transition-group(name)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: :view-transition-image-pair(name)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: :view-transition-new(name)
-css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should not parse: :view-transition-old(name)
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight( n\61me )
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight( name
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight( name 
@@ -1073,7 +1046,6 @@ css/cssom/getComputedStyle-pseudo.html	::file-selector-button resolves to the fi
 css/cssom/getComputedStyle-pseudo.html	Dynamically change to display: contents on pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	Item-based blockification of nonexistent pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	Item-based blockification of pseudo-elements
-css/cssom/getComputedStyle-pseudo.html	Prefixed ::-webkit-file-upload-button does not resolve in getComputedStyle
 css/cssom/getComputedStyle-pseudo.html	Pseudo-elements can use the full range of CSS syntax
 css/cssom/getComputedStyle-pseudo.html	Resolution of nonexistent pseudo-element styles
 css/cssom/getComputedStyle-pseudo.html	Resolution of pseudo-element styles in display: none elements
@@ -1093,7 +1065,6 @@ css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known ident
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-image-pair(name)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-new(name)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-old(name)
-css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	display: contents on pseudo-elements
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-block-end-color' is the used value
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-block-start-color' is the used value
