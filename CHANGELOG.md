@@ -123,6 +123,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Timed text tracks (HTML §4.8.11.11, WebVTT): `textTracks` and `addTextTrack()`,
+  TextTrackList (`addtrack`, `removetrack`, `change`), TextTrack (`mode`, `cues`,
+  `activeCues`, `addCue()`, `removeCue()`), TextTrackCueList, VTTCue with its settings and
+  `getCueAsHTML()`, VTTRegion, and `<track>` elements: their tracks, automatic selection of
+  `default` tracks, `readyState`, and loading their WebVTT files through Fetch (`load` or
+  `error`). The WebVTT parser reads cues, timings, settings and cue text markup (WebVTT §6);
+  regions and style blocks are read past. No cue becomes active without a media timeline.
 - Media elements' DOM interface without playback (HTML §4.8.11): network and ready states,
   the media element load algorithm and the resource selection algorithm (with "await a
   stable state" at the microtask checkpoint), `play()`, `pause()` and their promises,

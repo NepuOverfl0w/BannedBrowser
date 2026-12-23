@@ -567,10 +567,19 @@ pub(crate) fn is_list(class: u32) -> bool {
         || class == C::CSSRuleList as u32
         || class == C::MediaList as u32
         || class == C::CSSKeyframesRule as u32
+        || class == C::TextTrackList as u32
+        || class == C::TextTrackCueList as u32
 }
 
 /// The items of list object `id` of `class` (a CSSKeyframesRule's are its keyframes).
 fn class_items(vm: &mut Vm, h: &Host, class: u32, id: u64) -> JsResult<Vec<Value>> {
+    // The text track lists share these hooks (HTML §4.8.11.11.5).
+    if class == C::TextTrackList as u32 {
+        return crate::text_track::list_items(vm, id);
+    }
+    if class == C::TextTrackCueList as u32 {
+        return crate::text_track::cue_list_items(vm, id);
+    }
     if class == C::CSSKeyframesRule as u32 {
         let ids = h.cssom.borrow().rule_list(List::RuleRules(id));
         return Ok(ids.into_iter().map(|r| rule_value(vm, h, r)).collect());

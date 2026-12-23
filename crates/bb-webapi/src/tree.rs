@@ -310,6 +310,7 @@ fn insert_steps(
     {
         let roots: Vec<NodeId> = inserted.iter().map(|n| n.id).collect();
         crate::media::inserted(vm, h, parent.doc, &roots, true);
+        crate::text_track::inserted(vm, h, parent.doc, &roots, true)?;
     }
     // HTML §4.12.1 "node insertion steps": connected script elements are prepared (in tree
     // order); a script whose text was added to a connected script element is too.
@@ -576,6 +577,7 @@ fn remove_steps(vm: &mut Vm, h: &Host, node: NodeRef, suppress: bool) -> JsResul
     crate::popover::removed(h, node);
     crate::dialog::removed(h, node);
     crate::media::removed(vm, h, node)?;
+    crate::text_track::removed(vm, h, parent, node)?;
     // Fullscreen §2 "removing steps".
     if let Some(rc) = vm.realm_host::<Host>(h.frames.borrow().realm) {
         crate::fullscreen::removed(vm, &rc, node)?;

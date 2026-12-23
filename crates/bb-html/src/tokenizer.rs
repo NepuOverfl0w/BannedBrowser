@@ -2078,6 +2078,56 @@ impl Tokenizer {
     }
 }
 
+/// HTML §13.2.5.72 "character reference state" with no additional allowed character, for
+/// input just after an `&` (WebVTT cue text uses it): the characters a reference at the
+/// start of `input` stands for and how many characters it took, or None when there isn't
+/// one (the `&` is then itself).
+pub fn consume_char_ref(input: &[char]) -> Option<(String, usize)> {
+    match input.first()? {
+        '#' => {
+            let hex = matches!(input.get(1), Some('x' | 'X'));
+            let start = if hex { 2 } else { 1 };
+            let mut i = start;
+            let mut code: u32 = 0;
+            while let Some(c) = input.get(i) {
+                let d = if hex { c.to_digit(16) } else { c.to_digit(10) };
+                let Some(d) = d else { break };
+                code = code.saturating_mul(if hex { 16 } else { 10 }).saturating_add(d);
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            if input.get(i) == Some(&';') {
+                i += 1;
+            }
+            let mut errors = 0;
+            Some((numeric_char_ref_value(code, &mut errors).to_string(), i))
+        }
+        c if c.is_ascii_alphanumeric() => {
+            let mut best: Option<(usize, &'static str)> = None;
+            let mut prefix = String::new();
+            let (mut lo, mut hi) = (0usize, ENTITIES.len());
+            for (k, &c) in input.iter().take(32).enumerate() {
+                prefix.push(c);
+                let slice = &ENTITIES[lo..hi];
+                let start = slice.partition_point(|(n, _)| *n < prefix.as_str());
+                let end = slice[start..].partition_point(|(n, _)| n.starts_with(prefix.as_str()));
+                if end == 0 {
+                    break;
+                }
+                lo += start;
+                hi = lo + end;
+                if ENTITIES[lo].0 == prefix {
+                    best = Some((k + 1, ENTITIES[lo].1));
+                }
+            }
+            best.map(|(len, chars)| (chars.to_string(), len))
+        }
+        _ => None,
+    }
+}
+
 /// HTML §13.2.5.80 numeric character reference end state: map the code.
 fn numeric_char_ref_value(code: u32, errors: &mut usize) -> char {
     if code == 0 || code > 0x10FFFF || (0xD800..=0xDFFF).contains(&code) {
@@ -2111,6 +2161,17 @@ mod tests {
             v.push(tok);
         }
         v
+    }
+
+    #[test]
+    fn character_references_at_the_start_of_input() {
+        let chars = |s: &str| s.chars().collect::<Vec<_>>();
+        assert_eq!(consume_char_ref(&chars("amp;x")), Some(("&".into(), 4)));
+        assert_eq!(consume_char_ref(&chars("lt")), Some(("<".into(), 2)));
+        assert_eq!(consume_char_ref(&chars("#x41;")), Some(("A".into(), 5)));
+        assert_eq!(consume_char_ref(&chars("#128;")), Some(("\u{20AC}".into(), 5)));
+        assert_eq!(consume_char_ref(&chars(" x")), None);
+        assert_eq!(consume_char_ref(&chars("zzz;")), None);
     }
 
     #[test]

@@ -652,6 +652,8 @@ pub struct Nodes {
     pub cssom: RefCell<crate::cssom::Store>,
     /// Media elements' states (HTML §4.8.11).
     pub media: RefCell<crate::media::Media>,
+    /// Text tracks and cues (HTML §4.8.11.11).
+    pub text_tracks: RefCell<crate::text_track::TextTracks>,
     /// Ranges' boundary points, by the objects' payloads (DOM §5).
     pub ranges: RefCell<Vec<crate::range::RangeData>>,
     /// NodeIterators' and TreeWalkers' states (DOM §6).
@@ -739,6 +741,7 @@ impl Nodes {
         // The CSSOM's sheets, rules and lists keep their identity for the page's life.
         self.cssom.borrow().trace(out);
         self.media.borrow().trace(out);
+        self.text_tracks.borrow().trace(out);
         let listeners = self.listeners.borrow();
         let target_live =
             |k: &ObjRef| listeners.get(k).and_then(|ls| ls.first()).is_none_or(|l| live.realm(l.realm));
@@ -843,6 +846,7 @@ impl Host {
             mo: RefCell::default(),
             cssom: RefCell::default(),
             media: RefCell::default(),
+            text_tracks: RefCell::default(),
             ranges: RefCell::default(),
             traversers: RefCell::default(),
             xml_documents: RefCell::default(),
@@ -1036,6 +1040,7 @@ impl Host {
                 crate::net::Pending::Image(..)
                 | crate::net::Pending::Script(..)
                 | crate::net::Pending::Style(..)
+                | crate::net::Pending::Track(..)
                 | crate::net::Pending::Preload(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }
@@ -1250,6 +1255,11 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::TimeRanges,
         C::AudioTrackList,
         C::VideoTrackList,
+        C::TextTrackList,
+        C::TextTrack,
+        C::TextTrackCueList,
+        C::TextTrackCue,
+        C::VTTRegion,
         C::DOMImplementation,
         C::AbstractRange,
         C::NodeIterator,

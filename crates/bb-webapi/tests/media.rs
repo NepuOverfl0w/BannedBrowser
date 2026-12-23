@@ -130,3 +130,68 @@ fn volume_rates_and_pause() {
     "#,
     );
 }
+
+#[test]
+fn text_tracks_cues_and_cue_html() {
+    let mut window = window();
+    run(
+        &mut window,
+        r#"
+        var v = document.createElement('video'), added = 0;
+        v.textTracks.onaddtrack = e => { added += e.track === t ? 1 : 0; };
+        var t = v.addTextTrack('captions', 'English', 'en');
+        var late = new VTTCue(5, 6, 'late'), early = new VTTCue(1, 2, '<v Joe>hi</v> <i.x>there</i><00:00:01.500>!');
+        t.addCue(late); t.addCue(early);
+        early.id = 'e';
+        var threw = [];
+        try { v.addTextTrack('bogus'); } catch (e) { threw.push(e.name); }
+        try { t.removeCue(new VTTCue(0, 1, '')); } catch (e) { threw.push(e.name); }
+        try { early.size = 101; } catch (e) { threw.push(e.name); }
+        try { early.endTime = NaN; } catch (e) { threw.push(e.name); }
+        early.endTime = Infinity;
+        early.align = 'bogus';
+        var region = new VTTRegion();
+        try { region.width = -1; } catch (e) { threw.push(e.name); }
+        var frag = early.getCueAsHTML();
+    "#,
+    );
+    check(
+        &mut window,
+        r#"
+        added === 1 && v.textTracks.length === 1 && v.textTracks[0] === t && t.mode === 'hidden' &&
+          t.kind === 'captions' && t.label === 'English' && t.language === 'en' &&
+          t.cues.length === 2 && t.cues[0] === early && t.cues.getCueById('e') === early &&
+          early.track === t && early.endTime === Infinity && early.align === 'center' &&
+          early.line === 'auto' && region.lines === 3 && t.activeCues.length === 0 &&
+          threw.join() === 'TypeError,NotFoundError,IndexSizeError,TypeError,IndexSizeError' &&
+          frag instanceof DocumentFragment && frag.firstChild.localName === 'span' &&
+          frag.firstChild.title === 'Joe' && frag.childNodes[2].className === 'x' &&
+          frag.lastChild.previousSibling.nodeType === Node.PROCESSING_INSTRUCTION_NODE &&
+          frag.lastChild.previousSibling.data === '00:00:01.500'
+    "#,
+    );
+}
+
+#[test]
+fn track_elements_have_disabled_tracks_until_selected() {
+    let mut window = window();
+    run(
+        &mut window,
+        r#"
+        var v = document.createElement('video');
+        var a = document.createElement('track'); a.kind = 'subtitles';
+        var b = document.createElement('track'); b.kind = 'bogus'; b.default = true;
+        var c = document.createElement('track'); c.kind = 'captions'; c.default = true;
+        v.append(a, b, c);
+        document.body.appendChild(v);
+    "#,
+    );
+    check(
+        &mut window,
+        r#"
+        v.textTracks.length === 3 && a.track.mode === 'disabled' && a.track.cues === null &&
+          b.track.kind === 'metadata' && b.track.mode === 'hidden' && c.track.mode === 'showing' &&
+          a.readyState === HTMLTrackElement.NONE
+    "#,
+    );
+}

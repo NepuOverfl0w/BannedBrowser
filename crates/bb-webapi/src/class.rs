@@ -157,6 +157,12 @@ interfaces! {
     VideoTrackList: EventTarget;
     AudioTrack: None;
     VideoTrack: None;
+    TextTrackList: EventTarget;
+    TextTrack: EventTarget;
+    TextTrackCueList: None;
+    TextTrackCue: EventTarget;
+    VTTCue: TextTrackCue;
+    VTTRegion: None;
     StyleSheet: None;
     CSSStyleSheet: StyleSheet;
     StyleSheetList: None;
@@ -468,6 +474,8 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
     Some(match c {
         C::EventTarget => (crate::events::event_target_ctor, 0),
         C::CSSStyleSheet => (crate::cssom::sheet_ctor, 0),
+        C::VTTCue => (crate::text_track::vtt_cue_ctor, 3),
+        C::VTTRegion => (crate::text_track::vtt_region_ctor, 0),
         C::Event => (crate::events::event_ctor, 1),
         C::CustomEvent => (crate::events::custom_event_ctor, 1),
         C::UIEvent | C::MouseEvent | C::KeyboardEvent | C::FocusEvent | C::ErrorEvent => {
@@ -851,8 +859,19 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::HTMLMediaElement => {
             crate::media::setup_media_element(vm, proto, ctor);
+            crate::text_track::setup_media(vm, proto);
             crate::html::setup_element_interface(vm, c, proto);
         }
+        C::HTMLTrackElement => {
+            crate::text_track::setup_track_element(vm, proto, ctor);
+            crate::html::setup_element_interface(vm, c, proto);
+        }
+        C::TextTrackList => crate::text_track::setup_track_list(vm, proto),
+        C::TextTrack => crate::text_track::setup_track(vm, proto),
+        C::TextTrackCueList => crate::text_track::setup_cue_list(vm, proto),
+        C::TextTrackCue => crate::text_track::setup_cue(vm, proto),
+        C::VTTCue => crate::text_track::setup_vtt_cue(vm, proto),
+        C::VTTRegion => crate::text_track::setup_vtt_region(vm, proto),
         C::MediaError => crate::media::setup_media_error(vm, proto, ctor),
         C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
         C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),

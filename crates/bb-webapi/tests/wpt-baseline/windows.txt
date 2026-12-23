@@ -3602,7 +3602,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear getImageData
-html/canvas/element/manual/imagebitmap/createImageBitmap-premultiplyAlpha.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	Invalid Blob source should reject async
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a Blob source and invalid cropHeight should reject sync
@@ -7320,83 +7319,8 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onstorage
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunhandledrejection
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunload
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("track").track
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").addTextTrack("subtitles").cues
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").textTracks
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute activeCues
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute cues
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute id
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute inBandMetadataTrackDispatchType
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute kind
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute label
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute language
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute mode
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute oncuechange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: calling addCue(TextTrackCue) on document.createElement("track").track with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: calling removeCue(TextTrackCue) on document.createElement("track").track with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "activeCues" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "addCue(TextTrackCue)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "cues" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "id" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "inBandMetadataTrackDispatchType" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "kind" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "label" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "language" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "mode" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "oncuechange" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: document.createElement("track").track must inherit property "removeCue(TextTrackCue)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: operation addCue(TextTrackCue)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: operation removeCue(TextTrackCue)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack must be primary interface of document.createElement("track").track
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute endTime
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute id
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute onenter
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute onexit
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute pauseOnExit
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute startTime
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: attribute track
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCue interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: calling getCueById(DOMString) on document.createElement("video").addTextTrack("subtitles").cues with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: document.createElement("video").addTextTrack("subtitles").cues must inherit property "getCueById(DOMString)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: document.createElement("video").addTextTrack("subtitles").cues must inherit property "length" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList interface: operation getCueById(DOMString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackCueList must be primary interface of document.createElement("video").addTextTrack("subtitles").cues
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: attribute onaddtrack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: attribute onchange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: attribute onremovetrack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: calling getTrackById(DOMString) on document.createElement("video").textTracks with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: document.createElement("video").textTracks must inherit property "getTrackById(DOMString)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: document.createElement("video").textTracks must inherit property "length" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: document.createElement("video").textTracks must inherit property "onaddtrack" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: document.createElement("video").textTracks must inherit property "onchange" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: document.createElement("video").textTracks must inherit property "onremovetrack" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: operation getTrackById(DOMString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList must be primary interface of document.createElement("video").textTracks
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: attribute hasBeenActive
@@ -7580,20 +7504,9 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: docu
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation start()
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation stop()
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute loading
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute textTracks
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on document.createElement("audio") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on document.createElement("video") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on new Audio() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation addTextTrack(TextTrackKind, optional DOMString, optional DOMString)
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation play()
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentDocument
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentWindow
@@ -7617,22 +7530,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interfa
 html/dom/idlharness.https.html?include=HTML.+	HTMLStyleElement interface: attribute blocking
 html/dom/idlharness.https.html?include=HTML.+	HTMLTemplateElement interface: attribute htmlFor
 html/dom/idlharness.https.html?include=HTML.+	HTMLTemplateElement interface: document.createElement("template") must inherit property "htmlFor" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: attribute readyState
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: attribute track
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant ERROR on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant ERROR on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant LOADED on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant LOADED on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant LOADING on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant LOADING on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant NONE on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: constant NONE on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "ERROR" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "LOADED" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "LOADING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "NONE" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "readyState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLTrackElement interface: document.createElement("track") must inherit property "track" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: attribute videoHeight
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: attribute videoWidth
 html/dom/idlharness.https.html?include=HTML.+	HTMLVideoElement interface: document.createElement("video") must inherit property "videoHeight" with the proper type
@@ -8645,65 +8542,11 @@ html/semantics/embedded-content/media-elements/event_volumechange.html	adding/re
 html/semantics/embedded-content/media-elements/event_volumechange.html	adding/removing video muted content attribute will not fire volumechange
 html/semantics/embedded-content/media-elements/event_volumechange.html	setting audio.volume/muted before load will not fire volumechange
 html/semantics/embedded-content/media-elements/event_volumechange.html	setting video.volume/muted before load will not fire volumechange
-html/semantics/embedded-content/media-elements/historical.html	TextTrackCue constructor should not be supported
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack captions first arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack chapters first arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack descriptions first arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack foo and bar second and third arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack foo second arg, third arg omitted
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack metadata first arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack null second and third arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack subtitles first arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack undefined second and third arg
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/textTracks.html	HTMLMediaElement.textTracks
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/readyState.html	HTMLTrackElement.readyState default value
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/readyState.html	HTMLTrackElement.readyState values
-html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/track.html	HTMLTrackElement.track
 html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue associated with a track element to other track
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue to a track twice
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue to two different tracks
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a removed cue to a different track
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding an associated but removed cue to the same track
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/constants.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, after addCue()
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, changing order
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html	TextTrack.activeCues, adding cue during playback
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html	TextTrack.activeCues, video loading
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html	TextTrack.activeCues, video playing
 html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, default attribute
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, different modes
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, empty list
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, \u0000
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, addTextTrack
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, track element
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/label.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/language.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/mode.html	TextTrack.mode, correct value
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/mode.html	TextTrack.mode, wrong value
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/oncuechange.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/removeCue.html	TextTrack.removeCue(), cue from track element
-html/semantics/embedded-content/media-elements/interfaces/TextTrack/removeCue.html	TextTrack.removeCue(), two elementless tracks
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/constructor.html	TextTrackCue and VTTCue are separate interfaces
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/constructor.html	TextTrackCue constructor should not be supported
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/endTime.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/id.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onenter.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onexit.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/pauseOnExit.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/startTime.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/track.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, id a\u0000b
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, id foo
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, no 1
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, no id
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getter.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/length.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getTrackById.html	TextTrackList.getTrackById
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getter.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/length.html	*
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onaddtrack.html	TextTrackList.addEventListener/removeEventListener
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onaddtrack.html	TextTrackList.onaddtrack
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onremovetrack.html	TextTrackList.addEventListener/removeEventListener
-html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onremovetrack.html	TextTrackList.onremovetrack
-html/semantics/embedded-content/media-elements/interfaces/TrackEvent/constructor.html	TrackEvent constructor, two args
 html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set first) overrides preload "metadata"
 html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set first) overrides preload "none"
 html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set last) overrides preload "metadata"
@@ -8918,92 +8761,36 @@ html/semantics/embedded-content/media-elements/src_object_blob.html	HTMLMediaEle
 html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, failed to load
 html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, loaded
 html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, loading
-html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, not loaded
-html/semantics/embedded-content/media-elements/track/track-element/cors/003.html	track CORS: No CORS, same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/004.html	track CORS: No CORS, same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/005.html	track CORS: Anonymous, same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/006.html	track CORS: Anonymous, same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/007.html	track CORS: Use Credentials, same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/008.html	track CORS: Use Credentials, same-origin, with headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/009.html	track CORS: No CORS, not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/010.html	track CORS: Anonymous, not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/011.html	track CORS: Anonymous, not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/012.html	track CORS: Use Credentials, not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/013.html	track CORS: Use Credentials, not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/014.html	track CORS: No CORS, same-origin, no headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/015.html	track CORS: No CORS, same-origin, with headers, redirects to same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/016.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/017.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/018.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/019.html	track CORS: Use Credentials, same-origin, with headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/020.html	track CORS: Anonymous, not same-origin, no headers, redirects to same-origin, no headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/021.html	track CORS: Anonymous, not same-origin, with headers, redirects to same-origin, no headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/022.html	track CORS: Anonymous, not same-origin, with headers, redirects to same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/023.html	track CORS: Use Credentials, not same-origin, no headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/024.html	track CORS: Use Credentials, not same-origin, with headers, redirects to same-origin, no headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/025.html	track CORS: Use Credentials, not same-origin, with headers, redirects to same-origin, with headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/026.html	track CORS: No CORS, same-origin, with headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/027.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/028.html	track CORS: Anonymous, same-origin, with headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/029.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/030.html	track CORS: Use Credentials, same-origin, with headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/031.html	track CORS: Anonymous, not same-origin, no headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/032.html	track CORS: Anonymous, not same-origin, with headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/033.html	track CORS: Anonymous, not same-origin, with headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/034.html	track CORS: Use Credentials, not same-origin, no headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/035.html	track CORS: Use Credentials, not same-origin, with headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/036.html	track CORS: Use Credentials, not same-origin, with headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/037.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, no headers, redirects to same-origin, no headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/038.html	track CORS: Anonymous, same-origin, with headers, redirects to not same-origin, with headers, redirects to same-origin, with headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/039.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, with headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/040.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, no headers, redirects to same-origin, no headers
 html/semantics/embedded-content/media-elements/track/track-element/cors/041.html	track CORS: Use Credentials, same-origin, with headers, redirects to not same-origin, with headers, redirects to same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/042.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, with headers, redirects to same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/043.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/044.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, with headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/045.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, no headers
-html/semantics/embedded-content/media-elements/track/track-element/cors/046.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/no-cuechange-before-play.html	*
 html/semantics/embedded-content/media-elements/track/track-element/no-cuechange-before-play.html	Ensure that the 'cuechange' event is not fired before video playback has begun.
-html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, add cue, change mode to disabled, set src
-html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, add cue, set src
-html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, set src, add cue, change src
-html/semantics/embedded-content/media-elements/track/track-element/src-empty-string.html	*
-html/semantics/embedded-content/media-elements/track/track-element/src-empty-string.html	Setting HTMLTrackElement.src to the empty string fires 'error' and sets readyState to ERROR
 html/semantics/embedded-content/media-elements/track/track-element/track-active-cues.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-active-cues.html	Ensure that no text track cues are active after the video is unloaded
-html/semantics/embedded-content/media-elements/track/track-element/track-add-remove-cue.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-add-remove-cue.html	TextTrack's addCue and removeCue
 html/semantics/embedded-content/media-elements/track/track-element/track-add-track.html	'addtrack' event is fired when a TextTrack is created
-html/semantics/embedded-content/media-elements/track/track-element/track-addtrack-kind.html	addTextTrack() only accepts known "kind" values
-html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Check getTrackById method
-html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Check the track elements
-html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Count track list
-html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track fails to load from a blob: URL revoked before src is set
 html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track loads from a blob: URL
 html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track loads from a blob: URL revoked after src is set
-html/semantics/embedded-content/media-elements/track/track-element/track-change-event.html	A 'change' event is fired when a TextTrack's mode changes
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-empty.html	Invoke getCueAsHTML() on an empty cue
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-inline.html	Add a track and change its mode through JS
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable-fragment.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable-fragment.html	Cue fragment is mutable
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable.html	Modifying attributes of a VTTCue
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-duration.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-duration.html	Enter, Exit events for a cue with negative duration
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp-events.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp-events.html	Enter, Exit events for cues with negative timestamps
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp.html	Negative timestamps
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, after re-insertion.
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, decreasing start times.
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times with endTime mutations.
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times with startTime mutations.
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times.
-html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start times varying end times.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-empty-cue.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-empty-cue.html	Empty cues
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-add-new-track.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-add-new-track.html	Adding a new track with a cue during playback should fire events
-html/semantics/embedded-content/media-elements/track/track-element/track-cues-cuechange-dynamically-created-track-element.html	'cuechange' event on dynamically created track element
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-cuechange-dynamically-created-track-element.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-cuechange.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-enter-exit.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-enter-seeking.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed-no-immediate-events.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed-no-immediate-events.html	Adding a missed cue during playback should not fire events
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed.html	Events are triggered for missed (skipped) cues during normal playback
@@ -9013,122 +8800,32 @@ html/semantics/embedded-content/media-elements/track/track-element/track-cues-se
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-seeking.html	TextTrack's activeCues are indexed and updated during video playback
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-sorted-before-dispatch.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-cues-sorted-before-dispatch.html	All events are triggered in chronological order
-html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL No CORS
-html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL anonymous
-html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL use-credentials
-html/semantics/embedded-content/media-elements/track/track-element/track-default-attribute.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-default-attribute.html	A track with the "default" attribute loads automatically
 html/semantics/embedded-content/media-elements/track/track-element/track-default-load-timer-during-parser-block.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-delete-during-setup.html	Track deletion during setup
+html/semantics/embedded-content/media-elements/track/track-element/track-disabled-addcue.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-disabled-addcue.html	Adding cues to a disabled text track
+html/semantics/embedded-content/media-elements/track/track-element/track-disabled.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-disabled.html	Disabling a track
-html/semantics/embedded-content/media-elements/track/track-element/track-element-dom-change.html	Simple DOM mutations with track element
 html/semantics/embedded-content/media-elements/track/track-element/track-element-src-aborted-load.html	HTMLTrackElement 'src' attribute changed, load pending
-html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change-error.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change-error.html	HTMLTrackElement 'src' attribute mutations
-html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change.html	HTMLTrackElement 'src' attribute mutations
-html/semantics/embedded-content/media-elements/track/track-element/track-id.html	TextTrack "id" attribute
 html/semantics/embedded-content/media-elements/track/track-element/track-insert-after-load.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-insert-after-load.html	Inserting a track element immediately after video load
-html/semantics/embedded-content/media-elements/track/track-element/track-large-timestamp.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-large-timestamp.html	Very large timestamp is parsed correctly
-html/semantics/embedded-content/media-elements/track/track-element/track-load-error-readyState.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-load-error-readyState.html	Error event on HTMLTrackElement and ERROR readyState on TextTrack
-html/semantics/embedded-content/media-elements/track/track-element/track-load-from-element-readyState.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-load-from-element-readyState.html	Load event on HTMLTrackElement and LOADED readyState on TextTrack when src is set on the element
-html/semantics/embedded-content/media-elements/track/track-element/track-load-from-src-readyState.html	Load event on HTMLTrackElement and LOADED readyState on TextTrack when src is set from JavaScript
 html/semantics/embedded-content/media-elements/track/track-element/track-mode-disabled.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-mode-disabled.html	Cues are properly removed from the active cue list when their track changes mode to disabled
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-not-changed-by-new-track.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-mode-not-changed-by-new-track.html	A track appended after the initial track configuration does not change other tracks
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-triggers-loading.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-mode-triggers-loading.html	A "metadata" track does not load automatically, but it does load when the mode is changed
-html/semantics/embedded-content/media-elements/track/track-element/track-mode.html	TextTrack mode attribute
-html/semantics/embedded-content/media-elements/track/track-element/track-node-add-remove.html	Add and remove track node
+html/semantics/embedded-content/media-elements/track/track-element/track-mode.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-active-cue.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-active-cue.html	Removing an active cue
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-by-setting-innerHTML.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-by-setting-innerHTML.html	Removing a track by setting video.innerHTML doesn't crash
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-insert-ready-state.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-insert-ready-state.html	Attaching a media element again to the document, having a child track that failed loading doesn't block video from playing
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-track-inband.html	*
 html/semantics/embedded-content/media-elements/track/track-element/track-remove-track-inband.html	Tests that the 'removetrack' event is NOT fired for inband TextTrack on a failed load.
-html/semantics/embedded-content/media-elements/track/track-element/track-remove-track.html	Tests that the 'removetrack' event is fired when an out-of-band TextTrack is removed.
 html/semantics/embedded-content/media-elements/track/track-element/track-selection-metadata.html	Multiple 'metadata' tracks with 'default'
-html/semantics/embedded-content/media-elements/track/track-element/track-selection-parser-adoption-agency.html	Removing audio from the stack of open elements honors user preferences for automatic text track selection.
-html/semantics/embedded-content/media-elements/track/track-element/track-selection-parser-adoption-agency.html	Removing video from the stack of open elements honors user preferences for automatic text track selection.
 html/semantics/embedded-content/media-elements/track/track-element/track-selection-task-order.html	HTMLTrackElement Text Track Selection Task Order
-html/semantics/embedded-content/media-elements/track/track-element/track-text-track-cue-list.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-text-track-cue-list.html	TextTrackCueList functionality: length, operator[], and getCueById()
-html/semantics/embedded-content/media-elements/track/track-element/track-texttracks.html	TextTracks in a TextTrackList are kept in the correct order
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-align-positioning.html	Cue text position and alignment from settings
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-align-text-line-position.html	Cue alignment, line and text position from settings
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment-ltr.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	Check cues from resources/cues-no-separation.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	Check cues from resources/cues.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-bom.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-bom.html	Parser properly ignores a UTF-8 BOM character at the beginning of a file and all other cues are properly parsed
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-class-markup.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	Check cues from resources/cue-id-error.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	Check cues from resources/cue-id.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	Check cues from resources/cue-no-id-error.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	Check cues from resources/cue-no-id.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-cuetext.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-header.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-note.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	Check cues from resources/cue-size-align-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	Check cues from resources/cue-size-align.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	Check cues from resources/cue-size-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	Check cues from resources/cue-size.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-degenerate-cues.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-degenerate-cues.html	Check cues from resources/degenerate-cues.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-empty-cue.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-empty-cue.html	Check cues from resources/empty-cue.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	Check cues from resources/entities-wrong.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	Check cues from resources/entities.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-header-checks.html	Check handling of header lengths and name
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-header-comment.html	Optional comment area under the "WEBVTT" file header is properly ignored and also, default settings and styling are currently ignored (treated as faulty cues)
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-interspersed-non-cue.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-interspersed-non-cue.html	Check cues from resources/interspersed-non-cue.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-line-position.html	Cue line position from settings
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-magic-header.html	Magic file header "WEBVTT" leads to the file properly recognized as a WebVTT file
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-markup.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-newlines.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-newlines.html	A cue with no newline at eof is parsed properly
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-no-timings.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-no-timings.html	Cue without timings are ignored
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning-ltr.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	Check cues from resources/settings-bad-separation.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	Check cues from resources/settings.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	Check cues from resources/timestamp-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	Check cues from resources/timestamp.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-hour.html	Cue timings and various syntax errors in timings, with hours
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-no-hours.html	Cue timings and various syntax errors in timings, without hours
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-whitespace.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-whitespace.html	Check cues from resources/timings-whitespace.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-unsupported-markup.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-unsupported-markup.html	Check cues from resources/unsupported-markup.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-utf8.html	UTF-8 encoded characters are recognized properly and different encodings (iconv) are not recognized as a WebVTT file
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign-ltr.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	*
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	Check cues from resources/voice-bad.vtt
-html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	Check cues from resources/voice.vtt
-html/semantics/embedded-content/media-elements/track/track-element/vtt-cue-float-precision.html	Float precision of VTTCue attributes line, position and size, stored as floats
 html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio.muted reflects an extreme playbackRate
 html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio.muted reflects an extreme playbackRate after the muted setter
 html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio: playbackRate does not unmute an element muted via the muted setter
@@ -12167,13 +11864,7 @@ service-workers/service-worker/update-registration-with-type.https.html	Update t
 service-workers/service-worker/update-registration-with-type.https.html	Update the registration with a different script type (module => classic) and with a same main script. Expect evaluation failed.
 service-workers/service-worker/update.https.html	update() should fail when the pending uninstall flag is set.
 service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with approved cors request should not load
-service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with no-cors request should not load
-service-workers/service-worker/webvtt-cross-origin.https.html	cross-origin text track with rejected cors request should not load
-service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track should load
-service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects cross-origin should not load
-service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects same-origin should load
 service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects to a cross-origin text track with approved cors should not load
-service-workers/service-worker/webvtt-cross-origin.https.html	same-origin text track that redirects to a cross-origin text track with rejected cors should not load
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="", origin A
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="no-referrer", origin A
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin A

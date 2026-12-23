@@ -173,6 +173,9 @@ pub enum Pending {
     /// A preload, prefetch or modulepreload link's fetch, for run `.1`: (link, run, link
     /// type (`preload::PRELOAD` and the like), a CORS request, destination, initiator type).
     Preload(NodeRef, u64, u8, bool, &'static str, &'static str),
+    /// A `<track>` element's WebVTT file, for run `.1` of its loading; `.2`: a CORS request
+    /// (its media element has a crossorigin attribute) (HTML §4.8.11.11.2).
+    Track(NodeRef, u64, bool),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -2167,7 +2170,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             RedirectMode::Follow,
             crate::frames::origin(h),
         ),
-        Pending::Style(_, _, cors, _) => (
+        Pending::Style(_, _, cors, _) | Pending::Track(_, _, cors) => (
             if *cors { "cors" } else { "no-cors" }.to_string(),
             RedirectMode::Follow,
             crate::frames::origin(h),
@@ -2178,6 +2181,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Script(..) => "script",
         Pending::Font(_) => "font",
         Pending::Style(..) => "style",
+        Pending::Track(..) => "track",
         Pending::Preload(_, _, _, _, destination, _) => destination,
         _ => "",
     };
@@ -2198,6 +2202,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Font(_) => "css",
         Pending::Style(_, _, _, true) => "css",
         Pending::Style(..) => "link",
+        Pending::Track(..) => "track",
         Pending::Preload(_, _, _, _, _, initiator) => initiator,
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
@@ -2815,6 +2820,11 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             };
             crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)
         }
+        // A CORS request's opaque response is a network error, and a no-cors one can't be
+        // read: either fails the track (HTML §4.8.11.11.2).
+        Pending::Track(n, generation, _) => {
+            crate::text_track::fetched(vm, h, n, generation, Err("opaque response".to_string()))
+        }
         Pending::Preload(n, generation, rel, cors, _, _) => {
             let result = match resp.body_error.clone() {
                 Some(e) => Err(e),
@@ -3190,6 +3200,11 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         Pending::Preload(n, generation, rel, ..) => {
             crate::preload::fetched(vm, h, n, generation, rel, result)?
         }
+        Pending::Track(n, generation, _) => {
+            let opaque = tainting == Some(crate::cors::Tainting::Opaque);
+            let result = if opaque { Err("opaque response".to_string()) } else { result };
+            crate::text_track::fetched(vm, h, n, generation, result)?
+        }
     }
     Ok(())
 }
@@ -3228,6 +3243,26 @@ pub fn start_style(
         crate::perf::set_render_blocking(h, id);
     }
     id
+}
+
+/// Start a `<track>` element's fetch (HTML §4.8.11.11.2 "start the track processing
+/// model"): `cors` is the media element's crossorigin state.
+pub fn start_track(vm: &mut Vm, h: &Host, url: Url, cors: Option<&str>, n: NodeRef, generation: u64) -> u64 {
+    let req = HttpRequest {
+        method: "GET".into(),
+        url,
+        headers: Vec::new(),
+        body: None,
+        credentials: cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: client_referrer(h),
+        referrer_policy: String::new(),
+        keepalive: false,
+        site_for_cookies: None,
+    };
+    start(vm, h, req, Pending::Track(n, generation, cors.is_some()), Value::Undefined)
 }
 
 /// Start a preload, prefetch or modulepreload link's fetch (HTML §4.6.7).
