@@ -143,6 +143,17 @@ pub trait Embedder {
     fn computed_style(&self, _doc: &Document, _node: NodeId) -> Vec<(String, String)> {
         Vec::new()
     }
+    /// The computed values of an element's pseudo-element (`pseudo`: "before", "after",
+    /// "marker", "first-line", "first-letter", "placeholder" or "selection"), or None when
+    /// the embedder can't compute that one (getComputedStyle then gives the element's).
+    fn computed_pseudo_style(
+        &self,
+        _doc: &Document,
+        _node: NodeId,
+        _pseudo: &str,
+    ) -> Option<Vec<(String, String)>> {
+        None
+    }
     /// An element's boxes (CSSOM View §6), if it has a layout box.
     fn box_info(&self, _doc: &Document, _node: NodeId) -> Option<BoxInfo> {
         None
@@ -326,6 +337,17 @@ pub enum TableColl {
     Cells,
 }
 
+/// What a getComputedStyle declaration block is the style of.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ComputedOf {
+    /// The element (or a pseudo-element the embedder can't compute, given the element's).
+    Element,
+    /// One of its pseudo-elements, by name ("before", "marker"…).
+    Pseudo(String),
+    /// Nothing: an invalid pseudo-element argument's empty block.
+    Nothing,
+}
+
 #[derive(Clone, Debug)]
 pub enum CollKind {
     /// Node.childNodes.
@@ -357,9 +379,8 @@ pub enum CollKind {
     /// Element.style (the declarations of its style attribute).
     InlineStyle(NodeRef),
     /// getComputedStyle's read-only declarations: (element, its computed values when
-    /// getComputedStyle was called, whether they follow the element's style; an invalid
-    /// pseudo-element argument's empty declarations don't).
-    Computed(NodeRef, Vec<(String, String)>, bool),
+    /// getComputedStyle was called, what they're the style of).
+    Computed(NodeRef, Vec<(String, String)>, ComputedOf),
     /// A style or font-face rule's declarations (CSSOM `style`), by rule id.
     RuleStyle(u64),
     /// HTMLSelectElement.options (its list of options).

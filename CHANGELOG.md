@@ -1072,6 +1072,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `getComputedStyle(element, "::before")` (and `::after`, `::marker`, `::first-line`,
+  `::first-letter`, `::selection`, `::placeholder`) gives the pseudo-element's own style,
+  whether or not it generates a box, not the element's (`Embedder::computed_pseudo_style`).
 - `getComputedStyle()` with a pseudo-element argument that doesn't parse or isn't
   supported (`::part()`, `::slotted()`, `::highlight` without a name…) returns an empty
   declaration block (CSSOM §9), not the element's style.

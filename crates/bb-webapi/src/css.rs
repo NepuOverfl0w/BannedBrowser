@@ -309,14 +309,9 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
         // CSSOM §9: the declarations are live, so they're the element's values now (those
         // from when getComputedStyle was called when its document is busy or isn't the
         // window's).
-        CollKind::Computed(n, v, live) => {
-            let fresh = (*live && n.doc == h.main())
-                .then(|| {
-                    h.docs
-                        .try_borrow()
-                        .ok()
-                        .map(|docs| h.embedder.computed_style(&docs[n.doc as usize], n.id))
-                })
+        CollKind::Computed(n, v, of) => {
+            let fresh = (*of != ComputedOf::Nothing && n.doc == h.main())
+                .then(|| h.docs.try_borrow().ok().map(|docs| computed_of(h, &docs[n.doc as usize], n.id, of)))
                 .flatten();
             fresh.as_ref().unwrap_or(v).iter().map(|(k, v)| (k.clone(), v.clone(), false)).collect()
         }
@@ -568,21 +563,45 @@ pub fn get_computed_style(vm: &mut Vm, c: NativeCall) -> R {
         v => rstr(vm, &v)?,
     };
     if !pseudo_element_arg_ok(&pseudo) {
-        return collection(vm, &h, CollKind::Computed(n, Vec::new(), false), None);
+        return collection(vm, &h, CollKind::Computed(n, Vec::new(), ComputedOf::Nothing), None);
     }
+    let of = match pseudo_name(&pseudo) {
+        Some(p) => ComputedOf::Pseudo(p),
+        None => ComputedOf::Element,
+    };
     let values = if n.doc == h.main() {
         let docs = h.docs.borrow();
-        h.embedder.computed_style(&docs[h.main() as usize], n.id)
+        computed_of(&h, &docs[h.main() as usize], n.id, &of)
     } else {
         Vec::new()
     };
-    collection(vm, &h, CollKind::Computed(n, values, true), None)
+    collection(vm, &h, CollKind::Computed(n, values, of), None)
+}
+
+/// The computed values of element `n` or its pseudo-element, from the embedder (which
+/// may not compute that pseudo-element: then the element's).
+fn computed_of(h: &Host, doc: &Document, n: bb_dom::NodeId, of: &ComputedOf) -> Vec<(String, String)> {
+    match of {
+        ComputedOf::Pseudo(p) => {
+            h.embedder.computed_pseudo_style(doc, n, p).unwrap_or_else(|| h.embedder.computed_style(doc, n))
+        }
+        ComputedOf::Element => h.embedder.computed_style(doc, n),
+        ComputedOf::Nothing => Vec::new(),
+    }
+}
+
+/// The lowercased name of a single-colon legacy or `::name` pseudo-element argument.
+fn pseudo_name(arg: &str) -> Option<String> {
+    let name = arg.strip_prefix("::").or_else(|| arg.strip_prefix(':'))?;
+    (!name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        .then(|| name.to_ascii_lowercase())
 }
 
 /// CSSOM §9 getComputedStyle step 3: whether `arg` is no pseudo-element (empty, or not
 /// starting with a colon, which is ignored), a legacy single-colon one (`:before`,
 /// `:after`, `:first-line`, `:first-letter`), or a `<pseudo-element-selector>` naming a
-/// pseudo-element that getComputedStyle supports (`::part()` and `::slotted()` aren't).
+/// pseudo-element that getComputedStyle supports (`::part()` and `::slotted()` aren't),
+/// with nothing around it.
 fn pseudo_element_arg_ok(arg: &str) -> bool {
     use bb_css::parser::Cv;
     use bb_css::tokenizer::Token;
@@ -596,10 +615,8 @@ fn pseudo_element_arg_ok(arg: &str) -> bool {
     if rest.starts_with(|c: char| c.is_ascii_whitespace()) {
         return false;
     }
-    let mut cvs = bb_css::parser::parse_component_values(rest);
-    while cvs.last().is_some_and(|c| c.is_ws()) {
-        cvs.pop();
-    }
+    // Whitespace before or after the pseudo-element makes it invalid too.
+    let cvs = bb_css::parser::parse_component_values(rest);
     let ident = |cv: &[&Cv]| matches!(cv, [Cv::Token(Token::Ident(_))]);
     match cvs.as_slice() {
         [Cv::Token(Token::Ident(n))] => matches!(

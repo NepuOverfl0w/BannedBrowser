@@ -678,6 +678,23 @@ impl Stylist {
         map
     }
 
+    /// The computed style of `node`'s pseudo-element `pe` (CSSOM §9 getComputedStyle),
+    /// whether or not it generates a box: its rules over the element's style in `map`.
+    /// None when the element has no style.
+    pub fn pseudo_style(
+        &self,
+        doc: &Document,
+        map: &StyleMap,
+        node: NodeId,
+        pe: PseudoElement,
+        env: &StyleEnv,
+    ) -> Option<ComputedStyle> {
+        let parent = map.get(node)?;
+        let root_fs = doc.document_element().and_then(|r| map.get(r)).map_or(16.0, |s| s.font_size);
+        let mut cand = Vec::new();
+        Some(self.compute_element(doc, node, parent, root_fs, env, &mut cand, Some(pe)))
+    }
+
     fn compute_element(
         &self,
         doc: &Document,

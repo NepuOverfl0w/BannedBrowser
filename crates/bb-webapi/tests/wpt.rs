@@ -128,7 +128,7 @@ struct TestEmbedder {
     fetch_rx: RefCell<std::sync::mpsc::Receiver<FixtureCompletion>>,
     /// The last document styled for getComputedStyle: (document address, generation, node
     /// count, its sheets' markup) and its styles.
-    styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap)>>,
+    styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap, bb_style::Stylist)>>,
     /// The test file's cookie jar (shared with its frames and workers).
     cookies: std::sync::Arc<Cookies>,
     /// Its document's URL and its top-level document's, for `document.cookie`.
@@ -243,6 +243,64 @@ impl TestEmbedder {
         }
         out
     }
+}
+
+impl TestEmbedder {
+    /// Run `f` with the document's styles (from bb-style's cascade over the UA sheets and the
+    /// document's own, cached while the document and its sheets don't change) and the
+    /// Stylist that computed them.
+    fn with_styles<R: Default>(
+        &self,
+        doc: &bb_dom::Document,
+        f: impl FnOnce(&bb_style::StyleMap, &bb_style::Stylist) -> R,
+    ) -> R {
+        let signature: String = doc
+            .shadow_including_descendants(bb_dom::Document::ROOT)
+            .into_iter()
+            .filter(|&n| doc.is_html(n, "style") || doc.is_html(n, "link"))
+            .map(|n| {
+                // CSSOM edits and disabled sheets change the sheets too.
+                format!(
+                    "{}\u{1}{:?}\u{1}{:?}{}\u{1}",
+                    doc.text_content(n),
+                    doc.attr(n, "href"),
+                    doc.sheet_override(n),
+                    doc.sheet_disabled(n)
+                )
+            })
+            .collect();
+        let signature = format!("{}\u{1}{signature}", doc.adopted_generation);
+        let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
+        let mut cache = self.styles.borrow_mut();
+        if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
+            let (w, h) = (800.0, 600.0);
+            let media = bb_css::MediaContext { width: w, height: h, dark: false, print: false, dppx: 1.0 };
+            let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
+            sheets.push(bb_style::ua_scripting_sheet());
+            sheets.extend(Self::author_sheets(doc));
+            let env = bb_style::StyleEnv { viewport: (w, h), ..Default::default() };
+            let stylist = bb_style::Stylist::new(&sheets, media);
+            let styles = stylist.compute(doc, &env);
+            *cache = Some((key, styles, stylist));
+        }
+        let Some((_, styles, stylist)) = cache.as_ref() else { return R::default() };
+        f(styles, stylist)
+    }
+}
+
+/// The pseudo-elements bb-style computes, by getComputedStyle's name for them.
+fn pseudo_element(name: &str) -> Option<bb_css::selectors::PseudoElement> {
+    use bb_css::selectors::PseudoElement as P;
+    Some(match name {
+        "before" => P::Before,
+        "after" => P::After,
+        "marker" => P::Marker,
+        "first-line" => P::FirstLine,
+        "first-letter" => P::FirstLetter,
+        "selection" => P::Selection,
+        "placeholder" => P::Placeholder,
+        _ => return None,
+    })
 }
 
 /// A GET request for a fixture.
@@ -374,36 +432,25 @@ impl Embedder for TestEmbedder {
     /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), without
     /// layout: values that need used sizes stay as computed. bb-engine answers with layout.
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
-        let signature: String = doc
-            .shadow_including_descendants(bb_dom::Document::ROOT)
-            .into_iter()
-            .filter(|&n| doc.is_html(n, "style") || doc.is_html(n, "link"))
-            .map(|n| {
-                // CSSOM edits and disabled sheets change the sheets too.
-                format!(
-                    "{}\u{1}{:?}\u{1}{:?}{}\u{1}",
-                    doc.text_content(n),
-                    doc.attr(n, "href"),
-                    doc.sheet_override(n),
-                    doc.sheet_disabled(n)
-                )
-            })
-            .collect();
-        let signature = format!("{}\u{1}{signature}", doc.adopted_generation);
-        let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
-        let mut cache = self.styles.borrow_mut();
-        if cache.as_ref().is_none_or(|(k, _)| *k != key) {
-            let (w, h) = (800.0, 600.0);
-            let media = bb_css::MediaContext { width: w, height: h, dark: false, print: false, dppx: 1.0 };
-            let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
-            sheets.push(bb_style::ua_scripting_sheet());
-            sheets.extend(Self::author_sheets(doc));
-            let env = bb_style::StyleEnv { viewport: (w, h), ..Default::default() };
-            let styles = bb_style::Stylist::new(&sheets, media).compute(doc, &env);
-            *cache = Some((key, styles));
-        }
-        let Some((_, styles)) = cache.as_ref() else { return Vec::new() };
-        styles.get(node).map(|st| bb_style::computed::css_values(st, None)).unwrap_or_default()
+        self.with_styles(doc, |styles, _| {
+            styles.get(node).map(|st| bb_style::computed::css_values(st, None)).unwrap_or_default()
+        })
+    }
+    /// A pseudo-element's style from the same cascade, whether or not it generates a box.
+    fn computed_pseudo_style(
+        &self,
+        doc: &bb_dom::Document,
+        node: bb_dom::NodeId,
+        pseudo: &str,
+    ) -> Option<Vec<(String, String)>> {
+        let pe = pseudo_element(pseudo)?;
+        Some(self.with_styles(doc, |styles, stylist| {
+            let env = bb_style::StyleEnv { viewport: (800.0, 600.0), ..Default::default() };
+            stylist
+                .pseudo_style(doc, styles, node, pe, &env)
+                .map(|st| bb_style::computed::css_values(&st, None))
+                .unwrap_or_default()
+        }))
     }
     fn storage_partition(&self) -> String {
         self.partition.clone()

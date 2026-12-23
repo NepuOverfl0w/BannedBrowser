@@ -25,7 +25,7 @@ pub struct LayoutCtx {
     pub signature: Option<String>,
     pub client: Client,
     /// The last query's results, by (document generation, node count).
-    pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree)>,
+    pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree, bb_style::Stylist)>,
 }
 
 impl LayoutCtx {
@@ -77,14 +77,35 @@ impl LayoutCtx {
                 min_font_size: 0.0,
                 container_margins: c.container_margins,
             };
-            let styles = bb_style::Stylist::new(&self.sheets, media).compute(doc, &env);
+            let stylist = bb_style::Stylist::new(&self.sheets, media);
+            let styles = stylist.compute(doc, &env);
             let res = crate::PageResources { base: &self.base, images: &self.images, canvases: None };
             let mut tree = bb_layout::build_tree(doc, &styles, &res, c.viewport);
             bb_layout::layout(&mut tree);
-            self.cache = Some((key, styles, tree));
+            self.cache = Some((key, styles, tree, stylist));
         }
         let c = self.cache.as_ref().expect("filled above");
         (&c.1, &c.2)
+    }
+
+    /// The computed style of `node`'s pseudo-element `pe`, whether or not it has a box.
+    fn pseudo_style(
+        &mut self,
+        doc: &Document,
+        node: NodeId,
+        pe: bb_css::selectors::PseudoElement,
+    ) -> Option<bb_style::ComputedStyle> {
+        self.ensure(doc);
+        let c = &self.config;
+        let env = bb_style::StyleEnv {
+            viewport: c.viewport,
+            prefers_dark: c.prefers_dark,
+            no_author_styles: c.no_author_styles,
+            min_font_size: 0.0,
+            container_margins: c.container_margins,
+        };
+        let (_, styles, _, stylist) = self.cache.as_ref()?;
+        stylist.pseudo_style(doc, styles, node, pe, &env)
     }
 }
 
@@ -588,6 +609,31 @@ impl bb_webapi::Embedder for PageEmbedder {
             (w, h)
         });
         bb_style::computed::css_values(st, used)
+    }
+    fn computed_pseudo_style(
+        &self,
+        doc: &Document,
+        node: NodeId,
+        pseudo: &str,
+    ) -> Option<Vec<(String, String)>> {
+        use bb_css::selectors::PseudoElement as P;
+        let pe = match pseudo {
+            "before" => P::Before,
+            "after" => P::After,
+            "marker" => P::Marker,
+            "first-line" => P::FirstLine,
+            "first-letter" => P::FirstLetter,
+            "selection" => P::Selection,
+            "placeholder" => P::Placeholder,
+            _ => return None,
+        };
+        self.sync_viewport();
+        let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Some(Vec::new()) };
+        Some(
+            ctx.pseudo_style(doc, node, pe)
+                .map(|st| bb_style::computed::css_values(&st, None))
+                .unwrap_or_default(),
+        )
     }
     fn box_info(&self, doc: &Document, node: NodeId) -> Option<bb_webapi::BoxInfo> {
         self.sync_viewport();

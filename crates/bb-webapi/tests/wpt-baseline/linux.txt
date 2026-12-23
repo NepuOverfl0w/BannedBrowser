@@ -1043,29 +1043,22 @@ css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should 
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight(name 
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight(name)
 css/cssom/getComputedStyle-pseudo.html	::file-selector-button resolves to the file input button element
-css/cssom/getComputedStyle-pseudo.html	Dynamically change to display: contents on pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	Item-based blockification of nonexistent pseudo-elements
-css/cssom/getComputedStyle-pseudo.html	Item-based blockification of pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	Pseudo-elements can use the full range of CSS syntax
-css/cssom/getComputedStyle-pseudo.html	Resolution of nonexistent pseudo-element styles
 css/cssom/getComputedStyle-pseudo.html	Resolution of pseudo-element styles in display: none elements
 css/cssom/getComputedStyle-pseudo.html	Resolution of width is correct for ::before and ::after pseudo-elements (double-colon)
 css/cssom/getComputedStyle-pseudo.html	Resolution of width is correct for ::before and ::after pseudo-elements (single-colon)
 css/cssom/getComputedStyle-pseudo.html	Resolution of width is correct for ::before and ::after pseudo-elements of display: contents elements
-css/cssom/getComputedStyle-pseudo.html	Resolution of width is correct when pseudo-element argument is invalid (due to a trailing token)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: backdrop
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: file-selector-button
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: grammar-error
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: highlight(name)
-css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: marker
-css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: placeholder
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: spelling-error
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-group(name)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-image-pair(name)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-new(name)
 css/cssom/getComputedStyle-pseudo.html	Unknown pseudo-element with a known identifier: view-transition-old(name)
-css/cssom/getComputedStyle-pseudo.html	display: contents on pseudo-elements
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-block-end-color' is the used value
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-block-start-color' is the used value
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-inline-end-color' is the used value
