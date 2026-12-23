@@ -2697,8 +2697,6 @@ html/browsers/history/the-location-interface/location-replace-cross-site.html	lo
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by its cross-site child
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by the cross-site popup it opened
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a same-origin iframe to a cross-site URL
-html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier
-html/browsers/history/the-location-interface/location-stringifier.html	Location stringifier 1
 html/browsers/history/the-location-interface/location_hash.html	Setting location.hash on srcdoc iframe
 html/browsers/history/the-location-interface/location_reload_javascript_url.html	location_reload_javascript_url
 html/browsers/history/the-location-interface/location_replace_session_history.html	*
@@ -3602,6 +3600,7 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear getImageData
+html/canvas/element/manual/imagebitmap/createImageBitmap-premultiplyAlpha.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	Invalid Blob source should reject async
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a Blob source and invalid cropHeight should reject sync
@@ -5954,9 +5953,6 @@ html/dom/documents/dom-tree-accessors/nameditem-no-shadowing.tentative.html	docu
 html/dom/documents/dom-tree-accessors/nameditem-no-shadowing.tentative.html	document.onreadystatechange is not shadowed
 html/dom/documents/dom-tree-accessors/nameditem-tree-order.html	A named item collection is in tree order even after an element's name is mutated.
 html/dom/documents/dom-tree-accessors/nameditem-tree-transitions.html	A named-property collection follows same-document moves.
-html/dom/documents/resource-metadata-management/document-lastModified-01.html	Date returned by lastModified is current after timeout.
-html/dom/documents/resource-metadata-management/document-lastModified-01.html	Date returned by lastModified is current at page load
-html/dom/documents/resource-metadata-management/document-lastModified-01.html	Date returned by lastModified is in the form "MM/DD/YYYY hh:mm:ss".
 html/dom/documents/resource-metadata-management/document-lastModified.html	lastModified should return the last modified date and time
 html/dom/documents/resource-metadata-management/document-promises-with-defer-script.tentative.html	*
 html/dom/documents/resource-metadata-management/document-promises-with-document-open-inside-domcontentloaded-of-parsed-document.tentative.html	*
@@ -6976,34 +6972,9 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("div") must inherit property "outerHTML" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("noscript") must inherit property "innerHTML" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("noscript") must inherit property "outerHTML" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: operation AddSearchProvider()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: operation IsSearchProviderInstalled()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: window.external must inherit property "AddSearchProvider()" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External interface: window.external must inherit property "IsSearchProviderInstalled()" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	External must be primary interface of window.external
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: attribute pixelFormat
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: new ImageData(10, 10) must inherit property "pixelFormat" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: calling replace(USVString) on window.location with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: stringifier
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "ancestorOrigins"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "assign"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "hash"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "host"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "hostname"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "href"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "origin"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "pathname"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "port"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "protocol"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "reload"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "replace"
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: window.location must have own property "search"
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute hash
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute host
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute hostname
@@ -7022,25 +6993,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent int
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "ports" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: operation initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: attribute description
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: attribute enabledPlugin
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: attribute suffixes
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: attribute type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeType interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: operation item(unsigned long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MimeTypeArray interface: operation namedItem(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute canIntercept
@@ -7143,61 +7095,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransi
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute appCodeName
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute appName
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute appVersion
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute cookieEnabled
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute hardwareConcurrency
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute language
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute languages
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute mimeTypes
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute onLine
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute oscpu
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute pdfViewerEnabled
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute platform
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute plugins
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute product
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute productSub
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute userActivation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute userAgent
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute vendor
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: attribute vendorSub
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: calling registerProtocolHandler(DOMString, USVString) on window.navigator with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: calling unregisterProtocolHandler(DOMString, USVString) on window.navigator with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: operation javaEnabled()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: operation registerProtocolHandler(DOMString, USVString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: operation taintEnabled()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: operation unregisterProtocolHandler(DOMString, USVString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "appCodeName" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "appName" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "appVersion" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "cookieEnabled" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "hardwareConcurrency" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "javaEnabled()" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "language" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "languages" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "mimeTypes" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "onLine" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "oscpu" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "pdfViewerEnabled" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "platform" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "plugins" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "product" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "productSub" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "registerProtocolHandler(DOMString, USVString)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "taintEnabled()" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "unregisterProtocolHandler(DOMString, USVString)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "userActivation" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "userAgent" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "vendor" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator interface: window.navigator must inherit property "vendorSub" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigator must be primary interface of window.navigator
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface: attribute reason
@@ -7263,28 +7160,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PageSwapEvent in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PageSwapEvent interface: existence and properties of interface prototype object
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PageSwapEvent interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PageSwapEvent interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: attribute description
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: attribute filename
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: attribute name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: operation item(unsigned long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Plugin interface: operation namedItem(DOMString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: operation item(unsigned long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: operation namedItem(DOMString)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	PluginArray interface: operation refresh()
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute hash
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute host
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGAElement interface: attribute hostname
@@ -7319,14 +7194,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunload
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute inBandMetadataTrackDispatchType
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute mode
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: attribute hasBeenActive
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: attribute isActive
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute id
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute kind
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute label
@@ -7352,74 +7219,16 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: operation addModule(USVString, optional WorkletOptions)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute designMode
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute domain
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute hidden
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute lastModified
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute onreadystatechange
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute visibilityState
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling execCommand(DOMString, optional boolean, optional DOMString) on new Document() with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTML(DOMString, optional SetHTMLOptions) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTMLUnsafe((TrustedHTML or DOMString), optional (ParseHTMLUnsafeOptions or TrustedHTMLParserOptions)) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandEnabled(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandEnabled(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandEnabled(DOMString) on new Document() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandIndeterm(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandIndeterm(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandIndeterm(DOMString) on new Document() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandState(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandState(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandState(DOMString) on new Document() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandSupported(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandSupported(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandSupported(DOMString) on new Document() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandValue(DOMString) on documentWithHandlers with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandValue(DOMString) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling queryCommandValue(DOMString) on new Document() with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must have own property "location"
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "designMode" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "execCommand(DOMString, optional boolean, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "hidden" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "lastModified" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "queryCommandEnabled(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "queryCommandIndeterm(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "queryCommandState(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "queryCommandSupported(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "queryCommandValue(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "visibilityState" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must have own property "location"
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "designMode" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "execCommand(DOMString, optional boolean, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "hidden" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "lastModified" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "queryCommandEnabled(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "queryCommandIndeterm(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "queryCommandState(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "queryCommandSupported(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "queryCommandValue(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "visibilityState" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must have own property "location"
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "designMode" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "execCommand(DOMString, optional boolean, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "hidden" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "lastModified" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "queryCommandEnabled(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "queryCommandIndeterm(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "queryCommandState(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "queryCommandSupported(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "queryCommandValue(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "visibilityState" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation execCommand(DOMString, optional boolean, optional DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation queryCommandEnabled(DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation queryCommandIndeterm(DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation queryCommandState(DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation queryCommandSupported(DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: operation queryCommandValue(DOMString)
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute clientInformation
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute closed
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute customElements
@@ -10499,7 +10308,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-d
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (open(parent) while unloading parent and child)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/location-set-and-document-open.html	Location sets should cancel current navigation and prevent later document.open() from doing anything
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/no-new-global.window.js	BarProp maintains its prototype and properties through open()
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/no-new-global.window.js	Navigator maintains its prototype and properties through open()
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to implicitly open same origin-domain (but not same origin) documents.
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to open same origin-domain (but not same origin) documents.
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write new doctype)
@@ -10661,15 +10469,11 @@ html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.wi
 html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the initial about:blank must not replace window.navigator
 html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the transient about:blank must not replace window.clientInformation
 html/webappapis/system-state-and-capabilities/the-navigator-object/per-global.window.js	Navigating from the transient about:blank must not replace window.navigator
-html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html	navigator.mimeTypes is empty
-html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html	navigator.plugins is empty
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-fragment-nosw.https.html	*
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-fragment.https.html	*
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-path.https.html	*
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-query-nosw.https.html	*
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol-handler-query.https.html	*
-html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.https.html	the registerProtocolHandler method should exist on the navigator object
-html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.https.html	the unregisterProtocolHandler method should exist on the navigator object
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "cabal" protocol should work
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "dat" protocol should work
 html/webappapis/system-state-and-capabilities/the-navigator-object/protocol.tentative.https.html	registerProtocolHandler: overriding the "did" protocol should work

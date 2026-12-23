@@ -123,6 +123,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Navigator is an interface (HTML §8.9.1): its members are brand-checked prototype
+  attributes, with UserActivation, empty PluginArray and MimeTypeArray (no PDF viewer,
+  §8.9.1.6), Plugin and MimeType; `registerProtocolHandler()` is on the prototype only in
+  secure contexts; `window.external` is an External object.
+- `document.lastModified`, `hidden` and `visibilityState` (a window's document is visible,
+  others hidden), `designMode`, and the `execCommand()` / `queryCommand*()` family, which
+  answers as for unsupported commands (no editing commands yet).
 - Timed text tracks (HTML §4.8.11.11, WebVTT): `textTracks` and `addTextTrack()`,
   TextTrackList (`addtrack`, `removetrack`, `change`), TextTrack (`mode`, `cues`,
   `activeCues`, `addCue()`, `removeCue()`), TextTrackCueList, VTTCue with its settings and
@@ -1089,6 +1096,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Location's members check that `this` is a Location, and `replace()` and `assign()` need
+  their argument.
 - URLs given to `window.open()`, `XMLHttpRequest.open()`, the Worker and SharedWorker
   constructors, `history.pushState()`/`replaceState()`, Location navigation, form actions
   and `<base href>` are encoding-parsed (HTML §2.4.2): their queries use the document's

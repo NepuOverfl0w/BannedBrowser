@@ -54,6 +54,7 @@ pub mod loader;
 pub mod media;
 mod multipart;
 pub mod mutation;
+pub mod navigator;
 pub mod net;
 pub mod offscreen;
 pub mod paint;

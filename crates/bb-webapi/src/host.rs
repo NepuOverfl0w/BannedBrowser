@@ -663,6 +663,8 @@ pub struct Nodes {
     /// Cloned documents' fallback base URLs: the base URL their source had (DOM §4.5
     /// "clone a node" copies it; whatwg/dom#454).
     pub inherited_base: RefCell<HashMap<u32, Url>>,
+    /// Documents whose designMode is on (HTML §6.8.3).
+    pub design_mode: RefCell<HashSet<u32>>,
     /// Custom element definitions and element states (HTML §4.13).
     pub ce: RefCell<crate::ce::Registry>,
     /// Slots' last-known assigned nodes and the signal slots (DOM §4.2.2.5).
@@ -851,6 +853,7 @@ impl Host {
             traversers: RefCell::default(),
             xml_documents: RefCell::default(),
             inherited_base: RefCell::default(),
+            design_mode: RefCell::default(),
             ce: RefCell::default(),
             slots: RefCell::default(),
             internals: RefCell::default(),

@@ -283,11 +283,11 @@ fn install_bars(vm: &mut Vm, g: ObjRef) {
         let bar = vm.new_object_with_proto(Some(bar_proto));
         bb_js::vm::realm::value(vm, g, name, Value::Object(bar));
     }
-    let external = vm.new_object();
-    op(vm, external, "AddSearchProvider", 0, |_, _| Ok(Value::Undefined));
-    op(vm, external, "IsSearchProviderInstalled", 0, |_, _| Ok(Value::Undefined));
-    bb_js::vm::realm::to_string_tag(vm, external, "External");
-    bb_js::vm::realm::value(vm, g, "external", Value::Object(external));
+    // HTML §16.1.2 window.external: an External object.
+    if let Ok(h) = host(vm) {
+        let external = vm.new_host_object(Some(h.proto(C::External)), C::External as u32, 0, false);
+        bb_js::vm::realm::value(vm, g, "external", Value::Object(external));
+    }
     attr(
         vm,
         g,
@@ -614,7 +614,14 @@ fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
 
 /// HTML §7.2.4 the Location setters of the URL's parts: change a copy of the URL, then
 /// navigate to it.
+/// A Location getter: `this` must be a Location ([LegacyUnforgeable] members still check).
+fn location_get(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
+    this_of(vm, &c.this, C::Location)?;
+    url_part(vm, part)
+}
+
 fn set_location_part(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
+    this_of(vm, &c.this, C::Location)?;
     let value = rstr(vm, &c.arg(0))?;
     let h = host(vm)?;
     let current = h.url.borrow().clone();
@@ -679,7 +686,8 @@ fn unforgeable(vm: &mut Vm, loc: ObjRef) {
 /// HTML §7.2.4 Location's ancestorOrigins: the origins of the documents of the window's
 /// ancestors, nearest first, fixed when the Location was made. From a frame whose
 /// container had `referrerpolicy="no-referrer"` up, they read "null".
-fn ancestor_origins(vm: &mut Vm, _c: NativeCall) -> R {
+fn ancestor_origins(vm: &mut Vm, c: NativeCall) -> R {
+    this_of(vm, &c.this, C::Location)?;
     let h = host(vm)?;
     if let Some(o) = h.misc.borrow().get("ancestorOrigins").copied() {
         return Ok(Value::Object(o));
@@ -743,14 +751,14 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
     let loc = vm.new_host_object(proto, C::Location as u32, 0, false);
     for part in ["protocol", "host", "hostname", "port", "pathname", "search", "hash", "origin"] {
         let f: bb_js::vm::heap::NativeFn = match part {
-            "protocol" => |vm, _| url_part(vm, "protocol"),
-            "host" => |vm, _| url_part(vm, "host"),
-            "hostname" => |vm, _| url_part(vm, "hostname"),
-            "port" => |vm, _| url_part(vm, "port"),
-            "pathname" => |vm, _| url_part(vm, "pathname"),
-            "search" => |vm, _| url_part(vm, "search"),
-            "hash" => |vm, _| url_part(vm, "hash"),
-            _ => |vm, _| url_part(vm, "origin"),
+            "protocol" => |vm, c| location_get(vm, &c, "protocol"),
+            "host" => |vm, c| location_get(vm, &c, "host"),
+            "hostname" => |vm, c| location_get(vm, &c, "hostname"),
+            "port" => |vm, c| location_get(vm, &c, "port"),
+            "pathname" => |vm, c| location_get(vm, &c, "pathname"),
+            "search" => |vm, c| location_get(vm, &c, "search"),
+            "hash" => |vm, c| location_get(vm, &c, "hash"),
+            _ => |vm, c| location_get(vm, &c, "origin"),
         };
         let set: Option<bb_js::vm::heap::NativeFn> = match part {
             "protocol" => Some(|vm, c| set_location_part(vm, &c, "protocol")),
@@ -768,27 +776,33 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
         vm,
         loc,
         "href",
-        |vm, _| url_part(vm, "href"),
+        |vm, c| location_get(vm, &c, "href"),
         Some(|vm, c| {
+            this_of(vm, &c.this, C::Location)?;
             let to = rstr(vm, &c.arg(0))?;
             navigate(vm, &to)
         }),
     );
     op(vm, loc, "assign", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        this_of(vm, &c.this, C::Location)?;
         let to = rstr(vm, &c.arg(0))?;
         navigate(vm, &to)
     });
     op(vm, loc, "replace", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        this_of(vm, &c.this, C::Location)?;
         let to = rstr(vm, &c.arg(0))?;
         navigate_location(vm, &to, true)
     });
-    op(vm, loc, "reload", 0, |vm, _| {
+    op(vm, loc, "reload", 0, |vm, c| {
+        this_of(vm, &c.this, C::Location)?;
         let h = host(vm)?;
         let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());
         crate::frames::reload(vm, &source, &h);
         Ok(Value::Undefined)
     });
-    op(vm, loc, "toString", 0, |vm, _| url_part(vm, "href"));
+    op(vm, loc, "toString", 0, |vm, c| location_get(vm, &c, "href"));
     attr(vm, loc, "ancestorOrigins", ancestor_origins, None);
     unforgeable(vm, loc);
     attr(
@@ -835,77 +849,13 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
 // ---- navigator, screen, performance ----
 
 fn install_navigator(vm: &mut Vm, g: ObjRef) {
-    let nav = vm.new_object();
-    let ua = host(vm).map(|h| h.embedder.user_agent()).unwrap_or_default();
-    let app_version = ua.strip_prefix("Mozilla/").unwrap_or(&ua).to_string();
-    for (k, v) in [
-        ("userAgent", ua.as_str()),
-        ("appVersion", app_version.as_str()),
-        ("appName", "Netscape"),
-        ("appCodeName", "Mozilla"),
-        ("product", "Gecko"),
-        // HTML §8.9.1.1: vendor "" is the Gecko compatibility mode, whose productSub this is.
-        ("productSub", "20100101"),
-        ("vendor", ""),
-        ("vendorSub", ""),
-        ("language", "en-US"),
-        ("platform", platform()),
-        ("oscpu", platform()),
-        ("doNotTrack", "unspecified"),
-    ] {
-        constant(vm, nav, k, js(v));
-    }
-    let langs = vec![js("en-US"), js("en")];
-    let langs = vm.new_array(langs);
-    constant(vm, nav, "languages", Value::Object(langs));
-    constant(vm, nav, "onLine", Value::Bool(true));
-    constant(vm, nav, "cookieEnabled", Value::Bool(true));
-    constant(vm, nav, "webdriver", Value::Bool(false));
-    constant(vm, nav, "pdfViewerEnabled", Value::Bool(false));
-    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-    constant(vm, nav, "hardwareConcurrency", Value::Number(cores as f64));
-    constant(vm, nav, "maxTouchPoints", Value::Number(0.0));
-    op(vm, nav, "javaEnabled", 0, |_, _| Ok(Value::Bool(false)));
-    // NavigatorID in Gecko compatibility mode.
-    op(vm, nav, "taintEnabled", 0, |_, _| Ok(Value::Bool(false)));
-    // HTML §8.8.1.3 custom scheme handlers ([SecureContext]).
-    let secure = host(vm).is_ok_and(|h| matches!(h.url.borrow().scheme(), "https" | "file" | "about"));
-    if secure {
-        for name in ["registerProtocolHandler", "unregisterProtocolHandler"] {
-            op(vm, nav, name, 2, |vm, c| {
-                let scheme = rstr(vm, &c.arg(0))?;
-                let url = rstr(vm, &c.arg(1))?;
-                normalize_protocol_handler(vm, &scheme, &url)?;
-                // Registering is up to the user agent, which may ignore the request; this one
-                // offers no custom scheme handlers yet.
-                Ok(Value::Undefined)
-            });
-        }
-    }
-    attr(vm, nav, "serviceWorker", crate::service_worker::navigator_getter, None);
-    // HTML §6.4.4 navigator.userActivation ([SameObject]): the window's activation state.
-    let ua = vm.new_object();
-    attr(vm, ua, "hasBeenActive", |vm, _| Ok(Value::Bool(crate::auxiliary::has_sticky(&*host(vm)?))), None);
-    attr(vm, ua, "isActive", |vm, _| Ok(Value::Bool(crate::auxiliary::has_transient(&*host(vm)?))), None);
-    bb_js::vm::realm::to_string_tag(vm, ua, "UserActivation");
-    constant(vm, nav, "userActivation", Value::Object(ua));
-    bb_js::vm::realm::to_string_tag(vm, nav, "Navigator");
-    constant(vm, g, "navigator", Value::Object(nav));
-    if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("navigator")) {
-        p.configurable = true;
-    }
-    // HTML §8.10.1: clientInformation is the same object, [Replaceable].
-    constant(vm, g, "clientInformation", Value::Object(nav));
-    if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::lit("clientInformation")) {
-        p.configurable = true;
-        p.writable = true;
-    }
+    crate::navigator::install(vm, g);
 }
 
 /// HTML §8.8.1.3 "normalize protocol handler parameters": the scheme must be safelisted or
 /// `web+` and lowercase letters, and the URL must contain "%s" and parse to a same-origin
 /// HTTP(S) URL.
-fn normalize_protocol_handler(vm: &mut Vm, scheme: &str, url: &str) -> JsResult<()> {
+pub(crate) fn normalize_protocol_handler(vm: &mut Vm, scheme: &str, url: &str) -> JsResult<()> {
     const SAFELISTED: &[&str] = &[
         "bitcoin",
         "ftp",

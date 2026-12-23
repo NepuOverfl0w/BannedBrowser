@@ -151,6 +151,13 @@ interfaces! {
     ErrorEvent: Event;
     Window: EventTarget;
     CSSStyleDeclaration: None;
+    Navigator: None;
+    UserActivation: None;
+    PluginArray: None;
+    MimeTypeArray: None;
+    Plugin: None;
+    MimeType: None;
+    External: None;
     MediaError: None;
     TimeRanges: None;
     AudioTrackList: EventTarget;
@@ -873,6 +880,11 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::VTTCue => crate::text_track::setup_vtt_cue(vm, proto),
         C::VTTRegion => crate::text_track::setup_vtt_region(vm, proto),
         C::MediaError => crate::media::setup_media_error(vm, proto, ctor),
+        C::Navigator => crate::navigator::setup_navigator(vm, proto),
+        C::UserActivation => crate::navigator::setup_user_activation(vm, proto),
+        C::PluginArray | C::MimeTypeArray => crate::navigator::setup_empty_array(vm, proto, c),
+        C::Plugin | C::MimeType => crate::navigator::setup_plugin(vm, proto, c),
+        C::External => crate::navigator::setup_external(vm, proto),
         C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
         C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),
         C::VideoTrackList => crate::media::setup_track_list(vm, proto, true),

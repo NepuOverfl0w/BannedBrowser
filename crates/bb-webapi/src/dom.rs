@@ -1150,7 +1150,101 @@ fn doc_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
     this_node(vm, &c.this, C::Document)
 }
 
+/// Document members of HTML §3.1.3, Page Visibility and the editing APIs (HTML §6.8).
+fn setup_document_misc(vm: &mut Vm, proto: ObjRef) {
+    // HTML §3.1.3 lastModified: the source's modification time isn't known, so the current
+    // date and time, "MM/DD/YYYY hh:mm:ss" in the local time zone.
+    attr(
+        vm,
+        proto,
+        "lastModified",
+        |vm, c| {
+            this_node(vm, &c.this, C::Document)?;
+            let g = vm.realm.global;
+            let Value::Object(date) = vm.get(g, &PropKey::lit("Date"))? else { return Ok(js("")) };
+            let Value::Object(now) = vm.construct(date, Vec::new(), None)? else { return Ok(js("")) };
+            let mut parts = Vec::new();
+            for m in ["getMonth", "getDate", "getFullYear", "getHours", "getMinutes", "getSeconds"] {
+                let f = vm.get(now, &PropKey::lit(m))?;
+                let v = vm.call(&f, Value::Object(now), Vec::new())?;
+                parts.push(vm.to_number(&v)? as i64);
+            }
+            Ok(js(&format!(
+                "{:02}/{:02}/{:04} {:02}:{:02}:{:02}",
+                parts[0] + 1,
+                parts[1],
+                parts[2],
+                parts[3],
+                parts[4],
+                parts[5]
+            )))
+        },
+        None,
+    );
+    // Page Visibility: a window's document is visible; a document without one is hidden.
+    fn visible(vm: &mut Vm, c: &NativeCall) -> JsResult<bool> {
+        let (h, n) = this_node(vm, &c.this, C::Document)?;
+        Ok(crate::frames::doc_window(&h, n.doc).is_some_and(|w| w.main() == n.doc))
+    }
+    attr(vm, proto, "hidden", |vm, c| Ok(Value::Bool(!visible(vm, &c)?)), None);
+    attr(
+        vm,
+        proto,
+        "visibilityState",
+        |vm, c| Ok(js(if visible(vm, &c)? { "visible" } else { "hidden" })),
+        None,
+    );
+    // HTML §6.8.3 designMode: "on" or "off" (other values are ignored).
+    attr(
+        vm,
+        proto,
+        "designMode",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::Document)?;
+            Ok(js(if h.design_mode.borrow().contains(&n.doc) { "on" } else { "off" }))
+        },
+        Some(|vm, c| {
+            let v = rstr(vm, &c.arg(0))?.to_ascii_lowercase();
+            let (h, n) = this_node(vm, &c.this, C::Document)?;
+            match v.as_str() {
+                "on" => {
+                    h.design_mode.borrow_mut().insert(n.doc);
+                }
+                "off" => {
+                    h.design_mode.borrow_mut().remove(&n.doc);
+                }
+                _ => {}
+            }
+            Ok(Value::Undefined)
+        }),
+    );
+    // The execCommand family (HTML §6.8.4, the Editing APIs): no command is supported, so
+    // execCommand and the queries answer as for an unsupported command.
+    op(vm, proto, "execCommand", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        this_node(vm, &c.this, C::Document)?;
+        rstr(vm, &c.arg(0))?;
+        Ok(Value::Bool(false))
+    });
+    for name in ["queryCommandEnabled", "queryCommandIndeterm", "queryCommandState", "queryCommandSupported"]
+    {
+        op(vm, proto, name, 1, |vm, c| {
+            crate::idl::require(vm, &c, 1)?;
+            this_node(vm, &c.this, C::Document)?;
+            rstr(vm, &c.arg(0))?;
+            Ok(Value::Bool(false))
+        });
+    }
+    op(vm, proto, "queryCommandValue", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
+        this_node(vm, &c.this, C::Document)?;
+        rstr(vm, &c.arg(0))?;
+        Ok(js(""))
+    });
+}
+
 pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
+    setup_document_misc(vm, proto);
     setup_parent_node(vm, proto);
     // HTML §3.1.1 Document's own event handlers.
     crate::events::setup_named_handlers(vm, proto, &["onreadystatechange", "onvisibilitychange"]);
