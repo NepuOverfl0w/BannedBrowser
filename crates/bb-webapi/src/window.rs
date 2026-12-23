@@ -137,6 +137,10 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
         crate::frames::stop_loading(vm, &h);
         Ok(Value::Undefined)
     });
+    // HTML §16.2 (obsolete): captureEvents() and releaseEvents() do nothing.
+    for name in ["captureEvents", "releaseEvents"] {
+        op(vm, g, name, 0, |_, _| Ok(Value::Undefined));
+    }
     op(vm, g, "open", 0, crate::auxiliary::open);
     op(vm, g, "close", 0, crate::auxiliary::close_method);
     install_factories(vm, g);
@@ -160,6 +164,115 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
         crate::perf::install_window(vm, &h);
     }
     shape_window_attributes(vm, g);
+    brand_check_window_members(vm, g);
+}
+
+/// The Window interface's own operations (HTML §7.2, CSSOM View §4, the obsolete §16.2):
+/// the ones whose `this` must be a Window. ECMAScript's global functions (parseInt, ...)
+/// and the interface objects aren't among them.
+const WINDOW_OPERATIONS: &[&str] = &[
+    "close",
+    "stop",
+    "focus",
+    "blur",
+    "open",
+    "alert",
+    "confirm",
+    "prompt",
+    "print",
+    "postMessage",
+    "captureEvents",
+    "releaseEvents",
+    "getComputedStyle",
+    "matchMedia",
+    "moveTo",
+    "moveBy",
+    "resizeTo",
+    "resizeBy",
+    "scroll",
+    "scrollTo",
+    "scrollBy",
+    "getSelection",
+];
+
+/// WebIDL §3.7.6–7: a Window attribute's getter and setter and a Window operation throw a
+/// TypeError when `this` isn't a Window (undefined and null mean the current global, as for
+/// any [Global] interface). Each member is wrapped by a native that checks `this` and then
+/// runs the member's own function in place, so its callee slots and caller realm are the
+/// same as before.
+fn brand_check_window_members(vm: &mut Vm, g: ObjRef) {
+    use bb_js::vm::heap::Slot;
+    let keys: Vec<PropKey> = vm.heap.obj(g).props.keys();
+    for key in keys {
+        let Some(prop) = vm.heap.obj(g).props.get(&key) else { continue };
+        match prop.slot.clone() {
+            Slot::Accessor(get, set) => {
+                let get = get.map(|f| window_checked(vm, f));
+                let set = set.map(|f| window_checked(vm, f));
+                if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&key) {
+                    p.slot = Slot::Accessor(get, set);
+                }
+            }
+            Slot::Data(Value::Object(f)) => {
+                let is_op = WINDOW_OPERATIONS.iter().any(|n| key == PropKey::named(n));
+                if is_op {
+                    let w = window_checked(vm, f);
+                    if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&key) {
+                        p.slot = Slot::Data(Value::Object(w));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A native wrapping native `f` with Window's `this` check (non-natives stay as they are).
+fn window_checked(vm: &mut Vm, f: ObjRef) -> ObjRef {
+    let bb_js::vm::heap::Kind::Native(n) = &vm.heap.obj(f).kind else { return f };
+    let gc_safe = n.gc_safe;
+    let length = vm.heap.obj(f).props.get(&PropKey::lit("length")).cloned();
+    let name = vm.heap.obj(f).props.get(&PropKey::lit("name")).cloned();
+    let w = bb_js::vm::realm::native_with(vm, "", 0, run_window_checked, false, vec![Value::Object(f)]);
+    let o = vm.heap.obj_mut(w);
+    if let bb_js::vm::heap::Kind::Native(wn) = &mut o.kind {
+        // The argument count is checked after `this` (WebIDL §3.7.6), by the wrapper; the
+        // wrapped function may let the collector run as it did before.
+        wn.min_args = 0;
+        wn.gc_safe = gc_safe;
+    }
+    for (k, p) in [("length", length), ("name", name)] {
+        if let Some(p) = p {
+            o.props.insert(PropKey::lit(k), p);
+        }
+    }
+    w
+}
+
+fn run_window_checked(vm: &mut Vm, c: NativeCall) -> R {
+    let Some(Value::Object(f)) = crate::idl::callee_slots(vm, c.callee).first().cloned() else {
+        return Ok(Value::Undefined);
+    };
+    let ok = match &c.this {
+        Value::Undefined | Value::Null => true,
+        Value::Object(o) => {
+            // A global object, a WindowProxy, or a cross-origin window wrapper.
+            vm.global_realm(*o).is_some()
+                || match &vm.heap.obj(*o).kind {
+                    bb_js::vm::heap::Kind::Proxy(d) => d.window.is_some(),
+                    bb_js::vm::heap::Kind::Host(h) => h.class == crate::frames::CROSS_ORIGIN_WINDOW,
+                    _ => false,
+                }
+        }
+        _ => false,
+    };
+    if !ok {
+        return vm.type_error("Illegal invocation: not a Window");
+    }
+    let bb_js::vm::heap::Kind::Native(n) = &vm.heap.obj(f).kind else { return Ok(Value::Undefined) };
+    let (nf, min_args) = (n.f, n.min_args);
+    crate::idl::require(vm, &c, min_args as usize)?;
+    nf(vm, NativeCall { callee: f, ..c })
 }
 
 /// The Window's [Replaceable] attributes (HTML §7.2, CSSOM View §4): assigning one replaces

@@ -123,6 +123,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `CanvasRenderingContext2D.imageSmoothingQuality` (a hint; smoothing doesn't vary by it),
+  and the obsolete `window.captureEvents()` / `releaseEvents()`, which do nothing.
 - Navigator is an interface (HTML §8.9.1): its members are brand-checked prototype
   attributes, with UserActivation, empty PluginArray and MimeTypeArray (no PDF viewer,
   §8.9.1.6), Plugin and MimeType; `registerProtocolHandler()` is on the prototype only in
@@ -1096,6 +1098,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Window's attributes and operations throw a TypeError when `this` isn't a Window (a
+  WindowProxy, a global, or undefined), and the 2D context's members check `this` before
+  their arguments and throw for too few arguments (WebIDL §3.7.6).
 - Location's members check that `this` is a Location, and `replace()` and `assign()` need
   their argument.
 - URLs given to `window.open()`, `XMLHttpRequest.open()`, the Worker and SharedWorker

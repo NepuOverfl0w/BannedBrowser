@@ -71,3 +71,28 @@ fn document_visibility_design_mode_and_commands() {
     "#,
     );
 }
+
+#[test]
+fn window_and_canvas_members_check_this_and_argument_counts() {
+    check(
+        "https://example.test/",
+        r#"
+        var threw = [];
+        function t(f) { try { f(); threw.push('none'); } catch (e) { threw.push(e.name); } }
+        var getClosed = Object.getOwnPropertyDescriptor(window, 'closed').get;
+        t(() => getClosed.call({}));
+        t(() => window.alert.call({}));
+        var ctx = document.createElement('canvas').getContext('2d');
+        var lw = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'lineWidth');
+        t(() => lw.set.call({}, 2));
+        t(() => ctx.createLinearGradient.call(null, 0, 0, 1, 1));
+        t(() => ctx.arc(0, 0, 1, 0));
+        ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingQuality = 'bogus';
+        threw.join() === 'TypeError,TypeError,TypeError,TypeError,TypeError' &&
+          getClosed.call(undefined) === false && getClosed.call(window) === false &&
+          (function () { return this.name; })() === '' && window.captureEvents() === undefined &&
+          ctx.imageSmoothingQuality === 'high'
+    "#,
+    );
+}

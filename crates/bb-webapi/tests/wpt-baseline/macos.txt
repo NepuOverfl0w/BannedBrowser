@@ -2578,7 +2578,6 @@ hr-time/audioworklet.https.html	performance.now() returns positive, monotonicall
 hr-time/clamped-time-origin-isolated.https.html	timeOrigins are clamped.
 hr-time/cross-origin-isolated-timing-attack.https.html	The recommended minimum resolution of the Performance interface has been set to 5 microseconds for cross-origin isolated contexts.
 hr-time/idlharness.any.js	Partial interface AudioWorkletGlobalScope: original interface defined
-hr-time/idlharness.any.js	Window interface: attribute performance
 hr-time/idlharness.any.js#serviceworker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/idlharness.any.js#serviceworker	WorkerGlobalScope interface: attribute performance
 hr-time/idlharness.any.js#serviceworker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
@@ -3874,7 +3873,6 @@ html/canvas/element/path-objects/2d.path.stroke.prune.closed.html	Zero-length li
 html/canvas/element/path-objects/2d.path.stroke.prune.curve.html	Zero-length line segments from quadraticCurveTo and bezierCurveTo are removed before stroking
 html/canvas/element/path-objects/2d.path.stroke.prune.line.html	Zero-length line segments from lineTo are removed before stroking
 html/canvas/element/path-objects/2d.path.stroke.prune.rect.html	Zero-length line segments from rect and strokeRect are removed before stroking
-html/canvas/element/pixel-manipulation/2d.imageData.create1.this.html	createImageData(imgdata) should throw when called with the wrong |this|
 html/canvas/element/pixel-manipulation/2d.imageData.create1.zero.html	createImageData(null) throws TypeError
 html/canvas/element/pixel-manipulation/2d.imageData.create2.nonfinite.html	createImageData() throws TypeError if arguments are not finite
 html/canvas/element/pixel-manipulation/2d.imageData.createImageBitmap.srgb.rgba.float16.html	Verify round-trip of 16-bit float sRGB data ImageData through ImageBitmap
@@ -3885,7 +3883,6 @@ html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html	Image
 html/canvas/element/pixel-manipulation/2d.imageData.put.basic.rgba.float16.html	putImageData() puts 16-bit floating point image data from getImageData() onto the canvas
 html/canvas/element/pixel-manipulation/2d.imageData.put.nonfinite.html	putImageData() throws TypeError if arguments are not finite
 html/canvas/element/reset/2d.reset.state.filter.html	check that the state is reset
-html/canvas/element/reset/2d.reset.state.image_smoothing_quality.html	check that the state is reset
 html/canvas/element/shadows/2d.shadow.alpha.2.html	Shadow color alpha components are used
 html/canvas/element/shadows/2d.shadow.alpha.3.html	Shadows are affected by globalAlpha
 html/canvas/element/shadows/2d.shadow.alpha.4.html	Shadows with alpha components are correctly affected by globalAlpha
@@ -4416,8 +4413,6 @@ html/canvas/offscreen/pixel-manipulation/2d.imageData.put.nonfinite.html	putImag
 html/canvas/offscreen/pixel-manipulation/2d.imageData.put.nonfinite.worker.js	putImageData() throws TypeError if arguments are not finite
 html/canvas/offscreen/reset/2d.reset.state.filter.html	check that the state is reset
 html/canvas/offscreen/reset/2d.reset.state.filter.worker.js	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.image_smoothing_quality.html	check that the state is reset
-html/canvas/offscreen/reset/2d.reset.state.image_smoothing_quality.worker.js	check that the state is reset
 html/canvas/offscreen/shadows/2d.shadow.alpha.2.html	Shadow color alpha components are used
 html/canvas/offscreen/shadows/2d.shadow.alpha.2.worker.js	Shadow color alpha components are used
 html/canvas/offscreen/shadows/2d.shadow.alpha.3.html	Shadows are affected by globalAlpha
@@ -6762,23 +6757,7 @@ html/dom/idlharness.any.js#worker	MessageEvent interface: new MessageEvent("mess
 html/dom/idlharness.any.js#worker	MessageEvent interface: operation initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)
 html/dom/idlharness.any.js#worker	OffscreenCanvas interface: operation convertToBlob(optional ImageEncodeOptions)
 html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute filter
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute globalAlpha
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute globalCompositeOperation
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute imageSmoothingQuality
 html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lang
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lineCap
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lineDashOffset
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lineJoin
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lineWidth
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute miterLimit
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute shadowBlur
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute shadowColor
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute shadowOffsetX
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute shadowOffsetY
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: operation createConicGradient(double, double, double)
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: operation createImageData(ImageData)
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: operation createLinearGradient(double, double, double, double)
-html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: operation createRadialGradient(double, double, double, double, double, double)
 html/dom/idlharness.any.js#worker	Origin interface object length
 html/dom/idlharness.any.js#worker	Origin interface object name
 html/dom/idlharness.any.js#worker	Origin interface: attribute opaque
@@ -6912,43 +6891,13 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	BarProp interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	BarProp interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	BarProp interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute filter
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute globalAlpha
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute globalCompositeOperation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute imageSmoothingQuality
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute lang
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute lineCap
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute lineDashOffset
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute lineJoin
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute lineWidth
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute miterLimit
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute shadowBlur
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute shadowColor
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute shadowOffsetX
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: attribute shadowOffsetY
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling arc(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, optional boolean) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling arcTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling bezierCurveTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling clearRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling drawFocusIfNeeded(Element) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling drawFocusIfNeeded(Path2D, Element) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling ellipse(unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, unrestricted double, optional boolean) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling fillRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling lineTo(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling moveTo(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling quadraticCurveTo(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling rect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling roundRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double, optional (unrestricted double or DOMPointInit or sequence<(unrestricted double or DOMPointInit)>)) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling strokeRect(unrestricted double, unrestricted double, unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: calling translate(unrestricted double, unrestricted double) on document.createElement("canvas").getContext("2d") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "drawFocusIfNeeded(Element)" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "drawFocusIfNeeded(Path2D, Element)" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "filter" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "imageSmoothingQuality" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "lang" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation createConicGradient(double, double, double)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation createImageData(ImageData)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation createLinearGradient(double, double, double, double)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation createRadialGradient(double, double, double, double, double, double)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Element)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Path2D, Element)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface object length
@@ -7115,23 +7064,7 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReaso
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasons interface: operation toJSON()
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvas interface: operation convertToBlob(optional ImageEncodeOptions)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute filter
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute globalAlpha
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute globalCompositeOperation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute imageSmoothingQuality
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute lang
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute lineCap
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute lineDashOffset
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute lineJoin
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute lineWidth
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute miterLimit
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute shadowBlur
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute shadowColor
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute shadowOffsetX
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: attribute shadowOffsetY
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: operation createConicGradient(double, double, double)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: operation createImageData(ImageData)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: operation createLinearGradient(double, double, double, double)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	OffscreenCanvasRenderingContext2D interface: operation createRadialGradient(double, double, double, double, double, double)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Origin interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Origin interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Origin interface: attribute opaque
@@ -7227,52 +7160,13 @@ html/dom/idlharness.https.html?include=(Document|Window)	Document interface: ifr
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must have own property "location"
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "domain" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute clientInformation
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute closed
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute customElements
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute external
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute frameElement
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute frames
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute history
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute length
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute locationbar
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute menubar
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute name
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute navigation
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute navigator
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute opener
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute originAgentCluster
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute parent
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute personalbar
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute scrollbars
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute self
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute status
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute statusbar
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute toolbar
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via Object.setPrototypeOf should throw a TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via Reflect.setPrototypeOf should return false
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via __proto__ should throw a TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation alert()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation alert(DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation blur()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation captureEvents()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation close()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation confirm(optional DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation focus()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation open(optional USVString, optional DOMString, optional DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation postMessage(any, USVString, optional sequence<object>)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation postMessage(any, optional WindowPostMessageOptions)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation print()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation prompt(optional DOMString, optional DOMString)
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation releaseEvents()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: operation stop()
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "document"
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "location"
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "top"
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must have own property "window"
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "captureEvents()" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "releaseEvents()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLAnchorElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLAreaElement interface: attribute relList
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
@@ -10536,7 +10430,6 @@ navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: ex
 navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface prototype object's "constructor" property
 navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: existence and properties of interface prototype object's @@unscopables property
 navigation-timing/idlharness.window.js	PerformanceTimingConfidence interface: operation toJSON()
-navigation-timing/idlharness.window.js	Window interface: attribute performance
 navigation-timing/nav2-test-redirect-chain-xserver-final-original-origin.html	Navigation Timing 2 WPT
 navigation-timing/nav2-test-redirect-server.html	Navigation Timing 2 WPT
 navigation-timing/nav2-test-response-end-and-duration-before-during-and-after-load-event.html	Check that performance.getEntriesByType('navigation')[0].responseEnd has reasonable values before and after the load has finished

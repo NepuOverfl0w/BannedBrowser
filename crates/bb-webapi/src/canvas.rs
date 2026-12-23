@@ -413,6 +413,7 @@ fn with_text_ctx<T>(
 /// `unrestricted double` arguments as f32: None if any is not finite (the many methods
 /// that do nothing then).
 fn finite_args(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<Option<Vec<f32>>> {
+    crate::idl::require(vm, c, n)?;
     let mut v = Vec::with_capacity(n);
     for i in 0..n {
         v.push(vm.to_number(&c.arg(i))?);
@@ -426,6 +427,7 @@ fn finite_args(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<Option<Vec<f32
 
 /// `double` arguments (restricted: TypeError when not finite).
 fn doubles(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<Vec<f32>> {
+    crate::idl::require(vm, c, n)?;
     let mut v = Vec::with_capacity(n);
     for i in 0..n {
         let x = vm.to_number(&c.arg(i))?;
@@ -707,6 +709,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         None,
     );
     op(vm, proto, "getContextAttributes", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         let (opaque, space, float16) =
             with_ctx(vm, &c, false, |ctx| (ctx.opaque, ctx.color_space, ctx.float16))?;
         let o = vm.new_object();
@@ -754,6 +757,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     // Transformations (HTML §4.12.5.1.8).
     op(vm, proto, "scale", 2, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 2)?;
         let Some(a) = finite_args(vm, &c, 2)? else { return Ok(Value::Undefined) };
         with_ctx(vm, &c, false, |x| {
             x.state.transform = x.state.transform.mul(&Matrix::new(a[0], 0.0, 0.0, a[1], 0.0, 0.0))
@@ -761,6 +766,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "rotate", 1, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 1)?;
         let Some(a) = finite_args(vm, &c, 1)? else { return Ok(Value::Undefined) };
         let (s, co) = a[0].sin_cos();
         with_ctx(vm, &c, false, |x| {
@@ -769,6 +776,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "translate", 2, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 2)?;
         let Some(a) = finite_args(vm, &c, 2)? else { return Ok(Value::Undefined) };
         with_ctx(vm, &c, false, |x| {
             x.state.transform = x.state.transform.mul(&Matrix::new(1.0, 0.0, 0.0, 1.0, a[0], a[1]))
@@ -776,6 +785,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "transform", 6, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 6)?;
         let Some(a) = finite_args(vm, &c, 6)? else { return Ok(Value::Undefined) };
         with_ctx(vm, &c, false, |x| {
             x.state.transform = x.state.transform.mul(&Matrix::new(a[0], a[1], a[2], a[3], a[4], a[5]))
@@ -783,6 +794,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "setTransform", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         let m = if c.args.len() >= 6 {
             let Some(a) = finite_args(vm, &c, 6)? else { return Ok(Value::Undefined) };
             Matrix::new(a[0], a[1], a[2], a[3], a[4], a[5])
@@ -794,9 +806,11 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "resetTransform", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         with_ctx(vm, &c, false, |x| x.state.transform = Matrix::IDENTITY).map(|_| Value::Undefined)
     });
     op(vm, proto, "getTransform", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         let m = with_ctx(vm, &c, false, |x| x.state.transform)?;
         let f = |x: f32| x as f64;
         let mat = crate::geometry::Mat::from_2d(f(m.a), f(m.b), f(m.c), f(m.d), f(m.e), f(m.f));
@@ -824,6 +838,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             Ok(js(s))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let s = rstr(vm, &c.arg(0))?;
             if let Some(op) = Composite::parse(&s) {
                 with_ctx(vm, &c, false, |x| x.state.composite = op)?;
@@ -837,6 +852,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         "imageSmoothingEnabled",
         |vm, c| Ok(Value::Bool(with_ctx(vm, &c, false, |x| x.state.smoothing)?)),
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let b = vm.to_boolean(&c.arg(0));
             with_ctx(vm, &c, false, |x| x.state.smoothing = b)?;
             Ok(Value::Undefined)
@@ -846,10 +862,14 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     attr(vm, proto, "fillStyle", |vm, c| style_get(vm, &c, false), Some(|vm, c| style_set(vm, &c, false)));
     attr(vm, proto, "strokeStyle", |vm, c| style_get(vm, &c, true), Some(|vm, c| style_set(vm, &c, true)));
     op(vm, proto, "createLinearGradient", 4, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 4)?;
         let a = doubles(vm, &c, 4)?;
         new_gradient(vm, GradientKind::Linear { x0: a[0], y0: a[1], x1: a[2], y1: a[3] })
     });
     op(vm, proto, "createRadialGradient", 6, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 6)?;
         let a = doubles(vm, &c, 6)?;
         if a[2] < 0.0 || a[5] < 0.0 {
             return throw(vm, "IndexSizeError", "a radius is negative");
@@ -857,11 +877,14 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         new_gradient(vm, GradientKind::Radial { x0: a[0], y0: a[1], r0: a[2], x1: a[3], y1: a[4], r1: a[5] })
     });
     op(vm, proto, "createConicGradient", 3, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 3)?;
         let a = doubles(vm, &c, 3)?;
         new_gradient(vm, GradientKind::Conic { angle: a[0], x: a[1], y: a[2] })
     });
     op(vm, proto, "createPattern", 2, |vm, c| {
         let (h, _, _) = ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 2)?;
         let space = with_ctx(vm, &c, false, |x| (x.color_space, x.float16))?;
         let img = image_source(vm, &h, &c.arg(0), space)?;
         let clean = source_clean(vm, &h, &c.arg(0))?;
@@ -917,6 +940,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             Ok(js(&serialize_color(col)))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let s = rstr(vm, &c.arg(0))?;
             if let Some(col) = parse_color(&s) {
                 with_ctx(vm, &c, false, |x| x.state.shadow_color = col)?;
@@ -961,6 +985,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             Ok(js(s))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let s = rstr(vm, &c.arg(0))?;
             let cap = match s.as_str() {
                 "butt" => LineCap::Butt,
@@ -985,6 +1010,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
             Ok(js(s))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let s = rstr(vm, &c.arg(0))?;
             let j = match s.as_str() {
                 "round" => LineJoin::Round,
@@ -997,6 +1023,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         }),
     );
     op(vm, proto, "setLineDash", 1, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 1)?;
         let arr = c.arg(0);
         let Value::Object(o) = &arr else { return vm.type_error("setLineDash needs a sequence") };
         let key = PropKey::Sym(vm.realm.sym_iterator.clone());
@@ -1018,6 +1046,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         Ok(Value::Undefined)
     });
     op(vm, proto, "getLineDash", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         let d = with_ctx(vm, &c, false, |x| x.state.dash.clone())?;
         let vals = d.into_iter().map(|x| Value::Number(x as f64)).collect();
         Ok(Value::Object(vm.new_array(vals)))
@@ -1092,6 +1121,19 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     );
     // The enumerated text styles (CanvasFontKerning, CanvasFontStretch,
     // CanvasFontVariantCaps, CanvasTextRendering): a value outside the enum is ignored.
+    // HTML §4.12.5.1.18 imageSmoothingQuality: an enumerated hint (invalid values are
+    // ignored); this user agent smooths the same way at every quality.
+    str_attr(
+        vm,
+        proto,
+        "imageSmoothingQuality",
+        |x| x.state.smoothing_quality.to_string(),
+        |x, v| {
+            if let Some(k) = pick(v, &["low", "medium", "high"]) {
+                x.state.smoothing_quality = k;
+            }
+        },
+    );
     str_attr(
         vm,
         proto,
@@ -1155,6 +1197,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     // Paths (HTML §4.12.5.1.6 CanvasPath, and the current default path).
     setup_path_methods(vm, proto, PathOwner::Context);
     op(vm, proto, "beginPath", 0, |vm, c| {
+        ctx_key(vm, &c)?;
         with_ctx(vm, &c, false, |x| x.path = CanvasPath::new()).map(|_| Value::Undefined)
     });
     op(vm, proto, "fill", 0, |vm, c| {
@@ -1177,6 +1220,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "isPointInPath", 2, |vm, c| {
         let (h, _, _) = ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 2)?;
         let p = path_arg(vm, &h, &c.arg(0));
         let first = if p.is_some() { 1 } else { 0 };
         let x = vm.to_number(&c.arg(first))? as f32;
@@ -1187,6 +1231,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "isPointInStroke", 2, |vm, c| {
         let (h, _, _) = ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 2)?;
         let p = path_arg(vm, &h, &c.arg(0));
         let first = if p.is_some() { 1 } else { 0 };
         let x = vm.to_number(&c.arg(first))? as f32;
@@ -1201,6 +1246,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         op(vm, proto, name, 3, f);
     }
     op(vm, proto, "measureText", 1, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 1)?;
         let s = rstr(vm, &c.arg(0))?;
         let m = with_text_ctx(vm, &c, false, |x| x.measure_text(&s))?;
         let h = host(vm)?;
@@ -1227,6 +1274,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     // Images (HTML §4.12.5.1.15).
     op(vm, proto, "drawImage", 3, |vm, c| {
         let (h, _, _) = ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 3)?;
         let n = c.args.len();
         if !(n == 3 || n == 5 || n == 9) {
             return vm.type_error("drawImage takes 3, 5 or 9 arguments");
@@ -1253,6 +1301,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
     });
     // Pixel manipulation (HTML §4.12.5.1.16).
     op(vm, proto, "createImageData", 1, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 1)?;
         let (w, ht, space) = if vm.host_data(&c.arg(0)).is_some_and(|(k, _)| k == C::ImageData as u32) {
             // createImageData(imagedata): the same size and colour space.
             let Value::Object(o) = c.arg(0) else { return Ok(Value::Undefined) };
@@ -1273,6 +1323,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         new_image_data(vm, vec![0; (w as usize) * (ht as usize) * 4], w, ht, space)
     });
     op(vm, proto, "getImageData", 4, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 4)?;
         let mut a = [0i64; 4];
         for (i, slot) in a.iter_mut().enumerate() {
             *slot = long(vm, &c.arg(i))?;
@@ -1313,6 +1365,8 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         new_image_data(vm, data, sw, sh, out)
     });
     op(vm, proto, "putImageData", 3, |vm, c| {
+        ctx_key(vm, &c)?;
+        crate::idl::require(vm, &c, 3)?;
         let img = c.arg(0);
         if !vm.host_data(&img).is_some_and(|(k, _)| k == C::ImageData as u32) {
             return vm.type_error("putImageData needs an ImageData");
@@ -1404,6 +1458,7 @@ fn num_attr(
             Ok(Value::Number(v as f64))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let v = vm.to_number(&c.arg(0))?;
             if !v.is_finite() {
                 return Ok(Value::Undefined);
@@ -1475,6 +1530,7 @@ fn str_attr(
             Ok(js(&v))
         },
         Some(|vm, c| {
+            ctx_key(vm, &c)?;
             let v = rstr(vm, &c.arg(0))?;
             let i = attr_index(vm, &c);
             let Some(set) = STR_ATTRS.with(|t| t.borrow().get(i).map(|x| x.2)) else {
@@ -1508,6 +1564,7 @@ fn serialize_font(s: &str) -> String {
 }
 
 fn rect_op(vm: &mut Vm, c: NativeCall) -> R {
+    ctx_key(vm, &c)?;
     let kind = match crate::idl::callee_slots(vm, c.callee).first() {
         Some(Value::Number(n)) => *n as u8,
         _ => 0,
@@ -1525,6 +1582,8 @@ fn rect_op(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 fn text_op(vm: &mut Vm, c: &NativeCall, stroke: bool) -> R {
+    ctx_key(vm, c)?;
+    crate::idl::require(vm, c, 3)?;
     let s = rstr(vm, &c.arg(0))?;
     let x = vm.to_number(&c.arg(1))? as f32;
     let y = vm.to_number(&c.arg(2))? as f32;

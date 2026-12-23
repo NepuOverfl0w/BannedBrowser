@@ -1010,6 +1010,9 @@ pub struct State {
     pub text_baseline: String,
     pub direction: String,
     pub smoothing: bool,
+    /// imageSmoothingQuality (HTML §4.12.5.1.18): "low", "medium" or "high", a hint that
+    /// smoothing here doesn't vary by.
+    pub smoothing_quality: &'static str,
     /// letterSpacing and wordSpacing (CSS lengths, resolved against the font as text draws).
     pub letter_spacing: Spacing,
     pub word_spacing: Spacing,
@@ -1127,6 +1130,7 @@ impl Default for State {
             text_baseline: "alphabetic".to_string(),
             direction: "inherit".to_string(),
             smoothing: true,
+            smoothing_quality: "low",
             letter_spacing: Spacing::default(),
             word_spacing: Spacing::default(),
             font_kerning: "auto",
