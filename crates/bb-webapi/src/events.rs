@@ -275,6 +275,8 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             vec![("state", 'a', Value::Null), ("hasUAVisualTransition", 'b', Value::Bool(false))]
         }
         C::HashChangeEvent => vec![("oldURL", 's', js("")), ("newURL", 's', js(""))],
+        // HTML §4.8.11.12.3 TrackEventInit.
+        C::TrackEvent => vec![("track", 'n', Value::Null)],
         // CSS Animations §4.1.1 AnimationEventInit.
         C::AnimationEvent => vec![
             ("animationName", 's', js("")),

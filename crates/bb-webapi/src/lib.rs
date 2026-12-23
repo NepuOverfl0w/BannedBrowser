@@ -51,6 +51,7 @@ pub mod importmap;
 mod integrity;
 pub mod internals;
 pub mod loader;
+pub mod media;
 mod multipart;
 pub mod mutation;
 pub mod net;

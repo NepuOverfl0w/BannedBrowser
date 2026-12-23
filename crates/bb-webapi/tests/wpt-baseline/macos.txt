@@ -3433,11 +3433,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createIm
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a Blob scaled up, and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a Blob with negative sw/sh, and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a Blob, and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap HTMLImageElement resized, and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap HTMLImageElement scaled down, and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap HTMLImageElement scaled up, and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap HTMLImageElement with negative sw/sh, and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap HTMLImageElement, and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap SVGImageElement resized, and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap SVGImageElement scaled down, and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-drawImage.html	createImageBitmap from a bitmap SVGImageElement scaled up, and drawImage on the created ImageBitmap
@@ -3488,8 +3483,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-exif-orientation.html	c
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a Blob imageOrientation: "flipY", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a Blob imageOrientation: "from-image", and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a bitmap HTMLImageElement imageOrientation: "flipY", and drawImage on the created ImageBitmap
-html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a bitmap HTMLImageElement imageOrientation: "from-image", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a bitmap SVGImageElement imageOrientation: "flipY", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a bitmap SVGImageElement imageOrientation: "from-image", and drawImage on the created ImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-flipY.html	createImageBitmap from a vector HTMLImageElement imageOrientation: "flipY", and drawImage on the created ImageBitmap
@@ -3518,13 +3511,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	creat
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a Blob source and oversized (unallocatable) crop region
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a Blob source and sh set to 0
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a Blob source and sw set to 0
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and a value between 0 and 1 in resizeHeight
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and a value between 0 and 1 in resizeWidth
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and a value of 0 in resizeHeight
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and a value of 0 int resizeWidth
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and oversized (unallocatable) crop region
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and sh set to 0
-html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap HTMLImageElement source and sw set to 0
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap SVGImageElement source and a value between 0 and 1 in resizeHeight
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap SVGImageElement source and a value between 0 and 1 in resizeWidth
 html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html	createImageBitmap with a bitmap SVGImageElement source and a value of 0 in resizeHeight
@@ -3612,13 +3598,12 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear 2dContext.drawImage
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear bitmaprenderer.transferFromImageBitmap
 html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html	unclean ImageBitmap: origin unclear getImageData
+html/canvas/element/manual/imagebitmap/createImageBitmap-premultiplyAlpha.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	Invalid Blob source should reject async
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a Blob source and invalid cropHeight should reject sync
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a Blob source and invalid resizeHeight should reject sync
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a Blob source should resolve async
-html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a bitmap HTMLImageElement source and invalid cropHeight should reject sync
-html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a bitmap HTMLImageElement source and invalid resizeHeight should reject sync
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a bitmap HTMLImageElement source should resolve async
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a bitmap SVGImageElement source and invalid cropHeight should reject sync
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js	createImageBitmap with a bitmap SVGImageElement source and invalid resizeHeight should reject sync
@@ -3652,7 +3637,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js
 html/canvas/element/manual/imagebitmap/createImageBitmap-resolves-in-task.any.js#worker	createImageBitmap with an OffscreenCanvas source should resolve async
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a Blob
-html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a bitmap HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a bitmap SVGImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a vector HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serialize ImageBitmap created from a vector SVGImageElement
@@ -3664,7 +3648,6 @@ html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Seria
 html/canvas/element/manual/imagebitmap/createImageBitmap-serializable.html	Serializing a non-origin-clean ImageBitmap throws.
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	*
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a Blob
-html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a bitmap HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a bitmap SVGImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a vector HTMLImageElement
 html/canvas/element/manual/imagebitmap/createImageBitmap-transfer.html	Transfer ImageBitmap created from a vector SVGImageElement
@@ -3734,6 +3717,7 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBi
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-image.html	Generic-CMYK-FF000000.jpg, Context srgb, ImageData srgb, cropSource=true
+html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	*
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	Rec2020-222000000, Context display-p3, ImageData srgb, cropSource=false
@@ -3766,6 +3750,7 @@ html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBi
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	sRGB-FF0100, Context srgb, ImageData display-p3, cropSource=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	sRGB-FF0100, Context srgb, ImageData srgb, cropSource=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-ImageBitmap-video.html	sRGB-FF0100, Context srgb, ImageData srgb, cropSource=true
+html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	*
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, scaleImage=false
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	Rec2020-222000000, Context display-p3, ImageData display-p3, scaleImage=true
 html/canvas/element/manual/wide-gamut-canvas/canvas-display-p3-drawImage-video.html	Rec2020-222000000, Context display-p3, ImageData srgb, scaleImage=false
@@ -6917,27 +6902,12 @@ html/dom/idlharness.any.js#worker	WorkerNavigator interface: self.navigator must
 html/dom/idlharness.any.js#worker	WorkerNavigator interface: self.navigator must inherit property "platform" with the proper type
 html/dom/idlharness.any.js#worker	WorkerNavigator interface: self.navigator must inherit property "product" with the proper type
 html/dom/idlharness.any.js#worker	WorkerNavigator interface: self.navigator must inherit property "userAgent" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: attribute enabled
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: attribute id
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: attribute kind
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: attribute label
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: attribute language
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrack interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: attribute onaddtrack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: attribute onchange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: attribute onremovetrack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	AudioTrackList interface: operation getTrackById(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	BarProp interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	BarProp interface object name
@@ -7046,29 +7016,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElem
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute username
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onmouseenter
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLElement interface: attribute onmouseleave
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: attribute code
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: attribute message
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_ABORTED on interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_ABORTED on interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_DECODE on interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_DECODE on interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_NETWORK on interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_NETWORK on interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_SRC_NOT_SUPPORTED on interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: constant MEDIA_ERR_SRC_NOT_SUPPORTED on interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "MEDIA_ERR_ABORTED" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "MEDIA_ERR_DECODE" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "MEDIA_ERR_NETWORK" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "MEDIA_ERR_SRC_NOT_SUPPORTED" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "code" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: errorVideo.error must inherit property "message" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MediaError must be primary interface of errorVideo.error
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: calling initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>) on new MessageEvent("message", { data: 5 }) with too few arguments must throw TypeError
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "ports" with the proper type
@@ -7370,10 +7317,7 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	SVGSVGElement interface: attribute onunload
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("track").track
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").addTextTrack("subtitles").cues
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").buffered
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of document.createElement("video").textTracks
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of errorVideo.error
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Stringification of new TrackEvent("addtrack", {track:document.createElement("track").track})
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrack interface: attribute activeCues
@@ -7448,30 +7392,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList in
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList interface: operation getTrackById(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TextTrackList must be primary interface of document.createElement("video").textTracks
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: calling end(unsigned long) on document.createElement("video").buffered with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: calling start(unsigned long) on document.createElement("video").buffered with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: document.createElement("video").buffered must inherit property "end(unsigned long)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: document.createElement("video").buffered must inherit property "length" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: document.createElement("video").buffered must inherit property "start(unsigned long)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: operation end(unsigned long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges interface: operation start(unsigned long)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TimeRanges must be primary interface of document.createElement("video").buffered
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: attribute track
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent interface: new TrackEvent("addtrack", {track:document.createElement("track").track}) must inherit property "track" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	TrackEvent must be primary interface of new TrackEvent("addtrack", {track:document.createElement("track").track})
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: attribute hasBeenActive
@@ -7480,28 +7400,13 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation i
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	UserActivation interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute id
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute kind
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute label
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute language
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: attribute selected
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrack interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: attribute length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: attribute onaddtrack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: attribute onchange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: attribute onremovetrack
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: attribute selectedIndex
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VideoTrackList interface: operation getTrackById(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VisibilityStateEntry interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	VisibilityStateEntry interface object name
@@ -7669,175 +7574,21 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: docu
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "stop()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation start()
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation stop()
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute audioTracks
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute buffered
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute currentSrc
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute currentTime
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute defaultPlaybackRate
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute duration
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute ended
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute error
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute loading
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute muted
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute networkState
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute paused
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute playbackRate
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute played
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute preservesPitch
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute readyState
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute seekable
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute seeking
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute srcObject
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute textTracks
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute videoTracks
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attribute volume
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on document.createElement("audio") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on document.createElement("video") with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling addTextTrack(TextTrackKind, optional DOMString, optional DOMString) on new Audio() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling canPlayType(DOMString) on document.createElement("audio") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling canPlayType(DOMString) on document.createElement("video") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling canPlayType(DOMString) on new Audio() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling fastSeek(double) on document.createElement("audio") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling fastSeek(double) on document.createElement("video") with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: calling fastSeek(double) on new Audio() with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_CURRENT_DATA on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_CURRENT_DATA on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_ENOUGH_DATA on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_ENOUGH_DATA on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_FUTURE_DATA on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_FUTURE_DATA on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_METADATA on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_METADATA on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_NOTHING on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant HAVE_NOTHING on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_EMPTY on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_EMPTY on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_IDLE on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_IDLE on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_LOADING on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_LOADING on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_NO_SOURCE on interface object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: constant NETWORK_NO_SOURCE on interface prototype object
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "HAVE_CURRENT_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "HAVE_ENOUGH_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "HAVE_FUTURE_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "HAVE_METADATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "HAVE_NOTHING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "NETWORK_EMPTY" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "NETWORK_IDLE" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "NETWORK_LOADING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "NETWORK_NO_SOURCE" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "audioTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "buffered" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "canPlayType(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "currentSrc" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "currentTime" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "defaultPlaybackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "duration" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "ended" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "error" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "fastSeek(double)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "getStartDate()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "load()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "muted" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "networkState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "pause()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "paused" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "play()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "playbackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "played" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "preservesPitch" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "readyState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "seekable" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "seeking" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "srcObject" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "videoTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "volume" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "HAVE_CURRENT_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "HAVE_ENOUGH_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "HAVE_FUTURE_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "HAVE_METADATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "HAVE_NOTHING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "NETWORK_EMPTY" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "NETWORK_IDLE" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "NETWORK_LOADING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "NETWORK_NO_SOURCE" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "audioTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "buffered" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "canPlayType(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "currentSrc" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "currentTime" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "defaultPlaybackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "duration" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "ended" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "error" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "fastSeek(double)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "getStartDate()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "load()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "muted" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "networkState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "pause()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "paused" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "play()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "playbackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "played" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "preservesPitch" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "readyState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "seekable" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "seeking" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "srcObject" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "videoTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "volume" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "HAVE_CURRENT_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "HAVE_ENOUGH_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "HAVE_FUTURE_DATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "HAVE_METADATA" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "HAVE_NOTHING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "NETWORK_EMPTY" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "NETWORK_IDLE" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "NETWORK_LOADING" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "NETWORK_NO_SOURCE" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "addTextTrack(TextTrackKind, optional DOMString, optional DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "audioTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "buffered" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "canPlayType(DOMString)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "currentSrc" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "currentTime" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "defaultPlaybackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "duration" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "ended" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "error" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "fastSeek(double)" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "getStartDate()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "load()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "muted" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "networkState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "pause()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "paused" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "play()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "playbackRate" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "played" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "preservesPitch" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "readyState" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "seekable" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "seeking" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "srcObject" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "textTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "videoTracks" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "volume" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation addTextTrack(TextTrackKind, optional DOMString, optional DOMString)
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation canPlayType(DOMString)
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation fastSeek(double)
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation getStartDate()
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation load()
-html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation pause()
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: operation play()
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentDocument
 html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentWindow
@@ -8812,6 +8563,583 @@ html/semantics/document-metadata/the-style-element/tentative/style-element-csp-s
 html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	securitypolicyviolation event fires under style-src when style-src blocks but script-src allows
 html/semantics/document-metadata/the-style-element/tentative/style-element-csp-style-src-blocked-script-src-allowed.html	style-src CSP blocks Declarative CSS Modules even when script-src allows inline.
 html/semantics/document-metadata/the-style-element/tentative/style-element-fixed.html	*
+html/semantics/embedded-content/media-elements/audio_loop_base.html	*
+html/semantics/embedded-content/media-elements/audio_loop_base.html	Check if audio.loop is set to true that expecting the seeking event is fired more than once
+html/semantics/embedded-content/media-elements/audio_loop_seek_to_eos.html	seeking to the end of looping audio
+html/semantics/embedded-content/media-elements/autoplay-allowed-by-permissions-policy-attribute-redirect-on-load.https.sub.html	Permissions-Policy allow="autoplay" disallows cross-origin navigation in an iframe.
+html/semantics/embedded-content/media-elements/autoplay-default-permissions-policy.https.sub.html	Default "autoplay" feature policy ["self"] disallows cross-origin iframes.
+html/semantics/embedded-content/media-elements/autoplay-disabled-by-permissions-policy.https.sub.html	Permissions-Policy header: autoplay "none" disallows cross-origin iframes.
+html/semantics/embedded-content/media-elements/autoplay-disabled-by-permissions-policy.https.sub.html	Permissions-Policy header: autoplay "none" disallows same-origin iframes.
+html/semantics/embedded-content/media-elements/autoplay-supported-by-permissions-policy.html	document.permissionsPolicy.features should advertise autoplay.
+html/semantics/embedded-content/media-elements/autoplay-with-broken-track.html	*
+html/semantics/embedded-content/media-elements/autoplay-with-broken-track.html	<video autoplay> with <track src="" default=""> child
+html/semantics/embedded-content/media-elements/autoplay-with-broken-track.html	<video autoplay> with <track src="404" default=""> child
+html/semantics/embedded-content/media-elements/autoplay-with-broken-track.html	<video autoplay> with <track src="invalid://url" default=""> child
+html/semantics/embedded-content/media-elements/controlsList.tentative.html	Test controlsList allowed values for <audio>
+html/semantics/embedded-content/media-elements/controlsList.tentative.html	Test controlsList allowed values for <video>
+html/semantics/embedded-content/media-elements/error-codes/error.html	audio.error after successful load
+html/semantics/embedded-content/media-elements/error-codes/error.html	video.error after successful load
+html/semantics/embedded-content/media-elements/error-sequence.html	empty src attribute
+html/semantics/embedded-content/media-elements/error-sequence.html	error attribute after DECODE_ERROR
+html/semantics/embedded-content/media-elements/error-sequence.html	error attribute while HAVE_NOTHING
+html/semantics/embedded-content/media-elements/error-sequence.html	error event after HAVE_FUTURE_DATA
+html/semantics/embedded-content/media-elements/error-sequence.html	error event while HAVE_METADATA
+html/semantics/embedded-content/media-elements/error-sequence.html	error event while HAVE_NOTHING
+html/semantics/embedded-content/media-elements/error-sequence.html	fetch resource
+html/semantics/embedded-content/media-elements/error-sequence.html	play() promise after error event while HAVE_NOTHING
+html/semantics/embedded-content/media-elements/error-sequence.html	play() promise while HAVE_NOTHING
+html/semantics/embedded-content/media-elements/error-sequence.html	urlRecord failure
+html/semantics/embedded-content/media-elements/event_canplay.html	setting src attribute on autoplay audio should trigger canplay event
+html/semantics/embedded-content/media-elements/event_canplay.html	setting src attribute on autoplay video should trigger canplay event
+html/semantics/embedded-content/media-elements/event_canplay_noautoplay.html	setting src attribute on non-autoplay audio should trigger canplay event
+html/semantics/embedded-content/media-elements/event_canplay_noautoplay.html	setting src attribute on non-autoplay video should trigger canplay event
+html/semantics/embedded-content/media-elements/event_canplaythrough.html	setting src attribute on autoplay audio should trigger canplaythrough event
+html/semantics/embedded-content/media-elements/event_canplaythrough.html	setting src attribute on autoplay video should trigger canplaythrough event
+html/semantics/embedded-content/media-elements/event_canplaythrough_noautoplay.html	setting src attribute on non-autoplay audio should trigger canplaythrough event
+html/semantics/embedded-content/media-elements/event_canplaythrough_noautoplay.html	setting src attribute on non-autoplay video should trigger canplaythrough event
+html/semantics/embedded-content/media-elements/event_loadeddata.html	setting src attribute on autoplay audio should trigger loadeddata event
+html/semantics/embedded-content/media-elements/event_loadeddata.html	setting src attribute on autoplay video should trigger loadeddata event
+html/semantics/embedded-content/media-elements/event_loadeddata_noautoplay.html	setting src attribute on non-autoplay audio should trigger loadeddata event
+html/semantics/embedded-content/media-elements/event_loadeddata_noautoplay.html	setting src attribute on non-autoplay video should trigger loadeddata event
+html/semantics/embedded-content/media-elements/event_loadedmetadata.html	setting src attribute on autoplay audio should trigger loadedmetadata event
+html/semantics/embedded-content/media-elements/event_loadedmetadata.html	setting src attribute on autoplay video should trigger loadedmetadata event
+html/semantics/embedded-content/media-elements/event_loadedmetadata_noautoplay.html	setting src attribute on non-autoplay audio should trigger loadedmetadata event
+html/semantics/embedded-content/media-elements/event_loadedmetadata_noautoplay.html	setting src attribute on non-autoplay video should trigger loadedmetadata event
+html/semantics/embedded-content/media-elements/event_order_canplay_canplaythrough.html	setting src attribute on autoplay audio should trigger canplay then canplaythrough event
+html/semantics/embedded-content/media-elements/event_order_canplay_canplaythrough.html	setting src attribute on autoplay video should trigger canplay then canplaythrough event
+html/semantics/embedded-content/media-elements/event_order_canplay_playing.html	setting src attribute on autoplay audio should trigger canplay then playing event
+html/semantics/embedded-content/media-elements/event_order_canplay_playing.html	setting src attribute on autoplay video should trigger canplay then playing event
+html/semantics/embedded-content/media-elements/event_order_durationchange_resize_loadedmetadata.html	setting src attribute on autoplay audio should trigger durationchange then loadedmetadata event
+html/semantics/embedded-content/media-elements/event_order_durationchange_resize_loadedmetadata.html	setting src attribute on autoplay video should trigger durationchange, resize then loadedmetadata event
+html/semantics/embedded-content/media-elements/event_order_loadedmetadata_loadeddata.html	setting src attribute on autoplay audio should trigger loadedmetadata then loadeddata event
+html/semantics/embedded-content/media-elements/event_order_loadedmetadata_loadeddata.html	setting src attribute on autoplay video should trigger loadedmetadata then loadeddata event
+html/semantics/embedded-content/media-elements/event_order_loadstart_progress.html	setting src attribute on autoplay audio should trigger loadstart then progress event
+html/semantics/embedded-content/media-elements/event_order_loadstart_progress.html	setting src attribute on autoplay video should trigger loadstart then progress event
+html/semantics/embedded-content/media-elements/event_pause.html	calling pause() on autoplay audio should trigger pause event
+html/semantics/embedded-content/media-elements/event_pause.html	calling pause() on autoplay video should trigger pause event
+html/semantics/embedded-content/media-elements/event_play.html	setting src attribute on autoplay audio should trigger play event
+html/semantics/embedded-content/media-elements/event_play.html	setting src attribute on autoplay video should trigger play event
+html/semantics/embedded-content/media-elements/event_playing.html	setting src attribute on autoplay audio should trigger playing event
+html/semantics/embedded-content/media-elements/event_playing.html	setting src attribute on autoplay video should trigger playing event
+html/semantics/embedded-content/media-elements/event_playing_noautoplay.html	*
+html/semantics/embedded-content/media-elements/event_playing_noautoplay.html	calling play() on audio should trigger playing event
+html/semantics/embedded-content/media-elements/event_playing_noautoplay.html	calling play() on video should trigger playing event
+html/semantics/embedded-content/media-elements/event_progress.html	setting src attribute on autoplay audio should trigger progress event
+html/semantics/embedded-content/media-elements/event_progress.html	setting src attribute on autoplay video should trigger progress event
+html/semantics/embedded-content/media-elements/event_progress_noautoplay.html	setting src attribute on non-autoplay audio should trigger progress event
+html/semantics/embedded-content/media-elements/event_progress_noautoplay.html	setting src attribute on non-autoplay video should trigger progress event
+html/semantics/embedded-content/media-elements/event_timeupdate.html	*
+html/semantics/embedded-content/media-elements/event_timeupdate.html	setting src attribute on a sufficiently long autoplay audio should trigger timeupdate event
+html/semantics/embedded-content/media-elements/event_timeupdate.html	setting src attribute on a sufficiently long autoplay video should trigger timeupdate event
+html/semantics/embedded-content/media-elements/event_timeupdate_noautoplay.html	*
+html/semantics/embedded-content/media-elements/event_timeupdate_noautoplay.html	calling play() on a sufficiently long audio should trigger timeupdate event
+html/semantics/embedded-content/media-elements/event_timeupdate_noautoplay.html	calling play() on a sufficiently long video should trigger timeupdate event
+html/semantics/embedded-content/media-elements/event_volumechange.html	adding/removing audio muted content attribute on a connected element will not fire volumechange
+html/semantics/embedded-content/media-elements/event_volumechange.html	adding/removing audio muted content attribute will not fire volumechange
+html/semantics/embedded-content/media-elements/event_volumechange.html	adding/removing video muted content attribute on a connected element will not fire volumechange
+html/semantics/embedded-content/media-elements/event_volumechange.html	adding/removing video muted content attribute will not fire volumechange
+html/semantics/embedded-content/media-elements/event_volumechange.html	setting audio.volume/muted before load will not fire volumechange
+html/semantics/embedded-content/media-elements/event_volumechange.html	setting video.volume/muted before load will not fire volumechange
+html/semantics/embedded-content/media-elements/historical.html	TextTrackCue constructor should not be supported
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack captions first arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack chapters first arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack descriptions first arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack foo and bar second and third arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack foo second arg, third arg omitted
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack metadata first arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack null second and third arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack subtitles first arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/addTextTrack.html	HTMLMediaElement.addTextTrack undefined second and third arg
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLMediaElement/textTracks.html	HTMLMediaElement.textTracks
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/readyState.html	HTMLTrackElement.readyState default value
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/readyState.html	HTMLTrackElement.readyState values
+html/semantics/embedded-content/media-elements/interfaces/HTMLElement/HTMLTrackElement/track.html	HTMLTrackElement.track
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue associated with a track element to other track
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue to a track twice
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a cue to two different tracks
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding a removed cue to a different track
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html	TextTrack.addCue(), adding an associated but removed cue to the same track
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/constants.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, after addCue()
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, changing order
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, default attribute
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, different modes
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html	TextTrack.cues, empty list
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, \u0000
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, addTextTrack
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/kind.html	TextTrack.kind, track element
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/label.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/language.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/mode.html	TextTrack.mode, correct value
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/mode.html	TextTrack.mode, wrong value
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/oncuechange.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/removeCue.html	TextTrack.removeCue(), cue from track element
+html/semantics/embedded-content/media-elements/interfaces/TextTrack/removeCue.html	TextTrack.removeCue(), two elementless tracks
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/constructor.html	TextTrackCue and VTTCue are separate interfaces
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/constructor.html	TextTrackCue constructor should not be supported
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/endTime.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/id.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onenter.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onexit.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/pauseOnExit.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/startTime.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/track.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, id a\u0000b
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, id foo
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, no 1
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html	TextTrackCueList.getCueById, no id
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getter.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/length.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getTrackById.html	TextTrackList.getTrackById
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getter.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/length.html	*
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onaddtrack.html	TextTrackList.addEventListener/removeEventListener
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onaddtrack.html	TextTrackList.onaddtrack
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onremovetrack.html	TextTrackList.addEventListener/removeEventListener
+html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onremovetrack.html	TextTrackList.onremovetrack
+html/semantics/embedded-content/media-elements/interfaces/TrackEvent/constructor.html	TrackEvent constructor, two args
+html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set first) overrides preload "metadata"
+html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set first) overrides preload "none"
+html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set last) overrides preload "metadata"
+html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html	autoplay (set last) overrides preload "none"
+html/semantics/embedded-content/media-elements/loading-the-media-resource/load-events-networkState.html	NETWORK_DISPATCH_EMPTIED_BEFORE_TIMEUPDATE
+html/semantics/embedded-content/media-elements/loading-the-media-resource/load-events-networkState.html	NETWORK_IDLE
+html/semantics/embedded-content/media-elements/loading-the-media-resource/load-removes-queued-error-event.html	source error event
+html/semantics/embedded-content/media-elements/loading-the-media-resource/load-removes-queued-error-event.html	video error event with src resource
+html/semantics/embedded-content/media-elements/loading-the-media-resource/media-blob-url-revoked.window.js	media loads from a blob: URL
+html/semantics/embedded-content/media-elements/loading-the-media-resource/media-blob-url-revoked.window.js	media loads from a blob: URL revoked after the fetch started
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-moved.html	moving the candidate source
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-remove-addEventListener.html	removing the candidate source, addEventListener
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-remove-onerror.html	removing the candidate source, onerror
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-currentSrc.html	*
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html	invoking resource selection with new Audio(src)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source-networkState.html	NOT invoking resource selection by inserting <source> when networkState is not NETWORK_EMPTY
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source-not-in-document.html	invoking resource selection by inserting <source> in video not in a document
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source.html	invoking resource selection by inserting <source>
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-audio.html	invoking resource selection by moving <source> (audio element)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-not-in-document.html	invoking resource selection by moving <source> in video not in a document
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-same-parent.html	invoking resource selection by moving <source> within the same media element
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source.html	invoking resource selection by moving <source>
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-pause-networkState.html	NOT invoking resource selection with pause() when networkState is not NETWORK_EMPTY
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-remove-from-document-networkState.html	NOT invoking resource selection with implicit pause() when networkState is not NETWORK_EMPTY
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-set-src-not-in-document.html	invoking load by setting src on video not in a document
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-set-src.html	invoking load by setting src
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-control.html	pointer updates (control test)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-br.html	pointer updates (adding br elements)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-source.html	pointer updates (adding source elements)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-text.html	pointer updates (adding text nodes)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-source-after.html	pointer updates (removing source element after pointer)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-source.html	pointer updates (removing source elements)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-text.html	pointer updates (removing text nodes)
+html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-source-media.html	the <source> media attribute
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=audio	cross-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=video	cross-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=audio	cross-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=video	cross-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=audio	cross-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=video	cross-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=audio	cross-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=video	cross-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=audio	cross-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=video	cross-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=audio	cross-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=video	cross-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=audio	same-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=video	same-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=audio	same-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=video	same-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=audio	same-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=video	same-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=audio	same-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=video	same-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=audio	same-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=video	same-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=audio	same-origin nested: audio elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=video	same-origin nested: video elements in hidden iframes shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=audio	cross-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=video	cross-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=audio	cross-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=video	cross-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=audio	cross-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=video	cross-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=audio	cross-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=video	cross-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=audio	cross-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=video	cross-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=audio	cross-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=video	cross-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=audio	same-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=video	same-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=audio	same-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=video	same-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=audio	same-origin direct: audio elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=video	same-origin direct: video elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=audio	same-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=video	same-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=audio	same-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=video	same-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=audio	same-origin nested: audio elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-when-created-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=video	same-origin nested: video elements in iframes created hidden shouldn't be allowed to play (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=audio	cross-origin direct: audio elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=video	cross-origin direct: video elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=audio	cross-origin direct: audio elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=visibility&media=video	cross-origin direct: video elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=audio	cross-origin direct: audio elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=zero-size&media=video	cross-origin direct: video elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=audio	cross-origin nested: audio elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=display&media=video	cross-origin nested: video elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=audio	cross-origin nested: audio elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=visibility&media=video	cross-origin nested: video elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=audio	cross-origin nested: audio elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=cross-origin&frame=nested&visibility=zero-size&media=video	cross-origin nested: video elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=audio	same-origin direct: audio elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=display&media=video	same-origin direct: video elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=audio	same-origin direct: audio elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=visibility&media=video	same-origin direct: video elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=audio	same-origin direct: audio elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=direct&visibility=zero-size&media=video	same-origin direct: video elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=audio	same-origin nested: audio elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=display&media=video	same-origin nested: video elements in hidden iframes should pause (visibility=display)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=audio	same-origin nested: audio elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=visibility&media=video	same-origin nested: video elements in hidden iframes should pause (visibility=visibility)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=audio	same-origin nested: audio elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/pause-when-hidden.tentative.sub.html?origin=same-origin&frame=nested&visibility=zero-size&media=video	same-origin nested: video elements in hidden iframes should pause (visibility=zero-size)
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/viewport.tentative.sub.html?origin=cross-origin&media=audio	cross-origin: audio playback should not pause when its iframe is scrolled out of view
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/viewport.tentative.sub.html?origin=cross-origin&media=video	cross-origin: video playback should not pause when its iframe is scrolled out of view
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/viewport.tentative.sub.html?origin=same-origin&media=audio	same-origin: audio playback should not pause when its iframe is scrolled out of view
+html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/viewport.tentative.sub.html?origin=same-origin&media=video	same-origin: video playback should not pause when its iframe is scrolled out of view
+html/semantics/embedded-content/media-elements/media_fragment_seek.html	Video should seek to time specified in media fragment syntax
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/mp4 (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/mp4; codecs="iamf.001.001.Opus" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/mp4; codecs="mp4a.40.2" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/ogg (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/ogg; codecs="opus" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/ogg; codecs="vorbis" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/wav (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/wav; codecs="1" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/webm (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/webm; codecs="opus" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	audio/webm; codecs="vorbis" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/3gpp (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/3gpp codecs order
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/3gpp codecs subset
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/3gpp; codecs="mp4v.20.8" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/3gpp; codecs="samr" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4 (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4 codecs order
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4 codecs subset
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="avc1.42E01E" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="avc1.4D401E" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="avc1.58A01E" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="avc1.64001E" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="mp4a.40.2" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="mp4v.20.240" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/mp4; codecs="mp4v.20.8" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg codecs order
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg codecs subset
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg; codecs="opus" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg; codecs="theora" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/ogg; codecs="vorbis" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm codecs order
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm codecs subset
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="opus" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="vorbis" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="vp8" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="vp8.0" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="vp9" (optional)
+html/semantics/embedded-content/media-elements/mime-types/canPlayType.html	video/webm; codecs="vp9.0" (optional)
+html/semantics/embedded-content/media-elements/networkState_during_progress.html	audioElement.networkState should be NETWORK_LOADING during progress event
+html/semantics/embedded-content/media-elements/networkState_during_progress.html	videoElement.networkState should be NETWORK_LOADING during progress event
+html/semantics/embedded-content/media-elements/offsets-into-the-media-resource/currentTime-move-within-document.html	*
+html/semantics/embedded-content/media-elements/offsets-into-the-media-resource/currentTime-move-within-document.html	playback should not reset when moving within a document
+html/semantics/embedded-content/media-elements/offsets-into-the-media-resource/currentTime.html	*
+html/semantics/embedded-content/media-elements/offsets-into-the-media-resource/currentTime.html	setting currentTime when readyState is greater than HAVE_NOTHING
+html/semantics/embedded-content/media-elements/paused_false_during_play.html	audio.paused should be false during play event
+html/semantics/embedded-content/media-elements/paused_false_during_play.html	video.paused should be false during play event
+html/semantics/embedded-content/media-elements/played-loop.html	*
+html/semantics/embedded-content/media-elements/played-loop.html	played TimeRanges should be preserved and not reset when video loops
+html/semantics/embedded-content/media-elements/playing-the-media-resource/fragmented-mp4-end.html	fragmented-mp4-end
+html/semantics/embedded-content/media-elements/playing-the-media-resource/loop-from-ended.tentative.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/loop-from-ended.tentative.html	play() with loop set to true after playback ended
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-move-to-other-document.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-move-to-other-document.html	paused state when moving to other document
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-move-within-document.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-move-within-document.html	paused state when moving within a document
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-remove-from-document-different-load.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-remove-from-document-different-load.html	paused state when removing from a document
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-remove-from-document.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/pause-remove-from-document.html	paused state when removing from a document
+html/semantics/embedded-content/media-elements/playing-the-media-resource/play-in-detached-document.html	*
+html/semantics/embedded-content/media-elements/playing-the-media-resource/play-in-detached-document.html	play() in detached document
+html/semantics/embedded-content/media-elements/preserves-pitch.html	Setup Audio element and AudioContext
+html/semantics/embedded-content/media-elements/preserves-pitch.html	Slow-downs should change the pitch when preservesPitch=false
+html/semantics/embedded-content/media-elements/preserves-pitch.html	Slow-downs should not change the pitch when preservesPitch=true
+html/semantics/embedded-content/media-elements/preserves-pitch.html	Speed-ups should change the pitch when preservesPitch=false
+html/semantics/embedded-content/media-elements/preserves-pitch.html	Speed-ups should not change the pitch when preservesPitch=true
+html/semantics/embedded-content/media-elements/preserves-pitch.html	The default playbackRate should not affect pitch
+html/semantics/embedded-content/media-elements/preserves-pitch.html	The default playbackRate should not affect pitch, even with preservesPitch=false
+html/semantics/embedded-content/media-elements/ready-states/autoplay-hidden.optional.html	*
+html/semantics/embedded-content/media-elements/ready-states/autoplay-hidden.optional.html	Allow delaying autoplay until video elements become visible
+html/semantics/embedded-content/media-elements/ready-states/autoplay-with-slow-text-tracks.html	*
+html/semantics/embedded-content/media-elements/ready-states/autoplay-with-slow-text-tracks.html	autoplay with slow text tracks
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	*
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	audio.autoplay
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	audio.autoplay and internal pause steps
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	audio.autoplay and load()
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	audio.autoplay and pause()
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	audio.autoplay and play()
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	video.autoplay
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	video.autoplay and internal pause steps
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	video.autoplay and load()
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	video.autoplay and pause()
+html/semantics/embedded-content/media-elements/ready-states/autoplay.html	video.autoplay and play()
+html/semantics/embedded-content/media-elements/readyState_during_canplay.html	audio.readyState should be >= HAVE_FUTURE_DATA during canplay event
+html/semantics/embedded-content/media-elements/readyState_during_canplay.html	video.readyState should be >= HAVE_FUTURE_DATA during canplay event
+html/semantics/embedded-content/media-elements/readyState_during_canplaythrough.html	audio.readyState should be HAVE_ENOUGH_DATA during canplaythrough event
+html/semantics/embedded-content/media-elements/readyState_during_canplaythrough.html	video.readyState should be HAVE_ENOUGH_DATA during canplaythrough event
+html/semantics/embedded-content/media-elements/readyState_during_loadeddata.html	audio.readyState should be >= HAVE_CURRENT_DATA during loadeddata event
+html/semantics/embedded-content/media-elements/readyState_during_loadeddata.html	video.readyState should be >= HAVE_CURRENT_DATA during loadeddata event
+html/semantics/embedded-content/media-elements/readyState_during_loadedmetadata.html	audio.readyState should be >= HAVE_METADATA during loadedmetadata event
+html/semantics/embedded-content/media-elements/readyState_during_loadedmetadata.html	video.readyState should be >= HAVE_METADATA during loadedmetadata event
+html/semantics/embedded-content/media-elements/readyState_during_playing.html	audio.readyState should be >= HAVE_FUTURE_DATA during playing event
+html/semantics/embedded-content/media-elements/readyState_during_playing.html	video.readyState should be >= HAVE_FUTURE_DATA during playing event
+html/semantics/embedded-content/media-elements/replay.html	*
+html/semantics/embedded-content/media-elements/seeking/seek-to-currentTime.html	*
+html/semantics/embedded-content/media-elements/src_object_blob.html	*
+html/semantics/embedded-content/media-elements/src_object_blob.html	HTMLMediaElement.srcObject blob
+html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, failed to load
+html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, loaded
+html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, loading
+html/semantics/embedded-content/media-elements/track/track-element/cloneNode.html	track element cloneNode, not loaded
+html/semantics/embedded-content/media-elements/track/track-element/cors/003.html	track CORS: No CORS, same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/004.html	track CORS: No CORS, same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/005.html	track CORS: Anonymous, same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/006.html	track CORS: Anonymous, same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/007.html	track CORS: Use Credentials, same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/008.html	track CORS: Use Credentials, same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/009.html	track CORS: No CORS, not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/010.html	track CORS: Anonymous, not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/011.html	track CORS: Anonymous, not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/012.html	track CORS: Use Credentials, not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/013.html	track CORS: Use Credentials, not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/014.html	track CORS: No CORS, same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/015.html	track CORS: No CORS, same-origin, with headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/016.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/017.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/018.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/019.html	track CORS: Use Credentials, same-origin, with headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/020.html	track CORS: Anonymous, not same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/021.html	track CORS: Anonymous, not same-origin, with headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/022.html	track CORS: Anonymous, not same-origin, with headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/023.html	track CORS: Use Credentials, not same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/024.html	track CORS: Use Credentials, not same-origin, with headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/025.html	track CORS: Use Credentials, not same-origin, with headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/026.html	track CORS: No CORS, same-origin, with headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/027.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/028.html	track CORS: Anonymous, same-origin, with headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/029.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/030.html	track CORS: Use Credentials, same-origin, with headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/031.html	track CORS: Anonymous, not same-origin, no headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/032.html	track CORS: Anonymous, not same-origin, with headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/033.html	track CORS: Anonymous, not same-origin, with headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/034.html	track CORS: Use Credentials, not same-origin, no headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/035.html	track CORS: Use Credentials, not same-origin, with headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/036.html	track CORS: Use Credentials, not same-origin, with headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/037.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/038.html	track CORS: Anonymous, same-origin, with headers, redirects to not same-origin, with headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/039.html	track CORS: Anonymous, same-origin, no headers, redirects to not same-origin, with headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/040.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, no headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/041.html	track CORS: Use Credentials, same-origin, with headers, redirects to not same-origin, with headers, redirects to same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/042.html	track CORS: Use Credentials, same-origin, no headers, redirects to not same-origin, with headers, redirects to same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/043.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/044.html	track CORS: Anonymous, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/045.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, no headers
+html/semantics/embedded-content/media-elements/track/track-element/cors/046.html	track CORS: Use Credentials, same-origin, no headers, redirects to same-origin, no headers, redirects to not same-origin, with headers
+html/semantics/embedded-content/media-elements/track/track-element/no-cuechange-before-play.html	Ensure that the 'cuechange' event is not fired before video playback has begun.
+html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, add cue, change mode to disabled, set src
+html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, add cue, set src
+html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html	track element changing "track URL" and clearing cues, set mode, set src, add cue, change src
+html/semantics/embedded-content/media-elements/track/track-element/src-empty-string.html	*
+html/semantics/embedded-content/media-elements/track/track-element/src-empty-string.html	Setting HTMLTrackElement.src to the empty string fires 'error' and sets readyState to ERROR
+html/semantics/embedded-content/media-elements/track/track-element/track-active-cues.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-active-cues.html	Ensure that no text track cues are active after the video is unloaded
+html/semantics/embedded-content/media-elements/track/track-element/track-add-remove-cue.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-add-remove-cue.html	TextTrack's addCue and removeCue
+html/semantics/embedded-content/media-elements/track/track-element/track-add-track.html	'addtrack' event is fired when a TextTrack is created
+html/semantics/embedded-content/media-elements/track/track-element/track-addtrack-kind.html	addTextTrack() only accepts known "kind" values
+html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Check getTrackById method
+html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Check the track elements
+html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html	Count track list
+html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track fails to load from a blob: URL revoked before src is set
+html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track loads from a blob: URL
+html/semantics/embedded-content/media-elements/track/track-element/track-blob-url-revoked.window.js	track loads from a blob: URL revoked after src is set
+html/semantics/embedded-content/media-elements/track/track-element/track-change-event.html	A 'change' event is fired when a TextTrack's mode changes
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-empty.html	Invoke getCueAsHTML() on an empty cue
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-inline.html	Add a track and change its mode through JS
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable-fragment.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable-fragment.html	Cue fragment is mutable
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-mutable.html	Modifying attributes of a VTTCue
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-duration.html	Enter, Exit events for a cue with negative duration
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp-events.html	Enter, Exit events for cues with negative timestamps
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp.html	Negative timestamps
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, after re-insertion.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, decreasing start times.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times with endTime mutations.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times with startTime mutations.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start and end times.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html	Text track cue order, equal start times varying end times.
+html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-empty-cue.html	Empty cues
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-add-new-track.html	Adding a new track with a cue during playback should fire events
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-cuechange-dynamically-created-track-element.html	'cuechange' event on dynamically created track element
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-cuechange.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-enter-exit.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-enter-seeking.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed-no-immediate-events.html	Adding a missed cue during playback should not fire events
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed.html	Events are triggered for missed (skipped) cues during normal playback
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-pause-on-exit.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-pause-on-exit.html	Video is paused after cues having pause-on-exit flag are processed
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-seeking.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-seeking.html	TextTrack's activeCues are indexed and updated during video playback
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-sorted-before-dispatch.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-cues-sorted-before-dispatch.html	All events are triggered in chronological order
+html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL No CORS
+html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL anonymous
+html/semantics/embedded-content/media-elements/track/track-element/track-data-url.html	track element data: URL use-credentials
+html/semantics/embedded-content/media-elements/track/track-element/track-default-attribute.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-default-attribute.html	A track with the "default" attribute loads automatically
+html/semantics/embedded-content/media-elements/track/track-element/track-default-load-timer-during-parser-block.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-delete-during-setup.html	Track deletion during setup
+html/semantics/embedded-content/media-elements/track/track-element/track-disabled-addcue.html	Adding cues to a disabled text track
+html/semantics/embedded-content/media-elements/track/track-element/track-disabled.html	Disabling a track
+html/semantics/embedded-content/media-elements/track/track-element/track-element-dom-change.html	Simple DOM mutations with track element
+html/semantics/embedded-content/media-elements/track/track-element/track-element-src-aborted-load.html	HTMLTrackElement 'src' attribute changed, load pending
+html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change-error.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change-error.html	HTMLTrackElement 'src' attribute mutations
+html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-element-src-change.html	HTMLTrackElement 'src' attribute mutations
+html/semantics/embedded-content/media-elements/track/track-element/track-id.html	TextTrack "id" attribute
+html/semantics/embedded-content/media-elements/track/track-element/track-insert-after-load.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-insert-after-load.html	Inserting a track element immediately after video load
+html/semantics/embedded-content/media-elements/track/track-element/track-large-timestamp.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-large-timestamp.html	Very large timestamp is parsed correctly
+html/semantics/embedded-content/media-elements/track/track-element/track-load-error-readyState.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-load-error-readyState.html	Error event on HTMLTrackElement and ERROR readyState on TextTrack
+html/semantics/embedded-content/media-elements/track/track-element/track-load-from-element-readyState.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-load-from-element-readyState.html	Load event on HTMLTrackElement and LOADED readyState on TextTrack when src is set on the element
+html/semantics/embedded-content/media-elements/track/track-element/track-load-from-src-readyState.html	Load event on HTMLTrackElement and LOADED readyState on TextTrack when src is set from JavaScript
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-disabled.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-disabled.html	Cues are properly removed from the active cue list when their track changes mode to disabled
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-not-changed-by-new-track.html	A track appended after the initial track configuration does not change other tracks
+html/semantics/embedded-content/media-elements/track/track-element/track-mode-triggers-loading.html	A "metadata" track does not load automatically, but it does load when the mode is changed
+html/semantics/embedded-content/media-elements/track/track-element/track-mode.html	TextTrack mode attribute
+html/semantics/embedded-content/media-elements/track/track-element/track-node-add-remove.html	Add and remove track node
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-active-cue.html	Removing an active cue
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-by-setting-innerHTML.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-by-setting-innerHTML.html	Removing a track by setting video.innerHTML doesn't crash
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-insert-ready-state.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-insert-ready-state.html	Attaching a media element again to the document, having a child track that failed loading doesn't block video from playing
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-track-inband.html	Tests that the 'removetrack' event is NOT fired for inband TextTrack on a failed load.
+html/semantics/embedded-content/media-elements/track/track-element/track-remove-track.html	Tests that the 'removetrack' event is fired when an out-of-band TextTrack is removed.
+html/semantics/embedded-content/media-elements/track/track-element/track-selection-metadata.html	Multiple 'metadata' tracks with 'default'
+html/semantics/embedded-content/media-elements/track/track-element/track-selection-parser-adoption-agency.html	Removing audio from the stack of open elements honors user preferences for automatic text track selection.
+html/semantics/embedded-content/media-elements/track/track-element/track-selection-parser-adoption-agency.html	Removing video from the stack of open elements honors user preferences for automatic text track selection.
+html/semantics/embedded-content/media-elements/track/track-element/track-selection-task-order.html	HTMLTrackElement Text Track Selection Task Order
+html/semantics/embedded-content/media-elements/track/track-element/track-text-track-cue-list.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-text-track-cue-list.html	TextTrackCueList functionality: length, operator[], and getCueById()
+html/semantics/embedded-content/media-elements/track/track-element/track-texttracks.html	TextTracks in a TextTrackList are kept in the correct order
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-align-positioning.html	Cue text position and alignment from settings
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-align-text-line-position.html	Cue alignment, line and text position from settings
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment-ltr.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-alignment.html	Check cues from resources/alignment.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	Check cues from resources/cues-no-separation.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-blank-lines.html	Check cues from resources/cues.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-bom.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-bom.html	Parser properly ignores a UTF-8 BOM character at the beginning of a file and all other cues are properly parsed
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-class-markup.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	Check cues from resources/cue-id-error.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-identifiers.html	Check cues from resources/cue-id.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	Check cues from resources/cue-no-id-error.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-no-id.html	Check cues from resources/cue-no-id.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-cuetext.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-header.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-recovery.html	Check cues from resources/cue-recovery-note.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	Check cues from resources/cue-size-align-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size-align.html	Check cues from resources/cue-size-align.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	Check cues from resources/cue-size-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-cue-size.html	Check cues from resources/cue-size.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-degenerate-cues.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-degenerate-cues.html	Check cues from resources/degenerate-cues.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-empty-cue.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-empty-cue.html	Check cues from resources/empty-cue.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	Check cues from resources/entities-wrong.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-entities.html	Check cues from resources/entities.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-header-checks.html	Check handling of header lengths and name
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-header-comment.html	Optional comment area under the "WEBVTT" file header is properly ignored and also, default settings and styling are currently ignored (treated as faulty cues)
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-interspersed-non-cue.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-interspersed-non-cue.html	Check cues from resources/interspersed-non-cue.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-line-position.html	Cue line position from settings
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-magic-header.html	Magic file header "WEBVTT" leads to the file properly recognized as a WebVTT file
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-markup.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-newlines.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-newlines.html	A cue with no newline at eof is parsed properly
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-no-timings.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-no-timings.html	Cue without timings are ignored
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning-ltr.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-positioning.html	Check cues from resources/positioning.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	Check cues from resources/settings-bad-separation.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-settings.html	Check cues from resources/settings.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	Check cues from resources/timestamp-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timestamp.html	Check cues from resources/timestamp.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-hour.html	Cue timings and various syntax errors in timings, with hours
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-no-hours.html	Cue timings and various syntax errors in timings, without hours
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-whitespace.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-timings-whitespace.html	Check cues from resources/timings-whitespace.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-unsupported-markup.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-unsupported-markup.html	Check cues from resources/unsupported-markup.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-utf8.html	UTF-8 encoded characters are recognized properly and different encodings (iconv) are not recognized as a WebVTT file
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign-ltr.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-valign.html	Check cues from resources/valign.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	*
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	Check cues from resources/voice-bad.vtt
+html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-voice.html	Check cues from resources/voice.vtt
+html/semantics/embedded-content/media-elements/track/track-element/vtt-cue-float-precision.html	Float precision of VTTCue attributes line, position and size, stored as floats
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio.muted reflects an extreme playbackRate
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio.muted reflects an extreme playbackRate after the muted setter
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	audio: playbackRate does not unmute an element muted via the muted setter
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	video.muted reflects an extreme playbackRate
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	video.muted reflects an extreme playbackRate after the muted setter
+html/semantics/embedded-content/media-elements/user-interface/muted-playbackrate.tentative.html	video: playbackRate does not unmute an element muted via the muted setter
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding muted="" at runtime on a connected audio affects muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding muted="" at runtime on a connected video affects muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding/removing muted attribute at runtime on a connected audio affects muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding/removing muted attribute at runtime on a connected video affects muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding/removing muted attribute dynamically affects audio.muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	adding/removing muted attribute dynamically affects video.muted
+html/semantics/embedded-content/media-elements/user-interface/muted.html	toggling audio.defaultMuted affects muted (script-created)
+html/semantics/embedded-content/media-elements/user-interface/muted.html	toggling video.defaultMuted affects muted (script-created)
+html/semantics/embedded-content/media-elements/video_loop_base.html	*
+html/semantics/embedded-content/media-elements/video_loop_base.html	Check if video.loop is set to true that expecting the seeking event is fired more than once
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality to FormData, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-rtl-auto.html	submit input element directionality
@@ -10200,28 +10528,15 @@ html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.ten
 html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking fullscreen div with toggle-fullscreen (case-insensitive) action exits fullscreen
 html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html	invoking fullscreen div with toggle-fullscreen action exits fullscreen
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	*
-html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with pause action and preventDefault is a no-op
-html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with pause action is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action (without user activation) is a no-op
-html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play action makes audio play
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action (without user activation) is a no-op
-html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with play-pause action makes audio play
-html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with toggle-muted action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking audio with toggle-muted action mutes it
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking muted audio with toggle-muted action unmutes it
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with pause action makes it pause
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with play action is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html	invoking playing audio with play-pause action pauses it
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as ) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as close) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as foo-bar) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as open) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as playpause) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-modal) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-picker) on audio does nothing
-html/semantics/the-button-element/command-and-commandfor/on-audio-invalid-behavior.tentative.html	invoking (as show-popover) on audio does nothing
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as cLoSe) open details closes
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as close) open details closes
 html/semantics/the-button-element/command-and-commandfor/on-details-behavior.tentative.html	invoking (as oPeN) closed details opens
@@ -10256,13 +10571,8 @@ html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tenta
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with pause action makes it pause
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with play action is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking playing video with play-pause action pauses it
-html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with pause action and preventDefault is a no-op
-html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with pause action is a no-op
-html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play action makes video play
-html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play-pause action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with play-pause action makes video play
-html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with toggle-muted action and preventDefault is a no-op
 html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html	invoking video with toggle-muted action mutes it
 html/semantics/the-button-element/command-and-commandfor/toggleevent-source-attribute-retargeting.html	ToggleEvent.source should not be set to null after dispatch without ShadowDOM.
 html/user-activation/activation-trigger-pointerevent.html?pen	Activation through pen pointerevent click
@@ -11441,14 +11751,50 @@ service-workers/service-worker/fetch-canvas-tainting-image-cache.https.html	url 
 service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "" should be NOT_TAINTED
 service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
 service-workers/service-worker/fetch-canvas-tainting-image.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?PNGIMAGE&Auth&ignore" with crossOrigin "" should be TAINTED
-service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	*
-service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	*
-service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from multiple origins (cross-origin first)
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&Auth&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&Auth&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video-cache.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&cache=true&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26cache%3Dtrue" with crossOrigin "use-credentials" should be NOT_TAINTED
 service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from single origin (same-origin)
-service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	range responses from single origin with both opaque and non-opaque responses
-service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and cross-origin fallback range responses
 service-workers/service-worker/fetch-canvas-tainting-video-with-range-request.https.html	synth and same-origin fallback range responses
-service-workers/service-worker/fetch-canvas-tainting-video.https.html	*
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&Auth&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&ignore" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&ACAOrigin=https://web-platform.test:8443&ignore" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&Auth&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&ignore" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&credentials=same-origin&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACACredentials%3Dtrue%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "use-credentials" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO%26ACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=no-cors&url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "" should be TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "anonymous" should be NOT_TAINTED
+service-workers/service-worker/fetch-canvas-tainting-video.https.html	url "https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?VIDEO&mode=same-origin&url=https%3A%2F%2Fweb-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FVIDEO" with crossOrigin "use-credentials" should be NOT_TAINTED
 service-workers/service-worker/fetch-cors-xhr.https.html	test 20: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials false must be SUCCESS
 service-workers/service-worker/fetch-cors-xhr.https.html	test 21: https://web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ignore with credentials true must be SUCCESS
 service-workers/service-worker/fetch-cors-xhr.https.html	test 26: https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?Auth&ACAOrigin=https://web-platform.test:8443&ACACredentials=true&ignore with credentials true must be SUCCESS
@@ -11510,7 +11856,10 @@ service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchE
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image (shapeOutside).
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (backgroundImage).
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image-set (shapeOutside).
-service-workers/service-worker/fetch-request-redirect.https.html	*
+service-workers/service-worker/fetch-request-redirect.https.html	Loading redirected audio with Request.redirect=follow should succeed. - default
+service-workers/service-worker/fetch-request-redirect.https.html	Normal audio resource should be loaded. - default
+service-workers/service-worker/fetch-request-redirect.https.html	Redirected audio resource should be loaded. - default
+service-workers/service-worker/fetch-request-redirect.https.html	Redirected iframe loading with Request.redirect=follow should fail. - default
 service-workers/service-worker/fetch-request-resources.https.html	*
 service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
 service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors

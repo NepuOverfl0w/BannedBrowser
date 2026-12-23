@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/semantics/embedded-content/media-elements/` (with WPT's `/media/`
+  files).
 - WPT now covers `css/cssom/` (the CSSOM, `getComputedStyle()` and CSSStyleDeclaration).
 - WPT now covers all of `html/webappapis/` (timers, microtasks, event handlers, the
   navigator, `document.write` and `document.open`, the scripting processing model).
@@ -121,6 +123,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Media elements' DOM interface without playback (HTML §4.8.11): network and ready states,
+  the media element load algorithm and the resource selection algorithm (with "await a
+  stable state" at the microtask checkpoint), `play()`, `pause()` and their promises,
+  `volume`, `muted`, the playback rates, `currentTime`, `srcObject` (Blob), `getStartDate()`,
+  pausing when removed from the document, MediaError, TimeRanges, empty AudioTrackList and
+  VideoTrackList, and TrackEvent. No media format is supported yet (`canPlayType()` gives
+  ""), so every resource fails with MEDIA_ERR_SRC_NOT_SUPPORTED and `play()` rejects with
+  NotSupportedError; playback is milestone I.
 - The CSSOM's style sheets (CSSOM §6): `document.styleSheets` and `ShadowRoot.styleSheets`,
   `sheet` on `<style>` and `<link>`, CSSStyleSheet (`cssRules`, `insertRule()`,
   `deleteRule()`, the legacy `addRule()`/`removeRule()`, `media`, `disabled`, `title`,

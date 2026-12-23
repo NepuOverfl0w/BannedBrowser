@@ -84,6 +84,7 @@ const DIRS: &[&str] = &[
     "html/semantics/links",
     "html/semantics/selectors",
     "html/semantics/disabled-elements",
+    "html/semantics/embedded-content/media-elements",
     "html/infrastructure",
 ];
 

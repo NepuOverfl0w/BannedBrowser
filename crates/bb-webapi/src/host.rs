@@ -650,6 +650,8 @@ pub struct Nodes {
     pub mo: RefCell<crate::mutation::State>,
     /// Style sheets and their rules as script sees them (CSSOM §6).
     pub cssom: RefCell<crate::cssom::Store>,
+    /// Media elements' states (HTML §4.8.11).
+    pub media: RefCell<crate::media::Media>,
     /// Ranges' boundary points, by the objects' payloads (DOM §5).
     pub ranges: RefCell<Vec<crate::range::RangeData>>,
     /// NodeIterators' and TreeWalkers' states (DOM §6).
@@ -736,6 +738,7 @@ impl Nodes {
         );
         // The CSSOM's sheets, rules and lists keep their identity for the page's life.
         self.cssom.borrow().trace(out);
+        self.media.borrow().trace(out);
         let listeners = self.listeners.borrow();
         let target_live =
             |k: &ObjRef| listeners.get(k).and_then(|ls| ls.first()).is_none_or(|l| live.realm(l.realm));
@@ -839,6 +842,7 @@ impl Host {
             command_targets: RefCell::default(),
             mo: RefCell::default(),
             cssom: RefCell::default(),
+            media: RefCell::default(),
             ranges: RefCell::default(),
             traversers: RefCell::default(),
             xml_documents: RefCell::default(),
@@ -1242,6 +1246,10 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::CSSRuleList,
         C::CSSRule,
         C::MediaList,
+        C::MediaError,
+        C::TimeRanges,
+        C::AudioTrackList,
+        C::VideoTrackList,
         C::DOMImplementation,
         C::AbstractRange,
         C::NodeIterator,

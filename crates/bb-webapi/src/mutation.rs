@@ -689,6 +689,10 @@ fn handle_change_steps(
         {
             crate::stylesheet::process(vm, h, n)?;
         }
+        // HTML §4.8.11.2: setting or changing a media element's src runs its load algorithm.
+        if local == "src" {
+            crate::media::src_changed(vm, h, n)?;
+        }
         // HTML §4.8.4.3: relevant mutations of an img update its image data.
         if matches!(local, "src" | "srcset" | "crossorigin" | "referrerpolicy")
             && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "img"))?

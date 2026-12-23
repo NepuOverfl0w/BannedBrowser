@@ -151,6 +151,12 @@ interfaces! {
     ErrorEvent: Event;
     Window: EventTarget;
     CSSStyleDeclaration: None;
+    MediaError: None;
+    TimeRanges: None;
+    AudioTrackList: EventTarget;
+    VideoTrackList: EventTarget;
+    AudioTrack: None;
+    VideoTrack: None;
     StyleSheet: None;
     CSSStyleSheet: StyleSheet;
     StyleSheetList: None;
@@ -256,6 +262,7 @@ interfaces! {
     PageTransitionEvent: Event;
     PopStateEvent: Event;
     HashChangeEvent: Event;
+    TrackEvent: Event;
     AnimationEvent: Event;
     TransitionEvent: Event;
     History: None;
@@ -504,7 +511,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::ToggleEvent => (crate::events::event_ctor, 1),
         C::CommandEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
-        C::PopStateEvent | C::HashChangeEvent | C::AnimationEvent | C::TransitionEvent => {
+        C::PopStateEvent | C::HashChangeEvent | C::AnimationEvent | C::TransitionEvent | C::TrackEvent => {
             (crate::events::event_ctor, 1)
         }
         C::MessageEvent => (crate::events::event_ctor, 1),
@@ -839,7 +846,18 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
-        C::AnimationEvent | C::TransitionEvent => crate::events::setup_simple_event(vm, proto, c),
+        C::AnimationEvent | C::TransitionEvent | C::TrackEvent => {
+            crate::events::setup_simple_event(vm, proto, c)
+        }
+        C::HTMLMediaElement => {
+            crate::media::setup_media_element(vm, proto, ctor);
+            crate::html::setup_element_interface(vm, c, proto);
+        }
+        C::MediaError => crate::media::setup_media_error(vm, proto, ctor),
+        C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
+        C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),
+        C::VideoTrackList => crate::media::setup_track_list(vm, proto, true),
+        C::AudioTrack | C::VideoTrack => {}
         C::History => crate::history::setup(vm, proto),
         C::DOMStringList => crate::window::setup_string_list(vm, proto),
         C::CustomElementRegistry => crate::ce::setup_registry(vm, proto),

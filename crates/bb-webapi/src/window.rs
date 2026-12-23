@@ -464,6 +464,10 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
                         d.set_attr(n.id, "src", s);
                     }
                 })?;
+                // Setting src runs the load algorithm (HTML §4.8.11.2).
+                if src.is_some() {
+                    crate::media::load(vm, &h, n)?;
+                }
                 wrap(vm, &h, n)
             },
             C::HTMLAudioElement,

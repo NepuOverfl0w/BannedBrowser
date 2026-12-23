@@ -325,6 +325,7 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
     crate::image::parsed(vm, h, &parsed);
     crate::stylesheet::inserted(vm, h, &parsed, false);
+    crate::media::inserted(vm, h, h.main(), &parsed, false);
 }
 
 /// What a script element's type says to do (HTML §4.12.1.1 "prepare the script element"
