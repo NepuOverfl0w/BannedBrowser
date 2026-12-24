@@ -387,38 +387,6 @@ fn has_forbidden_method(value: &str) -> bool {
     forbidden(&value[start..])
 }
 
-#[cfg(test)]
-mod header_tests {
-    use super::{has_forbidden_method, no_cors_header, normalize, valid_value};
-
-    #[test]
-    fn header_list_scanning_survives_random_unicode_and_unbalanced_quotes() {
-        let mut seed = 0x7a51_934fu64;
-        for _ in 0..4000 {
-            let mut value = String::new();
-            for _ in 0..(seed as usize % 128) {
-                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                let ch = match seed % 7 {
-                    0 => ',',
-                    1 => '"',
-                    2 => '\\',
-                    3 => '\t',
-                    _ => char::from_u32((seed >> 32) as u32 % 0x110000).unwrap_or('\u{fffd}'),
-                };
-                value.push(ch);
-            }
-            let _ = has_forbidden_method(&value);
-            let _ = valid_value(&normalize(&value));
-            for name in ["accept", "accept-language", "content-language", "content-type"] {
-                let _ = no_cors_header(name, &value);
-            }
-            let quoted = format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""));
-            assert!(!has_forbidden_method(&quoted));
-            seed = seed.wrapping_add(1);
-        }
-    }
-}
-
 /// A Headers object's list: (lowercased name, value) in insertion order.
 fn header_list(vm: &mut Vm, o: ObjRef) -> JsResult<Vec<(String, String)>> {
     let Value::Object(a) = slot(vm, o, 0) else { return Ok(Vec::new()) };
@@ -4328,4 +4296,36 @@ pub fn setup_text_decoder(vm: &mut Vm, proto: ObjRef) {
         }
         Ok(js(&out))
     });
+}
+
+#[cfg(test)]
+mod header_tests {
+    use super::{has_forbidden_method, no_cors_header, normalize, valid_value};
+
+    #[test]
+    fn header_list_scanning_survives_random_unicode_and_unbalanced_quotes() {
+        let mut seed = 0x7a51_934fu64;
+        for _ in 0..4000 {
+            let mut value = String::new();
+            for _ in 0..(seed as usize % 128) {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let ch = match seed % 7 {
+                    0 => ',',
+                    1 => '"',
+                    2 => '\\',
+                    3 => '\t',
+                    _ => char::from_u32((seed >> 32) as u32 % 0x110000).unwrap_or('\u{fffd}'),
+                };
+                value.push(ch);
+            }
+            let _ = has_forbidden_method(&value);
+            let _ = valid_value(&normalize(&value));
+            for name in ["accept", "accept-language", "content-language", "content-type"] {
+                let _ = no_cors_header(name, &value);
+            }
+            let quoted = format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""));
+            assert!(!has_forbidden_method(&quoted));
+            seed = seed.wrapping_add(1);
+        }
+    }
 }
