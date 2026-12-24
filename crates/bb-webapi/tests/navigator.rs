@@ -189,3 +189,21 @@ fn close_watchers_request_close_and_abort_signals() {
     "#,
     );
 }
+
+#[test]
+fn document_location_is_unforgeable_and_window_prototypes_are_immutable() {
+    check(
+        "https://example.test/",
+        r#"
+        var d = Object.getOwnPropertyDescriptor(document, 'location');
+        var other = document.implementation.createHTMLDocument('');
+        var threw = [];
+        try { Object.setPrototypeOf(Window.prototype, {}); } catch (e) { threw.push(e.name); }
+        try { other.location = 'https://example.test/x'; } catch (e) { threw.push(e.name); }
+        d && !d.configurable && typeof d.get === 'function' && document.location === location &&
+          !('location' in Document.prototype) && other.location === null &&
+          Reflect.setPrototypeOf(EventTarget.prototype, {}) === false &&
+          threw.join() === 'TypeError,TypeError'
+    "#,
+    );
+}

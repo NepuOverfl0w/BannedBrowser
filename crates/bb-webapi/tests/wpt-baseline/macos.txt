@@ -2639,8 +2639,6 @@ html/browsers/history/the-location-interface/allow_prototype_cycle_through_locat
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, same-window location cycle
 html/browsers/history/the-location-interface/assign_before_load.html	Assignment to location before document is completely loaded
 html/browsers/history/the-location-interface/create-script-set-location.html	*
-html/browsers/history/the-location-interface/document_location.html	Attribute getter deduplication
-html/browsers/history/the-location-interface/document_location.html	Attribute setter deduplication
 html/browsers/history/the-location-interface/location-ancestor-origins-csp-sandbox.sub.html	A1 -> C1 (sandbox in its CSP) -> B1 -> C2
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list after iframe is removed and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list when iframe navigated away and referenced Location's relevant document is null
@@ -2788,7 +2786,6 @@ html/browsers/the-window-object/open-close/script-closable.html	Window created b
 html/browsers/the-window-object/open-close/script-closable.html	Window created by link with opener is script-closable
 html/browsers/the-window-object/open-close/script-closable.html	Window created by script with noopener is script-closable
 html/browsers/the-window-object/open-close/script-closable.html	Window created by script with opener is script-closable
-html/browsers/the-window-object/proxy-getOwnPropertyDescriptor.html	Document target, forwarding trap, [LegacyUnforgeable] "location" attribute
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.matchMedia is accessed from a different origin.
 html/browsers/the-window-object/security-window/window-security.https.html	A SecurityError exception must be thrown when window.onmousewheel is accessed from a different origin.
 html/browsers/the-window-object/window-indexed-access-vs-named-access.html	Window prototype: document-tree child navigable with target name 1 (named access)
@@ -7120,17 +7117,11 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interfac
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute domain
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTML(DOMString, optional SetHTMLOptions) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTMLUnsafe((TrustedHTML or DOMString), optional (ParseHTMLUnsafeOptions or TrustedHTMLParserOptions)) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must have own property "location"
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must have own property "location"
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must have own property "location"
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "domain" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute navigation
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute originAgentCluster
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via Object.setPrototypeOf should throw a TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via Reflect.setPrototypeOf should return false
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: internal [[SetPrototypeOf]] method of interface prototype object - setting to a new value via __proto__ should throw a TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel

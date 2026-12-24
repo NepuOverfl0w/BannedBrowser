@@ -1117,6 +1117,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `document.location` is an own, non-configurable property of each Document (it's
+  `[LegacyUnforgeable]`), and Window.prototype, WindowProperties and EventTarget.prototype in
+  a window are immutable prototype exotic objects (WebIDL §3.7).
 - `[LegacyLenientThis]` event handlers (Document's `onreadystatechange`, `onmouseenter`,
   `onmouseleave`) return undefined for a `this` that isn't an EventTarget; the
   `[PutForwards]` token list setters (`relList`, `blocking`, `htmlFor`) and TextTrack's

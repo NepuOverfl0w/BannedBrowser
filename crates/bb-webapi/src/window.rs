@@ -944,28 +944,66 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
     if let Ok(h) = host(vm) {
         h.misc.borrow_mut().insert("location", loc);
     }
-    // document.location is the same object.
-    let dp = host(vm).ok().map(|h| h.proto(crate::class::C::Document));
-    if let Some(dp) = dp {
-        attr(
-            vm,
-            dp,
-            "location",
-            |vm, c| {
-                let h = host(vm)?;
-                // Only a document with a browsing context has a location (HTML §7.10.1).
-                if node_of(vm, &c.this).is_none_or(|n| n.doc != h.main()) {
-                    return Ok(Value::Null);
+    // document.location is the same object: a [LegacyUnforgeable] attribute, so an own
+    // property of each Document object (WebIDL §3.7.6), made with these functions.
+    let get = realm::native(vm, "get location", 0, |vm, c| {
+        this_of(vm, &c.this, C::Document)?;
+        // The Location of the document's window; a document without a browsing context has
+        // none (HTML §7.10.1). The wrapper may come from another window of the page.
+        let h = host(vm)?;
+        let Some(n) = node_of(vm, &c.this) else { return Ok(Value::Null) };
+        let Some(w) = crate::frames::doc_window(&h, n.doc) else { return Ok(Value::Null) };
+        let loc = w.misc.borrow().get("location").copied();
+        Ok(loc.map_or(Value::Null, Value::Object))
+    });
+    let set = realm::native(vm, "set location", 1, |vm, c| {
+        this_of(vm, &c.this, C::Document)?;
+        // [PutForwards=href]: a document without a browsing context has a null location,
+        // which isn't an object to forward to.
+        let h = host(vm)?;
+        let n = node_of(vm, &c.this);
+        let Some(n) = n.filter(|n| crate::frames::doc_window(&h, n.doc).is_some()) else {
+            return vm.type_error("the document has no location");
+        };
+        let to = rstr(vm, &c.arg(0))?;
+        crate::frames::as_owner(vm, &h, n.doc, |vm, _| navigate(vm, &to))
+    });
+    if let Ok(h) = host(vm) {
+        h.misc.borrow_mut().insert("document.location get", get);
+        h.misc.borrow_mut().insert("document.location set", set);
+        // This realm's documents wrapped before now get theirs here (the wrappers are the
+        // page's, shared by its windows).
+        let realm = vm.cur_realm;
+        let docs: Vec<ObjRef> = h
+            .wrappers
+            .borrow()
+            .values()
+            .copied()
+            .filter(|&o| match &vm.heap.obj(o).kind {
+                bb_js::vm::heap::Kind::Host(x) => {
+                    x.realm == realm && crate::class::implements(x.class, C::Document)
                 }
-                let loc = h.misc.borrow().get("location").copied();
-                Ok(loc.map_or(Value::Null, Value::Object))
-            },
-            Some(|vm, c| {
-                let to = rstr(vm, &c.arg(0))?;
-                navigate(vm, &to)
-            }),
-        );
+                _ => false,
+            })
+            .collect();
+        for o in docs {
+            define_document_location(vm, &h, o);
+        }
     }
+}
+
+/// Document object `o`'s own `location` accessor (unforgeable: non-configurable).
+pub fn define_document_location(vm: &mut Vm, h: &Host, o: ObjRef) {
+    use bb_js::vm::heap::{Prop, Slot};
+    let (get, set) = {
+        let m = h.misc.borrow();
+        (m.get("document.location get").copied(), m.get("document.location set").copied())
+    };
+    let Some(get) = get else { return };
+    vm.heap.obj_mut(o).props.insert(
+        PropKey::lit("location"),
+        Prop { slot: Slot::Accessor(Some(get), set), writable: false, enumerable: true, configurable: false },
+    );
 }
 
 // ---- navigator, screen, performance ----
@@ -1230,5 +1268,10 @@ pub fn install_window_properties(vm: &mut Vm, h: &Host) {
     let o = vm.new_host_object(Some(et), WINDOW_PROPERTIES, 0, true);
     realm::to_string_tag(vm, o, "WindowProperties");
     vm.heap.obj_mut(wp).proto = Some(o);
+    // WebIDL §3.7.3, §3.7.4: the prototype objects on a [Global] interface's chain and its
+    // named properties object are immutable prototype exotic objects.
+    for x in [wp, o, et] {
+        vm.heap.obj_mut(x).immutable_proto = true;
+    }
     h.misc.borrow_mut().insert("WindowProperties", o);
 }

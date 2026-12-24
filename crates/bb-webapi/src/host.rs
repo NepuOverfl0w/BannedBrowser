@@ -1226,6 +1226,9 @@ fn wrap_here(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Value> {
     );
     let o = vm.new_host_object(Some(proto), c as u32, n.pack(), exotic);
     h.wrappers.borrow_mut().insert(n.pack(), o);
+    if matches!(c, C::Document | C::HTMLDocument | C::XMLDocument) {
+        crate::window::define_document_location(vm, h, o);
+    }
     Ok(Value::Object(o))
 }
 
