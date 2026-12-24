@@ -159,6 +159,7 @@ interfaces! {
     MimeType: None;
     External: None;
     BarProp: None;
+    CloseWatcher: EventTarget;
     MediaError: None;
     TimeRanges: None;
     AudioTrackList: EventTarget;
@@ -506,6 +507,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Request => (crate::net::request_ctor, 1),
         C::Response => (crate::net::response_ctor, 0),
         C::AbortController => (crate::net::abort_controller_ctor, 0),
+        C::CloseWatcher => (crate::close_watcher::ctor, 0),
         C::XMLHttpRequest => (crate::net::xhr_ctor, 0),
         C::ProgressEvent => (crate::events::event_ctor, 1),
         C::TextEncoder => (crate::net::text_encoder_ctor, 0),
@@ -887,6 +889,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Plugin | C::MimeType => crate::navigator::setup_plugin(vm, proto, c),
         C::External => crate::navigator::setup_external(vm, proto),
         C::BarProp => crate::window::setup_bar_prop(vm, proto),
+        C::CloseWatcher => crate::close_watcher::setup(vm, proto),
         C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
         C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),
         C::VideoTrackList => crate::media::setup_track_list(vm, proto, true),

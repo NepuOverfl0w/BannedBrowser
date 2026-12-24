@@ -17,6 +17,7 @@ pub mod cache;
 pub mod canvas;
 pub mod ce;
 pub mod class;
+pub mod close_watcher;
 pub mod collections;
 pub mod command;
 pub mod cors;

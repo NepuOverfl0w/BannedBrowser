@@ -160,3 +160,32 @@ fn editing_hints_autocapitalize_autocorrect_writing_suggestions() {
     "#,
     );
 }
+
+#[test]
+fn close_watchers_request_close_and_abort_signals() {
+    check(
+        "https://example.test/",
+        r#"
+        var events = [];
+        var w = new CloseWatcher();
+        w.oncancel = e => { events.push('cancel:' + e.cancelable); e.preventDefault(); };
+        w.onclose = () => events.push('close');
+        w.requestClose();
+        w.oncancel = e => events.push('cancel2:' + e.cancelable);
+        w.requestClose();
+        w.requestClose();
+        var ac = new AbortController();
+        var w2 = new CloseWatcher({ signal: ac.signal });
+        w2.onclose = () => events.push('w2 close');
+        ac.abort();
+        w2.close();
+        var w3 = new CloseWatcher();
+        w3.onclose = () => events.push('w3 close');
+        w3.destroy();
+        w3.close();
+        var threw = false;
+        try { new CloseWatcher({ signal: {} }); } catch (e) { threw = e instanceof TypeError; }
+        events.join() === 'cancel:true,cancel2:true,close' && threw && w instanceof EventTarget
+    "#,
+    );
+}

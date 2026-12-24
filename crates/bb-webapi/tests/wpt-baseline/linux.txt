@@ -6892,17 +6892,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingC
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: document.createElement("canvas").getContext("2d") must inherit property "lang" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Element)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Path2D, Element)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: attribute oncancel
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: attribute onclose
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: operation close()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: operation destroy()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CloseWatcher interface: operation requestClose()
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CustomElementRegistry interface: operation whenDefined(DOMString)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CustomStateSet interface: setlike<DOMString>
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	DataTransfer interface: operation setDragImage(Element, long, long)
@@ -9288,7 +9277,6 @@ html/semantics/interactive-elements/the-dialog-element/child-sequential-focus.ht
 html/semantics/interactive-elements/the-dialog-element/closed-dialog-does-not-block-mouse-events.html	Ensure that closed dialogs do not block mouse events. To test manually, click the red box. The test succeeds if the red box turns green.
 html/semantics/interactive-elements/the-dialog-element/dialog-autofocus-multiple-times.html	autofocus is run every time a dialog is opened
 html/semantics/interactive-elements/the-dialog-element/dialog-autofocus.html	autofocus when a modal dialog is opened
-html/semantics/interactive-elements/the-dialog-element/dialog-canceling.html	Modal dialogs should close when the escape key is pressed.
 html/semantics/interactive-elements/the-dialog-element/dialog-close-focus-no-previous.html	Closing a dialog with no previously focused element should not leave focus inside it.
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside of the dialog bounds
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog show will not light dismiss if clicked inside of the dialog bounds (bottom right)
@@ -9299,10 +9287,6 @@ html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-cl
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside the overflowing div bounds (bottom right)
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-bounds-clicking.html	Dialog showModal will not light dismiss if clicked inside the overflowing div bounds (center)
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html	Pressing escape, when focusin calls showModal, modeless
-html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	*
-html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=any, the outer dialog stays open but the inner dialogs should close, when Esc is pressed
-html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=any, the outer dialog stays open but the inner dialogs should close, when clicked outside
-html/semantics/interactive-elements/the-dialog-element/dialog-closedby-show-stacked.html	With an inner closedby=none, the outer & inner dialogs stays open when Esc is pressed
 html/semantics/interactive-elements/the-dialog-element/dialog-closedby-start-open.html	Dialogs that start open and have closedby should still function
 html/semantics/interactive-elements/the-dialog-element/dialog-focus-previous-outside.html	Focus restore should occur when the focused element is slotted into a dialog.
 html/semantics/interactive-elements/the-dialog-element/dialog-focus-shadow-double-nested.html	showModal()

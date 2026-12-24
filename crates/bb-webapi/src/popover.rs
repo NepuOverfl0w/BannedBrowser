@@ -48,7 +48,7 @@ pub struct State {
     /// Each popover's toggle task tracker: (old state open, new state open, source, task).
     toggles: HashMap<NodeId, (bool, bool, Option<NodeId>, u64)>,
     next_task: u64,
-    /// Each showing auto or hint popover's close watcher number (`dialog::next_watcher`).
+    /// Each showing auto or hint popover's close watcher (`close_watcher.rs`).
     watcher: HashMap<NodeId, u64>,
     /// The document's "popover pointerdown target".
     pointerdown_target: Option<NodeId>,
@@ -281,14 +281,24 @@ fn close_list(vm: &mut Vm, w: &Host, k: Kind, focus_previous: bool, fire_events:
         // A popover that couldn't hide (the algorithm returned early) leaves the list anyway.
         let mut s = w.popovers.borrow_mut();
         if list(&s, k).len() == before && list(&s, k).last() == Some(&p) {
-            remove_from_lists(&mut s, p);
+            remove_from_lists(w, &mut s, p);
         }
     }
 }
 
-fn remove_from_lists(s: &mut State, p: NodeId) {
+/// The popover leaves the auto and hint lists, and its close watcher is destroyed.
+fn remove_from_lists(w: &Host, s: &mut State, p: NodeId) {
     s.auto.retain(|&x| x != p);
     s.hint.retain(|&x| x != p);
+    if let Some(id) = s.watcher.remove(&p) {
+        crate::close_watcher::destroy(w, id);
+    }
+}
+
+/// A popover close watcher's close action: hide the popover, focusing the previous element
+/// and firing events.
+pub fn close_action(vm: &mut Vm, w: &Rc<Host>, n: NodeId) -> JsResult<()> {
+    hide(vm, w, NodeRef { doc: w.main(), id: n }, true, true, false, None)
 }
 
 /// "Hide popover stack until": hide the popovers of `k`'s list above `endpoint`.
@@ -317,7 +327,7 @@ fn hide_stack_until(
             hide(vm, w, NodeRef { doc: w.main(), id: top }, focus_previous, fire_events, false, None)?;
             let mut s = w.popovers.borrow_mut();
             if list(&s, k).len() == before && list(&s, k).last() == Some(&top) {
-                remove_from_lists(&mut s, top);
+                remove_from_lists(w, &mut s, top);
             }
         }
         let s = w.popovers.borrow();
@@ -459,14 +469,14 @@ pub fn show(
         }
         let mut s = w.popovers.borrow_mut();
         s.mode.insert(n.id, k);
-        remove_from_lists(&mut s, n.id);
+        remove_from_lists(&w, &mut s, n.id);
         if k == Kind::Hint {
             s.hint.push(n.id);
-            s.watcher.insert(n.id, crate::dialog::next_watcher(&w));
         } else {
             s.auto.push(n.id);
-            s.watcher.insert(n.id, crate::dialog::next_watcher(&w));
         }
+        let id = crate::close_watcher::establish(&w, crate::close_watcher::Owner::Popover(n.id));
+        s.watcher.insert(n.id, id);
     } else {
         w.popovers.borrow_mut().mode.insert(n.id, Kind::Manual);
     }
@@ -541,7 +551,7 @@ pub fn hide(
     {
         let mut s = w.popovers.borrow_mut();
         s.mode.remove(&n.id);
-        remove_from_lists(&mut s, n.id);
+        remove_from_lists(&w, &mut s, n.id);
     }
     w.docs.borrow_mut()[w.main() as usize].set_flag(n.id, NodeFlags::POPOVER_OPEN, false);
     w.mark_dirty();
@@ -616,12 +626,18 @@ fn force_hide(w: &Host, p: NodeId) {
                 s.mode.remove(&x);
                 s.invoker.remove(&x);
                 s.previously_focused.remove(&x);
+                if let Some(id) = s.watcher.remove(&x) {
+                    crate::close_watcher::destroy(w, id);
+                }
             }
         }
     }
     s.mode.remove(&p);
     s.invoker.remove(&p);
     s.previously_focused.remove(&p);
+    if let Some(id) = s.watcher.remove(&p) {
+        crate::close_watcher::destroy(w, id);
+    }
     drop(s);
     w.docs.borrow_mut()[w.main() as usize].set_flag(p, NodeFlags::POPOVER_OPEN, false);
     w.mark_dirty();
@@ -709,17 +725,8 @@ pub fn input_event(
     if crate::fullscreen::fullscreen_element(&crate::frames::top_of(h)).is_some() {
         return Ok(());
     }
-    // The newest close watcher takes the request: the topmost popover's or a dialog's.
-    let popover =
-        topmost_auto_or_hint(h).map(|p| (p, h.popovers.borrow().watcher.get(&p).copied().unwrap_or(0)));
-    let dialog = crate::dialog::newest_watcher(h);
-    match (popover, dialog) {
-        (Some((p, ps)), d) if d.is_none_or(|(_, ds)| ps > ds) => {
-            hide(vm, h, NodeRef { doc: h.main(), id: p }, true, true, false, None)?;
-        }
-        (_, Some((d, _))) => crate::dialog::close_request(vm, h, d)?,
-        _ => {}
-    }
+    // The close watchers (popovers', dialogs' and CloseWatchers') take the request.
+    crate::close_watcher::process(vm, h)?;
     Ok(())
 }
 

@@ -4,8 +4,8 @@
 //! inert), the dialog focusing steps, close requests (Escape) and light dismiss for
 //! `closedby=any`.
 //!
-//! Each window keeps its document's open dialogs (in the order they opened, each with the
-//! close watcher sequence number it got), each dialog's "is modal" flag (also the node's
+//! Each window keeps its document's open dialogs (in the order they opened, each with its
+//! close watcher in the window's close watcher manager, `close_watcher.rs`), each dialog's "is modal" flag (also the node's
 //! `MODAL` flag, which `:modal` matches), previously focused element, request close return
 //! value and coalesced toggle task, and its return values.
 
@@ -24,7 +24,7 @@ use crate::idl::{attr, op};
 /// A window's dialogs.
 #[derive(Default)]
 pub struct State {
-    /// The document's open dialogs list, oldest first: (dialog, close watcher number).
+    /// The document's open dialogs list, oldest first: (dialog, close watcher).
     open: Vec<(NodeId, u64)>,
     /// Modal dialogs, bottom first (the top layer's dialogs).
     modal: Vec<NodeId>,
@@ -38,11 +38,6 @@ pub struct State {
     next_task: u64,
     /// The dialog under the last pointerdown (light dismiss), and whether one happened.
     pointerdown: Option<Option<NodeId>>,
-    /// The last activation a close request consumed (HTML §6.9 history-action activation).
-    consumed_activation: f64,
-    /// Dialogs whose close watcher is running its cancel action (a nested request does
-    /// nothing).
-    cancelling: Vec<NodeId>,
     /// Dialogs that `close` is closing (their open attribute's removal isn't a separate close).
     closing: Vec<NodeId>,
 }
@@ -59,14 +54,6 @@ fn window_of(h: &Host, n: NodeRef) -> Option<Rc<Host>> {
 /// Whether `n` is a dialog in the modal state.
 pub fn is_modal(d: &Document, n: NodeId) -> bool {
     d.node(n).flags.contains(NodeFlags::MODAL)
-}
-
-/// The window's next close watcher number (shared with popovers, so close requests go to
-/// whichever opened last).
-pub fn next_watcher(w: &Host) -> u64 {
-    let n = w.close_watchers.get() + 1;
-    w.close_watchers.set(n);
-    n
 }
 
 fn fire_beforetoggle(vm: &mut Vm, w: &Host, n: NodeRef, open: bool) -> JsResult<bool> {
@@ -303,6 +290,9 @@ pub fn run_close(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
 /// The dialog leaves the open dialogs list and the modal state (its open attribute went away
 /// or it left the document).
 fn cleanup(w: &Host, n: NodeId) {
+    if let Some(id) = watcher_of(w, n) {
+        crate::close_watcher::destroy(w, id);
+    }
     w.dialogs.borrow_mut().open.retain(|&(x, _)| x != n);
     if doc(w, |d| is_modal(d, n)) {
         set_modal(w, n, false);
@@ -321,54 +311,41 @@ fn closed_by(d: &Document, n: NodeId) -> &'static str {
     }
 }
 
-/// Whether the window has history-action activation (an activation a close request hasn't
-/// consumed); consumes it.
-fn take_history_action_activation(w: &Host) -> bool {
-    let last = w.frames.borrow().last_activation;
-    let mut s = w.dialogs.borrow_mut();
-    if last == f64::INFINITY || s.consumed_activation == last {
-        return false;
-    }
-    s.consumed_activation = last;
-    true
+/// Dialog `n`'s close watcher, while it's in the open dialogs list.
+fn watcher_of(w: &Host, n: NodeId) -> Option<u64> {
+    w.dialogs.borrow().open.iter().find(|&&(x, _)| x == n).map(|&(_, id)| id)
 }
 
-/// "Request to close" dialog `n`'s close watcher: a `cancel` event (cancelable when asked
-/// by script, or for a user close request when the window has history-action activation),
-/// then, unless canceled, close the dialog with its request close return value.
+/// "Request to close" dialog `n`: its close watcher's request close (`by_script` for
+/// `requestClose()` and the request-close command, whose cancel event is always cancelable
+/// and which work whatever the closed-by state).
 fn request_close(vm: &mut Vm, w: &Rc<Host>, n: NodeRef, by_script: bool) -> JsResult<()> {
-    // A disconnected dialog has no close watcher; a request during its cancel event does
-    // nothing.
-    if doc(w, |d| d.attr(n.id, "open").is_none() || !d.is_connected(n.id))
-        || w.dialogs.borrow().cancelling.contains(&n.id)
-    {
+    if doc(w, |d| d.attr(n.id, "open").is_none() || !d.is_connected(n.id)) {
         return Ok(());
     }
-    let cancelable = by_script || take_history_action_activation(w);
-    let e = crate::events::trusted_event(vm, w, C::Event, "cancel", false, cancelable);
-    let t = wrap(vm, w, n)?;
-    w.dialogs.borrow_mut().cancelling.push(n.id);
-    let proceed = crate::events::dispatch(vm, w, e, t);
-    w.dialogs.borrow_mut().cancelling.retain(|&x| x != n.id);
-    let proceed = proceed?;
-    if !proceed {
-        return Ok(());
-    }
-    let result = w.dialogs.borrow().request_close_value.get(&n.id).cloned();
-    close(vm, w, n, result)
+    let Some(id) = watcher_of(w, n.id) else { return Ok(()) };
+    crate::close_watcher::request_close(vm, w, id, !by_script, by_script)?;
+    Ok(())
 }
 
-/// The window's newest close watcher among open dialogs whose closed-by state lets a close
-/// request close them: (dialog, watcher number).
-pub fn newest_watcher(w: &Host) -> Option<(NodeId, u64)> {
-    let open = w.dialogs.borrow().open.clone();
-    doc(w, |d| open.iter().rev().find(|&&(x, _)| closed_by(d, x) != "none").copied())
+/// A dialog close watcher's get enabled state: its closed-by state isn't none.
+pub fn close_watcher_enabled(w: &Host, n: NodeId) -> bool {
+    doc(w, |d| closed_by(d, n) != "none")
 }
 
-/// A close request (Escape) for dialog `p` (from `popover::input_event`, which picks the
-/// newest close watcher).
-pub fn close_request(vm: &mut Vm, w: &Rc<Host>, p: NodeId) -> JsResult<()> {
-    request_close(vm, w, NodeRef { doc: w.main(), id: p }, false)
+/// A dialog close watcher's cancel action: fire `cancel` (cancelable if the close may be
+/// prevented); whether the close goes on.
+pub fn cancel_action(vm: &mut Vm, w: &Rc<Host>, n: NodeId, can_prevent: bool) -> JsResult<bool> {
+    let e = crate::events::trusted_event(vm, w, C::Event, "cancel", false, can_prevent);
+    let t = wrap(vm, w, NodeRef { doc: w.main(), id: n })?;
+    crate::events::dispatch(vm, w, e, t)
+}
+
+/// A dialog close watcher's close action: close the dialog with its request close return
+/// value.
+pub fn close_action(vm: &mut Vm, w: &Rc<Host>, n: NodeId) -> JsResult<()> {
+    let result = w.dialogs.borrow().request_close_value.get(&n).cloned();
+    close(vm, w, NodeRef { doc: w.main(), id: n }, result)
 }
 
 /// HTML "light dismiss open dialogs" for a trusted pointerdown or pointerup at `target`:
@@ -428,8 +405,9 @@ pub fn attribute_changed(h: &Host, n: NodeRef, local: &str) {
     }
     if open && connected {
         if !w.dialogs.borrow().open.iter().any(|&(x, _)| x == n.id) {
-            let seq = next_watcher(&w);
-            w.dialogs.borrow_mut().open.push((n.id, seq));
+            // The dialog setup steps: it joins the open dialogs list with a close watcher.
+            let id = crate::close_watcher::establish(&w, crate::close_watcher::Owner::Dialog(n.id));
+            w.dialogs.borrow_mut().open.push((n.id, id));
         }
     } else if !open {
         // Removing the attribute directly (not through close()) still fires `close` for an

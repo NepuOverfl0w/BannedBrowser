@@ -9,6 +9,7 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `close-watcher/`.
 - WPT now covers `html/editing/editing-0/` (autocapitalization, autocorrection, writing
   suggestions, contenteditable and designMode).
 - WPT now covers `html/semantics/embedded-content/media-elements/` (with WPT's `/media/`
@@ -125,6 +126,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Close watchers (HTML §6.9): each window's close watcher manager groups the close
+  watchers of open dialogs, showing auto and hint popovers and the new `CloseWatcher`
+  objects (`requestClose()`, `close()`, `destroy()`, `cancel` and `close` events, an
+  AbortSignal that destroys it). A close request (Escape) closes the newest group, newest
+  first; watchers made without a user activation in between share a group, and a cancel
+  event can only prevent the close with history-action activation to spare.
 - HTMLElement's `autocapitalize` (with form owner inheritance), `autocorrect` (off for
   URL, e-mail and password inputs) and `writingSuggestions` (inherited from the parent
   element) (HTML §6.8).

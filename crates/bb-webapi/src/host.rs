@@ -592,7 +592,7 @@ pub struct Host {
     /// The dialogs of the window's document (HTML §4.11.4).
     pub dialogs: RefCell<crate::dialog::State>,
     /// The window's last close watcher number (dialogs and popovers, HTML §6.9).
-    pub close_watchers: Cell<u64>,
+    pub close_watchers: RefCell<crate::close_watcher::Manager>,
     /// Text controls with a `select` event task queued.
     pub select_scheduled: RefCell<HashSet<u64>>,
     /// A focus change scripts made in the window's document, including its scroll policy.
@@ -941,7 +941,7 @@ impl Host {
             toggles: RefCell::default(),
             popovers: RefCell::default(),
             dialogs: RefCell::default(),
-            close_watchers: Cell::new(0),
+            close_watchers: RefCell::default(),
             select_scheduled: RefCell::default(),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
@@ -969,6 +969,7 @@ impl Host {
         out.extend(self.rejections_pending.borrow().iter());
         out.extend(self.rejections_outstanding.borrow().iter());
         out.extend(self.misc.borrow().values());
+        self.close_watchers.borrow().trace(out);
         for t in self.timers.borrow().iter() {
             push(&t.callback, out);
             for a in &t.args {

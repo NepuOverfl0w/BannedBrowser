@@ -3339,6 +3339,8 @@ pub fn signal_abort(vm: &mut Vm, s: ObjRef, reason: Value) -> JsResult<()> {
     set_slot(vm, s, 0, Value::Bool(true));
     set_slot(vm, s, 1, reason.clone());
     let h = host(vm)?;
+    // The abort algorithms: a CloseWatcher given the signal is destroyed (HTML §6.9).
+    crate::close_watcher::signal_aborted(&h, s);
     for list in h.listeners.borrow_mut().values_mut() {
         list.retain(|l| {
             let hit = l.signal == Some(s);

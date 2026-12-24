@@ -54,8 +54,11 @@ pub fn triggers_activation(ty: &str, key: Option<&str>, pointer_type: Option<&st
     }
 }
 
+/// A window gets the activation: its last activation timestamp, and its close watcher
+/// manager hears of it (HTML §6.9 "notify the close watcher manager about user activation").
 fn stamp(h: &Host, t: f64) {
     h.frames.borrow_mut().last_activation = t;
+    crate::close_watcher::notify_activation(h);
 }
 
 /// HTML §6.4.3 "activation notification" for window `h`'s document: it, its ancestors' windows
@@ -95,7 +98,7 @@ pub fn consume(h: &Rc<Host>) {
     let mut stack = vec![frames::top_of(h)];
     while let Some(w) = stack.pop() {
         if has_sticky(&w) {
-            stamp(&w, f64::NEG_INFINITY);
+            w.frames.borrow_mut().last_activation = f64::NEG_INFINITY;
         }
         stack.extend(frames::children(&w).into_iter().map(|(_, c)| c));
     }
