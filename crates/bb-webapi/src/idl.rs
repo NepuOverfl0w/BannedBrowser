@@ -22,6 +22,16 @@ pub fn op(vm: &mut Vm, on: ObjRef, name: &str, len: u32, f: NativeFn) -> ObjRef 
 
 /// WebIDL's overload resolution algorithm: an operation called with fewer arguments than
 /// its shortest overload takes throws a TypeError (before converting any of them).
+/// WebIDL §3.7.6 for an operation returning a promise: a `this` of the wrong type gives a
+/// promise rejected with a TypeError rather than a thrown one.
+pub fn rejected_this(vm: &mut Vm, iface: &str) -> JsResult<Value> {
+    let p = vm.new_promise(None);
+    let (_, reject) = vm.create_resolving_functions(p);
+    let e = vm.error(bb_js::vm::ErrorKind::Type, &format!("Illegal invocation: not a {iface}"));
+    vm.call(&reject, Value::Undefined, vec![e])?;
+    Ok(Value::Object(p))
+}
+
 pub fn require(vm: &mut Vm, c: &NativeCall, n: usize) -> JsResult<()> {
     if c.args.len() < n {
         let s = if n == 1 { "" } else { "s" };

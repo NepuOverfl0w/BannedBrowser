@@ -487,6 +487,9 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
     }
     // §4.8.4.4 decode().
     op(vm, proto, "decode", 0, |vm, c| {
+        if crate::host::this_of(vm, &c.this, C::HTMLImageElement).is_err() {
+            return crate::idl::rejected_this(vm, "HTMLImageElement");
+        }
         let (h, n) = img(vm, &c)?;
         let p = vm.new_promise(None);
         let (resolve, reject) = vm.create_resolving_functions(p);

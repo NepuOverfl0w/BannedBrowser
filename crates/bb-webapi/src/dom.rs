@@ -1247,7 +1247,8 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
     setup_document_misc(vm, proto);
     setup_parent_node(vm, proto);
     // HTML §3.1.1 Document's own event handlers.
-    crate::events::setup_named_handlers(vm, proto, &["onreadystatechange", "onvisibilitychange"]);
+    crate::events::setup_lenient_handlers(vm, proto, &["onreadystatechange"]);
+    crate::events::setup_named_handlers(vm, proto, &["onvisibilitychange"]);
     crate::range::setup_document(vm, proto);
     crate::traversal::setup_document(vm, proto);
     crate::selection::setup_document(vm, proto);

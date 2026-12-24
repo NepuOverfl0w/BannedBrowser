@@ -1754,9 +1754,21 @@ pub fn setup_named_handlers(vm: &mut Vm, proto: ObjRef, names: &[&str]) {
     }
 }
 
+/// [LegacyLenientThis] event handler attributes (WebIDL §3.3.8): with a `this` that isn't
+/// an EventTarget their getter and setter return undefined instead of throwing.
+pub fn setup_lenient_handlers(vm: &mut Vm, proto: ObjRef, names: &[&str]) {
+    for &name in names {
+        attr_with(vm, proto, name, handler_get, Some(handler_set), vec![js(name), Value::Bool(true)]);
+    }
+}
+
+/// GlobalEventHandlers' [LegacyLenientThis] members (HTML §8.1.8.2).
+const LENIENT_HANDLERS: &[&str] = &["onmouseenter", "onmouseleave"];
+
 pub fn setup_event_handlers(vm: &mut Vm, proto: ObjRef) {
     for &name in HANDLERS {
-        attr_with(vm, proto, name, handler_get, Some(handler_set), vec![js(name)]);
+        let lenient = Value::Bool(LENIENT_HANDLERS.contains(&name));
+        attr_with(vm, proto, name, handler_get, Some(handler_set), vec![js(name), lenient]);
     }
 }
 
@@ -1819,7 +1831,17 @@ fn handler_name(vm: &mut Vm, c: &NativeCall) -> JsResult<String> {
     }
 }
 
+/// Whether the handler attribute being run is [LegacyLenientThis] and `this` isn't an
+/// EventTarget, so it returns undefined.
+fn lenient_miss(vm: &mut Vm, c: &NativeCall) -> bool {
+    matches!(callee_slots(vm, c.callee).get(1), Some(Value::Bool(true)))
+        && !matches!(vm.host_data(&c.this), Some((cl, _)) if crate::class::implements(cl, C::EventTarget))
+}
+
 fn handler_get(vm: &mut Vm, c: NativeCall) -> R {
+    if lenient_miss(vm, &c) {
+        return Ok(Value::Undefined);
+    }
     let name = handler_name(vm, &c)?;
     let h = host(vm)?;
     let Some(t) = handler_target(vm, &h, &c.this, &name)? else { return Ok(Value::Null) };
@@ -1827,6 +1849,9 @@ fn handler_get(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 fn handler_set(vm: &mut Vm, c: NativeCall) -> R {
+    if lenient_miss(vm, &c) {
+        return Ok(Value::Undefined);
+    }
     let name = handler_name(vm, &c)?;
     let h = host(vm)?;
     let Some(t) = handler_target(vm, &h, &c.this, &name)? else { return Ok(Value::Undefined) };

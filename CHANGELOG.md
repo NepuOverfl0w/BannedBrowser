@@ -123,6 +123,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- BarProp is an interface (`window.toolbar instanceof BarProp`), `clientInformation` is a
+  [Replaceable] accessor, and `HTMLVideoElement.videoWidth` / `videoHeight` (0: no video
+  is decoded, so readyState stays HAVE_NOTHING).
 - `CanvasRenderingContext2D.imageSmoothingQuality` (a hint; smoothing doesn't vary by it),
   and the obsolete `window.captureEvents()` / `releaseEvents()`, which do nothing.
 - Navigator is an interface (HTML §8.9.1): its members are brand-checked prototype
@@ -1098,6 +1101,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `[LegacyLenientThis]` event handlers (Document's `onreadystatechange`, `onmouseenter`,
+  `onmouseleave`) return undefined for a `this` that isn't an EventTarget; the
+  `[PutForwards]` token list setters (`relList`, `blocking`, `htmlFor`) and TextTrack's
+  `mode` setter check `this`; `play()` and `decode()` reject rather than throw for a wrong
+  `this`.
 - Window's attributes and operations throw a TypeError when `this` isn't a Window (a
   WindowProxy, a global, or undefined), and the 2D context's members check `this` before
   their arguments and throw for too few arguments (WebIDL §3.7.6).

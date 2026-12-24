@@ -96,3 +96,21 @@ fn window_and_canvas_members_check_this_and_argument_counts() {
     "#,
     );
 }
+
+#[test]
+fn bars_lenient_handlers_and_video_size() {
+    check(
+        "https://example.test/",
+        r#"
+        var d = Object.getOwnPropertyDescriptor(Document.prototype, 'onreadystatechange');
+        var x = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'onreadystatechange');
+        var xThrew = false;
+        try { x.get.call({}); } catch (e) { xThrew = e instanceof TypeError; }
+        var ci = Object.getOwnPropertyDescriptor(window, 'clientInformation');
+        toolbar instanceof BarProp && toolbar.visible === true && d.get.call({}) === undefined &&
+          xThrew && typeof ci.get === 'function' && clientInformation === navigator &&
+          Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'onmouseenter').get.call({}) === undefined &&
+          document.createElement('video').videoWidth === 0
+    "#,
+    );
+}

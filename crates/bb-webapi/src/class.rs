@@ -158,6 +158,7 @@ interfaces! {
     Plugin: None;
     MimeType: None;
     External: None;
+    BarProp: None;
     MediaError: None;
     TimeRanges: None;
     AudioTrackList: EventTarget;
@@ -885,6 +886,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PluginArray | C::MimeTypeArray => crate::navigator::setup_empty_array(vm, proto, c),
         C::Plugin | C::MimeType => crate::navigator::setup_plugin(vm, proto, c),
         C::External => crate::navigator::setup_external(vm, proto),
+        C::BarProp => crate::window::setup_bar_prop(vm, proto),
         C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
         C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),
         C::VideoTrackList => crate::media::setup_track_list(vm, proto, true),

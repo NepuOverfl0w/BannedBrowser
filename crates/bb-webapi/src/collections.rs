@@ -1483,8 +1483,11 @@ pub fn setup_blocking(vm: &mut Vm, proto: ObjRef) {
             collection(vm, &h, CollKind::Blocking(n), Some((8, n.pack())))
         },
         Some(|vm, c| {
-            // [PutForwards=value]
+            // [PutForwards=value]: `this` must be an element (WebIDL §3.7.6 setter step 1).
             let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            if crate::host::node_of(vm, &c.this).is_none() {
+                return vm.type_error("Illegal invocation");
+            }
             let list = vm.get(o, &PropKey::lit("blocking"))?;
             if let Value::Object(l) = list {
                 vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
@@ -1510,8 +1513,11 @@ pub fn setup_rel_list(vm: &mut Vm, proto: ObjRef) {
             collection(vm, &h, CollKind::RelList(n), Some((9, n.pack())))
         },
         Some(|vm, c| {
-            // [PutForwards=value]
+            // [PutForwards=value]: `this` must be an element (WebIDL §3.7.6 setter step 1).
             let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+            if crate::host::node_of(vm, &c.this).is_none() {
+                return vm.type_error("Illegal invocation");
+            }
             let list = vm.get(o, &PropKey::lit("relList"))?;
             if let Value::Object(l) = list {
                 vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;
@@ -1540,6 +1546,9 @@ fn token_list_attr(vm: &mut Vm, c: &NativeCall, kind: fn(NodeRef) -> CollKind, k
 
 fn put_forwards_value(vm: &mut Vm, c: &NativeCall, idl: &'static str) -> JsResult<Value> {
     let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+    if crate::host::node_of(vm, &c.this).is_none() {
+        return vm.type_error("Illegal invocation");
+    }
     let list = vm.get(o, &PropKey::lit(idl))?;
     if let Value::Object(l) = list {
         vm.set(l, PropKey::lit("value"), c.arg(0), Value::Object(l))?;

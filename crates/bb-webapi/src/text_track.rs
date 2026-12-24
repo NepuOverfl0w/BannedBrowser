@@ -688,7 +688,16 @@ pub fn setup_track(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
-    attr(vm, proto, "inBandMetadataTrackDispatchType", |_, _| Ok(js("")), None);
+    attr(
+        vm,
+        proto,
+        "inBandMetadataTrackDispatchType",
+        |vm, c| {
+            this_track(vm, &c)?;
+            Ok(js(""))
+        },
+        None,
+    );
     attr(
         vm,
         proto,
@@ -701,6 +710,7 @@ pub fn setup_track(vm: &mut Vm, proto: ObjRef) {
         // TextTrackMode: other values are ignored (WebIDL §3.2.18 for enumeration
         // attributes).
         Some(|vm, c| {
+            this_track(vm, &c)?;
             let v = rstr(vm, &c.arg(0))?;
             let mode = match v.as_str() {
                 "disabled" => Mode::Disabled,

@@ -715,6 +715,9 @@ pub fn setup_media_element(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
 
 /// HTML §4.8.11.8 play().
 fn play(vm: &mut Vm, c: NativeCall) -> R {
+    if this_of(vm, &c.this, C::HTMLMediaElement).is_err() {
+        return crate::idl::rejected_this(vm, "HTMLMediaElement");
+    }
     let (h, n) = this_media(vm, &c)?;
     let p = vm.new_promise(None);
     let (resolve, reject) = vm.create_resolving_functions(p);
@@ -738,6 +741,17 @@ fn play(vm: &mut Vm, c: NativeCall) -> R {
 }
 
 /// MediaError (HTML §4.8.11.1).
+/// HTMLVideoElement's videoWidth and videoHeight (HTML §4.8.9): 0 while readyState is
+/// HAVE_NOTHING, which it stays without a decoder; else the video's intrinsic size.
+pub fn setup_video(vm: &mut Vm, proto: ObjRef) {
+    fn size(vm: &mut Vm, c: NativeCall) -> R {
+        this_node(vm, &c.this, C::HTMLVideoElement)?;
+        Ok(Value::Number(0.0))
+    }
+    attr(vm, proto, "videoWidth", size, None);
+    attr(vm, proto, "videoHeight", size, None);
+}
+
 pub fn setup_media_error(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     for (name, v) in [
         ("MEDIA_ERR_ABORTED", 1.0),

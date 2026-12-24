@@ -152,6 +152,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     crate::cssom::install_css_namespace(vm, g);
     install_screen(vm, g);
     install_bars(vm, g);
+    install_external(vm, g);
     if host(vm).is_ok_and(|h| h.embedder.test_driver()) {
         let f = bb_js::vm::realm::native(vm, "__bbTestDriver", 3, crate::events::test_driver_dispatch);
         vm.heap.obj_mut(g).props.insert(
@@ -288,6 +289,7 @@ const REPLACEABLE: &[&str] = &[
     "frames",
     "parent",
     "external",
+    "clientInformation",
     "length",
     "origin",
     "screen",
@@ -376,12 +378,21 @@ fn replaceable_set(vm: &mut Vm, c: NativeCall) -> R {
 /// window.open made with size or position features), and `status`, a string the window
 /// keeps; and `external` (HTML §16.4.1), whose methods do nothing.
 fn install_bars(vm: &mut Vm, g: ObjRef) {
-    let bar_proto = vm.new_object();
+    let Ok(h) = host(vm) else { return };
+    for name in ["locationbar", "menubar", "personalbar", "scrollbars", "statusbar", "toolbar"] {
+        let bar = vm.new_host_object(Some(h.proto(C::BarProp)), C::BarProp as u32, 0, false);
+        bb_js::vm::realm::value(vm, g, name, Value::Object(bar));
+    }
+}
+
+/// BarProp (HTML §7.4.1): `visible` is true unless the window is a popup.
+pub fn setup_bar_prop(vm: &mut Vm, proto: ObjRef) {
     attr(
         vm,
-        bar_proto,
+        proto,
         "visible",
-        |vm, _| {
+        |vm, c| {
+            this_of(vm, &c.this, C::BarProp)?;
             let h = host(vm)?;
             // A window without a browsing context has no visible bars.
             if h.frames.borrow().destroyed {
@@ -391,11 +402,9 @@ fn install_bars(vm: &mut Vm, g: ObjRef) {
         },
         None,
     );
-    bb_js::vm::realm::to_string_tag(vm, bar_proto, "BarProp");
-    for name in ["locationbar", "menubar", "personalbar", "scrollbars", "statusbar", "toolbar"] {
-        let bar = vm.new_object_with_proto(Some(bar_proto));
-        bb_js::vm::realm::value(vm, g, name, Value::Object(bar));
-    }
+}
+
+fn install_external(vm: &mut Vm, g: ObjRef) {
     // HTML §16.1.2 window.external: an External object.
     if let Ok(h) = host(vm) {
         let external = vm.new_host_object(Some(h.proto(C::External)), C::External as u32, 0, false);

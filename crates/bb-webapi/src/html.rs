@@ -1429,6 +1429,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "width", "width", ULong(0));
             reflect(vm, proto, "height", "height", ULong(0));
             reflect(vm, proto, "playsInline", "playsinline", Bool);
+            crate::media::setup_video(vm, proto);
         }
         C::HTMLSourceElement => {
             reflect(vm, proto, "src", "src", Url);
