@@ -114,3 +114,25 @@ fn bars_lenient_handlers_and_video_size() {
     "#,
     );
 }
+
+#[test]
+fn message_event_ports_and_init_message_event() {
+    check(
+        "https://example.test/",
+        r#"
+        var ch = new MessageChannel();
+        var e = new MessageEvent('message', { data: 5, ports: [ch.port1] });
+        var plain = new MessageEvent('message');
+        var threw = [];
+        try { new MessageEvent('message', { ports: [{}] }); } catch (x) { threw.push(x.name); }
+        try { plain.initMessageEvent('m', false, false, 1, '', '', {}); } catch (x) { threw.push(x.name); }
+        plain.initMessageEvent('m', true, false, 'd', 'https://o.test', 'id', null, [ch.port2]);
+        Object.isFrozen(e.ports) && e.ports[0] === ch.port1 && e.ports === e.ports &&
+          Object.isFrozen(plain.ports) && plain.type === 'm' && plain.bubbles && plain.data === 'd' &&
+          plain.origin === 'https://o.test' && plain.lastEventId === 'id' &&
+          plain.ports[0] === ch.port2 && threw.join() === 'TypeError,TypeError' &&
+          document.createElement('object').contentDocument === null &&
+          document.createElement('embed').getSVGDocument() === null
+    "#,
+    );
+}

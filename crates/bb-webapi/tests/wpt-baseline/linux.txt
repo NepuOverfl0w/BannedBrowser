@@ -6754,10 +6754,6 @@ html/dom/idlharness.any.js#worker	DedicatedWorkerGlobalScope interface: operatio
 html/dom/idlharness.any.js#worker	DedicatedWorkerGlobalScope interface: self must inherit property "cancelAnimationFrame(unsigned long)" with the proper type
 html/dom/idlharness.any.js#worker	DedicatedWorkerGlobalScope interface: self must inherit property "requestAnimationFrame(FrameRequestCallback)" with the proper type
 html/dom/idlharness.any.js#worker	ImageData interface: attribute pixelFormat
-html/dom/idlharness.any.js#worker	MessageEvent interface: calling initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>) on new MessageEvent("message", { data: 5 }) with too few arguments must throw TypeError
-html/dom/idlharness.any.js#worker	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)" with the proper type
-html/dom/idlharness.any.js#worker	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "ports" with the proper type
-html/dom/idlharness.any.js#worker	MessageEvent interface: operation initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)
 html/dom/idlharness.any.js#worker	OffscreenCanvas interface: operation convertToBlob(optional ImageEncodeOptions)
 html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute filter
 html/dom/idlharness.any.js#worker	OffscreenCanvasRenderingContext2D interface: attribute lang
@@ -6929,10 +6925,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElem
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute search
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MathMLAnchorElement interface: attribute username
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: calling initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>) on new MessageEvent("message", { data: 5 }) with too few arguments must throw TypeError
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: new MessageEvent("message", { data: 5 }) must inherit property "ports" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	MessageEvent interface: operation initMessageEvent(DOMString, optional boolean, optional boolean, optional any, optional USVString, optional DOMString, optional MessageEventSource?, optional sequence<MessagePort>)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute canIntercept
@@ -7163,13 +7155,9 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.cr
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocapitalize" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocorrect" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "writingSuggestions" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: document.createElement("embed") must inherit property "getSVGDocument()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLEmbedElement interface: operation getSVGDocument()
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: attribute sandbox
-html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "getSVGDocument()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "sandbox" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "srcdoc" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: operation getSVGDocument()
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: attribute controls
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: document.createElement("img") must inherit property "controls" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: new Image() must inherit property "controls" with the proper type
@@ -7185,12 +7173,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: attrib
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("audio") must inherit property "loading" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: document.createElement("video") must inherit property "loading" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMediaElement interface: new Audio() must inherit property "loading" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentDocument
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: attribute contentWindow
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "contentDocument" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "contentWindow" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: document.createElement("object") must inherit property "getSVGDocument()" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLObjectElement interface: operation getSVGDocument()
 html/dom/idlharness.https.html?include=HTML.+	HTMLOptionsCollection interface: calling remove(long) on document.createElement("select").options with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=HTML.+	HTMLOutputElement interface: attribute type
 html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: attribute innerText
@@ -10242,12 +10224,7 @@ html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	Event han
 html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	addEventListener() listener runs for an element in a sandboxed document without allow-scripts
 html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	addEventListener() listener runs for the Window of a sandboxed document without allow-scripts
 html/webappapis/scripting/events/eventhandler-cancellation.html	event handler cancellation behavior
-html/webappapis/scripting/events/messageevent-constructor.https.html	Default event values
-html/webappapis/scripting/events/messageevent-constructor.https.html	MessageEventInit dictionary
-html/webappapis/scripting/events/messageevent-constructor.https.html	Passing null for ports member
-html/webappapis/scripting/events/messageevent-constructor.https.html	initMessageEvent operation
 html/webappapis/scripting/events/messageevent-constructor.https.html	initMessageEvent operation default parameter values
-html/webappapis/scripting/events/messageevent-constructor.https.html	ports attribute should be a FrozenArray
 html/webappapis/scripting/events/onerroreventhandler.html	*
 html/webappapis/scripting/events/onerroreventhandler.html	onerror + !ErrorEvent + Window
 html/webappapis/scripting/events/onerroreventhandler.html	onerror + ErrorEvent + Window
@@ -11017,9 +10994,7 @@ service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage 
 service-workers/cache-storage/sandboxed-iframes.https.html	Sandboxed iframe without allow-same-origin is denied access
 service-workers/service-worker/ServiceWorkerGlobalScope/close.https.html	ServiceWorkerGlobalScope close operation
 service-workers/service-worker/ServiceWorkerGlobalScope/error-message-event.https.html	Verify error event is received
-service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	`ports` is specified
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	`source` is specified
-service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	all initial values are specified
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	*
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post an extendable message from a nested client
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post extendable messages among service workers
@@ -12322,8 +12297,6 @@ urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:f
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
-webmessaging/Channel_postMessage_ports_readonly_array.any.js	Test Description: The postMessage() method - Make new ports into a read only array.
-webmessaging/Channel_postMessage_ports_readonly_array.any.js#worker	Test Description: The postMessage() method - Make new ports into a read only array.
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
 webmessaging/broadcastchannel/basics.any.js	messages are delivered in port creation order
 webmessaging/broadcastchannel/basics.any.js#worker	Closing a channel in onmessage prevents already queued tasks from firing onmessage events

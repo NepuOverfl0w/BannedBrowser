@@ -304,8 +304,8 @@ fn handle(vm: &mut Vm, h: &Host, i: usize, report: Report) -> JsResult<()> {
                 crate::events::set_field(vm, e, "origin", js(&origin));
                 crate::events::set_field(vm, e, "lastEventId", js(&last_event_id));
                 crate::events::set_field(vm, e, "source", Value::Null);
-                let ports = vm.new_array(Vec::new());
-                crate::events::set_field(vm, e, "ports", Value::Object(ports));
+                let ports = crate::worker::frozen_ports(vm, Vec::new());
+                crate::events::set_field(vm, e, "ports", ports);
                 crate::events::dispatch(vm, h, e, target)?;
             }
         }

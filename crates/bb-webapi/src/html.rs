@@ -1389,6 +1389,9 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLIFrameElement | C::HTMLFrameElement => {
             attr(vm, proto, "contentWindow", crate::frames::content_window, None);
             attr(vm, proto, "contentDocument", crate::frames::content_document, None);
+            if c == C::HTMLIFrameElement {
+                op(vm, proto, "getSVGDocument", 0, crate::frames::get_svg_document);
+            }
             reflect(vm, proto, "src", "src", Url);
             s(
                 vm,
@@ -1407,10 +1410,16 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "allowFullscreen", "allowfullscreen", Bool);
         }
         C::HTMLEmbedElement => {
+            op(vm, proto, "getSVGDocument", 0, crate::frames::get_svg_document);
             reflect(vm, proto, "src", "src", Url);
             s(vm, &["type", "width", "height"]);
         }
         C::HTMLObjectElement => {
+            // An object element's content navigable (HTML §4.8.7): none is made for one
+            // here, so these are null, as for an object showing an image or nothing.
+            attr(vm, proto, "contentWindow", crate::frames::content_window, None);
+            attr(vm, proto, "contentDocument", crate::frames::content_document, None);
+            op(vm, proto, "getSVGDocument", 0, crate::frames::get_svg_document);
             reflect(vm, proto, "data", "data", Url);
             s(vm, &["type", "name", "useMap", "width", "height"]);
             crate::forms::setup_validation(vm, proto);

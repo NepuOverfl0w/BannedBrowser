@@ -1101,6 +1101,28 @@ pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
     }
 }
 
+/// getSVGDocument() of iframe, embed and object (HTML §4.8, embedded content, "getting the
+/// element's SVG document"): the content document if it's same origin and an SVG document
+/// (its type is image/svg+xml), else null.
+pub fn get_svg_document(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
+    if n.doc != h.main() {
+        return Ok(Value::Null);
+    }
+    match child_of(&h, n.id) {
+        Some(k) if same_origin(&h, &k) => {
+            let svg = k.doc_types.borrow().get(k.main() as usize).is_some_and(|t| t == "image/svg+xml");
+            if !svg {
+                return Ok(Value::Null);
+            }
+            let realm = k.frames.borrow().realm;
+            vm.try_in_realm(realm, |vm| wrap(vm, &k, NodeRef { doc: k.main(), id: Document::ROOT }))
+                .unwrap_or(Ok(Value::Null))
+        }
+        _ => Ok(Value::Null),
+    }
+}
+
 // ---- creating, loading and destroying frames ----
 
 /// An embedder for a frame's window when the page's embedder has none of its own: it

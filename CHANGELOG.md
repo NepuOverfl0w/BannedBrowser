@@ -123,6 +123,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `MessageEvent.initMessageEvent()`, and MessageEvent's `ports` is a frozen array that
+  takes the MessagePorts given to the constructor.
+- `getSVGDocument()` on iframe, embed and object, and object's `contentDocument` and
+  `contentWindow` (null: no content navigable is made for an object element yet).
 - BarProp is an interface (`window.toolbar instanceof BarProp`), `clientInformation` is a
   [Replaceable] accessor, and `HTMLVideoElement.videoWidth` / `videoHeight` (0: no video
   is decoded, so readyState stays HAVE_NOTHING).

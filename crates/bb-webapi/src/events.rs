@@ -398,11 +398,9 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
     for (name, kind, def) in init_fields(class) {
         let v = dict_get(vm, &dict, name)?;
         let v = match (kind, &v) {
-            ('P', _) => {
-                // A frozen array of MessagePorts (none can exist here yet, so only empty).
-                let a = vm.new_array(Vec::new());
-                Value::Object(a)
-            }
+            // sequence<MessagePort> as a FrozenArray.
+            ('P', _) if v.is_undefined() => crate::worker::frozen_ports(vm, Vec::new()),
+            ('P', _) => crate::worker::ports_arg(vm, &v)?,
             ('R', _) => {
                 if !vm.host_data(&v).is_some_and(|(k, _)| k == C::Request as u32) {
                     return vm.type_error("FetchEvent needs a Request request");
@@ -696,7 +694,7 @@ pub fn setup_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
 }
 
 /// DOM §2.5 "initialize" (unless dispatching).
-fn init_event(vm: &mut Vm, o: ObjRef, ty: &str, bubbles: bool, cancelable: bool) {
+pub(crate) fn init_event(vm: &mut Vm, o: ObjRef, ty: &str, bubbles: bool, cancelable: bool) {
     let f = flags(vm, o);
     if f & DISPATCH != 0 {
         return;

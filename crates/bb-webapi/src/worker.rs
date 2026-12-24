@@ -342,7 +342,86 @@ pub fn structured_clone(vm: &mut Vm, c: NativeCall) -> R {
 
 // ---- MessageEvent (HTML §9.2) ----
 
+/// A FrozenArray<MessagePort> of `ports` (WebIDL §3.2.33).
+pub fn frozen_ports(vm: &mut Vm, ports: Vec<Value>) -> Value {
+    let a = vm.new_array(ports);
+    // A new ordinary array: freezing it can't fail.
+    let _ = vm.set_integrity(a, true);
+    Value::Object(a)
+}
+
+/// A `sequence<MessagePort>` argument as a FrozenArray: an iterable of MessagePorts.
+pub fn ports_arg(vm: &mut Vm, v: &Value) -> JsResult<Value> {
+    let Value::Object(o) = v else { return vm.type_error("ports must be a sequence") };
+    let key = PropKey::Sym(vm.realm.sym_iterator.clone());
+    let f = vm.get(*o, &key)?;
+    if !vm.is_callable(&f) {
+        return vm.type_error("ports must be a sequence");
+    }
+    let items = crate::url::iter_values(vm, v, &f)?;
+    for i in &items {
+        if !vm.host_data(i).is_some_and(|(k, _)| k == C::MessagePort as u32) {
+            return vm.type_error("ports must hold MessagePorts");
+        }
+    }
+    Ok(frozen_ports(vm, items))
+}
+
+/// A MessageEventSource (HTML §9.2.1): a WindowProxy, MessagePort or ServiceWorker.
+fn is_message_event_source(vm: &Vm, v: &Value) -> bool {
+    let Value::Object(o) = v else { return false };
+    if vm.global_realm(*o).is_some() {
+        return true;
+    }
+    match &vm.heap.obj(*o).kind {
+        bb_js::vm::heap::Kind::Proxy(d) => d.window.is_some(),
+        bb_js::vm::heap::Kind::Host(h) => {
+            h.class == C::MessagePort as u32
+                || h.class == C::ServiceWorker as u32
+                || h.class == crate::frames::CROSS_ORIGIN_WINDOW
+        }
+        _ => false,
+    }
+}
+
 pub fn setup_message_event(vm: &mut Vm, proto: ObjRef) {
+    // HTML §9.2.1 initMessageEvent(): initialize like initEvent(), then set the attributes.
+    crate::idl::op(vm, proto, "initMessageEvent", 1, |vm, c| {
+        this_of(vm, &c.this, C::MessageEvent)?;
+        let Value::Object(e) = c.this else { return Ok(Value::Undefined) };
+        let ty = rstr(vm, &c.arg(0))?;
+        let (bubbles, cancelable) = (vm.to_boolean(&c.arg(1)), vm.to_boolean(&c.arg(2)));
+        let data = match c.arg(3) {
+            Value::Undefined => Value::Null,
+            v => v,
+        };
+        let origin = rstr(vm, &c.arg(4))?;
+        let last_event_id = rstr(vm, &c.arg(5))?;
+        let source = match c.arg(6) {
+            Value::Undefined | Value::Null => Value::Null,
+            v if is_message_event_source(vm, &v) => v,
+            _ => return vm.type_error("source is not a WindowProxy, MessagePort or ServiceWorker"),
+        };
+        let ports = match c.arg(7) {
+            Value::Undefined => frozen_ports(vm, Vec::new()),
+            v => ports_arg(vm, &v)?,
+        };
+        // "If this's dispatch flag is set, then return" (DOM §2.5, as initEvent()).
+        if crate::events::is_dispatching(vm, e) {
+            return Ok(Value::Undefined);
+        }
+        crate::events::init_event(vm, e, &ty, bubbles, cancelable);
+        for (k, v) in [
+            ("data", data),
+            ("origin", js(&origin)),
+            ("lastEventId", js(&last_event_id)),
+            ("source", source),
+            ("ports", ports),
+        ] {
+            crate::events::set_field(vm, e, k, v);
+        }
+        Ok(Value::Undefined)
+    });
     for name in ["data", "origin", "lastEventId", "source", "ports"] {
         crate::idl::attr_with(
             vm,
@@ -355,7 +434,16 @@ pub fn setup_message_event(vm: &mut Vm, proto: ObjRef) {
                     Some(Value::String(s)) => bb_js::vm::to_rust(s),
                     _ => return Ok(Value::Null),
                 };
-                Ok(crate::events::get_field(vm, e, &name).unwrap_or(Value::Null))
+                match crate::events::get_field(vm, e, &name) {
+                    Some(v) => Ok(v),
+                    // An event made without ports has an empty FrozenArray, the same each time.
+                    None if name == "ports" => {
+                        let ports = frozen_ports(vm, Vec::new());
+                        crate::events::set_field(vm, e, "ports", ports.clone());
+                        Ok(ports)
+                    }
+                    None => Ok(Value::Null),
+                }
             },
             None,
             vec![js(name)],
@@ -419,8 +507,8 @@ pub(crate) fn fire_message_full(
     // HTML §9.4 "message port post message steps": the MessagePorts among the
     // transferred objects (not streams or other transferables).
     let ports = message_ports(vm, ports);
-    let ports = vm.new_array(ports);
-    crate::events::set_field(vm, e, "ports", Value::Object(ports));
+    let ports = frozen_ports(vm, ports);
+    crate::events::set_field(vm, e, "ports", ports);
     crate::events::dispatch(vm, h, e, target)?;
     Ok(())
 }
