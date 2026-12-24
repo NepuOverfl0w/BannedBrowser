@@ -65,6 +65,11 @@ pub trait Embedder {
         0.0
     }
     /// The viewport size in CSS pixels (innerWidth, innerHeight).
+    /// Whether the user prefers a dark color scheme (Media Queries §12.5
+    /// `prefers-color-scheme`).
+    fn prefers_dark(&self) -> bool {
+        false
+    }
     fn viewport(&self) -> (f64, f64) {
         (1024.0, 768.0)
     }
@@ -1272,6 +1277,9 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::NodeIterator,
         C::TreeWalker,
         C::CustomElementRegistry,
+        // Events keep their state in their own slots: one made in a window can be
+        // dispatched at another window's targets of the page.
+        C::Event,
         // No state of their own: any of the page's realms may call their methods.
         C::DOMParser,
         C::XMLSerializer,

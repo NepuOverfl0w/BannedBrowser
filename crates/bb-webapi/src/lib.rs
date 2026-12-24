@@ -53,6 +53,7 @@ mod integrity;
 pub mod internals;
 pub mod loader;
 pub mod media;
+pub mod media_query;
 mod multipart;
 pub mod mutation;
 pub mod navigator;
@@ -345,6 +346,20 @@ impl Window {
                 begin_task(vm);
                 let r = focus::fixup(vm, &h, main);
                 ran |= r.as_ref().is_ok_and(|&fixed| fixed);
+                end_task(vm, &h, r.map(|_| ()));
+            });
+        }
+        // CSSOM View §4.2 "evaluate media queries and report changes".
+        for h in frames::family(&self.host) {
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| {
+                // Only a window with a listened-to MediaQueryList has changes to report.
+                if !media_query::has_lists(vm, &h) {
+                    return;
+                }
+                begin_task(vm);
+                let r = media_query::report_changes(vm, &h);
+                ran |= r.as_ref().is_ok_and(|&fired| fired);
                 end_task(vm, &h, r.map(|_| ()));
             });
         }

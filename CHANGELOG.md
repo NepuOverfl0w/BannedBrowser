@@ -9,6 +9,7 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/cssom-view/` (most of it needs layout, which the runner doesn't have).
 - WPT now covers `close-watcher/`.
 - WPT now covers `html/editing/editing-0/` (autocapitalization, autocorrection, writing
   suggestions, contenteditable and designMode).
@@ -126,6 +127,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `matchMedia()` and MediaQueryList (CSSOM View §4.2): `media`, live `matches`, `change`
+  events from the rendering update's "evaluate media queries and report changes",
+  `addListener()`/`removeListener()`, `onchange`, and MediaQueryListEvent. Media queries see
+  the window's viewport and the user's `prefers-color-scheme`; a frame's viewport is its
+  container's size (the runner, which has no layout, takes it from the container's
+  computed `width`/`height`, and none for `display: none`).
 - Close watchers (HTML §6.9): each window's close watcher manager groups the close
   watchers of open dialogs, showing auto and hint popovers and the new `CloseWatcher`
   objects (`requestClose()`, `close()`, `destroy()`, `cancel` and `close` events, an
@@ -1117,6 +1124,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A parser-inserted iframe without `src` fires its `onload` content attribute's handler:
+  the parsed elements' handlers are registered before the frames' insertion steps run.
+- An event made in one window of a page can be dispatched at another window's targets, and
+  a listener's exception is reported to the global of the listener object's realm (DOM
+  §2.10 "inner invoke").
 - `document.location` is an own, non-configurable property of each Document (it's
   `[LegacyUnforgeable]`), and Window.prototype, WindowProperties and EventTarget.prototype in
   a window are immutable prototype exotic objects (WebIDL §3.7).

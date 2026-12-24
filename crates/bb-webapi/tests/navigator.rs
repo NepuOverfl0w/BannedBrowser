@@ -207,3 +207,24 @@ fn document_location_is_unforgeable_and_window_prototypes_are_immutable() {
     "#,
     );
 }
+
+#[test]
+fn match_media_lists() {
+    check(
+        "https://example.test/",
+        r#"
+        var wide = matchMedia('(min-width: 500px)'), bad = matchMedia('(bogus)'), all = matchMedia('');
+        var calls = 0;
+        var f = () => calls++;
+        wide.addListener(f);
+        wide.addListener(f);
+        wide.dispatchEvent(new MediaQueryListEvent('change', { media: wide.media, matches: true }));
+        wide.removeListener(f);
+        wide.dispatchEvent(new Event('change'));
+        wide instanceof MediaQueryList && wide instanceof EventTarget && wide.matches &&
+          wide.media === '(min-width: 500px)' && !bad.matches &&
+          all.media === '' && all.matches && calls === 1 && !matchMedia('print').matches &&
+          matchMedia('(prefers-color-scheme: light)').matches
+    "#,
+    );
+}

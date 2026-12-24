@@ -1136,6 +1136,44 @@ struct FrameEmbedder {
     /// the page's.
     top_level: bool,
     size: (Option<f64>, Option<f64>),
+    /// A frame's container element.
+    container: Option<FrameContainer>,
+}
+
+/// A frame's container element, for an embedder without layout to size the frame's viewport.
+pub struct FrameContainer {
+    nodes: std::rc::Weak<crate::host::Nodes>,
+    doc: u32,
+    node: NodeId,
+}
+
+impl FrameContainer {
+    /// Container `node` in `parent`'s document.
+    pub fn new(parent: &Host, node: NodeId) -> FrameContainer {
+        FrameContainer { nodes: Rc::downgrade(&parent.nodes), doc: parent.main(), node }
+    }
+
+    /// The frame's viewport: its container's content box, which is the container's computed
+    /// `width` and `height` (as `styles` computes them) when they're lengths in px (with no
+    /// layout, other values aren't resolved), else the 300×150 default size of a replaced
+    /// element (CSS 2 §10.3.2, §10.6.2); a container with `display: none` has no box, so
+    /// its frame's viewport is empty.
+    pub fn viewport(&self, styles: &dyn Embedder) -> (f64, f64) {
+        let mut size = (300.0, 150.0);
+        let Some(nodes) = self.nodes.upgrade() else { return size };
+        let Ok(docs) = nodes.docs.try_borrow() else { return size };
+        let Some(d) = docs.get(self.doc as usize) else { return size };
+        let px = |v: &str| v.strip_suffix("px").and_then(|n| n.trim().parse::<f64>().ok());
+        for (name, value) in styles.computed_style(d, self.node) {
+            match name.as_str() {
+                "display" if value == "none" => return (0.0, 0.0),
+                "width" => size.0 = px(&value).unwrap_or(size.0),
+                "height" => size.1 = px(&value).unwrap_or(size.1),
+                _ => {}
+            }
+        }
+        size
+    }
 }
 
 impl Embedder for FrameEmbedder {
@@ -1159,12 +1197,15 @@ impl Embedder for FrameEmbedder {
     fn time_origin_ms(&self) -> f64 {
         self.page.time_origin_ms()
     }
+    fn prefers_dark(&self) -> bool {
+        self.page.prefers_dark()
+    }
     fn viewport(&self) -> (f64, f64) {
         if self.top_level {
             let (w, h) = self.page.viewport();
             (self.size.0.unwrap_or(w), self.size.1.unwrap_or(h))
         } else {
-            (300.0, 150.0)
+            self.container.as_ref().map_or((300.0, 150.0), |c| c.viewport(&*self.page))
         }
     }
     fn user_agent(&self) -> String {
@@ -1273,6 +1314,7 @@ pub(crate) fn create_host(
             same_as_page: origin.same(&page.frames.borrow().origin),
             top_level: container.is_none(),
             size: nav.size.get(),
+            container: container.map(|c| FrameContainer::new(parent, c)),
         })
     });
     let mut doc = Document::new();

@@ -596,6 +596,9 @@ impl bb_webapi::Embedder for PageEmbedder {
         self.sync_viewport();
         self.viewport.get()
     }
+    fn prefers_dark(&self) -> bool {
+        self.layout.borrow().config.prefers_dark
+    }
     fn user_agent(&self) -> String {
         self.client.user_agent().to_string()
     }

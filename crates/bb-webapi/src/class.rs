@@ -160,6 +160,7 @@ interfaces! {
     External: None;
     BarProp: None;
     CloseWatcher: EventTarget;
+    MediaQueryList: EventTarget;
     MediaError: None;
     TimeRanges: None;
     AudioTrackList: EventTarget;
@@ -279,6 +280,7 @@ interfaces! {
     HashChangeEvent: Event;
     TrackEvent: Event;
     AnimationEvent: Event;
+    MediaQueryListEvent: Event;
     TransitionEvent: Event;
     History: None;
     Location: None;
@@ -529,9 +531,12 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::ToggleEvent => (crate::events::event_ctor, 1),
         C::CommandEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
-        C::PopStateEvent | C::HashChangeEvent | C::AnimationEvent | C::TransitionEvent | C::TrackEvent => {
-            (crate::events::event_ctor, 1)
-        }
+        C::PopStateEvent
+        | C::HashChangeEvent
+        | C::AnimationEvent
+        | C::TransitionEvent
+        | C::TrackEvent
+        | C::MediaQueryListEvent => (crate::events::event_ctor, 1),
         C::MessageEvent => (crate::events::event_ctor, 1),
         C::Worker => (crate::worker::worker_ctor, 1),
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
@@ -864,9 +869,10 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
-        C::AnimationEvent | C::TransitionEvent | C::TrackEvent => {
+        C::AnimationEvent | C::TransitionEvent | C::TrackEvent | C::MediaQueryListEvent => {
             crate::events::setup_simple_event(vm, proto, c)
         }
+        C::MediaQueryList => crate::media_query::setup(vm, proto),
         C::HTMLMediaElement => {
             crate::media::setup_media_element(vm, proto, ctor);
             crate::text_track::setup_media(vm, proto);

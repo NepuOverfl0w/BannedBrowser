@@ -179,6 +179,9 @@ pub(crate) fn parsed_frames(vm: &mut Vm, h: &Host, before: usize) {
     if !std::ptr::eq(&*hr, h) {
         return;
     }
+    // The parsed elements' `on…` attributes are their handlers before the containers'
+    // insertion steps run: a srcless iframe fires `load` right away (HTML §4.8.5).
+    register_handlers(vm, h);
     if let Err(e) = crate::frames::nodes_inserted(vm, &hr, &found) {
         crate::events::report_exception(vm, e);
     }

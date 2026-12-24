@@ -283,6 +283,8 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ("elapsedTime", 'd', Value::Number(0.0)),
             ("pseudoElement", 's', js("")),
         ],
+        // CSSOM View §4.2 MediaQueryListEventInit.
+        C::MediaQueryListEvent => vec![("media", 's', js("")), ("matches", 'b', Value::Bool(false))],
         // CSS Transitions §6.1.1 TransitionEventInit.
         C::TransitionEvent => vec![
             ("propertyName", 's', js("")),
@@ -1570,7 +1572,21 @@ fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_p
             }
             // IndexedDB §5.7: a listener's exception aborts the request's transaction.
             h.listener_threw.set(true);
-            report_exception(vm, err);
+            // DOM §2.10 "inner invoke": reported for the global of the listener's callback
+            // object's realm.
+            let realm = match &cb {
+                Value::Object(o) if !handler => vm.object_realm(*o),
+                _ => None,
+            };
+            match realm.filter(|&r| r != vm.cur_realm) {
+                Some(r) => {
+                    let e = err.clone();
+                    if vm.try_in_realm(r, |vm| report_exception(vm, e)).is_none() {
+                        report_exception(vm, err);
+                    }
+                }
+                None => report_exception(vm, err),
+            }
         }
         // HTML §8.1.4.4 "clean up after running script" (WebIDL runs it after each callback):
         // with no script running (the event came from a task, not dispatchEvent), a

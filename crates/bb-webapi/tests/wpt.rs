@@ -88,6 +88,7 @@ const DIRS: &[&str] = &[
     "html/infrastructure",
     "html/editing/editing-0",
     "close-watcher",
+    "css/cssom-view",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -137,6 +138,8 @@ struct TestEmbedder {
     /// Its document's URL and its top-level document's, for `document.cookie`.
     url: RefCell<Option<Url>>,
     top: RefCell<Option<Url>>,
+    /// A frame's container element, which sizes its viewport.
+    container: RefCell<Option<bb_webapi::frames::FrameContainer>>,
 }
 
 /// A test file's cookies, as a fresh browser profile has them: one jar for its windows and
@@ -185,6 +188,7 @@ impl TestEmbedder {
             cookies,
             url: RefCell::new(None),
             top: RefCell::new(None),
+            container: RefCell::new(None),
         }
     }
 
@@ -461,17 +465,24 @@ impl Embedder for TestEmbedder {
     fn same_site(&self, a: &Url, b: &Url) -> bool {
         bb_net::cookies::same_site(a, b)
     }
+    fn viewport(&self) -> (f64, f64) {
+        match &*self.container.borrow() {
+            Some(c) => c.viewport(self),
+            None => (1024.0, 768.0),
+        }
+    }
     fn frame_embedder(
         &self,
         url: &Url,
-        _: &Rc<bb_webapi::Host>,
-        _: bb_dom::NodeId,
+        parent: &Rc<bb_webapi::Host>,
+        container: bb_dom::NodeId,
     ) -> Option<Rc<dyn Embedder>> {
         // Fetch ids are host-local: each frame needs its own completion queue,
         // even though its virtual clock is shared with the parent.
         let frame = Self::new(self.clock.clone(), self.start, self.partition.clone(), self.cookies.clone());
         *frame.url.borrow_mut() = Some(url.clone());
         *frame.top.borrow_mut() = self.top.borrow().clone().or_else(|| self.url.borrow().clone());
+        *frame.container.borrow_mut() = Some(bb_webapi::frames::FrameContainer::new(parent, container));
         Some(Rc::new(frame))
     }
     /// Real time counts so that CPU-heavy tests (a long synchronous loop) meet the

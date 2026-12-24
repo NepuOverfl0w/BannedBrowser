@@ -147,6 +147,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     crate::storage::install(vm, g);
     crate::events::setup_window_handlers(vm, g);
     op(vm, g, "getComputedStyle", 1, crate::css::get_computed_style);
+    op(vm, g, "matchMedia", 1, crate::media_query::match_media);
     install_location(vm, g);
     install_navigator(vm, g);
     crate::cssom::install_css_namespace(vm, g);

@@ -496,6 +496,35 @@ impl Vm {
         }
     }
 
+    /// The realm an ordinary object most likely came from, for a host that must name an
+    /// object's "associated realm": a function's realm, else the realm whose
+    /// %Object.prototype% ends the object's prototype chain (None for a null-prototype
+    /// object or a chain into no live realm).
+    pub fn object_realm(&self, o: ObjRef) -> Option<u32> {
+        let mut cur = Some(o);
+        for _ in 0..256 {
+            let x = cur?;
+            match &self.heap.obj(x).kind {
+                Kind::Function(c) => return Some(c.realm),
+                Kind::Native(n) => return Some(n.realm),
+                _ => {}
+            }
+            if x == self.realm.object_proto {
+                return Some(self.cur_realm);
+            }
+            let found = self
+                .realms
+                .iter()
+                .enumerate()
+                .find_map(|(id, r)| r.as_ref().filter(|r| r.object_proto == x).map(|_| id as u32));
+            if found.is_some() {
+                return found;
+            }
+            cur = self.heap.obj(x).proto;
+        }
+        None
+    }
+
     /// The realm with id `id` (current or not).
     pub(crate) fn realm_by_id(&self, id: u32) -> &Realm {
         if id == self.cur_realm {
