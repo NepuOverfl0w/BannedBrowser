@@ -136,6 +136,7 @@ interfaces! {
     UIEvent: Event;
     MouseEvent: UIEvent;
     PointerEvent: MouseEvent;
+    WheelEvent: MouseEvent;
     InputEvent: UIEvent;
     CompositionEvent: UIEvent;
     TextEvent: UIEvent;
@@ -492,7 +493,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::UIEvent | C::MouseEvent | C::KeyboardEvent | C::FocusEvent | C::ErrorEvent => {
             (crate::events::event_ctor, 1)
         }
-        C::PointerEvent | C::InputEvent => (crate::events::event_ctor, 1),
+        C::PointerEvent | C::InputEvent | C::WheelEvent => (crate::events::event_ctor, 1),
         C::CompositionEvent | C::DragEvent | C::StorageEvent => (crate::events::event_ctor, 1),
         C::DeviceOrientationEvent | C::DeviceMotionEvent => (crate::events::event_ctor, 1),
         C::Text => (crate::dom::text_ctor, 0),
@@ -908,6 +909,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::CustomStateSet => crate::internals::setup_custom_state_set(vm, proto),
         C::MouseEvent => crate::events::setup_mouse_event(vm, proto),
         C::PointerEvent => crate::events::setup_pointer_event(vm, proto),
+        C::WheelEvent => crate::events::setup_wheel_event(vm, proto, ctor),
         C::InputEvent => crate::events::setup_input_event(vm, proto),
         C::FocusEvent => crate::events::setup_focus_event(vm, proto),
         C::CompositionEvent | C::TextEvent | C::DragEvent | C::StorageEvent | C::BeforeUnloadEvent => {

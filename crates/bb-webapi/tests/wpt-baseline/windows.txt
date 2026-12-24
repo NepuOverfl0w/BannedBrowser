@@ -2901,13 +2901,6 @@ dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <F
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <INPUT type=checkbox></INPUT> of parent <INPUT type=radio></INPUT>, only child should be activated.
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with default values)
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (argument with non-default values)
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (empty argument)
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (no argument)
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (null argument)
-dom/events/Event-subclasses-constructors.html	WheelEvent constructor (undefined argument)
-dom/events/Event-timestamp-high-resolution.html	Constructed WheelEvent timestamp should be high resolution and have the same time origin as performance.now()
 dom/events/Event-timestamp-high-resolution.https.html	Constructed GamepadEvent timestamp should be high resolution and have the same time origin as performance.now()
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm callable revoked Proxy
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm non-callable revoked Proxy
@@ -2933,23 +2926,6 @@ dom/events/event-global-extra.window.js	window.event for constructors from anoth
 dom/events/event-global-extra.window.js	window.event for constructors from another global: XMLHttpRequest
 dom/events/event-global-is-still-set-when-coercing-beforeunload-result.html	window.event is still set when 'beforeunload' result is coerced to string
 dom/events/event-global-is-still-set-when-reporting-exception-onerror.html	window.onerror handler restores window.event after it reports an exception
-dom/events/event-listener-not-fully-active-adopted-node.html	Adopting the target into a removed iframe's document during dispatch
-dom/events/event-listener-not-fully-active-adopted-node.html	Node created in this realm and adopted into an iframe's document, iframe removed
-dom/events/event-listener-not-fully-active-navigated.html	Targets in a document that its iframe has navigated away from
-dom/events/event-listener-not-fully-active-navigated.html	Targets in a nested iframe whose parent document is no longer fully active
-dom/events/event-listener-not-fully-active-navigated.html	Targets in a nested iframe whose parent iframe was removed
-dom/events/event-listener-not-fully-active-target.html	Abort listeners on an AbortSignal from a removed iframe do not run
-dom/events/event-listener-not-fully-active-target.html	Dispatch still happens for an EventTarget in a removed iframe, only the listeners are skipped
-dom/events/event-listener-not-fully-active-target.html	Document of a removed iframe
-dom/events/event-listener-not-fully-active-target.html	Element of a removed iframe
-dom/events/event-listener-not-fully-active-target.html	Event handler IDL attribute on an element in a removed iframe
-dom/events/event-listener-not-fully-active-target.html	EventTarget created in a removed iframe
-dom/events/event-listener-not-fully-active-target.html	EventTarget created in a removed iframe, with a listener added after removal
-dom/events/event-listener-not-fully-active-target.html	EventTarget created in a removed iframe, with an event from that iframe
-dom/events/event-listener-not-fully-active-target.html	Removing the iframe during the capture phase skips the remaining objects in the event path
-dom/events/event-listener-not-fully-active-target.html	Removing the iframe from within a listener skips the remaining listeners on the same target
-dom/events/event-listener-not-fully-active-target.html	Window of a removed iframe
-dom/events/event-listener-not-fully-active-target.html	handleEvent is not looked up for an EventTarget in a removed iframe
 dom/events/mouse-event-retarget.html	offsetX is correctly adjusted
 dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-body.html	non-passive mousewheel event listener on body
 dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-div.html	non-passive mousewheel event listener on div
@@ -2991,12 +2967,10 @@ dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-div.html	
 dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-document.html	passive wheel event listener on document
 dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-root.html	passive wheel event listener on root
 dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-window.html	passive wheel event listener on window
-dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic mousewheel event with interface WheelEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchcancel event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchend event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchmove event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchstart event with interface TouchEvent is not cancelable
-dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic wheel event with interface WheelEvent is not cancelable
 dom/events/relatedTarget.window.js	Reset targets before activation behavior
 dom/events/relatedTarget.window.js	Reset targets on early return
 dom/events/relatedTarget.window.js	Retarget a shadow-tree relatedTarget

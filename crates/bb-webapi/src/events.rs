@@ -187,6 +187,17 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ],
         ]
         .concat(),
+        // UI Events §6.2.1 WheelEventInit.
+        C::WheelEvent => [
+            init_fields(C::MouseEvent),
+            vec![
+                ("deltaX", 'D', Value::Number(0.0)),
+                ("deltaY", 'D', Value::Number(0.0)),
+                ("deltaZ", 'D', Value::Number(0.0)),
+                ("deltaMode", 'u', Value::Number(0.0)),
+            ],
+        ]
+        .concat(),
         // Pointer Events §4.1.2 PointerEventInit (without coalescedEvents and predictedEvents:
         // getCoalescedEvents() and getPredictedEvents() return empty lists).
         C::PointerEvent => [
@@ -428,6 +439,16 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 Value::Number(n)
             }
             ('d', _) => Value::Number(vm.to_number(&v)?),
+            // WebIDL double (restricted): a finite number.
+            ('D', _) => {
+                let n = vm.to_number(&v)?;
+                if !n.is_finite() {
+                    return vm.type_error(&format!("{name} must be a finite number"));
+                }
+                Value::Number(n)
+            }
+            // WebIDL unsigned long: ToUint32.
+            ('u', _) => Value::Number(vm.to_uint32(&v)? as f64),
             // WebIDL unsigned long long (§3.2.4.10): ToNumber, truncate, modulo 2^64. Values
             // past 2^53 lose precision as doubles anyway.
             ('Q', Value::Null) => Value::Null,
@@ -875,6 +896,16 @@ pub fn setup_pointer_event(vm: &mut Vm, proto: ObjRef) {
             event_obj(vm, &c.this)?;
             Ok(Value::Object(vm.new_array(Vec::new())))
         });
+    }
+}
+
+/// UI Events §6.2 WheelEvent: the deltas and their mode, with the DOM_DELTA_* constants.
+pub fn setup_wheel_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
+    let inherited: Vec<&str> = init_fields(C::MouseEvent).into_iter().map(|f| f.0).collect();
+    define_fields(vm, proto, C::WheelEvent, &inherited);
+    for (name, v) in [("DOM_DELTA_PIXEL", 0.0), ("DOM_DELTA_LINE", 1.0), ("DOM_DELTA_PAGE", 2.0)] {
+        crate::idl::constant(vm, proto, name, Value::Number(v));
+        crate::idl::constant(vm, ctor, name, Value::Number(v));
     }
 }
 
@@ -1540,7 +1571,29 @@ fn invoke(
     r
 }
 
+/// Whether `t`'s relevant global is a Window whose document isn't fully active (its frame was
+/// removed or navigated away, or its window closed): DOM §2.10 "inner invoke" skips the
+/// listeners of such a target (whatwg/dom#1084).
+fn target_not_fully_active(vm: &Vm, h: &Host, t: ObjRef) -> bool {
+    // A node's relevant global is its node document's: the realm the document belongs to
+    // (an adopted node's wrapper can come from another window's realm).
+    let realm = match crate::host::node_of(vm, &Value::Object(t)) {
+        Some(n) => h.doc_realm.borrow().get(n.doc as usize).copied(),
+        None => match &vm.heap.obj(t).kind {
+            bb_js::vm::heap::Kind::Host(x) => Some(x.realm),
+            _ => vm.global_realm(t),
+        },
+    };
+    realm.and_then(|r| vm.realm_host::<Host>(r)).is_some_and(|w| {
+        let f = w.frames.borrow();
+        f.window_scope && f.destroyed
+    })
+}
+
 fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_pass: bool) -> JsResult<()> {
+    if target_not_fully_active(vm, h, t) {
+        return Ok(());
+    }
     let snapshot: Vec<(Value, bool, bool, bool, Rc<Cell<bool>>)> = match h.listeners.borrow().get(&t) {
         Some(list) => list
             .iter()
@@ -1552,6 +1605,11 @@ fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_p
     for (cb, once, passive, handler, removed) in snapshot {
         if removed.get() {
             continue;
+        }
+        // A listener can make the target's document stop being fully active (by removing
+        // its iframe); the remaining listeners are then skipped too.
+        if target_not_fully_active(vm, h, t) {
+            return Ok(());
         }
         if once {
             removed.set(true);
@@ -2088,6 +2146,7 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
         }
         "click" | "auxclick" | "contextmenu" | "dblclick" | "mousedown" | "mouseup" | "mousemove"
         | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => C::MouseEvent,
+        "wheel" => C::WheelEvent,
         "keydown" | "keyup" | "keypress" => C::KeyboardEvent,
         "input" | "beforeinput" => C::InputEvent,
         "focus" | "blur" | "focusin" | "focusout" => C::FocusEvent,

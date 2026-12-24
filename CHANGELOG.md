@@ -127,6 +127,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WheelEvent (UI Events §6.2): `deltaX`, `deltaY`, `deltaZ`, `deltaMode` and the
+  `DOM_DELTA_*` constants; the test driver's `wheel` events are WheelEvents.
 - `matchMedia()` and MediaQueryList (CSSOM View §4.2): `media`, live `matches`, `change`
   events from the rendering update's "evaluate media queries and report changes",
   `addListener()`/`removeListener()`, `onchange`, and MediaQueryListEvent. Media queries see
@@ -1124,6 +1126,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Event listeners don't run on a target whose global is a Window whose document isn't fully
+  active (its iframe was removed or navigated away), also when that happens during the
+  dispatch (DOM §2.10 "inner invoke", whatwg/dom#1084); a node counts by its node
+  document.
 - A parser-inserted iframe without `src` fires its `onload` content attribute's handler:
   the parsed elements' handlers are registered before the frames' insertion steps run.
 - An event made in one window of a page can be dispatched at another window's targets, and

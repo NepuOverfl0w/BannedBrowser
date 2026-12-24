@@ -228,3 +228,17 @@ fn match_media_lists() {
     "#,
     );
 }
+
+#[test]
+fn wheel_events() {
+    check(
+        "https://example.test/",
+        r#"
+        var e = new WheelEvent('wheel', { deltaY: 3.5, deltaMode: WheelEvent.DOM_DELTA_LINE, clientX: 4 });
+        var threw = false;
+        try { new WheelEvent('wheel', { deltaX: NaN }); } catch (x) { threw = x instanceof TypeError; }
+        e instanceof MouseEvent && e.deltaY === 3.5 && e.deltaX === 0 && e.deltaMode === 1 &&
+          e.clientX === 4 && WheelEvent.DOM_DELTA_PAGE === 2 && threw
+    "#,
+    );
+}
