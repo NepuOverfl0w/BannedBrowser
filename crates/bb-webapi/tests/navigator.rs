@@ -136,3 +136,27 @@ fn message_event_ports_and_init_message_event() {
     "#,
     );
 }
+
+#[test]
+fn editing_hints_autocapitalize_autocorrect_writing_suggestions() {
+    check(
+        "https://example.test/",
+        r#"
+        var form = document.createElement('form');
+        form.setAttribute('autocapitalize', 'words');
+        form.autocorrect = false;
+        var input = document.createElement('input'), div = document.createElement('div');
+        form.append(input, div);
+        document.body.append(form);
+        var pw = document.createElement('input'); pw.type = 'password';
+        var outer = document.createElement('div'); outer.writingSuggestions = 'false';
+        var inner = document.createElement('span'); outer.append(inner);
+        var bad = document.createElement('span'); bad.setAttribute('writingsuggestions', 'bogus');
+        outer.append(bad);
+        input.autocapitalize === 'words' && div.autocapitalize === '' && input.autocorrect === false &&
+          div.autocorrect === true && pw.autocorrect === false && form.getAttribute('autocorrect') === 'off' &&
+          inner.writingSuggestions === 'false' && bad.writingSuggestions === 'true' &&
+          (div.autocapitalize = 'foo', div.autocapitalize === 'sentences')
+    "#,
+    );
+}

@@ -491,7 +491,114 @@ pub fn setup_html_or_svg_element(vm: &mut Vm, proto: ObjRef) {
     );
 }
 
+// ---- editing hints (HTML §6.8, editing: autocapitalization, autocorrection, writing
+// suggestions) ----
+
+/// The autocapitalize-and-autocorrect inheriting elements (HTML §6.8, autocapitalization).
+const AUTO_INHERITING: &[&str] = &["button", "fieldset", "input", "output", "select", "textarea"];
+
+/// An element's "own autocapitalization hint": its `autocapitalize` state ("" for the
+/// default state), else its form owner's when it inherits one.
+fn own_autocapitalization_hint(d: &bb_dom::Document, el: NodeId) -> &'static str {
+    if let Some(v) = d.attr(el, "autocapitalize").filter(|v| !v.is_empty()) {
+        return match v.to_ascii_lowercase().as_str() {
+            "off" | "none" => "none",
+            "words" => "words",
+            "characters" => "characters",
+            // "on", "sentences", and the invalid value default.
+            _ => "sentences",
+        };
+    }
+    if AUTO_INHERITING.iter().any(|n| d.is_html(el, n)) {
+        if let Some(form) = d.form_owner(el) {
+            return own_autocapitalization_hint(d, form);
+        }
+    }
+    ""
+}
+
+/// An element's "used autocorrection state": off for URL, e-mail and password inputs; else
+/// its `autocorrect` state (on for "on", "" and invalid values; off for "off"); else its
+/// form owner's when it inherits one; else on.
+fn autocorrection_on(d: &bb_dom::Document, el: NodeId) -> bool {
+    use bb_dom::InputType;
+    if d.is_html(el, "input")
+        && matches!(d.input_type(el), InputType::Url | InputType::Email | InputType::Password)
+    {
+        return false;
+    }
+    if let Some(v) = d.attr(el, "autocorrect") {
+        return !v.eq_ignore_ascii_case("off");
+    }
+    if AUTO_INHERITING.iter().any(|n| d.is_html(el, n)) {
+        if let Some(form) = d.form_owner(el) {
+            return autocorrection_on(d, form);
+        }
+    }
+    true
+}
+
+/// An element's "computed writing suggestions value": "false" if its `writingsuggestions`
+/// is "false", or if the attribute is missing (the default state) and its parent element's
+/// value is "false"; else "true" ("true", "" and invalid values are the true state).
+fn writing_suggestions(d: &bb_dom::Document, el: NodeId) -> bool {
+    match d.attr(el, "writingsuggestions") {
+        Some(v) => !v.eq_ignore_ascii_case("false"),
+        None => d.parent(el).filter(|&p| d.node(p).is_element()).is_none_or(|p| writing_suggestions(d, p)),
+    }
+}
+
+fn setup_editing_hints(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "autocapitalize",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            Ok(js(with_doc(vm, &h, n.doc, |d| own_autocapitalization_hint(d, n.id))?))
+        },
+        Some(|vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let v = rstr(vm, &c.arg(0))?;
+            crate::mutation::set_or_remove(vm, &h, n, "autocapitalize", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(
+        vm,
+        proto,
+        "autocorrect",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            Ok(Value::Bool(with_doc(vm, &h, n.doc, |d| autocorrection_on(d, n.id))?))
+        },
+        Some(|vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let on = vm.to_boolean(&c.arg(0));
+            crate::mutation::set_or_remove(vm, &h, n, "autocorrect", Some(if on { "on" } else { "off" }))?;
+            Ok(Value::Undefined)
+        }),
+    );
+    attr(
+        vm,
+        proto,
+        "writingSuggestions",
+        |vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let on = with_doc(vm, &h, n.doc, |d| writing_suggestions(d, n.id))?;
+            Ok(js(if on { "true" } else { "false" }))
+        },
+        Some(|vm, c| {
+            let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
+            let v = rstr(vm, &c.arg(0))?;
+            crate::mutation::set_or_remove(vm, &h, n, "writingsuggestions", Some(&v))?;
+            Ok(Value::Undefined)
+        }),
+    );
+}
+
 pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
+    setup_editing_hints(vm, proto);
     reflect(vm, proto, "inputMode", "inputmode", Reflect::Enum(enums::INPUT_MODE));
     reflect(vm, proto, "headingOffset", "headingoffset", Reflect::Clamped(0, 0, 8));
     reflect(vm, proto, "headingReset", "headingreset", Reflect::Bool);

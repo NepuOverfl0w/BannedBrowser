@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/editing/editing-0/` (autocapitalization, autocorrection, writing
+  suggestions, contenteditable and designMode).
 - WPT now covers `html/semantics/embedded-content/media-elements/` (with WPT's `/media/`
   files).
 - WPT now covers `css/cssom/` (the CSSOM, `getComputedStyle()` and CSSStyleDeclaration).
@@ -123,6 +125,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- HTMLElement's `autocapitalize` (with form owner inheritance), `autocorrect` (off for
+  URL, e-mail and password inputs) and `writingSuggestions` (inherited from the parent
+  element) (HTML §6.8).
 - `MessageEvent.initMessageEvent()`, and MessageEvent's `ports` is a frozen array that
   takes the MessagePorts given to the constructor.
 - `getSVGDocument()` on iframe, embed and object, and object's `contentDocument` and

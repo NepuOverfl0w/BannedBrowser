@@ -7148,13 +7148,7 @@ html/dom/idlharness.https.html?include=(Document|Window)	Window interface: inter
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocapitalize
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute autocorrect
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute writingSuggestions
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "accessKeyLabel" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocapitalize" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "autocorrect" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "writingSuggestions" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: attribute sandbox
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "sandbox" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "srcdoc" with the proper type
@@ -7457,6 +7451,12 @@ html/dom/usvstring-reflection.https.html	RTCDataChannel.send: unpaired surrogate
 html/dom/usvstring-reflection.https.html	location.href : unpaired surrogate codepoint should be replaced with U+FFFD
 html/dom/usvstring-reflection.https.html	sendBeacon URL: unpaired surrogate codepoint should not make any exceptions.
 html/dom/usvstring-reflection.https.html	window.open : unpaired surrogate codepoint should be replaced with U+FFFD
+html/editing/editing-0/contenteditable/contentEditable-slotted-inherit.html	Slotted child of contenteditable host should be editable - slot direct child of shadow root
+html/editing/editing-0/contenteditable/contentEditable-slotted-inherit.html	Slotted child of contenteditable host should be editable - slot wrapped in shadow tree ancestor
+html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/contenteditable-false-in-design-mode.html	contenteditable=true in contenteditable=false should be editable
+html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html	initial designMode attribute
+html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html	set designMode = "off"
+html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html	set designMode = "on"
 html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js	Growable SharedArrayBuffer
 html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js#serviceworker	Growable SharedArrayBuffer
 html/infrastructure/safe-passing-of-structured-data/messagechannel.any.js#sharedworker	Growable SharedArrayBuffer

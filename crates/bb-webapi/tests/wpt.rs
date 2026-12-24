@@ -86,6 +86,7 @@ const DIRS: &[&str] = &[
     "html/semantics/disabled-elements",
     "html/semantics/embedded-content/media-elements",
     "html/infrastructure",
+    "html/editing/editing-0",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
