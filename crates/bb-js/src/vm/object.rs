@@ -457,6 +457,15 @@ impl Vm {
 
     /// [[Set]] (§10.1.9 OrdinarySet).
     pub fn set(&mut self, o: ObjRef, k: PropKey, v: Value, receiver: Value) -> JsResult<bool> {
+        // An element of a typed array (§10.4.5.5; `set_general` has every case).
+        if let (Kind::TypedArray(t), PropKey::Index(i), Value::Object(r)) =
+            (&self.heap.obj(o).kind, &k, &receiver)
+        {
+            if *r == o && !self.is_immutable(t.buffer) {
+                self.ta_set(o, *i as f64, &v)?;
+                return Ok(true);
+            }
+        }
         if matches!(receiver, Value::Object(r) if r == o) {
             if let Some((h, class, id, realm)) = self.host_exotic_of(o) {
                 if let Some(r) = self.in_realm(realm, |vm| h.set(vm, o, class, id, &k, &v))? {

@@ -416,6 +416,35 @@ pub(crate) fn note_style_blocks(vm: &mut Vm, h: &Host) -> JsResult<()> {
     Ok(())
 }
 
+/// The `<style>` elements with `@import`s among `parsed`, which the parser made: those are
+/// fetched now, and the parser's scripts wait for them as for a link's sheet (HTML §4.2.6 "a
+/// style sheet that is blocking scripts").
+pub(crate) fn parsed_styles(vm: &mut Vm, h: &Host, parsed: &[NodeId]) -> JsResult<()> {
+    if h.embedder.preloads_stylesheets() || !h.loading.busy() {
+        return Ok(());
+    }
+    let found: Vec<NodeId> = with_doc(vm, h, h.main(), |d| {
+        parsed
+            .iter()
+            .copied()
+            .filter(|n| h.loading.parser_made.borrow().contains(n))
+            .filter(|&n| d.is_html(n, "style") && owner_source(d, n).is_some_and(|s| s.contains("@import")))
+            .collect()
+    })?;
+    if found.is_empty() {
+        return Ok(());
+    }
+    note_style_blocks(vm, h)?;
+    for id in found {
+        let n = NodeRef { doc: h.main(), id };
+        let due = h.cssom.borrow().style_pending.contains(&n);
+        if due && crate::stylesheet::style_imports(vm, h, n, true)? {
+            h.cssom.borrow_mut().style_pending.retain(|x| *x != n);
+        }
+    }
+    Ok(())
+}
+
 /// Fire the due `<style>` load events (also before the window's load event, which they
 /// delay).
 pub(crate) fn fire_style_loads(vm: &mut Vm, h: &Host) -> JsResult<()> {
@@ -427,7 +456,7 @@ pub(crate) fn fire_style_loads(vm: &mut Vm, h: &Host) -> JsResult<()> {
             continue;
         }
         // A sheet with @imports fires once they've loaded.
-        if crate::stylesheet::style_imports(vm, h, n)? {
+        if crate::stylesheet::style_imports(vm, h, n, false)? {
             continue;
         }
         let target = wrap(vm, h, n)?;

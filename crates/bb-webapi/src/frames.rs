@@ -705,6 +705,12 @@ fn start_navigation(
     let handling = if replace { crate::history::Handling::Replace } else { crate::history::Handling::Push };
     match parent_of(t) {
         Some((p, container)) => {
+            // It takes the place of a form submission still planned for the frame, as in the
+            // other browsers.
+            let nav = t.frames.borrow().nav.clone();
+            source.tasks.borrow_mut().retain(
+                |task| !matches!(task, Task::Submit(_, planned, _) if planned.ptr_eq(&Rc::downgrade(&nav))),
+            );
             let target = navigation_target(vm, source, url);
             if std::ptr::eq(source, &*p) {
                 crate::perf::container_navigation(&p, container);
@@ -1552,6 +1558,12 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
     for k in kids {
         destroy(vm, &k.host);
     }
+    // A frame that goes away while it loads no longer holds up its parent's load event.
+    if h.loading.container_waiting.replace(false) {
+        if let Some((parent, _)) = parent_of(h) {
+            crate::loader::wake(&parent);
+        }
+    }
     let realm = {
         let mut f = h.frames.borrow_mut();
         f.destroyed = true;
@@ -1715,9 +1727,27 @@ fn install_document(
         destroy(vm, &old);
     }
     let parent_encoding = if same_origin(h, &child) { with_doc_quiet(h, |doc| doc.encoding) } else { None };
+    // The container's load event follows the window's (`child_loaded`).
+    child.loading.container_waiting.set(true);
     show_document(vm, &child, &content_type, body, parent_encoding);
-    load_event(vm, h, container);
     Some(child)
+}
+
+/// Whether a child navigable's document is still loading (it delays its parent's load event).
+pub(crate) fn loading_children(h: &Host) -> bool {
+    h.frames.borrow().children.iter().any(|c| c.host.loading.container_waiting.get())
+}
+
+/// Frame window `child`'s load event has fired: its container's does, and the parent's own
+/// load goes on if it waited for this frame.
+pub(crate) fn child_loaded(vm: &mut Vm, child: &Host) {
+    let Some((parent, container)) = parent_of(child) else { return };
+    // (Not if another document has taken its place.)
+    if child_of(&parent, container).is_some_and(|c| std::ptr::eq(&*c, child)) {
+        let realm = parent.frames.borrow().realm;
+        vm.try_in_realm(realm, |vm| load_event(vm, &parent, container));
+    }
+    crate::loader::wake(&parent);
 }
 
 /// HTML §7.5.1 "initialize the document object": when a navigable's initial about:blank

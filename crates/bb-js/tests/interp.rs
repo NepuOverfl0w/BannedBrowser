@@ -156,3 +156,140 @@ fn a_global_replace_over_a_long_string_is_linear() {
     assert!(matches!(v, Value::Number(n) if n == 400000.0));
     assert!(started.elapsed().as_secs() < 20, "took {:?}", started.elapsed());
 }
+
+/// What a script's string value is.
+fn string(src: &str) -> String {
+    match Vm::new().run_script(src) {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        other => panic!("{src}: {other:?}"),
+    }
+}
+
+#[test]
+fn replace_without_result_arrays_gives_the_same_strings() {
+    for (src, want) in [
+        ("'a1b22'.replace(/\\d+/g, m => '<' + m + '>')", "a<1>b<22>"),
+        ("'a1b22'.replace(/(\\w)(\\d)?/g, (m, a, b, i) => `${a}${b}${i}|`)", "a10|b22|2undefined4|"),
+        ("'abc'.replace(/b/, '[$&$`$\\'$$]')", "a[bac$]c"),
+        ("'abc'.replace(/(?:)/g, '-')", "-a-b-c-"),
+        ("'x\\u{1F600}y'.replace(/(?:)/gu, '-')", "-x-\u{1F600}-y-"),
+        ("'x\\u{1F600}y'.replace(/[^x]/gu, '.')", "x.."),
+        ("'x\\u{1F600}y'.replace(/[^x]/g, '.')", "x..."),
+        ("'aAbB'.replace(/B/gi, '')", "aA"),
+        ("'one\\ntwo'.replace(/^/gm, '> ')", "> one\n> two"),
+        ("'2020-12'.replace(/(?<y>\\d+)-(?<m>\\d+)/, '$<m>/$<y>')", "12/2020"),
+        ("'aab'.replace(/a/y, 'x') + 'baa'.replace(/a/gy, 'x')", "xabbaa"),
+        ("'none'.replace(/z/g, 'x')", "none"),
+    ] {
+        assert_eq!(string(src), want, "{src}");
+    }
+}
+
+#[test]
+fn replace_still_shows_script_every_step_it_can_observe() {
+    for (src, want) in [
+        // An own or inherited `exec`, `flags` or flag accessor of the page's is used.
+        ("var r = /a/g; r.exec = () => null; 'aa'.replace(r, 'b')", "aa"),
+        ("RegExp.prototype.exec = () => null; 'aa'.replace(/a/g, 'b')", "aa"),
+        ("var r = /a/g; Object.defineProperty(r, 'flags', {value: ''}); 'aa'.replace(r, 'b')", "ba"),
+        (
+            "Object.defineProperty(RegExp.prototype, 'global', {get: () => false}); 'aa'.replace(/a/g, 'b')",
+            "ba",
+        ),
+        (
+            "delete RegExp.prototype.unicode; var n = 0; \
+             Object.defineProperty(RegExp.prototype, 'unicode', {get() { n++; }}); \
+             'aa'.replace(/a/g, 'b') + n",
+            "bb1",
+        ),
+        // Also when the replacement's conversion to a string is what changes it.
+        ("var r = /a/g; 'aa'.replace(r, {toString() { r.exec = () => null; return 'b'; }})", "aa"),
+        ("class R extends RegExp { exec() { return null; } } 'aa'.replace(new R('a', 'g'), 'b')", "aa"),
+        // `lastIndex` is reset by a global RegExp only, and a read-only one throws.
+        (
+            "var g = /a/g, r = /a/; g.lastIndex = r.lastIndex = 1; \
+             'aa'.replace(g, 'b') + 'aa'.replace(r, 'b') + g.lastIndex + r.lastIndex",
+            "bbba01",
+        ),
+        (
+            "var r = Object.freeze(/a/g), e; try { 'aa'.replace(r, 'b') } catch (x) { e = x } \
+             String(e instanceof TypeError)",
+            "true",
+        ),
+        ("'x-y'.replace(/(-)(y)/g, ''); RegExp['$`'] + RegExp.$1 + RegExp.$2 + RegExp.lastMatch", "x-y-y"),
+    ] {
+        assert_eq!(string(src), want, "{src}");
+    }
+}
+
+#[test]
+fn split_by_search_gives_the_same_pieces() {
+    for (src, want) in [
+        ("'a1b22c'.split(/\\d/)", "[\"a\",\"b\",\"\",\"c\"]"),
+        ("'abc'.split(/(?:)/)", "[\"a\",\"b\",\"c\"]"),
+        ("'a-b-c'.split(/(-)(x)?/)", "[\"a\",\"-\",null,\"b\",\"-\",null,\"c\"]"),
+        ("'a-b-c'.split(/(-)(x)?/, 3)", "[\"a\",\"-\",null]"),
+        ("'a-b-c'.split(/-/, 1)", "[\"a\"]"),
+        ("'-a-'.split(/-/)", "[\"\",\"a\",\"\"]"),
+        ("'test'.split(/(?:)/, 2)", "[\"t\",\"e\"]"),
+        ("'ab'.split(/a*?/)", "[\"a\",\"b\"]"),
+        ("'ab'.split(/a*/)", "[\"\",\"b\"]"),
+        ("'abc'.split(/$/)", "[\"abc\"]"),
+        ("'a,b'.split(/,/y)", "[\"a\",\"b\"]"),
+        ("'x\\u{1F600}y'.split(/(?:)/u).length + 0", "3"),
+        ("RegExp.prototype.exec = () => null; 'a,b'.split(/,/)", "[\"a,b\"]"),
+        ("'a,b;c'.split(/[,;]/); RegExp.rightContext", "\"c\""),
+    ] {
+        assert_eq!(string(&format!("var v = eval({src:?}); JSON.stringify(v)")), want, "{src}");
+    }
+}
+
+#[test]
+fn json_stringify_writes_members_in_place() {
+    for (src, want) in [
+        (
+            "JSON.stringify({a: undefined, b: 1, c: () => 1, d: [undefined, null]})",
+            "{\"b\":1,\"d\":[null,null]}",
+        ),
+        ("JSON.stringify({a: undefined})", "{}"),
+        ("JSON.stringify({a: undefined}, null, 1)", "{}"),
+        (
+            "JSON.stringify([[], {}, [1, {x: 2}]], null, 1)",
+            "[\n [],\n {},\n [\n  1,\n  {\n   \"x\": 2\n  }\n ]\n]",
+        ),
+        ("JSON.stringify(new Uint8Array([1, 255]))", "{\"0\":1,\"1\":255}"),
+        (
+            "JSON.stringify(new Float64Array([0.5, NaN, -0]), null, '-')",
+            "{\n-\"0\": 0.5,\n-\"1\": null,\n-\"2\": 0\n}",
+        ),
+        ("JSON.stringify(Object.assign(new Uint8Array(1), {x: 'y'}))", "{\"0\":0,\"x\":\"y\"}"),
+        ("JSON.stringify(new Uint8Array([1, 2]), (k, v) => k === '0' ? undefined : v)", "{\"1\":2}"),
+        ("JSON.stringify(new Uint8Array([1, 2]), ['1'])", "{\"1\":2}"),
+        ("Uint8Array.prototype.toJSON = () => 'mine'; JSON.stringify([new Uint8Array(1)])", "[\"mine\"]"),
+        (
+            "JSON.stringify([9007199254740991, 9007199254740993, 1e21, 123456789012, -7, 0.1])",
+            "[9007199254740991,9007199254740992,1e+21,123456789012,-7,0.1]",
+        ),
+        ("String(JSON.stringify(undefined))", "undefined"),
+    ] {
+        assert_eq!(string(src), want, "{src}");
+    }
+}
+
+#[test]
+fn numbers_to_int32_and_typed_array_elements() {
+    for (src, want) in [
+        ("[2**31, -(2**31) - 1, 2**32 + 5, -1.9, 2**53 + 2, 2**63, 2**64 + 2**12, -(2**70), NaN, Infinity].map(x => x | 0)",
+         "[-2147483648,2147483647,5,-1,2,0,4096,0,0,0]"),
+        ("var a = new Uint8Array(3); a[0] = 257; a[1] = '7'; a[3] = 1; a[-1] = 1; [a[0], a[1], a[2], a[3], a.length]",
+         "[1,7,0,null,3]"),
+        ("[...new Uint8ClampedArray([300, -5, 1.5, 2.5, NaN])]", "[255,0,2,2,0]"),
+        ("var b = new ArrayBuffer(8), v = new DataView(b); v.setInt16(0, -2); v.setFloat32(4, 1.5, true); \
+          [v.getUint8(0), v.getUint8(1), v.getInt16(0), v.getFloat32(4, true), new Float32Array(b)[1]]",
+         "[255,254,-2,1.5,1.5]"),
+        ("var a = new Uint8Array(1), t = 0; try { 'use strict'; a[0] = {valueOf() { throw 7; }} } catch (e) { t = e } [t, a[0]]",
+         "[7,0]"),
+    ] {
+        assert_eq!(string(&format!("JSON.stringify((() => eval({src:?}))())")), want, "{src}");
+    }
+}

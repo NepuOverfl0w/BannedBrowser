@@ -88,6 +88,12 @@ pub trait Embedder {
     fn start_fetch(&self, _id: u64, _req: crate::net::HttpRequest) -> bool {
         false
     }
+    /// Whether the parser's scripts go through `start_fetch` too: the parser then returns
+    /// to the event loop while a script it needs is on its way. Without it they are fetched
+    /// with `fetch_script`, as they are reached.
+    fn background_scripts(&self) -> bool {
+        false
+    }
     /// Background requests that finished since the last call.
     fn poll_fetches(&self) -> Vec<(u64, Result<crate::net::HttpResponse, String>)> {
         Vec::new()
@@ -317,6 +323,9 @@ pub enum Task {
     HashChange(String, String),
     /// A `storage` event for a change another window made.
     Storage(Box<crate::storage::Change>),
+    /// What the document's load waited for has come (a script, a style sheet, a frame): the
+    /// parser goes on (`loader::advance`).
+    Parser,
 }
 
 /// What a live (or static) collection object lists.
@@ -565,6 +574,10 @@ pub struct Host {
     /// Script-inserted scripts' fetches in flight (each delays the load event, HTML
     /// §4.12.1.1), and whether the load event waits for them.
     pub script_fetches: Cell<u32>,
+    /// Where the document's load is, and what its parser waits for.
+    pub loading: crate::loader::Loading,
+    /// What keeps the document from rendering (HTML §3.1.8 "render-blocked").
+    pub render_blocking: crate::render_blocking::RenderBlocking,
     pub scripts_load_waiting: Cell<bool>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
@@ -940,6 +953,8 @@ impl Host {
             links: RefCell::default(),
             preloads: RefCell::default(),
             script_fetches: Cell::new(0),
+            loading: Default::default(),
+            render_blocking: Default::default(),
             scripts_load_waiting: Cell::new(false),
             caches: RefCell::default(),
             closing: Cell::new(false),
@@ -1021,6 +1036,7 @@ impl Host {
                 | Task::Select(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
+                | Task::Parser
                 | Task::Close
                 | Task::Traverse(..)
                 | Task::HashChange(..)

@@ -262,8 +262,10 @@ pub fn write_big(bytes: &mut [u8], at: usize, v: &super::bigint::BigInt, big: bo
 /// NumericToRawBytes (§25.1.3.17) after ToNumber.
 pub fn write_elem(bytes: &mut [u8], kind: TaKind, at: usize, v: f64, big: bool) {
     let i = super::ops::f64_to_int32(v);
-    let mut out: Vec<u8> = match kind {
-        TaKind::Int8 | TaKind::Uint8 => vec![i as u8],
+    let mut raw = [0u8; 8];
+    let mut put = |b: &[u8]| raw[..b.len()].copy_from_slice(b);
+    match kind {
+        TaKind::Int8 | TaKind::Uint8 => put(&[i as u8]),
         TaKind::Uint8Clamped => {
             let c = if v.is_nan() {
                 0.0
@@ -276,18 +278,19 @@ pub fn write_elem(bytes: &mut [u8], kind: TaKind, at: usize, v: f64, big: bool) 
                     f
                 }
             };
-            vec![c as u8]
+            put(&[c as u8])
         }
-        TaKind::Int16 | TaKind::Uint16 => (i as u16).to_le_bytes().to_vec(),
-        TaKind::Float16 => f64_to_f16_bits(v).to_le_bytes().to_vec(),
-        TaKind::Int32 | TaKind::Uint32 => (i as u32).to_le_bytes().to_vec(),
-        TaKind::Float32 => (v as f32).to_le_bytes().to_vec(),
-        TaKind::Float64 | TaKind::BigInt64 | TaKind::BigUint64 => v.to_le_bytes().to_vec(),
-    };
+        TaKind::Int16 | TaKind::Uint16 => put(&(i as u16).to_le_bytes()),
+        TaKind::Float16 => put(&f64_to_f16_bits(v).to_le_bytes()),
+        TaKind::Int32 | TaKind::Uint32 => put(&(i as u32).to_le_bytes()),
+        TaKind::Float32 => put(&(v as f32).to_le_bytes()),
+        TaKind::Float64 | TaKind::BigInt64 | TaKind::BigUint64 => put(&v.to_le_bytes()),
+    }
+    let out = &mut raw[..kind.size()];
     if big {
         out.reverse();
     }
-    bytes[at..at + out.len()].copy_from_slice(&out);
+    bytes[at..at + out.len()].copy_from_slice(out);
 }
 
 /// CanonicalNumericIndexString (§7.1.21) for a property key.
@@ -382,9 +385,16 @@ impl Vm {
 
     /// A raw element's bytes, read in one go (for decoding).
     fn elem_bytes(&self, b: ObjRef, at: usize, n: usize) -> Option<[u8; 8]> {
+        if at.checked_add(n)? > self.buffer_len(b)? {
+            return None;
+        }
         let mut out = [0u8; 8];
-        let v = self.buffer_read(b, at, n)?;
-        out[..n].copy_from_slice(&v);
+        let Kind::ArrayBuffer(d) = &self.heap.obj(b).kind else { return None };
+        match (&d.bytes, &d.block) {
+            (Some(v), _) => out[..n].copy_from_slice(v.get(at..at + n)?),
+            (None, Some(s)) if at + n <= s.len() && s.read(at, &mut out[..n]) => {}
+            _ => return None,
+        }
         Some(out)
     }
 

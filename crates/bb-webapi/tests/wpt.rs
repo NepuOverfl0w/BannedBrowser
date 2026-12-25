@@ -8,6 +8,7 @@
 //! --nocapture` prints per-directory numbers; failures go to target/wpt-failures.txt.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -135,6 +136,12 @@ struct TestEmbedder {
     /// The last document styled for getComputedStyle: (document address, generation, node
     /// count, its sheets' markup) and its styles.
     styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap, bb_style::Stylist)>>,
+    /// The style sheets the page fetches: their request ids, and by URL their text once they
+    /// have come (None until then, and if they failed).
+    sheet_ids: RefCell<HashMap<u64, String>>,
+    sheets: RefCell<HashMap<String, Option<String>>>,
+    /// Counts the sheets that came (`with_styles` computes styles again then).
+    sheets_come: Cell<u64>,
     /// The test file's cookie jar (shared with its frames and workers).
     cookies: std::sync::Arc<Cookies>,
     /// Its document's URL and its top-level document's, for `document.cookie`.
@@ -166,6 +173,10 @@ impl Cookies {
 
 type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 
+/// The viewport `getComputedStyle` answers for.
+const MEDIA: bb_css::MediaContext =
+    bb_css::MediaContext { width: 800.0, height: 600.0, dark: false, print: false, dppx: 1.0 };
+
 impl TestEmbedder {
     fn new(
         clock: Rc<Cell<f64>>,
@@ -187,6 +198,9 @@ impl TestEmbedder {
             fetch_tx,
             fetch_rx: RefCell::new(fetch_rx),
             styles: RefCell::new(None),
+            sheet_ids: Default::default(),
+            sheets: Default::default(),
+            sheets_come: Cell::new(0),
             cookies,
             url: RefCell::new(None),
             top: RefCell::new(None),
@@ -194,9 +208,45 @@ impl TestEmbedder {
         }
     }
 
-    /// The document's style sheets: `<style>` elements and stylesheet links (fetched from
-    /// the fixtures), each scoped to its shadow tree (CSS Scoping §3). No `@import`s.
-    fn author_sheets(doc: &bb_dom::Document) -> Vec<bb_style::Sheet> {
+    /// The text of the style sheet at `url`: from the page's own fetch of it, once that is
+    /// done (a sheet doesn't apply before), or from the fixtures if the page didn't fetch it.
+    fn sheet_text(&self, url: &Url) -> Option<String> {
+        if let Some(text) = self.sheets.borrow().get(&url.href()) {
+            return text.clone();
+        }
+        serve(get_request(url.clone()), None)
+            .ok()
+            .filter(|r| (200..300).contains(&r.status))
+            .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+    }
+
+    /// Add the sheets `css` imports (CSS Cascade §4.1: they come before its own rules).
+    fn add_imports(
+        &self,
+        css: &bb_css::Stylesheet,
+        base: &Url,
+        scope: Option<bb_dom::NodeId>,
+        depth: u32,
+        out: &mut Vec<bb_style::Sheet>,
+    ) {
+        for rule in &css.rules {
+            let bb_css::Rule::Import { url, media } = rule else { continue };
+            let Ok(url) = Url::parse_with_base(url.trim(), Some(base)) else { continue };
+            let Some(text) = self.sheet_text(&url).filter(|_| depth < 5) else { continue };
+            let sheet = Rc::new(bb_css::Stylesheet::parse(&text));
+            self.add_imports(&sheet, &url, scope, depth + 1, out);
+            out.push(bb_style::Sheet {
+                origin: bb_style::Origin::Author,
+                stylesheet: sheet,
+                media: media.clone(),
+                scope,
+            });
+        }
+    }
+
+    /// The document's style sheets: `<style>` elements and stylesheet links with their
+    /// `@import`s, each scoped to its shadow tree (CSS Scoping §3).
+    fn author_sheets(&self, doc: &bb_dom::Document) -> Vec<bb_style::Sheet> {
         let base = Url::parse(&doc.url).ok();
         let mut out = Vec::new();
         for n in doc.shadow_including_descendants(bb_dom::Document::ROOT) {
@@ -208,6 +258,7 @@ impl TestEmbedder {
             if (e.name == "style" || e.name == "link") && doc.sheet_disabled(n) {
                 continue;
             }
+            let mut own_base = base.clone();
             let css =
                 if let Some(text) = doc.sheet_override(n).filter(|_| e.name == "style" || e.name == "link") {
                     Some(text.to_string())
@@ -220,10 +271,9 @@ impl TestEmbedder {
                         e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
                     match url {
                         Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
-                            serve(get_request(url), None)
-                                .ok()
-                                .filter(|r| (200..300).contains(&r.status))
-                                .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+                            let text = self.sheet_text(&url);
+                            own_base = Some(url);
+                            text
                         }
                         _ => None,
                     }
@@ -231,12 +281,13 @@ impl TestEmbedder {
                     None
                 };
             if let Some(css) = css {
-                out.push(bb_style::Sheet {
-                    origin: bb_style::Origin::Author,
-                    stylesheet: Rc::new(bb_css::Stylesheet::parse(&css)),
-                    media: e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default(),
-                    scope: doc.containing_shadow_root(n),
-                });
+                let media = e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default();
+                let scope = doc.containing_shadow_root(n);
+                let stylesheet = Rc::new(bb_css::Stylesheet::parse(&css));
+                if let Some(base) = own_base.filter(|_| media.evaluate(&MEDIA)) {
+                    self.add_imports(&stylesheet, &base, scope, 0, &mut out);
+                }
+                out.push(bb_style::Sheet { origin: bb_style::Origin::Author, stylesheet, media, scope });
             }
         }
         // CSSOM §6.2.2: each tree's adopted style sheets follow its own.
@@ -278,15 +329,15 @@ impl TestEmbedder {
                 )
             })
             .collect();
-        let signature = format!("{}\u{1}{signature}", doc.adopted_generation);
+        let signature = format!("{}\u{1}{}\u{1}{signature}", doc.adopted_generation, self.sheets_come.get());
         let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
         let mut cache = self.styles.borrow_mut();
         if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
-            let (w, h) = (800.0, 600.0);
-            let media = bb_css::MediaContext { width: w, height: h, dark: false, print: false, dppx: 1.0 };
+            let (w, h) = (MEDIA.width, MEDIA.height);
+            let media = MEDIA;
             let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
             sheets.push(bb_style::ua_scripting_sheet());
-            sheets.extend(Self::author_sheets(doc));
+            sheets.extend(self.author_sheets(doc));
             let env = bb_style::StyleEnv { viewport: (w, h), ..Default::default() };
             let stylist = bb_style::Stylist::new(&sheets, media);
             let styles = stylist.compute(doc, &env);
@@ -327,6 +378,19 @@ fn get_request(url: Url) -> bb_webapi::net::HttpRequest {
         referrer_policy: String::new(),
         keepalive: false,
         site_for_cookies: None,
+    }
+}
+
+/// testharnessreport.js, the runner's own, as a response.
+fn reporter(url: Url) -> bb_webapi::net::HttpResponse {
+    bb_webapi::net::HttpResponse {
+        url,
+        status: 200,
+        status_text: "OK".into(),
+        headers: vec![("content-type".into(), "text/javascript;charset=utf-8".into())],
+        body: REPORT.as_bytes().to_vec(),
+        body_error: None,
+        timing: None,
     }
 }
 
@@ -426,6 +490,18 @@ impl Embedder for TestEmbedder {
     fn start_fetch(&self, id: u64, req: bb_webapi::net::HttpRequest) -> bool {
         let tx = self.fetch_tx.clone();
         let cookies = self.cookies.clone();
+        // The runner's own reporter, as in `fetch_script_response`.
+        if req.url.pathname() == "/resources/testharnessreport.js" {
+            return tx.send((id, Ok(reporter(req.url)))).is_ok();
+        }
+        // (The style destination's Accept, Fetch §4.1.)
+        if req.headers.iter().any(|(k, v)| k == "accept" && v.starts_with("text/css")) {
+            // (A redirect's next request has the same id: the sheet's URL stays the first.)
+            self.sheet_ids.borrow_mut().entry(id).or_insert_with(|| {
+                self.sheets.borrow_mut().entry(req.url.href()).or_insert(None);
+                req.url.href()
+            });
+        }
         // Real concurrent requests preserve fixture response ordering/delays.
         // Serial synchronous fallback cannot test rolling keepalive quotas.
         std::thread::Builder::new()
@@ -435,8 +511,25 @@ impl Embedder for TestEmbedder {
             })
             .is_ok()
     }
+    fn background_scripts(&self) -> bool {
+        true
+    }
     fn poll_fetches(&self) -> Vec<FixtureCompletion> {
-        self.fetch_rx.borrow().try_iter().collect()
+        let done: Vec<FixtureCompletion> = self.fetch_rx.borrow().try_iter().collect();
+        for (id, r) in &done {
+            if r.as_ref().is_ok_and(|r| (300..400).contains(&r.status)) {
+                continue;
+            }
+            let Some(url) = self.sheet_ids.borrow_mut().remove(id) else { continue };
+            let text = r
+                .as_ref()
+                .ok()
+                .filter(|r| (200..300).contains(&r.status))
+                .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8));
+            self.sheets.borrow_mut().insert(url, text);
+            self.sheets_come.set(self.sheets_come.get() + 1);
+        }
+        done
     }
     /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), without
     /// layout: values that need used sizes stay as computed. bb-engine answers with layout.
@@ -692,7 +785,7 @@ fn serve_once(req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpRe
             url: req.url,
             status: 200,
             status_text: "OK".into(),
-            headers: vec![("content-type".into(), "text/javascript".into())],
+            headers: vec![("content-type".into(), "text/javascript;charset=utf-8".into())],
             body: include_bytes!("support/testdriver-vendor.js").to_vec(),
             body_error: None,
             timing: None,

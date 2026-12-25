@@ -2,7 +2,7 @@
 
 use super::super::heap::*;
 use super::super::realm::{self, method};
-use super::super::value::{js_str, number_to_string, JsString, PropKey, Value};
+use super::super::value::{number_to_string, JsString, PropKey, Value};
 use super::super::{JsResult, Vm};
 use super::object::is_array;
 
@@ -379,8 +379,8 @@ fn quote(s: &[u16], out: &mut Vec<u16>) {
 }
 
 impl Ser {
-    /// SerializeJSONProperty (§25.5.2.2): `None` = undefined (skipped).
-    fn property(&mut self, vm: &mut Vm, key: PropKey, holder: ObjRef) -> JsResult<Option<Vec<u16>>> {
+    /// SerializeJSONProperty (§25.5.2.2), added to `out`: false = undefined (skipped).
+    fn property(&mut self, vm: &mut Vm, key: PropKey, holder: ObjRef, out: &mut Vec<u16>) -> JsResult<bool> {
         let mut v = vm.get(holder, &key)?;
         if matches!(v, Value::Object(_) | Value::BigInt(_)) {
             let tj = vm.get_value_key(&v, &PropKey::lit("toJSON"))?;
@@ -395,7 +395,8 @@ impl Ser {
         if let Value::Object(o) = v {
             if matches!(vm.heap.obj(o).kind, Kind::RawJSON) {
                 let raw = vm.get(o, &PropKey::lit("rawJSON"))?;
-                return Ok(Some(vm.to_string(&raw)?.to_vec()));
+                out.extend_from_slice(&vm.to_string(&raw)?);
+                return Ok(true);
             }
             v = match vm.heap.obj(o).kind {
                 Kind::BigInt(ref b) => Value::BigInt(b.clone()),
@@ -405,18 +406,12 @@ impl Ser {
                 _ => v,
             };
         }
-        Ok(match &v {
-            Value::Null => Some("null".encode_utf16().collect()),
-            Value::Bool(b) => Some(if *b { "true" } else { "false" }.encode_utf16().collect()),
-            Value::String(s) => {
-                let mut out = Vec::with_capacity(s.len() + 2);
-                quote(s, &mut out);
-                Some(out)
-            }
+        match &v {
+            Value::Null => out.extend("null".encode_utf16()),
+            Value::Bool(b) => out.extend(if *b { "true" } else { "false" }.encode_utf16()),
+            Value::String(s) => quote(s, out),
             Value::BigInt(_) => return vm.type_error("Do not know how to serialize a BigInt"),
-            Value::Number(n) => Some(
-                if n.is_finite() { number_to_string(*n) } else { "null".into() }.encode_utf16().collect(),
-            ),
+            Value::Number(n) => number(*n, out),
             Value::Object(o) if !vm.is_callable(&v) => {
                 let o = *o;
                 if self.stack.contains(&o) {
@@ -426,48 +421,65 @@ impl Ser {
                     return vm.range_error("JSON nested too deeply");
                 }
                 self.stack.push(o);
-                let stepback = self.indent.clone();
-                self.indent.extend_from_slice(&self.gap.clone());
-                let r = if is_array(vm, &v)? { self.array(vm, o) } else { self.object(vm, o) };
-                self.indent = stepback;
+                let stepback = self.indent.len();
+                self.indent.extend_from_slice(&self.gap);
+                let r = if is_array(vm, &v)? { self.array(vm, o, out) } else { self.object(vm, o, out) };
+                self.indent.truncate(stepback);
                 self.stack.pop();
-                Some(r?)
+                r?;
             }
-            _ => None,
-        })
+            _ => return Ok(false),
+        }
+        Ok(true)
     }
 
-    fn wrap(&self, open: char, close: char, parts: Vec<Vec<u16>>, stepback_len: usize) -> Vec<u16> {
-        let mut out: Vec<u16> = vec![open as u16];
-        if parts.is_empty() {
-            out.push(close as u16);
-            return out;
+    /// What comes before a member: the comma after the last one, and the indentation.
+    fn separate(&self, first: bool, out: &mut Vec<u16>) {
+        if !first {
+            out.push(b',' as u16);
         }
-        if self.gap.is_empty() {
-            for (i, p) in parts.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(b',' as u16);
-                }
-                out.extend(p);
-            }
-        } else {
-            for (i, p) in parts.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(b',' as u16);
-                }
-                out.push(b'\n' as u16);
-                out.extend_from_slice(&self.indent);
-                out.extend(p);
-            }
+        if !self.gap.is_empty() {
             out.push(b'\n' as u16);
-            out.extend_from_slice(&self.indent[..stepback_len]);
+            out.extend_from_slice(&self.indent);
         }
-        out.push(close as u16);
-        out
     }
 
-    fn object(&mut self, vm: &mut Vm, o: ObjRef) -> JsResult<Vec<u16>> {
-        let stepback = self.indent.len() - self.gap.len();
+    /// End an object or array, on a line of its own if it has members and there's a gap.
+    fn close(&self, empty: bool, bracket: char, out: &mut Vec<u16>) {
+        if !empty && !self.gap.is_empty() {
+            out.push(b'\n' as u16);
+            out.extend_from_slice(&self.indent[..self.indent.len() - self.gap.len()]);
+        }
+        out.push(bracket as u16);
+    }
+
+    /// Add a member's name and colon.
+    fn name(&self, k: &PropKey, out: &mut Vec<u16>) {
+        match k.to_value() {
+            Value::String(s) => quote(&s, out),
+            _ => quote(&[], out),
+        }
+        out.push(b':' as u16);
+        if !self.gap.is_empty() {
+            out.push(b' ' as u16);
+        }
+    }
+
+    /// SerializeJSONObject (§25.5.2.5).
+    fn object(&mut self, vm: &mut Vm, o: ObjRef, out: &mut Vec<u16>) -> JsResult<()> {
+        out.push(b'{' as u16);
+        let mut first = true;
+        if let Some(n) = self.plain_numbers(vm, o) {
+            for i in 0..n {
+                self.separate(i == 0, out);
+                self.name(&PropKey::from_f64(i as f64), out);
+                if let Value::Number(x) = vm.ta_get(o, i as f64) {
+                    number(x, out);
+                }
+            }
+            self.close(n == 0, '}', out);
+            return Ok(());
+        }
         let keys = match &self.keys {
             Some(k) => k.clone(),
             None => {
@@ -483,39 +495,57 @@ impl Ser {
                 ks
             }
         };
-        let mut parts = Vec::new();
         for k in keys {
-            if let Some(s) = self.property(vm, k.clone(), o)? {
-                let mut m = Vec::new();
-                let name = match k.to_value() {
-                    Value::String(s) => s,
-                    _ => js_str(""),
-                };
-                quote(&name, &mut m);
-                m.push(b':' as u16);
-                if !self.gap.is_empty() {
-                    m.push(b' ' as u16);
-                }
-                m.extend(s);
-                parts.push(m);
+            let before = out.len();
+            self.separate(first, out);
+            self.name(&k, out);
+            if self.property(vm, k, o, out)? {
+                first = false;
+            } else {
+                out.truncate(before);
             }
         }
-        Ok(self.wrap('{', '}', parts, stepback))
+        self.close(first, '}', out);
+        Ok(())
     }
 
-    fn array(&mut self, vm: &mut Vm, o: ObjRef) -> JsResult<Vec<u16>> {
-        let stepback = self.indent.len() - self.gap.len();
+    /// The length of a typed array of numbers without other properties, if no replacer
+    /// sees its elements: reading them runs no script.
+    fn plain_numbers(&self, vm: &Vm, o: ObjRef) -> Option<usize> {
+        let Kind::TypedArray(t) = &vm.heap.obj(o).kind else { return None };
+        if t.kind.is_bigint()
+            || self.replacer.is_some()
+            || self.keys.is_some()
+            || !vm.heap.obj(o).props.is_empty()
+        {
+            return None;
+        }
+        vm.ta_length(o)
+    }
+
+    /// SerializeJSONArray (§25.5.2.6).
+    fn array(&mut self, vm: &mut Vm, o: ObjRef, out: &mut Vec<u16>) -> JsResult<()> {
         let len = vm.length_of_array_like(o)?;
-        let mut parts = Vec::new();
+        out.push(b'[' as u16);
         let mut i = 0.0;
         while i < len {
-            parts.push(
-                self.property(vm, PropKey::from_f64(i), o)?
-                    .unwrap_or_else(|| "null".encode_utf16().collect()),
-            );
+            self.separate(i == 0.0, out);
+            if !self.property(vm, PropKey::from_f64(i), o, out)? {
+                out.extend("null".encode_utf16());
+            }
             i += 1.0;
         }
-        Ok(self.wrap('[', ']', parts, stepback))
+        self.close(len <= 0.0, ']', out);
+        Ok(())
+    }
+}
+
+/// A number in JSON (§25.5.2.2 step 9).
+fn number(n: f64, out: &mut Vec<u16>) {
+    if n.is_finite() {
+        out.extend(number_to_string(n).encode_utf16());
+    } else {
+        out.extend("null".encode_utf16());
     }
 }
 
@@ -567,9 +597,11 @@ fn stringify(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     };
     let wrapper = vm.new_object();
     vm.create_data_property_or_throw(wrapper, PropKey::lit(""), c.arg(0))?;
-    Ok(match ser.property(vm, PropKey::lit(""), wrapper)? {
-        Some(s) => Value::String(s.into()),
-        None => Value::Undefined,
+    let mut out = Vec::new();
+    Ok(if ser.property(vm, PropKey::lit(""), wrapper, &mut out)? {
+        Value::String(out.into())
+    } else {
+        Value::Undefined
     })
 }
 

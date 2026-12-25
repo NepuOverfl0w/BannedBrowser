@@ -54,6 +54,9 @@ pub struct StreamSlot {
     /// External defer and non-async module scripts the stream parsed (with `runScripts`):
     /// they run, in order, once it closes.
     deferred: Vec<NodeRef>,
+    /// The scripts it parsed that aren't deferred: any still on its way is a pending
+    /// parsing-blocking one.
+    blocking: Vec<NodeRef>,
 }
 
 /// The kind of streaming method.
@@ -275,8 +278,9 @@ fn invalid_reference(vm: &mut Vm, h: &Host, id: usize, state: ObjRef) -> JsResul
 }
 
 /// HTML §13.2.6.5 "abort a fragment parser": deferred while it runs; its open scripts
-/// never run.
+/// never run, nor do its pending parsing-blocking ones, which no longer block rendering.
 fn abort_parser(vm: &mut Vm, h: &Host, id: usize) {
+    let mut blocking = Vec::new();
     let parser = {
         let mut streams = h.html_streams.borrow_mut();
         let Some(slot) = streams.get_mut(id) else { return };
@@ -286,10 +290,14 @@ fn abort_parser(vm: &mut Vm, h: &Host, id: usize) {
         } else {
             slot.pending.clear();
             slot.deferred.clear();
+            blocking.append(&mut slot.blocking);
             slot.parser.take()
         }
     };
     let Some(mut p) = parser else { return };
+    for s in blocking {
+        crate::loader::cancel_script(h, s);
+    }
     let open = p.tb.abort();
     let doc = p.doc;
     let scripts: Vec<u64> = with_doc(vm, h, doc, |d| {
@@ -394,6 +402,7 @@ fn run_steps(vm: &mut Vm, h: &Host, id: usize, state: ObjRef) -> JsResult<()> {
                         h.html_streams.borrow_mut()[id].deferred.push(s);
                     } else {
                         vm.run_jobs();
+                        h.html_streams.borrow_mut()[id].blocking.push(s);
                         crate::loader::script_inserted(vm, h, s);
                     }
                 }
@@ -480,6 +489,15 @@ fn parsed(vm: &mut Vm, h: &Host, doc: u32, target: NodeId, before: usize, run_sc
             }
         }
         crate::image::parsed(vm, h, &placed);
+        // As for nodes script inserts: links, refreshes and media elements start their work.
+        crate::render_blocking::links_changed(h, &placed, crate::render_blocking::Changed::Parsed);
+        crate::render_blocking::process_expects(h);
+        crate::stylesheet::inserted(vm, h, &placed, false);
+        crate::refresh::inserted(vm, h, &placed, false);
+        crate::media::inserted(vm, h, doc, &placed, false);
+        if let Err(e) = crate::text_track::inserted(vm, h, doc, &placed, false) {
+            crate::events::report_exception(vm, e);
+        }
     }
     crate::loader::parsed_records(vm, h, doc, before);
     crate::loader::parsed_slots(vm, h, doc, before);

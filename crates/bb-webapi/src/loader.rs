@@ -2,9 +2,13 @@
 //! script elements, §8.4.3 document.write, §13.2.7 "the end").
 //!
 //! The parser owns the document while it pumps; between pumps (when a `</script>` paused
-//! it) the document is back in the window's slot of `Host::docs` for scripts to use. External scripts are
-//! fetched synchronously through the embedder; `defer` and module scripts wait for the end
-//! of parsing; `async` ones run as soon as they are fetched (here: at once).
+//! it) the document is back in the window's slot of `Host::docs` for scripts to use. External
+//! classic scripts are fetched in the background (`Embedder::background_scripts`): the parser
+//! stops at the ones it must wait for and goes on in a task when they have come (`Loading`);
+//! `defer` and module scripts wait for the end of parsing; `async` ones run as they arrive.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashSet, VecDeque};
 
 use bb_dom::{Document, NodeId};
 use bb_html::tree_builder::Pause;
@@ -28,6 +32,19 @@ pub fn mark_parser_scripts(h: &Host, doc: u32, from: usize) {
             .collect()
     };
     h.unforced_scripts.borrow_mut().extend(scripts);
+}
+
+/// The script, link and style elements the parser created (nodes `from` on): only those are
+/// implicitly render-blocking, and only their style sheets block its scripts (HTML §4.2.6,
+/// §4.12.1).
+fn mark_parser_made(h: &Host, from: usize) {
+    let Ok(docs) = h.docs.try_borrow() else { return };
+    let d = &docs[h.main() as usize];
+    let made = (from..d.len()).map(|i| NodeId(i as u32));
+    h.loading
+        .parser_made
+        .borrow_mut()
+        .extend(made.filter(|&x| ["script", "link", "style"].iter().any(|t| d.is_html(x, t))));
 }
 
 /// Run the parser on the window's document until a script element closes (or until the tokenizer
@@ -67,10 +84,12 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             (r, before)
         };
         mark_parser_scripts(h, h.main(), before);
+        mark_parser_made(h, before);
         parsed_records(vm, h, h.main(), before);
         parsed_slots(vm, h, h.main(), before);
         crate::details::parsed(vm, h, h.main(), before);
         parsed_frames(vm, h, before);
+        crate::render_blocking::process_expects(h);
         crate::ce::parsed(vm, h, h.main(), before);
         match r? {
             Pause::Script(s) => return Some(s),
@@ -219,39 +238,185 @@ pub(crate) fn parsed_records(vm: &mut Vm, h: &Host, doc: u32, before: usize) {
     }
 }
 
+/// Where the load of a window's document is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Stage {
+    /// No parser is at work: the document is parsed (or never was).
+    #[default]
+    Idle,
+    /// The parser has input to go through, up to its end.
+    Parsing,
+    /// A script-created parser takes what document.write inserts, until document.close.
+    Open,
+    /// HTML §13.2.7 "the end": the deferred scripts, then DOMContentLoaded.
+    Ending,
+}
+
+/// The state of a window's document load. The parser doesn't hold up the event loop while a
+/// script or a style sheet it needs is on its way (HTML §13.2.6.4.8 "spin the event loop"):
+/// `advance` returns, and `Task::Parser` calls it again when what it waited for has come.
+#[derive(Default)]
+pub struct Loading {
+    pub stage: Cell<Stage>,
+    /// A script whose end tag was parsed, waiting for style sheets before it is prepared.
+    unprepared: Cell<Option<NodeRef>>,
+    /// The pending parsing-blocking script (HTML §4.12.1.1).
+    blocking: Cell<Option<NodeRef>>,
+    /// The parser's script nesting level (HTML §13.2.1).
+    nesting: Cell<u32>,
+    /// The insertion point while a parsing-blocking script is pending: after the text
+    /// written so far, which isn't tokenized yet.
+    write_point: Cell<usize>,
+    /// Parsing-blocking and deferred scripts whose fetches were started.
+    fetching: RefCell<HashSet<u64>>,
+    /// HTML "the list of scripts that will execute in order as soon as possible": external
+    /// scripts a script inserted with `async` false.
+    in_order: RefCell<VecDeque<NodeRef>>,
+    /// The script, link and style elements the document's parser made.
+    pub parser_made: RefCell<HashSet<NodeId>>,
+    /// `fire_load` was called and waits for the parser or for frames.
+    load_waiting: Cell<bool>,
+    /// A frame's window: its container's load event waits for the window's.
+    pub container_waiting: Cell<bool>,
+    /// A `Task::Parser` is queued.
+    queued: Cell<bool>,
+    /// How many `Task::Parser`s ran: how often something the load waited for has come.
+    pub steps: Cell<u64>,
+}
+
+impl Loading {
+    /// Whether the document is still being parsed (or its deferred scripts still run).
+    pub fn busy(&self) -> bool {
+        matches!(self.stage.get(), Stage::Parsing | Stage::Ending)
+    }
+}
+
+/// Whether script `s` is still on its way.
+fn awaiting(h: &Host, s: NodeRef) -> bool {
+    h.loading.fetching.borrow().contains(&s.pack())
+        && h.prepared_scripts.borrow().get(&s.pack()).is_some_and(|p| p.blob_source.is_none())
+}
+
+/// Something the document's load may be waiting for has come: go on in a task.
+pub fn wake(h: &Host) {
+    let l = &h.loading;
+    if (l.stage.get() != Stage::Idle || l.load_waiting.get()) && !l.queued.replace(true) {
+        h.tasks.borrow_mut().push_back(Task::Parser);
+    }
+}
+
+/// The scripts and style sheets the parser waits for are taking too long: they fail.
+pub fn give_up(h: &Host) {
+    for s in h.loading.fetching.borrow().iter() {
+        if let Some(p) = h.prepared_scripts.borrow_mut().get_mut(s) {
+            p.blob_source.get_or_insert_with(|| Err("the fetch took too long".into()));
+        }
+    }
+    h.links.borrow_mut().give_up();
+    wake(h);
+}
+
 /// Parse `html` into the window's document, running its scripts; then the end of parsing (deferred
-/// scripts, DOMContentLoaded). The load event is the embedder's to fire, once subresources
-/// are in (`fire_load`).
+/// scripts, DOMContentLoaded). When a script or style sheet is waited for, the rest happens
+/// in tasks: `Loading::busy` says whether it is done. The load event is the embedder's to
+/// fire, once subresources are in (`fire_load`).
 pub fn load(vm: &mut Vm, h: &Host, html: &str) {
     let mut tb = TreeBuilder::new(html);
     tb.set_scripting(true);
     tb.set_allow_declarative_shadow_roots(true);
     *h.parser.borrow_mut() = Some(Box::new(tb));
     h.ready_state.set(ReadyState::Loading);
-    while let Some(script) = pump(vm, h, None) {
-        register_handlers(vm, h);
-        // HTML §13.2.6.4.8 a "script" end tag: a microtask checkpoint first (the JavaScript
-        // execution context stack is empty here).
-        vm.run_jobs();
-        crate::stylesheet::wait_for_script_blocking(vm, h);
-        prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
-    }
-    *h.parser.borrow_mut() = None;
-    register_handlers(vm, h);
-    the_end(vm, h);
+    h.loading.stage.set(Stage::Parsing);
+    advance(vm, h);
 }
 
-/// HTML §13.2.7 "the end", up to DOMContentLoaded.
-fn the_end(vm: &mut Vm, h: &Host) {
-    // Navigation Timing: the document load timing info's DOM interactive time, then its
-    // DOMContentLoaded event's start and end (HTML §13.2.7 steps 3 and 6).
-    crate::perf::mark(h, crate::perf::Mark::DomInteractive, None);
-    h.ready_state.set(ReadyState::Interactive);
-    let _ = fire_ready_state_change(vm, h);
-    let deferred = std::mem::take(&mut *h.deferred.borrow_mut());
-    for s in deferred {
-        execute_element(vm, h, s);
+/// Run `Task::Parser`.
+pub fn run_parser_task(vm: &mut Vm, h: &Host) {
+    h.loading.queued.set(false);
+    h.loading.steps.set(h.loading.steps.get() + 1);
+    advance(vm, h);
+}
+
+/// Take the document's load as far as it goes without waiting.
+fn advance(vm: &mut Vm, h: &Host) {
+    let l = &h.loading;
+    loop {
+        match l.stage.get() {
+            Stage::Idle => break,
+            stage @ (Stage::Parsing | Stage::Open) => {
+                if let Some(s) = l.blocking.get() {
+                    if awaiting(h, s) || !h.links.borrow().blocking.is_empty() {
+                        return;
+                    }
+                    l.blocking.set(None);
+                    nested(h, || execute_element(vm, h, s));
+                    continue;
+                }
+                if let Some(s) = l.unprepared.get() {
+                    if !h.links.borrow().blocking.is_empty() {
+                        return;
+                    }
+                    l.unprepared.set(None);
+                    nested(h, || prepare_script(vm, h, s, true));
+                    continue;
+                }
+                // An open document's parser stops at the end of what was written.
+                let end = match (stage, h.parser.borrow().as_ref()) {
+                    (Stage::Open, Some(p)) => Some(p.input_end()),
+                    _ => None,
+                };
+                if let Some(script) = pump(vm, h, end) {
+                    register_handlers(vm, h);
+                    // HTML §13.2.6.4.8 a "script" end tag: a microtask checkpoint first (the
+                    // JavaScript execution context stack is empty here).
+                    vm.run_jobs();
+                    l.unprepared.set(Some(NodeRef { doc: h.main(), id: script }));
+                    continue;
+                }
+                register_handlers(vm, h);
+                if stage == Stage::Open {
+                    return;
+                }
+                *h.parser.borrow_mut() = None;
+                l.stage.set(Stage::Ending);
+                // Navigation Timing: the document load timing info's DOM interactive time,
+                // then its DOMContentLoaded event's start and end (HTML §13.2.7 steps 3
+                // and 6).
+                crate::perf::mark(h, crate::perf::Mark::DomInteractive, None);
+                h.ready_state.set(ReadyState::Interactive);
+                crate::render_blocking::process_expects(h);
+                let _ = fire_ready_state_change(vm, h);
+            }
+            Stage::Ending => {
+                let next = h.deferred.borrow().first().copied();
+                if let Some(s) = next {
+                    if awaiting(h, s) || !h.links.borrow().blocking.is_empty() {
+                        return;
+                    }
+                    h.deferred.borrow_mut().remove(0);
+                    execute_element(vm, h, s);
+                    continue;
+                }
+                l.stage.set(Stage::Idle);
+                content_loaded(vm, h);
+            }
+        }
     }
+    if l.load_waiting.replace(false) {
+        fire_load(vm, h);
+    }
+}
+
+/// Run `f`, which runs a script the parser came to, one script nesting level deeper.
+fn nested(h: &Host, f: impl FnOnce()) {
+    let n = h.loading.nesting.get();
+    h.loading.nesting.set(n + 1);
+    f();
+    h.loading.nesting.set(n);
+}
+
+/// HTML §13.2.7 "the end" step 6: DOMContentLoaded.
+fn content_loaded(vm: &mut Vm, h: &Host) {
     if let Ok(doc) = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT }) {
         crate::perf::mark(h, crate::perf::Mark::DomContentLoadedStart, None);
         if let Err(e) = crate::events::fire(vm, h, doc, "DOMContentLoaded", true, false) {
@@ -269,6 +434,12 @@ fn the_end(vm: &mut Vm, h: &Host) {
 
 /// The rest of "the end": readyState "complete" and the window's load event.
 pub fn fire_load(vm: &mut Vm, h: &Host) {
+    // The parser is still at work, or a child navigable's document still loads: both delay
+    // the load event (HTML §13.2.7 step 8, §4.8.5).
+    if h.loading.busy() || crate::frames::loading_children(h) {
+        h.loading.load_waiting.set(true);
+        return;
+    }
     // HTML §4.2.6: style elements' load events come first; those whose @imports are still
     // loading delay the load event, like links.
     if let Err(e) = crate::cssom::fire_style_loads(vm, h) {
@@ -298,6 +469,9 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     vm.run_jobs();
     crate::refresh::loaded(h);
     crate::perf::navigation_done(vm, h);
+    if h.loading.container_waiting.replace(false) {
+        crate::frames::child_loaded(vm, h);
+    }
 }
 
 fn fire_ready_state_change(vm: &mut Vm, h: &Host) -> JsResult<()> {
@@ -327,8 +501,12 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
         }
     }
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
+    crate::render_blocking::links_changed(h, &parsed, crate::render_blocking::Changed::Parsed);
     crate::image::parsed(vm, h, &parsed);
     crate::stylesheet::inserted(vm, h, &parsed, false);
+    if let Err(e) = crate::cssom::parsed_styles(vm, h, &parsed) {
+        crate::events::report_exception(vm, e);
+    }
     crate::refresh::inserted(vm, h, &parsed, false);
     crate::media::inserted(vm, h, h.main(), &parsed, false);
     if let Err(e) = crate::text_track::inserted(vm, h, h.main(), &parsed, false) {
@@ -468,16 +646,20 @@ fn fetch_with_timing(
 /// "allows adding render-blocking elements").
 pub(crate) fn render_blocking(vm: &mut Vm, h: &Host, s: NodeRef) -> bool {
     with_doc(vm, h, s.doc, |d| {
-        let explicit = d
-            .attr(s.id, "blocking")
-            .is_some_and(|v| v.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("render")));
-        let implicit = script_type(d, s.id) == ScriptType::Classic
-            && d.attr(s.id, "async").is_none()
-            && d.attr(s.id, "defer").is_none()
-            && d.body().is_none();
-        explicit || implicit
+        crate::render_blocking::explicit(d, s.id)
+            || (d.body().is_none() && potentially_render_blocking(h, d, s.id))
     })
     .unwrap_or(false)
+}
+
+/// HTML §2.5.8 "potentially render-blocking", for a script element: explicitly, or as a
+/// classic script of the parser's without `async` or `defer`.
+pub(crate) fn potentially_render_blocking(h: &Host, d: &Document, s: NodeId) -> bool {
+    crate::render_blocking::explicit(d, s)
+        || (h.loading.parser_made.borrow().contains(&s)
+            && script_type(d, s) == ScriptType::Classic
+            && d.attr(s, "async").is_none()
+            && d.attr(s, "defer").is_none())
 }
 
 fn script_type(d: &Document, id: NodeId) -> ScriptType {
@@ -488,27 +670,9 @@ fn script_type(d: &Document, id: NodeId) -> ScriptType {
         (None, Some(l)) if !l.is_empty() => format!("text/{}", l.to_ascii_lowercase()),
         _ => return ScriptType::Classic,
     };
-    const JS: &[&str] = &[
-        "application/ecmascript",
-        "application/javascript",
-        "application/x-ecmascript",
-        "application/x-javascript",
-        "text/ecmascript",
-        "text/javascript",
-        "text/javascript1.0",
-        "text/javascript1.1",
-        "text/javascript1.2",
-        "text/javascript1.3",
-        "text/javascript1.4",
-        "text/javascript1.5",
-        "text/jscript",
-        "text/livescript",
-        "text/x-ecmascript",
-        "text/x-javascript",
-    ];
     // A JavaScript MIME type may have whitespace around it; "module" and "importmap" may not.
     let trimmed = ty.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\x0C');
-    if JS.contains(&ty.as_str()) || JS.contains(&trimmed) {
+    if JS_TYPES.contains(&ty.as_str()) || JS_TYPES.contains(&trimmed) {
         ScriptType::Classic
     } else if ty == "module" {
         ScriptType::Module
@@ -519,7 +683,27 @@ fn script_type(d: &Document, id: NodeId) -> ScriptType {
     }
 }
 
-/// HTML §4.12.1.1 "prepare the script element" (synchronous fetching).
+/// The JavaScript MIME type essences (MIME Sniffing §4.6).
+const JS_TYPES: &[&str] = &[
+    "application/ecmascript",
+    "application/javascript",
+    "application/x-ecmascript",
+    "application/x-javascript",
+    "text/ecmascript",
+    "text/javascript",
+    "text/javascript1.0",
+    "text/javascript1.1",
+    "text/javascript1.2",
+    "text/javascript1.3",
+    "text/javascript1.4",
+    "text/javascript1.5",
+    "text/jscript",
+    "text/livescript",
+    "text/x-ecmascript",
+    "text/x-javascript",
+];
+
+/// HTML §4.12.1.1 "prepare the script element".
 pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) {
     if h.started_scripts.borrow().contains(&s.pack()) {
         return;
@@ -573,27 +757,45 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
     h.prepared_scripts
         .borrow_mut()
         .insert(s.pack(), PreparedScript { ty, url, text: text.clone(), base, blob_source });
+    crate::render_blocking::script_prepared(h, s);
+    // A script from the network, fetched while the page's event loop goes on.
+    let background = if h.embedder.background_scripts() {
+        h.prepared_scripts.borrow().get(&s.pack()).and_then(|p| match &p.url {
+            Some(Ok(u)) if p.blob_source.is_none() && matches!(u.scheme(), "http" | "https") => {
+                Some(u.clone())
+            }
+            _ => None,
+        })
+    } else {
+        None
+    };
     // "prepare the script element": an external import map isn't supported; an error
     // event is queued.
     if ty == ScriptType::ImportMap && src.is_some() {
         h.tasks.borrow_mut().push_back(Task::Script(s));
         return;
     }
-    if (ty == ScriptType::Module || (defer && src.is_some() && !is_async))
+    let async_module = ty == ScriptType::Module && is_async && background.is_some();
+    if ((ty == ScriptType::Module && !async_module) || (defer && src.is_some() && !is_async))
         && parser_inserted
         && h.parser.borrow().is_some()
     {
         // A module script's graph is fetched now, and so its specifiers resolve before the
         // import maps that follow it; it is evaluated when parsing ends.
-        if ty == ScriptType::Module {
+        if ty == ScriptType::Module && background.is_none() {
             prefetch_module(vm, h, s, src.as_deref(), &text);
+        }
+        if let Some(url) = background {
+            h.loading.fetching.borrow_mut().insert(s.pack());
+            let cors = cors_state(vm, h, s);
+            crate::net::start_script(vm, h, url, s, cors);
         }
         h.deferred.borrow_mut().push(s);
         return;
     }
     // An async external classic script (its attribute or "force async"): fetched in the
     // background, it runs as soon as it arrives, whatever the order (§4.12.1.1 step 32).
-    if !parser_inserted && is_async && ty == ScriptType::Classic {
+    if (!parser_inserted || background.is_some()) && is_async && (ty == ScriptType::Classic || async_module) {
         let url = h.prepared_scripts.borrow().get(&s.pack()).and_then(|p| match &p.url {
             Some(Ok(u)) if p.blob_source.is_none() && matches!(u.scheme(), "http" | "https") => {
                 Some(u.clone())
@@ -601,28 +803,94 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
             _ => None,
         });
         if let Some(url) = url {
-            // HTML §2.5.4: the crossorigin attribute's state.
-            let cors = with_doc(vm, h, s.doc, |d| {
-                d.attr(s.id, "crossorigin").map(|v| {
-                    if v.eq_ignore_ascii_case("use-credentials") {
-                        "include"
-                    } else {
-                        "same-origin"
-                    }
-                })
-            })
-            .unwrap_or(None);
+            let cors = cors_state(vm, h, s);
             h.script_fetches.set(h.script_fetches.get() + 1);
             crate::net::start_script(vm, h, url, s, cors);
             return;
         }
     }
-    // A script-inserted external script runs when fetched, as a task.
+    // A script-inserted external script runs when fetched, after those inserted before it.
     if !parser_inserted && src.is_some() {
+        if let Some(url) = background {
+            h.loading.fetching.borrow_mut().insert(s.pack());
+            h.loading.in_order.borrow_mut().push_back(s);
+            h.script_fetches.set(h.script_fetches.get() + 1);
+            let cors = cors_state(vm, h, s);
+            crate::net::start_script(vm, h, url, s, cors);
+            return;
+        }
         h.tasks.borrow_mut().push_back(Task::Script(s));
         return;
     }
+    // The pending parsing-blocking script: the parser waits for it.
+    if let Some(url) = background.filter(|_| h.parser.borrow().is_some()) {
+        h.loading.fetching.borrow_mut().insert(s.pack());
+        h.loading.blocking.set(Some(s));
+        let cors = cors_state(vm, h, s);
+        crate::net::start_script(vm, h, url, s, cors);
+        return;
+    }
     execute_element(vm, h, s);
+}
+
+/// HTML §2.5.4: script `s`'s crossorigin attribute's state, as its credentials mode. A module
+/// script's request is a CORS one without the attribute too.
+fn cors_state(vm: &mut Vm, h: &Host, s: NodeRef) -> Option<&'static str> {
+    with_doc(vm, h, s.doc, |d| match d.attr(s.id, "crossorigin") {
+        Some(v) if v.eq_ignore_ascii_case("use-credentials") => Some("include"),
+        Some(_) => Some("same-origin"),
+        None if script_type(d, s.id) == ScriptType::Module => Some("same-origin"),
+        None => None,
+    })
+    .unwrap_or(None)
+}
+
+/// Module script `s`'s source came: its graph is loaded (HTML §8.1.4.2 "fetch an external
+/// module script graph": the imports, fetched as they are reached). Err for a response that
+/// isn't a JavaScript module script.
+fn module_fetched(
+    vm: &mut Vm,
+    h: &Host,
+    s: NodeRef,
+    url: &bb_url::Url,
+    result: Result<crate::net::HttpResponse, String>,
+) -> Result<String, String> {
+    let source = result.and_then(|r| {
+        let essence = crate::perf::header_values(&r.headers, "content-type");
+        let essence = essence.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+        if !(200..300).contains(&r.status) {
+            Err(format!("HTTP {}", r.status))
+        } else if !JS_TYPES.contains(&essence.as_str()) {
+            Err(format!("{essence:?} isn't a JavaScript MIME type"))
+        } else if !integrity_ok(vm, h, s, &r) {
+            Err("integrity check failed".to_string())
+        } else {
+            Ok(encoding_rs::UTF_8.decode_with_bom_removal(&r.body).0.into_owned())
+        }
+    });
+    let prepared = match &source {
+        Ok(t) => vm.prepare_module(&url.href(), t).map_err(|_| false),
+        Err(_) => Err(true),
+    };
+    h.prepared_modules.borrow_mut().insert(s.pack(), prepared);
+    source
+}
+
+/// The source of script `s`, of either type, from the result of its fetch.
+fn fetched_source(
+    vm: &mut Vm,
+    h: &Host,
+    s: NodeRef,
+    result: Result<crate::net::HttpResponse, String>,
+) -> Result<String, String> {
+    let module = h.prepared_scripts.borrow().get(&s.pack()).and_then(|p| match &p.url {
+        Some(Ok(u)) if p.ty == ScriptType::Module => Some(u.clone()),
+        _ => None,
+    });
+    match module {
+        Some(url) => module_fetched(vm, h, s, &url, result),
+        None => result.and_then(|r| response_source(vm, h, s, &r)),
+    }
 }
 
 /// Fetch a parser-inserted module script's graph (HTML §4.12.1.1 "prepare the script
@@ -645,6 +913,12 @@ fn prefetch_module(vm: &mut Vm, h: &Host, s: NodeRef, src: Option<&str>, text: &
     h.prepared_modules.borrow_mut().insert(s.pack(), r);
 }
 
+/// Script element `s` was prepared, but the parser it blocked was aborted: it doesn't run.
+pub fn cancel_script(h: &Host, s: NodeRef) {
+    h.prepared_scripts.borrow_mut().remove(&s.pack());
+    crate::render_blocking::unblock(h, s);
+}
+
 /// Run a queued script element (Task::Script).
 pub fn run_script_task(vm: &mut Vm, h: &Host, s: NodeRef) {
     execute_element(vm, h, s);
@@ -664,8 +938,36 @@ fn integrity_ok(vm: &mut Vm, h: &Host, s: NodeRef, r: &crate::net::HttpResponse)
 /// encoding), or fire `error` for a network error or a status that isn't ok (an opaque
 /// response's status 0 counts as fetched).
 pub fn script_fetched(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate::net::HttpResponse, String>) {
+    // A script the parser waits for (or will, at its end) runs when its turn comes.
+    if h.loading.fetching.borrow_mut().remove(&s.pack()) {
+        let source = fetched_source(vm, h, s, result);
+        if let Some(p) = h.prepared_scripts.borrow_mut().get_mut(&s.pack()) {
+            p.blob_source.get_or_insert(source);
+        }
+        if h.loading.in_order.borrow().contains(&s) {
+            run_in_order(vm, h);
+        } else {
+            wake(h);
+        }
+        return;
+    }
     script_fetched_inner(vm, h, s, result);
-    // The script ran (or failed): the load event no longer waits for it.
+    script_done(vm, h);
+}
+
+/// Run the scripts of the in-order list that have come, up to the first that hasn't.
+fn run_in_order(vm: &mut Vm, h: &Host) {
+    loop {
+        let next = h.loading.in_order.borrow().front().copied();
+        let Some(s) = next.filter(|&s| !awaiting(h, s)) else { return };
+        h.loading.in_order.borrow_mut().pop_front();
+        execute_element(vm, h, s);
+        script_done(vm, h);
+    }
+}
+
+/// A script that delayed the load event ran (or failed): the event no longer waits for it.
+fn script_done(vm: &mut Vm, h: &Host) {
     h.script_fetches.set(h.script_fetches.get().saturating_sub(1));
     if h.script_fetches.get() == 0 && h.scripts_load_waiting.replace(false) {
         fire_load(vm, h);
@@ -723,10 +1025,13 @@ fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate:
         // 0 here); "fetch a classic script" checks its internal response, whose body this is.
         // Fetch §4.1 main fetch step 22: a response whose bytes don't match the element's
         // integrity metadata is a network error (an opaque one can't match).
-        Ok(r) => response_source(vm, h, s, &r),
+        Ok(r) => fetched_source(vm, h, s, Ok(r)),
         // A CORS request's network error (a failed CORS check) is the script's error.
-        Err(e) if with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) => {
-            Err(e)
+        Err(e)
+            if h.embedder.background_scripts()
+                || with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) =>
+        {
+            fetched_source(vm, h, s, Err(e))
         }
         // The embedder may have no background network (only `fetch_script`): the script
         // is fetched the ordinary way, in a task (which reports an error if that fails too).
@@ -744,11 +1049,13 @@ fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate:
 /// Fetch (if external) and run a prepared script element (HTML §4.12.1.2 "execute the
 /// script element").
 fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
-    let Some(PreparedScript { ty, url, text, base, blob_source }) =
-        h.prepared_scripts.borrow_mut().remove(&s.pack())
-    else {
-        return;
-    };
+    let Some(prepared) = h.prepared_scripts.borrow_mut().remove(&s.pack()) else { return };
+    run_prepared(vm, h, s, prepared);
+    crate::render_blocking::unblock(h, s);
+}
+
+fn run_prepared(vm: &mut Vm, h: &Host, s: NodeRef, prepared: PreparedScript) {
+    let PreparedScript { ty, url, text, base, blob_source } = prepared;
     if ty == ScriptType::ImportMap {
         if url.is_some() {
             fire_at(vm, h, s, "error");
@@ -914,7 +1221,9 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
         return crate::exception::throw(vm, "InvalidStateError", "document.write needs an HTML document");
     }
     // Step 5: no insertion point means a new document (unless an external script is running).
-    if h.parser.borrow().is_none() {
+    // The document's own parser has one only while it runs a script (HTML §13.2.6.4.8).
+    let l = &h.loading;
+    if h.parser.borrow().is_none() || (l.stage.get() == Stage::Parsing && l.nesting.get() == 0) {
         if h.frames.borrow().ignore_destructive > 0 {
             return Ok(Value::Undefined);
         }
@@ -928,8 +1237,9 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
         let mut p = h.parser.borrow_mut();
         let Some(tb) = p.as_mut() else { return Ok(Value::Undefined) };
         let tok = tb.tokenizer_mut();
-        let pos = tok.position();
-        let end = tok.insert_input(&text);
+        // Text written after a script that isn't there yet stays behind that script.
+        let pos = if l.blocking.get().is_some() { l.write_point.get() } else { tok.position() };
+        let end = tok.insert_input_at(pos, &text);
         let n = end - pos;
         for e in h.write_ends.borrow_mut().iter_mut() {
             if *e >= pos {
@@ -938,18 +1248,25 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
         }
         end
     };
+    // Step 8: with a pending parsing-blocking script, the text waits for it.
+    if l.blocking.get().is_some() {
+        l.write_point.set(end);
+        return Ok(Value::Undefined);
+    }
     h.write_ends.borrow_mut().push(end);
-    loop {
+    while l.blocking.get().is_none() {
         let end = h.write_ends.borrow().last().copied().unwrap_or(end);
         match pump(vm, &h, Some(end)) {
             Some(script) => {
                 register_handlers(vm, &h);
-                prepare_script(vm, &h, NodeRef { doc: h.main(), id: script }, true);
+                nested(&h, || prepare_script(vm, &h, NodeRef { doc: h.main(), id: script }, true));
             }
             None => break,
         }
     }
-    h.write_ends.borrow_mut().pop();
+    if let Some(end) = h.write_ends.borrow_mut().pop() {
+        l.write_point.set(end);
+    }
     register_handlers(vm, &h);
     Ok(Value::Undefined)
 }
@@ -974,9 +1291,25 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
             "document.open while a custom element is constructed",
         );
     }
-    // Only the window's document has a parser here; an active parser keeps the document.
-    if doc != h.main() || h.parser.borrow().is_some() || h.frames.borrow().ignore_destructive > 0 {
+    // Only the window's document has a parser here; an active parser keeps the document,
+    // unless it isn't running a script (step 5).
+    let l = &h.loading;
+    let waiting = l.stage.get() == Stage::Parsing && l.nesting.get() == 0;
+    if doc != h.main()
+        || (h.parser.borrow().is_some() && !waiting)
+        || h.frames.borrow().ignore_destructive > 0
+    {
         return Ok(());
+    }
+    // The document's parser is aborted: the scripts it had yet to run never do.
+    if waiting {
+        *h.parser.borrow_mut() = None;
+        let mut scripts = std::mem::take(&mut *h.deferred.borrow_mut());
+        scripts.extend(l.blocking.take());
+        l.unprepared.set(None);
+        for s in scripts {
+            h.prepared_scripts.borrow_mut().remove(&s.pack());
+        }
     }
     // Step 11: erase the document's and the window's event listeners and handlers.
     let doc_obj = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT })?;
@@ -997,6 +1330,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     tb.set_allow_declarative_shadow_roots(true);
     *h.parser.borrow_mut() = Some(Box::new(tb));
     h.frames.borrow_mut().script_parser = true;
+    l.stage.set(Stage::Open);
     h.ready_state.set(ReadyState::Loading);
     Ok(())
 }
@@ -1019,14 +1353,8 @@ pub fn document_close(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         return Ok(());
     }
     h.frames.borrow_mut().script_parser = false;
-    while let Some(script) = pump(vm, h, None) {
-        register_handlers(vm, h);
-        crate::stylesheet::wait_for_script_blocking(vm, h);
-        prepare_script(vm, h, NodeRef { doc: h.main(), id: script }, true);
-    }
-    *h.parser.borrow_mut() = None;
-    register_handlers(vm, h);
-    the_end(vm, h);
+    h.loading.stage.set(Stage::Parsing);
+    advance(vm, h);
     fire_load(vm, h);
     Ok(())
 }

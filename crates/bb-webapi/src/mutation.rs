@@ -683,6 +683,15 @@ fn handle_change_steps(
             crate::internals::forms_changed(vm, h, n.doc);
         }
         crate::events::attribute_changed(vm, h, n, local)?;
+        // HTML §4.6.7.7: what a `rel=expect` link waits for, or the element, changed.
+        if n.doc == h.main() {
+            if matches!(local, "href" | "rel" | "blocking" | "media") {
+                crate::render_blocking::links_changed(h, &[n.id], crate::render_blocking::Changed::Attribute);
+            }
+            if matches!(local, "id" | "name" | "href" | "rel" | "blocking" | "media") {
+                crate::render_blocking::process_expects(h);
+            }
+        }
         // HTML §4.6.7: a connected stylesheet link fetches again when these change.
         if matches!(local, "href" | "rel" | "crossorigin" | "referrerpolicy" | "type" | "disabled" | "as")
             && with_doc(vm, h, n.doc, |d| d.is_html(n.id, "link"))?

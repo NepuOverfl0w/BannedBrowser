@@ -68,6 +68,7 @@ pub mod preload;
 pub mod promise_ops;
 pub mod range;
 pub mod refresh;
+pub mod render_blocking;
 pub mod sanitizer;
 pub mod selection;
 pub mod service_worker;
@@ -235,8 +236,39 @@ impl Window {
     pub fn load_html(&mut self, html: &str) {
         let h = self.host.clone();
         loader::load(&mut self.vm, &h, html);
+        self.wait_for(std::slice::from_ref(&h));
         let r = focus::autofocus(&mut self.vm, &h);
         self.end_task(r);
+    }
+
+    /// Run the event loop until the documents of `windows` are parsed: tasks, timers and
+    /// rendering updates, as their scripts and style sheets come in. If nothing moves for 30
+    /// seconds, what they wait for is given up.
+    fn wait_for(&mut self, windows: &[Rc<Host>]) {
+        let busy = |h: &Rc<Host>| h.loading.busy() && !h.frames.borrow().destroyed;
+        let mut last_frame = f64::NEG_INFINITY;
+        let steps = || windows.iter().map(|h| h.loading.steps.get()).sum::<u64>();
+        let mut moved = std::time::Instant::now();
+        let mut seen = steps();
+        while windows.iter().any(busy) {
+            let mut ran = self.run_tasks();
+            let now = self.host.embedder.now_ms();
+            if now - last_frame >= 16.0 {
+                last_frame = now;
+                ran |= self.run_animation_frames();
+            }
+            if !ran {
+                std::thread::sleep(std::time::Duration::from_micros(250));
+            }
+            // Timers and frames aren't what the parser waits for.
+            if std::mem::replace(&mut seen, steps()) != seen {
+                moved = std::time::Instant::now();
+            }
+            if moved.elapsed() > std::time::Duration::from_secs(30) {
+                moved = std::time::Instant::now();
+                windows.iter().filter(|h| busy(h)).for_each(|h| loader::give_up(h));
+            }
+        }
     }
 
     /// Fire the load event (after the embedder loaded the page's subresources).
@@ -314,6 +346,7 @@ impl Window {
     pub fn has_animation_frames(&self) -> bool {
         frames::family(&self.host)
             .iter()
+            .filter(|h| !render_blocking::blocked(h))
             .any(|h| !h.frame_callbacks.borrow().is_empty() || h.fullscreen.borrow().has_pending())
     }
 
@@ -336,9 +369,12 @@ impl Window {
     /// window: the fullscreen steps (Fullscreen §2), then the animation frame callbacks.
     pub fn run_animation_frames(&mut self) -> bool {
         let mut ran = false;
+        // Step 3: render-blocked documents take no part.
+        let shown: Vec<Rc<Host>> =
+            frames::family(&self.host).into_iter().filter(|h| !render_blocking::blocked(h)).collect();
         // HTML §8.1.7.3 "update the rendering": the focus fixup rule for each document
         // (a focused element a style change hid loses focus).
-        for h in frames::family(&self.host) {
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             let realm = h.frames.borrow().realm;
             let main = h.main();
             let focused =
@@ -348,26 +384,26 @@ impl Window {
             }
             self.vm.try_in_realm(realm, |vm| {
                 begin_task(vm);
-                let r = focus::fixup(vm, &h, main);
+                let r = focus::fixup(vm, h, main);
                 ran |= r.as_ref().is_ok_and(|&fixed| fixed);
-                end_task(vm, &h, r.map(|_| ()));
+                end_task(vm, h, r.map(|_| ()));
             });
         }
         // CSSOM View §4.2 "evaluate media queries and report changes".
-        for h in frames::family(&self.host) {
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             let realm = h.frames.borrow().realm;
             self.vm.try_in_realm(realm, |vm| {
                 // Only a window with a listened-to MediaQueryList has changes to report.
-                if !media_query::has_lists(vm, &h) {
+                if !media_query::has_lists(vm, h) {
                     return;
                 }
                 begin_task(vm);
-                let r = media_query::report_changes(vm, &h);
+                let r = media_query::report_changes(vm, h);
                 ran |= r.as_ref().is_ok_and(|&fired| fired);
-                end_task(vm, &h, r.map(|_| ()));
+                end_task(vm, h, r.map(|_| ()));
             });
         }
-        for h in frames::family(&self.host) {
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             if !h.fullscreen.borrow().has_pending() {
                 continue;
             }
@@ -375,11 +411,11 @@ impl Window {
             let realm = h.frames.borrow().realm;
             self.vm.try_in_realm(realm, |vm| {
                 begin_task(vm);
-                let r = fullscreen::run_steps(vm, &h);
-                end_task(vm, &h, r);
+                let r = fullscreen::run_steps(vm, h);
+                end_task(vm, h, r);
             });
         }
-        for h in frames::family(&self.host) {
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             let cbs = std::mem::take(&mut *h.frame_callbacks.borrow_mut());
             if cbs.is_empty() {
                 continue;
@@ -392,21 +428,21 @@ impl Window {
                 self.vm.try_in_realm(realm, |vm| {
                     begin_task(vm);
                     let r = vm.call(&f, Value::Undefined, vec![Value::Number(now)]).map(|_| ());
-                    end_task(vm, &h, r);
+                    end_task(vm, h, r);
                 });
             }
         }
         // HTML §4.12.5.3: OffscreenCanvas objects push their bitmaps to their placeholder
         // canvases in the rendering update.
-        for h in frames::family(&self.host) {
-            offscreen::push_frames(&h);
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
+            offscreen::push_frames(h);
         }
         // Paint Timing §4.2: each document's first paint and first contentful paint.
-        for h in frames::family(&self.host) {
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             let realm = h.frames.borrow().realm;
-            ran |= self.vm.try_in_realm(realm, |vm| paint::mark_paint_timing(vm, &h)).unwrap_or(false);
+            ran |= self.vm.try_in_realm(realm, |vm| paint::mark_paint_timing(vm, h)).unwrap_or(false);
             // Event Timing §4.7: the entries of the events dispatched since the last update.
-            ran |= self.vm.try_in_realm(realm, |vm| event_timing::report(vm, &h)).unwrap_or(false);
+            ran |= self.vm.try_in_realm(realm, |vm| event_timing::report(vm, h)).unwrap_or(false);
         }
         ran
     }
@@ -452,7 +488,13 @@ impl Window {
                     });
                 }
             }
-            if !any {
+            // Frames whose parsers wait for a script: until those have come.
+            let loading: Vec<Rc<Host>> = frames::family(&self.host)
+                .into_iter()
+                .filter(|h| h.loading.busy() && !Rc::ptr_eq(h, &self.host))
+                .collect();
+            self.wait_for(&loading);
+            if !any && loading.is_empty() {
                 break;
             }
         }
@@ -745,6 +787,10 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),
             host::Task::Storage(change) => storage::fire(vm, h, *change),
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
+            host::Task::Parser => {
+                loader::run_parser_task(vm, h);
+                Ok(())
+            }
             host::Task::Close => {
                 auxiliary::close_now(vm, h);
                 Ok(())

@@ -9,6 +9,12 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-webapi`'s `script_loading` test covers the order in which parser-blocking, async,
+  deferred and script-inserted scripts run, `document.write()` from external scripts, and
+  render blocking; `bb-js`'s `interp` test covers what replace, split and JSON.stringify
+  let script observe.
+- The WPT runner's `getComputedStyle` applies a style sheet once the page has loaded it (it
+  fetched sheets itself, holding up the page), and `@import`s.
 - WPT now covers `webstorage/` and `html/browsers/browsing-the-web/`'s `refresh/`;
   `bb-webapi`'s `web_storage` test covers session storage across navigations, `storage`
   events, refreshes in frames and QuotaExceededError.
@@ -124,6 +130,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   behind its page's.
 
 ### Performance
+- `String.prototype.replace` and `split` with a RegExp that script hasn't customized no
+  longer make a result array for each match or run the matcher where a match can't start:
+  3 to 10 times faster. `JSON.stringify` writes into one buffer (twice as fast), and typed
+  array element reads and writes don't allocate.
 - Host property access is about 20 % faster in hot loops: node wrappers are found through
   an Fx-hashed table, and switching to the realm that is already current costs no call.
 - `importScripts()` lets the collector run inside the scripts it imports, so long loops in
@@ -133,6 +143,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The page's external scripts are fetched in the background, all of a page's as they are
+  reached: the parser stops at the ones that block it and goes on when they have come, while
+  timers, events and animation frames go on. `async` scripts and modules run as they arrive,
+  `defer` ones and modules in order at the end of parsing, and script-inserted ones with
+  `async` false in the order they were inserted. Scripts with `crossorigin` make CORS
+  requests, and module scripts need a JavaScript MIME type.
+- Render blocking (HTML §4.2.6): the head's style sheets and blocking scripts,
+  `blocking=render` on scripts, links and styles, and `<link rel=expect>` hold back animation
+  frames until they are in.
 - `<meta http-equiv=refresh>` and the `Refresh` header (HTML §4.2.5.3), in tabs, frames and
   popups: the page goes to the URL, or loads again, once it has loaded and the time has
   passed. (With scripting off, not yet.)
@@ -1143,6 +1162,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A frame's `load` event at its container waits for the frame's own load, and the page's
+  waits for its frames.
+- Links, media elements and refreshes that the streaming HTML methods insert load like those
+  inserted by script, and aborting a stream cancels its pending script.
+- Setting a frame's location replaces a form submission still planned for the frame.
+- Style sheets that scripts insert no longer hold up the page's scripts.
+- `moveBefore()` of a `<source>` within its media element continues resource selection.
 - `sessionStorage` belongs to the tab (HTML §12.2.3): it used to start empty on every page.
   A popup starts with a copy of its opener's, and frames of one site in a page share it.
 - A page in a background tab can redirect itself: its navigation used to be dropped.

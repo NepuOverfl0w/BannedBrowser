@@ -519,6 +519,10 @@ pub fn f64_to_int32(n: f64) -> i32 {
     if !n.is_finite() || n == 0.0 {
         return 0;
     }
+    // Truncating to 64 bits and keeping the low 32 is the same modulo 2^32.
+    if n.abs() < 9_223_372_036_854_775_808.0 {
+        return n as i64 as i32;
+    }
     let t = n.trunc();
     let m = t.rem_euclid(4294967296.0);
     (m as u64 as u32) as i32

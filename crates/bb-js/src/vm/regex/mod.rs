@@ -1133,6 +1133,60 @@ impl Regex {
         Ok(None)
     }
 
+    /// Whether matching goes by code points (the `u` or `v` flag).
+    pub fn unicode(&self) -> bool {
+        self.flags.unicode
+    }
+
+    /// The single-character matcher every match starts with, if the pattern has one.
+    fn first_item(&self) -> Option<usize> {
+        let pc = self.prog.iter().position(|i| !matches!(i, Inst::Save(_) | Inst::ClearCaps(..)))?;
+        matches!(self.prog[pc], Inst::Char(_) | Inst::Any | Inst::Set(..)).then_some(pc)
+    }
+
+    /// RegExpBuiltinExec's search (§22.2.7.2 step 13, not sticky): the first match at or
+    /// after `start`, and where it starts. Positions where the pattern's first character
+    /// can't match are passed over without running the matcher.
+    pub fn search(
+        &self,
+        text: &[u16],
+        start: usize,
+        budget: &mut u64,
+    ) -> Result<Option<(usize, Captures)>, Exhausted> {
+        let first = self.first_item();
+        let mut pos = start;
+        while pos <= text.len() {
+            if let Some(pc) = first {
+                let m = Matcher {
+                    re: self,
+                    text,
+                    caps: Vec::new(),
+                    regs: Vec::new(),
+                    budget: &mut *budget,
+                    flags: self.flags,
+                    memoize: false,
+                };
+                while m.item_at(pc, pos).is_none() {
+                    let Some((_, w)) = m.read(pos, false) else { return Ok(None) };
+                    if *m.budget == 0 {
+                        return Err(Exhausted);
+                    }
+                    *m.budget -= 1;
+                    pos += w;
+                }
+            }
+            if let Some(c) = self.match_at(text, pos, budget)? {
+                return Ok(Some((pos, c)));
+            }
+            // AdvanceStringIndex (§22.2.7.3).
+            let pair = self.flags.unicode
+                && text.get(pos).is_some_and(|c| (0xD800..0xDC00).contains(c))
+                && text.get(pos + 1).is_some_and(|c| (0xDC00..0xE000).contains(c));
+            pos += if pair { 2 } else { 1 };
+        }
+        Ok(None)
+    }
+
     /// ECMA-262 §22.2.2 matcher acceptance when captures are not observed.
     /// Without lookarounds/backreferences, captures do not affect acceptance.
     /// Equivalent instruction/input/register states can then be explored once,

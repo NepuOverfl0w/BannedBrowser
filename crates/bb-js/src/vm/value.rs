@@ -233,6 +233,10 @@ pub fn number_to_string(x: f64) -> String {
     if x.is_infinite() {
         return "Infinity".into();
     }
+    // An integer below 2^53 is its own shortest digits.
+    if x < 9_007_199_254_740_992.0 && x.fract() == 0.0 {
+        return (x as u64).to_string();
+    }
     // Rust's `{:e}` prints the shortest digits that round-trip: exactly k and n of step 5.
     let sci = format!("{x:e}");
     let (mant, exp) = sci.split_once('e').unwrap_or((&sci, "0"));

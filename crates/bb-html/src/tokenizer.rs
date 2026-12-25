@@ -375,6 +375,18 @@ impl Tokenizer {
     /// Insert `text` at the insertion point (HTML §8.4.3 `document.write`), preprocessed
     /// like the rest of the input; returns the position just after it.
     pub fn insert_input(&mut self, text: &str) -> usize {
+        self.insert_input_at(self.position(), text)
+    }
+
+    /// The end of the input so far.
+    pub fn input_end(&self) -> usize {
+        self.input.len()
+    }
+
+    /// `insert_input` at `at`, an insertion point past the tokenizer's position: a parser
+    /// waiting for a script has written text ahead of it that isn't tokenized yet.
+    pub fn insert_input_at(&mut self, at: usize, text: &str) -> usize {
+        let at = at.clamp(self.position(), self.input.len().max(self.position()));
         let mut chars: Vec<char> = Vec::with_capacity(text.len());
         let mut it = text.chars().peekable();
         while let Some(c) = it.next() {
@@ -388,7 +400,6 @@ impl Tokenizer {
             }
         }
         let n = chars.len();
-        let at = self.position();
         if n > 0 {
             // Lone surrogates after the insertion point move along.
             if !self.surrogates.is_empty() {

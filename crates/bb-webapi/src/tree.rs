@@ -338,6 +338,10 @@ fn insert_steps(
         }
         // HTML §4.6.7: a stylesheet link that becomes connected fetches its style sheet.
         let roots: Vec<NodeId> = inserted.iter().map(|n| n.id).collect();
+        if parent.doc == h.main() {
+            crate::render_blocking::links_changed(h, &roots, crate::render_blocking::Changed::Inserted);
+            crate::render_blocking::process_expects(h);
+        }
         crate::stylesheet::inserted(vm, h, &roots, true);
         crate::refresh::inserted(vm, h, &roots, true);
         // HTML §4.8.5: connected iframes and frames get their child navigables.
@@ -457,6 +461,8 @@ pub(crate) fn move_node(
         crate::shadow::tree_changed(vm, h, parent);
         crate::focus::moved(vm, h, parent.doc)?;
         crate::ce::moved(vm, h, node);
+        // HTML §4.8.8: a moved `<source>` may be what its media element waits for.
+        crate::media::source_moved(vm, h, node)?;
         crate::internals::forms_changed(vm, h, parent.doc);
         crate::mutation::tree_record(
             vm,

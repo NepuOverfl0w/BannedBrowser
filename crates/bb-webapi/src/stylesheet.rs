@@ -27,7 +27,7 @@ pub struct Links {
     load_waiting: bool,
     /// The runs whose style sheets block scripts (HTML §4.2.4 "a style sheet that is
     /// blocking scripts": the parser's links, whose fetches haven't ended).
-    blocking: std::collections::HashSet<u64>,
+    pub(crate) blocking: std::collections::HashSet<u64>,
     /// Each run's `@import` tree: the fetches still out, the URLs asked for (an import
     /// cycle or repeat isn't fetched again), and its CORS mode.
     imports: HashMap<u64, Imports>,
@@ -42,6 +42,13 @@ struct Imports {
     report: bool,
     /// The sheet blocks rendering, and its imports with it.
     render_blocking: bool,
+}
+
+impl Links {
+    /// The sheets the parser's scripts wait for take too long: they wait no more.
+    pub(crate) fn give_up(&mut self) {
+        self.blocking.clear();
+    }
 }
 
 /// The most `@import`s one link's sheet tree fetches.
@@ -79,22 +86,34 @@ fn import_urls(body: &[u8], base: &bb_url::Url) -> Vec<bb_url::Url> {
 
 /// HTML §4.2.6: a `<style>` element's sheet's `@import`s are its critical subresources.
 /// They're fetched like a link's import tree, and its `load` (or `error`) fires when the
-/// last has come. False when it has none to fetch (its `load` is the caller's to fire).
-pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
+/// last has come. False when it has none to fetch (its `load` is the caller's to fire). A
+/// sheet of the parser's (`by_parser`) blocks its scripts, and rendering.
+pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<bool> {
     if n.doc != h.main() || h.embedder.preloads_stylesheets() {
         return Ok(false);
     }
-    let text = with_doc(vm, h, n.doc, |d| d.sheet_source(n.id))?;
+    let (text, media, explicit) = with_doc(vm, h, n.doc, |d| {
+        let media = d.attr(n.id, "media").unwrap_or("").to_string();
+        (d.sheet_source(n.id), media, crate::render_blocking::explicit(d, n.id))
+    })?;
     let base = crate::host::base_url(h, n.doc);
     let urls = import_urls(text.as_bytes(), &base);
     if urls.is_empty() {
         return Ok(false);
+    }
+    let applies = bb_css::MediaQueryList::parse_str(&media).evaluate(&crate::media_query::context(h));
+    let render_blocking = (by_parser || explicit) && applies;
+    if render_blocking {
+        crate::render_blocking::style_started(h, n, by_parser);
     }
     let generation = {
         let mut links = h.links.borrow_mut();
         links.next += 1;
         let g = links.next;
         links.current.insert(n.pack(), g);
+        if by_parser && applies && !crate::service_worker::controlled(h) {
+            links.blocking.insert(g);
+        }
         links.imports.insert(
             g,
             Imports {
@@ -102,7 +121,7 @@ pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
                 seen: std::collections::HashSet::new(),
                 cors: None,
                 report: true,
-                render_blocking: false,
+                render_blocking,
             },
         );
         g
@@ -121,7 +140,7 @@ pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
         links.pending += start.len() as u32;
     }
     for u in start {
-        crate::net::start_style(vm, h, u, String::new(), None, n, generation, false, true);
+        crate::net::start_style(vm, h, u, String::new(), None, n, generation, render_blocking, true);
     }
     Ok(true)
 }
@@ -135,7 +154,7 @@ struct Wanted {
     media: String,
 }
 
-fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
+fn wanted(d: &Document, n: NodeId, by_parser: bool) -> Option<Wanted> {
     if !d.is_html(n, "link") || !d.is_connected(n) {
         return None;
     }
@@ -166,13 +185,13 @@ fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
         }
     });
     let referrer_policy = d.attr(n, "referrerpolicy").unwrap_or("").to_ascii_lowercase();
-    // HTML "render-blocking": explicitly (blocking=render), or implicitly as a style sheet
-    // link the parser inserted (here: one added before the body exists).
-    let explicit = d
-        .attr(n, "blocking")
-        .is_some_and(|v| v.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("render")));
+    // HTML "potentially render-blocking": explicitly (blocking=render), or implicitly as a
+    // style sheet link the parser made; either way only before there is a body.
+    let explicit = crate::render_blocking::explicit(d, n);
+    let blocking =
+        if by_parser { d.body().is_none_or(|b| n.0 < b.0) } else { explicit && d.body().is_none() };
     let media = d.attr(n, "media").unwrap_or("").to_string();
-    Some(Wanted { href, cors, referrer_policy, blocking: explicit || d.body().is_none(), media })
+    Some(Wanted { href, cors, referrer_policy, blocking, media })
 }
 
 /// HTML §4.6.7 "fetch and process the linked resource" for link `n`, when it became
@@ -187,7 +206,7 @@ fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
     if n.doc != h.main() || h.embedder.preloads_stylesheets() {
         return Ok(());
     }
-    let wanted = with_doc(vm, h, n.doc, |d| wanted(d, n.id))?;
+    let wanted = with_doc(vm, h, n.doc, |d| wanted(d, n.id, by_parser))?;
     let generation = {
         let mut links = h.links.borrow_mut();
         links.next += 1;
@@ -218,6 +237,9 @@ fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
         if by_parser && applies && !crate::service_worker::controlled(h) {
             links.blocking.insert(generation);
         }
+    }
+    if render_blocking {
+        crate::render_blocking::style_started(h, n, by_parser);
     }
     links_state(h, generation, &url, w.cors, render_blocking);
     crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, render_blocking, false);
@@ -251,7 +273,7 @@ pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
         if !descendants && (h.links.borrow().current.contains_key(&n.pack()) || h.preloads.borrow().has(n)) {
             continue;
         }
-        let by_parser = !descendants && h.parser.borrow().is_some();
+        let by_parser = !descendants && h.loading.busy() && h.loading.parser_made.borrow().contains(&id);
         if let Err(e) = crate::preload::process(vm, h, n).and_then(|_| start(vm, h, n, by_parser)) {
             crate::events::report_exception(vm, e);
         }
@@ -350,9 +372,14 @@ pub fn fetched(
     let done = sheet_failed || h.links.borrow().imports.get(&generation).is_none_or(|st| st.outstanding == 0);
     let mut fired = Ok(());
     if done {
+        if current {
+            crate::render_blocking::unblock(h, n);
+        }
         let failed = {
             let mut links = h.links.borrow_mut();
-            links.blocking.remove(&generation);
+            if links.blocking.remove(&generation) && links.blocking.is_empty() {
+                crate::loader::wake(h);
+            }
             links.imports.remove(&generation).is_none() && import
         };
         if current && connected && !failed {
@@ -387,39 +414,6 @@ fn finish_waiting_load(vm: &mut Vm, h: &Host) {
     };
     if fire {
         crate::loader::fire_load(vm, h);
-    }
-}
-
-/// HTML §13.2.6.4.4 (a "script" end tag): the parser spins the event loop until its
-/// document has no style sheet that is blocking scripts. Here the network's answers are
-/// taken in the meantime (all of them, as the event loop would), until the parser's style
-/// sheets have arrived (or 30 seconds have gone by).
-pub fn wait_for_script_blocking(vm: &mut Vm, h: &Host) {
-    if h.links.borrow().blocking.is_empty() {
-        return;
-    }
-    // The parser runs in its window's realm.
-    let Ok(rc) = crate::host::host(vm) else { return };
-    if !std::ptr::eq(&*rc, h) {
-        return;
-    }
-    let h = &rc;
-    let start = std::time::Instant::now();
-    while !h.links.borrow().blocking.is_empty() && start.elapsed() < std::time::Duration::from_secs(30) {
-        // Style sheet requests the embedder doesn't fetch in the background are queued as
-        // tasks: they run now.
-        let ids: Vec<u64> = h
-            .pending
-            .borrow()
-            .iter()
-            // (A sheet may be waiting for a preload's response.)
-            .filter(|(_, p)| matches!(p, crate::net::Pending::Style(..) | crate::net::Pending::Preload(..)))
-            .map(|(id, _)| *id)
-            .collect();
-        let progressed = step_fetches(vm, h, &ids);
-        if !progressed {
-            std::thread::sleep(std::time::Duration::from_millis(1));
-        }
     }
 }
 

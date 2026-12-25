@@ -389,6 +389,22 @@ pub(crate) fn inserted(vm: &mut Vm, h: &Host, doc: u32, nodes: &[NodeId], descen
     }
 }
 
+/// A `<source>` moved within the document (`moveBefore()`): past the others, it is after the
+/// point resource selection has come to (HTML §4.8.11.5 step 9 "pointer"), so it is tried
+/// (again).
+pub(crate) fn source_moved(vm: &mut Vm, h: &Host, node: NodeRef) -> JsResult<()> {
+    let media = with_doc(vm, h, node.doc, |d| {
+        let mut after = std::iter::successors(d.next_sibling(node.id), |&n| d.next_sibling(n));
+        let last = d.is_html(node.id, "source") && !after.any(|n| d.is_html(n, "source"));
+        d.parent(node.id).filter(|&p| last && is_media(d, p))
+    })?;
+    if let Some(id) = media {
+        with_state(vm, h, node.with(id), |s| s.tried.retain(|&t| t != node.id))?;
+        inserted(vm, h, node.doc, &[node.id], false);
+    }
+    Ok(())
+}
+
 /// HTML §4.8.11.8: when a media element is removed from a document, after a stable state,
 /// if it's still not in a document, the internal pause steps run.
 pub(crate) fn removed(vm: &mut Vm, h: &Host, node: NodeRef) -> JsResult<()> {

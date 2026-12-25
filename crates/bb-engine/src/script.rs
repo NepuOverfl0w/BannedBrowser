@@ -589,6 +589,9 @@ impl bb_webapi::Embedder for PageEmbedder {
         let ctx = self.document_cookie_context();
         self.client.cookies().store(&self.page_url, cookie, &ctx);
     }
+    fn background_scripts(&self) -> bool {
+        true
+    }
     fn poll_fetches(&self) -> Vec<(u64, Result<bb_webapi::net::HttpResponse, String>)> {
         self.done_rx.try_iter().collect()
     }

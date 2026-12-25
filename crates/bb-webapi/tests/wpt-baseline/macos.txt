@@ -3942,10 +3942,6 @@ hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: self must inherit 
 hr-time/raf-coarsened-time.https.html	*
 html/browsers/browsing-the-web/navigating-across-documents/refresh/subresource.any.js	Refresh does not affect Image.
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
-html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
-html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
-html/browsers/history/the-history-interface/007.html	popstate event should not fire after onload fires
-html/browsers/history/the-history-interface/007.html	the correct state should be restored when navigating during initial load
 html/browsers/history/the-history-interface/history-state-after-bfcache.window.js	history-state-after-bfcache
 html/browsers/history/the-history-interface/history_go_too_many_calls.optional.html	history go too many calls
 html/browsers/history/the-history-interface/history_go_undefined.html	history.forward() with session history
@@ -8645,85 +8641,6 @@ html/dom/reflection-metadata.html	style.nonce: IDL set to object "test-toString"
 html/dom/reflection-metadata.html	style.nonce: IDL set to object "test-valueOf"
 html/dom/reflection-metadata.html	style.nonce: IDL set to true
 html/dom/reflection-metadata.html	style.nonce: IDL set to undefined
-html/dom/render-blocking/element-render-blocking-002.html	blocking defers until needed element is parsed
-html/dom/render-blocking/element-render-blocking-004.html	removing link in the head makes it no longer blocking
-html/dom/render-blocking/element-render-blocking-005.html	removing 'blocking' makes it no longer blocking
-html/dom/render-blocking/element-render-blocking-007.html	link with non-matching media has no effect
-html/dom/render-blocking/element-render-blocking-009.html	changing media to non-matching makes it non blocking
-html/dom/render-blocking/element-render-blocking-010.html	changing rel to non-expect makes it non blocking
-html/dom/render-blocking/element-render-blocking-013.html	removing href makes it no longer blocking
-html/dom/render-blocking/element-render-blocking-014.html	link in the body has no effect
-html/dom/render-blocking/element-render-blocking-015.html	removing link the body makes it non blocking
-html/dom/render-blocking/element-render-blocking-016.html	removing 'blocking' in the body makes it non blocking
-html/dom/render-blocking/element-render-blocking-017.html	adding 'blocking=render' in the body has no effect
-html/dom/render-blocking/element-render-blocking-018.html	changing media to matching in the body has no effect
-html/dom/render-blocking/element-render-blocking-019.html	changing media to non-matching in the body makes it non blocking
-html/dom/render-blocking/element-render-blocking-020.html	changing rel to non-expect in the body makes it non blocking
-html/dom/render-blocking/element-render-blocking-021.html	changing rel to expect in the body has no effect
-html/dom/render-blocking/element-render-blocking-022.html	adding href in the body has no effect
-html/dom/render-blocking/element-render-blocking-023.html	removing href in the body makes it non blocking
-html/dom/render-blocking/element-render-blocking-025.html	adding an id in the body satisfies render block
-html/dom/render-blocking/element-render-blocking-026.html	removing id after it was renderer keeps render block satisfied
-html/dom/render-blocking/element-render-blocking-028.html	removing some links but not all keeps at least the matching link blocking
-html/dom/render-blocking/element-render-blocking-029.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-030.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-031.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-032.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-033.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-034.html	relative URLs that match this document are OK
-html/dom/render-blocking/element-render-blocking-035.html	relative URLs that match this document are OK, regarless of <base>
-html/dom/render-blocking/element-render-blocking-036.html	link URLs are relative to base URL, not to document URL
-html/dom/render-blocking/element-render-blocking-037.html	relative URLs that match this document are OK, regarless of <base>
-html/dom/render-blocking/element-render-blocking-038.html	link rel=expect: only connected elements are eligible
-html/dom/render-blocking/element-render-blocking-040.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-041.html	blocking defers frames until full parsing
-html/dom/render-blocking/element-render-blocking-042.html	an element inserted from a task, not from a parser-inserted script, unblocks rendering
-html/dom/render-blocking/element-render-blocking-form-stack-removal.html?misnested	A form removed from the parser stack satisfies rel=expect
-html/dom/render-blocking/element-render-blocking-form-stack-removal.html?nested	A form removed from the parser stack satisfies rel=expect
-html/dom/render-blocking/expect-parser-associated-form.html	*
-html/dom/render-blocking/expect-parser-associated-form.html	A parser-inserted flag must not skip internal resource link processing on insertion
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	*
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted async module script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted async module script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted async script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted defer script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted defer script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted module script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	parser-inserted module script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted module script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted module script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted script should eventually be loaded and evaluated
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted sync script is not implicitly render-blocking
-html/dom/render-blocking/non-render-blocking-scripts.optional.html	script-inserted sync script should eventually be loaded and evaluated
-html/dom/render-blocking/parser-inserted-async-script.html	*
-html/dom/render-blocking/parser-inserted-async-script.html	Parser-inserted render-blocking async script is evaluated
-html/dom/render-blocking/parser-inserted-async-script.html	Rendering is blocked before render-blocking resources are loaded
-html/dom/render-blocking/parser-inserted-style-element.html	Render-blocking stylesheet is applied
-html/dom/render-blocking/remove-attr-style-keeps-blocking.html	Render-blocking stylesheet is applied
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	*
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of parser-inserted async module script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of parser-inserted async script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of parser-inserted defer script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of parser-inserted module script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of script-inserted inline style should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of script-inserted module script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of script-inserted script should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Loading of script-inserted stylesheet link should eventually succeed
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted async module script is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted defer script is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on parser-inserted module script is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted inline style is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted module script is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted script is cancellable
-html/dom/render-blocking/remove-attr-unblocks-rendering.optional.html	Render-blocking on script-inserted stylesheet link is cancellable
-html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on parser-inserted async module script is cancellable
-html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on parser-inserted defer script is cancellable
-html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on parser-inserted module script is cancellable
-html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on script-inserted module script is cancellable
-html/dom/render-blocking/remove-element-unblocks-rendering.optional.html	Render-blocking on script-inserted script is cancellable
-html/dom/render-blocking/remove-pending-async-render-blocking-script.html	Removed render-blocking script should not indefinitely block rendering
-html/dom/render-blocking/script-inserted-style-element.html	Render-blocking stylesheet is applied
 html/dom/self-origin.sub.html	Should have the right origin for IDN subframe after setting document.domain
 html/dom/self-origin.sub.html	Should have the right origin for cross-origin subframe after setting document.domain
 html/dom/self-origin.sub.html	Should have the right origin for sandboxed iframe
@@ -9109,8 +9026,6 @@ html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface'
 html/semantics/document-metadata/the-base-element/base_about_blank.html	base element in about:blank document should resolve against its fallback base URI
 html/semantics/document-metadata/the-base-element/base_multiple.html	The attributes of the a element must be affected by the first base element
 html/semantics/document-metadata/the-base-element/base_srcdoc.html	base element in srcdoc document should resolve against its fallback base URI
-html/semantics/document-metadata/the-link-element/document-without-browsing-context.html	Create a document, adopt the node
-html/semantics/document-metadata/the-link-element/document-without-browsing-context.html	Create a stylesheet in innerHTML document
 html/semantics/document-metadata/the-link-element/link-load-error-events.html	Fast successful import, slow failing import
 html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of import of non-CSS stylesheet
 html/semantics/document-metadata/the-link-element/link-load-error-events.html	Import of import of nonexistent stylesheet
@@ -9131,7 +9046,6 @@ html/semantics/document-metadata/the-link-element/link-load-event-alt-001.html	l
 html/semantics/document-metadata/the-link-element/link-load-event-alt-002.html	*
 html/semantics/document-metadata/the-link-element/link-load-event-alt-002.html	link-load-event-alt-002
 html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'href' attribute, if its value never changes
-html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'media' attribute, if its value never changes
 html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'rel' attribute, if its value never changes
 html/semantics/document-metadata/the-link-element/link-multiple-load-events.html	<link> cannot request the same resource twice by touching the 'type' attribute, if its value never changes
 html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html	data: URL stylesheet with text/css loads in quirks mode
@@ -9460,25 +9374,11 @@ html/semantics/embedded-content/media-elements/loading-the-media-resource/resour
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-remove-addEventListener.html	removing the candidate source, addEventListener
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-remove-onerror.html	removing the candidate source, onerror
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-currentSrc.html	*
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html	invoking resource selection with new Audio(src)
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source-networkState.html	NOT invoking resource selection by inserting <source> when networkState is not NETWORK_EMPTY
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source-not-in-document.html	invoking resource selection by inserting <source> in video not in a document
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-insert-source.html	invoking resource selection by inserting <source>
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-audio.html	invoking resource selection by moving <source> (audio element)
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-not-in-document.html	invoking resource selection by moving <source> in video not in a document
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source-same-parent.html	invoking resource selection by moving <source> within the same media element
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-move-source.html	invoking resource selection by moving <source>
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-pause-networkState.html	NOT invoking resource selection with pause() when networkState is not NETWORK_EMPTY
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-remove-from-document-networkState.html	NOT invoking resource selection with implicit pause() when networkState is not NETWORK_EMPTY
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-set-src-not-in-document.html	invoking load by setting src on video not in a document
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-set-src.html	invoking load by setting src
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-control.html	pointer updates (control test)
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-br.html	pointer updates (adding br elements)
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-source.html	pointer updates (adding source elements)
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-insert-text.html	pointer updates (adding text nodes)
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-source-after.html	pointer updates (removing source element after pointer)
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-source.html	pointer updates (removing source elements)
-html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-pointer-remove-text.html	pointer updates (removing text nodes)
 html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-source-media.html	the <source> media attribute
 html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=audio	cross-origin direct: audio elements in hidden iframes shouldn't be allowed to play (visibility=display)
 html/semantics/embedded-content/media-elements/media-playback-while-not-visible-permission-policy/cant-play-if-hidden.tentative.sub.html?origin=cross-origin&frame=direct&visibility=display&media=video	cross-origin direct: video elements in hidden iframes shouldn't be allowed to play (visibility=display)
@@ -11246,25 +11146,13 @@ html/webappapis/animation-frames/callback-cross-realm-report-exception.html	requ
 html/webappapis/animation-frames/callback-invoked.html	requestAnimationFrame callback is invoked at least once before the timeout
 html/webappapis/animation-frames/cancel-pending.html	cancelAnimationFrame cancels a pending animation frame callback
 html/webappapis/animation-frames/no-interference-timers.html	Animation frame IDs must be unaffected by timer IDs
-html/webappapis/dynamic-markup-insertion/closing-the-input-stream/document-close-with-pending-script.html	*
-html/webappapis/dynamic-markup-insertion/closing-the-input-stream/document-close-with-pending-script.html	document.close called while a script is pending
 html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): image document
 html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): text document
 html/webappapis/dynamic-markup-insertion/document-write/contentType.window.js	document.write(): video document
-html/webappapis/dynamic-markup-insertion/document-write/iframe_005.html	document.write external script into iframe write back into parent
 html/webappapis/dynamic-markup-insertion/document-write/module-static-import.html	document.write in an imported module
 html/webappapis/dynamic-markup-insertion/document-write/module-tla-immediate-promise.html	document.write in an imported module
 html/webappapis/dynamic-markup-insertion/document-write/module-tla-promise.html	document.write in an imported module
 html/webappapis/dynamic-markup-insertion/document-write/module.html	document.write in a module
-html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for async script element
-html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for classic script element
-html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for defer script element
-html/webappapis/dynamic-markup-insertion/document-write/mutation-observer.html	Mutation observer for module script element
-html/webappapis/dynamic-markup-insertion/document-write/script_005.html	document.write external script
-html/webappapis/dynamic-markup-insertion/document-write/script_006.html	document.write external script followed by internal script
-html/webappapis/dynamic-markup-insertion/document-write/script_010.html	document.write external script tokenizer order
-html/webappapis/dynamic-markup-insertion/document-write/script_011.html	document.write external script that document.writes external script
-html/webappapis/dynamic-markup-insertion/document-write/script_012.html	document.write external script tokenizer order
 html/webappapis/dynamic-markup-insertion/document-write/write-active-document.html	document.write only writes to active documents
 html/webappapis/dynamic-markup-insertion/html-unsafe-methods/Document-parseHTMLUnsafe-style-attribute.html	Parsing of invalid style attribute
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/006.html	Cancelling error after document.open
@@ -11438,7 +11326,6 @@ html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disall
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection event should be muted for cross-origin non-CORS script
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection should be muted if the rejected promise is handled in cross-origin non-CORS script
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/disallow-crossorigin.html	Promise rejection should be muted if the rejected promise is handled in unhandledrejection event handler in cross-origin non-CORS script
-html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-event-during-parse.html	Promise rejection during initial parsing of document
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	*
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	delayed handling: promise is created in iframe and being rejected elsewhere
 html/webappapis/scripting/processing-model-2/unhandled-promise-rejections/promise-rejection-events-iframe.html	unhandledrejection: promise is created in iframe and being rejected elsewhere
@@ -11500,32 +11387,43 @@ html/webappapis/timers/setinterval-cross-realm-callback-report-exception.html	wi
 html/webappapis/timers/settimeout-cross-realm-callback-report-exception.html	window.setTimeout() reports the exception from its callback in the callback's global object
 html/webappapis/timers/settimeout-detached-iframe.html	setTimeout() on a detached iframe's window does not throw and its callback never runs
 html/webappapis/update-rendering/child-document-raf-order.html	Ordering of steps in "Update the Rendering" - child document requestAnimationFrame order
-import-maps/bare-specifiers.sub.html	*
+import-maps/bare-specifiers.sub.html	bare/bare: dynamic import (from module)
+import-maps/bare-specifiers.sub.html	bare/bare: dynamic import (from text/javascript)
+import-maps/bare-specifiers.sub.html	bare/cross-origin-bare: dynamic import (from module)
+import-maps/bare-specifiers.sub.html	bare/cross-origin-bare: dynamic import (from text/javascript)
+import-maps/bare-specifiers.sub.html	bare/to-data: dynamic import (from module)
+import-maps/bare-specifiers.sub.html	bare/to-data: dynamic import (from text/javascript)
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL before mapping violates CSP (but not the URL after mapping)
 import-maps/csp/applied-to-target.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
 import-maps/csp/applied-to-target.sub.html	The URL before mapping violates CSP (but not the URL after mapping)
 import-maps/csp/hash-failure.html	Importmap should not be accepted due to wrong hash
 import-maps/csp/nonce-failure.html	Importmap should be rejected due to nonce
-import-maps/data-url-specifiers.sub.html	*
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:cross-origin-foo'): dynamic import (from module)
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:cross-origin-foo'): dynamic import (from text/javascript)
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:foo'): dynamic import (from module)
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:foo'): dynamic import (from text/javascript)
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:to-data'): dynamic import (from module)
+import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:to-data'): dynamic import (from text/javascript)
 import-maps/dynamic-integrity.html	Bare specifier script was not loaded, as it failed its integrity check
 import-maps/dynamic-integrity.html	Script imported inside an event handler was not loaded as its integrity check failed
 import-maps/dynamic-integrity.html	Script with no import definition was not loaded, as it failed its integrity check
 import-maps/dynamic-integrity.html	script was not loaded, as its resolved URL failed its integrity check
-import-maps/http-url-like-specifiers.sub.html	*
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=cross-origin-foo: dynamic import (from module)
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=cross-origin-foo: dynamic import (from text/javascript)
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=foo: dynamic import (from module)
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=foo: dynamic import (from text/javascript)
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=to-data: dynamic import (from module)
 import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=to-data: dynamic import (from text/javascript)
-import-maps/import-maps-base-url.sub.html	*
+import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from module)
+import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from module) with inject <base>
+import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from text/javascript)
+import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from text/javascript) with inject <base>
+import-maps/import-maps-base-url.sub.html	bare/bare: static import with inject <base>
 import-maps/multiple-import-maps/resolution-consistency-in-module-tree-inline.html	Module tree that started to download before a new import map should still take it into account
-import-maps/multiple-import-maps/resolution-consistency-in-module-tree.html	Module tree that started to download before a new import map should still take it into account
 import-maps/no-referencing-script-integrity.html	Script was not loaded as its integrity check failed
 import-maps/nonimport-integrity.html	Modulepreload was not loaded as its bad integrity attribute was not ignored
 import-maps/nonimport-integrity.html	Modulepreload was not loaded as its integrity check was not ignored
-import-maps/nonimport-integrity.html	Script was not loaded as its bad integrity attribute was not overridden
 import-maps/nonimport-integrity.html	Script was not loaded as its integrity check was not ignored
 import-maps/static-integrity.html	HTML-based module script did not load as its integrity check failed.
 import-maps/static-integrity.html	Static script did not load as it failed its integrity check
@@ -11853,7 +11751,6 @@ resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 200 st
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 204 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 205 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin iframe that doesn't comply with CSP attribute gets reported
-resource-timing/iframe-sequence-of-events.html	A iframe should report its RT entry when the response is done and before it is completely loaded
 resource-timing/initiator-type/audio.html	The initiator type for <audio src> without 'type' attribute must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/mpeg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/ogg' must be 'audio'
@@ -11874,10 +11771,8 @@ resource-timing/initiator-type/style.html	The initiator type for 'cursor' attrib
 resource-timing/initiator-type/style.html	The initiator type for 'list-style-image' attributes in <style> elements must be 'css'
 resource-timing/initiator-type/svg.html	The initiator type for <image> in an <svg> must be 'image'
 resource-timing/initiator-type/svg.html	The initiator type for <use> in an <svg> must be 'other'
-resource-timing/initiator-type/video.html	*
 resource-timing/initiator-type/video.html	The initiator type for <source src> with type="video/mp4" must be 'video'
 resource-timing/initiator-type/video.html	The initiator type for <source src> with type="video/webm" must be 'video'
-resource-timing/initiator-type/video.html	The initiator type for <track src> must be 'track'
 resource-timing/initiator-type/video.html	The initiator type for <video poster> must be 'video'
 resource-timing/initiator-type/video.html	The initiator type for <video src> must be 'video'
 resource-timing/initiator-type/workers.html	The initiator type for classic worker must be 'other'
@@ -11913,9 +11808,6 @@ resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd object f
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO'd synchronous xhr from remote origin. Make sure nextHopProtocol is not the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less object from remote origin. Make sure nextHopProtocol is the empty string.
 resource-timing/nextHopProtocol-is-tao-protected.https.html	Fetch TAO-less synchronous xhr from remote origin. Make sure nextHopProtocol is the empty string.
-resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached @import children of cross-origin stylesheets are not in the timeline
-resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached cross-origin @import children of same-origin stylesheets are in the timeline
-resource-timing/no-entries-for-cached-import-of-cross-origin-css.html	Cached same-origin @import children of same-origin stylesheets are in the timeline
 resource-timing/object-not-found-adds-entry.html	Verify that a 200 null-typed object emits an entry.
 resource-timing/object-not-found-adds-entry.html	Verify that a 404 img-typed object emits an entry.
 resource-timing/object-not-found-adds-entry.html	Verify that a 404 null-typed object emits an entry.
@@ -12070,38 +11962,6 @@ resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url
 resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url for blue.png?label=initiator initiatorUrl from style sheet must be 'http://web-platform.test:8000/resource-timing/resources/nested-initiator.css'
 resource-timing/tentative/initiator-url/stylesheet-static.html	The initiator Url for resource_timing_test0.css?label=initiator initiatorUrl from style sheet must be 'http://web-platform.test:8000/resource-timing/resources/nested-initiator.css'
 resource-timing/tentative/initiator-url/xml-http-request.html	The initiator Url for /images/blue.png?initiator_url_xmlhttprequest initiatorUrl from XMLHttpRequest() must be 'http://web-platform.test:8000/resource-timing/tentative/initiator-url/xml-http-request.html'
-resource-timing/test_resource_timing.html	*
-resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (link)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (script)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (link)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (script)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (link)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (script)
-resource-timing/test_resource_timing.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
-resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
-resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
-resource-timing/test_resource_timing.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	*
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (link)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (script)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct name, initiatorType, startTime, and duration (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (link)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (script)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct network transfer attributes (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (link)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (script)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct order of timing attributes (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (link)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (script)
-resource-timing/test_resource_timing.https.html	PerformanceEntry has correct protocol attribute (xmlhttprequest)
-resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (link)
-resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (script)
-resource-timing/test_resource_timing.https.html	window.performance.getEntriesByName() and window.performance.getEntriesByNameType() return same data (xmlhttprequest)
 resource-timing/workerStart-tao-protected.https.html	A resource from a cross-origin service worker must expose workerStart when there is a TAO match
 resource-timing/worklet-rt-entries.https.html	Worklets should generate Resource Timing Entries
 server-timing/idlharness.https.any.js	PerformanceResourceTiming interface: attribute workerCacheLookupStart
@@ -12204,7 +12064,6 @@ service-workers/service-worker/controlled-iframe-postMessage.https.html	Verify f
 service-workers/service-worker/controller-on-disconnect.https.html	controller is cleared on disconnected window
 service-workers/service-worker/credentials.https.html	Imported script should have credentials
 service-workers/service-worker/credentials.https.html	Module with an imported statement should not have credentials
-service-workers/service-worker/css-sw-same-origin-substitution.https.html	SW same-origin substitution for a cross-origin CSS request must not taint the stylesheet
 service-workers/service-worker/data-iframe.html	navigator.serviceWorker is not available in a data: iframe
 service-workers/service-worker/dedicated-worker-service-worker-interception.https.html	Dynamic import should be intercepted by a service worker.
 service-workers/service-worker/dedicated-worker-service-worker-interception.https.html	Static import should be intercepted by a service worker.
@@ -12333,7 +12192,6 @@ service-workers/service-worker/fetch-request-css-base-url.https.html	base URL wh
 service-workers/service-worker/fetch-request-css-base-url.https.html	base URL when service worker does respondWith(new Response()).
 service-workers/service-worker/fetch-request-css-base-url.https.html	cleanup global state
 service-workers/service-worker/fetch-request-css-cross-origin.https.html	MIME checking of CSS resources fetched via service worker when Content-Type is not set.
-service-workers/service-worker/fetch-request-css-cross-origin.https.html	Same-origin policy for access to CSS resources fetched via service worker
 service-workers/service-worker/fetch-request-css-images.https.html	*
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image (backgroundImage).
 service-workers/service-worker/fetch-request-css-images.https.html	Verify FetchEvent for css image (shapeOutside).
@@ -12344,6 +12202,8 @@ service-workers/service-worker/fetch-request-redirect.https.html	Normal audio re
 service-workers/service-worker/fetch-request-redirect.https.html	Redirected audio resource should be loaded. - default
 service-workers/service-worker/fetch-request-redirect.https.html	Redirected iframe loading with Request.redirect=follow should fail. - default
 service-workers/service-worker/fetch-request-resources.https.html	*
+service-workers/service-worker/fetch-request-resources.https.html	Module Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test_module)
+service-workers/service-worker/fetch-request-resources.https.html	Module Script load (url:https://web-platform.test:8443/service-workers/service-worker/resources/sample?test_modulepreload)
 service-workers/service-worker/fetch-request-resources.https.html	Verify FetchEvent for resources.
 service-workers/service-worker/fetch-request-xhr-sync-error.https.window.js	Verify synchronous XMLHttpRequest always throws a NetworkError for ReadableStream errors
 service-workers/service-worker/fetch-request-xhr-sync-on-worker.https.html	*
@@ -12482,12 +12342,6 @@ service-workers/service-worker/performance-timeline.https.html	Resource Timing
 service-workers/service-worker/performance-timeline.https.html	empty service worker fetch event included in performance timings
 service-workers/service-worker/postmessage-blob-url.https.html	*
 service-workers/service-worker/postmessage-blob-url.https.html	postMessage Blob URL to a ServiceWorker
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	*
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after DOMContentLoaded event.
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after calling startMessages().
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	Messages from ServiceWorker to Client only received after setting onmessage.
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	Microtasks run before dispatching messages after calling startMessages().
-service-workers/service-worker/postmessage-to-client-message-queue.https.html	Microtasks run before dispatching messages after setting onmessage.
 service-workers/service-worker/ready.https.window.js	*
 service-workers/service-worker/ready.https.window.js	access ready after it has been resolved
 service-workers/service-worker/ready.https.window.js	ready after a longer matched registration registered

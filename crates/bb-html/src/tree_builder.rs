@@ -456,6 +456,25 @@ impl TreeBuilder {
         None
     }
 
+    /// Whether the parser hasn't come to the body yet (HTML §13.2.6.4.1 to §13.2.6.4.6).
+    pub fn before_body(&self) -> bool {
+        let mode = if self.mode == M::Text { self.original_mode } else { self.mode };
+        matches!(
+            mode,
+            M::Initial | M::BeforeHtml | M::BeforeHead | M::InHead | M::InHeadNoscript | M::AfterHead
+        )
+    }
+
+    /// The end of the parser's input so far.
+    pub fn input_end(&self) -> usize {
+        self.tokenizer.input_end()
+    }
+
+    /// Whether `n` is on the stack of open elements (HTML §13.2.4.2).
+    pub fn is_open(&self, n: NodeId) -> bool {
+        self.open.contains(&n)
+    }
+
     /// Parse tokens until the tokenizer has passed `end` (the end of text `document.write`
     /// inserted), or until a pause as in [`TreeBuilder::pump`].
     pub fn pump_until(&mut self, end: usize) -> Option<Pause> {

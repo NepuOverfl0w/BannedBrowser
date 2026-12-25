@@ -3,7 +3,7 @@
 
 use super::super::heap::*;
 use super::super::realm::{self, accessor, method, method_sym};
-use super::super::regex::{Flags, Regex};
+use super::super::regex::{Captures, Exhausted, Flags, Regex};
 use super::super::value::{js_str, to_rust, JsString, PropKey, Value};
 use super::super::{JsResult, Vm};
 use std::rc::Rc;
@@ -119,6 +119,20 @@ impl Vm {
         self.realm.regexp_statics = Some(Box::new(st));
     }
 
+    /// Run the matcher on the script's fuel, if it has a limit.
+    fn regexp_steps<T>(&mut self, f: impl FnOnce(&mut u64) -> Result<T, Exhausted>) -> JsResult<T> {
+        let mut budget = self.fuel.unwrap_or(u64::MAX / 2).max(1);
+        let before = budget;
+        let res = f(&mut budget);
+        if let Some(f) = &mut self.fuel {
+            *f = f.saturating_sub(before - budget);
+        }
+        res.map_err(|_| {
+            self.terminated = true;
+            Value::str("execution terminated: regular expression ran out of steps")
+        })
+    }
+
     /// RegExpBuiltinExec (§22.2.7.2).
     fn regexp_builtin_exec(&mut self, r: ObjRef, s: &JsString) -> JsResult<Value> {
         let (_, flags, m) = data(self, &Value::Object(r)).expect("regexp");
@@ -127,37 +141,21 @@ impl Vm {
         let global = has(&flags, 'g');
         let sticky = has(&flags, 'y');
         let indices = has(&flags, 'd');
-        let full = has(&flags, 'u') || has(&flags, 'v');
         if !global && !sticky {
             last = 0.0;
         }
-        let caps = loop {
-            if last > s.len() as f64 {
-                if global || sticky {
-                    self.set_or_throw(r, PropKey::lit("lastIndex"), Value::Number(0.0))?;
-                }
-                return Ok(Value::Null);
+        let found = if last > s.len() as f64 {
+            None
+        } else if sticky {
+            self.regexp_steps(|b| m.match_at(s, last as usize, b))?
+        } else {
+            self.regexp_steps(|b| m.search(s, last as usize, b))?.map(|(_, caps)| caps)
+        };
+        let Some(caps) = found else {
+            if global || sticky {
+                self.set_or_throw(r, PropKey::lit("lastIndex"), Value::Number(0.0))?;
             }
-            let mut budget = self.fuel.unwrap_or(u64::MAX / 2).max(1);
-            let before = budget;
-            let res = m.match_at(s, last as usize, &mut budget);
-            if let Some(f) = &mut self.fuel {
-                *f = f.saturating_sub(before - budget);
-            }
-            match res {
-                Err(_) => {
-                    self.terminated = true;
-                    return Err(Value::str("execution terminated: regular expression ran out of steps"));
-                }
-                Ok(Some(c)) => break c,
-                Ok(None) => {
-                    if sticky {
-                        self.set_or_throw(r, PropKey::lit("lastIndex"), Value::Number(0.0))?;
-                        return Ok(Value::Null);
-                    }
-                    last = advance(s, last, full);
-                }
-            }
+            return Ok(Value::Null);
         };
         let (start, end) = caps[0].unwrap_or((last as usize, last as usize));
         if global || sticky {
@@ -477,13 +475,145 @@ fn match_string(vm: &mut Vm, res: &Value) -> JsResult<JsString> {
     vm.to_string(&v)
 }
 
+/// Whether script can't observe how `rx` is read and run: a RegExp of this realm with no
+/// own properties but a writable, numeric `lastIndex`, whose prototype still has the
+/// original `exec`, `flags` and flag accessors. Then the results of RegExpExec needn't be
+/// made into arrays and read back.
+fn plain(vm: &Vm, rx: ObjRef) -> bool {
+    let o = vm.heap.obj(rx);
+    let proto = vm.realm.regexp_proto;
+    let Kind::RegExp(d) = &o.kind else { return false };
+    if d.realm != vm.cur_realm || o.proto != Some(proto) || o.props.len() != 1 {
+        return false;
+    }
+    let last = o.props.get(&PropKey::lit("lastIndex"));
+    if !last.is_some_and(|p| p.writable && matches!(p.slot, Slot::Data(Value::Number(_)))) {
+        return false;
+    }
+    let props = &vm.heap.obj(proto).props;
+    let originals = &vm.realm.regexp_originals;
+    !originals.is_empty()
+        && originals.iter().all(|(i, k, f)| {
+            props.at(*i, k).is_some_and(|p| match &p.slot {
+                Slot::Data(Value::Object(o)) => o == f,
+                Slot::Accessor(Some(o), _) => o == f,
+                _ => false,
+            })
+        })
+}
+
+/// Remember %RegExp.prototype%'s original members for `plain`.
+fn note_originals(vm: &mut Vm, rp: ObjRef) {
+    let names = [
+        "exec",
+        "flags",
+        "hasIndices",
+        "global",
+        "ignoreCase",
+        "multiline",
+        "dotAll",
+        "unicode",
+        "unicodeSets",
+        "sticky",
+    ];
+    let props = &vm.heap.obj(rp).props;
+    vm.realm.regexp_originals = names
+        .into_iter()
+        .filter_map(|n| {
+            let k = PropKey::named(n);
+            let f = match props.get(&k)?.slot {
+                Slot::Data(Value::Object(o)) | Slot::Accessor(Some(o), _) => o,
+                _ => return None,
+            };
+            Some((props.index_of(&k)?, k, f))
+        })
+        .collect();
+}
+
+/// `symbol_replace` for a `plain` RegExp that isn't sticky and has no named groups: the
+/// same matches, without a result array for each.
+fn replace_plain(
+    vm: &mut Vm,
+    rx: ObjRef,
+    m: &Regex,
+    global: bool,
+    s: JsString,
+    rv: Value,
+) -> JsResult<Value> {
+    let functional = vm.is_callable(&rv);
+    let repl_str = if functional { js_str("") } else { vm.to_string(&rv)? };
+    // Converting the replacement may have run script.
+    if !plain(vm, rx) {
+        return replace_with(vm, rx, s, rv, repl_str);
+    }
+    let mut found: Vec<Captures> = Vec::new();
+    let mut last = 0;
+    while let Some((start, caps)) = vm.regexp_steps(|b| m.search(&s, last, b))? {
+        let end = caps[0].map_or(start, |c| c.1);
+        last = if end == start { advance(&s, end as f64, m.unicode()) as usize } else { end };
+        found.push(caps);
+        if !global {
+            break;
+        }
+    }
+    if let Some(caps) = found.last() {
+        let (start, end) = caps[0].unwrap_or_default();
+        vm.update_legacy_statics(rx, &s, start, end, caps);
+    }
+    if global {
+        // The search that found nothing more (§22.2.7.2 step 13.a.i).
+        set_last_index(vm, rx, 0.0)?;
+    }
+    if found.is_empty() {
+        return Ok(Value::String(s));
+    }
+    let mut out: Vec<u16> = Vec::with_capacity(s.len());
+    let mut next = 0;
+    for caps in found {
+        let (start, end) = caps[0].unwrap_or_default();
+        let matched: JsString = s[start..end].into();
+        let groups: Vec<Value> = caps[1..]
+            .iter()
+            .map(|c| c.map_or(Value::Undefined, |(a, b)| Value::String(s[a..b].into())))
+            .collect();
+        out.extend_from_slice(&s[next..start]);
+        if functional {
+            let mut args = Vec::with_capacity(groups.len() + 3);
+            args.push(Value::String(matched));
+            args.extend(groups);
+            args.push(Value::Number(start as f64));
+            args.push(Value::String(s.clone()));
+            let v = vm.call(&rv, Value::Undefined, args)?;
+            out.extend_from_slice(&vm.to_string(&v)?);
+        } else {
+            out.extend(substitution(vm, &matched, &s, start, &groups, &Value::Undefined, &repl_str)?);
+        }
+        next = end;
+    }
+    out.extend_from_slice(&s[next..]);
+    Ok(Value::String(out.into()))
+}
+
 /// RegExp.prototype[@@replace] (§22.2.6.11).
 fn symbol_replace(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let rx = this_obj(vm, &c.this)?;
     let s = vm.to_string(&c.arg(0))?;
     let rv = c.arg(1);
+    if plain(vm, rx) {
+        if let Some((_, flags, m)) = data(vm, &c.this) {
+            if !has(&flags, 'y') && m.names.is_empty() {
+                return replace_plain(vm, rx, &m, has(&flags, 'g'), s, rv);
+            }
+        }
+    }
+    let repl_str = if vm.is_callable(&rv) { js_str("") } else { vm.to_string(&rv)? };
+    replace_with(vm, rx, s, rv, repl_str)
+}
+
+/// `symbol_replace` from step 7 on: `rv` is the replacement, `repl_str` its string if it
+/// isn't callable.
+fn replace_with(vm: &mut Vm, rx: ObjRef, s: JsString, rv: Value, repl_str: JsString) -> JsResult<Value> {
     let functional = vm.is_callable(&rv);
-    let repl_str = if functional { js_str("") } else { vm.to_string(&rv)? };
     let flags = get_string(vm, rx, "flags")?;
     let global = has(&flags, 'g');
     let full = has(&flags, 'u') || has(&flags, 'v');
@@ -580,6 +710,42 @@ fn symbol_split(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     }
     let size = s.len();
     let (mut p, mut q) = (0usize, 0usize);
+    // Script can't observe a splitter that our own constructor made: search for the matches
+    // instead of trying the sticky splitter at each position.
+    if ctor.as_object() == Some(rc) && plain(vm, sp) {
+        if let Some((_, _, m)) = data(vm, &Value::Object(sp)) {
+            let mut found = None;
+            while q < size {
+                let Some((at, caps)) = vm.regexp_steps(|b| m.search(&s, q, b))? else { break };
+                if at >= size {
+                    break;
+                }
+                let e = caps[0].map_or(at, |c| c.1);
+                found = Some((at, e, caps));
+                if e == p {
+                    q = advance(&s, at as f64, full) as usize;
+                    continue;
+                }
+                out.push(Value::String(s[p..at].into()));
+                let caps = &found.as_ref().expect("just set").2;
+                for c in caps[1..].iter().take((lim as usize).saturating_sub(out.len())) {
+                    out.push(c.map_or(Value::Undefined, |(a, b)| Value::String(s[a..b].into())));
+                }
+                if out.len() as u32 == lim {
+                    break;
+                }
+                p = e;
+                q = e;
+            }
+            if let Some((at, e, caps)) = found {
+                vm.update_legacy_statics(sp, &s, at, e, &caps);
+            }
+            if out.len() as u32 != lim {
+                out.push(Value::String(s[p..].into()));
+            }
+            return Ok(Value::Object(vm.new_array(out)));
+        }
+    }
     while q < size {
         set_last_index(vm, sp, q as f64)?;
         let z = vm.regexp_exec(sp, &s)?;
@@ -773,6 +939,7 @@ pub(super) fn install(vm: &mut Vm) {
         };
     }
     flags!("hasIndices" => 'd', "global" => 'g', "ignoreCase" => 'i', "multiline" => 'm', "dotAll" => 's', "unicode" => 'u', "unicodeSets" => 'v', "sticky" => 'y');
+    note_originals(vm, rp);
 
     let sm = vm.realm.sym_match.clone();
     method_sym(vm, rp, sm, "[Symbol.match]", 1, |vm, c| {
