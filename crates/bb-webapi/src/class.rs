@@ -238,6 +238,7 @@ interfaces! {
     PerformanceNavigation: None;
     PerformanceObserver: None;
     PerformanceObserverEntryList: None;
+    ReportingObserver: None;
     IDBFactory: None;
     IDBRequest: EventTarget;
     IDBOpenDBRequest: IDBRequest;
@@ -550,6 +551,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::EventSource => (crate::eventsource::ctor, 1),
         C::PerformanceMark => (crate::perf::mark_ctor, 1),
         C::PerformanceObserver => (crate::perf::observer_ctor, 1),
+        C::ReportingObserver => (crate::reporting::observer_ctor, 1),
         C::IDBVersionChangeEvent => (crate::events::event_ctor, 1),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
@@ -637,6 +639,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::PerformanceResourceTiming
             | C::PerformanceServerTiming
             | C::PerformanceObserver
+            | C::ReportingObserver
             | C::PerformanceObserverEntryList
             | C::IDBFactory
             | C::IDBRequest
@@ -942,6 +945,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PerformanceTiming => crate::perf::setup_timing(vm, proto),
         C::PerformanceNavigation => crate::perf::setup_navigation(vm, proto, ctor),
         C::PerformanceObserverEntryList => crate::perf::setup_entry_list(vm, proto),
+        C::ReportingObserver => crate::reporting::setup_observer(vm, proto),
         C::IDBFactory => crate::idb::setup_factory(vm, proto),
         C::IDBRequest => crate::idb::setup_request(vm, proto),
         C::IDBOpenDBRequest => crate::idb::setup_open_request(vm, proto),

@@ -129,12 +129,43 @@ pub struct NetTiming {
     pub request_start: Option<f64>,
     pub response_start: Option<f64>,
     pub response_end: Option<f64>,
-    /// The body's size as received (before content decoding), and whether it came from
-    /// the HTTP cache.
+    /// The body's size as received (before content decoding).
     pub encoded_body_size: u64,
-    pub from_cache: bool,
+    pub cache: CacheState,
     /// The ALPN protocol ID: "http/1.1", "h2", or "" when unknown.
     pub protocol: String,
+}
+
+/// What the HTTP cache had to do with a response (Fetch §2.2.6 "cache state").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CacheState {
+    /// It came over the network.
+    #[default]
+    Network,
+    /// It came from the cache without a request.
+    Local,
+    /// It came from the cache after the server confirmed it (304 Not Modified).
+    Validated,
+}
+
+impl CacheState {
+    /// PerformanceResourceTiming's deliveryType (Resource Timing §4.3).
+    pub(crate) fn delivery_type(self) -> &'static str {
+        match self {
+            Self::Network => "",
+            Self::Local | Self::Validated => "cache",
+        }
+    }
+
+    /// PerformanceResourceTiming's transferSize for a body of `encoded` bytes: 300 bytes
+    /// stand for the headers, which are all that a 304 response has.
+    pub(crate) fn transfer_size(self, encoded: f64) -> f64 {
+        match self {
+            Self::Network => encoded + 300.0,
+            Self::Local => 0.0,
+            Self::Validated => 300.0,
+        }
+    }
 }
 
 /// A response handed over as it arrives (`WorkerNet::fetch_streaming`): first its head,
@@ -178,6 +209,8 @@ pub enum Pending {
     /// A `<track>` element's WebVTT file, for run `.1` of its loading; `.2`: a CORS request
     /// (its media element has a crossorigin attribute) (HTML §4.8.11.11.2).
     Track(NodeRef, u64, bool),
+    /// Reports sent to the endpoint at this URL (Reporting §3.5.2).
+    Report(Box<Url>),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -1546,6 +1579,27 @@ pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRe
     start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
 }
 
+/// Reporting §3.5.2 "attempt to deliver reports to endpoint" `url`: `body`, the JSON list, in
+/// a request of its own (it isn't the page's: it has no referrer nor timing entry).
+pub(crate) fn start_report(vm: &mut Vm, h: &Host, url: Url, body: Vec<u8>) {
+    let req = HttpRequest {
+        method: "POST".into(),
+        url: url.clone(),
+        headers: vec![("content-type".into(), "application/reports+json".into())],
+        body: Some(body),
+        credentials: credentials_for(h, "same-origin"),
+        allowed_origin: None,
+        redirect: RedirectMode::Follow,
+        cache: CacheMode::Default,
+        referrer: None,
+        referrer_policy: "no-referrer".into(),
+        keepalive: false,
+        site_for_cookies: None,
+    };
+    let id = start(vm, h, req, Pending::Report(Box::new(url)), Value::Undefined);
+    crate::perf::discard_resource(h, id);
+}
+
 pub(crate) fn client_referrer(h: &Host) -> Option<Url> {
     if matches!(crate::frames::origin(h), crate::frames::FrameOrigin::Opaque(_)) {
         return None;
@@ -2134,7 +2188,9 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Image(..) | Pending::Script(..) => {
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
-        Pending::Font(_) => ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h)),
+        Pending::Font(_) | Pending::Report(_) => {
+            ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
+        }
         Pending::Preload(_, _, _, cors, _, _) => (
             if *cors { "cors" } else { "no-cors" }.to_string(),
             RedirectMode::Follow,
@@ -2152,6 +2208,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Font(_) => "font",
         Pending::Style(..) => "style",
         Pending::Track(..) => "track",
+        Pending::Report(_) => "report",
         Pending::Preload(_, _, _, _, destination, _) => destination,
         _ => "",
     };
@@ -2175,6 +2232,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Style(_, _, _, true) => "css",
         Pending::Style(..) => "link",
         Pending::Track(..) => "track",
+        Pending::Report(_) => "other",
         Pending::Preload(_, _, _, _, _, initiator) => initiator,
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
@@ -2182,6 +2240,13 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         if crate::loader::render_blocking(vm, h, *s) {
             crate::perf::set_render_blocking(h, id);
         }
+    }
+    // Fetch §4.1 main fetch: "should request be blocked by Integrity Policy".
+    if crate::integrity_policy::blocked(vm, h, &req.url, destination, mode != "no-cors", &integrity) {
+        h.pending.borrow_mut().insert(id, pending);
+        let error = Err(crate::integrity_policy::BLOCKED.to_string());
+        h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(error)));
+        return id;
     }
     if matches!(req.url.scheme(), "http" | "https") {
         let include = matches!(req.credentials, Credentials::Include);
@@ -2227,7 +2292,9 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(Err(e))));
     } else if bb_url::port::is_bad_port(&req.url) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
-    } else if !crate::service_worker::intercept(h, id, &req, &mode, redirect, destination) {
+    } else if destination == "report"
+        || !crate::service_worker::intercept(h, id, &req, &mode, redirect, destination)
+    {
         // Fetch §4.3 HTTP fetch step 5: Handle Fetch comes first (the bad port check is
         // main fetch's, before it); without a service worker the request goes out.
         network(h, id, req);
@@ -2281,6 +2348,14 @@ fn send(h: &Host, id: u64, mut req: HttpRequest) {
             req.headers.push(("Sec-Fetch-Dest".into(), dest));
         }
     }
+    // Signature-based Integrity §2.2.2: what signatures the request takes.
+    let accept =
+        h.fetch_meta.borrow().get(&id).and_then(|m| crate::integrity::accept_signature(&m.integrity));
+    if let Some(v) = accept {
+        if !req.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("accept-signature")) {
+            req.headers.push(("Accept-Signature".into(), v));
+        }
+    }
     if !h.embedder.start_fetch(id, req.clone()) {
         h.tasks.borrow_mut().push_back(Task::Fetch(id, Box::new(req)));
     }
@@ -2304,7 +2379,9 @@ pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<Http
             state.preflight_allows(&p).map_err(|e| format!("CORS preflight: {e}"))?;
         }
         let resp = fetch_now(vm, h, state.outgoing())?;
+        let signed = crate::integrity::signed(&state.req.method, &state.req.url, &resp, "");
         match state.on_response(resp) {
+            crate::cors::Step::Done(_) if !signed => return Err(crate::integrity::FAILED.into()),
             crate::cors::Step::Done(r) => return *r,
             crate::cors::Step::Redirect => {}
         }
@@ -2701,9 +2778,23 @@ pub fn responded_body(vm: &Vm, bytes: &Value) -> Vec<u8> {
     typed_bytes(vm, bytes)
 }
 
+/// Whether `r`, which came for fetch `id`, has the integrity its own headers assert, and a
+/// signature by a key the request names (`integrity::signed`).
+fn signed(h: &Host, id: u64, r: &HttpResponse) -> bool {
+    let meta = h.fetch_meta.borrow();
+    let metadata = meta.get(&id).map_or("", |m| m.integrity.as_str());
+    match h.requests.borrow().get(&id) {
+        Some(s) => crate::integrity::signed(&s.req.method, &s.req.url, r, metadata),
+        None => crate::integrity::signed("GET", &r.url, r, metadata),
+    }
+}
+
 /// Finish fetch `id` with a service worker's response of type `ty`: the response keeps its
 /// type (Fetch §4.3 HTTP fetch step 5).
 pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, ty: &str) -> JsResult<()> {
+    if !signed(h, id, &resp) {
+        return complete(vm, h, id, Err(crate::integrity::FAILED.to_string()));
+    }
     let opaque = matches!(ty, "opaque" | "opaqueredirect");
     if !opaque {
         // Anything but an opaque response: everything but the fetch() response's type is as
@@ -2801,6 +2892,7 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             };
             crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)
         }
+        Pending::Report(_) => Ok(()),
         // A CORS request's opaque response is a network error, and a no-cors one can't be
         // read: either fails the track (HTML §4.8.11.11.2).
         Pending::Track(n, generation, _) => {
@@ -3030,7 +3122,10 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
     }
     // A preload's final response (before CORS filtering), for the map of preloaded
     // resources.
-    let preloaded = crate::preload::is_preload_fetch(h, id).then(|| result.clone());
+    let mut preloaded = crate::preload::is_preload_fetch(h, id).then(|| result.clone());
+    // Whether the response is what it says it is itself, which only its unfiltered headers
+    // tell (a redirect to follow isn't asked).
+    let signed = result.as_ref().map_or(true, |r| signed(h, id, r));
     // Fetch §4.3 HTTP fetch: the CORS check, then a redirect to follow (sent again from
     // here) or the final response, CORS-filtered for a cors-tainted request.
     let state = h.requests.borrow_mut().remove(&id);
@@ -3067,6 +3162,10 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
     };
     h.keepalive_bytes.borrow_mut().remove(&id);
+    let result = if signed { result } else { result.and(Err(crate::integrity::FAILED.to_string())) };
+    if !signed {
+        preloaded = preloaded.map(|_| Err(crate::integrity::FAILED.to_string()));
+    }
     // Fetch §4.1 main fetch step 22: a response that doesn't match the request's integrity
     // metadata is a network error, for the preload map too. (fetch()'s own check, below, is
     // after its redirect modes'.)
@@ -3190,6 +3289,11 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         Pending::Script(s, _) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
+        Pending::Report(url) => {
+            if result.is_ok_and(|r| r.status == 410) {
+                h.reports.borrow_mut().remove_endpoint(&url);
+            }
+        }
         Pending::Style(n, generation, _, import) => {
             let opaque = tainting == Some(crate::cors::Tainting::Opaque);
             crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)?

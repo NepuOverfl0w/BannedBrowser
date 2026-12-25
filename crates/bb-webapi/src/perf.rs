@@ -1375,7 +1375,7 @@ pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
     let mut values: Vec<Value> = Vec::with_capacity(RESOURCE_ATTRS.len());
     let push_time = |values: &mut Vec<Value>, t: f64| values.push(Value::Number(coarsen(t)));
     values.push(js(r.initiator));
-    values.push(js(if timing.from_cache && allowed { "cache" } else { "" }));
+    values.push(js(if allowed { timing.cache.delivery_type() } else { "" }));
     values.push(js(if allowed { &timing.protocol } else { "" }));
     push_time(&mut values, 0.0); // workerStart: no service worker handled it.
     if allowed {
@@ -1417,9 +1417,8 @@ pub fn finish_resource(vm: &mut Vm, h: &Host, id: u64, end: ResourceEnd<'_>) {
         Some(resp) if exposed => (timing.encoded_body_size as f64, resp.body.len() as f64),
         _ => (0.0, 0.0),
     };
-    // transferSize: 0 for a cache hit or when timing isn't allowed; otherwise the body
-    // plus 300 bytes standing for the headers.
-    let transfer = if !allowed || timing.from_cache { 0.0 } else { encoded + 300.0 };
+    // transferSize: 0 when timing isn't allowed.
+    let transfer = if allowed { timing.cache.transfer_size(encoded) } else { 0.0 };
     values.push(Value::Number(transfer));
     values.push(Value::Number(encoded));
     values.push(Value::Number(decoded));
@@ -1641,7 +1640,7 @@ pub fn nav_entry(vm: &mut Vm, h: &Host) -> Option<ObjRef> {
                 offset.map_or(default, |o| rel(f.hop_start + o).clamp(fetch_start, end))
             };
             values.push(js("navigation"));
-            values.push(js(if timing.from_cache { "cache" } else { "" }));
+            values.push(js(timing.cache.delivery_type()));
             values.push(js(if timing.protocol.is_empty() { "http/1.1" } else { &timing.protocol }));
             num(&mut values, 0.0); // workerStart
             let (rs, re) = if exposed { (rel(f.start), rel(f.hop_start)) } else { (0.0, 0.0) };
@@ -1656,7 +1655,7 @@ pub fn nav_entry(vm: &mut Vm, h: &Host) -> Option<ObjRef> {
                 num(&mut values, t);
             }
             let encoded = timing.encoded_body_size as f64;
-            num(&mut values, if timing.from_cache { 0.0 } else { encoded + 300.0 });
+            num(&mut values, timing.cache.transfer_size(encoded));
             num(&mut values, encoded);
             num(&mut values, f.decoded as f64);
             num(&mut values, f.status as f64);

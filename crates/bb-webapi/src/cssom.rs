@@ -314,6 +314,10 @@ fn fetch_sheet(
     cors: Option<bool>,
     integrity: &str,
 ) -> Option<(String, bool)> {
+    // (`stylesheet` reports the violation when the link asks for its sheet.)
+    if h.integrity_policies.borrow().blocks(url, "style", cors.is_some(), integrity) {
+        return None;
+    }
     let mut headers = vec![("Accept".into(), "text/css,*/*;q=0.1".into())];
     let mut credentials = crate::net::Credentials::Include;
     if let (Some(p), Some(include)) = (page, cors) {
@@ -324,6 +328,7 @@ fn fetch_sheet(
             credentials = crate::net::Credentials::SameOrigin(p.origin());
         }
     }
+    headers.extend(crate::integrity::accept_signature(integrity).map(|v| ("Accept-Signature".into(), v)));
     let req = crate::net::HttpRequest {
         method: "GET".into(),
         url: url.clone(),
@@ -446,14 +451,34 @@ pub(crate) fn note_style_blocks(vm: &mut Vm, h: &Host) -> JsResult<()> {
 /// fetched now, and the parser's scripts wait for them as for a link's sheet (HTML §4.2.6 "a
 /// style sheet that is blocking scripts").
 pub(crate) fn parsed_styles(vm: &mut Vm, h: &Host, parsed: &[NodeId]) -> JsResult<()> {
+    let made: Vec<NodeId> = {
+        let made = h.loading.parser_made.borrow();
+        parsed.iter().copied().filter(|n| made.contains(n)).collect()
+    };
+    import_styles(vm, h, &made, true)
+}
+
+/// The `<style>` elements with `@import`s at or below `roots`, which a script inserted while
+/// the document loads: their fetches start with the insertion (HTML §4.2.6 "update a style
+/// block"), before the parser can add a body, after which they couldn't block rendering.
+pub(crate) fn inserted_styles(vm: &mut Vm, h: &Host, roots: &[NodeId]) -> JsResult<()> {
+    if h.embedder.preloads_stylesheets() || !h.loading.busy() {
+        return Ok(());
+    }
+    let nodes = with_doc(vm, h, h.main(), |d| {
+        roots.iter().flat_map(|&n| std::iter::once(n).chain(d.descendants(n))).collect::<Vec<_>>()
+    })?;
+    import_styles(vm, h, &nodes, false)
+}
+
+fn import_styles(vm: &mut Vm, h: &Host, nodes: &[NodeId], by_parser: bool) -> JsResult<()> {
     if h.embedder.preloads_stylesheets() || !h.loading.busy() {
         return Ok(());
     }
     let found: Vec<NodeId> = with_doc(vm, h, h.main(), |d| {
-        parsed
+        nodes
             .iter()
             .copied()
-            .filter(|n| h.loading.parser_made.borrow().contains(n))
             .filter(|&n| d.is_html(n, "style") && owner_source(d, n).is_some_and(|s| s.contains("@import")))
             .collect()
     })?;
@@ -464,7 +489,7 @@ pub(crate) fn parsed_styles(vm: &mut Vm, h: &Host, parsed: &[NodeId]) -> JsResul
     for id in found {
         let n = NodeRef { doc: h.main(), id };
         let due = h.cssom.borrow().style_pending.contains(&n);
-        if due && crate::stylesheet::style_imports(vm, h, n, true)? {
+        if due && crate::stylesheet::style_imports(vm, h, n, by_parser)? {
             h.cssom.borrow_mut().style_pending.retain(|x| *x != n);
         }
     }

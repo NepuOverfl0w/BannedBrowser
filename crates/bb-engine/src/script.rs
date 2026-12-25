@@ -26,6 +26,8 @@ pub struct LayoutCtx {
     pub client: Client,
     /// The last query's results, by (document generation, node count).
     pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree, bb_style::Stylist)>,
+    /// The document's integrity policies, which its style sheets must satisfy.
+    pub policies: Rc<bb_webapi::integrity_policy::Policies>,
 }
 
 impl LayoutCtx {
@@ -38,6 +40,7 @@ impl LayoutCtx {
             signature: None,
             client,
             cache: None,
+            policies: Default::default(),
         }
     }
 
@@ -61,7 +64,14 @@ impl LayoutCtx {
                 let author = if c.no_author_styles {
                     Vec::new()
                 } else {
-                    crate::collect_stylesheets(&self.client, doc, &self.base, &media, deadline)
+                    crate::collect_stylesheets(
+                        &self.client,
+                        doc,
+                        &self.base,
+                        &media,
+                        deadline,
+                        &self.policies,
+                    )
                 };
                 let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
                 sheets.push(bb_style::ua_scripting_sheet());
@@ -211,7 +221,11 @@ fn net_timing(start: std::time::Instant, resp: &bb_net::Response) -> bb_webapi::
         } else {
             resp.body.len() as u64
         },
-        from_cache: resp.cache == bb_net::cache::CacheStatus::Hit,
+        cache: match resp.cache {
+            bb_net::cache::CacheStatus::Network => bb_webapi::net::CacheState::Network,
+            bb_net::cache::CacheStatus::Hit => bb_webapi::net::CacheState::Local,
+            bb_net::cache::CacheStatus::Revalidated => bb_webapi::net::CacheState::Validated,
+        },
         protocol: match resp.version {
             "HTTP/2" => "h2",
             "HTTP/1.1" => "http/1.1",
@@ -505,6 +519,11 @@ impl bb_webapi::Embedder for PageEmbedder {
     /// collection), so links aren't fetched again through Fetch.
     fn preloads_stylesheets(&self) -> bool {
         true
+    }
+    fn integrity_policies(&self, _: &Url, policies: &Rc<bb_webapi::integrity_policy::Policies>) {
+        if let Ok(mut layout) = self.layout.try_borrow_mut() {
+            layout.policies = policies.clone();
+        }
     }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         let ctx = self.layout.try_borrow().ok()?;

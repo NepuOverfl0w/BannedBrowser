@@ -105,7 +105,11 @@ fn net_timing(start: std::time::Instant, resp: &bb_net::Response) -> bb_webapi::
         } else {
             resp.body.len() as u64
         },
-        from_cache: resp.cache == bb_net::cache::CacheStatus::Hit,
+        cache: match resp.cache {
+            bb_net::cache::CacheStatus::Network => bb_webapi::net::CacheState::Network,
+            bb_net::cache::CacheStatus::Hit => bb_webapi::net::CacheState::Local,
+            bb_net::cache::CacheStatus::Revalidated => bb_webapi::net::CacheState::Validated,
+        },
         protocol: match resp.version {
             "HTTP/2" => "h2",
             "HTTP/1.1" => "http/1.1",

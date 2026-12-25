@@ -1298,6 +1298,9 @@ impl Embedder for FrameEmbedder {
     fn preloads_stylesheets(&self) -> bool {
         self.page.preloads_stylesheets()
     }
+    fn integrity_policies(&self, url: &Url, policies: &Rc<crate::integrity_policy::Policies>) {
+        self.page.integrity_policies(url, policies);
+    }
     fn image_bitmap(&self, url: &Url) -> Option<bb_image::Image> {
         self.page.image_bitmap(url)
     }
@@ -1389,6 +1392,14 @@ pub(crate) fn create_host(
         f.depth = depth;
         f.nested = page.frames.borrow().nested;
     }
+    // HTML §7.1.7: a document without a response of its own from the network (about:, data:,
+    // blob:) has its creator's policy container.
+    let inherited = if matches!(child.url.borrow().scheme(), "about" | "blob" | "data") {
+        parent.integrity_policies.borrow().clone()
+    } else {
+        Default::default()
+    };
+    crate::integrity_policy::set(&child, inherited);
     crate::ce::window_created(&child);
     *nav.active.borrow_mut() = Rc::downgrade(&child);
     family.borrow_mut().push(Rc::downgrade(&child));
@@ -1657,6 +1668,8 @@ pub(crate) struct FromHeaders {
     referrer_policy: Option<String>,
     /// The `Refresh` header's value.
     refresh: Option<String>,
+    /// The headers that `integrity_policy::declare` reads.
+    policies: Vec<(String, String)>,
     /// Not the response's but its request's: the referrer, for `document.referrer`.
     referrer: Option<Url>,
 }
@@ -1665,6 +1678,9 @@ impl FromHeaders {
     /// Give them to the document's window, before the document is parsed.
     pub(crate) fn apply(self, h: &Host) {
         *h.header_referrer_policy.borrow_mut() = self.referrer_policy;
+        if !self.policies.is_empty() {
+            crate::integrity_policy::declare(h, &self.policies);
+        }
         if let Some(u) = self.referrer {
             h.set_misc_str("document.referrer", &u.href());
         }
@@ -2047,6 +2063,7 @@ fn load_request(
             let headers = FromHeaders {
                 referrer_policy: crate::worker::referrer_policy_header(&r.headers),
                 refresh: (!refresh.is_empty()).then(|| refresh.join(", ")),
+                policies: crate::integrity_policy::headers(&r.headers),
                 referrer: referrer.and_then(|(source, policy)| {
                     bb_url::referrer::determine(
                         &source,

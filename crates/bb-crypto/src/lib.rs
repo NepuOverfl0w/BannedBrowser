@@ -1,5 +1,8 @@
-//! SHA-1 and SHA-2 digest primitives implemented from FIPS PUB 180-4, without dependencies.
+//! SHA-1 and SHA-2 digest primitives implemented from FIPS PUB 180-4, and Ed25519 signature
+//! verification (`ed25519`), without dependencies.
 //! These functions do not provide a general-purpose cryptographic protocol API.
+
+pub mod ed25519;
 
 // FIPS 180-4 §4.2.2: first 32 bits of the fractional cube roots of the first
 // 64 primes, as specified constants (not implementation code from elsewhere).

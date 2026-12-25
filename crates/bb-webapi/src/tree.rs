@@ -341,6 +341,7 @@ fn insert_steps(
         if parent.doc == h.main() {
             crate::render_blocking::links_changed(h, &roots, crate::render_blocking::Changed::Inserted);
             crate::render_blocking::process_expects(h);
+            crate::cssom::inserted_styles(vm, h, &roots)?;
         }
         crate::stylesheet::inserted(vm, h, &roots, true);
         crate::refresh::inserted(vm, h, &roots, true);

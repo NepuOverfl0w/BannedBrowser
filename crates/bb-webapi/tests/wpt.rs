@@ -141,6 +141,8 @@ struct TestEmbedder {
     /// they have come (None until then, and if they failed).
     sheet_ids: RefCell<HashMap<u64, String>>,
     sheets: RefCell<HashMap<String, Option<bb_webapi::net::HttpResponse>>>,
+    /// The integrity policies of the page's documents, by URL (as the browser has them).
+    policies: RefCell<HashMap<String, Rc<bb_webapi::integrity_policy::Policies>>>,
     /// Counts the sheets that came (`with_styles` computes styles again then).
     sheets_come: Cell<u64>,
     /// The test file's cookie jar (shared with its frames and workers).
@@ -202,6 +204,7 @@ impl TestEmbedder {
             sheet_ids: Default::default(),
             sheets: Default::default(),
             sheets_come: Cell::new(0),
+            policies: Default::default(),
             cookies,
             url: RefCell::new(None),
             top: RefCell::new(None),
@@ -220,6 +223,10 @@ impl TestEmbedder {
             None => serve(get_request(url.clone()), None).ok().filter(|r| (200..300).contains(&r.status))?,
         };
         if let Some((page, cors, integrity)) = link {
+            let policies = self.policies.borrow();
+            if policies.get(&page.href()).is_some_and(|p| p.blocks(url, "style", cors.is_some(), integrity)) {
+                return None;
+            }
             bb_webapi::integrity::sheet_allowed(page, &[url, &r.url], &r, cors, integrity).ok()?;
         }
         Some(bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
@@ -517,6 +524,9 @@ impl Embedder for TestEmbedder {
                 let _ = tx.send((id, serve(req, Some(&cookies))));
             })
             .is_ok()
+    }
+    fn integrity_policies(&self, url: &Url, policies: &Rc<bb_webapi::integrity_policy::Policies>) {
+        self.policies.borrow_mut().insert(url.href(), policies.clone());
     }
     fn background_scripts(&self) -> bool {
         true
@@ -1235,6 +1245,10 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         }),
         "navigate",
     );
+    let policies = bb_webapi::integrity_policy::headers(&doc_headers);
+    if !policies.is_empty() {
+        bb_webapi::integrity_policy::declare(&w.host, &policies);
+    }
     w.load_html(&html);
     // HTML §13.2.7: the parent's load waits for its child navigables, including their
     // scripts and byte decoding. Match the real engine's initial-load lifecycle.

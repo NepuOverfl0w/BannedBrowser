@@ -12964,99 +12964,21 @@ streams/transform-streams/general.any.js	terminate() should abort writable immed
 streams/transform-streams/general.any.js#serviceworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#sharedworker	terminate() should abort writable immediately after readable.cancel()
 streams/transform-streams/general.any.js#worker	terminate() should abort writable immediately after readable.cancel()
-subresource-integrity/integrity-policy/blocked-url-redirect.https.html	*
-subresource-integrity/integrity-policy/blocked-url-redirect.https.html	blockedURL is the request URL, not the URL a cross-origin redirect led to
-subresource-integrity/integrity-policy/blocked-url-service-worker.https.html	blockedURL is the request URL, not the URL of the opaque response the service worker provided
-subresource-integrity/integrity-policy/parsing.html?type=enforce	Ensure that test is working with a valid destination
-subresource-integrity/integrity-policy/parsing.html?type=enforce	Ensure that test is working with a valid destination and source
-subresource-integrity/integrity-policy/script.https.html?reporting=false	Ensure that ReportingObserver gets called without endpoints
-subresource-integrity/integrity-policy/script.https.html?reporting=false	Ensure that a no-cors script gets blocked
-subresource-integrity/integrity-policy/script.https.html?reporting=false	Ensure that a script with unknown integrity algorithm did not run
-subresource-integrity/integrity-policy/script.https.html?reporting=false	Ensure that a script without integrity did not run
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that ReportingObserver gets called without endpoints
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a blob URL script with no integrity runs
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a data URI script with no integrity runs
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a no-CORS about:blank URL script with no integrity does not trigger a report
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a no-CORS blob URL script with no integrity runs
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a no-CORS data URI script with no integrity runs
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a no-cors script gets blocked
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a script with integrity runs
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a script with unknown integrity algorithm did not run
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a script without integrity algorithm runs and gets reported in report-only mode
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that a script without integrity did not run
-subresource-integrity/integrity-policy/script.https.html?reporting=true	Ensure that an about:blank URL script with no integrity does not trigger a report
-subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that ReportingObserver gets called without endpoints
 subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that a blob URL style with no integrity runs
 subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that a no-CORS blob URL style with no integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that a no-cors style gets blocked
-subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that a style with unknown integrity algorithm did not run
-subresource-integrity/integrity-policy/style.https.html?reporting=false	Ensure that a style without integrity did not run
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that ReportingObserver gets called without endpoints
 subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a blob URL style with no integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a data URI style with no integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a no-CORS about:blank URL style with no integrity does not trigger a report
 subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a no-CORS blob URL style with no integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a no-CORS data URI style with no integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a no-cors style gets blocked
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a style with integrity runs
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a style with unknown integrity algorithm did not run
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a style without integrity algorithm runs and gets reported in report-only mode
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that a style without integrity did not run
-subresource-integrity/integrity-policy/style.https.html?reporting=true	Ensure that an about:blank URL style with no integrity does not trigger a report
-subresource-integrity/signatures/tentative/accept-signature.parser-inserted.html	One matching + malformed integrity assertion.
-subresource-integrity/signatures/tentative/accept-signature.parser-inserted.html	One matching + one mismatching + malformed integrity assertion.
-subresource-integrity/signatures/tentative/accept-signature.parser-inserted.html	One matching + one mismatching integrity assertion.
-subresource-integrity/signatures/tentative/accept-signature.parser-inserted.html	Single, valid integrity assertion.
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs= ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs= ed25519-xDnP380zcL4rJ76rXYjeHlfMyPZEOqpJYjsjEppbuXE=
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs= malformed-thing
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs= malformed-thing ed25519-xDnP380zcL4rJ76rXYjeHlfMyPZEOqpJYjsjEppbuXE=
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-xDnP380zcL4rJ76rXYjeHlfMyPZEOqpJYjsjEppbuXE= ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=
-subresource-integrity/signatures/tentative/accept-signature.window.js	ed25519-xDnP380zcL4rJ76rXYjeHlfMyPZEOqpJYjsjEppbuXE= malformed-thing ed25519-JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=
 subresource-integrity/signatures/tentative/authority.https.window.js	*
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Invalid signature, matching integrity check, cors: blocked.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Invalid signature, mismatched integrity check, cors: blocked.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Invalid signature, one valid integrity check, cors: loads.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: No signature, valid integrity check, w/ cors: blocked.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Valid signature, matching integrity check, cors: loads.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Valid signature, mismatched integrity check, cors: blocked.
-subresource-integrity/signatures/tentative/client-initiated.cross-origin.window.js	`fetch()`: Valid signature, one valid integrity check, cors: loads.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Invalid signature, malformed integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Invalid signature, matching integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Invalid signature, mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Invalid signature, one valid integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: No signature, valid integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Valid signature, matching integrity check: loads.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Valid signature, mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/client-initiated.same-origin.window.js	`fetch()`: Valid signature, one valid integrity check: loads.
 subresource-integrity/signatures/tentative/csp.window.js	*
-subresource-integrity/signatures/tentative/csp.window.js	`<script>`: No signature, integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: No signature, malformed integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: No signature, no integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signature, malformed integrity check: blocked.
-subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signature, mismatched integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signature, no integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signature, one matching and one mismatched integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signatures, integrity check matches both, but only one in CSP: blocked.
-subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signatures, integrity check matches neither: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signatures, integrity check matches the other: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signatures, malformed integrity check: blocked.
 subresource-integrity/signatures/tentative/csp.window.js	`<script>`: Valid signatures, no integrity check: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Mismatched header value with matching integrity: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Mismatched header value: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Missing signed header with matching integrity: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Missing signed header: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Valid signature (signature=("content-type" "unencoded-digest";sf);keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`<script>`: Valid signature (signature=("unencoded-digest";sf "content-type");keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Mismatched header value with matching integrity: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Mismatched header value: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Missing signed header with matching integrity: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Missing signed header: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Valid signature (signature=("content-type" "unencoded-digest";sf);keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), matching integrity check: loads.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Valid signature (signature=("content-type" "unencoded-digest";sf);keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Valid signature (signature=("unencoded-digest";sf "content-type");keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), matching integrity check: loads.
-subresource-integrity/signatures/tentative/header-component.window.js	`fetch()`: Valid signature (signature=("unencoded-digest";sf "content-type");keyid="JrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=";tag="ed25519-integrity"), mismatched integrity check: blocked.
 subresource-integrity/signatures/tentative/inline.html	*
 subresource-integrity/signatures/tentative/inline.html	SVG valid `signature`, multiple `integrity` => executes
 subresource-integrity/signatures/tentative/inline.html	SVG valid `signature`, valid `integrity` => executes
@@ -13064,101 +12986,6 @@ subresource-integrity/signatures/tentative/inline.html	multiple `signature`, inv
 subresource-integrity/signatures/tentative/inline.html	multiple `signature`, no `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, invalid `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, no `integrity` => blocked
-subresource-integrity/signatures/tentative/path.window.js	`<script>`: Valid signature (signature=:0a5bop98ih3H//KVjSxali1rOqDHZeN2yT7yeG4ZtRTpeYnXkIUWeC8w7l594V+g6FSFJngOnwscOeAzWyuSCw==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/path.window.js	`<script>`: Valid signature (signature=:we4o7ZOhixcZjecSxyVr+N0Am7D/XQtKW0v/UjHXbtmMKmIiHxgmVnwv9OVOIcDBCXE9FrO4H8+MpRU5Ar1qAA==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/path.window.js	`fetch()`: Valid signature (signature=:0a5bop98ih3H//KVjSxali1rOqDHZeN2yT7yeG4ZtRTpeYnXkIUWeC8w7l594V+g6FSFJngOnwscOeAzWyuSCw==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/path.window.js	`fetch()`: Valid signature (signature=:0a5bop98ih3H//KVjSxali1rOqDHZeN2yT7yeG4ZtRTpeYnXkIUWeC8w7l594V+g6FSFJngOnwscOeAzWyuSCw==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/path.window.js	`fetch()`: Valid signature (signature=:we4o7ZOhixcZjecSxyVr+N0Am7D/XQtKW0v/UjHXbtmMKmIiHxgmVnwv9OVOIcDBCXE9FrO4H8+MpRU5Ar1qAA==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/path.window.js	`fetch()`: Valid signature (signature=:we4o7ZOhixcZjecSxyVr+N0Am7D/XQtKW0v/UjHXbtmMKmIiHxgmVnwv9OVOIcDBCXE9FrO4H8+MpRU5Ar1qAA==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/query.window.js	`fetch()`: Query = "": mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/query.window.js	`fetch()`: Query = "test": mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/query.window.js	`fetch()`: Query = "test=%2F": mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/query.window.js	`fetch()`: Query = "test=a": mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/query.window.js	`fetch()`: Query = "test=ü": mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/scheme.window.js	`fetch()`: Valid signature (signature=:Idt0SZ7kOVmVoAMroCIgIQFr5/POgBIZ8/tcv73eILJ+9VW6zwfPiA7D6zl1MdjKehcwRJ5uFKa2y9cvCfQyCA==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/scheme.window.js	`fetch()`: Valid signature (signature=:Idt0SZ7kOVmVoAMroCIgIQFr5/POgBIZ8/tcv73eILJ+9VW6zwfPiA7D6zl1MdjKehcwRJ5uFKa2y9cvCfQyCA==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/scheme.window.js	`fetch()`: Valid signature (signature=:JlyZ8nQvWU8rG7GF4igLJhJEhvgLNlu+n6GIH/xOYzm1rIiX1Q2qkmxCkND2TR7JmhdV33vc5F8wkVzKN2quCg==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/scheme.window.js	`fetch()`: Valid signature (signature=:JlyZ8nQvWU8rG7GF4igLJhJEhvgLNlu+n6GIH/xOYzm1rIiX1Q2qkmxCkND2TR7JmhdV33vc5F8wkVzKN2quCg==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/script.window.js	*
-subresource-integrity/signatures/tentative/script.window.js	`<script>`: No signature, integrity check: blocked.
-subresource-integrity/signatures/tentative/script.window.js	`<script>`: Valid signature, mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/script.window.js	`<script>`: Valid signatures, integrity check matches neither: blocked.
-subresource-integrity/signatures/tentative/server-initiated.window.js	`fetch()`: Invalid signature, cross-origin w/ cors, mode: cors: blocked.
-subresource-integrity/signatures/tentative/server-initiated.window.js	`fetch()`: Invalid signature, cross-origin w/ cors, mode: no-cors: blocked.
-subresource-integrity/signatures/tentative/server-initiated.window.js	`fetch()`: Invalid signature, cross-origin w/o cors, mode: no-cors: blocked.
-subresource-integrity/signatures/tentative/server-initiated.window.js	`fetch()`: Invalid signature, same-origin w/ cors: blocked.
-subresource-integrity/signatures/tentative/server-initiated.window.js	`fetch()`: Invalid signature, same-origin: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`<script>`: Valid signature (signature=:+qPl8K33EqJT6agku37x2QGH9aNTu0yQixJbDKBUv/FUQ8Xu8IeCfUxm7CMOgVuSH9YQOaFrAx5uqjuuBBk0Ag==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`<script>`: Valid signature (signature=:CBmX1gYwTp2HnGmcBj/WrJVAeGIg+KyEwYGq1fL6Q18Zk90XljvUpd5yd5P8LP78rfwUjT4bfq2jYajxJ8D/Cg==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`<script>`: Valid signature (signature=:ti/4nJIH+vaSgSgivYEwIj6Kp0g2nfSuYsU4PN8EnQAzmTxVYoEcG/K055Gzo+tnYy99wSvDXu9aSEGJxFSIBQ==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:+qPl8K33EqJT6agku37x2QGH9aNTu0yQixJbDKBUv/FUQ8Xu8IeCfUxm7CMOgVuSH9YQOaFrAx5uqjuuBBk0Ag==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:+qPl8K33EqJT6agku37x2QGH9aNTu0yQixJbDKBUv/FUQ8Xu8IeCfUxm7CMOgVuSH9YQOaFrAx5uqjuuBBk0Ag==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:CBmX1gYwTp2HnGmcBj/WrJVAeGIg+KyEwYGq1fL6Q18Zk90XljvUpd5yd5P8LP78rfwUjT4bfq2jYajxJ8D/Cg==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:CBmX1gYwTp2HnGmcBj/WrJVAeGIg+KyEwYGq1fL6Q18Zk90XljvUpd5yd5P8LP78rfwUjT4bfq2jYajxJ8D/Cg==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:ti/4nJIH+vaSgSgivYEwIj6Kp0g2nfSuYsU4PN8EnQAzmTxVYoEcG/K055Gzo+tnYy99wSvDXu9aSEGJxFSIBQ==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/status.window.js	`fetch()`: Valid signature (signature=:ti/4nJIH+vaSgSgivYEwIj6Kp0g2nfSuYsU4PN8EnQAzmTxVYoEcG/K055Gzo+tnYy99wSvDXu9aSEGJxFSIBQ==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`<script>`: Valid signature (signature=:6Nzo6GLSoUIx6UUSs0TgbtvvJbATbm+d4ErnXaIo8xjNVYvpFwO0MQO02/h70EMoHo1gpuTEA3YWbaUIZ7D6Aw==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`<script>`: Valid signature (signature=:OTrf8jGK6BeX856d0lFXR18qoWic/bQjQs5N+o+FpjF2x+l2EJHqZ9DpJCHQZv+w1kY/wk2HG/DaSi0IlJQkBw==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`fetch()`: Valid signature (signature=:6Nzo6GLSoUIx6UUSs0TgbtvvJbATbm+d4ErnXaIo8xjNVYvpFwO0MQO02/h70EMoHo1gpuTEA3YWbaUIZ7D6Aw==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`fetch()`: Valid signature (signature=:6Nzo6GLSoUIx6UUSs0TgbtvvJbATbm+d4ErnXaIo8xjNVYvpFwO0MQO02/h70EMoHo1gpuTEA3YWbaUIZ7D6Aw==:), mismatched integrity check: blocked.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`fetch()`: Valid signature (signature=:OTrf8jGK6BeX856d0lFXR18qoWic/bQjQs5N+o+FpjF2x+l2EJHqZ9DpJCHQZv+w1kY/wk2HG/DaSi0IlJQkBw==:), matching integrity check: loads.
-subresource-integrity/signatures/tentative/unknown-parameter.window.js	`fetch()`: Valid signature (signature=:OTrf8jGK6BeX856d0lFXR18qoWic/bQjQs5N+o+FpjF2x+l2EJHqZ9DpJCHQZv+w1kY/wk2HG/DaSi0IlJQkBw==:), mismatched integrity check: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none	No integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#sharedworker	No integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-none#worker	No integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass	Good integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#sharedworker	Good integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/fetch.any.js?include=integrity-pass#worker	Good integrity metadata + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-none	No `integrity` attribute + Repeated sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Bad sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Bad sha-512 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Mixed good and bad headers: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Multiple bad headers (previous += sha-256): blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Multiple bad headers (previous += sha-512): blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Repeated sha-256 header: blocked.
-subresource-integrity/unencoded-digest/tentative/script.window.js?include=integrity-pass	Matching `integrity` attribute + Repeated sha-512 header: blocked.
 url/data-uri-fragment.html	Data URI parsing of fragments
 url/javascript-urls.window.js	*
 url/javascript-urls.window.js	javascript: URL containing a JavaScript string split over path and query

@@ -191,8 +191,11 @@ pub fn process(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
 }
 
 fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
-    if n.doc != h.main() || h.embedder.preloads_stylesheets() {
+    if n.doc != h.main() {
         return Ok(());
+    }
+    if h.embedder.preloads_stylesheets() {
+        return report_blocked(vm, h, n, by_parser);
     }
     let wanted = with_doc(vm, h, n.doc, |d| wanted(d, n.id, by_parser))?;
     let generation = {
@@ -234,10 +237,32 @@ fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
     Ok(())
 }
 
+/// For an embedder that loads link `n`'s sheet itself (and doesn't apply it when the integrity
+/// policy blocks it): the reports of a sheet the policies are about.
+fn report_blocked(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
+    if h.integrity_policies.borrow().is_empty() {
+        return Ok(());
+    }
+    let wanted = with_doc(vm, h, n.doc, |d| {
+        let w = wanted(d, n.id, by_parser)?;
+        Some((w.href, w.cors.is_some(), d.attr(n.id, "integrity").unwrap_or("").to_string()))
+    })?;
+    let Some((href, cors, integrity)) = wanted else {
+        h.links.borrow_mut().current.remove(&n.pack());
+        return Ok(());
+    };
+    // (So that `inserted` doesn't look at it again.)
+    h.links.borrow_mut().current.insert(n.pack(), 0);
+    if let Ok(url) = bb_url::Url::parse_with_base(href.trim(), Some(&crate::host::base_url(h, n.doc))) {
+        crate::integrity_policy::blocked(vm, h, &url, "style", cors, &integrity);
+    }
+    Ok(())
+}
+
 /// Process the stylesheet links among `nodes` and their descendants (inserted into a
 /// window's document, or put there by the parser).
 pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
-    if h.embedder.preloads_stylesheets() {
+    if h.embedder.preloads_stylesheets() && h.integrity_policies.borrow().is_empty() {
         return;
     }
     let links: Vec<NodeId> = match with_doc(vm, h, h.main(), |d| {
@@ -262,7 +287,9 @@ pub fn inserted(vm: &mut Vm, h: &Host, nodes: &[NodeId], descendants: bool) {
             continue;
         }
         let by_parser = !descendants && h.loading.busy() && h.loading.parser_made.borrow().contains(&id);
-        if let Err(e) = crate::preload::process(vm, h, n).and_then(|_| start(vm, h, n, by_parser)) {
+        let preloads =
+            if h.embedder.preloads_stylesheets() { Ok(()) } else { crate::preload::process(vm, h, n) };
+        if let Err(e) = preloads.and_then(|_| start(vm, h, n, by_parser)) {
             crate::events::report_exception(vm, e);
         }
     }

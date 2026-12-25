@@ -24,7 +24,7 @@ so the next frame restyles and relays it out.
 | Crate | Responsibility |
 |---|---|
 | `bb-str` | WTF-8 strings (`Wtf8Buf`): UTF-8 that can also hold lone surrogates, for web strings; UTF-16 conversion |
-| `bb-crypto` | First-party SHA-1 and SHA-256/384/512 digest primitives from FIPS 180-4, without dependencies; used for Fetch integrity verification (SHA-2) and the WebSocket handshake's `Sec-WebSocket-Accept` (SHA-1) |
+| `bb-crypto` | First-party SHA-1 and SHA-256/384/512 digest primitives from FIPS 180-4 and Ed25519 verification from RFC 8032, without dependencies; used for Fetch integrity verification (SHA-2, Ed25519) and the WebSocket handshake's `Sec-WebSocket-Accept` (SHA-1) |
 | `bb-url` | WHATWG URL parser/serializer, hosts (IPv4/IPv6/IDNA), percent-encoding, form encoding |
 | `bb-net` | HTTP/1.1 client with keep-alive pool, HTTP/2 (`h2/`: framing, HPACK, flow control, one multiplexed connection per origin), TLS (rustls), CONNECT proxies, content codings, redirects, `data:`/`file:`/`about:`, encoding sniffing, each response's phase timings (`Response::timing`, for Resource Timing), the HTTP cache (`cache.rs`, RFC 9111), cookies (`cookies.rs`, RFC 6265bis), streamed responses (`Request::stream`: the final response's head, then its body as it arrives, over HTTP/1.1 and HTTP/2), a WebSocket client (`ws.rs`, RFC 6455: the opening handshake over a tunnelled HTTP/1.1 connection, framing, the closing handshake; `Socket::run` drives a connection on its caller's thread) and the Public Suffix List (`psl.rs`; embedded by `build.rs`, refreshed daily by the shell) |
 | `bb-dom` | Arena DOM (`NodeId` indices), dirty flags, html5lib dump, serializer; select/option state (`select.rs`), form control values, checkedness, form owners (`forms.rs`), the focused element and focusable areas (`focus.rs`), the autofill processing model's IDL-exposed value (`autofill.rs`), directionality for `:dir()` (`dir.rs`), constraint validation (`validity.rs`; `pattern` and URL checks are hooks the host installs, as bb-dom has no JS or URL parser), and shadow trees (`shadow.rs`: a shadow root is a parentless DocumentFragment the document maps to its host; slot assignment is computed from the tree; `flat_children` gives the flat tree style and layout walk) |
@@ -80,6 +80,13 @@ Scripts, modules, preloads and style sheet links go through the same check
 (`net::request_integrity`), and a mismatch is a network error. The browser's own style
 sheet collection (bb-engine's `collect_stylesheets`) decides with
 `integrity::sheet_allowed`, which also makes the CORS check of links with `crossorigin`.
+What a response asserts about itself (`Unencoded-Digest`, and HTTP message signatures by the
+keys that metadata can name) is checked by `integrity::signed` over `message_signatures.rs`,
+before CORS filtering removes the headers.
+Integrity-Policy (`integrity_policy.rs`, over the structured field parser in
+`structured.rs`) is checked where fetches start (`net::start`, `loader::fetch_with_timing`);
+bb-engine asks `Policies::blocks` for the sheets it loads, and bb-webapi reports those too.
+`reporting.rs` hands reports to ReportingObservers and posts them to their endpoints.
 Keepalive body bytes reserve a rolling 64 KiB budget per host fetch group before
 transport starts. Completion releases exactly that reservation; rejecting a
 promise on abort does not release bytes while transport still runs. Worker

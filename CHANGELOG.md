@@ -10,7 +10,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
 - WPT now covers `subresource-integrity/`; `bb-engine`'s `sheet_integrity` test covers style
-  sheets and scripts changed on their way or not shared by their origin, and `bb-webapi`'s
+  sheets and scripts changed on their way or not shared by their origin, and
+  integrity policies with their reports, and `bb-webapi`'s
   `script_loading` test scripts' and preloads' integrity.
 - `bb-webapi`'s `script_loading` test covers the order in which parser-blocking, async,
   deferred and script-inserted scripts run, `document.write()` from external scripts, and
@@ -146,6 +147,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `Integrity-Policy` and `Integrity-Policy-Report-Only`: a page can refuse scripts and style
+  sheets without `integrity`, or have them reported.
+- Signature-based integrity: `integrity="ed25519-…"` takes only scripts, style sheets and
+  other responses signed with that key (HTTP message signatures), and a response whose own
+  `Unencoded-Digest` or signature doesn't match it isn't used.
+- The Reporting API: `ReportingObserver`, and reports sent to the endpoints a page's
+  `Reporting-Endpoints` header names.
 - Subresource Integrity for modules (the `integrity` attribute, and import maps' `integrity`
   for imported ones) and for preloads, which a request uses only if it asks for the same.
 - The page's external scripts are fetched in the background, all of a page's as they are
@@ -1167,6 +1175,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A `<style blocking=render>` with `@import`s that a script inserts in the head always blocks
+  rendering: its imports' fetches started late, so half the time it didn't.
+- Resource Timing reports a response the server confirmed with 304 as the cache's
+  (`deliveryType` "cache", a `transferSize` of 300).
 - Security: style sheet links' `integrity` was ignored, so a sheet changed on its way still
   applied. One that doesn't match, or that another origin doesn't share, no longer does.
   Style sheet links with `crossorigin` make CORS requests.

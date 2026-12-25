@@ -559,7 +559,8 @@ pub(crate) fn fetch_script_source(
     let Some((bytes, content_type, _)) = crate::blob::blob_data(vm, &entry) else {
         return Err("the blob URL isn't registered".into());
     };
-    if !crate::integrity::allows(integrity, &bytes, false) {
+    // (A blob: URL's response has no signature.)
+    if !crate::integrity::allows(integrity, &bytes, false) || crate::integrity::needs_check(&[], integrity) {
         return Err(crate::integrity::FAILED.into());
     }
     if module {
@@ -589,6 +590,18 @@ fn fetch_with_timing(
     element: Option<NodeRef>,
     integrity: &str,
 ) -> Result<String, String> {
+    // Fetch §4.1 main fetch, as in `net::start`. (Modules' requests are CORS ones; an imported
+    // module's destination is its type's.)
+    let cors = element.is_none_or(|s| cors_state(vm, h, s).is_some());
+    let destination = match (element, vm.module_request_type.as_str()) {
+        (None, "json") => "json",
+        (None, "css") => "style",
+        (None, "text" | "bytes") => "text",
+        _ => "script",
+    };
+    if crate::integrity_policy::blocked(vm, h, url, destination, cors, integrity) {
+        return Err(crate::integrity_policy::BLOCKED.into());
+    }
     // HTML §4.6.7: a matching preload's response is consumed (no entry of its own), as
     // `net::start` does for fetches in the event loop.
     if let Some(s) = element.filter(|_| matches!(url.scheme(), "http" | "https")) {
@@ -655,7 +668,11 @@ fn fetch_with_timing(
         && matches!(url.scheme(), "http" | "https")
         && element.is_some_and(|s| cors_state(vm, h, s).is_none());
     let body = response.as_ref().map_or(source.as_bytes(), |r| &r.body);
-    if !crate::integrity::allows(integrity, body, opaque) {
+    let signed = match &response {
+        Some(r) => crate::integrity::signed("GET", &r.url, r, integrity),
+        None => !crate::integrity::needs_check(&[], integrity),
+    };
+    if !signed || !crate::integrity::allows(integrity, body, opaque) {
         return Err(crate::integrity::FAILED.into());
     }
     Ok(source)
@@ -1041,9 +1058,10 @@ fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate:
         // 0 here); "fetch a classic script" checks its internal response, whose body this is.
         Ok(r) => fetched_source(vm, h, s, Ok(r)),
         // A CORS request's network error (a failed CORS check) is the script's error, and so is
-        // a failed integrity check.
+        // a failed integrity check or a policy's block.
         Err(e)
             if e == crate::integrity::FAILED
+                || e == crate::integrity_policy::BLOCKED
                 || h.embedder.background_scripts()
                 || with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) =>
         {

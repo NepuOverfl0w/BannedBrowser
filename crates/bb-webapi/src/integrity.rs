@@ -68,6 +68,50 @@ pub fn allows(metadata: &str, body: &[u8], opaque: bool) -> bool {
     metadata.is_empty() || (!opaque && matches(body, metadata))
 }
 
+/// Whether `metadata` has any that can be checked.
+pub(crate) fn has_metadata(metadata: &str) -> bool {
+    tokens(metadata).any(|t| expression(t).is_some()) || !keys(metadata).is_empty()
+}
+
+/// The Ed25519 public keys `metadata` names (Signature-based Integrity §2.1.2), each once: the
+/// response must have a signature made with one of them.
+fn keys(metadata: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for token in tokens(metadata) {
+        let token = token.split_once('?').map_or(token, |(expression, _)| expression);
+        let Some((algorithm, key)) = token.split_once('-') else { continue };
+        let value = key.trim_end_matches('=');
+        let valid = !value.is_empty()
+            && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'-' | b'_'));
+        if algorithm.eq_ignore_ascii_case("ed25519") && valid && !out.contains(&key) {
+            out.push(key);
+        }
+    }
+    out
+}
+
+/// The Accept-Signature header of a request with integrity `metadata`, if it names keys.
+pub fn accept_signature(metadata: &str) -> Option<String> {
+    crate::message_signatures::accept_signature(&keys(metadata))
+}
+
+/// Whether a response with `headers` has anything for [`signed`] to check.
+pub fn needs_check(headers: &[(String, String)], metadata: &str) -> bool {
+    crate::message_signatures::makes_assertions(headers) || !keys(metadata).is_empty()
+}
+
+/// Signature-based Integrity §2.2.1, for the (unfiltered) response to a `method` request for
+/// `url` with integrity `metadata`: whether it is what its own Unencoded-Digest and signatures
+/// say, and has a signature of a key the metadata names. (Its hashes are [`allows`]'s.)
+pub fn signed(method: &str, url: &bb_url::Url, r: &crate::net::HttpResponse, metadata: &str) -> bool {
+    !needs_check(&r.headers, metadata)
+        || crate::message_signatures::verify(
+            &crate::message_signatures::Request { method, url },
+            r,
+            &keys(metadata),
+        )
+}
+
 /// HTML §4.6.8.20 "match integrity metadata": whether a request with `consumer` metadata may
 /// take the response of a preload with `preload` metadata: it asks for none, or the same.
 pub fn consumer_matches(consumer: &str, preload: &str) -> bool {
@@ -75,10 +119,12 @@ pub fn consumer_matches(consumer: &str, preload: &str) -> bool {
         let mut list: Vec<_> = tokens(metadata).filter_map(expression).collect();
         list.sort();
         list.dedup();
-        list
+        let mut keys = keys(metadata);
+        keys.sort();
+        (list, keys)
     };
     let wanted = parse(consumer);
-    wanted.is_empty() || wanted == parse(preload)
+    (wanted.0.is_empty() && wanted.1.is_empty()) || wanted == parse(preload)
 }
 
 /// Whether a document of origin `page` may use style sheet response `r`, fetched through
@@ -106,7 +152,7 @@ pub fn sheet_allowed(
         }
     }
     let opaque = tainted && cors.is_none();
-    if !allows(integrity, &r.body, opaque) {
+    if !allows(integrity, &r.body, opaque) || !signed("GET", &r.url, r, integrity) {
         return Err(FAILED.to_string());
     }
     Ok(!opaque)

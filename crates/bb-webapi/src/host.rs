@@ -115,6 +115,9 @@ pub trait Embedder {
     fn preloads_stylesheets(&self) -> bool {
         false
     }
+    /// The integrity policies of the document at `url`, before it is parsed. An embedder that
+    /// loads style sheets itself doesn't apply those they block.
+    fn integrity_policies(&self, _url: &Url, _: &Rc<crate::integrity_policy::Policies>) {}
     /// A loaded image, decoded (premultiplied RGBA) with its colour profile, for drawImage.
     fn image_bitmap(&self, _url: &Url) -> Option<bb_image::Image> {
         None
@@ -544,6 +547,10 @@ pub struct Host {
     /// The referrer policy its document's or worker script's response set with a
     /// Referrer-Policy header (its policy container's, unless a `<meta>` overrides it).
     pub header_referrer_policy: RefCell<Option<String>>,
+    /// Its integrity policies (Subresource Integrity §3.8), from its response's headers.
+    pub integrity_policies: RefCell<Rc<crate::integrity_policy::Policies>>,
+    /// Its reports and their observers.
+    pub reports: RefCell<crate::reporting::State>,
     /// A worker's site for cookies: its creator's top-level site (CHIPS partitions it so).
     pub worker_top_site: RefCell<Option<Url>>,
     /// HTML §8.1.4.7: the about-to-be-notified rejected promises list and the outstanding
@@ -941,6 +948,8 @@ impl Host {
             rejections_outstanding: RefCell::default(),
             worker_top_site: RefCell::default(),
             header_referrer_policy: RefCell::default(),
+            integrity_policies: RefCell::default(),
+            reports: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
             scanned: Cell::new(0),
@@ -1056,6 +1065,7 @@ impl Host {
         crate::websocket::trace(self, out);
         crate::eventsource::trace(self, out);
         self.perf.borrow().trace(out);
+        self.reports.borrow().trace(out);
         self.idb.borrow().trace(out);
         self.canvas.borrow().trace(out);
         self.fonts.borrow().trace(out);
@@ -1080,6 +1090,7 @@ impl Host {
                 | crate::net::Pending::Script(..)
                 | crate::net::Pending::Style(..)
                 | crate::net::Pending::Track(..)
+                | crate::net::Pending::Report(_)
                 | crate::net::Pending::Preload(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }

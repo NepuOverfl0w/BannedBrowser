@@ -163,6 +163,9 @@ pub struct Vm {
     /// Why preparing a module graph failed: the loader couldn't fetch one of its modules (a
     /// host reports that differently from a module that doesn't parse or resolve).
     pub module_fetch_failed: bool,
+    /// The type of the module the loader is asked for: an import attribute's (`json`), or ""
+    /// for a JavaScript module.
+    pub module_request_type: String,
     #[allow(clippy::type_complexity)]
     /// The host's module specifier resolution (vm, specifier, referrer URL) → URL, for
     /// `import()` and `import.meta.resolve`. Without one, `import.meta` has no `resolve`.
@@ -316,6 +319,7 @@ impl Vm {
             modules: Vec::new(),
             loader: None,
             module_fetch_failed: false,
+            module_request_type: String::new(),
             resolver: None,
             module_async_count: 0,
             stack_pool: Vec::new(),

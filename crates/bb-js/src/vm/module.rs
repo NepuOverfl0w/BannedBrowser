@@ -271,6 +271,7 @@ impl Vm {
         let Some(mut loader) = self.loader.take() else {
             return self.type_error(&format!("Cannot load module '{specifier}': no module loader"));
         };
+        self.module_request_type = ty.to_string();
         let r = loader(self, specifier, referrer);
         self.loader = Some(loader);
         match r {

@@ -48,7 +48,7 @@ fn fetch(redirects: u32, allowed: bool) -> NavFetch {
             response_start: Some(20.0),
             response_end: Some(30.0),
             encoded_body_size: 1200,
-            from_cache: false,
+            cache: Default::default(),
             protocol: "h2".into(),
         }),
         status: 200,

@@ -23,6 +23,7 @@ use bb_net::{Client, NetError, NetErrorKind, Request};
 use bb_paint::DisplayList;
 use bb_style::{Origin, Sheet, StyleEnv, StyleMap, Stylist};
 use bb_url::Url;
+use bb_webapi::integrity_policy::Policies;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -160,6 +161,8 @@ struct Fetched {
     error: Option<NetError>,
     /// The `Refresh` header.
     refresh: Option<String>,
+    /// The headers of its integrity policies and reporting endpoints.
+    policies: Vec<(String, String)>,
 }
 
 fn escape_html(s: &str) -> String {
@@ -172,6 +175,9 @@ thread_local! {
     static NAV_FETCH: std::cell::RefCell<Option<bb_webapi::perf::NavFetch>> = const { std::cell::RefCell::new(None) };
     /// Its `Refresh` header.
     static REFRESH: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    /// The headers of the integrity policies and reporting endpoints of the document being
+    /// loaded.
+    static POLICIES: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Milliseconds since the epoch now.
@@ -292,6 +298,9 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                 .unwrap_or_else(|| bb_net::mime::sniff(&resp.body).to_string());
             let charset = ct.as_ref().and_then(|c| c.charset.clone());
             let refresh = resp.headers.get_combined("refresh");
+            let headers: Vec<(String, String)> =
+                resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            let policies = bb_webapi::integrity_policy::headers(&headers);
             let mut encoding = encoding_rs::UTF_8;
             let html = if essence == "text/html" || essence == "application/xhtml+xml" || essence.is_empty() {
                 let (html, enc) = bb_net::encoding::decode_html(&resp.body, charset.as_deref());
@@ -328,6 +337,7 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                 encoding,
                 error: None,
                 refresh,
+                policies,
             }
         }
         Err(e) => {
@@ -376,6 +386,7 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                 encoding: encoding_rs::UTF_8,
                 error: Some(e),
                 refresh: None,
+                policies: Vec::new(),
             }
         }
     }
@@ -389,6 +400,7 @@ pub(crate) fn collect_stylesheets(
     base: &Url,
     media: &MediaContext,
     deadline: Instant,
+    policies: &Policies,
 ) -> Vec<Sheet> {
     enum Src {
         Inline(String, MediaQueryList),
@@ -428,6 +440,11 @@ pub(crate) fn collect_stylesheets(
                             cors: e.attr("crossorigin").map(|v| v.eq_ignore_ascii_case("use-credentials")),
                             integrity: e.attr("integrity").unwrap_or("").to_string(),
                         };
+                        // Subresource Integrity §3.8.2 (bb-webapi reports it).
+                        if policies.blocks(&request.url, "style", request.cors.is_some(), &request.integrity)
+                        {
+                            continue;
+                        }
                         srcs.push((Src::External(request, media_attr()), scope));
                     }
                 }
@@ -455,16 +472,16 @@ pub(crate) fn collect_stylesheets(
         match s {
             Src::Inline(css, m) => {
                 let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, base, m, media, deadline, 0, &mut out);
+                resolve_imports(client, ss, base, m, media, deadline, policies, 0, &mut out);
             }
             Src::Edited(css, u, m) => {
                 let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, &u, m, media, deadline, 0, &mut out);
+                resolve_imports(client, ss, &u, m, media, deadline, policies, 0, &mut out);
             }
             Src::External(r, m) => {
                 if let Some(Some(css)) = fetched.get(&r.key()) {
                     let ss = Stylesheet::parse(css);
-                    resolve_imports(client, ss, &r.url, m, media, deadline, 0, &mut out);
+                    resolve_imports(client, ss, &r.url, m, media, deadline, policies, 0, &mut out);
                 }
             }
         }
@@ -484,6 +501,7 @@ fn resolve_imports(
     media: MediaQueryList,
     ctx: &MediaContext,
     deadline: Instant,
+    policies: &Policies,
     depth: usize,
     out: &mut Vec<Sheet>,
 ) {
@@ -491,7 +509,11 @@ fn resolve_imports(
         .rules
         .iter()
         .filter_map(|r| match r {
-            Rule::Import { url, media } => base.join(url).ok().map(|u| (u, media.clone())),
+            Rule::Import { url, media } => base
+                .join(url)
+                .ok()
+                .filter(|u| !policies.blocks(u, "style", false, ""))
+                .map(|u| (u, media.clone())),
             _ => None,
         })
         .collect();
@@ -503,7 +525,17 @@ fn resolve_imports(
                 continue;
             }
             if let Some(Some(css)) = texts.get(&u.href()) {
-                resolve_imports(client, Stylesheet::parse(css), &u, m, ctx, deadline, depth + 1, out);
+                resolve_imports(
+                    client,
+                    Stylesheet::parse(css),
+                    &u,
+                    m,
+                    ctx,
+                    deadline,
+                    policies,
+                    depth + 1,
+                    out,
+                );
             }
         }
     }
@@ -531,7 +563,8 @@ impl SubRequest {
     /// Its response's body, if the document at `page` may use it: a CORS request's response
     /// must be shared with it, and match the integrity metadata.
     fn body(&self, page: &Url, resp: bb_net::Response, start: Instant) -> Result<Vec<u8>, String> {
-        if self.cors.is_none() && self.integrity.is_empty() {
+        let asserts = ["unencoded-digest", "signature-input"].iter().any(|h| resp.headers.get(h).is_some());
+        if self.cors.is_none() && self.integrity.is_empty() && !asserts {
             return Ok(resp.body);
         }
         let url_list = resp.url_list.clone();
@@ -592,6 +625,9 @@ fn fetch_all(
                     req.timeout = remaining.min(Duration::from_secs(20));
                     req.cookie_context = ctx.clone();
                     req.cache_mode = mode;
+                    if let Some(v) = bb_webapi::integrity::accept_signature(&sub.integrity) {
+                        req.headers.set("Accept-Signature", &v);
+                    }
                     if let Some(include) = sub.cors {
                         // Fetch §3.2 the Origin header; "same-origin" credentials.
                         if bb_webapi::integrity::cross_origin(page_url, &sub.url) {
@@ -727,6 +763,7 @@ impl Page {
         // phases aren't kept for documents yet).
         let same_origin = fetched.url.origin() == url.origin();
         REFRESH.with(|r| *r.borrow_mut() = fetched.refresh.clone());
+        POLICIES.with(|p| *p.borrow_mut() = fetched.policies.clone());
         NAV_FETCH.with(|n| {
             *n.borrow_mut() = Some(bb_webapi::perf::NavFetch {
                 start: started_epoch,
@@ -802,6 +839,8 @@ impl Page {
         let mut window = None;
         let layout_ctx =
             Rc::new(std::cell::RefCell::new(script::LayoutCtx::new(url.clone(), config, client.clone())));
+        let policies = POLICIES.with(|p| std::mem::take(&mut *p.borrow_mut()));
+        layout_ctx.borrow_mut().policies = Rc::new(Policies::from_headers(&policies));
         let mut doc = if scripting {
             let emb = Rc::new(script::PageEmbedder::new(
                 client.clone(),
@@ -821,6 +860,9 @@ impl Page {
                 _ => "navigate",
             };
             w.set_navigation(nav, kind);
+            if !policies.is_empty() {
+                bb_webapi::integrity_policy::declare(&w.host, &policies);
+            }
             if let Some(r) = refresh {
                 bb_webapi::refresh::declare(&w.host, &r);
             }
@@ -925,7 +967,8 @@ impl Page {
         let author = if config.no_author_styles {
             Vec::new()
         } else {
-            collect_stylesheets(client, &doc, &base, &media, deadline)
+            let policies = layout_ctx.borrow().policies.clone();
+            collect_stylesheets(client, &doc, &base, &media, deadline, &policies)
         };
         stats.stylesheets = author.len();
         let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
@@ -1079,7 +1122,8 @@ impl Page {
             let author = if self.config.no_author_styles {
                 Vec::new()
             } else {
-                collect_stylesheets(&self.client, &self.doc, &self.base_url, &media, deadline)
+                let policies = self.layout_ctx.borrow().policies.clone();
+                collect_stylesheets(&self.client, &self.doc, &self.base_url, &media, deadline, &policies)
             };
             let mut sheets = bb_style::ua_sheets(self.doc.quirks_mode == bb_dom::QuirksMode::Quirks);
             sheets.push(bb_style::ua_scripting_sheet());

@@ -264,3 +264,73 @@ fn a_preload_is_used_only_with_the_same_integrity() {
     assert_eq!(page(&b, &a), "bad x a dcl load");
     assert_eq!(page("", &b), "pre x error dcl load");
 }
+
+/// What a page logs whose response has `headers`.
+fn log_with(headers: &[(&str, &str)], html: &str) -> String {
+    let mut w = Window::new(Url::parse("https://page.test/index.html#x").unwrap(), Rc::new(Host::default()));
+    let headers: Vec<(String, String)> =
+        headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    bb_webapi::integrity_policy::declare(&w.host, &headers);
+    w.load_html(&format!(
+        "<!doctype html><body><script>var out = []; function log(x) {{ out.push(x) }} \
+         const show = rs => {{ for (const r of rs) log([r.type, r.url, r.body.blockedURL, r.body.destination, \
+           r.body.reportOnly].join()) }};</script>{html}"
+    ));
+    w.fire_load();
+    for _ in 0..500 {
+        w.run_tasks();
+        w.run_animation_frames();
+    }
+    match w.vm.run_script("out.join(' ')") {
+        Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn an_integrity_policy_blocks_scripts_that_say_nothing() {
+    let scripts = format!(
+        "<script src=/a-5.js onerror=log('no-a')></script>\
+         <script src=/a-5.js integrity='{A}' crossorigin></script>\
+         <script src=/b-5.js integrity='{B}' onerror=log('no-cors-b')></script>\
+         <script type=module src=/m-5.js onerror=log('no-m')></script>\
+         <script>log('inline')</script>"
+    );
+    let header = ("Integrity-Policy", "blocked-destinations=(script)");
+    assert_eq!(log_with(&[header], &scripts), "no-a a no-cors-b inline no-m");
+    // Without a policy they all run, and a report-only one blocks nothing.
+    assert_eq!(log_with(&[], &scripts), "a a b inline m");
+    let header = ("Integrity-Policy-Report-Only", "blocked-destinations=(script)");
+    assert_eq!(log_with(&[header], &scripts), "a a b inline m");
+}
+
+#[test]
+fn reporting_observers_get_the_violations() {
+    let headers = [
+        ("Integrity-Policy", "blocked-destinations=(script)"),
+        ("Integrity-Policy-Report-Only", "blocked-destinations=(script style)"),
+    ];
+    let report = |only: bool| {
+        format!("integrity-violation,https://page.test/index.html,https://page.test/a-5.js,script,{only}")
+    };
+    let load = "<script src=/a-5.js></script>";
+    let both = format!("{} {}", report(false), report(true));
+    assert_eq!(
+        log_with(&headers, &format!("<script>new ReportingObserver(show).observe();</script>{load}")),
+        both
+    );
+    // Earlier reports, on request; types; disconnect and takeRecords.
+    let after = |script: &str| log_with(&headers, &format!("{load}<script>{script}</script>"));
+    assert_eq!(after("new ReportingObserver(show, {buffered: true}).observe()"), both);
+    assert_eq!(after("new ReportingObserver(show).observe()"), "");
+    assert_eq!(after("new ReportingObserver(show, {buffered: true, types: ['other']}).observe()"), "");
+    assert_eq!(
+        after(
+            "const o = new ReportingObserver(show, {buffered: true}); o.observe(); \
+             const r = o.takeRecords(); log(r.length + ' ' + o.takeRecords().length + ' ' + Object.keys(r[0])); \
+             o.disconnect(); o.disconnect()"
+        ),
+        "2 0 body,type,url"
+    );
+    assert_eq!(after("try { new ReportingObserver() } catch (e) { log(e.name) }"), "TypeError");
+}

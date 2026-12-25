@@ -108,7 +108,7 @@ render with `bannedbrowser --headless --screenshot out.png URL` and inspect the 
 |---|---|
 | `crates/bb-str` | WTF-8 strings (web strings with lone surrogates) |
 | `crates/bb-url` | WHATWG URL Standard |
-| `crates/bb-crypto` | our own SHA-256/384/512 (FIPS 180-4), for Subresource Integrity |
+| `crates/bb-crypto` | our own SHA-256/384/512 (FIPS 180-4) and Ed25519 verification (RFC 8032), for Subresource Integrity |
 | `crates/bb-net` | HTTP/1.1, HTTP/2 (`h2/`: framing, HPACK, flow control), TLS, proxies, codings, `data:`/`file:`/`about:`, encoding sniffing, the HTTP cache, cookies and the Public Suffix List (its `build.rs` downloads the list) (HTTP/3 goes here in v0.2) |
 | `crates/bb-dom`, `bb-html`, `bb-xml` | DOM; HTML tokenizer and tree builder; XML parser and serializer |
 | `crates/bb-css`, `bb-style` | CSS parsing and selectors; cascade, computed values, UA sheet, presentational hints |

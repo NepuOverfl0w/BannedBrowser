@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use bb_js::Value;
 use bb_url::Url;
-use bb_webapi::net::{HttpRequest, HttpResponse, NetTiming};
+use bb_webapi::net::{CacheState, HttpRequest, HttpResponse, NetTiming};
 use bb_webapi::{Embedder, Window};
 
 /// A clock that advances 10 ms per request, and a network whose responses report phases at
@@ -54,7 +54,11 @@ impl Embedder for Network {
             response_start: Some(4.0),
             response_end: Some(5.0),
             encoded_body_size: 5,
-            from_cache: false,
+            cache: match path.as_str() {
+                "/cached" => CacheState::Local,
+                "/validated" => CacheState::Validated,
+                _ => CacheState::Network,
+            },
             protocol: "h2".into(),
         };
         Ok(HttpResponse {
@@ -341,4 +345,15 @@ fn a_repeated_preload_leaves_the_sheet_waiting_for_the_first_one() {
     assert!(started.elapsed().as_secs() < 20, "took {:?}", started.elapsed());
     let r = w.vm.run_script("loaded && ran");
     assert!(matches!(r, Ok(Value::Bool(true))), "{r:?}");
+}
+
+#[test]
+fn cached_and_validated_responses() {
+    // A response the server confirmed with 304 is the cache's too, but its headers came over
+    // the network (Resource Timing §4.3 deliveryType, transferSize).
+    let got = run("(async () => { \
+         for (const u of ['/data', '/cached', '/validated']) await (await fetch(u)).text(); \
+         for (const e of performance.getEntriesByType('resource')) \
+           log.push([e.name.slice(21), e.deliveryType, e.transferSize, e.encodedBodySize].join()); })()");
+    assert_eq!(got, "data,,305,5|cached,cache,0,5|validated,cache,300,5");
 }
