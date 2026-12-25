@@ -647,6 +647,29 @@ pub fn navigate(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url) {
 /// fragment navigation, done at once (not for a `reload`). Otherwise a frame's parent loads
 /// it in a task, and the top window's navigation is the embedder's.
 pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bool, reload: bool) {
+    start_navigation(vm, source, t, url, replace, reload, None)
+}
+
+/// WindowClient.navigate() (Service Workers §4.2.10) of window `t`, answering `reply` with the
+/// client it ends up with (dropping `reply` rejects the call).
+pub(crate) fn navigate_client(vm: &Vm, t: &Rc<Host>, url: Url, reply: crate::service_worker::NavigateReply) {
+    // Mixed Content §4.4: a frame of a secure document doesn't load an insecure one.
+    let secure_parent = parent_of(t).is_some_and(|(p, _)| p.url.borrow().scheme() == "https");
+    if secure_parent && !crate::service_worker::potentially_trustworthy(&url) {
+        return;
+    }
+    start_navigation(vm, t, t, url, false, false, Some(reply))
+}
+
+fn start_navigation(
+    vm: &Vm,
+    source: &Host,
+    t: &Rc<Host>,
+    url: Url,
+    replace: bool,
+    reload: bool,
+    reply: Option<crate::service_worker::NavigateReply>,
+) {
     if t.frames.borrow().destroyed {
         return;
     }
@@ -658,8 +681,15 @@ pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bo
         || (*t.url.borrow() == url && same_origin(source, t));
     if !reload && crate::history::is_fragment_navigation(t, &url) {
         crate::history::fragment_navigate(t, url, replace);
+        if let Some(reply) = reply {
+            reply.finish(t);
+        }
         return;
     }
+    let for_client = |target| match reply {
+        Some(reply) => NavTarget::ForClient(Box::new(target), reply),
+        None => target,
+    };
     let handling = if replace { crate::history::Handling::Replace } else { crate::history::Handling::Push };
     match parent_of(t) {
         Some((p, container)) => {
@@ -667,11 +697,11 @@ pub fn navigate_with(vm: &Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bo
             if std::ptr::eq(source, &*p) {
                 crate::perf::container_navigation(&p, container);
             }
-            p.tasks.borrow_mut().push_back(Task::Navigate(container, target, handling))
+            p.tasks.borrow_mut().push_back(Task::Navigate(container, for_client(target), handling))
         }
         None if t.frames.borrow().nav.auxiliary.get() => {
             let target = navigation_target(vm, source, url);
-            t.tasks.borrow_mut().push_back(Task::NavigateTop(target, handling))
+            t.tasks.borrow_mut().push_back(Task::NavigateTop(for_client(target), handling))
         }
         None => *t.pending_navigation.borrow_mut() = Some(url.href()),
     }
@@ -876,12 +906,27 @@ pub fn submit_now(
 }
 
 /// What a frame navigates to.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub enum NavTarget {
     Url(Url),
     Srcdoc(String),
     Request(Box<crate::net::HttpRequest>),
-    Blob { url: Url, document: Option<BlobDocument> },
+    Blob {
+        url: Url,
+        document: Option<BlobDocument>,
+    },
+    /// A service worker's WindowClient.navigate(), which hears about the new document.
+    ForClient(Box<NavTarget>, crate::service_worker::NavigateReply),
+}
+
+impl NavTarget {
+    /// The target proper, and who waits for its document.
+    pub(crate) fn split(self) -> (NavTarget, Option<crate::service_worker::NavigateReply>) {
+        match self {
+            NavTarget::ForClient(t, reply) => (*t, Some(reply)),
+            t => (t, None),
+        }
+    }
 }
 
 // ---- the cross-origin wrappers' exotic internal methods (HTML §7.2.3) ----
@@ -1514,6 +1559,7 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
     h.prepared_scripts.borrow_mut().clear();
     h.frame_callbacks.borrow_mut().clear();
     *h.workers.borrow_mut() = Default::default();
+    h.sw.borrow_mut().leave();
     // File API §8.6: document unloading removes the URLs it created, even if
     // saved objects retain the document's realm and host.
     h.blob_urls.borrow_mut().clear();
@@ -1531,6 +1577,7 @@ pub fn navigate_now(
     if child_of(h, container).is_none() {
         return Ok(());
     }
+    let (target, reply) = target.split();
     let snapshot = match &target {
         NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
         _ => None,
@@ -1549,7 +1596,10 @@ pub fn navigate_now(
     };
     crate::perf::begin_frame_navigation(h, container, url.as_ref(), destination);
     let (document, controller) = load(vm, h, target, destination);
-    install_document(vm, h, container, document, snapshot, controller, handling);
+    let shown = install_document(vm, h, container, document, snapshot, controller, handling);
+    if let (Some(reply), Some(w)) = (reply, shown) {
+        reply.finish(&w);
+    }
     Ok(())
 }
 
@@ -1603,6 +1653,7 @@ fn install_document(
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
     }
+    crate::service_worker::document_created(&child);
     child.frames.borrow_mut().blob_document = snapshot;
     let old = {
         let mut f = h.frames.borrow_mut();
@@ -1762,6 +1813,7 @@ pub(crate) fn load(
 ) -> (LoadedDocument, Controller) {
     let html = "text/html".to_string();
     let doc = match target {
+        NavTarget::ForClient(t, _) => return load(vm, h, *t, destination),
         NavTarget::Blob { url, document: Some(document) } => {
             (url, document.content_type, document.bytes.to_vec(), document.origin, None)
         }

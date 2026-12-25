@@ -24,9 +24,11 @@
 //! Not implemented yet: navigation preload, interception of top-level
 //! navigations (the shell loads those), of subresources other than fetch() and XHR
 //! (images, scripts, styles) and of workers' requests, soft updates on navigation,
-//! WindowClient `navigate()`/`focus()` (they reject), and persisting registrations across
-//! restarts. Clients are the windows that touched `navigator.serviceWorker` or were
-//! created controlled.
+//! WindowClient `focus()` (it rejects), and persisting registrations across restarts.
+//! WindowClient `navigate()` navigates a browser tab's own document too, but its promise
+//! rejects then, as the shell makes the new document in another VM. Clients are the frames
+//! and popups with HTTP(S) documents, and the top windows that touched
+//! `navigator.serviceWorker` or were created controlled.
 
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
@@ -52,6 +54,9 @@ type R = JsResult<Value>;
 const IDLE: Duration = Duration::from_secs(30);
 /// How long Install or Activate waits for its `waitUntil` promises.
 const EXTEND_LIMIT: Duration = Duration::from_secs(300);
+/// How long a frame's navigation waits for its service worker's response. The page can't run
+/// meanwhile (a response that waits for the page never comes), so it isn't long.
+const NAVIGATION_LIMIT: Duration = Duration::from_secs(30);
 
 /// A service worker's state (§3.1.3).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -127,6 +132,8 @@ pub enum ToClient {
         id: u64,
         outcome: FetchOutcome,
     },
+    /// WindowClient.navigate() (§4.2.10) from a service worker.
+    Navigate(Box<(Url, NavigateReply)>),
     /// Messages whose tasks the client queues together, in this order (a page must not see
     /// a state between them).
     Batch(Vec<ToClient>),
@@ -140,6 +147,46 @@ pub enum FetchOutcome {
     Fallback,
     /// A network error.
     Error(String),
+}
+
+/// Where a WindowClient.navigate() call's result goes: the service worker's queue. Dropped
+/// unanswered (the navigation didn't happen, another one took its place, or the client went
+/// away), it rejects the call's promise.
+pub struct NavigateReply {
+    job: u64,
+    /// The service worker's script URL: only a client of its origin is given to it.
+    script_url: Url,
+    tx: Option<Sender<ToSw>>,
+}
+
+impl NavigateReply {
+    /// The navigation made (or, for a fragment, kept) window `w`: resolve with its client,
+    /// or null when it isn't same origin with the service worker.
+    pub fn finish(mut self, w: &Host) {
+        let ours = crate::frames::origin(w).same(&crate::frames::FrameOrigin::of_url(&self.script_url));
+        let client = ours.then(|| {
+            let id = ensure_client(w);
+            let m = lock();
+            m.clients.iter().find(|c| c.id == id).map(ClientRec::info)
+        });
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(ToSw::Navigated { job: self.job, result: Ok(client.flatten()) });
+        }
+    }
+}
+
+impl std::fmt::Debug for NavigateReply {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "NavigateReply({})", self.job)
+    }
+}
+
+impl Drop for NavigateReply {
+    fn drop(&mut self) {
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(ToSw::Navigated { job: self.job, result: Err(()) });
+        }
+    }
 }
 
 /// A request a controlled client sent its service worker.
@@ -202,8 +249,17 @@ pub struct ClientInfo {
 
 /// Messages to a service worker's thread.
 enum ToSw {
-    Message { data: Serialized, from: ClientInfo },
+    Message {
+        data: Serialized,
+        from: ClientInfo,
+    },
     Fetch(Box<FetchJob>),
+    /// A WindowClient.navigate() call's result: the new document's client (None for another
+    /// origin's), or that the navigation failed.
+    Navigated {
+        job: u64,
+        result: Result<Option<ClientInfo>, ()>,
+    },
     Wake,
     Terminate,
 }
@@ -260,6 +316,12 @@ struct ClientRec {
     owner: Weak<()>,
     /// The service worker controlling it (its active service worker).
     controller: Option<u64>,
+}
+
+impl ClientRec {
+    fn info(&self) -> ClientInfo {
+        ClientInfo { id: self.id.clone(), url: self.url.clone(), frame_type: self.frame_type }
+    }
 }
 
 #[derive(Default)]
@@ -499,11 +561,18 @@ impl SwHost {
 }
 
 impl Drop for SwHost {
-    /// A client going away (its window closed or its frame removed) may leave a storage key
-    /// without clients; stop the workers nothing can reach any more. `try_lock`: a window
-    /// never drops while its thread holds the manager, but if it ever did, the worker's own
-    /// loop still notices it has no client.
     fn drop(&mut self) {
+        self.leave();
+    }
+}
+
+impl SwHost {
+    /// The client goes away (its window closed, or its frame was removed or navigated): it is
+    /// no longer listed, which may leave a storage key without clients; stop the workers
+    /// nothing can reach any more. `try_lock`: a window never goes while its thread holds
+    /// the manager, but if it ever did, the worker's own loop still notices it has no
+    /// client.
+    pub fn leave(&mut self) {
         if self.owner.take().is_some() {
             if let Ok(mut m) = MANAGER.try_lock() {
                 m.stop_orphans();
@@ -585,7 +654,7 @@ pub fn handle_navigation(
     if !deliver(worker, ToSw::Fetch(Box::new(job))) {
         return Some((worker, resulting, FetchOutcome::Fallback));
     }
-    let outcome = match rx.recv_timeout(EXTEND_LIMIT) {
+    let outcome = match rx.recv_timeout(NAVIGATION_LIMIT) {
         Ok((_, ToClient::Fetch { outcome, .. })) => outcome,
         _ => FetchOutcome::Error("the service worker didn't answer the navigation".into()),
     };
@@ -611,6 +680,14 @@ pub fn set_initial_controller(h: &Host, worker: Option<u64>, client_id: String) 
         info
     };
     h.sw.borrow_mut().controller = Some(info);
+}
+
+/// A new frame or popup document that no service worker handled is an (uncontrolled) client
+/// all the same: Clients.matchAll() lists it with `includeUncontrolled`.
+pub fn document_created(h: &Host) {
+    if matches!(h.url.borrow().scheme(), "http" | "https") {
+        ensure_client(h);
+    }
 }
 
 /// Whether a window's service workers may still send it something (for embedders that wait
@@ -1526,6 +1603,7 @@ fn handle(vm: &mut Vm, h: &Rc<Host>, m: ToClient) -> JsResult<()> {
                 crate::events::fire(vm, h, Value::Object(o), "updatefound", false, false)?;
             }
         }
+        ToClient::Navigate(call) => crate::frames::navigate_client(vm, h, call.0, call.1),
         ToClient::Message { from, origin, data } => {
             h.sw.borrow_mut().messages.push_back((from, origin, data));
         }
@@ -1881,7 +1959,7 @@ fn run_thread(s: Start) {
         }
         crate::events::report_exception(&mut w.vm, e);
     }
-    let mut thread = Thread { w, rx: s.rx, worker: s.worker, reg, emb };
+    let mut thread = Thread { w, rx: s.rx, worker: s.worker, reg, emb, held: Vec::new() };
     if let Some(job) = s.job {
         let installed = thread.install(&job, reg);
         // Finish Job comes before Try Activate.
@@ -1913,6 +1991,8 @@ struct Thread {
     worker: u64,
     reg: u64,
     emb: Rc<crate::worker::WorkerEmbedder>,
+    /// Fetches that arrived while the worker is activating (see `handle`).
+    held: Vec<FetchJob>,
 }
 
 impl Thread {
@@ -1923,13 +2003,46 @@ impl Thread {
                 self.message(data, from);
                 true
             }
+            // Handle Fetch: "If activeWorker's state is "activating", wait for activeWorker's
+            // state to become "activated"." A frame's navigation doesn't wait: it blocks the
+            // page, whose scripts the activate event may be waiting for.
+            ToSw::Fetch(job) if job.mode != "navigate" && self.activating() => {
+                self.held.push(*job);
+                true
+            }
             ToSw::Fetch(job) => {
                 self.fetch(*job);
+                true
+            }
+            ToSw::Navigated { job, result } => {
+                self.navigated(job, result);
                 true
             }
             ToSw::Wake => true,
             ToSw::Terminate => false,
         }
+    }
+
+    fn activating(&self) -> bool {
+        lock().worker(self.worker).is_some_and(|w| w.state == State::Activating)
+    }
+
+    /// Settle WindowClient.navigate()'s promise.
+    fn navigated(&mut self, job: u64, result: Result<Option<ClientInfo>, ()>) {
+        let h = self.w.host.clone();
+        let Some((resolve, reject)) = h.sw.borrow_mut().jobs.remove(&job) else { return };
+        let vm = &mut self.w.vm;
+        let (f, v) = match result {
+            Ok(Some(info)) => (resolve, client_object(vm, &h, &info)),
+            Ok(None) => (resolve, Value::Null),
+            Err(()) => (reject, vm.error(bb_js::vm::ErrorKind::Type, "the client didn't navigate")),
+        };
+        vm.terminated = false;
+        vm.fuel = Some(crate::SCRIPT_FUEL);
+        if let Err(e) = vm.call(&f, Value::Undefined, vec![v]) {
+            crate::events::report_exception(vm, e);
+        }
+        vm.run_jobs();
     }
 
     /// Run tasks, and messages as they arrive, until `done` holds; false if the worker was
@@ -2230,6 +2343,11 @@ impl Thread {
             // A waiting worker activates once skipWaiting() was called or nothing uses the
             // registration any more (Try Activate).
             self.try_activate(self.reg);
+            if !self.held.is_empty() && !self.activating() {
+                for job in std::mem::take(&mut self.held) {
+                    self.fetch(job);
+                }
+            }
             self.w.run_tasks();
             let busy = self.w.has_tasks() || !self.w.host.sw.borrow().extend.is_empty();
             if busy {
@@ -2459,26 +2577,54 @@ pub fn setup_client(vm: &mut Vm, proto: ObjRef) {
 pub fn setup_window_client(vm: &mut Vm, proto: ObjRef) {
     crate::idl::constant(vm, proto, "visibilityState", js("visible"));
     crate::idl::constant(vm, proto, "focused", Value::Bool(true));
-    // §4.2.10, §4.2.11: these need user activation and navigation, which a service worker
-    // can't drive here.
+    // §4.2.9 focus() needs a window interaction (a notification's click), which there are
+    // none of here.
     op(vm, proto, "focus", 0, |vm, _| rejected(vm, "InvalidAccessError", "focus() needs a user activation"));
-    op(vm, proto, "navigate", 1, |vm, _| rejected(vm, "TypeError", "navigate() isn't supported"));
+    op(vm, proto, "navigate", 1, navigate);
+}
+
+/// §4.2.10 `navigate(url)`: the client navigates (`frames::navigate_client`), and the promise
+/// resolves with the new document's WindowClient, or null when it's another origin's.
+fn navigate(vm: &mut Vm, c: NativeCall) -> R {
+    if this_of(vm, &c.this, C::WindowClient).is_err() {
+        return crate::idl::rejected_this(vm, "WindowClient");
+    }
+    let id = client_slot(vm, &c, 0)?;
+    let id = rstr(vm, &id)?;
+    let input = rstr(vm, &c.arg(0))?;
+    let (h, o) = own(vm)?;
+    let script_url = h.url.borrow().clone();
+    let Ok(url) = Url::parse_with_base(&input, Some(&script_url)) else {
+        return rejected(vm, "TypeError", "the URL is invalid");
+    };
+    // about:blank is refused by name; HTML's navigate loads no other scheme's document here.
+    if !matches!(url.scheme(), "http" | "https") {
+        return rejected(vm, "TypeError", "a client can't navigate to this URL");
+    }
+    let target = {
+        let m = lock();
+        // The client's active service worker must be this one.
+        let link =
+            m.clients.iter().find(|x| x.id == id && x.controller == Some(o.worker)).map(|x| x.link.clone());
+        link.zip(m.worker(o.worker).and_then(|w| w.running.clone()))
+    };
+    let Some((link, tx)) = target else {
+        return rejected(vm, "TypeError", "this service worker doesn't control the client");
+    };
+    let (p, resolve, reject) = new_promise(vm);
+    let job = next_id();
+    h.sw.borrow_mut().jobs.insert(job, (resolve, reject));
+    // (A client that is gone drops the message, whose reply then rejects.)
+    let reply = NavigateReply { job, script_url, tx: Some(tx) };
+    link.send(ToClient::Navigate(Box::new((url, reply))));
+    Ok(Value::Object(p))
 }
 
 /// The clients of this worker's storage key as (info, controlled by this worker).
 fn matching_clients(key: &str, worker: u64) -> Vec<(ClientInfo, bool)> {
     let mut m = lock();
     m.prune();
-    m.clients
-        .iter()
-        .filter(|c| c.key == key)
-        .map(|c| {
-            (
-                ClientInfo { id: c.id.clone(), url: c.url.clone(), frame_type: c.frame_type },
-                c.controller == Some(worker),
-            )
-        })
-        .collect()
+    m.clients.iter().filter(|c| c.key == key).map(|c| (c.info(), c.controller == Some(worker))).collect()
 }
 
 pub fn setup_clients(vm: &mut Vm, proto: ObjRef) {

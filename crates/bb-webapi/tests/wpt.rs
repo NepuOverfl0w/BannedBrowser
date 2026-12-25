@@ -1481,7 +1481,8 @@ fn wpt() {
     }
     files.sort();
     if let Ok(f) = std::env::var("WPT_FILTER") {
-        files.retain(|x| x.contains(&f));
+        // One filter, or several separated by commas: files that contain any of them.
+        files.retain(|x| f.split(',').any(|part| x.contains(part)));
     }
     assert!(!files.is_empty(), "no WPT test files matched");
     let next = AtomicUsize::new(0);

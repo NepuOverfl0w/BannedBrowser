@@ -18,8 +18,29 @@ TP="$ROOT/third_party"
 mkdir -p "$TP"
 cd "$TP"
 
+# Servers answer 429 and 503 now and then: retry before failing a whole CI job.
+# retry <command...>: up to 5 tries, 5, 10, 20 and 40 s apart.
+retry() {
+  local delay=5 try
+  for try in 1 2 3 4 5; do
+    "$@" && return 0
+    [ "$try" = 5 ] && break
+    echo "try $try failed: $*; again in ${delay}s" >&2
+    sleep "$delay"
+    delay=$((delay * 2))
+  done
+  echo "failed after 5 tries: $*" >&2
+  return 1
+}
+# get <file> <url>: download unless the file is there. It gets its name only once complete.
+get() {
+  [ -s "$1" ] && return 0
+  retry curl -fsSL -o "$1.part" "$2"
+  mv "$1.part" "$1"
+}
+
 if [ ! -d html5lib-tests/.git ]; then
-  git clone -q --depth 40 https://github.com/html5lib/html5lib-tests html5lib-tests
+  retry git clone -q --depth 40 https://github.com/html5lib/html5lib-tests html5lib-tests
 fi
 
 WPT_COMMIT="9986bb32c9e97707eff870ab284ebc5cc7ae8d21" # 2026-11-21
@@ -32,21 +53,21 @@ if [ "$(git -C wpt rev-parse HEAD 2>/dev/null || true)" != "$WPT_COMMIT" ]; then
    # No leading "/": Git Bash on Windows would rewrite it into a Windows path. A pattern
    # with a slash in the middle is anchored at the root anyway.
    git sparse-checkout set --no-cone $WPT_PATHS
-   git fetch -q --depth 1 --filter=blob:none origin "$WPT_COMMIT"
-   git -c advice.detachedHead=false checkout -q FETCH_HEAD)
+   retry git fetch -q --depth 1 --filter=blob:none origin "$WPT_COMMIT"
+   retry git -c advice.detachedHead=false checkout -q FETCH_HEAD)
 fi
 # A checkout from before WPT_PATHS last grew: widen it.
 [ "$(git -C wpt sparse-checkout list | tr '\n' ' ')" = "$WPT_PATHS " ] \
-  || (cd wpt && git sparse-checkout set --no-cone $WPT_PATHS)
+  || (cd wpt && retry git sparse-checkout set --no-cone $WPT_PATHS)
 [ -f wpt/resources/testharness.js ] || { echo "WPT resources missing after fetch" >&2; exit 1; }
 [ -d wpt/html/syntax/parsing/resources ] || { echo "WPT parsing tests missing after fetch" >&2; exit 1; }
 
 mkdir -p wpt-url
-[ -s wpt-url/urltestdata.json ] || curl -fsSL -o wpt-url/urltestdata.json \
+get wpt-url/urltestdata.json \
   https://raw.githubusercontent.com/web-platform-tests/wpt/master/url/resources/urltestdata.json
-[ -s wpt-url/setters_tests.json ] || curl -fsSL -o wpt-url/setters_tests.json \
+get wpt-url/setters_tests.json \
   https://raw.githubusercontent.com/web-platform-tests/wpt/master/url/resources/setters_tests.json
-[ -s entities.json ] || curl -fsSL -o entities.json https://html.spec.whatwg.org/entities.json
+get entities.json https://html.spec.whatwg.org/entities.json
 TEST262_COMMIT="ebf6ae620a0f292b4845cd4099cb9096735e64ae" # 2026-11-23
 if [ "$(git -C test262 rev-parse HEAD 2>/dev/null || true)" != "$TEST262_COMMIT" ]; then
   rm -rf test262
@@ -57,17 +78,17 @@ if [ "$(git -C test262 rev-parse HEAD 2>/dev/null || true)" != "$TEST262_COMMIT"
    git config core.autocrlf false
    git remote add origin https://github.com/tc39/test262
    git sparse-checkout set --no-cone test/language/ test/built-ins/ test/annexB/ harness/
-   git fetch -q --depth 1 --filter=blob:none origin "$TEST262_COMMIT"
-   git -c advice.detachedHead=false checkout -q FETCH_HEAD)
+   retry git fetch -q --depth 1 --filter=blob:none origin "$TEST262_COMMIT"
+   retry git -c advice.detachedHead=false checkout -q FETCH_HEAD)
 fi
 [ -d test262/test/language ] || { echo "test262 missing after fetch" >&2; exit 1; }
 
 mkdir -p psl
-[ -s psl/test_psl.txt ] || curl -fsSL -o psl/test_psl.txt \
+get psl/test_psl.txt \
   https://raw.githubusercontent.com/publicsuffix/list/main/tests/test_psl.txt
 
 # Unicode normalization conformance (UAX #15), for String.prototype.normalize.
 mkdir -p ucd
-[ -s ucd/NormalizationTest.txt ] || curl -fsSL -o ucd/NormalizationTest.txt \
+get ucd/NormalizationTest.txt \
   https://www.unicode.org/Public/17.0.0/ucd/NormalizationTest.txt
 echo "spec suites ready in $TP"

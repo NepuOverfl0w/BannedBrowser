@@ -437,6 +437,7 @@ pub fn navigate_now(
     if h.frames.borrow().destroyed || nav.closing.get() || !nav.auxiliary.get() {
         return Ok(());
     }
+    let (target, reply) = target.split();
     let snapshot = match &target {
         NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
         _ => None,
@@ -452,6 +453,7 @@ pub fn navigate_now(
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&w, worker, client_id);
     }
+    crate::service_worker::document_created(&w);
     w.frames.borrow_mut().blob_document = snapshot;
     w.set_misc_str("window.name", &h.misc_str("window.name"));
     let popups = h.frames.borrow().popups.clone();
@@ -464,6 +466,9 @@ pub fn navigate_now(
     frames::carry_over(vm, h, &w);
     frames::destroy(vm, h);
     frames::show_document(vm, &w, &content_type.to_ascii_lowercase(), body, None);
+    if let Some(reply) = reply {
+        reply.finish(&w);
+    }
     Ok(())
 }
 

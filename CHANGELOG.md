@@ -9,6 +9,7 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `WPT_FILTER` takes several filters separated by commas.
 - WPT now covers `css/cssom-view/` (most of it needs layout, which the runner doesn't have).
 - WPT now covers `close-watcher/`.
 - WPT now covers `html/editing/editing-0/` (autocapitalization, autocorrection, writing
@@ -127,6 +128,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- WindowClient's `navigate()` (Service Workers §4.2.10): a service worker navigates a frame
+  or popup it controls and gets the new document's client, or null when it's another
+  origin's. A browser tab's own document navigates too, but the promise rejects then.
 - WheelEvent (UI Events §6.2): `deltaX`, `deltaY`, `deltaZ`, `deltaMode` and the
   `DOM_DELTA_*` constants; the test driver's `wheel` events are WheelEvents.
 - `matchMedia()` and MediaQueryList (CSSOM View §4.2): `media`, live `matches`, `change`
@@ -1126,6 +1130,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Service worker clients: every HTTP(S) frame and popup document is one (so
+  `matchAll({includeUncontrolled: true})` lists it and `claim()` takes it), and a removed or
+  navigated frame stops being one at once.
+- A controlled page's requests wait until its service worker has activated, and a frame's
+  navigation gives up on an unanswering service worker after 30 seconds, not 300.
+- `scripts/fetch-spec-tests.sh` retries failed downloads, names the URL that failed and
+  never keeps a partial file.
 - Event listeners don't run on a target whose global is a Window whose document isn't fully
   active (its iframe was removed or navigated away), also when that happens during the
   dispatch (DOM §2.10 "inner invoke", whatwg/dom#1084); a node counts by its node

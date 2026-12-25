@@ -37,6 +37,21 @@ impl WorkerNet for Network {
                    clients.matchAll().then(function(list) { e.source.postMessage(list.length); });\
                  };",
             ),
+            // Navigates the frame client it controls to each URL it is sent.
+            "/app/navigates.js" => (
+                "text/javascript",
+                "onactivate = function(e) { e.waitUntil(clients.claim()); };\
+                 onfetch = function(e) { e.respondWith(new Response('<p>page</p>',\
+                   { headers: { 'content-type': 'text/html' } })); };\
+                 onmessage = function(e) {\
+                   e.waitUntil(clients.matchAll().then(function(list) {\
+                     var frame = list.find(function(c) { return c.frameType === 'nested'; });\
+                     return frame.navigate(e.data).then(\
+                       function(c) { return c && (c instanceof WindowClient) + ' ' + c.url; },\
+                       function(err) { return err.name; });\
+                   }).then(function(r) { e.source.postMessage(String(r)); }));\
+                 };",
+            ),
             "/app/fails.js" => (
                 "text/javascript",
                 "oninstall = function(e) { e.waitUntil(Promise.reject(new Error('no'))); };",
@@ -516,4 +531,33 @@ fn responses_keep_their_type_referrers_are_determined_and_navigations_preload() 
         "true|true|hello|TypeError|TypeError|basic| no-referrer|\
          https://example.test/app/page.html strict-origin-when-cross-origin|hello"
     );
+}
+
+#[test]
+fn window_client_navigate_moves_a_frame_and_checks_its_url() {
+    let mut w = window("https://client.test/app/index.html", "navigate");
+    run(
+        &mut w,
+        "self.got = []; navigator.serviceWorker.onmessage = function(e) { got.push(e.data); };\
+         navigator.serviceWorker.register('/app/navigates.js');",
+    );
+    assert_eq!(wait_for(&mut w, "navigator.serviceWorker.controller ? 'yes' : undefined"), "yes");
+    run(&mut w, "self.f = document.createElement('iframe'); f.src = '/app/one'; document.body.append(f);");
+    assert_eq!(
+        wait_for(&mut w, "f.contentWindow.location.pathname === '/app/one' ? 'yes' : undefined"),
+        "yes"
+    );
+    for (i, (url, want)) in [
+        ("/app/two", "true https://client.test/app/two"),
+        ("http://[bad].test/", "TypeError"),
+        ("about:blank", "TypeError"),
+        ("http://client.test/app/insecure", "TypeError"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        run(&mut w, &format!("navigator.serviceWorker.controller.postMessage('{url}');"));
+        assert_eq!(wait_for(&mut w, &format!("got[{i}]")), want, "{url}");
+    }
+    assert_eq!(wait_for(&mut w, "f.contentWindow.location.pathname"), "/app/two");
 }

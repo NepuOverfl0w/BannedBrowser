@@ -12317,9 +12317,7 @@ service-workers/service-worker/about-blank-replacement.https.html	Initial about:
 service-workers/service-worker/about-blank-replacement.https.html	Nested about:srcdoc is controlled and is exposed to clients.matchAll().
 service-workers/service-worker/about-blank-replacement.https.html	Popup initial about:blank is controlled, exposed to clients.matchAll(), and matches final Client.
 service-workers/service-worker/about-blank-replacement.https.html	Simple about:blank is controlled and is exposed to clients.matchAll().
-service-workers/service-worker/activation.https.html	finishing a request triggers activation
 service-workers/service-worker/activation.https.html	finishing a request triggers unregister
-service-workers/service-worker/activation.https.html	loss of controllees triggers activation
 service-workers/service-worker/activation.https.html	skipWaiting bypasses no controllee requirement
 service-workers/service-worker/add-routes.https.html	addRoutes() will not be executed outside of installing
 service-workers/service-worker/claim-affect-other-registration.https.html	claim() should affect the originally controlling registration.
@@ -12330,22 +12328,10 @@ service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested W
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested Worker should be intercepted after the client is claimed.
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested blob URL Worker created from a Worker should be intercepted after the client is claimed.
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested blob URL Worker created from a blob URL Worker should be intercepted after the client is claimed.
-service-workers/service-worker/client-navigate.https.html	Frame location should not be accessible after cross-origin navigation
-service-workers/service-worker/client-navigate.https.html	Frame location should not be accessible after redirect
-service-workers/service-worker/client-navigate.https.html	Frame location should update on successful navigation
-service-workers/service-worker/client-navigate.https.html	Navigating to different origin should resolve with null
-service-workers/service-worker/client-navigate.https.html	Redirecting to another origin should resolve with null
-service-workers/service-worker/client-navigate.https.html	Return value should be instance of WindowClient
-service-workers/service-worker/client-url-creation-url.https.html	Going back over pushstate to creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Going back to new document changes creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Query navigation changes creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Reloading doesn't change creation URL
-service-workers/service-worker/client-url-creation-url.https.html	Reloading pushstate URL changes creation URL
 service-workers/service-worker/client-url-of-blob-url-worker.https.html	Client.url of a blob URL worker should be a blob URL.
 service-workers/service-worker/clients-get-client-types.https.html	Test Clients.get() with window and worker clients
 service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) for document sandboxed by CSP header
 service-workers/service-worker/clients-get.https.html	Test Clients.get()
-service-workers/service-worker/clients-get.https.html	Test unsuccessful Clients.get(FetchEvent.resultingClientId)
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with a blob URL worker client.
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with an uncontrolled blob URL worker client.
 service-workers/service-worker/clients-matchall-client-types.https.html	Verify matchAll() with {window, sharedworker, worker} client types
@@ -12547,7 +12533,7 @@ service-workers/service-worker/fetch-response-taint.https.html	fetching url:"htt
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"omit" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/?url=https%3A%2F%2Fwww1.web-platform.test%3A8443%2Fservice-workers%2Fservice-worker%2Fresources%2Ffetch-access-control.py%3FACAOrigin%3Dhttps%3A%2F%2Fweb-platform.test%3A8443%26ACACredentials%3Dtrue&mode=cors&credentials=include&" mode:"no-cors" credentials:"same-origin" should succeed.
 service-workers/service-worker/fetch-response-taint.https.html	fetching url:"https://www1.web-platform.test:8443/service-workers/service-worker/resources/fetch-access-control.py?ACAOrigin=https://web-platform.test:8443&ACACredentials=true" mode:"cors" credentials:"include" should succeed.
-service-workers/service-worker/fetch-waits-for-activate.https.html	*
+service-workers/service-worker/fetch-waits-for-activate.https.html	Navigation fetch events should wait for the activate event to complete.
 service-workers/service-worker/global-serviceworker.https.any.js#serviceworker	*
 service-workers/service-worker/immutable-prototype-serviceworker.https.html	worker prototype chain should be immutable
 service-workers/service-worker/import-scripts-redirect.https.html	*
@@ -12674,8 +12660,6 @@ service-workers/service-worker/referrer-policy-header.https.html	Referrer for a 
 service-workers/service-worker/referrer-policy-header.https.html	Referrer for fetch requests initiated from a service worker with referrer-policy (origin) should only have origin.
 service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the module script fetch should be the document URL
 service-workers/service-worker/referrer-toplevel-script-fetch.https.html	Referrer of the top-level script fetch should be the document URL
-service-workers/service-worker/register-same-scope-different-script-url.https.html	*
-service-workers/service-worker/register-same-scope-different-script-url.https.html	Register same-scope new script url effect on controller
 service-workers/service-worker/register-same-scope-different-script-url.https.html	Register then register new script that does not install
 service-workers/service-worker/registration-schedule-job.https.html	different type
 service-workers/service-worker/registration-scope-module-static-import.https.html	static imports redirecting to outside path restriction should be allowed
@@ -12808,11 +12792,6 @@ service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	ifram
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="no-referrer", origin A
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin A
 service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	iframe referrerpolicy="same-origin", origin B
-service-workers/service-worker/windowclient-navigate.https.html	blank url worker side
-service-workers/service-worker/windowclient-navigate.https.html	cross origin url worker side
-service-workers/service-worker/windowclient-navigate.https.html	navigate on a top-level window client worker side
-service-workers/service-worker/windowclient-navigate.https.html	normal worker side
-service-workers/service-worker/windowclient-navigate.https.html	out of scope worker side
 service-workers/service-worker/worker-client-id.https.html	*
 service-workers/service-worker/worker-client-id.https.html	Verify workers have a unique client id separate from their owning documents window
 service-workers/service-worker/worker-in-sandboxed-iframe-by-csp-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by CSP HTTP header with allow-scripts and allow-same-origin flag

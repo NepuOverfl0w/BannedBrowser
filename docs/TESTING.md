@@ -95,7 +95,7 @@
   * Keys don't type into text controls, because editing is bb-engine's.
   * The other commands (cookies, permissions, window management, …) reject as
     unimplemented.
-* **Options.** `WPT_FILTER=dom/nodes/Node-` narrows, `WPT_VERBOSE=1` prints panics,
+* **Options.** `WPT_FILTER=dom/nodes/Node-` narrows (several filters: `a,b`), `WPT_VERBOSE=1` prints panics,
   console output and each file's start and finish (with its duration), `WPT_THREADS=n` sets parallelism (by default one thread per core but one,
   leaving a core to the fixture server and the tests' helper threads),
   `WPT_TIMEOUT_MULTIPLIER=n` scales the runner's 20-second real-time wait for workers and
