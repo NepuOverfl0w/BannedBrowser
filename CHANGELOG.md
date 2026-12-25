@@ -1166,6 +1166,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   waits for its frames.
 - Links, media elements and refreshes that the streaming HTML methods insert load like those
   inserted by script, and aborting a stream cancels its pending script.
+- Every window has its own module map: a second frame importing the same module got the first
+  frame's instance, evaluated in the wrong window. A removed frame's modules are freed with it.
 - Setting a frame's location replaces a form submission still planned for the frame.
 - Style sheets that scripts insert no longer hold up the page's scripts.
 - `moveBefore()` of a `<source>` within its media element continues resource selection.

@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,377,407 / 1,391,229 subtests (99.0 %), 10,053 / 13,571 files fully passing**
-(14,261 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,377,425 / 1,391,200 subtests (99.0 %), 10,058 / 13,571 files fully passing**
+(14,239 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -123,7 +123,7 @@ directories count more subtests than before. The failures are in
 | Area | Passing | Not passing |
 |---|---|---|
 | `dom/` | 61,048 / 61,639 | 591 (ranges/tentative 189, nodes 125, events 118, scrolling events 86, `moveBefore` 40, ranges 19) |
-| `html/` (canvas, details, constraints) | 3,735 / 4,890 | 1,155 (drawElementImage 279, ImageBitmap 196 (video and SVG sources), canvas text 211 (tentative TextMetrics/ShapedText APIs, kerning, small caps, `font` parsing), wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
+| `html/` (canvas, details, constraints) | 3,729 / 4,860 | 1,131 (drawElementImage 279, ImageBitmap 172 (video and SVG sources), canvas text 211 (tentative TextMetrics/ShapedText APIs, kerning, small caps, `font` parsing), wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
 | `html/canvas/offscreen/` | 1,962 / 2,559 | 597 (text 275, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,560 / 2,748 | 188 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,623 / 4,807 | 184 (ElementInternals roles 68, scoped registries in template contents 22, reactions 4 (CSS animations, `execCommand`), form-associated 14) |
@@ -141,7 +141,7 @@ directories count more subtests than before. The failures are in
 | `event-timing/` | 173 / 184 | 11 (hit testing into shadow trees and frames (no layout here), typing into text controls in the runner, label-forwarded clicks, fling and selection autoscroll, a modal `alert()` as the end of an event's duration) |
 | `paint-timing/` | 49 / 77 | 28 (positions, transforms and scale (no layout here), pseudo-elements, border and mask images, SVG images, video frames, frames' own paints, Largest Contentful Paint) |
 | `performance-timeline/` | 313 / 352 | 39 (back/forward cache entries, the tentative navigation IDs, resource entries of element loads) |
-| `resource-timing/` | 643 / 915 | 272 (entries for `<object>`, media, CSS images and fonts and other element loads that don't go through the Fetch layer, and the tests that wait on them; the tentative `initiatorUrl` 76; service-worker timing) |
+| `resource-timing/` | 643 / 915 | 272 (entries for `<object>`, media, CSS images and fonts and other element loads that don't go through the Fetch layer, and the tests that wait on them; the tentative `initiatorUrl` 76; service-worker timing; on CI also a frame's load time, as the runner's clock runs at a third of real time there) |
 | `server-timing/` | 196 / 214 | 18 (the Static Routing API's worker attributes on PerformanceResourceTiming, in `idlharness`) |
 | `hr-time/` | 141 / 162 | 21 (AudioWorklet, cross-origin isolation, `performance` on worker globals' instances, DocumentTimeline) |
 | `eventsource/` | 135 / 135 | 0 |
@@ -168,7 +168,7 @@ directories count more subtests than before. The failures are in
 | `url/` | 11,090 / 11,109 | 19 |
 | `urlpattern/` | 3,030 / 3,266 | 236 (the tentative `compareComponent()` 200 and `generate()` 36 proposals) |
 | `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
-| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,294 / 2,382 | 88 |
+| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,317 / 2,382 | 65 (11 of them import maps': `integrity` and CSP) |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
 87/87, html5lib tokenizer 7046/7046, WPT tree construction 1959/1959 (+ 14/14 script-on),

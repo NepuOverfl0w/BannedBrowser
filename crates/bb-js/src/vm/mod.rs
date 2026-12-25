@@ -153,9 +153,8 @@ pub struct Vm {
     /// on: (promise, true) for "reject" of a promise without handlers, (promise, false) for
     /// "handle" of a rejected one that had none. The host takes them (they are GC roots).
     pub promise_rejections: Option<Vec<(ObjRef, bool)>>,
-    /// Loaded modules (§16.2.1.5) and their records by key.
+    /// The modules loaded in all realms (§16.2.1.5); each realm's `module_map` finds its own.
     pub(crate) modules: Vec<module::ModuleRecord>,
-    pub(crate) module_map: HashMap<String, usize>,
     /// Host hook (HostLoadImportedModule): (specifier, referrer key) → (module key, source).
     #[allow(clippy::type_complexity)]
     /// HostLoadImportedModule: (vm, specifier, referrer URL) → (module key, source bytes). The
@@ -312,7 +311,6 @@ impl Vm {
             jobs: Default::default(),
             promise_rejections: None,
             modules: Vec::new(),
-            module_map: HashMap::default(),
             loader: None,
             resolver: None,
             module_async_count: 0,
@@ -656,8 +654,10 @@ impl Vm {
             roots.objects.extend(r.iter().map(|x| x.0));
         }
         for m in &self.modules {
-            m.trace(&mut roots);
+            // A module lives as long as its realm.
+            m.trace(detached_roots.get_mut(&m.realm).unwrap_or(&mut roots));
         }
+        let module_realms: Vec<u32> = self.modules.iter().map(|m| m.realm).collect();
         // A running frame's realm is an explicit root, even if its function's
         // prototype has been replaced and it no longer reaches any intrinsic.
         let busy: Vec<u32> = self.frames.iter().map(|frame| frame.realm).collect();
@@ -668,7 +668,8 @@ impl Vm {
                 roots.values.extend(extra.values.iter().cloned());
             }
         }
-        let reached = self.heap.collect_with_realms(&roots, &detached_roots, &detached_globals);
+        let reached =
+            self.heap.collect_with_realms(&roots, &detached_roots, &detached_globals, &module_realms);
         let mut freed = Vec::new();
         self.detached.retain(|id| {
             if *id == self.cur_realm || busy.contains(id) || reached.contains(id) {
@@ -681,6 +682,11 @@ impl Vm {
                 false
             }
         });
+        if !freed.is_empty() {
+            for m in self.modules.iter_mut().filter(|m| freed.contains(&m.realm)) {
+                m.release();
+            }
+        }
         if let Some(f) = &self.host_realm_freed {
             for id in freed {
                 f(id);

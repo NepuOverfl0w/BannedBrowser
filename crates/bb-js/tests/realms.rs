@@ -165,3 +165,59 @@ fn a_suspended_generator_keeps_its_realm_when_resumed_through_another_realms_met
     vm.collect_garbage();
     assert!(!vm.realm_alive(id));
 }
+
+/// A loader of one module, `m`, which exports a function counting its own calls.
+fn load_counter(vm: &mut Vm) {
+    vm.loader = Some(Box::new(|_, specifier, _| {
+        Ok((
+            specifier.to_string(),
+            b"let n = 0; export const count = () => ++n; export let value = 7;".to_vec(),
+        ))
+    }));
+}
+
+/// The namespace `import('m')` gives in realm `id`.
+fn import_in(vm: &mut Vm, id: u32) -> Value {
+    let promise = vm.in_realm(id, |vm| vm.run_script("import('m')")).unwrap();
+    vm.run_jobs();
+    vm.promise_result(&promise).expect("settled").expect("loaded")
+}
+
+#[test]
+fn every_realm_has_its_own_module_map() {
+    // HTML §8.1.3.1: a module map belongs to an environment settings object.
+    let mut vm = Vm::new();
+    load_counter(&mut vm);
+    let (a, b) = (vm.create_realm(), vm.create_realm());
+    let count = |vm: &mut Vm, id: u32| {
+        let p = vm.in_realm(id, |vm| vm.run_script("import('m').then(m => m.count())")).unwrap();
+        vm.run_jobs();
+        vm.promise_result(&p).expect("settled").expect("loaded")
+    };
+    assert!(matches!(count(&mut vm, a), Value::Number(1.0)));
+    assert!(matches!(count(&mut vm, a), Value::Number(2.0)), "one instance per realm");
+    assert!(matches!(count(&mut vm, b), Value::Number(1.0)), "the other realm evaluates its own");
+}
+
+#[test]
+fn a_detached_realms_modules_live_while_a_namespace_is_referenced() {
+    let mut vm = Vm::new();
+    load_counter(&mut vm);
+    let id = vm.create_realm();
+    let ns = import_in(&mut vm, id);
+    vm.roots.push(ns.clone());
+    vm.detach_realm(id);
+    vm.collect_garbage();
+    assert!(vm.realm_alive(id), "the namespace retains its module's realm");
+    let o = ns.as_object().expect("a namespace");
+    assert!(matches!(vm.get(o, &bb_js::vm::value::PropKey::lit("value")), Ok(Value::Number(7.0))));
+    vm.roots.clear();
+    vm.collect_garbage();
+    assert!(!vm.realm_alive(id), "the module map alone doesn't retain the realm");
+    // Collecting again finds nothing of the released module.
+    vm.collect_garbage();
+    let other = vm.create_realm();
+    let ns = import_in(&mut vm, other);
+    let o = ns.as_object().expect("a namespace");
+    assert!(matches!(vm.get(o, &bb_js::vm::value::PropKey::lit("value")), Ok(Value::Number(7.0))));
+}

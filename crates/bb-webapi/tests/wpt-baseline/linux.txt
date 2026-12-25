@@ -11390,39 +11390,16 @@ html/webappapis/timers/setinterval-cross-realm-callback-report-exception.html	wi
 html/webappapis/timers/settimeout-cross-realm-callback-report-exception.html	window.setTimeout() reports the exception from its callback in the callback's global object
 html/webappapis/timers/settimeout-detached-iframe.html	setTimeout() on a detached iframe's window does not throw and its callback never runs
 html/webappapis/update-rendering/child-document-raf-order.html	Ordering of steps in "Update the Rendering" - child document requestAnimationFrame order
-import-maps/bare-specifiers.sub.html	bare/bare: dynamic import (from module)
-import-maps/bare-specifiers.sub.html	bare/bare: dynamic import (from text/javascript)
-import-maps/bare-specifiers.sub.html	bare/cross-origin-bare: dynamic import (from module)
-import-maps/bare-specifiers.sub.html	bare/cross-origin-bare: dynamic import (from text/javascript)
-import-maps/bare-specifiers.sub.html	bare/to-data: dynamic import (from module)
-import-maps/bare-specifiers.sub.html	bare/to-data: dynamic import (from text/javascript)
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
 import-maps/csp/applied-to-target-dynamic.sub.html	The URL before mapping violates CSP (but not the URL after mapping)
 import-maps/csp/applied-to-target.sub.html	The URL after mapping violates CSP (but not the URL before mapping)
 import-maps/csp/applied-to-target.sub.html	The URL before mapping violates CSP (but not the URL after mapping)
 import-maps/csp/hash-failure.html	Importmap should not be accepted due to wrong hash
 import-maps/csp/nonce-failure.html	Importmap should be rejected due to nonce
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:cross-origin-foo'): dynamic import (from module)
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:cross-origin-foo'): dynamic import (from text/javascript)
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:foo'): dynamic import (from module)
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:foo'): dynamic import (from text/javascript)
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:to-data'): dynamic import (from module)
-import-maps/data-url-specifiers.sub.html	data:text/javascript,log.push('data:to-data'): dynamic import (from text/javascript)
 import-maps/dynamic-integrity.html	Bare specifier script was not loaded, as it failed its integrity check
 import-maps/dynamic-integrity.html	Script imported inside an event handler was not loaded as its integrity check failed
 import-maps/dynamic-integrity.html	Script with no import definition was not loaded, as it failed its integrity check
 import-maps/dynamic-integrity.html	script was not loaded, as its resolved URL failed its integrity check
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=cross-origin-foo: dynamic import (from module)
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=cross-origin-foo: dynamic import (from text/javascript)
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=foo: dynamic import (from module)
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=foo: dynamic import (from text/javascript)
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=to-data: dynamic import (from module)
-import-maps/http-url-like-specifiers.sub.html	http://web-platform.test:8000/import-maps/resources/log.js?pipe=sub&name=to-data: dynamic import (from text/javascript)
-import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from module)
-import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from module) with inject <base>
-import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from text/javascript)
-import-maps/import-maps-base-url.sub.html	bare/bare: dynamic import (from text/javascript) with inject <base>
-import-maps/import-maps-base-url.sub.html	bare/bare: static import with inject <base>
 import-maps/multiple-import-maps/resolution-consistency-in-module-tree-inline.html	Module tree that started to download before a new import map should still take it into account
 import-maps/no-referencing-script-integrity.html	Script was not loaded as its integrity check failed
 import-maps/nonimport-integrity.html	Modulepreload was not loaded as its bad integrity attribute was not ignored
@@ -11754,6 +11731,7 @@ resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 200 st
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 204 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin empty iframe with a 205 status gets reported
 resource-timing/iframe-failed-commit.html	Same-origin iframe that doesn't comply with CSP attribute gets reported
+resource-timing/iframe-sequence-of-events.html	A iframe should report its RT entry when the response is done and before it is completely loaded
 resource-timing/initiator-type/audio.html	The initiator type for <audio src> without 'type' attribute must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/mpeg' must be 'audio'
 resource-timing/initiator-type/audio.html	The initiator type for <source src> with type 'audio/ogg' must be 'audio'

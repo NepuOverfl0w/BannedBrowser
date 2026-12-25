@@ -37,6 +37,9 @@ macro_rules! realm_objects {
             /// The original `exec`, `flags` and flag accessors of %RegExp.prototype%, and
             /// where they are in its property table (`builtins::regexp::plain`).
             pub regexp_originals: Vec<(usize, PropKey, ObjRef)>,
+            /// The realm's module map (HTML §8.1.3.1: one per environment settings object):
+            /// module records (`Vm::modules`) by key.
+            pub module_map: std::collections::HashMap<String, usize>,
             /// The host's state for this realm's natives (a browser frame's Window), if it has
             /// its own; `Vm::host` falls back to the VM-wide one when this is `None`.
             pub host: Option<std::rc::Weak<dyn std::any::Any>>,
@@ -76,6 +79,7 @@ macro_rules! realm_objects {
                     sym_metadata: s("Symbol.metadata"),
                     regexp_statics: Some(Box::default()),
                     regexp_originals: Vec::new(),
+                    module_map: Default::default(),
                     host: None,
                     retained_host: None,
                 }

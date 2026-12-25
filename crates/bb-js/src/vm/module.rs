@@ -36,6 +36,8 @@ pub enum AsyncOrder {
 pub struct ModuleRecord {
     /// The module map key (an inline module's is unique to it).
     pub key: String,
+    /// [[Realm]]: the one whose module map it is in.
+    pub realm: u32,
     /// Its URL: `import.meta.url`, and the referrer its specifiers resolve against (an
     /// inline module's is the document's base URL).
     pub base: String,
@@ -83,6 +85,23 @@ impl ModuleRecord {
         }
         roots.objects.extend(self.source_object);
     }
+
+    /// Its realm was collected, and so was all it refers to: nothing can reach the module.
+    /// (The record stays, empty: ids are positions.)
+    pub fn release(&mut self) {
+        self.code = Rc::new(Code { module: Some(Box::default()), ..Default::default() });
+        self.status = Status::New;
+        self.error = None;
+        self.env = None;
+        self.namespace = None;
+        self.deferred_ns = None;
+        self.meta = None;
+        self.loaded = Vec::new();
+        self.capability = None;
+        self.async_parents = Vec::new();
+        self.synthetic = None;
+        self.source_object = None;
+    }
 }
 
 enum Resolution {
@@ -110,7 +129,7 @@ impl Vm {
 
     /// ParseModule + register (§16.2.1.6.1), or the already loaded record for `key`.
     fn load_module_source(&mut self, key: &str, src: &str) -> JsResult<usize> {
-        if let Some(&id) = self.module_map.get(key) {
+        if let Some(&id) = self.realm.module_map.get(key) {
             return Ok(id);
         }
         let prog = match crate::parse_module(src) {
@@ -122,6 +141,7 @@ impl Vm {
         let id = self.modules.len();
         self.modules.push(ModuleRecord {
             key: key.to_string(),
+            realm: self.cur_realm,
             base: key.to_string(),
             code,
             status: Status::New,
@@ -141,7 +161,7 @@ impl Vm {
             synthetic: None,
             source_object: None,
         });
-        self.module_map.insert(key.to_string(), id);
+        self.realm.module_map.insert(key.to_string(), id);
         Ok(id)
     }
 
@@ -149,7 +169,7 @@ impl Vm {
     /// §16.2.1.8 for JSON modules; the import-text and import-bytes proposals).
     fn load_synthetic(&mut self, key: &str, ty: &str, bytes: &[u8]) -> JsResult<usize> {
         let mkey = format!("{ty}\0{key}");
-        if let Some(&id) = self.module_map.get(&mkey) {
+        if let Some(&id) = self.realm.module_map.get(&mkey) {
             return Ok(id);
         }
         // UTF-8 decode (BOM stripped, errors replaced) for the textual types.
@@ -184,6 +204,7 @@ impl Vm {
         let id = self.modules.len();
         self.modules.push(ModuleRecord {
             key: key.to_string(),
+            realm: self.cur_realm,
             base: key.to_string(),
             code: Rc::new(code),
             status: Status::New,
@@ -203,7 +224,7 @@ impl Vm {
             synthetic: Some(value),
             source_object: None,
         });
-        self.module_map.insert(mkey, id);
+        self.realm.module_map.insert(mkey, id);
         Ok(id)
     }
 
@@ -788,7 +809,7 @@ impl Vm {
 
     /// The URL a referrer key stands for: a module's base URL, or the script's own URL.
     fn referrer_url(&self, key: &str) -> String {
-        match self.module_map.get(key) {
+        match self.realm.module_map.get(key) {
             Some(&id) => self.modules[id].base.clone(),
             None => key.to_string(),
         }
@@ -1199,7 +1220,7 @@ impl Vm {
     /// `import.meta` (§13.3.12.1): a null-prototype object per module.
     pub(super) fn import_meta(&mut self) -> Value {
         let Some(key) = self.current_referrer() else { return Value::Undefined };
-        let Some(&id) = self.module_map.get(&*key) else { return Value::Undefined };
+        let Some(&id) = self.realm.module_map.get(&*key) else { return Value::Undefined };
         if let Some(m) = self.modules[id].meta {
             return Value::Object(m);
         }

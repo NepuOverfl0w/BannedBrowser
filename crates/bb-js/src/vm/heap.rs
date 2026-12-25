@@ -881,7 +881,7 @@ impl Heap {
 
     /// Mark from `roots`, then sweep everything unmarked.
     pub fn collect(&mut self, roots: &Roots) {
-        self.collect_with_realms(roots, &HashMap::default(), &HashMap::default());
+        self.collect_with_realms(roots, &HashMap::default(), &HashMap::default(), &[]);
     }
 
     /// ECMA-262 §9.3: reachable functions/platform objects retain their realm.
@@ -892,6 +892,7 @@ impl Heap {
         roots: &Roots,
         realms: &HashMap<u32, Roots>,
         globals: &HashMap<ObjRef, u32>,
+        module_realms: &[u32],
     ) -> std::collections::HashSet<u32> {
         let mut reached = std::collections::HashSet::new();
         let mut omark = vec![false; self.objects.len()];
@@ -928,6 +929,7 @@ impl Heap {
                             _ => None,
                         },
                         Kind::AsyncGen(state) => state.frame.as_ref().map(|frame| frame.realm),
+                        Kind::ModuleNamespace(id, ..) => module_realms.get(*id).copied(),
                         _ => globals.get(&o).copied(),
                     };
                     if let Some(id) = realm {
