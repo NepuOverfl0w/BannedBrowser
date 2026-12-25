@@ -187,6 +187,9 @@ pub struct Tokenizer {
     /// `SURROGATE_PLACEHOLDER`.
     surrogates: HashMap<usize, u32>,
     pos: usize,
+    /// The end of the written text that is still to be read (the tokenizer looks ahead for
+    /// the rest of a character reference, say): the next write goes after it.
+    unread_end: usize,
     pub state: State,
     return_state: State,
     queue: VecDeque<RawToken>,
@@ -254,6 +257,7 @@ impl Tokenizer {
             input: chars,
             surrogates,
             pos: 0,
+            unread_end: 0,
             state: State::Data,
             return_state: State::Data,
             queue: VecDeque::new(),
@@ -365,7 +369,7 @@ impl Tokenizer {
     /// The insertion point (HTML §13.2.5): where `document.write` text goes, as an index
     /// into the input.
     pub fn position(&self) -> usize {
-        self.pos
+        self.pos.max(self.unread_end)
     }
 
     /// Insert `text` at the insertion point (HTML §8.4.3 `document.write`), preprocessed
@@ -384,21 +388,40 @@ impl Tokenizer {
             }
         }
         let n = chars.len();
+        let at = self.position();
         if n > 0 {
             // Lone surrogates after the insertion point move along.
             if !self.surrogates.is_empty() {
-                let moved: HashMap<usize, u32> = self
-                    .surrogates
-                    .drain()
-                    .map(|(k, v)| (if k >= self.pos { k + n } else { k }, v))
-                    .collect();
+                let moved: HashMap<usize, u32> =
+                    self.surrogates.drain().map(|(k, v)| (if k >= at { k + n } else { k }, v)).collect();
                 self.surrogates = moved;
             }
-            self.input.splice(self.pos..self.pos, chars);
+            self.input.splice(at..at, chars);
             // Input written after the end was reached is tokenized too.
             self.eof_emitted = false;
         }
-        self.pos + n
+        at + n
+    }
+
+    /// Whether the end-of-file token was produced (and no input was inserted since).
+    pub(crate) fn at_eof(&self) -> bool {
+        self.eof_emitted
+    }
+
+    /// Make position `end` the end of the input for now, with more to come (as for open
+    /// input): the tokenizer doesn't look past the insertion point (HTML §8.4.3
+    /// `document.write` step 11). Undone by [`Tokenizer::reveal`] with what this returns.
+    pub(crate) fn hide_after(&mut self, end: usize) -> (Vec<char>, bool) {
+        let rest = self.input.split_off(end.clamp(self.pos, self.input.len()));
+        (rest, std::mem::replace(&mut self.open, true))
+    }
+
+    /// Put back the input after the insertion point. `waiting`: the tokenizer ran out of
+    /// input before it (so what's left unread stays before the next write).
+    pub(crate) fn reveal(&mut self, (mut rest, open): (Vec<char>, bool), waiting: bool) {
+        self.unread_end = if waiting { self.input.len() } else { 0 };
+        self.input.append(&mut rest);
+        self.open = open;
     }
 
     /// Set the "last start tag" (used for appropriate end tags in tests and fragments).

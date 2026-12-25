@@ -321,3 +321,24 @@ fn a_style_sheet_loads_its_imports_first() {
          document.head.append(l);");
     assert_eq!(got, "/importer.css,link|/imported.css,css");
 }
+
+#[test]
+fn a_repeated_preload_leaves_the_sheet_waiting_for_the_first_one() {
+    // The style sheet takes the first preload's response; the second preload of the same URL
+    // has an entry of its own. (It used to replace the first one, and the page waited 30 s
+    // for a sheet that never came.)
+    let net = Rc::new(Network { clock: Cell::new(100.0) });
+    let mut w = Window::new(Url::parse("https://example.test/page").unwrap(), net);
+    let started = std::time::Instant::now();
+    w.load_html(
+        "<!doctype html><link rel=preload as=style href=/x.css>\
+         <link rel=stylesheet href=/x.css onload='window.loaded = true'>\
+         <link rel=preload as=style href=/x.css><script>window.ran = true</script>",
+    );
+    for _ in 0..20 {
+        w.run_tasks();
+    }
+    assert!(started.elapsed().as_secs() < 20, "took {:?}", started.elapsed());
+    let r = w.vm.run_script("loaded && ran");
+    assert!(matches!(r, Ok(Value::Bool(true))), "{r:?}");
+}

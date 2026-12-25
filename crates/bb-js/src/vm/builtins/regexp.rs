@@ -105,24 +105,17 @@ impl Vm {
             self.realm.regexp_statics = None;
             return;
         }
-        let cap = |c: &Option<(usize, usize)>| -> JsString {
-            match c {
-                Some((x, y)) => s[*x..*y].into(),
-                None => js_str(""),
-            }
-        };
-        let last_paren = if caps.len() > 1 { cap(&caps[caps.len() - 1]) } else { js_str("") };
-        let mut st: [JsString; 14] = std::array::from_fn(|_| js_str(""));
-        st[0] = s.clone();
-        st[1] = s[start..end].into();
-        st[2] = last_paren;
-        st[3] = s[..start].into();
-        st[4] = s[end..].into();
-        for i in 1..=9 {
-            if let Some(c) = caps.get(i) {
-                st[4 + i] = cap(c);
-            }
+        // Kept as ranges of the matched string: copying both contexts here would make a
+        // global replace or match over a long string quadratic.
+        let mut spans = [None; 14];
+        spans[1] = Some((start, end));
+        spans[2] = if caps.len() > 1 { caps[caps.len() - 1] } else { None };
+        spans[3] = Some((0, start));
+        spans[4] = Some((end, s.len()));
+        for (i, c) in caps.iter().enumerate().take(10).skip(1) {
+            spans[4 + i] = *c;
         }
+        let st = LegacyStatics { input: s.clone(), matched: s.clone(), spans };
         self.realm.regexp_statics = Some(Box::new(st));
     }
 
@@ -903,13 +896,33 @@ pub struct RegExpStringIter {
     pub done: bool,
 }
 
+/// A realm's legacy RegExp static properties (proposal-regexp-legacy-features).
+#[derive(Default)]
+pub struct LegacyStatics {
+    /// [[RegExpInput]], which `RegExp.input = …` sets.
+    input: JsString,
+    /// The string of the last match, and slots 1–13's ranges in it (none: "").
+    matched: JsString,
+    spans: [Option<(usize, usize)>; 14],
+}
+
+impl LegacyStatics {
+    fn slot(&self, i: usize) -> JsString {
+        match self.spans.get(i) {
+            _ if i == 0 => self.input.clone(),
+            Some(&Some((start, end))) => self.matched[start..end].into(),
+            _ => js_str(""),
+        }
+    }
+}
+
 /// GetLegacyRegExpStaticProperty (proposal-regexp-legacy-features): slot `i`.
 fn legacy_get(vm: &mut Vm, c: &NativeCall, i: usize) -> JsResult<Value> {
     if !matches!(c.this, Value::Object(o) if o == vm.realm.regexp_ctor) {
         return vm.type_error("RegExp legacy static accessed on a value other than RegExp");
     }
     match &vm.realm.regexp_statics {
-        Some(st) => Ok(Value::String(st[i].clone())),
+        Some(st) => Ok(Value::String(st.slot(i))),
         None => vm.type_error("RegExp legacy statics are not available after a subclass match"),
     }
 }
@@ -942,7 +955,7 @@ fn legacy_set_input(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     }
     let v = vm.to_string(&c.arg(0))?;
     if let Some(st) = &mut vm.realm.regexp_statics {
-        st[0] = v;
+        st.input = v;
     }
     Ok(Value::Undefined)
 }

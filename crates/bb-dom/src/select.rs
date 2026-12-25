@@ -25,6 +25,9 @@ pub(crate) struct SelectState {
     dirty: HashSet<NodeId>,
     /// An option's cached nearest ancestor select element.
     option_select: HashMap<NodeId, NodeId>,
+    /// Each select's selected option as of its last selectedness setting algorithm (a hint,
+    /// checked when used: see `has_known_selection`).
+    known_selected: HashMap<NodeId, NodeId>,
     /// Selects with a pending selectedcontent update (an ordered set: deterministic order).
     pending: BTreeSet<NodeId>,
     /// `selectedcontent` elements whose disabled flag is true.
@@ -181,10 +184,23 @@ impl Document {
         if last_selected.is_none() && self.display_size(select) == 1 {
             if let Some(first) = first_enabled {
                 self.select_state.selected.insert(first);
+                last_selected = Some(first);
                 changed = true;
             }
         }
+        match last_selected {
+            Some(option) => self.select_state.known_selected.insert(select, option),
+            None => self.select_state.known_selected.remove(&select),
+        };
         changed
+    }
+
+    /// Whether `select` is known to have a selected option without looking at them all.
+    fn has_known_selection(&self, select: NodeId) -> bool {
+        let state = &self.select_state;
+        state.known_selected.get(&select).is_some_and(|option| {
+            state.selected.contains(option) && state.option_select.get(option) == Some(&select)
+        })
     }
 
     /// §4.10.10 "update an option's nearest ancestor select": the selects whose
@@ -211,7 +227,13 @@ impl Document {
             }
         }
         let mut result = Vec::new();
+        let selected = self.option_selectedness(option);
         for select in [old, new].into_iter().flatten() {
+            // An unselected option coming or going changes nothing in a select that has its
+            // selected option, so filling a long select isn't quadratic.
+            if !selected && self.has_known_selection(select) {
+                continue;
+            }
             let changed = self.selectedness_setting(select);
             if self.option_selectedness(option) || changed {
                 result.push(select);

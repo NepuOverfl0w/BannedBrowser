@@ -40,6 +40,8 @@ struct Imports {
     /// No sheet in the tree so far was CORS-cross-origin: its imports are reported to
     /// Resource Timing (a cross-origin sheet's subresource loads aren't exposed).
     report: bool,
+    /// The sheet blocks rendering, and its imports with it.
+    render_blocking: bool,
 }
 
 /// The most `@import`s one link's sheet tree fetches.
@@ -47,9 +49,18 @@ const IMPORT_LIMIT: usize = 64;
 
 /// Run `generation`'s import tree starts at the sheet at `url` (which an import of it
 /// doesn't fetch again).
-fn links_state(h: &Host, generation: u64, url: &bb_url::Url, cors: Option<&'static str>) {
+fn links_state(
+    h: &Host,
+    generation: u64,
+    url: &bb_url::Url,
+    cors: Option<&'static str>,
+    render_blocking: bool,
+) {
     let seen = std::collections::HashSet::from([url.href()]);
-    h.links.borrow_mut().imports.insert(generation, Imports { outstanding: 0, seen, cors, report: true });
+    h.links
+        .borrow_mut()
+        .imports
+        .insert(generation, Imports { outstanding: 0, seen, cors, report: true, render_blocking });
 }
 
 /// The `@import` URLs of a style sheet (CSS Cascade §2.1), resolved against its URL.
@@ -86,7 +97,13 @@ pub fn style_imports(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<bool> {
         links.current.insert(n.pack(), g);
         links.imports.insert(
             g,
-            Imports { outstanding: 0, seen: std::collections::HashSet::new(), cors: None, report: true },
+            Imports {
+                outstanding: 0,
+                seen: std::collections::HashSet::new(),
+                cors: None,
+                report: true,
+                render_blocking: false,
+            },
         );
         g
     };
@@ -115,6 +132,7 @@ struct Wanted {
     cors: Option<&'static str>,
     referrer_policy: String,
     blocking: bool,
+    media: String,
 }
 
 fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
@@ -153,7 +171,8 @@ fn wanted(d: &Document, n: NodeId) -> Option<Wanted> {
     let explicit = d
         .attr(n, "blocking")
         .is_some_and(|v| v.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("render")));
-    Some(Wanted { href, cors, referrer_policy, blocking: explicit || d.body().is_none() })
+    let media = d.attr(n, "media").unwrap_or("").to_string();
+    Some(Wanted { href, cors, referrer_policy, blocking: explicit || d.body().is_none(), media })
 }
 
 /// HTML §4.6.7 "fetch and process the linked resource" for link `n`, when it became
@@ -187,17 +206,21 @@ fn start(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResult<()> {
         h.links.borrow_mut().current.remove(&n.pack());
         return Ok(());
     };
+    // A sheet whose media attribute doesn't match the environment blocks neither rendering
+    // nor scripts (HTML §4.6.7, §4.2.4 "contributes a script-blocking style sheet").
+    let applies = bb_css::MediaQueryList::parse_str(&w.media).evaluate(&crate::media_query::context(h));
+    let render_blocking = w.blocking && applies;
     {
         let mut links = h.links.borrow_mut();
         links.pending += 1;
         // A service worker's answers come on another channel, so a controlled document's
         // scripts don't wait for them.
-        if by_parser && !crate::service_worker::controlled(h) {
+        if by_parser && applies && !crate::service_worker::controlled(h) {
             links.blocking.insert(generation);
         }
     }
-    links_state(h, generation, &url, w.cors);
-    crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, w.blocking, false);
+    links_state(h, generation, &url, w.cors, render_blocking);
+    crate::net::start_style(vm, h, url, w.referrer_policy, w.cors, n, generation, render_blocking, false);
     Ok(())
 }
 
@@ -292,9 +315,11 @@ pub fn fetched(
             let urls = import_urls(&resp.body, &resp.url);
             let mut start = Vec::new();
             let mut report = true;
+            let mut render_blocking = false;
             if let Some(st) = h.links.borrow_mut().imports.get_mut(&generation) {
                 st.report &= !opaque;
                 report = st.report;
+                render_blocking = st.render_blocking;
                 for u in urls {
                     if st.seen.len() < IMPORT_LIMIT && st.seen.insert(u.href()) {
                         st.outstanding += 1;
@@ -304,7 +329,17 @@ pub fn fetched(
             }
             for (u, cors) in start {
                 h.links.borrow_mut().pending += 1;
-                let id = crate::net::start_style(vm, h, u, String::new(), cors, n, generation, false, true);
+                let id = crate::net::start_style(
+                    vm,
+                    h,
+                    u,
+                    String::new(),
+                    cors,
+                    n,
+                    generation,
+                    render_blocking,
+                    true,
+                );
                 if !report {
                     crate::perf::discard_resource(h, id);
                 }
@@ -377,7 +412,8 @@ pub fn wait_for_script_blocking(vm: &mut Vm, h: &Host) {
             .pending
             .borrow()
             .iter()
-            .filter(|(_, p)| matches!(p, crate::net::Pending::Style(..)))
+            // (A sheet may be waiting for a preload's response.)
+            .filter(|(_, p)| matches!(p, crate::net::Pending::Style(..) | crate::net::Pending::Preload(..)))
             .map(|(id, _)| *id)
             .collect();
         let progressed = step_fetches(vm, h, &ids);

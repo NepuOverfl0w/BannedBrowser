@@ -1130,6 +1130,17 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `document.write()`: the parser stops at the insertion point after each call (HTML §8.4.3).
+  Text at the end of a write used to run on into the page's next element, so a second write
+  landed after it; tags, attributes, comments and character references can now also be
+  split between writes.
+- A page with two preloads of a URL and a style sheet using it no longer waits 30 seconds
+  for a sheet that never comes: the sheet takes the first preload's response.
+- A style sheet whose `media` doesn't match blocks neither scripts nor rendering, and a
+  sheet's `@import`s block rendering when it does.
+- Quadratic slowness: global regular expression replaces and matches over long strings
+  (each match copied the whole string for `RegExp.leftContext` and `rightContext`, now made
+  when read), and filling a `<select>` with many options.
 - Service worker clients: every HTTP(S) frame and popup document is one (so
   `matchAll({includeUncontrolled: true})` lists it and `claim()` takes it), and a removed or
   navigated frame stops being one at once.

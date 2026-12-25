@@ -130,3 +130,29 @@ fn strict_tail_calls_run_in_constant_frames() {
     // Sloppy code has no tail calls.
     assert!(run("function s(n) { return n === 0 ? 0 : s(n - 1) } s(1e6)").1.is_err());
 }
+
+#[test]
+fn legacy_regexp_statics_keep_the_last_match() {
+    let src = r#"
+        /(b)(x)?(c)/.exec('aabcdd');
+        var a = [RegExp.input, RegExp.lastMatch, RegExp.lastParen, RegExp.leftContext, RegExp.rightContext,
+                 RegExp.$1, RegExp.$2, RegExp.$3, RegExp.$4].join('|');
+        RegExp.input = 'other';
+        a + '/' + RegExp.$_ + '|' + RegExp['$`'] + '|' + RegExp["$'"]
+    "#;
+    let mut vm = Vm::new();
+    let v = vm.run_script(src).expect("runs");
+    let Value::String(s) = v else { panic!("a string") };
+    assert_eq!(bb_js::vm::to_rust(&s), "aabcdd|bc|c|aa|dd|b||c|/other|aa|dd");
+}
+
+#[test]
+fn a_global_replace_over_a_long_string_is_linear() {
+    // 200,000 matches in a 400,000-character string: keeping both contexts of every match
+    // copied 80 GB.
+    let mut vm = Vm::new();
+    let started = std::time::Instant::now();
+    let v = vm.run_script("'ab'.repeat(200000).replace(/a/g, 'c').length").expect("runs");
+    assert!(matches!(v, Value::Number(n) if n == 400000.0));
+    assert!(started.elapsed().as_secs() < 20, "took {:?}", started.elapsed());
+}

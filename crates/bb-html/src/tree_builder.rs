@@ -459,12 +459,16 @@ impl TreeBuilder {
     /// Parse tokens until the tokenizer has passed `end` (the end of text `document.write`
     /// inserted), or until a pause as in [`TreeBuilder::pump`].
     pub fn pump_until(&mut self, end: usize) -> Option<Pause> {
-        while !self.stopped && (self.held.is_some() || self.tokenizer.position() < end) {
-            if let Some(p) = self.step() {
-                return Some(p);
-            }
+        if self.held.is_none() && self.tokenizer.at_eof() {
+            return None;
         }
-        None
+        let hidden = self.tokenizer.hide_after(end);
+        let mut pause = None;
+        while !self.stopped && pause.is_none() {
+            pause = self.step();
+        }
+        self.tokenizer.reveal(hidden, matches!(pause, Some(Pause::NeedInput)));
+        pause.filter(|p| !matches!(p, Pause::NeedInput))
     }
 
     /// Process one token (the held one first).

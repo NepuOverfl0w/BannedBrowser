@@ -2,7 +2,7 @@
 //! helpers the built-ins use to define themselves.
 
 use super::heap::*;
-use super::value::{js_str, JsString, PropKey, Sym, Value};
+use super::value::{js_str, PropKey, Sym, Value};
 use super::{builtins, ErrorKind, Vm};
 
 macro_rules! realm_objects {
@@ -33,7 +33,7 @@ macro_rules! realm_objects {
             pub sym_metadata: Sym,
             /// The legacy RegExp static slots (proposal-regexp-legacy-features): input,
             /// lastMatch, lastParen, leftContext, rightContext, $1–$9. `None` = ~empty~.
-            pub regexp_statics: Option<Box<[JsString; 14]>>,
+            pub regexp_statics: Option<Box<super::builtins::regexp::LegacyStatics>>,
             /// The host's state for this realm's natives (a browser frame's Window), if it has
             /// its own; `Vm::host` falls back to the VM-wide one when this is `None`.
             pub host: Option<std::rc::Weak<dyn std::any::Any>>,
@@ -71,7 +71,7 @@ macro_rules! realm_objects {
                     sym_dispose: s("Symbol.dispose"),
                     sym_async_dispose: s("Symbol.asyncDispose"),
                     sym_metadata: s("Symbol.metadata"),
-                    regexp_statics: Some(Box::new(std::array::from_fn(|_| js_str("")))),
+                    regexp_statics: Some(Box::default()),
                     host: None,
                     retained_host: None,
                 }

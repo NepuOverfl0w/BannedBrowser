@@ -2,9 +2,10 @@
 //! fetched through Fetch when the embedder doesn't load the page's subresources itself
 //! (`Embedder::preloads_stylesheets`), with their `load` or `error` event.
 //!
-//! Their responses aren't kept for later consumers (there's no preload cache or module map
-//! entry yet): a resource the page uses afterwards is fetched again. Unlike style sheets,
-//! these fetches don't delay the load event.
+//! A preload's response goes into the window's map of preloaded resources, which the next
+//! request with the same preload key takes it from (once). Prefetched responses and module
+//! preloads aren't kept: what the page uses afterwards is fetched again. Unlike style
+//! sheets, these fetches don't delay the load event.
 
 use std::collections::HashMap;
 
@@ -15,7 +16,7 @@ use crate::host::{with_doc, wrap, Host, NodeRef};
 
 /// A window's preload links: the current fetch of each, by node; and its map of
 /// preloaded resources (HTML §4.6.7 "preload": entries by preload key, each with its
-/// response once it has come, and the fetches waiting to consume it).
+/// response once it has come).
 #[derive(Default)]
 pub struct Preloads {
     current: HashMap<u64, u64>,
@@ -23,11 +24,14 @@ pub struct Preloads {
     map: HashMap<String, Entry>,
     /// The preload fetches whose responses go into the map, by request id.
     by_id: HashMap<u64, String>,
+    /// The requests that consumed an entry before its response came, by preload request id.
+    consumers: HashMap<u64, u64>,
 }
 
 struct Entry {
+    /// The preload's request id.
+    id: u64,
     response: Option<Result<crate::net::HttpResponse, String>>,
-    waiters: Vec<u64>,
 }
 
 /// HTML "preload key": the request's URL, destination, mode and credentials mode.
@@ -38,7 +42,7 @@ pub fn key(url: &bb_url::Url, destination: &str, mode: &str, credentials: &str) 
 /// A preload's fetch `id` starts: its entry in the map of preloaded resources.
 pub fn register(h: &Host, id: u64, key: String) {
     let mut p = h.preloads.borrow_mut();
-    p.map.insert(key.clone(), Entry { response: None, waiters: Vec::new() });
+    p.map.insert(key.clone(), Entry { id, response: None });
     p.by_id.insert(id, key);
 }
 
@@ -52,14 +56,17 @@ pub fn is_preload_fetch(h: &Host, id: u64) -> bool {
 /// comes — and the entry is gone. Returns whether request `id` was given one.
 pub fn consume(h: &Host, id: u64, key: &str) -> bool {
     let mut p = h.preloads.borrow_mut();
-    let Some(entry) = p.map.get_mut(key) else { return false };
-    match entry.response.take() {
+    let Some(entry) = p.map.remove(key) else { return false };
+    match entry.response {
         Some(r) => {
-            p.map.remove(key);
             drop(p);
             h.tasks.borrow_mut().push_back(crate::host::Task::FetchResult(id, Box::new(r)));
         }
-        None => entry.waiters.push(id),
+        // The request waits for that very preload: a later one with the same key has an
+        // entry of its own.
+        None => {
+            p.consumers.insert(entry.id, id);
+        }
     }
     true
 }
@@ -70,17 +77,14 @@ pub fn consume(h: &Host, id: u64, key: &str) -> bool {
 pub fn arrived(h: &Host, id: u64, response: Result<crate::net::HttpResponse, String>) {
     let mut p = h.preloads.borrow_mut();
     let Some(key) = p.by_id.remove(&id) else { return };
-    let Some(entry) = p.map.get_mut(&key) else { return };
-    if entry.waiters.is_empty() {
-        entry.response = Some(response);
+    if let Some(consumer) = p.consumers.remove(&id) {
+        drop(p);
+        h.tasks.borrow_mut().push_back(crate::host::Task::FetchResult(consumer, Box::new(response)));
         return;
     }
-    let waiters = std::mem::take(&mut entry.waiters);
-    p.map.remove(&key);
-    drop(p);
-    let mut tasks = h.tasks.borrow_mut();
-    for w in waiters {
-        tasks.push_back(crate::host::Task::FetchResult(w, Box::new(response.clone())));
+    // (A later preload with the same key may have taken the entry's place.)
+    if let Some(entry) = p.map.get_mut(&key).filter(|e| e.id == id) {
+        entry.response = Some(response);
     }
 }
 
@@ -100,10 +104,6 @@ pub fn take_now(vm: &mut Vm, h: &Host, key: &str) -> Option<Result<crate::net::H
             if let Some(r) = entry.response.take() {
                 p.map.remove(key);
                 return Some(r);
-            }
-            // Another fetch already waits for it: it takes the response.
-            if !entry.waiters.is_empty() {
-                return None;
             }
         }
         if start.elapsed() > std::time::Duration::from_secs(30) {
