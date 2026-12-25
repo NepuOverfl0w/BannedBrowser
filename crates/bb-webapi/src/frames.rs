@@ -81,6 +81,14 @@ impl FrameOrigin {
             FrameOrigin::Opaque(_) => "null".to_string(),
         }
     }
+
+    /// A name no other origin has (unlike an opaque origin's serialization).
+    pub fn unique(&self) -> String {
+        match self {
+            FrameOrigin::Tuple(o) => o.serialize(),
+            FrameOrigin::Opaque(n) => format!("opaque-{n}"),
+        }
+    }
 }
 
 /// A navigable (HTML §7.3.1): the window currently shown in it.
@@ -113,6 +121,9 @@ pub struct Nav {
     pub joint: Rc<crate::history::Joint>,
     /// Its next document comes from a reload (Navigation Timing's "reload" type).
     pub reloading: Cell<bool>,
+    /// A top-level traversable's session storage, by storage key (HTML §12.2.3), when the
+    /// embedder keeps none for it.
+    pub session: RefCell<std::collections::HashMap<String, crate::storage::Area>>,
 }
 
 static NEXT_NAV: AtomicU64 = AtomicU64::new(1);
@@ -138,6 +149,7 @@ impl Nav {
             entries: RefCell::default(),
             joint: Rc::default(),
             reloading: Cell::new(false),
+            session: RefCell::default(),
         });
         NAVS.with(|m| {
             let mut m = m.borrow_mut();
@@ -703,7 +715,7 @@ fn start_navigation(
             let target = navigation_target(vm, source, url);
             t.tasks.borrow_mut().push_back(Task::NavigateTop(for_client(target), handling))
         }
-        None => *t.pending_navigation.borrow_mut() = Some(url.href()),
+        None => *t.pending_navigation.borrow_mut() = Some((url.href(), replace)),
     }
 }
 
@@ -1289,16 +1301,9 @@ impl Embedder for FrameEmbedder {
     fn has_storage(&self) -> bool {
         self.same_as_page && self.page.has_storage()
     }
-    fn storage_area(&self) -> Vec<(String, String)> {
+    fn with_storage_area(&self, f: &mut dyn FnMut(&mut crate::storage::Area) -> bool) {
         if self.same_as_page {
-            self.page.storage_area()
-        } else {
-            Vec::new()
-        }
-    }
-    fn set_storage_area(&self, area: Vec<(String, String)>) {
-        if self.same_as_page {
-            self.page.set_storage_area(area)
+            self.page.with_storage_area(f)
         }
     }
     fn cookie(&self) -> String {
@@ -1416,6 +1421,8 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
     let nav = Nav::new();
     let Some(child) = create_host(vm, h, Some(container), nav.clone(), url, origin(h)) else { return Ok(()) };
     child.frames.borrow_mut().initial_blank = true;
+    // HTML §7.3.1.3 "create a new browsing context": the referrer is the creator's URL.
+    child.set_misc_str("document.referrer", &h.url.borrow().href());
     crate::history::document_shown(&child, crate::history::Handling::Push);
     h.frames.borrow_mut().children.push(Child { container, nav, host: child.clone() });
     let realm = child.frames.borrow().realm;
@@ -1555,6 +1562,7 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
     }
     vm.detach_realm(realm);
     h.timers.borrow_mut().clear();
+    h.refresh.borrow_mut().take();
     h.tasks.borrow_mut().clear();
     h.prepared_scripts.borrow_mut().clear();
     h.frame_callbacks.borrow_mut().clear();
@@ -1619,7 +1627,7 @@ pub fn install(
         vm,
         h,
         container,
-        (url, content_type.to_string(), body, origin, None),
+        (url, content_type.to_string(), body, origin, FromHeaders::default()),
         None,
         None,
         crate::history::Handling::Push,
@@ -1628,13 +1636,37 @@ pub fn install(
 
 /// A document to show: its URL, Content-Type, bytes, origin, and the referrer policy of
 /// its response's Referrer-Policy header (its policy container's, until a `<meta>`).
-pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin, Option<String>);
+pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin, FromHeaders);
+
+/// What a document's response headers say about it.
+#[derive(Default)]
+pub(crate) struct FromHeaders {
+    /// `Referrer-Policy`'s policy.
+    referrer_policy: Option<String>,
+    /// The `Refresh` header's value.
+    refresh: Option<String>,
+    /// Not the response's but its request's: the referrer, for `document.referrer`.
+    referrer: Option<Url>,
+}
+
+impl FromHeaders {
+    /// Give them to the document's window, before the document is parsed.
+    pub(crate) fn apply(self, h: &Host) {
+        *h.header_referrer_policy.borrow_mut() = self.referrer_policy;
+        if let Some(u) = self.referrer {
+            h.set_misc_str("document.referrer", &u.href());
+        }
+        if let Some(r) = self.refresh {
+            crate::refresh::declare(h, &r);
+        }
+    }
+}
 
 fn install_document(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
-    (url, content_type, body, origin, referrer_policy): LoadedDocument,
+    (url, content_type, body, origin, headers): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
     controller: Controller,
     handling: crate::history::Handling,
@@ -1649,7 +1681,7 @@ fn install_document(
     };
     let child = create_host(vm, h, Some(container), nav, url, origin)?;
     crate::perf::adopt_navigation(h, &child, kind);
-    *child.header_referrer_policy.borrow_mut() = referrer_policy;
+    headers.apply(&child);
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
     }
@@ -1815,25 +1847,35 @@ pub(crate) fn load(
     let doc = match target {
         NavTarget::ForClient(t, _) => return load(vm, h, *t, destination),
         NavTarget::Blob { url, document: Some(document) } => {
-            (url, document.content_type, document.bytes.to_vec(), document.origin, None)
+            (url, document.content_type, document.bytes.to_vec(), document.origin, FromHeaders::default())
         }
-        NavTarget::Blob { url, document: None } => (url, html, Vec::new(), FrameOrigin::opaque(), None),
+        NavTarget::Blob { url, document: None } => {
+            (url, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default())
+        }
         NavTarget::Srcdoc(s) => (
             Url::parse("about:srcdoc").expect("about:srcdoc parses"),
             "text/html;charset=UTF-8".into(),
             s.into_bytes(),
             origin(h),
-            None,
+            FromHeaders::default(),
         ),
-        NavTarget::Url(u) if u.scheme() == "about" => (u, html, Vec::new(), origin(h), None),
+        NavTarget::Url(u) if u.scheme() == "about" => {
+            (u, html, Vec::new(), origin(h), FromHeaders::default())
+        }
         NavTarget::Url(u) if u.scheme() == "javascript" => {
             // javascript: URLs in frames aren't run yet; the frame shows an empty document.
             log::debug!("javascript: URL in a frame not run");
-            (Url::parse("about:blank").expect("about:blank parses"), html, Vec::new(), origin(h), None)
+            (
+                Url::parse("about:blank").expect("about:blank parses"),
+                html,
+                Vec::new(),
+                origin(h),
+                FromHeaders::default(),
+            )
         }
         NavTarget::Url(u) if u.scheme() == "data" => match data_url(&u) {
-            Some((ty, body)) => (u, ty, body, FrameOrigin::opaque(), None),
-            None => (u, html, Vec::new(), FrameOrigin::opaque(), None),
+            Some((ty, body)) => (u, ty, body, FrameOrigin::opaque(), FromHeaders::default()),
+            None => (u, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default()),
         },
         NavTarget::Url(u) => {
             let req = crate::net::HttpRequest {
@@ -1871,6 +1913,7 @@ fn load_request(
             if destination == "document" { Some(req.url.clone()) } else { crate::net::site_for_cookies(h) };
     }
     let mut u = req.url.clone();
+    let referrer = req.referrer.clone().map(|r| (r, req.referrer_policy.clone()));
     // Handle Fetch: a registration whose scope covers the URL gets the navigation first,
     // and the document it leads to is its client. A worker's opaque-redirect response is
     // followed (Fetch §4.3 HTTP fetch step 6: a navigation's redirect mode is "manual"),
@@ -1965,12 +2008,28 @@ fn load_request(
                 .map(|(_, v)| v.to_ascii_lowercase())
                 .unwrap_or_else(|| html.clone());
             let origin = if r.url.scheme() == "blob" { origin(h) } else { FrameOrigin::of_url(&r.url) };
-            let policy = crate::worker::referrer_policy_header(&r.headers);
-            (r.url, ty, r.body, origin, policy)
+            let refresh: Vec<&str> = r
+                .headers
+                .iter()
+                .filter(|(k, _)| k.eq_ignore_ascii_case("refresh"))
+                .map(|(_, v)| v.as_str())
+                .collect();
+            let headers = FromHeaders {
+                referrer_policy: crate::worker::referrer_policy_header(&r.headers),
+                refresh: (!refresh.is_empty()).then(|| refresh.join(", ")),
+                referrer: referrer.and_then(|(source, policy)| {
+                    bb_url::referrer::determine(
+                        &source,
+                        &r.url,
+                        bb_url::referrer::Policy::parse(&policy).unwrap_or_default(),
+                    )
+                }),
+            };
+            (r.url, ty, r.body, origin, headers)
         }
         Err(e) => {
             log::debug!("frame {}: {e}", u.href());
-            (u, html, Vec::new(), FrameOrigin::opaque(), None)
+            (u, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default())
         }
     };
     (doc, controller)

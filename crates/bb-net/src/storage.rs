@@ -1,6 +1,7 @@
 //! Web storage (HTML §12.2 `localStorage`): per-origin string maps, shared by every page a
 //! client loads, like its cookie jar (a private window's client has its own). The profile
-//! saves and loads them; `generation` tells it when to.
+//! saves and loads them; `generation` tells it when to. A tab's sessionStorage is kept in
+//! one of these too (by storage key, never saved).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -33,6 +34,20 @@ impl WebStorage {
         self.lock().areas.get(origin).cloned().unwrap_or_default()
     }
 
+    /// Run `f` on the area of `origin` in place; it says whether it changed it.
+    pub fn with_area(&self, origin: &str, f: &mut dyn FnMut(&mut Area) -> bool) {
+        let mut g = self.lock();
+        let area = match g.areas.get_mut(origin) {
+            Some(a) => a,
+            None => g.areas.entry(origin.to_string()).or_default(),
+        };
+        let changed = f(area);
+        if area.is_empty() {
+            g.areas.remove(origin);
+        }
+        g.generation += u64::from(changed);
+    }
+
     /// Replace `origin`'s area.
     pub fn set_area(&self, origin: &str, area: Area) {
         let mut g = self.lock();
@@ -42,6 +57,11 @@ impl WebStorage {
             g.areas.insert(origin.to_string(), area);
         }
         g.generation += 1;
+    }
+
+    /// Every area, with its origin or storage key.
+    pub fn areas(&self) -> Vec<(String, Area)> {
+        self.lock().areas.iter().map(|(o, a)| (o.clone(), a.clone())).collect()
     }
 
     /// Every (origin, key, value), for saving.

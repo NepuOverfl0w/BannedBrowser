@@ -1,4 +1,6 @@
-//! DOMException (WebIDL §3.14.1): a platform object whose slots hold its name and message.
+//! DOMException (WebIDL §3.14.1): a platform object whose slots hold its name and message;
+//! and QuotaExceededError (WebIDL §3.14.3), which derives from it, with its quota and
+//! requested values after them.
 
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::vm::{realm, PropKey};
@@ -37,8 +39,11 @@ const CODES: &[(&str, u16, &str)] = &[
     ("DataCloneError", 25, "DATA_CLONE_ERR"),
 ];
 
-/// A new DOMException.
+/// A new DOMException (a QuotaExceededError for that name).
 pub fn make(vm: &mut Vm, name: &str, msg: &str) -> Value {
+    if name == "QuotaExceededError" {
+        return make_quota(vm, msg, None, None);
+    }
     let proto = match host(vm) {
         Ok(h) => h.proto(C::DOMException),
         Err(_) => return Value::str(msg),
@@ -49,6 +54,75 @@ pub fn make(vm: &mut Vm, name: &str, msg: &str) -> Value {
     }
     capture_stack(vm, o);
     Value::Object(o)
+}
+
+/// A new QuotaExceededError.
+pub fn make_quota(vm: &mut Vm, msg: &str, quota: Option<f64>, requested: Option<f64>) -> Value {
+    match host(vm) {
+        Ok(h) => new_quota(vm, h.proto(C::QuotaExceededError), msg, quota, requested),
+        Err(_) => Value::str(msg),
+    }
+}
+
+fn new_quota(vm: &mut Vm, proto: ObjRef, msg: &str, quota: Option<f64>, requested: Option<f64>) -> Value {
+    let o = vm.new_host_object(Some(proto), C::QuotaExceededError as u32, 0, false);
+    let number = |n: Option<f64>| n.map_or(Value::Null, Value::Number);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.slots = vec![js("QuotaExceededError"), js(msg), number(quota), number(requested)];
+    }
+    capture_stack(vm, o);
+    Value::Object(o)
+}
+
+/// `new QuotaExceededError(message, { quota, requested })`.
+pub fn quota_ctor(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+    let Some(nt) = c.new_target else { return vm.type_error("QuotaExceededError requires 'new'") };
+    let msg = match c.arg(0) {
+        Value::Undefined => String::new(),
+        v => rstr(vm, &v)?,
+    };
+    let options = match c.arg(1) {
+        Value::Object(o) => Some(o),
+        v if v.is_nullish() => None,
+        _ => return vm.type_error("the options must be an object"),
+    };
+    let mut values = [None, None];
+    for (value, key) in values.iter_mut().zip(["quota", "requested"]) {
+        let Some(o) = options else { break };
+        let v = vm.get(o, &PropKey::lit(key))?;
+        if matches!(v, Value::Undefined) {
+            continue;
+        }
+        let n = vm.to_number(&v)?;
+        if !n.is_finite() {
+            return vm.type_error(&format!("{key} must be a finite number"));
+        }
+        if n < 0.0 {
+            return Err(vm.error(bb_js::vm::ErrorKind::Range, &format!("{key} can't be negative")));
+        }
+        *value = Some(n);
+    }
+    let [quota, requested] = values;
+    if let (Some(q), Some(r)) = (quota, requested) {
+        if r < q {
+            return Err(vm.error(bb_js::vm::ErrorKind::Range, "requested can't be less than quota"));
+        }
+    }
+    let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
+        Value::Object(p) => p,
+        _ => host(vm)?.proto(C::QuotaExceededError),
+    };
+    Ok(new_quota(vm, proto, &msg, quota, requested))
+}
+
+pub fn setup_quota(vm: &mut Vm, proto: ObjRef) {
+    idl::attr(vm, proto, "quota", |vm, c| quota_slot(vm, &c.this, 2), None);
+    idl::attr(vm, proto, "requested", |vm, c| quota_slot(vm, &c.this, 3), None);
+}
+
+fn quota_slot(vm: &mut Vm, this: &Value, i: usize) -> JsResult<Value> {
+    this_of(vm, this, C::QuotaExceededError)?;
+    slot(vm, this, i)
 }
 
 /// DOMExceptions carry a `stack` like errors (an own data property, as engines do).

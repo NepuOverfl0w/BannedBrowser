@@ -296,6 +296,7 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
         crate::perf::mark(h, crate::perf::Mark::LoadEnd, None);
     }
     vm.run_jobs();
+    crate::refresh::loaded(h);
     crate::perf::navigation_done(vm, h);
 }
 
@@ -328,6 +329,7 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
     crate::image::parsed(vm, h, &parsed);
     crate::stylesheet::inserted(vm, h, &parsed, false);
+    crate::refresh::inserted(vm, h, &parsed, false);
     crate::media::inserted(vm, h, h.main(), &parsed, false);
     if let Err(e) = crate::text_track::inserted(vm, h, h.main(), &parsed, false) {
         crate::events::report_exception(vm, e);

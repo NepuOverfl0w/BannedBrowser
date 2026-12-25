@@ -131,6 +131,7 @@ interfaces! {
     DOMStringMap: None;
     DOMImplementation: None;
     DOMException: None;
+    QuotaExceededError: DOMException;
     Event: None;
     CustomEvent: Event;
     UIEvent: Event;
@@ -501,6 +502,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::DocumentFragment => (crate::dom::fragment_ctor, 0),
         C::Document => (crate::dom::document_ctor, 0),
         C::DOMException => (crate::exception::ctor, 0),
+        C::QuotaExceededError => (crate::exception::quota_ctor, 0),
         C::DOMRect | C::DOMRectReadOnly => (crate::css::rect_ctor, 0),
         C::DOMPoint | C::DOMPointReadOnly => (crate::geometry::point_ctor, 0),
         C::DOMQuad => (crate::geometry::quad_ctor, 0),
@@ -612,6 +614,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::MessageEvent
             | C::ProgressEvent
             | C::DOMException
+            | C::QuotaExceededError
             | C::AbortController
             | C::AbortSignal
             | C::URL
@@ -861,6 +864,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::NamedNodeMap => crate::attr::setup_named_node_map(vm, proto),
         C::DOMImplementation => crate::dom::setup_implementation(vm, proto),
         C::DOMException => crate::exception::setup(vm, proto, ctor),
+        C::QuotaExceededError => crate::exception::setup_quota(vm, proto),
         C::Event => crate::events::setup_event(vm, proto, ctor),
         C::CustomEvent => crate::events::setup_custom_event(vm, proto),
         C::UIEvent => crate::events::setup_ui_event(vm, proto),

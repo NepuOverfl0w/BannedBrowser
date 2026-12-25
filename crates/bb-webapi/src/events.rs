@@ -846,6 +846,10 @@ fn legacy_init(vm: &mut Vm, c: &NativeCall, fields: &[(&str, char)]) -> R {
     for (i, (_, k)) in fields.iter().enumerate() {
         let a = c.arg(3 + i);
         vals.push(match k {
+            'S' if a.is_nullish() => Value::Null,
+            'S' => js(&rstr(vm, &a)?),
+            'u' if matches!(a, Value::Undefined) => js(""),
+            'u' => js(&rstr(vm, &a)?),
             'b' => Value::Bool(vm.to_boolean(&a)),
             'l' => Value::Number(vm.to_int32(&a)? as f64),
             's' => js(&rstr(vm, &a)?),
@@ -944,7 +948,7 @@ pub fn setup_more_events(vm: &mut Vm, proto: ObjRef, c: C) {
                 legacy_init(
                     vm,
                     &c,
-                    &[("key", 'S'), ("oldValue", 'S'), ("newValue", 'S'), ("url", 's'), ("storageArea", 'n')],
+                    &[("key", 'S'), ("oldValue", 'S'), ("newValue", 'S'), ("url", 'u'), ("storageArea", 'n')],
                 )
             });
         }

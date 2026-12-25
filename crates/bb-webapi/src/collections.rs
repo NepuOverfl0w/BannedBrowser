@@ -1199,9 +1199,7 @@ impl HostExotic for Exotic {
                 return Ok(None);
             }
             let name = k.display();
-            let Some((_, v)) = crate::storage::names(&h, id).into_iter().find(|x| x.0 == name) else {
-                return Ok(None);
-            };
+            let Some(v) = crate::storage::named(&h, id, &name) else { return Ok(None) };
             if !named_visible(vm, o, k)? {
                 return Ok(None);
             }
@@ -1280,7 +1278,7 @@ impl HostExotic for Exotic {
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(Vec::new()) };
         if c == C::Storage {
             let mut keys = Vec::new();
-            for (name, _) in crate::storage::names(&h, id) {
+            for name in crate::storage::names(&h, id) {
                 let k = PropKey::named(&name);
                 if named_visible(vm, o, &k)? {
                     keys.push(k);
@@ -1387,7 +1385,7 @@ impl HostExotic for Exotic {
         }
         let Some((h, c, kind)) = setup(vm, class, id)? else { return Ok(None) };
         if c == C::Storage {
-            return crate::storage::delete(vm, &h, id, k);
+            return crate::storage::delete(&h, id, k);
         }
         if c == C::DOMStringMap {
             return crate::html::dataset_delete(vm, &h, &kind, k);
@@ -1408,7 +1406,7 @@ impl HostExotic for Exotic {
     fn set(
         &self,
         vm: &mut Vm,
-        o: ObjRef,
+        _o: ObjRef,
         class: u32,
         id: u64,
         k: &PropKey,
@@ -1437,20 +1435,11 @@ impl HostExotic for Exotic {
             if matches!(k, PropKey::Sym(_)) {
                 return Ok(None);
             }
-            // The named setter, unless the object or its prototype chain has the property
-            // (WebIDL §3.9.2 via LegacyPlatformObjectGetOwnProperty without named props).
-            if vm.heap.obj(o).props.get(k).is_none() {
-                let proto_has = match vm.heap.obj(o).proto {
-                    Some(p) => vm.has_property(p, k)?,
-                    None => false,
-                };
-                if !proto_has {
-                    let s = rstr(vm, v)?;
-                    crate::storage::set_item(vm, &h, id == 0, &k.display(), &s)?;
-                    return Ok(Some(true));
-                }
-            }
-            return Ok(None);
+            // WebIDL §3.9.2 [[Set]]: the named setter, whatever the object or its prototype
+            // chain has (which may go on hiding the item).
+            let s = rstr(vm, v)?;
+            crate::storage::set_item(vm, &h, id == 0, &k.display(), &s)?;
+            return Ok(Some(true));
         }
         if c == C::DOMStringMap {
             if let PropKey::Str(_) = k {

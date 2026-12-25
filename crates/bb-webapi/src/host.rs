@@ -127,11 +127,20 @@ pub trait Embedder {
     fn has_storage(&self) -> bool {
         false
     }
-    /// The page's origin's localStorage area.
-    fn storage_area(&self) -> Vec<(String, String)> {
+    /// Run `_f` on the page's origin's localStorage area in place; it says whether it
+    /// changed it.
+    fn with_storage_area(&self, _f: &mut dyn FnMut(&mut crate::storage::Area) -> bool) {}
+    /// Whether the embedder keeps the page's tab's sessionStorage (a tab outlives its pages);
+    /// else it lasts as long as the page and its popups' windows.
+    fn has_session_storage(&self) -> bool {
+        false
+    }
+    /// As `with_storage_area`, for the tab's sessionStorage area of storage key `_key`.
+    fn with_session_area(&self, _key: &str, _f: &mut dyn FnMut(&mut crate::storage::Area) -> bool) {}
+    /// All the tab's sessionStorage areas by storage key.
+    fn session_areas(&self) -> Vec<(String, crate::storage::Area)> {
         Vec::new()
     }
-    fn set_storage_area(&self, _area: Vec<(String, String)>) {}
     /// The page's cookies as document.cookie sees them.
     fn cookie(&self) -> String {
         String::new()
@@ -306,6 +315,8 @@ pub enum Task {
     Traverse(i64),
     /// Fire a hashchange event at the window: (old URL, new URL).
     HashChange(String, String),
+    /// A `storage` event for a change another window made.
+    Storage(Box<crate::storage::Change>),
 }
 
 /// What a live (or static) collection object lists.
@@ -496,7 +507,10 @@ pub struct Host {
     /// A form `submit()` asked for: the embedder submits it (HTML §4.10.21.3).
     pub pending_submit: RefCell<Option<crate::form_submission::FormSubmission>>,
     /// A navigation scripts asked for (location.href = …).
-    pub pending_navigation: RefCell<Option<String>>,
+    /// (The URL, and whether it replaces the current session history entry.)
+    pub pending_navigation: RefCell<Option<(String, bool)>>,
+    /// The document's declarative refresh.
+    pub refresh: RefCell<Option<crate::refresh::Refresh>>,
     /// URLs the page's scripts asked the embedder to show in windows of its own
     /// (`Embedder::open_auxiliary` answered `Elsewhere`).
     pub pending_popups: RefCell<Vec<Url>>,
@@ -532,9 +546,6 @@ pub struct Host {
     pub next_fetch: Cell<u64>,
     /// XMLHttpRequest states, by the objects' payloads.
     pub xhrs: RefCell<Vec<crate::net::XhrState>>,
-    /// sessionStorage, and localStorage when the embedder keeps none.
-    pub session: RefCell<Vec<(String, String)>>,
-    pub local_mem: RefCell<Vec<(String, String)>>,
     /// Nodes of the window's document up to this index have had their `on…` attributes registered.
     pub scanned: Cell<u32>,
     /// The window's document's selection.
@@ -679,6 +690,8 @@ pub struct Nodes {
     /// The realm each document belongs to (its relevant global's): node wrappers are made
     /// there.
     pub doc_realm: RefCell<Vec<u32>>,
+    /// The page's localStorage areas by storage key, when the embedder keeps none.
+    pub local_areas: RefCell<HashMap<String, crate::storage::Area>>,
 }
 
 /// `Nodes::doc_realm` of a document whose realm was freed.
@@ -863,6 +876,7 @@ impl Host {
             slots: RefCell::default(),
             internals: RefCell::default(),
             doc_realm: RefCell::new(vec![0]),
+            local_areas: RefCell::default(),
         });
         Host::new_in(nodes, 0, url, embedder)
     }
@@ -898,6 +912,7 @@ impl Host {
             errors: RefCell::default(),
             pending_submit: RefCell::new(None),
             pending_navigation: RefCell::new(None),
+            refresh: RefCell::new(None),
             pending_popups: RefCell::default(),
             misc: RefCell::default(),
             html_streams: RefCell::default(),
@@ -915,8 +930,6 @@ impl Host {
             header_referrer_policy: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
-            session: RefCell::default(),
-            local_mem: RefCell::default(),
             scanned: Cell::new(0),
             selection: RefCell::default(),
             readers: RefCell::default(),
@@ -1010,7 +1023,8 @@ impl Host {
                 | Task::NavigateTop(..)
                 | Task::Close
                 | Task::Traverse(..)
-                | Task::HashChange(..) => {}
+                | Task::HashChange(..)
+                | Task::Storage(..) => {}
             }
         }
         for (_, f) in self.frame_callbacks.borrow().iter() {

@@ -700,15 +700,31 @@ impl BrowserWindow {
 
     /// Navigate the active tab: a new session history entry (a form POST keeps its body).
     fn navigate_request(&mut self, req: NavRequest) {
+        self.navigate_tab(self.active, req, false);
+        self.url_focused = false;
+        self.sync_url_field();
+    }
+
+    /// Navigate tab `index`: a new session history entry, or (`replace`) its current one
+    /// with the new document in it.
+    fn navigate_tab(&mut self, index: usize, req: NavRequest, replace: bool) {
         let url = req.url.clone();
-        if let Some(t) = self.tab_mut() {
-            t.history.truncate(t.index + 1);
+        if let Some(t) = self.tabs.get_mut(index) {
             let entry =
                 HistoryEntry { url: url.clone(), frames: Vec::new(), post: req.post.clone(), in_page: false };
-            if req.post.is_some() || t.history.last().map(|e| &e.url) != Some(&url) || t.history.is_empty() {
-                t.history.push(entry);
+            if replace && t.index < t.history.len() {
+                t.history[t.index] = entry;
+                // The page that made the entries after it is gone: they load by themselves.
+                if let Some(next) = t.history.get_mut(t.index + 1) {
+                    next.in_page = false;
+                }
+            } else {
+                t.history.truncate(t.index + 1);
+                if req.post.is_some() || t.history.last().map(|e| &e.url) != Some(&url) {
+                    t.history.push(entry);
+                }
+                t.index = t.history.len() - 1;
             }
-            t.index = t.history.len() - 1;
             t.url = Some(url.clone());
             t.loading = true;
             t.load_started = Instant::now();
@@ -717,8 +733,6 @@ impl BrowserWindow {
             t.focus = None;
             let _ = t.tx.send(TabCmd::Navigate(Box::new(req)));
         }
-        self.url_focused = false;
-        self.sync_url_field();
         self.dirty = true;
     }
 
@@ -1598,9 +1612,18 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 TabEvent::Clicked { link, open } => {
                     if let Some(u) = link {
-                        if is_active {
+                        // A page in the background can navigate itself (a redirect by script
+                        // or refresh), but not open tabs.
+                        let replace = open == LinkOpen::Replace;
+                        if replace || (open == LinkOpen::Current && !is_active) {
+                            bw.navigate_tab(ti, u, replace);
+                            if is_active && !bw.url_focused {
+                                bw.sync_url_field();
+                            }
+                            state_changed = true;
+                        } else if is_active {
                             match open {
-                                LinkOpen::Current => bw.navigate_request(u),
+                                LinkOpen::Current | LinkOpen::Replace => bw.navigate_request(u),
                                 LinkOpen::BackgroundTab => bw.pending_background.push((u, false)),
                                 LinkOpen::ForegroundTab => bw.pending_background.push((u, true)),
                             }

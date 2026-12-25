@@ -211,7 +211,7 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clon
     if let Some(g) = crate::geometry::serialize(vm, o, class) {
         return Some(Ok(g.into()));
     }
-    if class == C::DOMException as u32 {
+    if class == C::DOMException as u32 || class == C::QuotaExceededError as u32 {
         let slots = vm.host_obj(o).map(|h| h.slots.clone()).unwrap_or_default();
         let s = |v: Option<&Value>| match v {
             Some(Value::String(s)) => bb_js::vm::to_rust(s),
@@ -220,6 +220,12 @@ pub fn host_serialize(vm: &mut Vm, o: ObjRef) -> Option<JsResult<bb_js::vm::clon
         return Some(Ok(HostSer {
             class,
             strings: vec![s(slots.first()), s(slots.get(1))],
+            // A QuotaExceededError's quota and requested (NaN: null).
+            numbers: slots
+                .iter()
+                .skip(2)
+                .map(|v| if let Value::Number(n) = v { *n } else { f64::NAN })
+                .collect(),
             ..Default::default()
         }
         .into()));
@@ -253,6 +259,11 @@ pub fn host_deserialize(vm: &mut Vm, s: &HostSer) -> JsResult<Value> {
             None,
         );
         return Ok(Value::Object(o));
+    }
+    if s.class == C::QuotaExceededError as u32 {
+        let msg = s.strings.get(1).cloned().unwrap_or_default();
+        let number = |i: usize| s.numbers.get(i).copied().filter(|n| !n.is_nan());
+        return Ok(crate::exception::make_quota(vm, &msg, number(0), number(1)));
     }
     if s.class == C::DOMException as u32 {
         let name = s.strings.first().cloned().unwrap_or_default();

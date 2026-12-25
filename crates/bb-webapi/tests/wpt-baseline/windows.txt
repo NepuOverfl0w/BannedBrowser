@@ -3944,15 +3944,12 @@ hr-time/idlharness.any.js#worker	Partial interface AudioWorkletGlobalScope: orig
 hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: attribute performance
 hr-time/idlharness.any.js#worker	WorkerGlobalScope interface: self must inherit property "performance" with the proper type
 hr-time/raf-coarsened-time.https.html	*
+html/browsers/browsing-the-web/navigating-across-documents/refresh/subresource.any.js	Refresh does not affect Image.
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
 html/browsers/history/the-history-interface/007.html	history.state should reflect the navigated state onload
 html/browsers/history/the-history-interface/007.html	popstate event should fire before onload fires
 html/browsers/history/the-history-interface/007.html	popstate event should not fire after onload fires
 html/browsers/history/the-history-interface/007.html	the correct state should be restored when navigating during initial load
-html/browsers/history/the-history-interface/009.html	document.referrer should use the pushed state
-html/browsers/history/the-history-interface/009.html	document.referrer should use the replaced state
-html/browsers/history/the-history-interface/010.html	document.referrer should use the pushed state (before onload)
-html/browsers/history/the-history-interface/010.html	document.referrer should use the replaced state (before onload)
 html/browsers/history/the-history-interface/history-state-after-bfcache.window.js	history-state-after-bfcache
 html/browsers/history/the-history-interface/history_go_too_many_calls.optional.html	history go too many calls
 html/browsers/history/the-history-interface/history_go_undefined.html	history.forward() with session history
@@ -4184,30 +4181,6 @@ html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,menu
 html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noopener (expect tab)
 html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noopener,noreferrer,popup (expect tab)
 html/browsers/the-window-object/window-open-popup-behavior.html	toolbar=yes,resizable=yes,status=yes,noreferrer (expect tab)
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="-1", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="0", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="00", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="0foo", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="1", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="1foo", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="99999", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="foo", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="true", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer="yes", expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='-1', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='0', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='00', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='0foo', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='1', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='1foo', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='99999', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='foo', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='true', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer='yes', expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=0, expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=00, expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=0foo, expected interpretation is false
-html/browsers/the-window-object/window-open-windowfeatures-values.html	Test noreferrer=foo, expected interpretation is false
 html/browsers/the-window-object/window-opener-unconfigurable.window.js	Corner case: self.opener is set while it's not configurable
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "".
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	after the first iframe load event, navigate iframe with initial src == "about:blank".
@@ -4251,19 +4224,8 @@ html/browsers/windows/browsing-context-names/choose-_blank-002.html	*
 html/browsers/windows/browsing-context-names/choose-_blank-002.html	Context for opened noreferrer link targeted to "_blank" should not have opener reference
 html/browsers/windows/browsing-context-names/choose-_blank-003.html	*
 html/browsers/windows/browsing-context-names/choose-_blank-003.html	Context created by link targeting "_blank" should not have opener reference
-html/browsers/windows/browsing-context-names/choose-_parent-004.html	*
-html/browsers/windows/browsing-context-names/choose-_parent-004.html	choosing _parent context should be case-insensitive
 html/browsers/windows/browsing-context-names/choose-_self-001.html	The current browsing context must be chosen if the given name is "_self"
-html/browsers/windows/browsing-context-names/choose-_self-002.html	*
-html/browsers/windows/browsing-context-names/choose-_self-002.html	choosing _self context should be case-insensitive
-html/browsers/windows/browsing-context-names/choose-_top-001.html	*
-html/browsers/windows/browsing-context-names/choose-_top-001.html	Should choose current browsing context for "_top" if current is top
-html/browsers/windows/browsing-context-names/choose-_top-002.html	*
-html/browsers/windows/browsing-context-names/choose-_top-002.html	Should choose top browsing context for "_top" if current is not top
-html/browsers/windows/browsing-context-names/choose-_top-003.html	*
-html/browsers/windows/browsing-context-names/choose-_top-003.html	choosing _top context should be case-insensitive
 html/browsers/windows/browsing-context-names/duplicate-name-order.html	Duplicate name lookup order
-html/browsers/windows/browsing-context.html	Check the document properties corresponding to the creator browsing context
 html/browsers/windows/clear-window-name-csp-sandbox.https.html	*
 html/browsers/windows/clear-window-name.https.html	*
 html/browsers/windows/dangling-markup-window-name.html	*
@@ -4274,8 +4236,6 @@ html/browsers/windows/embedded-opener-remove-frame.html	opener of discarded nest
 html/browsers/windows/embedded-opener.html	opener and embedded documents; using window.open()
 html/browsers/windows/nested-browsing-contexts/frameElement-siblings.sub.html	it must return the iframe element if the pages are same-origin domain
 html/browsers/windows/nested-browsing-contexts/frameElement.sub.html	The window's frameElement attribute must return its container element if it is a nested browsing context
-html/browsers/windows/nested-browsing-contexts/iframe-referrer.html	*
-html/browsers/windows/nested-browsing-contexts/iframe-referrer.html	iframe document's referrer should be the fetching page
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	*
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed name=>
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed name=initialvalue>
@@ -8861,8 +8821,6 @@ html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-sta
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on TypeError
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack on URIError
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack.window.js	structuredClone() preserves .stack via [[Stack]] internal slot, not as own property
-html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html	QuotaExceededError objects can be cloned
-html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html	QuotaExceededError objects with empty quota/requested can be cloned
 html/infrastructure/safe-passing-of-structured-data/transfer-audiodata.html	AudioData can be transferred through a MessageChannel
 html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Cannot transfer MessagePort detached while the message was serialized
 html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.js	Cannot transfer OffscreenCanvas detached while the message was serialized
@@ -9357,39 +9315,7 @@ html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme
 html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-shadow-tree.html	Meta color-scheme in shadow tree does not apply.
 html/semantics/document-metadata/the-meta-element/http-equiv-and-name-1.html	<meta> set the color-scheme to dark
 html/semantics/document-metadata/the-meta-element/http-equiv-and-name-2.html	<meta> set the content-language to de-DE
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-1.html	*
 html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-1.html	Meta refresh is blocked by the allow-scripts sandbox flag at its creation time, not when refresh comes due
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-2.html	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-2.html	Meta refresh of the original iframe is not blocked if moved into a sandboxed iframe
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/dynamic-append.html	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/dynamic-append.html	Meta refresh applies even when dynamically appended
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?1-10	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?101-110	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?11-20	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?111-120	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?121-130	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	<meta>: "-0.1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	Refresh header: "-0.1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?131-last	Refresh header: "10e-1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?21-30	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?31-40	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?41-50	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?51-60	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?61-70	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?71-80	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "+0; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "+1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "-0; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "-1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	<meta>: "foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "+0; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "+1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: ",foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "-1; url=foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?81-90	Refresh header: "foo"
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/parsing.html?91-100	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/remove-from-document.html	*
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/remove-from-document.html	A meta must refresh the original document even if it was removed.
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-enumerated-ascii-case-insensitive.html	keyword content-security-policy
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-removal.html	Removal of <meta> with content-language should not reset pragma directive
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-end.html	Whitespace at end of content attribute should be ignored for content-language
@@ -11350,10 +11276,8 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/006.html	Cance
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (XMLHttpRequest)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (fetch())
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (image loading)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (XMLHttpRequest)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (fetch())
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (image loading)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (XMLHttpRequest)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (fetch())
@@ -11645,7 +11569,6 @@ navigation-timing/secure-connection-start-non-zero.https.html	Test that secureCo
 navigation-timing/test-performance-attributes-exist-in-object.html	*
 navigation-timing/test-performance-attributes.sub.html	Check that performance.timing has reasonable values for secureConnectionStart and other attributes
 navigation-timing/test-timing-attributes-dependent-on-document-load.html	Navigation Timing 2 WPT
-navigation-timing/test-timing-client-redirect.html	*
 paint-timing/fcp-only/fcp-after-scroll.html	*
 paint-timing/fcp-only/fcp-after-scroll.html	First contentful paint is reported even though a scroll event was dispatched before it.
 paint-timing/fcp-only/fcp-background-size.html	First contentful paint fires due to background size.
@@ -11987,16 +11910,6 @@ resource-timing/interim-response-times.html	Fetch from same-origin with early hi
 resource-timing/interim-response-times.html	Fetch from same-origin without early hints, with 100 response
 resource-timing/interim-response-times.html	Fetch from same-origin without early hints, without 100 response
 resource-timing/nested-context-navigations-embed.html	*
-resource-timing/nested-context-navigations-iframe.html	*
-resource-timing/nested-context-navigations-iframe.html	Test that cross-site iframe navigations are not observable by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that cross-site iframe navigations are not observable by the parent, even after history navigations by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that cross-site iframe refreshes are not observable by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that crossorigin iframe navigations are not observable by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that crossorigin iframe navigations are not observable by the parent, even after history navigations by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that crossorigin iframe refreshes are not observable by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that iframe navigations are not observable by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that iframe navigations are not observable by the parent, even after history navigations by the parent
-resource-timing/nested-context-navigations-iframe.html	Test that iframe refreshes are not observable by the parent
 resource-timing/nested-context-navigations-object.html	*
 resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail IFrame entries should report window load time
 resource-timing/nested-nav-fallback-timing.html	Cross-origin TAO-fail object entries should report window load time
@@ -12036,8 +11949,6 @@ resource-timing/resource_nested_dedicated_worker.worker.js	Resource timing for n
 resource-timing/resource_reparenting.html	Testing resource entries
 resource-timing/resource_subframe_self_navigation.html	*
 resource-timing/resource_subframe_self_navigation.html	Subsequent <embed> navigations don't appear in the resource-timing buffer.
-resource-timing/resource_subframe_self_navigation.html	Subsequent <frame> navigations don't appear in the resource-timing buffer.
-resource-timing/resource_subframe_self_navigation.html	Subsequent <iframe> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_subframe_self_navigation.html	Subsequent <object> navigations don't appear in the resource-timing buffer.
 resource-timing/resource_timing.worker.js	Performance Resource Entries in workers
 resource-timing/response-status-code.cross-origin-redirect.html	This test validates the response status of resources for Cross-Origin Redirects. 10
@@ -12488,7 +12399,6 @@ service-workers/service-worker/immutable-prototype-serviceworker.https.html	work
 service-workers/service-worker/import-scripts-redirect.https.html	*
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script doesn't redirect initially, then redirects during the update check and the body changes
 service-workers/service-worker/import-scripts-redirect.https.html	an imported script redirects, and the body changes during the update check
-service-workers/service-worker/intercepted-referrer.https.html	document.referrer for a navigation intercepted by a Service Worker is unchanged and matches the parent URL
 service-workers/service-worker/interface-requirements-sw.https.html	URL.createObjectURL is not exposed
 service-workers/service-worker/interface-requirements-sw.https.html	xhr is not exposed
 service-workers/service-worker/local-url-inherit-controller.https.html	Data URL worker should not inherit service worker controller.
@@ -14393,12 +14303,24 @@ websockets/stream/tentative/write.any.js?wss#worker	garbage collection after clo
 websockets/stream/tentative/write.any.js?wss#worker	writing a resizable ArrayBuffer should be rejected
 websockets/stream/tentative/write.any.js?wss#worker	writing a value that cannot be stringified should cause a rejection
 websockets/stream/tentative/write.any.js?wss#worker	writing a view on a shared buffer should be rejected
-websockets/unload-a-document/001.html?default	WebSockets: navigating top-level browsing context
 websockets/unload-a-document/001.html?wpt_flags=h2	WebSockets: navigating top-level browsing context
-websockets/unload-a-document/001.html?wss	WebSockets: navigating top-level browsing context
+websockets/unload-a-document/002.html?default	WebSockets: navigating top-level browsing context with closed websocket
 websockets/unload-a-document/002.html?wpt_flags=h2	WebSockets: navigating top-level browsing context with closed websocket
-websockets/unload-a-document/003.html	WebSockets: navigating nested browsing context
+websockets/unload-a-document/002.html?wss	WebSockets: navigating top-level browsing context with closed websocket
+websockets/unload-a-document/004.html	WebSockets: navigating nested browsing context with closed websocket
 websockets/unload-a-document/005.html?wpt_flags=h2	WebSockets: navigating nested browsing context with a websocket in top-level
+webstorage/storage_setitem.window.js	localStorage[] = "U+d800"
+webstorage/storage_setitem.window.js	localStorage[] = "U+d83ca"
+webstorage/storage_setitem.window.js	localStorage[] = "U+dbff"
+webstorage/storage_setitem.window.js	localStorage[] = "U+dc00"
+webstorage/storage_setitem.window.js	localStorage[] = "U+dfff"
+webstorage/storage_setitem.window.js	localStorage[] = "aU+df4d"
+webstorage/storage_setitem.window.js	sessionStorage[] = "U+d800"
+webstorage/storage_setitem.window.js	sessionStorage[] = "U+d83ca"
+webstorage/storage_setitem.window.js	sessionStorage[] = "U+dbff"
+webstorage/storage_setitem.window.js	sessionStorage[] = "U+dc00"
+webstorage/storage_setitem.window.js	sessionStorage[] = "U+dfff"
+webstorage/storage_setitem.window.js	sessionStorage[] = "aU+df4d"
 workers/SharedWorkerPerformanceNow.html	*
 workers/SharedWorkerPerformanceNow.html	performance.now() exists in shared workers and reports reasonable times
 workers/SharedWorker_blobUrl.html	*

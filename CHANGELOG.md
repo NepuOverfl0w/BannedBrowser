@@ -9,6 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `webstorage/` and `html/browsers/browsing-the-web/`'s `refresh/`;
+  `bb-webapi`'s `web_storage` test covers session storage across navigations, `storage`
+  events, refreshes in frames and QuotaExceededError.
+- `tests/gui/refresh.sh`: a redirect by `<meta http-equiv=refresh>` in the tab's history and
+  in a background tab, and sessionStorage by tab.
 - `WPT_FILTER` takes several filters separated by commas.
 - WPT now covers `css/cssom-view/` (most of it needs layout, which the runner doesn't have).
 - WPT now covers `close-watcher/`.
@@ -128,6 +133,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `<meta http-equiv=refresh>` and the `Refresh` header (HTML §4.2.5.3), in tabs, frames and
+  popups: the page goes to the URL, or loads again, once it has loaded and the time has
+  passed. (With scripting off, not yet.)
+- `document.referrer` in frames and popups. (A tab's own page has none yet: the browser
+  doesn't send a referrer with its navigations.)
+- `storage` events at the page's other windows that share a storage area. (Not yet at other
+  tabs' pages.)
+- QuotaExceededError, a DOMException with `quota` and `requested` (WebIDL §3.14.3).
 - WindowClient's `navigate()` (Service Workers §4.2.10): a service worker navigates a frame
   or popup it controls and gets the new document's client, or null when it's another
   origin's. A browser tab's own document navigates too, but the promise rejects then.
@@ -1130,6 +1143,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `sessionStorage` belongs to the tab (HTML §12.2.3): it used to start empty on every page.
+  A popup starts with a copy of its opener's, and frames of one site in a page share it.
+- A page in a background tab can redirect itself: its navigation used to be dropped.
+- `location.replace()`, and navigations before a page has loaded, take the place of the
+  page in the tab's history instead of adding an entry.
+- Reading or writing a storage item no longer copies the site's whole storage area.
 - `document.write()`: the parser stops at the insertion point after each call (HTML §8.4.3).
   Text at the end of a write used to run on into the page's next element, so a second write
   landed after it; tags, attributes, comments and character references can now also be

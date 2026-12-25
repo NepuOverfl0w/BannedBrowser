@@ -298,9 +298,10 @@ impl ClientConfig {
 }
 
 /// A shareable HTTP client with a keep-alive connection pool. Cloning is cheap: clones
-/// share the pool, cookies, cache and TLS state.
+/// share the pool, cookies, cache and TLS state, and (unless made by [`Client::for_tab`]) the
+/// session storage.
 #[derive(Clone)]
-pub struct Client(Arc<ClientInner>);
+pub struct Client(Arc<ClientInner>, Arc<storage::WebStorage>);
 
 impl std::ops::Deref for Client {
     type Target = ClientInner;
@@ -339,7 +340,7 @@ impl Client {
         let tls = tls::TlsContext::new(&ca_files, !config.no_http2);
         let proxies =
             if config.no_proxy_env { proxy::ProxyConfig::default() } else { proxy::ProxyConfig::from_env() };
-        Client(Arc::new(ClientInner {
+        let inner = ClientInner {
             config,
             tls,
             proxies,
@@ -348,7 +349,8 @@ impl Client {
             cookies: cookies::CookieJar::new(),
             storage: storage::WebStorage::new(),
             id: NEXT_CLIENT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        }))
+        };
+        Client(Arc::new(inner), Arc::new(storage::WebStorage::new()))
     }
 
     /// The storage partition this client's pages share (one per profile, one per private
@@ -366,6 +368,17 @@ impl Client {
     /// The `User-Agent` this client sends.
     pub fn user_agent(&self) -> &str {
         self.config.user_agent()
+    }
+
+    /// This client for a new tab: the same profile with session storage of its own (HTML
+    /// §12.2.3: a top-level traversable's), which lasts for all the pages loaded with it.
+    pub fn for_tab(&self) -> Client {
+        Client(self.0.clone(), Arc::new(storage::WebStorage::new()))
+    }
+
+    /// The tab's sessionStorage areas.
+    pub fn session_storage(&self) -> &storage::WebStorage {
+        &self.1
     }
 
     /// This client's localStorage areas.

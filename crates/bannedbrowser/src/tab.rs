@@ -82,6 +82,8 @@ pub struct Frame {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LinkOpen {
     Current,
+    /// In the same tab, in place of its current session history entry.
+    Replace,
     BackgroundTab,
     ForegroundTab,
 }
@@ -243,6 +245,8 @@ fn under_test() -> bool {
 }
 
 fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
+    // The tab's pages share its session storage.
+    let client = client.for_tab();
     // Page workers wake this loop through their own channel (so it never keeps the command
     // channel alive).
     let (wake_tx, wake_rx) = crossbeam_channel::unbounded::<()>();
@@ -349,8 +353,9 @@ fn after_script_event(
     for u in p.take_script_popups() {
         notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::ForegroundTab });
     }
-    if let Some(u) = p.take_script_navigation() {
-        notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::Current });
+    if let Some((u, replace)) = p.take_script_navigation() {
+        let open = if replace { LinkOpen::Replace } else { LinkOpen::Current };
+        notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open });
     } else if let Some(s) = p.take_script_submission() {
         // A script's form.submit(): the whole tab navigates (its target isn't followed yet).
         notify(id, TabEvent::Clicked { link: Some(s.request), open: LinkOpen::Current });

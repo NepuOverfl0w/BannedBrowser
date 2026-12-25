@@ -89,6 +89,8 @@ const DIRS: &[&str] = &[
     "html/editing/editing-0",
     "close-watcher",
     "css/cssom-view",
+    "webstorage",
+    "html/browsers/browsing-the-web/navigating-across-documents/refresh",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

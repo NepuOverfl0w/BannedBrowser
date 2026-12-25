@@ -67,6 +67,7 @@ pub mod port;
 pub mod preload;
 pub mod promise_ops;
 pub mod range;
+pub mod refresh;
 pub mod sanitizer;
 pub mod selection;
 pub mod service_worker;
@@ -265,7 +266,10 @@ impl Window {
     pub fn next_timer_due(&self) -> Option<f64> {
         frames::family(&self.host)
             .iter()
-            .flat_map(|h| h.timers.borrow().iter().map(|t| t.due).collect::<Vec<_>>())
+            .flat_map(|h| {
+                let timers = h.timers.borrow();
+                timers.iter().map(|t| t.due).chain(refresh::due(h)).collect::<Vec<_>>()
+            })
             .reduce(f64::min)
     }
 
@@ -671,8 +675,10 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     // A frame's own navigation (location.href = …) is its parent's to do.
     if frames::parent_of(h).is_some() {
         let to = h.pending_navigation.borrow_mut().take();
-        if let Some(url) = to.and_then(|t| bb_url::Url::parse(&t).ok()) {
-            frames::navigate(vm, h, h, url);
+        if let Some((url, replace)) = to {
+            if let Ok(url) = bb_url::Url::parse(&url) {
+                frames::navigate_with(vm, h, h, url, replace, false);
+            }
         }
     }
 }
@@ -737,6 +743,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
             host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),
+            host::Task::Storage(change) => storage::fire(vm, h, *change),
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
             host::Task::Close => {
                 auxiliary::close_now(vm, h);
@@ -776,6 +783,9 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         begin_task(vm);
         let r = net::complete(vm, h, id, r);
         end_task(vm, h, r);
+    }
+    if refresh::run(vm, h) {
+        ran = true;
     }
     // Timers in due order (HTML §8.6 step 12: by due time, then by when they were set).
     loop {

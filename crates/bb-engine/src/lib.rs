@@ -158,6 +158,8 @@ struct Fetched {
     html: String,
     encoding: &'static encoding_rs::Encoding,
     error: Option<NetError>,
+    /// The `Refresh` header.
+    refresh: Option<String>,
 }
 
 fn escape_html(s: &str) -> String {
@@ -168,6 +170,8 @@ thread_local! {
     /// The fetch of the document `Page::from_html_encoding` is about to show, for its
     /// window's Navigation Timing (set by `load_in`).
     static NAV_FETCH: std::cell::RefCell<Option<bb_webapi::perf::NavFetch>> = const { std::cell::RefCell::new(None) };
+    /// Its `Refresh` header.
+    static REFRESH: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Milliseconds since the epoch now.
@@ -286,6 +290,7 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                 .map(|c| c.essence.clone())
                 .unwrap_or_else(|| bb_net::mime::sniff(&resp.body).to_string());
             let charset = ct.as_ref().and_then(|c| c.charset.clone());
+            let refresh = resp.headers.get_combined("refresh");
             let mut encoding = encoding_rs::UTF_8;
             let html = if essence == "text/html" || essence == "application/xhtml+xml" || essence.is_empty() {
                 let (html, enc) = bb_net::encoding::decode_html(&resp.body, charset.as_deref());
@@ -314,7 +319,15 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                     "",
                 )
             };
-            Fetched { url: resp.url, status: resp.status, secure: resp.secure, html, encoding, error: None }
+            Fetched {
+                url: resp.url,
+                status: resp.status,
+                secure: resp.secure,
+                html,
+                encoding,
+                error: None,
+                refresh,
+            }
         }
         Err(e) => {
             let (title, msg) = match e.kind {
@@ -361,6 +374,7 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
                 html,
                 encoding: encoding_rs::UTF_8,
                 error: Some(e),
+                refresh: None,
             }
         }
     }
@@ -645,6 +659,7 @@ impl Page {
         // Navigation Timing: the fetch's start, end, status and size (the transport's
         // phases aren't kept for documents yet).
         let same_origin = fetched.url.origin() == url.origin();
+        REFRESH.with(|r| *r.borrow_mut() = fetched.refresh.clone());
         NAV_FETCH.with(|n| {
             *n.borrow_mut() = Some(bb_webapi::perf::NavFetch {
                 start: started_epoch,
@@ -730,6 +745,7 @@ impl Page {
             let mut w = bb_webapi::Window::new(url.clone(), emb);
             w.host.docs.borrow_mut()[0].encoding = encoding;
             let nav = NAV_FETCH.with(|n| n.borrow_mut().take());
+            let refresh = REFRESH.with(|r| r.borrow_mut().take());
             // Navigation Timing's type, from how the navigation uses the cache: a reload
             // revalidates or bypasses it, Back/Forward takes any entry.
             let kind = match cache_mode() {
@@ -738,6 +754,9 @@ impl Page {
                 _ => "navigate",
             };
             w.set_navigation(nav, kind);
+            if let Some(r) = refresh {
+                bb_webapi::refresh::declare(&w.host, &r);
+            }
             w.load_html(html);
             // The page's load waits for its frames' documents (and their scripts).
             w.settle_frames();
@@ -1026,11 +1045,12 @@ impl Page {
         Some(Duration::from_secs_f64(((due - now).max(0.0)) / 1000.0))
     }
 
-    /// A navigation the page's scripts asked for (`location.href = …`).
-    pub fn take_script_navigation(&mut self) -> Option<Url> {
+    /// A navigation the page asked for (`location.href = …`, a declarative refresh), and
+    /// whether it replaces the page's session history entry.
+    pub fn take_script_navigation(&mut self) -> Option<(Url, bool)> {
         let w = self.script.as_ref()?;
-        let to = w.host.pending_navigation.borrow_mut().take()?;
-        Url::parse(&to).ok()
+        let (to, replace) = w.host.pending_navigation.borrow_mut().take()?;
+        Some((Url::parse(&to).ok()?, replace))
     }
 
     /// Changes the page's scripts made to its session history (`pushState()`,

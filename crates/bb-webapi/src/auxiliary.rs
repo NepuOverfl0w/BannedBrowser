@@ -408,11 +408,15 @@ fn create(
     } else {
         nav.group.set(group_of(source));
         *nav.opener.borrow_mut() = Rc::downgrade(&source.frames.borrow().nav);
+        crate::storage::copy_session(source, &nav);
         frames::origin(source)
     };
     let blank = Url::parse("about:blank").expect("about:blank parses");
     let w = frames::create_host(vm, source, None, nav, blank, origin)?;
     w.frames.borrow_mut().initial_blank = true;
+    if !noopener {
+        w.set_misc_str("document.referrer", &source.url.borrow().href());
+    }
     crate::history::document_shown(&w, crate::history::Handling::Push);
     w.set_misc_str("window.name", name);
     let popups = source.frames.borrow().popups.clone();
@@ -442,14 +446,13 @@ pub fn navigate_now(
         NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
         _ => None,
     };
-    let ((url, content_type, body, origin, referrer_policy), controller) =
-        frames::load(vm, h, target, "document");
+    let ((url, content_type, body, origin, headers), controller) = frames::load(vm, h, target, "document");
     // The fetch ran script-free, but check again: a nested event loop isn't run here.
     if h.frames.borrow().destroyed || nav.closing.get() {
         return Ok(());
     }
     let Some(w) = frames::create_host(vm, h, None, nav, url, origin) else { return Ok(()) };
-    *w.header_referrer_policy.borrow_mut() = referrer_policy;
+    headers.apply(&w);
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&w, worker, client_id);
     }

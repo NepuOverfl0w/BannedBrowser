@@ -569,11 +569,17 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn storage_partition(&self) -> String {
         self.client.partition()
     }
-    fn storage_area(&self) -> Vec<(String, String)> {
-        self.client.storage().area(&self.page_url.origin().serialize())
+    fn with_storage_area(&self, f: &mut dyn FnMut(&mut bb_webapi::storage::Area) -> bool) {
+        self.client.storage().with_area(&self.page_url.origin().serialize(), f);
     }
-    fn set_storage_area(&self, area: Vec<(String, String)>) {
-        self.client.storage().set_area(&self.page_url.origin().serialize(), area);
+    fn has_session_storage(&self) -> bool {
+        true
+    }
+    fn with_session_area(&self, key: &str, f: &mut dyn FnMut(&mut bb_webapi::storage::Area) -> bool) {
+        self.client.session_storage().with_area(key, f);
+    }
+    fn session_areas(&self) -> Vec<(String, bb_webapi::storage::Area)> {
+        self.client.session_storage().areas()
     }
     fn cookie(&self) -> String {
         let ctx = self.document_cookie_context();

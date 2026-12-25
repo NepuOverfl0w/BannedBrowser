@@ -1401,8 +1401,9 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         proto,
         "referrer",
         |vm, c| {
-            doc_this(vm, &c)?;
-            Ok(js(""))
+            // The window's document's, set as it was navigated to; others have none.
+            let (h, n) = doc_this(vm, &c)?;
+            Ok(js(&if n.doc == h.main() { h.misc_str("document.referrer") } else { String::new() }))
         },
         None,
     );

@@ -522,5 +522,8 @@ fn script_clicks_have_activation_behavior() {
     // The canceled second click puts the checkbox back.
     assert_eq!(p.doc.text_content(by_id(&p, "log")), "change:c change:r true true false");
     assert!(p.doc.checkedness(by_id(&p, "c")));
-    assert_eq!(p.take_script_navigation().map(|u| u.href()).as_deref(), Some("http://example.test/next"));
+    assert_eq!(
+        p.take_script_navigation().map(|(u, _)| u.href()).as_deref(),
+        Some("http://example.test/next")
+    );
 }

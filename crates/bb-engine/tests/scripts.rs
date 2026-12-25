@@ -114,8 +114,28 @@ fn a_click_fires_pointer_events_before_the_mouse_events() {
 #[test]
 fn location_assignment_asks_for_navigation() {
     let mut p = page("<!doctype html><script>location.href = 'next.html?x=1';</script>");
-    let to = p.take_script_navigation().expect("a navigation");
+    let (to, _) = p.take_script_navigation().expect("a navigation");
     assert_eq!(to.href(), "http://example.test/next.html?x=1");
+}
+
+#[test]
+fn a_meta_refresh_navigates_in_place_when_due() {
+    // HTML §4.2.5.3: after the load and the given time, replacing the history entry.
+    let mut p = page("<!doctype html><meta http-equiv=Refresh content='0.5; URL=\"next.html\"'><p>moved");
+    p.run_scripts();
+    let (to, replace) = p.take_script_navigation().expect("a refresh");
+    assert_eq!((to.href().as_str(), replace), ("http://example.test/next.html", true));
+    // Once only.
+    p.run_scripts();
+    assert!(p.take_script_navigation().is_none());
+    // Not before its time, and one in a shadow tree or a javascript: URL never.
+    let mut p = page("<!doctype html><meta http-equiv=refresh content='60; next.html'><p>later");
+    p.run_scripts();
+    assert!(p.take_script_navigation().is_none());
+    assert!(p.script_wakeup().is_some_and(|d| d.as_secs() >= 50));
+    let mut p = page("<!doctype html><meta http-equiv=refresh content='0; javascript:x=1'><p>no");
+    p.run_scripts();
+    assert!(p.take_script_navigation().is_none() && p.script_wakeup().is_none());
 }
 
 #[test]
@@ -232,11 +252,15 @@ fn storage_and_cookies() {
     let p = Page::from_html(&client, first, &url, cfg, 200, false);
     assert_eq!(text(&p, "o"), "2 2 a,b c=3");
     // Another page of the same origin, with the same client: localStorage and the cookie stay;
-    // sessionStorage is the window's.
+    // sessionStorage is the tab's (HTML §12.2.3), so the next page of the origin in it has it.
     let second = "<!doctype html><p id=o></p><script>delete localStorage.a;\
                   document.getElementById('o').textContent = JSON.stringify(localStorage) + ' ' +\
                     sessionStorage.length + ' ' + document.cookie;</script>";
     let p2 = Page::from_html(&client, second, &url, cfg, 200, false);
+    assert_eq!(text(&p2, "o"), "{\"b\":\"2\"} 1 c=3");
+    // Another tab has its own.
+    let tab = client.for_tab();
+    let p2 = Page::from_html(&tab, second, &url, cfg, 200, false);
     assert_eq!(text(&p2, "o"), "{\"b\":\"2\"} 0 c=3");
     assert_eq!(client.storage().area("http://example.test"), vec![("b".to_string(), "2".to_string())]);
     // Another origin sees none of it.
