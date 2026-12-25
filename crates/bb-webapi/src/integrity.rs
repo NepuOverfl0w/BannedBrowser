@@ -7,18 +7,24 @@ enum Algorithm {
     Sha512,
 }
 
+/// A hash-with-options token (SRI §3.5): its algorithm and base64 value. One that doesn't
+/// match the grammar (an unknown algorithm, no value, or characters base64 and base64url
+/// don't have) is ignored.
 fn expression(token: &str) -> Option<(Algorithm, &str)> {
     let expression = token.split_once('?').map_or(token, |(expression, _)| expression);
-    let (algorithm, digest) = expression.split_once('-').unwrap_or((expression, ""));
-    Some((
-        match algorithm {
-            "sha256" => Algorithm::Sha256,
-            "sha384" => Algorithm::Sha384,
-            "sha512" => Algorithm::Sha512,
-            _ => return None,
-        },
-        digest,
-    ))
+    let (algorithm, digest) = expression.split_once('-')?;
+    let algorithm = match algorithm {
+        "sha256" => Algorithm::Sha256,
+        "sha384" => Algorithm::Sha384,
+        "sha512" => Algorithm::Sha512,
+        _ => return None,
+    };
+    let value = digest.trim_end_matches('=');
+    // (More padding than base64 has is a value that matches nothing, as in browsers: WPT
+    // preload/subresource-integrity-font.html.)
+    let valid = !value.is_empty()
+        && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'-' | b'_'));
+    valid.then_some((algorithm, digest))
 }
 
 fn tokens(metadata: &str) -> impl Iterator<Item = &str> {
@@ -52,6 +58,70 @@ pub fn matches(bytes: &[u8], metadata: &str) -> bool {
     })
 }
 
+/// The network error of a response that isn't what its request's integrity metadata says.
+pub const FAILED: &str = "integrity check failed";
+
+/// Fetch §4.1 main fetch step 22 for a request with integrity `metadata`: whether its
+/// response may be used. An opaque response has no body to check, so it can't be with any
+/// metadata.
+pub fn allows(metadata: &str, body: &[u8], opaque: bool) -> bool {
+    metadata.is_empty() || (!opaque && matches(body, metadata))
+}
+
+/// HTML §4.6.8.20 "match integrity metadata": whether a request with `consumer` metadata may
+/// take the response of a preload with `preload` metadata: it asks for none, or the same.
+pub fn consumer_matches(consumer: &str, preload: &str) -> bool {
+    let parse = |metadata| {
+        let mut list: Vec<_> = tokens(metadata).filter_map(expression).collect();
+        list.sort();
+        list.dedup();
+        list
+    };
+    let wanted = parse(consumer);
+    wanted.is_empty() || wanted == parse(preload)
+}
+
+/// Whether a document of origin `page` may use style sheet response `r`, fetched through
+/// `urls` (its URL list), and whether script may read it (CSSOM §6.1 origin-clean). For
+/// embedders that load style sheets themselves (`Embedder::preloads_stylesheets`). `cors`:
+/// the link's crossorigin state, as whether credentials are included; `integrity`: its
+/// integrity metadata.
+pub fn sheet_allowed(
+    page: &bb_url::Url,
+    urls: &[&bb_url::Url],
+    r: &crate::net::HttpResponse,
+    cors: Option<bool>,
+    integrity: &str,
+) -> Result<bool, String> {
+    let cross = |url: &bb_url::Url| cross_origin(page, url);
+    let tainted = urls.iter().any(|u| cross(u));
+    if tainted {
+        if let Some(include) = cors {
+            // Fetch §4.4 HTTP-redirect fetch step 9: a redirect from one other origin to
+            // another makes the request's origin opaque.
+            let hop = |w: &[&bb_url::Url]| cross(w[0]) && w[0].origin() != w[1].origin();
+            let origin =
+                if urls.windows(2).any(hop) { "null".to_string() } else { page.origin().serialize() };
+            crate::cors::cors_check(r, &origin, include)?;
+        }
+    }
+    let opaque = tainted && cors.is_none();
+    if !allows(integrity, &r.body, opaque) {
+        return Err(FAILED.to_string());
+    }
+    Ok(!opaque)
+}
+
+/// Whether `url` is cross-origin to the document at `page`. (Files are one origin here, and
+/// data: and blob: URLs are the document's own.)
+pub fn cross_origin(page: &bb_url::Url, url: &bb_url::Url) -> bool {
+    match url.scheme() {
+        "data" | "blob" => false,
+        "file" => page.scheme() != "file",
+        _ => page.origin() != url.origin(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,7 +144,8 @@ mod tests {
         assert!(matches(b"abc", &format!("sha256-invalid {middle}")));
         assert!(!matches(b"abc", &format!("{weak} sha512-invalid")));
         assert!(matches(b"abc", &format!("sha512-invalid {strong}")));
-        assert!(!matches(b"abc", &format!("{weak} sha512")));
+        // A malformed expression is ignored (WPT subresource-integrity.html).
+        assert!(matches(b"abc", &format!("{weak} sha512")));
         assert!(matches(b"abc", "unknown-anything unsupported sha999-value"));
     }
 
@@ -87,9 +158,63 @@ mod tests {
             assert!(matches(b"abc", &format!("{name}-{}", url.trim_end_matches('='))));
             assert!(matches(b"abc", &format!("\t\n{expression}?unrecognized?option\r\u{c}")));
         }
-        assert!(!matches(b"abc", &format!("{}\u{a0}ignored", metadata()[0])));
-        assert!(!matches(b"abc", "sha512-$$$$"));
-        assert!(!matches(b"abc", "sha512-"));
+        // (U+00A0 doesn't separate tokens, so this has no good one.)
+        assert!(!matches(b"abc", &format!("{}\u{a0}ignored sha256-YWJj", metadata()[0])));
+        for malformed in ["sha512-$$$$", "sha512-", "sha512", "sha256-...", "-", "?-="] {
+            assert!(matches(b"abc", malformed), "{malformed}");
+        }
+        assert!(!matches(b"abc", "sha512-YWJj"));
+        assert!(!matches(b"abc", "sha512-YWJj===="));
+    }
+
+    #[test]
+    fn opaque_responses_and_preloads() {
+        let [weak, _, strong] = metadata();
+        assert!(allows("", b"abc", true));
+        assert!(allows(&weak, b"abc", false));
+        assert!(!allows(&weak, b"abc", true), "an opaque response has no body to check");
+        assert!(consumer_matches("", &weak));
+        assert!(consumer_matches("unknown-x", &weak));
+        assert!(consumer_matches(&format!("{strong} {weak}"), &format!("{weak} {strong}")));
+        assert!(!consumer_matches(&weak, ""));
+        assert!(!consumer_matches(&weak, &strong));
+    }
+
+    #[test]
+    fn style_sheets_need_cors_for_integrity_across_origins() {
+        let url = |u: &str| bb_url::Url::parse(u).unwrap();
+        let page = url("https://a.test/p");
+        let (own, cdn, other) = (url("https://a.test/s"), url("https://cdn.test/s"), url("https://b.test/s"));
+        let response = |allow: Option<&str>| crate::net::HttpResponse {
+            url: own.clone(),
+            status: 200,
+            status_text: String::new(),
+            headers: allow
+                .map(|a| ("access-control-allow-origin".to_string(), a.to_string()))
+                .into_iter()
+                .collect(),
+            body: b"abc".to_vec(),
+            body_error: None,
+            timing: None,
+        };
+        let [good, ..] = metadata();
+        let bad = "sha256-deadbeef";
+        let check = |urls: &[&bb_url::Url], allow, cors, integrity: &str| {
+            sheet_allowed(&page, urls, &response(allow), cors, integrity)
+        };
+        assert_eq!(check(&[&own], None, None, &good), Ok(true));
+        assert!(check(&[&own], None, None, bad).is_err());
+        // Without CORS another origin's sheet applies, unread; with integrity it can't.
+        assert_eq!(check(&[&cdn], None, None, ""), Ok(false));
+        assert!(check(&[&cdn], Some("*"), None, &good).is_err());
+        assert!(check(&[&own, &cdn], Some("*"), None, &good).is_err());
+        assert_eq!(check(&[&cdn], Some("*"), Some(false), &good), Ok(true));
+        assert_eq!(check(&[&cdn], Some("https://a.test"), Some(false), &good), Ok(true));
+        assert!(check(&[&cdn], Some("*"), Some(false), bad).is_err());
+        assert!(check(&[&cdn], None, Some(false), "").is_err(), "a failed CORS check");
+        assert!(check(&[&cdn], Some("*"), Some(true), "").is_err(), "credentials need the origin named");
+        assert!(check(&[&cdn, &other], Some("https://a.test"), Some(false), "").is_err());
+        assert_eq!(check(&[&cdn, &other], Some("null"), Some(false), ""), Ok(true));
     }
 
     #[test]

@@ -257,10 +257,11 @@ pub(crate) fn style_signature(doc: &Document) -> String {
             s.push_str(&doc.text_content(n));
             s.push('\u{1}');
         } else if doc.is_html(n, "link") {
-            s.push_str(doc.attr(n, "rel").unwrap_or(""));
-            s.push(' ');
-            s.push_str(doc.attr(n, "href").unwrap_or(""));
-            s.push('\u{1}');
+            for name in ["rel", "href", "integrity", "crossorigin"] {
+                s.push_str(doc.attr(n, name).unwrap_or(""));
+                s.push(' ');
+            }
+            s.push(if doc.is_stylesheet_link(n) { '\u{1}' } else { '\u{4}' });
         }
     }
     s
@@ -391,7 +392,7 @@ pub(crate) fn collect_stylesheets(
 ) -> Vec<Sheet> {
     enum Src {
         Inline(String, MediaQueryList),
-        External(Url, MediaQueryList),
+        External(SubRequest, MediaQueryList),
         /// Text script set through the CSSOM, with the URL it resolves against.
         Edited(String, Url, MediaQueryList),
     }
@@ -419,12 +420,15 @@ pub(crate) fn collect_stylesheets(
         if e.name == "style" {
             srcs.push((Src::Inline(doc.text_content(n), media_attr()), scope));
         } else if e.name == "link" {
-            let rel = e.attr("rel").unwrap_or("").to_ascii_lowercase();
-            let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
-            if rels.contains(&"stylesheet") && !rels.contains(&"alternate") {
+            if doc.is_stylesheet_link(n) {
                 if let Some(href) = e.attr("href") {
-                    if let Ok(u) = base.join(href.trim()) {
-                        srcs.push((Src::External(u, media_attr()), scope));
+                    if let Ok(url) = base.join(href.trim()) {
+                        let request = SubRequest {
+                            url,
+                            cors: e.attr("crossorigin").map(|v| v.eq_ignore_ascii_case("use-credentials")),
+                            integrity: e.attr("integrity").unwrap_or("").to_string(),
+                        };
+                        srcs.push((Src::External(request, media_attr()), scope));
                     }
                 }
             }
@@ -438,11 +442,13 @@ pub(crate) fn collect_stylesheets(
         }
     }
     // Fetch external sheets in parallel.
-    let urls: Vec<Url> = srcs
+    let requests: Vec<SubRequest> = srcs
         .iter()
-        .filter_map(|(s, _)| if let Src::External(u, _) = s { Some(u.clone()) } else { None })
+        .filter_map(|(s, _)| if let Src::External(r, _) = s { Some(r.clone()) } else { None })
         .collect();
-    let fetched = fetch_texts(client, &urls, deadline, base);
+    // (CORS is about the document's origin, which its base URL may not have.)
+    let page = Url::parse(&doc.url).unwrap_or_else(|_| base.clone());
+    let fetched = sheet_texts(fetch_all(client, requests, deadline, &page));
     let mut out = Vec::new();
     for (s, scope) in srcs {
         let start = out.len();
@@ -455,10 +461,10 @@ pub(crate) fn collect_stylesheets(
                 let ss = Stylesheet::parse(&css);
                 resolve_imports(client, ss, &u, m, media, deadline, 0, &mut out);
             }
-            Src::External(u, m) => {
-                if let Some(Some(css)) = fetched.get(&u.href()) {
+            Src::External(r, m) => {
+                if let Some(Some(css)) = fetched.get(&r.key()) {
                     let ss = Stylesheet::parse(css);
-                    resolve_imports(client, ss, &u, m, media, deadline, 0, &mut out);
+                    resolve_imports(client, ss, &r.url, m, media, deadline, 0, &mut out);
                 }
             }
         }
@@ -504,6 +510,42 @@ fn resolve_imports(
     out.push(Sheet { origin: Origin::Author, stylesheet: Rc::new(ss), media, scope: None });
 }
 
+/// A subresource's request: a no-cors one, or for a link with a crossorigin attribute a CORS
+/// one (with credentials or without).
+#[derive(Clone)]
+struct SubRequest {
+    url: Url,
+    cors: Option<bool>,
+    integrity: String,
+}
+
+impl SubRequest {
+    /// Identifies its response: the URL, and what else decides whether it may be used.
+    fn key(&self) -> String {
+        if self.cors.is_none() && self.integrity.is_empty() {
+            return self.url.href();
+        }
+        format!("{}\0{:?}\0{}", self.url.href(), self.cors, self.integrity)
+    }
+
+    /// Its response's body, if the document at `page` may use it: a CORS request's response
+    /// must be shared with it, and match the integrity metadata.
+    fn body(&self, page: &Url, resp: bb_net::Response, start: Instant) -> Result<Vec<u8>, String> {
+        if self.cors.is_none() && self.integrity.is_empty() {
+            return Ok(resp.body);
+        }
+        let url_list = resp.url_list.clone();
+        let mut urls: Vec<&Url> = url_list.iter().collect();
+        if urls.is_empty() {
+            urls.push(&self.url);
+        }
+        let resp = script::web_response(resp, start);
+        // (A body that broke off can't be told from a changed one: the digest decides.)
+        bb_webapi::integrity::sheet_allowed(page, &urls, &resp, self.cors, &self.integrity)?;
+        Ok(resp.body)
+    }
+}
+
 /// Fetch subresources of the document at `page_url` in parallel.
 fn fetch_bytes(
     client: &Client,
@@ -511,16 +553,27 @@ fn fetch_bytes(
     deadline: Instant,
     page_url: &Url,
 ) -> HashMap<String, Result<Vec<u8>, String>> {
+    let plain = |url: &Url| SubRequest { url: url.clone(), cors: None, integrity: String::new() };
+    fetch_all(client, urls.iter().map(plain).collect(), deadline, page_url)
+}
+
+/// `fetch_bytes` for requests that may need CORS or an integrity check; by `SubRequest::key`.
+fn fetch_all(
+    client: &Client,
+    requests: Vec<SubRequest>,
+    deadline: Instant,
+    page_url: &Url,
+) -> HashMap<String, Result<Vec<u8>, String>> {
     let ctx = subresource_context(page_url);
     let mode = cache_mode();
     let mut out = HashMap::new();
-    if urls.is_empty() {
+    if requests.is_empty() {
         return out;
     }
-    let mut uniq: Vec<Url> = Vec::new();
-    for u in urls {
-        if !uniq.iter().any(|x| x.href() == u.href()) {
-            uniq.push(u.clone());
+    let mut uniq: Vec<SubRequest> = Vec::new();
+    for r in requests {
+        if !uniq.iter().any(|x| x.key() == r.key()) {
+            uniq.push(r);
         }
     }
     let workers = uniq.len().min(6);
@@ -530,23 +583,33 @@ fn fetch_bytes(
         for _ in 0..workers {
             s.spawn(|| loop {
                 let next = queue.lock().ok().and_then(|mut q| q.pop());
-                let Some(u) = next else { break };
+                let Some(sub) = next else { break };
                 let remaining = deadline.saturating_duration_since(Instant::now());
                 let r = if remaining.is_zero() {
                     Err("timed out".to_string())
                 } else {
-                    let mut req = Request::get(u.clone());
+                    let mut req = Request::get(sub.url.clone());
                     req.timeout = remaining.min(Duration::from_secs(20));
                     req.cookie_context = ctx.clone();
                     req.cache_mode = mode;
+                    if let Some(include) = sub.cors {
+                        // Fetch §3.2 the Origin header; "same-origin" credentials.
+                        if bb_webapi::integrity::cross_origin(page_url, &sub.url) {
+                            req.headers.set("Origin", &page_url.origin().serialize());
+                        }
+                        if !include {
+                            req.credentials_origin = Some(page_url.origin());
+                        }
+                    }
+                    let start = Instant::now();
                     match client.fetch(req) {
-                        Ok(resp) if resp.ok() || resp.status == 0 => Ok(resp.body),
+                        Ok(resp) if resp.ok() || resp.status == 0 => sub.body(page_url, resp, start),
                         Ok(resp) => Err(format!("HTTP {}", resp.status)),
                         Err(e) => Err(e.to_string()),
                     }
                 };
                 if let Ok(mut res) = results.lock() {
-                    res.push((u.href(), r));
+                    res.push((sub.key(), r));
                 }
             });
         }
@@ -563,7 +626,11 @@ fn fetch_texts(
     deadline: Instant,
     page_url: &Url,
 ) -> HashMap<String, Option<String>> {
-    fetch_bytes(client, urls, deadline, page_url)
+    sheet_texts(fetch_bytes(client, urls, deadline, page_url))
+}
+
+fn sheet_texts(fetched: HashMap<String, Result<Vec<u8>, String>>) -> HashMap<String, Option<String>> {
+    fetched
         .into_iter()
         .map(|(k, v)| (k, v.ok().map(|b| bb_net::encoding::decode_html(&b, Some("utf-8")).0)))
         .collect()

@@ -301,6 +301,8 @@ pub struct Document {
     sheet_overrides: std::collections::HashMap<NodeId, (String, String)>,
     /// Owner elements whose style sheets script disabled (CSSOM `disabled`).
     disabled_sheets: std::collections::HashSet<NodeId>,
+    /// Links that are "explicitly enabled" (HTML §4.6.7): their disabled attribute was removed.
+    enabled_links: std::collections::HashSet<NodeId>,
     /// The adopted style sheets (CSSOM §6.2.2 `adoptedStyleSheets`) of the document (ROOT)
     /// and its shadow roots, as (text, media) of each enabled sheet.
     adopted_sheets: std::collections::HashMap<NodeId, Vec<(String, String)>>,
@@ -339,6 +341,7 @@ impl Document {
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),
+            enabled_links: Default::default(),
             adopted_sheets: Default::default(),
             adopted_generation: 0,
         }
@@ -404,6 +407,21 @@ impl Document {
     /// Whether script disabled owner element `n`'s style sheet.
     pub fn sheet_disabled(&self, n: NodeId) -> bool {
         self.disabled_sheets.contains(&n)
+    }
+
+    /// Whether element `n` is a link that has a CSS style sheet (HTML §4.6.7): an HTML link
+    /// whose rel has stylesheet (an alternative one only once it is explicitly enabled), that
+    /// isn't disabled, and whose type is CSS if it says one.
+    pub fn is_stylesheet_link(&self, n: NodeId) -> bool {
+        if !self.is_html(n, "link") || self.attr(n, "disabled").is_some() {
+            return false;
+        }
+        let rel = self.attr(n, "rel").unwrap_or("");
+        let has = |t: &str| rel.split_ascii_whitespace().any(|r| r.eq_ignore_ascii_case(t));
+        let ty = self.attr(n, "type").unwrap_or("").split(';').next().unwrap_or("").trim();
+        has("stylesheet")
+            && (!has("alternate") || self.enabled_links.contains(&n))
+            && (ty.is_empty() || ty.eq_ignore_ascii_case("text/css"))
     }
 
     pub fn set_sheet_disabled(&mut self, n: NodeId, disabled: bool) {
@@ -606,6 +624,9 @@ impl Document {
         }
         self.mark_style_dirty(id);
         if old.is_some() {
+            if name == "disabled" && self.is_html(id, "link") {
+                self.enabled_links.insert(id);
+            }
             self.select_attribute_changed(id, name, old.as_deref(), None);
             self.file_type_changed(id, name, old.as_deref(), None);
         }
@@ -1089,5 +1110,26 @@ mod tests {
         let t = d.create_html_element("template");
         let frag = d.element(t).unwrap().template_contents.unwrap();
         assert!(matches!(d.node(frag).data, NodeData::DocumentFragment));
+    }
+
+    #[test]
+    fn stylesheet_links() {
+        let mut d = Document::new();
+        let l = d.create_html_element("link");
+        assert!(!d.is_stylesheet_link(l));
+        d.set_attr(l, "rel", "preload StyleSheet");
+        assert!(d.is_stylesheet_link(l));
+        d.set_attr(l, "type", "Text/CSS; charset=utf-8");
+        assert!(d.is_stylesheet_link(l));
+        d.set_attr(l, "type", "text/x-other");
+        assert!(!d.is_stylesheet_link(l));
+        d.remove_attr(l, "type");
+        d.set_attr(l, "rel", "alternate stylesheet");
+        assert!(!d.is_stylesheet_link(l));
+        d.set_attr(l, "disabled", "");
+        assert!(!d.is_stylesheet_link(l));
+        // Removing the disabled attribute enables an alternative style sheet explicitly.
+        d.remove_attr(l, "disabled");
+        assert!(d.is_stylesheet_link(l));
     }
 }

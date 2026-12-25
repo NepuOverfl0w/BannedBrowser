@@ -1,9 +1,8 @@
 //! Import maps (HTML §8.1.5 "Module specifier resolution"): `<script type=importmap>`
 //! parses its JSON into an import map (§8.1.5.3 "parse an import map string"), merged into
 //! the window's (§8.1.5.3 "merge existing and new import maps"), and module specifiers
-//! resolve through it (§8.1.5.1 "resolve a module specifier"). Workers' import maps stay
-//! empty. The integrity section is parsed and kept, but nothing checks module integrity yet
-//! (Subresource Integrity isn't implemented).
+//! resolve through it (§8.1.5.1 "resolve a module specifier"). Its integrity section gives
+//! module requests their integrity metadata. Workers' import maps stay empty.
 
 use bb_js::vm::heap::Kind;
 use bb_js::vm::value::PropKey;
@@ -259,6 +258,12 @@ impl State {
             });
         }
         Ok(url)
+    }
+
+    /// "Resolve a module integrity metadata" (HTML §8.1.5): `url`'s in the map, or none.
+    pub fn integrity(&self, url: &Url) -> String {
+        let href = url.href();
+        self.map.integrity.iter().find(|(u, _)| *u == href).map(|(_, m)| m.clone()).unwrap_or_default()
     }
 
     /// §8.1.5.3 "merge existing and new import maps": entries the resolved module set

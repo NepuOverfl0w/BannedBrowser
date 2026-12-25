@@ -49,7 +49,7 @@ pub mod idb;
 pub mod idl;
 pub mod image;
 pub mod importmap;
-mod integrity;
+pub mod integrity;
 pub mod internals;
 pub mod loader;
 pub mod media;
@@ -201,7 +201,8 @@ impl Window {
         vm.loader = Some(Box::new(|vm, spec, referrer| {
             let h = host::host(vm).map_err(|_| "no Web API host".to_string())?;
             let url = loader::resolve_module(&h, spec, referrer)?;
-            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8, None)?;
+            let integrity = h.import_map.borrow().integrity(&url);
+            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8, None, &integrity)?;
             Ok((url.href(), src.into_bytes()))
         }));
         vm.resolver = Some(Box::new(|vm, spec, referrer| {

@@ -75,6 +75,8 @@ pub struct FetchMeta {
     pub destination: String,
     pub client: crate::frames::FrameOrigin,
     pub site: &'static str,
+    /// The request's integrity metadata (Fetch §2.2.5), as it was when the fetch started.
+    pub integrity: String,
 }
 
 /// An HTTP request scripts make.
@@ -2153,12 +2155,14 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Preload(_, _, _, _, destination, _) => destination,
         _ => "",
     };
+    let integrity = request_integrity(vm, h, &pending, &req.url);
     // Fetch Metadata §2: what Sec-Fetch-Mode and Sec-Fetch-Dest say when it is sent.
     let meta = FetchMeta {
         mode: mode.clone(),
         destination: destination.to_string(),
         client: client.clone(),
         site: "same-origin",
+        integrity: integrity.clone(),
     };
     h.fetch_meta.borrow_mut().insert(id, meta);
     // Resource Timing: the fetch's start, for its entry.
@@ -2204,8 +2208,8 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
     };
     let key = crate::preload::key(&req.url, destination, &mode, credentials);
     if matches!(pending, Pending::Preload(_, _, crate::preload::PRELOAD, ..)) {
-        crate::preload::register(h, id, key);
-    } else if req.method == "GET" && crate::preload::consume(h, id, &key) {
+        crate::preload::register(h, id, key, integrity);
+    } else if req.method == "GET" && crate::preload::consume(h, id, &key, &integrity) {
         crate::perf::discard_resource(h, id);
         h.pending.borrow_mut().insert(id, pending);
         return id;
@@ -2262,7 +2266,7 @@ fn send(h: &Host, id: u64, mut req: HttpRequest) {
     // The site is the least related of every URL in the request's URL list so far, so a
     // redirect through another site keeps the request cross-site.
     let meta = h.fetch_meta.borrow().get(&id).cloned();
-    if let Some(FetchMeta { mode, destination, client, site: seen }) = meta {
+    if let Some(FetchMeta { mode, destination, client, site: seen, .. }) = meta {
         let rank = |s: &str| ["same-origin", "same-site", "cross-site"].iter().position(|x| *x == s);
         let here = crate::frames::fetch_site(h, &client, &req.url);
         let site = if rank(here) > rank(seen) { here } else { seen };
@@ -2713,7 +2717,7 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
     }
     h.requests.borrow_mut().remove(&id);
-    h.fetch_meta.borrow_mut().remove(&id);
+    let integrity = h.fetch_meta.borrow_mut().remove(&id).map(|m| m.integrity).unwrap_or_default();
     h.keepalive_bytes.borrow_mut().remove(&id);
     crate::perf::finish_resource(
         vm,
@@ -2774,7 +2778,13 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
         }
         // A CORS request's opaque response is a network error.
         Pending::Script(s, cors) => {
-            let result = if cors && opaque { Err("opaque response".to_string()) } else { Ok(resp) };
+            let result = if !crate::integrity::allows(&integrity, &resp.body, opaque) {
+                Err(crate::integrity::FAILED.to_string())
+            } else if cors && opaque {
+                Err("opaque response".to_string())
+            } else {
+                Ok(resp)
+            };
             crate::loader::script_fetched(vm, h, s, script_response(result));
             Ok(())
         }
@@ -2784,6 +2794,9 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             let result = match resp.body_error.clone() {
                 Some(e) => Err(e),
                 None if cors && opaque => Err("opaque response".to_string()),
+                None if !crate::integrity::allows(&integrity, &resp.body, opaque) => {
+                    Err(crate::integrity::FAILED.to_string())
+                }
                 None => Ok(resp),
             };
             crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)
@@ -2797,6 +2810,9 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             let result = match resp.body_error.clone() {
                 Some(e) => Err(e),
                 None if cors && opaque => Err("opaque response".to_string()),
+                None if !crate::integrity::allows(&integrity, &resp.body, opaque) => {
+                    Err(crate::integrity::FAILED.to_string())
+                }
                 None => Ok(resp),
             };
             crate::preload::fetched(vm, h, n, generation, rel, result)
@@ -3023,6 +3039,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
     // The final response's header list before CORS filtering (Resource Timing's timing
     // allow check reads Timing-Allow-Origin, which the filter removes).
     let mut unfiltered = None;
+    let integrity;
     let result = match (result, state) {
         (Ok(resp), Some(mut s)) => {
             let headers = resp.headers.clone();
@@ -3037,7 +3054,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                 }
                 (crate::cors::Step::Done(r), headers) => {
                     unfiltered = Some(headers);
-                    h.fetch_meta.borrow_mut().remove(&id);
+                    integrity = h.fetch_meta.borrow_mut().remove(&id).map(|m| m.integrity);
                     tainting = Some(s.tainting);
                     redirected_flag = Some(s.redirects > 0);
                     *r
@@ -3045,15 +3062,27 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             }
         }
         (r, _) => {
-            h.fetch_meta.borrow_mut().remove(&id);
+            integrity = h.fetch_meta.borrow_mut().remove(&id).map(|m| m.integrity);
             r
         }
     };
     h.keepalive_bytes.borrow_mut().remove(&id);
+    // Fetch §4.1 main fetch step 22: a response that doesn't match the request's integrity
+    // metadata is a network error, for the preload map too. (fetch()'s own check, below, is
+    // after its redirect modes'.)
+    let integrity = integrity.unwrap_or_default();
+    let opaque = tainting == Some(crate::cors::Tainting::Opaque);
+    let checked = |r: Result<HttpResponse, String>| match r {
+        Ok(r) if !crate::integrity::allows(&integrity, &r.body, opaque) => {
+            Err(crate::integrity::FAILED.to_string())
+        }
+        r => r,
+    };
     if let Some(r) = preloaded {
-        crate::preload::arrived(h, id, r);
+        crate::preload::arrived(h, id, checked(r));
     }
     let Some(p) = h.pending.borrow_mut().remove(&id) else { return Ok(()) };
+    let result = if matches!(p, Pending::Fetch { .. }) { result } else { checked(result) };
     // Only fetch() exposes a body that fails after the head; for XHR, elements and fonts
     // the response is a network error.
     let result = match result {
@@ -3260,6 +3289,25 @@ pub fn start_preload(
     let pending =
         Pending::Preload(n, generation, kind.rel, kind.cors.is_some(), kind.destination, kind.initiator);
     start(vm, h, req, pending, Value::Undefined);
+}
+
+/// The integrity metadata of the request for `pending` to `url`, as it starts: fetch()'s
+/// option, a prepared script's, a link's attribute, or (for a module the element says nothing
+/// about) the import map's.
+fn request_integrity(vm: &mut Vm, h: &Host, pending: &Pending, url: &Url) -> String {
+    let (n, module) = match pending {
+        Pending::Fetch { integrity, .. } => return integrity.clone(),
+        Pending::Script(s, _) => return crate::loader::script_integrity(h, *s),
+        // (A style sheet's integrity metadata isn't its @imports'.)
+        Pending::Style(n, _, _, false) => (*n, false),
+        Pending::Preload(n, _, rel, ..) => (*n, *rel == crate::preload::MODULEPRELOAD),
+        _ => return String::new(),
+    };
+    match crate::host::with_doc(vm, h, n.doc, |d| d.attr(n.id, "integrity").map(str::to_string)) {
+        Ok(Some(attribute)) => attribute,
+        _ if module => h.import_map.borrow().integrity(url),
+        _ => String::new(),
+    }
 }
 
 /// Start an async external classic script's fetch (HTML §4.12.1.1 "fetch a classic

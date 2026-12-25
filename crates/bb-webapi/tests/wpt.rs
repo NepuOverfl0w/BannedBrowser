@@ -91,6 +91,7 @@ const DIRS: &[&str] = &[
     "close-watcher",
     "css/cssom-view",
     "webstorage",
+    "subresource-integrity",
     "html/browsers/browsing-the-web/navigating-across-documents/refresh",
 ];
 
@@ -136,10 +137,10 @@ struct TestEmbedder {
     /// The last document styled for getComputedStyle: (document address, generation, node
     /// count, its sheets' markup) and its styles.
     styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap, bb_style::Stylist)>>,
-    /// The style sheets the page fetches: their request ids, and by URL their text once they
-    /// have come (None until then, and if they failed).
+    /// The style sheets the page fetches: their request ids, and by URL their responses once
+    /// they have come (None until then, and if they failed).
     sheet_ids: RefCell<HashMap<u64, String>>,
-    sheets: RefCell<HashMap<String, Option<String>>>,
+    sheets: RefCell<HashMap<String, Option<bb_webapi::net::HttpResponse>>>,
     /// Counts the sheets that came (`with_styles` computes styles again then).
     sheets_come: Cell<u64>,
     /// The test file's cookie jar (shared with its frames and workers).
@@ -210,14 +211,18 @@ impl TestEmbedder {
 
     /// The text of the style sheet at `url`: from the page's own fetch of it, once that is
     /// done (a sheet doesn't apply before), or from the fixtures if the page didn't fetch it.
-    fn sheet_text(&self, url: &Url) -> Option<String> {
-        if let Some(text) = self.sheets.borrow().get(&url.href()) {
-            return text.clone();
+    /// `link`: the page's URL and the link's crossorigin state and integrity, which decide
+    /// whether it may be used (as in bb-engine).
+    fn sheet_text(&self, url: &Url, link: Option<(&Url, Option<bool>, &str)>) -> Option<String> {
+        let own = self.sheets.borrow().get(&url.href()).cloned();
+        let r = match own {
+            Some(r) => r?,
+            None => serve(get_request(url.clone()), None).ok().filter(|r| (200..300).contains(&r.status))?,
+        };
+        if let Some((page, cors, integrity)) = link {
+            bb_webapi::integrity::sheet_allowed(page, &[url, &r.url], &r, cors, integrity).ok()?;
         }
-        serve(get_request(url.clone()), None)
-            .ok()
-            .filter(|r| (200..300).contains(&r.status))
-            .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+        Some(bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
     }
 
     /// Add the sheets `css` imports (CSS Cascade §4.1: they come before its own rules).
@@ -232,7 +237,7 @@ impl TestEmbedder {
         for rule in &css.rules {
             let bb_css::Rule::Import { url, media } = rule else { continue };
             let Ok(url) = Url::parse_with_base(url.trim(), Some(base)) else { continue };
-            let Some(text) = self.sheet_text(&url).filter(|_| depth < 5) else { continue };
+            let Some(text) = self.sheet_text(&url, None).filter(|_| depth < 5) else { continue };
             let sheet = Rc::new(bb_css::Stylesheet::parse(&text));
             self.add_imports(&sheet, &url, scope, depth + 1, out);
             out.push(bb_style::Sheet {
@@ -259,27 +264,28 @@ impl TestEmbedder {
                 continue;
             }
             let mut own_base = base.clone();
-            let css =
-                if let Some(text) = doc.sheet_override(n).filter(|_| e.name == "style" || e.name == "link") {
-                    Some(text.to_string())
-                } else if e.name == "style" {
-                    Some(doc.text_content(n))
-                } else if e.name == "link" {
-                    let rel = e.attr("rel").unwrap_or("").to_ascii_lowercase();
-                    let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
-                    let url =
-                        e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
-                    match url {
-                        Some(url) if rels.contains(&"stylesheet") && !rels.contains(&"alternate") => {
-                            let text = self.sheet_text(&url);
-                            own_base = Some(url);
-                            text
-                        }
-                        _ => None,
+            let css = if let Some(text) =
+                doc.sheet_override(n).filter(|_| e.name == "style" || e.name == "link")
+            {
+                Some(text.to_string())
+            } else if e.name == "style" {
+                Some(doc.text_content(n))
+            } else if e.name == "link" {
+                let url =
+                    e.attr("href").and_then(|href| Url::parse_with_base(href.trim(), base.as_ref()).ok());
+                match url {
+                    Some(url) if doc.is_stylesheet_link(n) => {
+                        let cors = e.attr("crossorigin").map(|v| v.eq_ignore_ascii_case("use-credentials"));
+                        let integrity = e.attr("integrity").unwrap_or("");
+                        let text = self.sheet_text(&url, base.as_ref().map(|page| (page, cors, integrity)));
+                        own_base = Some(url);
+                        text
                     }
-                } else {
-                    None
-                };
+                    _ => None,
+                }
+            } else {
+                None
+            };
             if let Some(css) = css {
                 let media = e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default();
                 let scope = doc.containing_shadow_root(n);
@@ -321,9 +327,10 @@ impl TestEmbedder {
             .map(|n| {
                 // CSSOM edits and disabled sheets change the sheets too.
                 format!(
-                    "{}\u{1}{:?}\u{1}{:?}{}\u{1}",
+                    "{}\u{1}{:?}{}\u{1}{:?}{}\u{1}",
                     doc.text_content(n),
                     doc.attr(n, "href"),
+                    doc.is_stylesheet_link(n),
                     doc.sheet_override(n),
                     doc.sheet_disabled(n)
                 )
@@ -521,11 +528,7 @@ impl Embedder for TestEmbedder {
                 continue;
             }
             let Some(url) = self.sheet_ids.borrow_mut().remove(id) else { continue };
-            let text = r
-                .as_ref()
-                .ok()
-                .filter(|r| (200..300).contains(&r.status))
-                .map(|r| bb_net::encoding::decode(&r.body, encoding_rs::UTF_8));
+            let text = r.as_ref().ok().filter(|r| (200..300).contains(&r.status)).cloned();
             self.sheets.borrow_mut().insert(url, text);
             self.sheets_come.set(self.sheets_come.get() + 1);
         }

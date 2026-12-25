@@ -253,6 +253,21 @@ impl Vm {
     /// compiler writes it: `type\0specifier`, or a bare specifier.
     fn host_load(&mut self, request: &str, referrer: Option<&str>) -> JsResult<usize> {
         let (ty, specifier) = request.split_once('\0').unwrap_or(("", request));
+        // HTML "fetch a single module script" step 5: a module the map has isn't fetched
+        // again. (A specifier that doesn't resolve is the loader's error.)
+        let mut resolved = true;
+        if let Some(mut resolver) = self.resolver.take() {
+            let key = resolver(self, specifier, referrer);
+            self.resolver = Some(resolver);
+            resolved = key.is_ok();
+            let known = key.ok().and_then(|key| {
+                let key = if ty.is_empty() { key } else { format!("{ty}\0{key}") };
+                self.realm.module_map.get(&key).copied()
+            });
+            if let Some(id) = known {
+                return Ok(id);
+            }
+        }
         let Some(mut loader) = self.loader.take() else {
             return self.type_error(&format!("Cannot load module '{specifier}': no module loader"));
         };
@@ -265,7 +280,10 @@ impl Vm {
                 self.load_module_source(&key, &src)
             }
             Ok((key, bytes)) => self.load_synthetic(&key, ty, &bytes),
-            Err(msg) => self.type_error(&format!("Cannot load module '{specifier}': {msg}")),
+            Err(msg) => {
+                self.module_fetch_failed = resolved;
+                self.type_error(&format!("Cannot load module '{specifier}': {msg}"))
+            }
         }
     }
 
@@ -783,7 +801,9 @@ impl Vm {
     /// Parse the module at `key` and load its graph (fetching and resolving through the
     /// host's loader), without linking or evaluating it: its id, for
     /// [`Vm::run_prepared_module`].
+    /// If it fails, [`Vm::module_fetch_failed`] tells whether a fetch did.
     pub fn prepare_module(&mut self, key: &str, src: &str) -> JsResult<usize> {
+        self.module_fetch_failed = false;
         let id = self.load_module_source(key, src)?;
         self.load_graph(id)?;
         Ok(id)
@@ -791,6 +811,7 @@ impl Vm {
 
     /// [`Vm::prepare_module`] for an inline module script whose base URL is `base`.
     pub fn prepare_inline_module(&mut self, base: &str, src: &str) -> JsResult<usize> {
+        self.module_fetch_failed = false;
         let key = format!("{base}\0inline {}", self.modules.len());
         let id = self.load_module_source(&key, src)?;
         self.modules[id].base = base.to_string();

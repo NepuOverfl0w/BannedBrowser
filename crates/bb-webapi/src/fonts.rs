@@ -300,7 +300,7 @@ fn parse_src(s: &str) -> Option<Vec<Source>> {
         let item = item.trim();
         let lower = item.to_ascii_lowercase();
         if lower.starts_with("url(") {
-            let close = item.find(')')?;
+            let close = closing_paren(item)?;
             let inner = item[4..close].trim();
             let url = unquote(inner).unwrap_or_else(|| inner.to_string());
             let rest = item[close + 1..].trim().to_ascii_lowercase();
@@ -316,6 +316,21 @@ fn parse_src(s: &str) -> Option<Vec<Source>> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// The first ")" of `s` outside quotes: the end of its url().
+fn closing_paren(s: &str) -> Option<usize> {
+    let mut quote = None;
+    for (i, c) in s.char_indices() {
+        match (quote, c) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, ')') => return Some(i),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Split at commas outside parentheses and quotes.

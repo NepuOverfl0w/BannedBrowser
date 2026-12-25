@@ -16,9 +16,9 @@ impl Embedder for Page {
     fn fetch_script(&self, _: &Url) -> Result<String, String> {
         Err("no external scripts".into())
     }
-    /// The bundled font at https://example.test/mono.ttf; nothing else.
+    /// The bundled font at https://example.test/mono.ttf (with any query); nothing else.
     fn fetch_sync(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
-        if req.url.href() != "https://example.test/mono.ttf" {
+        if req.url.href().split('?').next() != Some("https://example.test/mono.ttf") {
             return Err("no network".into());
         }
         Ok(bb_webapi::net::HttpResponse {
@@ -237,4 +237,13 @@ fn text_spacing_and_enumerated_text_styles() {
         got,
         "0px|0px|1em|-0.5em|0px|10|10|auto|normal|normal|auto|semi-expanded|auto|none|unicase|none|auto|0px"
     );
+}
+
+#[test]
+fn a_quoted_source_url_may_have_parentheses_and_commas() {
+    let got = run("var out = 'pending'; (async () => {\
+           var f = new FontFace('Q', 'url(\"mono.ttf?f(a,b)|g(c)\") format(\"truetype\")');\
+           await f.load(); out = f.status;\
+         })().catch(e => { out = 'failed ' + e; });");
+    assert_eq!(got, "loaded");
 }

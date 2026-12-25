@@ -75,7 +75,11 @@ Fetch retains integrity metadata in Requests and pending completions, including
 clones, live cross-realm copies and streamed uploads. Before exposing a response,
 it verifies the fully read decoded internal bytes against the strongest supported
 algorithm; nonempty integrity requirements reject opaque/opaque-redirect responses.
-This does not yet supply script/module/link integrity.
+Scripts, modules, preloads and style sheet links go through the same check
+(`integrity::allows`): a request's metadata is fixed when its fetch starts
+(`net::request_integrity`), and a mismatch is a network error. The browser's own style
+sheet collection (bb-engine's `collect_stylesheets`) decides with
+`integrity::sheet_allowed`, which also makes the CORS check of links with `crossorigin`.
 Keepalive body bytes reserve a rolling 64 KiB budget per host fetch group before
 transport starts. Completion releases exactly that reservation; rejecting a
 promise on abort does not release bytes while transport still runs. Worker

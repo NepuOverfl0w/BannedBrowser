@@ -223,7 +223,10 @@ fn net_timing(start: std::time::Instant, resp: &bb_net::Response) -> bb_webapi::
 }
 
 /// bb-net's response as bb-webapi's.
-fn web_response(resp: bb_net::Response, start: std::time::Instant) -> bb_webapi::net::HttpResponse {
+pub(crate) fn web_response(
+    resp: bb_net::Response,
+    start: std::time::Instant,
+) -> bb_webapi::net::HttpResponse {
     let timing = Some(net_timing(start, &resp));
     bb_webapi::net::HttpResponse {
         url: resp.url,

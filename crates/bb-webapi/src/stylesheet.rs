@@ -155,22 +155,10 @@ struct Wanted {
 }
 
 fn wanted(d: &Document, n: NodeId, by_parser: bool) -> Option<Wanted> {
-    if !d.is_html(n, "link") || !d.is_connected(n) {
+    // An alternative style sheet isn't enabled here unless script enabled it, and a disabled
+    // link isn't fetched, nor a type that isn't a supported styling language (HTML §4.6.7).
+    if !d.is_connected(n) || !d.is_stylesheet_link(n) {
         return None;
-    }
-    let rel = d.attr(n, "rel")?.to_ascii_lowercase();
-    let rels: Vec<&str> = rel.split_ascii_whitespace().collect();
-    // An alternative style sheet isn't enabled here, and a disabled link isn't fetched
-    // (HTML §4.6.7: "If the element's disabled attribute is set, then return").
-    if !rels.contains(&"stylesheet") || rels.contains(&"alternate") || d.attr(n, "disabled").is_some() {
-        return None;
-    }
-    // A type that isn't a supported styling language isn't fetched (HTML §4.6.7).
-    if let Some(ty) = d.attr(n, "type") {
-        let essence = ty.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        if !essence.is_empty() && essence != "text/css" {
-            return None;
-        }
     }
     let href = d.attr(n, "href")?.to_string();
     if href.is_empty() {

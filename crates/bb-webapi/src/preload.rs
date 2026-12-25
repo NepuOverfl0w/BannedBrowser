@@ -31,6 +31,7 @@ pub struct Preloads {
 struct Entry {
     /// The preload's request id.
     id: u64,
+    integrity: String,
     response: Option<Result<crate::net::HttpResponse, String>>,
 }
 
@@ -40,9 +41,9 @@ pub fn key(url: &bb_url::Url, destination: &str, mode: &str, credentials: &str) 
 }
 
 /// A preload's fetch `id` starts: its entry in the map of preloaded resources.
-pub fn register(h: &Host, id: u64, key: String) {
+pub fn register(h: &Host, id: u64, key: String, integrity: String) {
     let mut p = h.preloads.borrow_mut();
-    p.map.insert(key.clone(), Entry { id, response: None });
+    p.map.insert(key.clone(), Entry { id, integrity, response: None });
     p.by_id.insert(id, key);
 }
 
@@ -53,9 +54,13 @@ pub fn is_preload_fetch(h: &Host, id: u64) -> bool {
 
 /// Fetch's "consume a preloaded resource" (HTML §4.6.7): a request whose key has an entry
 /// takes its response instead of going to the network — now if it has come, else when it
-/// comes — and the entry is gone. Returns whether request `id` was given one.
-pub fn consume(h: &Host, id: u64, key: &str) -> bool {
+/// comes — and the entry is gone, unless its integrity metadata isn't what the request asks
+/// for. Returns whether request `id` was given one.
+pub fn consume(h: &Host, id: u64, key: &str, integrity: &str) -> bool {
     let mut p = h.preloads.borrow_mut();
+    if !p.map.get(key).is_some_and(|e| crate::integrity::consumer_matches(integrity, &e.integrity)) {
+        return false;
+    }
     let Some(entry) = p.map.remove(key) else { return false };
     match entry.response {
         Some(r) => {
@@ -91,8 +96,14 @@ pub fn arrived(h: &Host, id: u64, response: Result<crate::net::HttpResponse, Str
 /// "Consume a preloaded resource" for a fetch outside the event loop (the parser's
 /// blocking scripts, which the embedder fetches): if the map has an entry for `key`, wait
 /// for its response (running the network meanwhile, up to 30 s) and take it.
-pub fn take_now(vm: &mut Vm, h: &Host, key: &str) -> Option<Result<crate::net::HttpResponse, String>> {
-    if !h.preloads.borrow().map.contains_key(key) {
+pub fn take_now(
+    vm: &mut Vm,
+    h: &Host,
+    key: &str,
+    integrity: &str,
+) -> Option<Result<crate::net::HttpResponse, String>> {
+    let matches = |e: &Entry| crate::integrity::consumer_matches(integrity, &e.integrity);
+    if !h.preloads.borrow().map.get(key).is_some_and(matches) {
         return None;
     }
     let rc = crate::host::host(vm).ok().filter(|rc| std::ptr::eq(&**rc, h))?;

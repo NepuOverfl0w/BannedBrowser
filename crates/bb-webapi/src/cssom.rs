@@ -276,7 +276,13 @@ fn ensure(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<u64>> {
             let base = base_url(h, n.doc);
             let url = bb_url::Url::parse_with_base(src.trim(), Some(&base)).ok();
             let page = bb_url::Url::parse(&doc_url).ok();
-            match url.as_ref().and_then(|u| fetch_sheet(h, u, page.as_ref()).map(|f| (u, f))) {
+            let (cors, integrity) = with_doc(vm, h, n.doc, |d| {
+                let include = |v: &str| v.eq_ignore_ascii_case("use-credentials");
+                let integrity = d.attr(n.id, "integrity").unwrap_or("").to_string();
+                (d.attr(n.id, "crossorigin").map(include), integrity)
+            })?;
+            let sheet_of = |u| fetch_sheet(h, u, page.as_ref(), cors, &integrity).map(|f| (u, f));
+            match url.as_ref().and_then(sheet_of) {
                 Some((u, (text, clean))) => {
                     sheet.href = Some(u.href().to_string());
                     sheet.origin_clean = clean;
@@ -299,14 +305,31 @@ fn ensure(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<u64>> {
 }
 
 /// Fetch a style sheet: its text, and whether it's same-origin with `page` (CSSOM §6.1
-/// origin-clean: a cross-origin resource's rules are hidden from script).
-fn fetch_sheet(h: &Host, url: &bb_url::Url, page: Option<&bb_url::Url>) -> Option<(String, bool)> {
+/// origin-clean: a cross-origin resource's rules are hidden from script, unless it is shared
+/// by CORS). `cors` and `integrity` are a link's (`integrity::sheet_allowed`).
+fn fetch_sheet(
+    h: &Host,
+    url: &bb_url::Url,
+    page: Option<&bb_url::Url>,
+    cors: Option<bool>,
+    integrity: &str,
+) -> Option<(String, bool)> {
+    let mut headers = vec![("Accept".into(), "text/css,*/*;q=0.1".into())];
+    let mut credentials = crate::net::Credentials::Include;
+    if let (Some(p), Some(include)) = (page, cors) {
+        if crate::integrity::cross_origin(p, url) {
+            headers.push(("Origin".into(), p.origin().serialize()));
+        }
+        if !include {
+            credentials = crate::net::Credentials::SameOrigin(p.origin());
+        }
+    }
     let req = crate::net::HttpRequest {
         method: "GET".into(),
         url: url.clone(),
-        headers: vec![("Accept".into(), "text/css,*/*;q=0.1".into())],
+        headers,
         body: None,
-        credentials: crate::net::Credentials::Include,
+        credentials,
         allowed_origin: None,
         redirect: crate::net::RedirectMode::Follow,
         cache: crate::net::CacheMode::Default,
@@ -316,7 +339,10 @@ fn fetch_sheet(h: &Host, url: &bb_url::Url, page: Option<&bb_url::Url>) -> Optio
         site_for_cookies: None,
     };
     let r = h.embedder.fetch_sync(req).ok().filter(|r| (200..300).contains(&r.status))?;
-    let clean = page.is_some_and(|p| p.origin() == r.url.origin());
+    let clean = match page {
+        Some(p) => crate::integrity::sheet_allowed(p, &[url, &r.url], &r, cors, integrity).ok()?,
+        None => false,
+    };
     let body = r.body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&r.body);
     Some((String::from_utf8_lossy(body).into_owned(), clean))
 }
@@ -348,7 +374,7 @@ fn imported_sheet(vm: &mut Vm, h: &Host, id: u64) -> JsResult<Option<u64>> {
     let base = base.and_then(|b| bb_url::Url::parse(&b).ok()).unwrap_or(doc_base);
     let page = with_doc(vm, h, doc, |d| bb_url::Url::parse(&d.url).ok())?;
     let made = match bb_url::Url::parse_with_base(&href, Some(&base)) {
-        Ok(url) => fetch_sheet(h, &url, page.as_ref()).map(|(text, clean)| {
+        Ok(url) => fetch_sheet(h, &url, page.as_ref(), None, "").map(|(text, clean)| {
             let sheet = Sheet {
                 owner: None,
                 owner_rule: Some(id),

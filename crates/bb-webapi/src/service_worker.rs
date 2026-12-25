@@ -1462,18 +1462,7 @@ pub fn intercept(
         }
         None => {}
     }
-    // The request's integrity metadata: fetch()'s, or a script element's attribute.
-    let integrity = match h.pending.borrow().get(&id) {
-        Some(crate::net::Pending::Fetch { integrity, .. }) => integrity.clone(),
-        Some(crate::net::Pending::Script(s, _)) => h
-            .docs
-            .borrow()
-            .get(s.doc as usize)
-            .and_then(|d| d.attr(s.id, "integrity"))
-            .unwrap_or("")
-            .to_string(),
-        _ => String::new(),
-    };
+    let integrity = h.fetch_meta.borrow().get(&id).map(|m| m.integrity.clone()).unwrap_or_default();
     let job = FetchJob {
         id,
         request: req.clone(),

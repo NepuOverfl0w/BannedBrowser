@@ -219,3 +219,48 @@ fn streamed_links_load_and_an_aborted_stream_runs_no_script() {
         "dcl abort frame load"
     );
 }
+
+/// Digests of what the host serves for a-*.js and b-*.js, from Python's hashlib.
+const A: &str = "sha256-XSCQHcjRnMvLkIENrkWu2kShdgdukuAzf0f1UPvV0ds=";
+const B: &str = "sha256-XlaT+w7lS+NZXdILLTNaFgm2HEqQQxunITT8V9PSK2s=";
+
+#[test]
+fn integrity_is_what_the_attribute_said_when_the_script_was_prepared() {
+    let page = |integrity: &str, script: &str| {
+        log_of(&format!(
+            "<body><script>const s = document.createElement('script'); s.src = '/a-5.js'; \
+             s.integrity = '{integrity}'; s.onerror = () => log('error'); document.body.append(s); \
+             {script}</script>"
+        ))
+    };
+    assert_eq!(page(A, ""), "dcl a load");
+    assert_eq!(page(B, ""), "dcl error load");
+    assert_eq!(page(A, &format!("s.integrity = '{B}';")), "dcl a load");
+    assert_eq!(page(B, &format!("s.integrity = '{A}';")), "dcl error load");
+    assert_eq!(page("sha256 sha256-... md5-abc", ""), "dcl a load");
+    // A cross-origin classic script without crossorigin can't be checked.
+    assert_eq!(page(A, "s.src = 'https://other.test/a-5.js';"), "dcl a load");
+    let cross = |attrs: &str| {
+        log_of(&format!("<script src=https://other.test/a-5.js onerror=log('error') {attrs}></script>"))
+    };
+    assert_eq!(cross(""), "a dcl load");
+    assert_eq!(cross(&format!("integrity='{A}'")), "error dcl load");
+}
+
+#[test]
+fn a_preload_is_used_only_with_the_same_integrity() {
+    let page = |preload: &str, script: &str| {
+        log_of(&format!(
+            "<link rel=preload as=script href=/a-5.js {preload} onload=log('pre') onerror=log('bad')>\
+             <script src=/x-20.js></script><script src=/a-5.js {script} onerror=log('error')></script>"
+        ))
+    };
+    let (a, b) = (format!("integrity='{A}'"), format!("integrity='{B}'"));
+    assert_eq!(page(&a, &a), "pre x a dcl load");
+    assert_eq!(page(&a, ""), "pre x a dcl load");
+    // The preload that failed is what a script that asks for nothing gets.
+    assert_eq!(page(&b, ""), "bad x error dcl load");
+    // One with its own metadata is fetched and checked by itself.
+    assert_eq!(page(&b, &a), "bad x a dcl load");
+    assert_eq!(page("", &b), "pre x error dcl load");
+}

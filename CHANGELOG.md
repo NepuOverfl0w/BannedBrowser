@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `subresource-integrity/`; `bb-engine`'s `sheet_integrity` test covers style
+  sheets and scripts changed on their way or not shared by their origin, and `bb-webapi`'s
+  `script_loading` test scripts' and preloads' integrity.
 - `bb-webapi`'s `script_loading` test covers the order in which parser-blocking, async,
   deferred and script-inserted scripts run, `document.write()` from external scripts, and
   render blocking; `bb-js`'s `interp` test covers what replace, split and JSON.stringify
@@ -143,6 +146,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Subresource Integrity for modules (the `integrity` attribute, and import maps' `integrity`
+  for imported ones) and for preloads, which a request uses only if it asks for the same.
 - The page's external scripts are fetched in the background, all of a page's as they are
   reached: the parser stops at the ones that block it and goes on when they have come, while
   timers, events and animation frames go on. `async` scripts and modules run as they arrive,
@@ -1162,6 +1167,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Security: style sheet links' `integrity` was ignored, so a sheet changed on its way still
+  applied. One that doesn't match, or that another origin doesn't share, no longer does.
+  Style sheet links with `crossorigin` make CORS requests.
+- A script's `integrity` counts as it was when the script was prepared, and malformed
+  metadata is ignored.
+- `<link rel=stylesheet disabled>` no longer applies, and an alternative style sheet does once
+  a script enables it.
+- A module already in the page's module map isn't fetched again, and a module script whose
+  imports can't be fetched fires `error` instead of reporting an exception.
+- `FontFace` sources whose quoted URL has a parenthesis load.
 - A frame's `load` event at its container waits for the frame's own load, and the page's
   waits for its frames.
 - Links, media elements and refreshes that the streaming HTML methods insert load like those
