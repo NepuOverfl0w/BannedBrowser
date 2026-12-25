@@ -400,6 +400,8 @@ pub enum CollKind {
     RelList(NodeRef),
     /// HTMLOutputElement.htmlFor (HTML §4.10.12: DOMTokenList over `for`).
     HtmlFor(NodeRef),
+    /// HTMLLinkElement.sizes (HTML §4.2.4: DOMTokenList over `sizes`).
+    Sizes(NodeRef),
     /// A labelable element's `labels` NodeList (HTML §4.10.4).
     Labels(NodeRef),
     /// HTMLElement.dataset.

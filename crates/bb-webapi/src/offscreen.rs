@@ -314,7 +314,9 @@ pub fn setup_offscreen(vm: &mut Vm, proto: ObjRef) {
     // convertToBlob(options): a promise of the bitmap encoded as PNG (the only type
     // supported; others fall back to it as "image/png", HTML §4.12.5.3 step 7).
     op(vm, proto, "convertToBlob", 0, |vm, c| {
-        let (h, key) = this_offscreen(vm, &c)?;
+        let Ok((h, key)) = this_offscreen(vm, &c) else {
+            return crate::idl::rejected_this(vm, "OffscreenCanvas");
+        };
         let p = vm.new_promise(None);
         let (resolve, reject) = vm.create_resolving_functions(p);
         let st = h.canvas.borrow();

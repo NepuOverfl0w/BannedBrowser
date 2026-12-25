@@ -93,6 +93,8 @@ const DIRS: &[&str] = &[
     "webstorage",
     "subresource-integrity",
     "html/browsers/browsing-the-web/navigating-across-documents/refresh",
+    "html/browsers/origin/api",
+    "content-security-policy/nonce-hiding",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -646,6 +648,9 @@ struct FileNet(std::sync::Arc<Cookies>);
 impl bb_webapi::worker::WorkerNet for FileNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         serve(req, Some(&self.0))
+    }
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        bb_net::cookies::same_site(a, b)
     }
     /// Streamed responses (EventSource) come from the fixture server as they arrive, with
     /// the runner's cookies as `serve` sends and stores them; other URLs (data:, generated

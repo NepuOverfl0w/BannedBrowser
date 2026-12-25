@@ -89,6 +89,19 @@ impl FrameOrigin {
             FrameOrigin::Opaque(n) => format!("opaque-{n}"),
         }
     }
+
+    /// The origin [`FrameOrigin::unique`] gave this name. `"null"`, some opaque origin's
+    /// serialization, is a new one; an empty string isn't one.
+    pub fn from_unique(s: &str) -> Option<FrameOrigin> {
+        if let Some(n) = s.strip_prefix("opaque-").and_then(|n| n.parse().ok()) {
+            return Some(FrameOrigin::Opaque(n));
+        }
+        match s {
+            "" => None,
+            "null" => Some(FrameOrigin::opaque()),
+            _ => Url::parse(s).ok().map(|u| FrameOrigin::of_url(&u)),
+        }
+    }
 }
 
 /// A navigable (HTML §7.3.1): the window currently shown in it.
@@ -421,6 +434,11 @@ fn define_global_this(vm: &mut Vm, p: ObjRef) {
         .obj_mut(g)
         .props
         .insert(PropKey::lit("globalThis"), bb_js::vm::heap::Prop::data(Value::Object(p), true, false, true));
+}
+
+/// The window shown in navigable `id`.
+pub fn window_of_nav(id: u64) -> Option<Rc<Host>> {
+    NAVS.with(|m| m.borrow().get(&id).and_then(Weak::upgrade))?.active.borrow().upgrade()
 }
 
 /// What a WindowProxy for navigable `id` stands for in the current realm
@@ -817,7 +835,7 @@ pub struct BlobDocument {
 
 /// HTML §7.3.2: resolve an existing target navigable. Auxiliary contexts and
 /// sandbox/user-activation navigation rules are still separate unfinished work.
-fn form_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>> {
+pub(crate) fn existing_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>> {
     let target = match name.to_ascii_lowercase().as_str() {
         "" | "_self" => Some(source.clone()),
         "_parent" => Some(parent_of(source).map_or_else(|| source.clone(), |(p, _)| p)),
@@ -841,7 +859,7 @@ fn form_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>> {
 /// replaces its previous planned task. The request bytes were captured already.
 pub fn submit_form(source: &Rc<Host>, form: NodeRef, submission: crate::form_submission::FormSubmission) {
     source.tasks.borrow_mut().retain(|task| !matches!(task, Task::Submit(previous, ..) if *previous == form));
-    let Some(target) = form_target(source, &submission.target) else { return };
+    let Some(target) = existing_target(source, &submission.target) else { return };
     if parent_of(&target).is_none() {
         *target.pending_submit.borrow_mut() = Some(submission);
     } else {

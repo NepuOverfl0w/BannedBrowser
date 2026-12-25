@@ -308,14 +308,8 @@ pub fn sanitize_value(ty: InputType, v: &str) -> String {
                 String::new()
             }
         }
-        InputType::Color => {
-            let ok = v.len() == 7 && v.starts_with('#') && v[1..].bytes().all(|b| b.is_ascii_hexdigit());
-            if ok {
-                v.to_ascii_lowercase()
-            } else {
-                "#000000".to_string()
-            }
-        }
+        // The element's attributes decide the form: `Document::sanitize_for`.
+        InputType::Color => v.to_string(),
         _ => strip_newlines(v),
     }
 }
@@ -337,6 +331,7 @@ impl Document {
     fn sanitize_for(&self, el: NodeId, ty: InputType, v: String) -> String {
         match ty {
             InputType::Range => self.sanitize_range(el, &v),
+            InputType::Color => self.sanitize_color(el, &v),
             InputType::Email if self.attr(el, "multiple").is_some() => {
                 v.split(',').map(|s| s.trim_matches(is_ascii_ws)).collect::<Vec<_>>().join(",")
             }
@@ -344,8 +339,34 @@ impl Document {
         }
     }
 
+    /// §4.10.5.1.15 the color state's value sanitization, "update a color well control color"
+    /// and "serialize a color well control color": any CSS color (black when it isn't one,
+    /// `currentcolor` too), in the control's color space, opaque without `alpha`. Without
+    /// either attribute it is `#rrggbb`, as it was before they existed.
+    fn sanitize_color(&self, el: NodeId, v: &str) -> String {
+        use bb_css::color::{Color, Space};
+        use bb_css::values::Rgba;
+        let color = bb_css::values::parse_color(&bb_css::parser::parse_component_values(v))
+            .map_or(Color::of_rgba(Rgba::BLACK), |c| c.color(Rgba::BLACK, false));
+        let alpha = self.attr(el, "alpha").is_some();
+        if self.attr(el, "colorspace").is_some_and(|s| s.eq_ignore_ascii_case("display-p3")) {
+            let mut c = color.convert(Space::DisplayP3);
+            if !alpha {
+                c.alpha = Some(1.0);
+            }
+            return c.serialize();
+        }
+        // Limited sRGB has 8-bit components.
+        let c = color.to_rgba();
+        if alpha {
+            Color::of_rgba(c).serialize()
+        } else {
+            format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b)
+        }
+    }
+
     /// An attribute that value sanitization depends on changed (`multiple`, `min`, `max`,
-    /// `step`): a dirty value is sanitized again.
+    /// `step`, `alpha`, `colorspace`): a dirty value is sanitized again.
     pub fn resanitize(&mut self, el: NodeId) {
         if !self.is_html(el, "input") {
             return;
@@ -642,7 +663,10 @@ impl Document {
             // The value under the old type (dirty, or the sanitized content attribute).
             let v = match self.form_state.values.get(&el) {
                 Some(v) => v.clone(),
-                None => sanitize_value(old, self.attr(el, "value").unwrap_or("")),
+                None => {
+                    let v = sanitize_value(old, self.attr(el, "value").unwrap_or(""));
+                    self.sanitize_for(el, old, v)
+                }
             };
             self.form_state.values.remove(&el);
             if !v.is_empty() {

@@ -2,6 +2,7 @@
 //! (subset), Media Queries, and value parsing (lengths, colors, `calc()`).
 
 pub mod calc;
+pub mod color;
 pub mod cssom;
 pub mod media;
 pub mod parser;

@@ -22,7 +22,7 @@ use bb_url::Url;
 use crate::class::C;
 use crate::exception::throw;
 use crate::host::{dict_get, host, js, rstr, this_of, Embedder, Host};
-use crate::idl::{attr, op};
+use crate::idl::{attr, attr_with, op};
 use crate::net::{HttpRequest, HttpResponse};
 
 type R = JsResult<Value>;
@@ -57,6 +57,10 @@ pub trait WorkerNet: Send + Sync {
             sink(crate::net::StreamEvent::Data(&body));
         }
         error.map_or(Ok(()), Err)
+    }
+    /// As [`crate::host::Embedder::same_site`].
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        a.scheme() == b.scheme() && a.hostname() == b.hostname()
     }
     /// Establish a WebSocket connection (Fetch §7.1), blocking; called on the WebSocket's
     /// own thread.
@@ -425,6 +429,7 @@ pub fn setup_message_event(vm: &mut Vm, proto: ObjRef) {
         for (k, v) in [
             ("data", data),
             ("origin", js(&origin)),
+            (crate::origin::EVENT_ORIGIN, Value::Null),
             ("lastEventId", js(&last_event_id)),
             ("source", source),
             ("ports", ports),
@@ -499,6 +504,14 @@ pub fn fire_message_with_ports(
     fire_message_full(vm, h, target, ty, data, "", Value::Null, ports)
 }
 
+/// Set a trusted message event's origin, `origin` in the form of `FrameOrigin::unique` (an
+/// empty string: it has none).
+pub(crate) fn set_event_origin(vm: &mut Vm, e: ObjRef, origin: &str) {
+    let shown = if origin.starts_with("opaque-") { "null" } else { origin };
+    crate::events::set_field(vm, e, "origin", js(shown));
+    crate::events::set_field(vm, e, crate::origin::EVENT_ORIGIN, js(origin));
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn fire_message_full(
     vm: &mut Vm,
@@ -512,7 +525,7 @@ pub(crate) fn fire_message_full(
 ) -> JsResult<()> {
     let e = crate::events::trusted_event(vm, h, C::MessageEvent, ty, false, false);
     crate::events::set_field(vm, e, "data", data);
-    crate::events::set_field(vm, e, "origin", js(origin));
+    set_event_origin(vm, e, origin);
     crate::events::set_field(vm, e, "lastEventId", js(""));
     crate::events::set_field(vm, e, "source", source);
     // HTML §9.4 "message port post message steps": the MessagePorts among the
@@ -568,12 +581,7 @@ pub fn post_message(vm: &mut Vm, source: &Rc<Host>, target: &Rc<Host>, args: &[V
     }
     let nav = source.frames.borrow().nav.clone();
     let w = target.window.get().map_or(Value::Undefined, Value::Object);
-    target.tasks.borrow_mut().push_back(crate::host::Task::Message(
-        w,
-        Box::new(s),
-        own.serialize(),
-        Some(nav),
-    ));
+    target.tasks.borrow_mut().push_back(crate::host::Task::Message(w, Box::new(s), own.unique(), Some(nav)));
     Ok(Value::Undefined)
 }
 
@@ -1035,6 +1043,12 @@ impl WorkerEmbedder {
 }
 
 impl Embedder for WorkerEmbedder {
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        match &self.net {
+            Some(net) => net.same_site(a, b),
+            None => a.scheme() == b.scheme() && a.hostname() == b.hostname(),
+        }
+    }
     fn fetch_script(&self, url: &Url) -> Result<String, String> {
         // HTML §8.1.4.2: module descendants inherit the graph's credentials
         // option. Classic importScripts uses a new request's same-origin
@@ -1084,6 +1098,9 @@ impl Embedder for WorkerEmbedder {
         Some(self.wake.clone())
     }
 }
+
+/// The time between a worker's animation frames.
+const FRAME_MS: f64 = 1000.0 / 60.0;
 
 fn run_worker(s: WorkerStart) {
     let self_tx = std::sync::Mutex::new(s.self_tx);
@@ -1136,11 +1153,18 @@ fn run_worker(s: WorkerStart) {
     } else {
         w.run_script(&src);
     }
+    let mut last_frame = f64::NEG_INFINITY;
     loop {
         if s.interrupt.load(Ordering::SeqCst) {
             break;
         }
         w.run_tasks();
+        // HTML §10.2.4 step "event loop": a dedicated worker's animation frame callbacks run
+        // at the page's rate.
+        if w.has_animation_frames() && emb.now_ms() - last_frame >= FRAME_MS && !w.host.closing.get() {
+            last_frame = emb.now_ms();
+            w.run_animation_frames();
+        }
         let lines = w.take_console();
         if !lines.is_empty() {
             s.link.send(FromWorker::Console(lines));
@@ -1153,7 +1177,9 @@ fn run_worker(s: WorkerStart) {
         let wait = if !w.host.tasks.borrow().is_empty() || crate::idb::has_work(&w.host) {
             Some(Duration::ZERO)
         } else {
-            w.next_timer_due().map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))
+            let frame = w.has_animation_frames().then_some(last_frame + FRAME_MS);
+            let due = [w.next_timer_due(), frame].into_iter().flatten().reduce(f64::min);
+            due.map(|due| Duration::from_secs_f64(((due - emb.now_ms()).max(0.0)) / 1000.0))
         };
         let network_only = crate::websocket::awaiting_network(&w.host) && !w.has_live_workers()
             || crate::eventsource::awaiting_network(&w.host) && !w.has_live_workers();
@@ -1190,30 +1216,59 @@ pub fn setup_worker_global(vm: &mut Vm, g: ObjRef) {
         Ok(Value::Undefined)
     });
     crate::events::setup_named_handlers(vm, g, &["onmessage", "onmessageerror"]);
+    setup_name_and_close(vm, g);
+    crate::window::setup_animation_frames(vm, g);
     setup_global_common(vm, g);
 }
 
 /// Install the SharedWorkerGlobalScope members (HTML §10.2.1.3) on global `g`.
 pub fn setup_shared_worker_global(vm: &mut Vm, g: ObjRef) {
-    crate::events::setup_named_handlers(vm, g, &["onconnect", "onerror"]);
+    crate::events::setup_named_handlers(vm, g, &["onconnect"]);
+    setup_name_and_close(vm, g);
     setup_global_common(vm, g);
 }
 
 /// Install the ServiceWorkerGlobalScope members (Service Workers §4.1) on global `g`.
 pub fn setup_service_worker_global(vm: &mut Vm, g: ObjRef) {
     crate::service_worker::setup_global(vm, g);
-    crate::events::setup_named_handlers(vm, g, &["onerror"]);
     setup_global_common(vm, g);
 }
 
-/// WorkerGlobalScope's members (HTML §10.2.1.1, §10.3).
+/// The members DedicatedWorkerGlobalScope and SharedWorkerGlobalScope both have (a service
+/// worker has neither): `name` and close().
+fn setup_name_and_close(vm: &mut Vm, g: ObjRef) {
+    // [Replaceable]: see `finish_worker_scope`.
+    attr(
+        vm,
+        g,
+        "name",
+        |vm, _| {
+            let h = host(vm)?;
+            let n = h.workers.borrow().name.clone();
+            Ok(js(&n))
+        },
+        None,
+    );
+    // HTML §10.2.3 close(): discard the queued tasks, and stop.
+    op(vm, g, "close", 0, |vm, _| {
+        let h = host(vm)?;
+        h.closing.set(true);
+        h.tasks.borrow_mut().clear();
+        h.timers.borrow_mut().clear();
+        Ok(Value::Undefined)
+    });
+}
+
+/// WorkerGlobalScope's members (HTML §10.2.1.1, §10.3), on its prototype.
 fn setup_global_common(vm: &mut Vm, g: ObjRef) {
-    crate::fonts::setup_worker_global(vm, g);
+    let Ok(h) = host(vm) else { return };
+    let common = h.proto(C::WorkerGlobalScope);
+    crate::fonts::setup_worker_global(vm, common);
     // HTML §10.2.1.1: WorkerGlobalScope's common event handler attributes,
     // shared by dedicated and shared workers, are real event listeners.
     crate::events::setup_named_handlers(
         vm,
-        g,
+        common,
         &[
             "onerror",
             "onlanguagechange",
@@ -1225,7 +1280,7 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
     );
     attr(
         vm,
-        g,
+        common,
         "self",
         |vm, _| {
             let h = host(vm)?;
@@ -1233,33 +1288,8 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
         },
         None,
     );
-    // [Replaceable] readonly attribute name: setting it makes an own data property.
-    attr(
-        vm,
-        g,
-        "name",
-        |vm, _| {
-            let h = host(vm)?;
-            let n = h.workers.borrow().name.clone();
-            Ok(js(&n))
-        },
-        Some(|vm, c| {
-            if let Value::Object(o) = c.this {
-                vm.create_data_property(o, PropKey::lit("name"), c.arg(0))?;
-            }
-            Ok(Value::Undefined)
-        }),
-    );
-    // HTML §10.2.3 close(): discard the queued tasks, and stop.
-    op(vm, g, "close", 0, |vm, _| {
-        let h = host(vm)?;
-        h.closing.set(true);
-        h.tasks.borrow_mut().clear();
-        h.timers.borrow_mut().clear();
-        Ok(Value::Undefined)
-    });
     // HTML §10.3.4 importScripts(...urls): fetch and run each, in order.
-    let import_scripts = op(vm, g, "importScripts", 0, |vm, c| {
+    let import_scripts = op(vm, common, "importScripts", 0, |vm, c| {
         let h = host(vm)?;
         // HTML §10.3.4 step 1: module workers can't importScripts.
         if h.workers.borrow().module {
@@ -1315,11 +1345,21 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
     if let bb_js::vm::heap::Kind::Native(n) = &mut vm.heap.obj_mut(import_scripts).kind {
         n.gc_safe = true;
     }
-    install_worker_location(vm, g);
     // bb-js's shell `print` isn't a web API.
     vm.heap.obj_mut(g).props.remove(&PropKey::lit("print"));
-    install_worker_navigator(vm, g);
-    crate::window::setup_global_scope(vm, g);
+    for (name, class) in [("location", C::WorkerLocation), ("navigator", C::WorkerNavigator)] {
+        let o = vm.new_host_object(Some(h.proto(class)), class as u32, 0, false);
+        attr_with(
+            vm,
+            common,
+            name,
+            |vm, c| Ok(crate::idl::callee_slots(vm, c.callee).first().cloned().unwrap_or_default()),
+            None,
+            vec![Value::Object(o)],
+        );
+    }
+    crate::window::setup_global_scope(vm, g, common);
+    crate::window::finish_worker_scope(vm, g, common);
 }
 
 /// HTML §8.1.3.2 "fetch a classic worker-imported script": a same-origin-credentials GET
@@ -1367,63 +1407,42 @@ fn fetch_imported_script(
     Ok((String::from_utf8_lossy(&response.body).into_owned(), response.url))
 }
 
-fn install_worker_location(vm: &mut Vm, g: ObjRef) {
-    let Ok(h) = host(vm) else { return };
-    let loc = vm.new_host_object(Some(h.proto(C::WorkerLocation)), C::WorkerLocation as u32, 0, false);
-    let url = h.url.borrow().clone();
-    // WorkerLocation (HTML §10.3.2): the worker's URL never changes, so its parts are fixed.
-    let parts: [(&str, String); 9] = [
-        ("href", url.href()),
-        ("origin", url.origin().serialize()),
-        ("protocol", format!("{}:", url.scheme())),
-        ("host", url.host_with_port()),
-        ("hostname", url.hostname()),
-        ("port", url.port().map(|p| p.to_string()).unwrap_or_default()),
-        ("pathname", url.pathname()),
-        ("search", url.search()),
-        ("hash", url.hash()),
+/// WorkerLocation (HTML §10.3.2): the parts of the worker's URL, which never changes.
+pub fn setup_location(vm: &mut Vm, proto: ObjRef) {
+    const PARTS: &[(&str, fn(&Url) -> String)] = &[
+        ("href", |u| u.href()),
+        ("origin", |u| u.origin().serialize()),
+        ("protocol", |u| format!("{}:", u.scheme())),
+        ("host", |u| u.host_with_port()),
+        ("hostname", |u| u.hostname()),
+        ("port", |u| u.port().map(|p| p.to_string()).unwrap_or_default()),
+        ("pathname", |u| u.pathname()),
+        ("search", |u| u.search()),
+        ("hash", |u| u.hash()),
     ];
-    for (k, v) in parts {
-        crate::idl::constant(vm, loc, k, js(&v));
+    for (i, (name, _)) in PARTS.iter().enumerate() {
+        attr_with(
+            vm,
+            proto,
+            name,
+            |vm, c| {
+                this_of(vm, &c.this, C::WorkerLocation)?;
+                let i = match crate::idl::callee_slots(vm, c.callee).first() {
+                    Some(Value::Number(n)) => *n as usize,
+                    _ => 0,
+                };
+                let v = (PARTS[i.min(PARTS.len() - 1)].1)(&host(vm)?.url.borrow());
+                Ok(js(&v))
+            },
+            None,
+            vec![Value::Number(i as f64)],
+        );
     }
-    let href = js(&url.href());
-    let f = bb_js::vm::realm::native_with(
-        vm,
-        "toString",
-        0,
-        |vm, c| Ok(crate::idl::callee_slots(vm, c.callee).first().cloned().unwrap_or(Value::Undefined)),
-        false,
-        vec![href],
-    );
-    vm.heap
-        .obj_mut(loc)
-        .props
-        .insert(PropKey::lit("toString"), bb_js::vm::heap::Prop::method(Value::Object(f)));
-    crate::idl::constant(vm, g, "location", Value::Object(loc));
-}
-
-fn install_worker_navigator(vm: &mut Vm, g: ObjRef) {
-    let Ok(h) = host(vm) else { return };
-    let nav = vm.new_host_object(Some(h.proto(C::WorkerNavigator)), C::WorkerNavigator as u32, 0, false);
-    let ua = h.embedder.user_agent();
-    let app_version = ua.strip_prefix("Mozilla/").unwrap_or(&ua).to_string();
-    for (k, v) in [
-        ("userAgent", ua.as_str()),
-        ("appVersion", app_version.as_str()),
-        ("appName", "Netscape"),
-        ("appCodeName", "Mozilla"),
-        ("product", "Gecko"),
-        ("language", "en-US"),
-        ("platform", crate::window::platform()),
-    ] {
-        crate::idl::constant(vm, nav, k, js(v));
-    }
-    let langs = vm.new_array(vec![js("en-US"), js("en")]);
-    crate::idl::constant(vm, nav, "languages", Value::Object(langs));
-    crate::idl::constant(vm, nav, "onLine", Value::Bool(true));
-    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-    crate::idl::constant(vm, nav, "hardwareConcurrency", Value::Number(cores as f64));
-    crate::idl::constant(vm, g, "navigator", Value::Object(nav));
+    op(vm, proto, "toString", 0, |vm, c| {
+        this_of(vm, &c.this, C::WorkerLocation)?;
+        let v = host(vm)?.url.borrow().href();
+        Ok(js(&v))
+    });
 }
 
 impl crate::Window {

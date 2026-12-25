@@ -333,6 +333,17 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
         }
         Ok(Value::Undefined)
     });
+    // HTML §6.12.3 setDragImage(): only a drag's own DataTransfer has a drag data store to
+    // set the image of, and there are no drags here yet.
+    op(vm, proto, "setDragImage", 3, |vm, call| {
+        brand(vm, &call.this, C::DataTransfer)?;
+        if node_of(vm, &call.arg(0)).is_none() {
+            return vm.type_error("setDragImage needs an element");
+        }
+        vm.to_int32(&call.arg(1))?;
+        vm.to_int32(&call.arg(2))?;
+        Ok(Value::Undefined)
+    });
 }
 
 pub fn setup_list(vm: &mut Vm, proto: ObjRef) {

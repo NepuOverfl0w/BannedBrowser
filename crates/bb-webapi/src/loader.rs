@@ -105,6 +105,10 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
             Pause::Inserted(n) => {
                 crate::ce::enter(h);
                 crate::ce::inserted(vm, h, &[NodeRef { doc: h.main(), id: n }]);
+                // It wasn't in the document yet when `register_handlers` came to it.
+                if let Err(e) = crate::nonce::connected(vm, h, &[n], false) {
+                    crate::events::report_exception(vm, e);
+                }
                 crate::ce::leave(vm, h);
             }
             // The document's input is never open.
@@ -501,6 +505,9 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
         }
     }
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
+    if let Err(e) = crate::nonce::parsed(vm, h, &parsed) {
+        crate::events::report_exception(vm, e);
+    }
     crate::render_blocking::links_changed(h, &parsed, crate::render_blocking::Changed::Parsed);
     crate::image::parsed(vm, h, &parsed);
     crate::stylesheet::inserted(vm, h, &parsed, false);

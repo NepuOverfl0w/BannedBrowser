@@ -657,6 +657,9 @@ fn handle_change_steps(
         },
     )?;
     if ns == Namespace::None {
+        if local == "nonce" {
+            crate::nonce::attribute_changed(h, n);
+        }
         crate::shadow::attribute_changed(vm, h, n, local);
         crate::details::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         crate::popover::attribute_changed(vm, h, n, local, old_value.as_deref())?;
@@ -664,7 +667,7 @@ fn handle_change_steps(
         crate::dialog::attribute_changed(h, n, local);
         // HTML §4.10.5 type change: a control the selection API now applies to starts with
         // its cursor at the beginning.
-        if matches!(local, "multiple" | "min" | "max" | "step") {
+        if matches!(local, "multiple" | "min" | "max" | "step" | "alpha" | "colorspace") {
             with_doc_mut(vm, h, n.doc, |d| d.resanitize(n.id))?;
         }
         if local == "type" {

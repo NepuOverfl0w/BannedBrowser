@@ -148,7 +148,11 @@ pub struct ElementData {
 
 impl ElementData {
     pub fn attr(&self, name: &str) -> Option<&str> {
-        self.attrs.iter().find(|a| a.ns == Namespace::None && a.name == name).map(|a| a.value.as_str())
+        self.attr_ns(Namespace::None, name)
+    }
+
+    pub fn attr_ns(&self, ns: Namespace, name: &str) -> Option<&str> {
+        self.attrs.iter().find(|a| a.ns == ns && a.name == name).map(|a| a.value.as_str())
     }
 
     pub fn has_attr(&self, name: &str) -> bool {

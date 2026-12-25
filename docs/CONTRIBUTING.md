@@ -113,8 +113,7 @@ These are self-contained pieces from the gap list in `PROGRESS.md`, each testabl
 
 - **Tables:** `border-collapse: collapse` conflict resolution; captions outside the table border.
 - **Inline layout:** inline-block baseline (should be the *last* line); `font-variant: small-caps`.
-- **CSS:** counters (`counter-reset`, `counter-increment`, `counter()`); `lab()`/`lch()`/`oklch()`/`color-mix()`;
-  `background-origin`/`background-clip`.
+- **CSS:** counters (`counter-reset`, `counter-increment`, `counter()`); `background-origin`/`background-clip`.
 - **Images:** GIF animation.
 - **Frames:** restoring frame scroll positions on Back/Forward.
 - **Find in page:** search inside frames.

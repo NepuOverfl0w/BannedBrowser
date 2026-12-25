@@ -1,5 +1,6 @@
 //! CSS Values & Units / CSS Color parsing helpers.
 
+use crate::color::{Color, Mix, Relative};
 use crate::parser::Cv;
 use crate::tokenizer::Token;
 
@@ -137,6 +138,14 @@ pub enum ColorValue {
     LightDark(Box<ColorValue>, Box<ColorValue>),
     /// CSS system colors (`Canvas`, `CanvasText`, `LinkText`, …), lowercased.
     System(String),
+    /// A color in another space, at full precision (`oklch()`, `color()`, …).
+    Color(Color),
+    /// `color-mix()`.
+    Mix(Box<Mix>),
+    /// `rgb(from …)` and the like.
+    Relative(Box<Relative>),
+    /// `contrast-color()`.
+    Contrast(Box<ColorValue>),
 }
 
 impl ColorValue {
@@ -154,6 +163,24 @@ impl ColorValue {
                 }
             }
             ColorValue::System(s) => system_color(s, dark),
+            ColorValue::Color(c) => c.to_rgba(),
+            ColorValue::Mix(_) | ColorValue::Relative(_) | ColorValue::Contrast(_) => {
+                self.color(current, dark).to_rgba()
+            }
+        }
+    }
+
+    /// As [`ColorValue::resolve`], at full precision and in the color's own space.
+    pub fn color(&self, current: Rgba, dark: bool) -> Color {
+        match self {
+            ColorValue::Color(c) => *c,
+            ColorValue::Mix(m) => m.resolve(current, dark),
+            ColorValue::Relative(r) => {
+                r.resolve(current, dark).unwrap_or_else(|| Color::of_rgba(Rgba::TRANSPARENT))
+            }
+            ColorValue::Contrast(c) => Color::of_rgba(crate::color::contrast(&c.color(current, dark))),
+            ColorValue::LightDark(l, d) => if dark { d } else { l }.color(current, dark),
+            _ => Color::of_rgba(self.resolve(current, dark)),
         }
     }
 }
@@ -307,6 +334,16 @@ pub fn parse_color_cv(cv: &Cv) -> Option<ColorValue> {
                 _ => named_color(&n).map(ColorValue::Rgba),
             }
         }
+        // CSS Color 5 §4: a relative color starts with "from".
+        Cv::Function(f, args)
+            if args
+                .iter()
+                .find(|c| !c.is_ws())
+                .and_then(Cv::ident)
+                .is_some_and(|i| i.eq_ignore_ascii_case("from")) =>
+        {
+            crate::color::parse_function(f, args)
+        }
         Cv::Function(f, args) => match f.as_str() {
             "rgb" | "rgba" => {
                 let (vals, a) = color_args(args)?;
@@ -367,7 +404,9 @@ pub fn parse_color_cv(cv: &Cv) -> Option<ColorValue> {
                     Box::new(parse_color(parts[1])?),
                 ))
             }
-            // TODO(css-color-4 §8-10): lab(), lch(), oklab(), oklch(), color(), color-mix()
+            "lab" | "lch" | "oklab" | "oklch" | "color" | "color-mix" | "contrast-color" => {
+                crate::color::parse_function(f, args)
+            }
             _ => None,
         },
         _ => None,

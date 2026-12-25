@@ -1464,8 +1464,10 @@ pub fn setup_registry(vm: &mut Vm, proto: ObjRef) {
         Ok(r.defs.iter().find(|d| d.registry == reg && d.ctor == o).map_or(Value::Null, |d| js(&d.name)))
     });
     op(vm, proto, "whenDefined", 1, |vm, c| {
+        let Ok((h, reg)) = this_registry(vm, &c) else {
+            return crate::idl::rejected_this(vm, "CustomElementRegistry");
+        };
         let name = rstr(vm, &c.arg(0))?;
-        let (h, reg) = this_registry(vm, &c)?;
         let p = vm.new_promise(None);
         let (res, rej) = vm.create_resolving_functions(p);
         if !valid_name(&name) {

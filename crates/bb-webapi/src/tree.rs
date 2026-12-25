@@ -305,6 +305,10 @@ fn insert_steps(
             child.map(|c| parent.with(c)),
         )?;
     }
+    if parent.doc == h.main() {
+        let roots: Vec<NodeId> = inserted.iter().map(|n| n.id).collect();
+        crate::nonce::connected(vm, h, &roots, true)?;
+    }
     // HTML §4.8.8 / §4.8.11.5: media and source insertion steps, before inserted scripts
     // run (a script inserted with a <source> sees the media element's new networkState).
     {

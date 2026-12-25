@@ -30,9 +30,11 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
         CollKind::All(_) => C::HTMLAllCollection,
         CollKind::FormElements(_) => C::HTMLFormControlsCollection,
         CollKind::Attributes(_) => C::NamedNodeMap,
-        CollKind::ClassList(_) | CollKind::Blocking(_) | CollKind::RelList(_) | CollKind::HtmlFor(_) => {
-            C::DOMTokenList
-        }
+        CollKind::ClassList(_)
+        | CollKind::Blocking(_)
+        | CollKind::RelList(_)
+        | CollKind::HtmlFor(_)
+        | CollKind::Sizes(_) => C::DOMTokenList,
         CollKind::Dataset(_) => C::DOMStringMap,
         CollKind::InlineStyle(_) | CollKind::Computed(..) | CollKind::RuleStyle(_) => C::CSSStyleDeclaration,
         CollKind::Options(_) => C::HTMLOptionsCollection,
@@ -243,6 +245,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         | CollKind::Blocking(_)
         | CollKind::RelList(_)
         | CollKind::HtmlFor(_)
+        | CollKind::Sizes(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
         | CollKind::Computed(..)
@@ -729,6 +732,7 @@ fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeR
         (h, CollKind::Blocking(n)) => Ok((h, n, "blocking")),
         (h, CollKind::RelList(n)) => Ok((h, n, "rel")),
         (h, CollKind::HtmlFor(n)) => Ok((h, n, "for")),
+        (h, CollKind::Sizes(n)) => Ok((h, n, "sizes")),
         _ => vm.type_error("Illegal invocation"),
     }
 }
@@ -959,6 +963,7 @@ impl Exotic {
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").len(),
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").len(),
                 CollKind::HtmlFor(n) => tokens_in(h, *n, "for").len(),
+                CollKind::Sizes(n) => tokens_in(h, *n, "sizes").len(),
                 _ => 0,
             },
             C::NamedNodeMap => crate::attr::map_len(h, kind),
@@ -992,6 +997,7 @@ impl Exotic {
                 CollKind::Blocking(n) => tokens_in(h, *n, "blocking").get(i).map(|s| js(s)),
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").get(i).map(|s| js(s)),
                 CollKind::HtmlFor(n) => tokens_in(h, *n, "for").get(i).map(|s| js(s)),
+                CollKind::Sizes(n) => tokens_in(h, *n, "sizes").get(i).map(|s| js(s)),
                 _ => None,
             },
             C::NamedNodeMap => crate::attr::map_item(vm, h, kind, i)?,
@@ -1553,6 +1559,17 @@ pub fn setup_html_for(vm: &mut Vm, proto: ObjRef) {
         "htmlFor",
         |vm, c| token_list_attr(vm, &c, CollKind::HtmlFor, 14),
         Some(|vm, c| put_forwards_value(vm, &c, "htmlFor")),
+    );
+}
+
+/// HTMLLinkElement.sizes (HTML §4.2.4: [SameObject, PutForwards=value] over `sizes`).
+pub fn setup_sizes(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "sizes",
+        |vm, c| token_list_attr(vm, &c, CollKind::Sizes, 20),
+        Some(|vm, c| put_forwards_value(vm, &c, "sizes")),
     );
 }
 

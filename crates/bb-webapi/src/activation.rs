@@ -30,7 +30,7 @@ pub fn has_activation(d: &bb_dom::Document, n: NodeId) -> bool {
     if d.is_html(n, "input") {
         return d.input_type(n) != InputType::Hidden;
     }
-    (d.is_html(n, "a") || d.is_html(n, "area")) && d.attr(n, "href").is_some()
+    crate::html::is_hyperlink(d, n) && crate::html::link_href(d, n).is_some()
         || d.is_html(n, "button")
         // A label with a labeled control (one without does nothing, so a button around it
         // stays the activation target).
@@ -125,7 +125,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
         Changed,
         Submit(NodeId),
         Reset(NodeId),
-        Link(String, String),
+        Link(String),
         Label,
         Summary(NodeId),
         Nothing,
@@ -150,10 +150,17 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
             (Some(InputType::Reset), _) | (None, Some("reset")) if !d.is_disabled(n) => {
                 d.form_owner(n).map_or(What::Nothing, What::Reset)
             }
-            _ if d.is_html(n, "a") || d.is_html(n, "area") => What::Link(
-                d.attr(n, "href").unwrap_or("").to_string(),
-                d.attr(n, "target").unwrap_or("").trim().to_ascii_lowercase(),
-            ),
+            // HTML §4.6.4 "cannot navigate": only an `a` element may be disconnected.
+            _ if crate::html::is_hyperlink(d, n) && d.is_html(n, "area") && !connected(d, n) => What::Nothing,
+            // §4.6.4 "get an element's target".
+            _ if crate::html::is_hyperlink(d, n) => {
+                let base = || {
+                    d.descendants(bb_dom::Document::ROOT)
+                        .filter(|&x| d.is_html(x, "base"))
+                        .find_map(|x| d.attr(x, "target"))
+                };
+                What::Link(d.attr(n, "target").or_else(base).unwrap_or("").to_string())
+            }
             // HTML §4.10.4: for events targeted at interactive content descendants of the
             // label (or their descendants) the label does nothing.
             _ if d.is_html(n, "label") => {
@@ -193,16 +200,14 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
                 crate::forms::reset(vm, h, t.with(form))?;
             }
         }
-        What::Link(href, target) => {
-            // §4.6.4 "follow the hyperlink" in the document's own window (other targets open
-            // nothing yet): navigate it (§7.4.2.2), which does a fragment navigation at once.
+        What::Link(target) => {
+            // §4.6.4 "follow the hyperlink" in the window it targets, if there is one (a name
+            // no window has opens nothing yet): navigate it (§7.4.2.2), which does a fragment
+            // navigation at once.
             let window = crate::frames::doc_window(h, t.doc);
-            if let Some(w) = window.filter(|_| matches!(target.as_str(), "" | "_self")) {
-                let base = base_url(&w, w.main());
-                if let Ok(u) = bb_url::Url::parse_with_base(href.trim(), Some(&base)) {
-                    if u.scheme() != "javascript" {
-                        crate::frames::navigate(vm, h, &w, u);
-                    }
+            if let Some(w) = window.and_then(|w| crate::frames::existing_target(&w, &target)) {
+                if let Some(u) = crate::html::link_url(vm, h, t)?.0.filter(|u| u.scheme() != "javascript") {
+                    crate::frames::navigate(vm, h, &w, u);
                 }
             }
         }

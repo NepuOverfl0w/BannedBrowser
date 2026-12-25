@@ -16,7 +16,10 @@ use crate::idl::{attr, op};
 type R = JsResult<Value>;
 
 fn nav_host(vm: &mut Vm, c: &NativeCall) -> JsResult<std::rc::Rc<Host>> {
-    this_of(vm, &c.this, C::Navigator)?;
+    // WorkerNavigator has some of the same mixins.
+    if !matches!(vm.host_data(&c.this), Some((cl, _)) if cl == C::WorkerNavigator as u32) {
+        this_of(vm, &c.this, C::Navigator)?;
+    }
     host(vm)
 }
 
@@ -74,11 +77,31 @@ const STRINGS: &[(&str, fn(&Host) -> String)] = &[
     ("doNotTrack", |_| "unspecified".into()),
 ];
 
-/// Navigator's prototype.
-pub fn setup_navigator(vm: &mut Vm, proto: ObjRef) {
-    for i in 0..STRINGS.len() {
-        string_attr(vm, proto, i);
+/// WorkerNavigator's prototype (HTML §10.3.1): of Navigator's mixins, NavigatorID (without
+/// its [Exposed=Window] members), NavigatorLanguage, NavigatorOnLine and
+/// NavigatorConcurrentHardware.
+pub fn setup_worker_navigator(vm: &mut Vm, proto: ObjRef) {
+    let names = ["userAgent", "appVersion", "appName", "appCodeName", "product", "language", "platform"];
+    for (i, (name, _)) in STRINGS.iter().enumerate() {
+        if names.contains(name) {
+            string_attr(vm, proto, i);
+        }
     }
+    setup_common(vm, proto);
+    attr(
+        vm,
+        proto,
+        "onLine",
+        |vm, c| {
+            nav_host(vm, &c)?;
+            Ok(Value::Bool(true))
+        },
+        None,
+    );
+}
+
+/// `languages` and `hardwareConcurrency`.
+fn setup_common(vm: &mut Vm, proto: ObjRef) {
     // NavigatorLanguage: languages is a FrozenArray, the same object until it changes.
     attr(
         vm,
@@ -96,6 +119,25 @@ pub fn setup_navigator(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+    attr(
+        vm,
+        proto,
+        "hardwareConcurrency",
+        |vm, c| {
+            nav_host(vm, &c)?;
+            let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+            Ok(Value::Number(cores as f64))
+        },
+        None,
+    );
+}
+
+/// Navigator's prototype.
+pub fn setup_navigator(vm: &mut Vm, proto: ObjRef) {
+    for i in 0..STRINGS.len() {
+        string_attr(vm, proto, i);
+    }
+    setup_common(vm, proto);
     for (name, v) in
         [("onLine", true), ("cookieEnabled", true), ("webdriver", false), ("pdfViewerEnabled", false)]
     {
@@ -112,17 +154,6 @@ pub fn setup_navigator(vm: &mut Vm, proto: ObjRef) {
         };
         attr(vm, proto, name, f, None);
     }
-    attr(
-        vm,
-        proto,
-        "hardwareConcurrency",
-        |vm, c| {
-            nav_host(vm, &c)?;
-            let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-            Ok(Value::Number(cores as f64))
-        },
-        None,
-    );
     attr(
         vm,
         proto,

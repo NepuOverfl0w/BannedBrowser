@@ -425,6 +425,9 @@ impl bb_webapi::worker::WorkerNet for WorkerNet {
     fn fetch(&self, req: bb_webapi::net::HttpRequest) -> Result<bb_webapi::net::HttpResponse, String> {
         http(&self.client, &self.page_url, req)
     }
+    fn same_site(&self, a: &Url, b: &Url) -> bool {
+        bb_net::cookies::same_site(a, b)
+    }
     fn websocket(
         &self,
         req: &bb_webapi::websocket::Request,

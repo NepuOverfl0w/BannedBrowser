@@ -120,6 +120,10 @@ interfaces! {
     HTMLParamElement: HTMLElement;
     SVGElement: Element;
     MathMLElement: Element;
+    SVGGraphicsElement: SVGElement;
+    SVGAElement: SVGGraphicsElement;
+    SVGAnimatedString: None;
+    MathMLAnchorElement: MathMLElement;
     NodeList: None;
     HTMLCollection: None;
     HTMLOptionsCollection: HTMLCollection;
@@ -288,6 +292,7 @@ interfaces! {
     History: None;
     Location: None;
     DOMStringList: None;
+    Origin: None;
     CustomElementRegistry: None;
     ElementInternals: None;
     ValidityState: None;
@@ -468,7 +473,9 @@ pub fn node_class(doc: &Document, id: NodeId) -> C {
         NodeData::Doctype { .. } => C::DocumentType,
         NodeData::Element(e) => match e.ns {
             Namespace::Html => html_class(&e.name),
+            Namespace::Svg if e.name == "a" => C::SVGAElement,
             Namespace::Svg => C::SVGElement,
+            Namespace::MathMl if e.name == "a" => C::MathMLAnchorElement,
             Namespace::MathMl => C::MathMLElement,
             _ => C::Element,
         },
@@ -552,6 +559,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::PerformanceMark => (crate::perf::mark_ctor, 1),
         C::PerformanceObserver => (crate::perf::observer_ctor, 1),
         C::ReportingObserver => (crate::reporting::observer_ctor, 1),
+        C::Origin => (crate::origin::ctor, 0),
         C::IDBVersionChangeEvent => (crate::events::event_ctor, 1),
         // FetchEvent(type, eventInitDict): the dictionary is required.
         C::FetchEvent => (crate::events::event_ctor, 2),
@@ -667,6 +675,8 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::DedicatedWorkerGlobalScope
             | C::WorkerLocation
             | C::WorkerNavigator
+            | C::DOMStringList
+            | C::Origin
             | C::MessageChannel
             | C::MessagePort
             | C::BroadcastChannel
@@ -851,6 +861,10 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::html::setup_html_element(vm, proto);
             crate::internals::setup_html_element(vm, proto);
         }
+        C::SVGGraphicsElement => {}
+        C::SVGAElement => crate::svg::setup_a(vm, proto),
+        C::SVGAnimatedString => crate::svg::setup_animated_string(vm, proto),
+        C::MathMLAnchorElement => crate::svg::setup_math_a(vm, proto),
         C::SVGElement | C::MathMLElement => {
             crate::html::setup_html_or_svg_element(vm, proto);
             crate::focus::setup_element(vm, proto);
@@ -910,6 +924,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::AudioTrack | C::VideoTrack => {}
         C::History => crate::history::setup(vm, proto),
         C::DOMStringList => crate::window::setup_string_list(vm, proto),
+        C::Origin => crate::origin::setup(vm, proto, ctor),
         C::CustomElementRegistry => crate::ce::setup_registry(vm, proto),
         C::ElementInternals => crate::internals::setup_internals(vm, proto),
         C::ValidityState => crate::internals::setup_validity_state(vm, proto),
@@ -1064,11 +1079,9 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::TextMetrics => crate::canvas::setup_text_metrics(vm, proto),
         C::Path2D => crate::canvas::setup_path2d(vm, proto),
         C::ImageBitmap => crate::canvas::setup_image_bitmap(vm, proto),
-        C::WorkerGlobalScope
-        | C::DedicatedWorkerGlobalScope
-        | C::SharedWorkerGlobalScope
-        | C::WorkerLocation
-        | C::WorkerNavigator => {}
+        C::WorkerGlobalScope | C::DedicatedWorkerGlobalScope | C::SharedWorkerGlobalScope => {}
+        C::WorkerLocation => crate::worker::setup_location(vm, proto),
+        C::WorkerNavigator => crate::navigator::setup_worker_navigator(vm, proto),
         C::XMLSerializer => crate::xml::setup_xml_serializer(vm, proto),
         _ => crate::html::setup_element_interface(vm, c, proto),
     }

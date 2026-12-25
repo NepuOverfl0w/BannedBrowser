@@ -124,6 +124,10 @@ pub struct State {
     seen: HashMap<u64, (Option<NodeId>, bool)>,
     /// Elements' element-reference ARIA attributes (by packed element and attribute).
     aria_refs: HashMap<(u64, &'static str), AriaRef>,
+    /// Elements' nonces that differ from their content attributes (see `nonce.rs`).
+    pub nonces: HashMap<u64, String>,
+    /// SVG elements' SVGAnimatedString objects, by attribute (see `svg.rs`).
+    pub animated: HashMap<(u64, String), ObjRef>,
 }
 
 /// HTML §2.6.1: an element's "explicitly set attr-element(s)" (weakly: as nodes) and the
@@ -143,6 +147,7 @@ impl State {
                 .filter(|((el, _), _)| live.node(*el))
                 .filter_map(|(_, r)| r.cache.as_ref().map(|c| c.0)),
         );
+        out.extend(self.animated.iter().filter(|((el, _), _)| live.node(*el)).map(|(_, o)| *o));
         for (_, i) in self.by_target.iter().filter(|(&el, _)| live.node(el)) {
             out.push(i.obj);
             out.extend(i.states_obj);
@@ -160,10 +165,29 @@ impl State {
         self.by_target.retain(|&n, _| !dead(n));
         self.seen.retain(|&n, _| !dead(n));
         self.aria_refs.retain(|(n, _), _| !dead(*n));
+        self.nonces.retain(|&n, _| !dead(n));
+        self.animated.retain(|(n, _), _| !dead(*n));
     }
 
     /// Elements moved to other ids (adoption): their internals follow.
     pub fn remap(&mut self, vm: &mut Vm, pairs: &[(u64, u64)]) {
+        if !self.animated.is_empty() {
+            let map: HashMap<u64, u64> = pairs.iter().copied().collect();
+            for ((el, name), o) in std::mem::take(&mut self.animated) {
+                let to = map.get(&el).copied().unwrap_or(el);
+                if let Some(ho) = vm.host_obj_mut(o).filter(|_| to != el) {
+                    ho.id = to;
+                }
+                self.animated.insert((to, name), o);
+            }
+        }
+        if !self.nonces.is_empty() {
+            for (old, new) in pairs {
+                if let Some(v) = self.nonces.remove(old) {
+                    self.nonces.insert(*new, v);
+                }
+            }
+        }
         if !self.aria_refs.is_empty() {
             let map: HashMap<u64, u64> = pairs.iter().copied().collect();
             let old = std::mem::take(&mut self.aria_refs);
@@ -605,6 +629,64 @@ fn aria_content_name(idl: &str) -> String {
     format!("aria-{}", rest.to_ascii_lowercase())
 }
 
+/// An ARIA attribute that is enumerated (HTML §2.3.3): its getter gives a keyword's canonical
+/// form, or the default for an empty or another invalid value (None: null). Its setter
+/// writes the value as given. Without the content attribute the getter gives null, whatever
+/// the attribute then means: setting null and reading it back gives null.
+struct AriaEnum {
+    idl: &'static str,
+    keywords: &'static [&'static str],
+    /// The state of `""`.
+    empty: Option<&'static str>,
+    invalid: Option<&'static str>,
+}
+
+impl AriaEnum {
+    fn value(&self, v: &str) -> Option<&'static str> {
+        if v.is_empty() {
+            return self.empty;
+        }
+        self.keywords.iter().copied().find(|k| k.eq_ignore_ascii_case(v)).or(self.invalid)
+    }
+}
+
+const fn aria_enum(
+    idl: &'static str,
+    keywords: &'static [&'static str],
+    empty: Option<&'static str>,
+    invalid: Option<&'static str>,
+) -> AriaEnum {
+    AriaEnum { idl, keywords, empty, invalid }
+}
+
+const TRUE_FALSE: &[&str] = &["true", "false"];
+const TRISTATE: &[&str] = &["true", "false", "mixed"];
+const F: Option<&str> = Some("false");
+
+/// WAI-ARIA §6.6–6.7, §10.1: the enumerated attributes and their states.
+const ARIA_ENUMS: &[AriaEnum] = &[
+    aria_enum("ariaAtomic", TRUE_FALSE, F, F),
+    aria_enum("ariaAutoComplete", &["inline", "list", "both", "none"], Some("none"), Some("none")),
+    aria_enum("ariaBusy", TRUE_FALSE, F, F),
+    aria_enum("ariaChecked", TRISTATE, None, None),
+    aria_enum("ariaCurrent", &["page", "step", "location", "date", "time", "true", "false"], F, Some("true")),
+    aria_enum("ariaDisabled", TRUE_FALSE, F, F),
+    aria_enum("ariaExpanded", TRUE_FALSE, None, None),
+    aria_enum("ariaHasPopup", &["true", "false", "menu", "dialog", "listbox", "tree", "grid"], F, F),
+    aria_enum("ariaHidden", TRUE_FALSE, F, F),
+    aria_enum("ariaInvalid", &["true", "false", "spelling", "grammar"], F, Some("true")),
+    aria_enum("ariaLive", &["polite", "assertive", "off"], Some("off"), Some("off")),
+    aria_enum("ariaModal", TRUE_FALSE, F, F),
+    aria_enum("ariaMultiLine", TRUE_FALSE, F, F),
+    aria_enum("ariaMultiSelectable", TRUE_FALSE, F, F),
+    aria_enum("ariaOrientation", &["horizontal", "vertical"], None, None),
+    aria_enum("ariaPressed", TRISTATE, None, None),
+    aria_enum("ariaReadOnly", TRUE_FALSE, F, F),
+    aria_enum("ariaRequired", TRUE_FALSE, F, F),
+    aria_enum("ariaSelected", TRUE_FALSE, None, None),
+    aria_enum("ariaSort", &["ascending", "descending", "other", "none"], Some("none"), Some("none")),
+];
+
 /// Element's ARIAMixin: `role` and the `aria*` nullable DOMString attributes reflect their
 /// content attributes; the element-reference ones reflect them with explicitly set
 /// elements (HTML §2.6.1 "reflecting content attributes ... of type Element? and
@@ -617,8 +699,13 @@ pub fn setup_element_aria(vm: &mut Vm, proto: ObjRef) {
             name,
             |vm, c| {
                 let (h, n) = this_node(vm, &c.this, C::Element)?;
-                let content = aria_content_name(aria_name(vm, &c));
+                let idl = aria_name(vm, &c);
+                let content = aria_content_name(idl);
                 let v = with_doc(vm, &h, n.doc, |d| d.attr(n.id, &content).map(str::to_string))?;
+                let v = match ARIA_ENUMS.iter().find(|e| e.idl == idl) {
+                    Some(e) => v.and_then(|v| e.value(&v)).map(str::to_string),
+                    None => v,
+                };
                 Ok(v.map_or(Value::Null, |v| js(&v)))
             },
             Some(|vm, c| {
@@ -981,7 +1068,7 @@ pub fn setup_custom_state_set(vm: &mut Vm, proto: ObjRef) {
     vm.heap
         .obj_mut(proto)
         .props
-        .insert(PropKey::lit("keys"), bb_js::vm::heap::Prop::method(Value::Object(values)));
+        .insert(PropKey::lit("keys"), bb_js::vm::heap::Prop::data(Value::Object(values), true, true, true));
     let it = PropKey::Sym(vm.realm.sym_iterator.clone());
     vm.heap.obj_mut(proto).props.insert(it, bb_js::vm::heap::Prop::method(Value::Object(values)));
     op(vm, proto, "entries", 0, |vm, c| iterate(vm, &c, true));

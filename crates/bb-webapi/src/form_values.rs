@@ -248,7 +248,16 @@ pub fn setup_output(vm: &mut Vm, proto: ObjRef) {
             Ok(Value::Undefined)
         }),
     );
-    attr(vm, proto, "type", |_, _| Ok(js("output")), None);
+    attr(
+        vm,
+        proto,
+        "type",
+        |vm, c| {
+            this_node(vm, &c.this, C::HTMLOutputElement)?;
+            Ok(js("output"))
+        },
+        None,
+    );
     crate::collections::setup_html_for(vm, proto);
     crate::collections::setup_labels(vm, proto);
 }

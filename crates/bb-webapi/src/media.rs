@@ -841,14 +841,29 @@ pub fn setup_time_ranges(vm: &mut Vm, proto: ObjRef) {
 
 /// AudioTrackList and VideoTrackList (HTML §4.8.11.10.1): no tracks without media.
 pub fn setup_track_list(vm: &mut Vm, proto: ObjRef, video: bool) {
-    attr(vm, proto, "length", |_, _| Ok(Value::Number(0.0)), None);
+    fn this(vm: &mut Vm, c: &NativeCall) -> JsResult<()> {
+        match vm.host_data(&c.this) {
+            Some((k, _)) if k == C::AudioTrackList as u32 || k == C::VideoTrackList as u32 => Ok(()),
+            _ => vm.type_error("Illegal invocation: not a track list"),
+        }
+    }
+    let length: bb_js::vm::heap::NativeFn = |vm, c| {
+        this(vm, &c)?;
+        Ok(Value::Number(0.0))
+    };
+    attr(vm, proto, "length", length, None);
     op(vm, proto, "getTrackById", 1, |vm, c| {
+        this(vm, &c)?;
         crate::idl::require(vm, &c, 1)?;
         rstr(vm, &c.arg(0))?;
         Ok(Value::Null)
     });
     if video {
-        attr(vm, proto, "selectedIndex", |_, _| Ok(Value::Number(-1.0)), None);
+        let selected: bb_js::vm::heap::NativeFn = |vm, c| {
+            this(vm, &c)?;
+            Ok(Value::Number(-1.0))
+        };
+        attr(vm, proto, "selectedIndex", selected, None);
     }
     crate::events::setup_named_handlers(vm, proto, &["onchange", "onaddtrack", "onremovetrack"]);
 }

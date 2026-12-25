@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+bb-css.workspace = true
 bitflags.workspace = true
 encoding_rs.workspace = true
 unicode-bidi.workspace = true

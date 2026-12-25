@@ -247,11 +247,18 @@ pub struct ClientInfo {
     pub frame_type: &'static str,
 }
 
+/// Who called a ServiceWorker's postMessage(): the message event's source.
+enum Poster {
+    Client(ClientInfo),
+    /// A service worker (often this one).
+    Worker(WorkerInfo),
+}
+
 /// Messages to a service worker's thread.
 enum ToSw {
     Message {
         data: Serialized,
-        from: ClientInfo,
+        from: Poster,
     },
     Fetch(Box<FetchJob>),
     /// A WindowClient.navigate() call's result: the new document's client (None for another
@@ -741,6 +748,22 @@ fn worker_object(vm: &mut Vm, h: &Host, info: &WorkerInfo) -> Value {
     Value::Object(o)
 }
 
+/// Update Worker State's step for a realm: its object for the worker, if it has one, gets
+/// the state and a `statechange` event (once: a service worker hears about itself at once,
+/// and again as a client).
+fn worker_state(vm: &mut Vm, h: &Host, info: &WorkerInfo) -> JsResult<()> {
+    let Some(o) = h.sw.borrow().workers.get(&info.id).copied() else { return Ok(()) };
+    let state = info.state.as_str();
+    let slot = vm.host_obj_mut(o).and_then(|ho| ho.slots.get_mut(1));
+    let Some(slot) = slot else { return Ok(()) };
+    if matches!(slot, Value::String(s) if bb_js::vm::to_rust(s) == state) {
+        return Ok(());
+    }
+    *slot = js(state);
+    crate::events::fire(vm, h, Value::Object(o), "statechange", false, false)?;
+    Ok(())
+}
+
 /// The ServiceWorkerRegistration object for `info` in this realm (§3.2.1), updated.
 fn registration_object(vm: &mut Vm, h: &Host, info: &RegInfo) -> Value {
     let existing = h.sw.borrow().regs.get(&info.id).copied();
@@ -1200,10 +1223,7 @@ pub fn setup_registration(vm: &mut Vm, proto: ObjRef) {
             return rejected(vm, "InvalidStateError", "the registration has no worker");
         };
         let Ok(script) = Url::parse(&script) else { return rejected(vm, "TypeError", "bad script URL") };
-        let client = match h.sw.borrow().client.clone() {
-            Some(c) => c,
-            None => ensure_client(&h),
-        };
+        let client = ensure_client(&h);
         let (p, resolve, reject) = new_promise(vm);
         let job = next_id();
         h.sw.borrow_mut().jobs.insert(job, (resolve, reject));
@@ -1375,16 +1395,18 @@ pub fn setup_service_worker(vm: &mut Vm, proto: ObjRef) {
         let transfer = crate::worker::transfer_arg(vm, &c.arg(1))?;
         let data = vm.structured_serialize(&c.arg(0), &transfer)?;
         let h = host(vm)?;
-        let client = match h.sw.borrow().client.clone() {
-            Some(c) => c,
-            None => ensure_client(&h),
-        };
-        let from = {
+        let own = h.sw.borrow().own.as_ref().map(|o| o.worker);
+        let from = if own.is_some() {
+            lock().worker_info(own).map(Poster::Worker)
+        } else {
+            let client = ensure_client(&h);
             let m = lock();
-            m.clients.iter().find(|c| c.id == client).map(|c| ClientInfo {
-                id: c.id.clone(),
-                url: h.url.borrow().href(),
-                frame_type: c.frame_type,
+            m.clients.iter().find(|c| c.id == client).map(|c| {
+                Poster::Client(ClientInfo {
+                    id: c.id.clone(),
+                    url: h.url.borrow().href(),
+                    frame_type: c.frame_type,
+                })
             })
         };
         if let Some(from) = from {
@@ -1400,7 +1422,8 @@ pub fn setup_service_worker(vm: &mut Vm, proto: ObjRef) {
 fn deliver(worker: u64, msg: ToSw) -> bool {
     let mut m = lock();
     let Some(w) = m.worker_mut(worker) else { return false };
-    if w.state == State::Redundant || w.state == State::Parsed {
+    // One that isn't installed yet gets messages only while it runs (from itself, so far).
+    if w.state == State::Redundant || w.state == State::Parsed && w.running.is_none() {
         return false;
     }
     if let Some(tx) = &w.running {
@@ -1571,15 +1594,7 @@ fn handle(vm: &mut Vm, h: &Rc<Host>, m: ToClient) -> JsResult<()> {
             check_ready(vm, h);
         }
         ToClient::WorkerState(info) => {
-            let o = h.sw.borrow().workers.get(&info.id).copied();
-            if let Some(o) = o {
-                if let Some(ho) = vm.host_obj_mut(o) {
-                    if let Some(s) = ho.slots.get_mut(1) {
-                        *s = js(info.state.as_str());
-                    }
-                }
-                crate::events::fire(vm, h, Value::Object(o), "statechange", false, false)?;
-            }
+            worker_state(vm, h, &info)?;
             if h.sw.borrow().controller.as_ref().is_some_and(|c| c.id == info.id) {
                 if let Some(c) = h.sw.borrow_mut().controller.as_mut() {
                     c.state = info.state;
@@ -1956,6 +1971,7 @@ fn run_thread(s: Start) {
         if !installed {
             return;
         }
+        thread.own_state();
         if let Some(o) = thread.w.host.sw.borrow_mut().own.as_mut() {
             o.fetching = false;
         }
@@ -2010,6 +2026,18 @@ impl Thread {
             ToSw::Wake => true,
             ToSw::Terminate => false,
         }
+    }
+
+    /// Show this worker's own global its new state.
+    fn own_state(&mut self) {
+        let info = lock().worker_info(Some(self.worker));
+        let h = self.w.host.clone();
+        self.w.vm.terminated = false;
+        self.w.vm.fuel = Some(crate::SCRIPT_FUEL);
+        if let Some(Err(e)) = info.map(|i| worker_state(&mut self.w.vm, &h, &i)) {
+            crate::events::report_exception(&mut self.w.vm, e);
+        }
+        self.w.vm.run_jobs();
     }
 
     fn activating(&self) -> bool {
@@ -2109,6 +2137,7 @@ impl Thread {
             let key = m.reg(reg).map(|r| r.key.clone()).unwrap_or_default();
             m.broadcast(&key, || ToClient::UpdateFound(reg));
         }
+        self.own_state();
         let ok = self.extendable(C::InstallEvent, "install");
         let mut m = lock();
         if !ok || m.reg(reg).is_none_or(|r| r.installing != Some(self.worker)) {
@@ -2199,18 +2228,23 @@ impl Thread {
                 c.link.send(ToClient::Controller(info.clone()));
             }
         }
+        self.own_state();
         self.extendable(C::ExtendableEvent, "activate");
         lock().set_state(self.worker, State::Activated);
+        self.own_state();
     }
 
-    /// A message from a client: an ExtendableMessageEvent (§4.7) whose source is a Client.
-    fn message(&mut self, data: Serialized, from: ClientInfo) {
+    /// A message: an ExtendableMessageEvent (§4.7) whose source is a Client or a ServiceWorker.
+    fn message(&mut self, data: Serialized, from: Poster) {
         let h = self.w.host.clone();
         let vm = &mut self.w.vm;
         vm.terminated = false;
         vm.fuel = Some(crate::SCRIPT_FUEL);
-        let source = client_object(vm, &h, &from);
-        let origin = Url::parse(&from.url).map(|u| u.origin().serialize()).unwrap_or_default();
+        let (source, url) = match &from {
+            Poster::Client(c) => (client_object(vm, &h, c), &c.url),
+            Poster::Worker(w) => (worker_object(vm, &h, w), &w.script_url),
+        };
+        let origin = Url::parse(url).map(|u| u.origin().serialize()).unwrap_or_default();
         let g = h.window.get().map_or(Value::Undefined, Value::Object);
         let (ty, data, ports) = match vm.structured_deserialize_with_transfer(data) {
             Ok((d, p)) => ("message", d, p),
@@ -2218,7 +2252,7 @@ impl Thread {
         };
         let e = crate::events::trusted_event(vm, &h, C::ExtendableMessageEvent, ty, false, false);
         crate::events::set_field(vm, e, "data", data);
-        crate::events::set_field(vm, e, "origin", js(&origin));
+        crate::worker::set_event_origin(vm, e, &origin);
         crate::events::set_field(vm, e, "lastEventId", js(""));
         crate::events::set_field(vm, e, "source", source);
         let ports = crate::worker::message_ports(vm, ports);

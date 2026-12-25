@@ -337,6 +337,7 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         }
         Reflect::NullToEmpty if matches!(c.arg(0), Value::Null) => Some(String::new()),
         Reflect::Positive(d) | Reflect::PositiveFallback(d) => {
+            this_node(vm, &c.this, C::Element)?;
             let x = vm.to_uint32(&c.arg(0))?;
             if x == 0 {
                 if matches!(kind, Reflect::Positive(_)) {
@@ -348,6 +349,7 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
             }
         }
         Reflect::NonNeg => {
+            this_node(vm, &c.this, C::Element)?;
             let x = vm.to_int32(&c.arg(0))?;
             if x < 0 {
                 return crate::exception::throw(vm, "IndexSizeError", "the value can't be negative");
@@ -451,7 +453,7 @@ pub fn setup_document_reflection(vm: &mut Vm, proto: ObjRef) {
 /// on HTML, SVG and MathML elements.
 pub fn setup_html_or_svg_element(vm: &mut Vm, proto: ObjRef) {
     reflect(vm, proto, "autofocus", "autofocus", Reflect::Bool);
-    reflect(vm, proto, "nonce", "nonce", Reflect::Str);
+    crate::nonce::setup(vm, proto);
     attr(
         vm,
         proto,
@@ -1219,14 +1221,41 @@ fn hyperlink_url(
     vm: &mut Vm,
     c: &NativeCall,
 ) -> JsResult<(std::rc::Rc<Host>, NodeRef, Option<bb_url::Url>, Option<String>)> {
-    let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
-    let (href, encoding) =
-        with_doc(vm, &h, n.doc, |d| (d.attr(n.id, "href").map(str::to_string), d.encoding))?;
-    let base = base_url(&h, n.doc);
+    let (h, n) = this_node(vm, &c.this, C::Element)?;
+    if !with_doc(vm, &h, n.doc, |d| is_hyperlink(d, n.id))? {
+        return vm.type_error("Illegal invocation: not a hyperlink element");
+    }
+    let (url, href) = link_url(vm, &h, n)?;
+    Ok((h, n, url, href))
+}
+
+/// Whether `n` is an element with HyperlinkElementUtils: an HTML `a` or `area`, or an SVG or
+/// MathML `a`.
+pub(crate) fn is_hyperlink(d: &bb_dom::Document, n: bb_dom::NodeId) -> bool {
+    use bb_dom::Namespace;
+    d.element(n).is_some_and(|e| match e.ns {
+        Namespace::Html => matches!(e.name.as_str(), "a" | "area"),
+        Namespace::Svg | Namespace::MathMl => e.name == "a",
+        _ => false,
+    })
+}
+
+/// A hyperlink element's `href` attribute (SVG 2 §16.1.2: an SVG one's `xlink:href` when it
+/// has no `href`).
+pub(crate) fn link_href(d: &bb_dom::Document, n: bb_dom::NodeId) -> Option<&str> {
+    let e = d.element(n)?;
+    let xlink = || e.attr_ns(bb_dom::Namespace::XLink, "href").filter(|_| e.ns == bb_dom::Namespace::Svg);
+    e.attr("href").or_else(xlink)
+}
+
+/// Hyperlink element `n`'s URL and `href` attribute.
+pub(crate) fn link_url(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<(Option<bb_url::Url>, Option<String>)> {
+    let (href, encoding) = with_doc(vm, h, n.doc, |d| (link_href(d, n.id).map(str::to_string), d.encoding))?;
+    let base = base_url(h, n.doc);
     let url = href
         .as_deref()
         .and_then(|v| bb_url::Url::parse_with_base_and_encoding(v, Some(&base), encoding).ok());
-    Ok((h, n, url, href))
+    Ok((url, href))
 }
 
 fn hyperlink_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
@@ -1292,13 +1321,24 @@ fn hyperlink_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     Ok(Value::Undefined)
 }
 
-fn setup_hyperlink_utils(vm: &mut Vm, proto: ObjRef) {
-    for part in
-        ["href", "protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "hash"]
+pub(crate) fn setup_hyperlink_utils(vm: &mut Vm, proto: ObjRef) {
+    for part in ["protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "hash"]
     {
         attr_with(vm, proto, part, hyperlink_get, Some(hyperlink_set), vec![js(part)]);
     }
     attr_with(vm, proto, "origin", hyperlink_get, None, vec![js("origin")]);
+    reflect(vm, proto, "hreflang", "hreflang", Reflect::Str);
+    reflect(vm, proto, "type", "type", Reflect::Str);
+}
+
+/// `href` of a hyperlink element whose attribute it is.
+pub(crate) fn setup_href(vm: &mut Vm, proto: ObjRef) {
+    attr_with(vm, proto, "href", hyperlink_get, Some(hyperlink_set), vec![js("href")]);
+}
+
+/// `href` and the stringifier (HTMLHyperlinkElementUtils).
+fn setup_html_hyperlink_utils(vm: &mut Vm, proto: ObjRef) {
+    setup_href(vm, proto);
     let f = bb_js::vm::realm::native_with(vm, "toString", 0, hyperlink_get, false, vec![js("href")]);
     vm.heap.obj_mut(proto).props.insert(
         PropKey::lit("toString"),
@@ -1326,8 +1366,9 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
     match c {
         C::HTMLAnchorElement | C::HTMLAreaElement => {
             crate::collections::setup_rel_list(vm, proto);
+            setup_html_hyperlink_utils(vm, proto);
             setup_hyperlink_utils(vm, proto);
-            s(vm, &["target", "download", "ping", "rel", "hreflang", "type", "referrerPolicy"]);
+            s(vm, &["target", "download", "ping", "rel", "referrerPolicy"]);
             if c == C::HTMLAreaElement {
                 s(vm, &["alt", "coords", "shape"]);
             }
@@ -1364,6 +1405,9 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "src", "src", Url);
             s(vm, &["type", "charset", "crossOrigin", "integrity", "referrerPolicy", "event"]);
             reflect(vm, proto, "htmlFor", "for", Str);
+            // Trusted Types §4.1 gives the interface its own of these.
+            attr(vm, proto, "innerText", inner_text_get, Some(inner_text_set));
+            attr(vm, proto, "textContent", crate::dom::text_content_get, Some(crate::dom::text_content_set));
             // HTML §4.12.1 async: true when "force async" is or the attribute is present; the
             // setter clears "force async".
             attr(
@@ -1393,10 +1437,8 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             crate::collections::setup_rel_list(vm, proto);
             crate::preload::setup_as(vm, proto);
             reflect(vm, proto, "href", "href", Url);
-            s(
-                vm,
-                &["rel", "media", "hreflang", "type", "crossOrigin", "integrity", "referrerPolicy", "sizes"],
-            );
+            s(vm, &["rel", "media", "hreflang", "type", "crossOrigin", "integrity", "referrerPolicy"]);
+            crate::collections::setup_sizes(vm, proto);
             reflect(vm, proto, "disabled", "disabled", Bool);
             attr(vm, proto, "sheet", crate::cssom::owner_sheet, None);
         }
@@ -1915,7 +1957,12 @@ fn setup_more_reflection(vm: &mut Vm, c: C, proto: ObjRef) {
         C::HTMLTrackElement => &[("kind", "kind", Enum(TRACK_KIND))],
         C::HTMLUListElement => &[("type", "type", Str)],
         C::HTMLMediaElement => {
-            &[("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)), ("preload", "preload", Enum(PRELOAD))]
+            // No media resource is ever fetched, so `loading="lazy"` has nothing to put off.
+            &[
+                ("crossOrigin", "crossorigin", Enum(CROSS_ORIGIN)),
+                ("preload", "preload", Enum(PRELOAD)),
+                ("loading", "loading", Enum(LOADING)),
+            ]
         }
         _ => &[],
     };

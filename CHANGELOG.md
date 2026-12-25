@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/browsers/origin/api/` and `content-security-policy/nonce-hiding/`;
+  `bb-webapi`'s `origin` test covers origins, SVG and MathML links, nonces and enumerated
+  ARIA attributes, and `bb-css`'s `color` tests CSS Color 4 and 5's functions.
 - WPT now covers `subresource-integrity/`; `bb-engine`'s `sheet_integrity` test covers style
   sheets and scripts changed on their way or not shared by their origin, and
   integrity policies with their reports, and `bb-webapi`'s
@@ -147,6 +150,21 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CSS Color 4 and 5: `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` with its colour
+  spaces, relative colours (`rgb(from …)`), `color-mix()` and `contrast-color()`. Colours
+  are painted in sRGB, and computed styles hold them as 8-bit sRGB.
+- The Origin interface (HTML §7.1.1): `new Origin()`, `Origin.from()` (URLs, windows, workers'
+  global objects, links and posted messages), `isSameOrigin()` and `isSameSite()`.
+- SVGAElement, SVGGraphicsElement, SVGAnimatedString and MathMLAnchorElement: links in SVG
+  and MathML have `href` and the URL's parts.
+- `nonce` (HTML §3.2.6.4): the IDL attribute has its own value, and in documents with a
+  Content-Security-Policy header the content attribute is emptied, so style sheets can't
+  read it.
+- Colour inputs' `alpha` and `colorspace` attributes, and any CSS colour as their value.
+- Enumerated ARIA attributes reflect their canonical keywords (`el.ariaBusy = 'TRUE'` reads
+  back as `true`).
+- `reportError()`, `HTMLLinkElement.sizes` as a DOMTokenList, media elements' `loading`,
+  `DataTransfer.setDragImage()`, and `requestAnimationFrame()` in dedicated workers.
 - `Integrity-Policy` and `Integrity-Policy-Report-Only`: a page can refuse scripts and style
   sheets without `integrity`, or have them reported.
 - Signature-based integrity: `integrity="ed25519-…"` takes only scripts, style sheets and
@@ -1175,6 +1193,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Worker global scopes' members are on WorkerGlobalScope and its subclasses' prototypes, with
+  brand checks, and `self.location` and `self.navigator` are WorkerLocation and
+  WorkerNavigator objects.
+- `click()` and synthetic clicks on links follow `target` (and `<base target>`) into existing
+  windows and frames, and work on SVG and MathML links; a disconnected `<area>` isn't
+  followed.
+- A service worker's `self.serviceWorker` goes through its states, and messages it posts to
+  itself arrive, also while it starts, with it as their source.
+- A service worker that updated or posted to its registration before being a client itself
+  ended its thread with a panic.
+- `convertToBlob()` and `customElements.whenDefined()` called on something else return a
+  rejected promise instead of throwing.
 - A `<style blocking=render>` with `@import`s that a script inserts in the head always blocks
   rendering: its imports' fetches started late, so half the time it didn't.
 - Resource Timing reports a response the server confirmed with 304 as the cache's

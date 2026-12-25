@@ -301,7 +301,7 @@ fn handle(vm: &mut Vm, h: &Host, i: usize, report: Report) -> JsResult<()> {
             if state != CLOSED {
                 let e = crate::events::trusted_event(vm, h, C::MessageEvent, &ty, false, false);
                 crate::events::set_field(vm, e, "data", js(&data));
-                crate::events::set_field(vm, e, "origin", js(&origin));
+                crate::worker::set_event_origin(vm, e, &origin);
                 crate::events::set_field(vm, e, "lastEventId", js(&last_event_id));
                 crate::events::set_field(vm, e, "source", Value::Null);
                 let ports = crate::worker::frozen_ports(vm, Vec::new());

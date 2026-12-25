@@ -100,23 +100,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     }
     attr(vm, g, "devicePixelRatio", |_, _| Ok(Value::Number(1.0)), None);
     op(vm, g, "postMessage", 1, crate::worker::window_post_message);
-    op(vm, g, "requestAnimationFrame", 1, |vm, c| {
-        let f = c.arg(0);
-        if !vm.is_callable(&f) {
-            return vm.type_error("requestAnimationFrame needs a function");
-        }
-        let h = host(vm)?;
-        let id = h.next_timer.get();
-        h.next_timer.set(id + 1);
-        h.frame_callbacks.borrow_mut().push((id, f));
-        Ok(Value::Number(id as f64))
-    });
-    op(vm, g, "cancelAnimationFrame", 1, |vm, c| {
-        let id = vm.to_uint32(&c.arg(0))?;
-        let h = host(vm)?;
-        h.frame_callbacks.borrow_mut().retain(|x| x.0 != id);
-        Ok(Value::Undefined)
-    });
+    setup_animation_frames(vm, g);
     op(vm, g, "alert", 0, |vm, c| {
         let m = if c.args.is_empty() { String::new() } else { rstr(vm, &c.arg(0))? };
         let h = host(vm)?;
@@ -161,12 +145,33 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
             bb_js::vm::heap::Prop::data(Value::Object(f), true, false, true),
         );
     }
-    setup_global_scope(vm, g);
+    setup_global_scope(vm, g, g);
     if let Ok(h) = host(vm) {
         crate::perf::install_window(vm, &h);
     }
     shape_window_attributes(vm, g);
-    brand_check_window_members(vm, g);
+    brand_check_global_members(vm, g, WINDOW_OPERATIONS);
+}
+
+/// The AnimationFrameProvider mixin (HTML §8.12) of a Window or DedicatedWorkerGlobalScope.
+pub fn setup_animation_frames(vm: &mut Vm, g: ObjRef) {
+    op(vm, g, "requestAnimationFrame", 1, |vm, c| {
+        let f = c.arg(0);
+        if !vm.is_callable(&f) {
+            return vm.type_error("requestAnimationFrame needs a function");
+        }
+        let h = host(vm)?;
+        let id = h.next_timer.get();
+        h.next_timer.set(id + 1);
+        h.frame_callbacks.borrow_mut().push((id, f));
+        Ok(Value::Number(id as f64))
+    });
+    op(vm, g, "cancelAnimationFrame", 1, |vm, c| {
+        let id = vm.to_uint32(&c.arg(0))?;
+        let h = host(vm)?;
+        h.frame_callbacks.borrow_mut().retain(|x| x.0 != id);
+        Ok(Value::Undefined)
+    });
 }
 
 /// The Window interface's own operations (HTML §7.2, CSSOM View §4, the obsolete §16.2):
@@ -197,12 +202,48 @@ const WINDOW_OPERATIONS: &[&str] = &[
     "getSelection",
 ];
 
-/// WebIDL §3.7.6–7: a Window attribute's getter and setter and a Window operation throw a
-/// TypeError when `this` isn't a Window (undefined and null mean the current global, as for
+/// The operations of the worker global scopes (HTML §10.2.1, §8.1.7).
+const WORKER_OPERATIONS: &[&str] = &[
+    "importScripts",
+    "close",
+    "postMessage",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "skipWaiting",
+    "reportError",
+    "setTimeout",
+    "setInterval",
+    "clearTimeout",
+    "clearInterval",
+    "queueMicrotask",
+    "btoa",
+    "atob",
+    "fetch",
+    "structuredClone",
+    "createImageBitmap",
+];
+
+/// The shapes and receiver checks of a worker's global object `g` and of
+/// WorkerGlobalScope.prototype, whose chains are immutable (WebIDL §3.7.3).
+pub fn finish_worker_scope(vm: &mut Vm, g: ObjRef, common: ObjRef) {
+    replaceable_attributes(vm, g, &["name"]);
+    replaceable_attributes(vm, common, &["origin", "performance"]);
+    for o in [g, common] {
+        brand_check_global_members(vm, o, WORKER_OPERATIONS);
+    }
+    let mut next = Some(g);
+    while let Some(o) = next.filter(|&o| o != vm.realm.object_proto) {
+        vm.heap.obj_mut(o).immutable_proto = true;
+        next = vm.heap.obj(o).proto;
+    }
+}
+
+/// WebIDL §3.7.6–7: a global's attribute's getter and setter and its operations throw a
+/// TypeError when `this` isn't a global object (undefined and null mean the current global, as for
 /// any [Global] interface). Each member is wrapped by a native that checks `this` and then
 /// runs the member's own function in place, so its callee slots and caller realm are the
 /// same as before.
-fn brand_check_window_members(vm: &mut Vm, g: ObjRef) {
+fn brand_check_global_members(vm: &mut Vm, g: ObjRef, operations: &[&str]) {
     use bb_js::vm::heap::Slot;
     let keys: Vec<PropKey> = vm.heap.obj(g).props.keys();
     for key in keys {
@@ -216,7 +257,7 @@ fn brand_check_window_members(vm: &mut Vm, g: ObjRef) {
                 }
             }
             Slot::Data(Value::Object(f)) => {
-                let is_op = WINDOW_OPERATIONS.iter().any(|n| key == PropKey::named(n));
+                let is_op = operations.iter().any(|n| key == PropKey::named(n));
                 if is_op {
                     let w = window_checked(vm, f);
                     if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&key) {
@@ -269,7 +310,17 @@ fn run_window_checked(vm: &mut Vm, c: NativeCall) -> R {
         _ => false,
     };
     if !ok {
-        return vm.type_error("Illegal invocation: not a Window");
+        // The operations that return promises.
+        let name = vm.heap.obj(f).props.get(&PropKey::lit("name")).map(|p| p.slot.clone());
+        if let Some(bb_js::vm::heap::Slot::Data(Value::String(name))) = name {
+            if ["fetch", "createImageBitmap", "skipWaiting"]
+                .iter()
+                .any(|n| name.iter().copied().eq(n.encode_utf16()))
+            {
+                return crate::idl::rejected_this(vm, "global object");
+            }
+        }
+        return vm.type_error("Illegal invocation: not a global object");
     }
     let bb_js::vm::heap::Kind::Native(n) = &vm.heap.obj(f).kind else { return Ok(Value::Undefined) };
     let (nf, min_args) = (n.f, n.min_args);
@@ -314,8 +365,20 @@ const REPLACEABLE: &[&str] = &[
 /// [Replaceable] ones get a setter that defines an own data property, readonly ones
 /// (navigator) none, and [LegacyUnforgeable] ones are non-configurable.
 fn shape_window_attributes(vm: &mut Vm, g: ObjRef) {
+    replaceable_attributes(vm, g, REPLACEABLE);
+    replaceable_attributes(vm, g, &["navigator"]);
+    for name in ["window", "document", "location", "top"] {
+        if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::named(name)) {
+            p.configurable = false;
+        }
+    }
+}
+
+/// Make each of `g`'s properties `names` an accessor with a [Replaceable] setter (but
+/// `navigator`, which is readonly).
+fn replaceable_attributes(vm: &mut Vm, g: ObjRef, names: &[&str]) {
     use bb_js::vm::heap::{Prop, Slot};
-    for name in REPLACEABLE.iter().chain(["navigator"].iter()) {
+    for name in names {
         let key = PropKey::named(name);
         let Some(prop) = vm.heap.obj(g).props.get(&key).map(|p| (p.slot.clone(), p.enumerable)) else {
             continue;
@@ -351,11 +414,6 @@ fn shape_window_attributes(vm: &mut Vm, g: ObjRef) {
                 configurable: true,
             },
         );
-    }
-    for name in ["window", "document", "location", "top"] {
-        if let Some(p) = vm.heap.obj_mut(g).props.get_mut(&PropKey::named(name)) {
-            p.configurable = false;
-        }
     }
 }
 
@@ -425,17 +483,19 @@ fn install_external(vm: &mut Vm, g: ObjRef) {
 }
 
 /// The WindowOrWorkerGlobalScope members (HTML §8.1.7): timers, microtasks, base64,
-/// fetch, crypto, structuredClone, console and performance, on global `g`.
-pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
+/// fetch, crypto, structuredClone and performance, on `on`: the Window `g` itself, or in a
+/// worker WorkerGlobalScope.prototype, as only the most derived interface is [Global]
+/// (WebIDL §3.7.1). Namespaces and interface objects are the global object's.
+pub fn setup_global_scope(vm: &mut Vm, g: ObjRef, on: ObjRef) {
     crate::streams::setup(vm, g);
-    crate::cache::install(vm, g);
-    crate::idb::install(vm, g);
+    crate::cache::install(vm, on);
+    crate::idb::install(vm, on);
     // HTML §8.1.3.1: cross-origin isolation (COOP and COEP) isn't supported, so no global
     // is cross-origin isolated.
-    attr(vm, g, "crossOriginIsolated", |_, _| Ok(Value::Bool(false)), None);
+    attr(vm, on, "crossOriginIsolated", |_, _| Ok(Value::Bool(false)), None);
     attr(
         vm,
-        g,
+        on,
         "isSecureContext",
         |vm, _| {
             let h = host(vm)?;
@@ -446,7 +506,7 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
     );
     attr(
         vm,
-        g,
+        on,
         "origin",
         |vm, _| {
             // HTML §8.1.7 origin: the global's settings object's origin (an initial
@@ -457,17 +517,17 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
         },
         None,
     );
-    op(vm, g, "setTimeout", 1, |vm, c| set_timer(vm, &c, false));
-    op(vm, g, "setInterval", 1, |vm, c| set_timer(vm, &c, true));
+    op(vm, on, "setTimeout", 1, |vm, c| set_timer(vm, &c, false));
+    op(vm, on, "setInterval", 1, |vm, c| set_timer(vm, &c, true));
     for name in ["clearTimeout", "clearInterval"] {
-        op(vm, g, name, 0, |vm, c| {
+        op(vm, on, name, 0, |vm, c| {
             let id = vm.to_int32(&c.arg(0))?;
             let h = host(vm)?;
             h.timers.borrow_mut().retain(|t| t.id as i32 != id);
             Ok(Value::Undefined)
         });
     }
-    op(vm, g, "queueMicrotask", 1, |vm, c| {
+    op(vm, on, "queueMicrotask", 1, |vm, c| {
         let f = c.arg(0);
         if !vm.is_callable(&f) {
             return vm.type_error("queueMicrotask needs a function");
@@ -475,7 +535,12 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
         vm.enqueue_microtask(f);
         Ok(Value::Undefined)
     });
-    op(vm, g, "btoa", 1, |vm, c| {
+    // HTML §8.1.4.6 reportError(e).
+    op(vm, on, "reportError", 1, |vm, c| {
+        crate::events::report_exception(vm, c.arg(0));
+        Ok(Value::Undefined)
+    });
+    op(vm, on, "btoa", 1, |vm, c| {
         let s = vm.to_string(&c.arg(0))?;
         if s.iter().any(|&u| u > 0xFF) {
             return throw(vm, "InvalidCharacterError", "btoa: a character is outside Latin-1");
@@ -483,26 +548,20 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef) {
         let bytes: Vec<u8> = s.iter().map(|&u| u as u8).collect();
         Ok(js(&base64_encode(&bytes)))
     });
-    op(vm, g, "atob", 1, |vm, c| {
+    op(vm, on, "atob", 1, |vm, c| {
         let s = rstr(vm, &c.arg(0))?;
         match base64_decode(&s) {
             Some(b) => Ok(Value::String(b.into_iter().map(u16::from).collect::<Vec<u16>>().into())),
             None => throw(vm, "InvalidCharacterError", "atob: not valid base64"),
         }
     });
-    op(vm, g, "fetch", 1, crate::net::fetch);
-    op(vm, g, "structuredClone", 1, crate::worker::structured_clone);
-    op(vm, g, "createImageBitmap", 1, crate::canvas::create_image_bitmap);
+    op(vm, on, "fetch", 1, crate::net::fetch);
+    op(vm, on, "structuredClone", 1, crate::worker::structured_clone);
+    op(vm, on, "createImageBitmap", 1, crate::canvas::create_image_bitmap);
     install_console(vm, g);
-    install_performance(vm, g);
     if let Ok(h) = host(vm) {
-        crate::blob::install_crypto(vm, &h);
-    }
-}
-
-fn install_performance(vm: &mut Vm, g: ObjRef) {
-    if let Ok(h) = host(vm) {
-        crate::perf::install(vm, &h, g);
+        crate::perf::install(vm, &h, on);
+        crate::blob::install_crypto(vm, &h, on);
     }
 }
 

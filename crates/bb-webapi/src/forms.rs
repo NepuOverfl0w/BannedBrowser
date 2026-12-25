@@ -786,6 +786,7 @@ pub fn setup_options_collection(vm: &mut Vm, proto: ObjRef) {
         options_add(vm, &h, n, &c)
     });
     op(vm, proto, "remove", 1, |vm, c| {
+        crate::idl::require(vm, &c, 1)?;
         let (h, n) = options_select(vm, &c)?;
         options_remove(vm, &h, n, &c.arg(0))
     });

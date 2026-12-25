@@ -63,6 +63,9 @@ impl Policy {
 pub struct Policies {
     enforced: Policy,
     report_only: Policy,
+    /// Whether a Content-Security-Policy came with the response. It isn't enforced, but it
+    /// hides nonces (HTML §3.2.6.4).
+    pub(crate) header_csp: bool,
 }
 
 impl Policies {
@@ -71,11 +74,13 @@ impl Policies {
         Policies {
             enforced: Policy::parse(headers, "integrity-policy"),
             report_only: Policy::parse(headers, "integrity-policy-report-only"),
+            header_csp: headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("content-security-policy")),
         }
     }
 
+    /// Whether no integrity policy could be about a request.
     pub fn is_empty(&self) -> bool {
-        *self == Policies::default()
+        self.enforced == Policy::default() && self.report_only == Policy::default()
     }
 
     /// Whether a request to `url` is one the policies are about (§3.8.2 steps 2-4): not one
@@ -96,7 +101,12 @@ impl Policies {
 
 /// Those of a response's headers that [`declare`] reads.
 pub fn headers(headers: &[(String, String)]) -> Vec<(String, String)> {
-    let names = ["integrity-policy", "integrity-policy-report-only", "reporting-endpoints"];
+    let names = [
+        "integrity-policy",
+        "integrity-policy-report-only",
+        "reporting-endpoints",
+        "content-security-policy",
+    ];
     headers.iter().filter(|(k, _)| names.iter().any(|n| k.eq_ignore_ascii_case(n))).cloned().collect()
 }
 

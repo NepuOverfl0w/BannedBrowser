@@ -461,10 +461,12 @@ fn parsed(vm: &mut Vm, h: &Host, doc: u32, target: NodeId, before: usize, run_sc
         h.started_scripts.borrow_mut().extend(scripts);
     }
     h.mark_doc_dirty(doc);
+    let mut placed = Vec::new();
     if doc == h.main() {
         // Event handler attributes and image requests, for the nodes that were inserted (not
         // ones the sanitizer removed, which were never in the tree, HTML §13.2.6.1).
-        let (placed, end): (Vec<NodeId>, usize) = match h.docs.try_borrow() {
+        let end;
+        (placed, end) = match h.docs.try_borrow() {
             Ok(docs) => {
                 let d = &docs[doc as usize];
                 let root = top(d, target);
@@ -506,6 +508,9 @@ fn parsed(vm: &mut Vm, h: &Host, doc: u32, target: NodeId, before: usize, run_sc
         crate::loader::parsed_frames(vm, h, before);
     }
     crate::ce::parsed(vm, h, doc, before);
+    if let Err(e) = crate::nonce::connected(vm, h, &placed, false) {
+        crate::events::report_exception(vm, e);
+    }
     crate::internals::forms_changed(vm, h, doc);
 }
 

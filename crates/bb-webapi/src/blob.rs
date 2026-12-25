@@ -1292,13 +1292,12 @@ pub fn setup_crypto(vm: &mut Vm, proto: ObjRef) {
 }
 
 /// The `crypto` attribute of the Window (one Crypto object).
-pub fn install_crypto(vm: &mut Vm, h: &Host) {
+pub fn install_crypto(vm: &mut Vm, h: &Host, on: ObjRef) {
     let o = vm.new_host_object(Some(h.proto(C::Crypto)), C::Crypto as u32, 0, false);
     h.misc.borrow_mut().insert("crypto", o);
-    let g = vm.realm.global;
     attr(
         vm,
-        g,
+        on,
         "crypto",
         |vm, _c| {
             let h = host(vm)?;

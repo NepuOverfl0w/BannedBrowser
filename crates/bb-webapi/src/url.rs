@@ -36,7 +36,7 @@ fn obj_of(vm: &mut Vm, v: &Value, iface: C) -> JsResult<ObjRef> {
     }
 }
 
-fn url_of(vm: &mut Vm, o: ObjRef) -> JsResult<Url> {
+pub(crate) fn url_of(vm: &mut Vm, o: ObjRef) -> JsResult<Url> {
     let href = rstr(vm, &slot(vm, o, 0))?;
     match Url::parse(&href) {
         Ok(u) => Ok(u),
