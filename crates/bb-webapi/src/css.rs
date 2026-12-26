@@ -21,6 +21,13 @@ type R = JsResult<Value>;
 /// The CSS properties CSSStyleDeclaration exposes as attributes (CSSOM §6.7: camel-cased,
 /// dashed and, for `-webkit-` ones, webkit-cased).
 const PROPERTIES: &[&str] = &[
+    "-webkit-appearance",
+    "-webkit-box-shadow",
+    "-webkit-filter",
+    "-webkit-text-size-adjust",
+    "-webkit-transform",
+    "-webkit-transition",
+    "-webkit-user-select",
     "align-content",
     "align-items",
     "align-self",
@@ -52,6 +59,8 @@ const PROPERTIES: &[&str] = &[
     "block-size",
     "border",
     "border-block",
+    "border-block-end",
+    "border-block-start",
     "border-bottom",
     "border-bottom-color",
     "border-bottom-left-radius",
@@ -62,6 +71,8 @@ const PROPERTIES: &[&str] = &[
     "border-color",
     "border-image",
     "border-inline",
+    "border-inline-end",
+    "border-inline-start",
     "border-left",
     "border-left-color",
     "border-left-style",
@@ -145,6 +156,12 @@ const PROPERTIES: &[&str] = &[
     "image-rendering",
     "inline-size",
     "inset",
+    "inset-block",
+    "inset-block-end",
+    "inset-block-start",
+    "inset-inline",
+    "inset-inline-end",
+    "inset-inline-start",
     "isolation",
     "justify-content",
     "justify-items",
@@ -159,8 +176,12 @@ const PROPERTIES: &[&str] = &[
     "list-style-type",
     "margin",
     "margin-block",
+    "margin-block-end",
+    "margin-block-start",
     "margin-bottom",
     "margin-inline",
+    "margin-inline-end",
+    "margin-inline-start",
     "margin-left",
     "margin-right",
     "margin-top",
@@ -190,8 +211,12 @@ const PROPERTIES: &[&str] = &[
     "overscroll-behavior",
     "padding",
     "padding-block",
+    "padding-block-end",
+    "padding-block-start",
     "padding-bottom",
     "padding-inline",
+    "padding-inline-end",
+    "padding-inline-start",
     "padding-left",
     "padding-right",
     "padding-top",
@@ -244,13 +269,6 @@ const PROPERTIES: &[&str] = &[
     "word-wrap",
     "writing-mode",
     "z-index",
-    "-webkit-appearance",
-    "-webkit-filter",
-    "-webkit-transform",
-    "-webkit-transition",
-    "-webkit-user-select",
-    "-webkit-box-shadow",
-    "-webkit-text-size-adjust",
 ];
 
 /// Legacy name aliases (CSS Cascade 4 §2.1 "legacy name alias", Compatibility Standard §5): a
@@ -272,7 +290,7 @@ fn unalias(p: String) -> String {
 }
 
 /// CSSOM §6.7 "IDL attribute to CSS property": `backgroundColor` for `background-color`.
-fn camel(p: &str) -> String {
+pub(crate) fn camel(p: &str) -> String {
     let p = p.strip_prefix('-').unwrap_or(p);
     let mut out = String::new();
     let mut up = false;
@@ -287,6 +305,42 @@ fn camel(p: &str) -> String {
         }
     }
     out
+}
+
+/// CSSOM §6.7 "IDL attribute to CSS property": the property that the camel-cased attribute
+/// `name` of CSSStyleDeclaration stands for.
+pub(crate) fn property_of_attribute(name: &str) -> Option<String> {
+    let mut p = String::new();
+    if name.starts_with("webkit") {
+        p.push('-');
+    }
+    for c in name.chars() {
+        if c.is_ascii_uppercase() {
+            p.push('-');
+        }
+        p.push(c.to_ascii_lowercase());
+    }
+    (!name.contains('-') && PROPERTIES.contains(&p.as_str())).then(|| unalias(p))
+}
+
+/// Whether element `n` has a style attribute (CSSOM §6.7.1 ElementCSSInlineStyle).
+pub(crate) fn has_style_attribute(d: &Document, n: bb_dom::NodeId) -> bool {
+    use bb_dom::Namespace as N;
+    d.element(n).is_some_and(|e| matches!(e.ns, N::Html | N::Svg | N::MathMl))
+}
+
+/// Set properties in element `n`'s style attribute, in one change.
+pub(crate) fn set_inline(vm: &mut Vm, h: &Host, n: NodeRef, set: &[(String, String)]) -> JsResult<()> {
+    let kind = CollKind::InlineStyle(n);
+    let mut ds = decls(h, &kind);
+    if set.iter().all(|(p, v)| ds.iter().any(|d| d.0 == *p && d.1 == *v && !d.2)) {
+        return Ok(());
+    }
+    for (p, v) in set {
+        ds.retain(|d| d.0 != *p);
+        ds.push((p.clone(), v.clone(), false));
+    }
+    write(vm, h, &kind, &ds)
 }
 
 /// The declarations an inline or computed style object has: (name, value, important).
@@ -602,7 +656,7 @@ fn pseudo_name(arg: &str) -> Option<String> {
 /// `:after`, `:first-line`, `:first-letter`), or a `<pseudo-element-selector>` naming a
 /// pseudo-element that getComputedStyle supports (`::part()` and `::slotted()` aren't),
 /// with nothing around it.
-fn pseudo_element_arg_ok(arg: &str) -> bool {
+pub(crate) fn pseudo_element_arg_ok(arg: &str) -> bool {
     use bb_css::parser::Cv;
     use bb_css::tokenizer::Token;
     if !arg.starts_with(':') {

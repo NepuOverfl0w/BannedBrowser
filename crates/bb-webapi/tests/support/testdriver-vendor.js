@@ -9,6 +9,9 @@
 // bb-engine). Keys send key events:
 // they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
 // Space on a button and Enter on a link or button do click it (HTML's activation by key).
+// The browser doesn't pan by touch yet, and its keys scroll what is under the pointer rather than
+// the box that has the focus: input that should do so is rejected, and its test fails instead of
+// waiting for the scrolling until it times out.
 // The other test_driver commands keep testdriver.js's "unimplemented" rejection.
 (function () {
   "use strict";
@@ -22,7 +25,8 @@
   const task = () => new Promise(resolve => setTimeout(resolve, 0));
   const BUTTON_MASK = [1, 4, 2, 8, 16];
   const state = {buttons: 0, target: null, shift: false, ctrl: false, alt: false, meta: false,
-                 lastClick: null, spaceDown: null, down: new Map(), at: {clientX: 0, clientY: 0}};
+                 lastClick: null, spaceDown: null, keysTo: null,
+                 down: new Map(), at: {clientX: 0, clientY: 0}};
 
   function modifiers() {
     return {shiftKey: state.shift, ctrlKey: state.ctrl, altKey: state.alt, metaKey: state.meta};
@@ -44,6 +48,33 @@
     return {clientX: of(r.left, r.right, view.innerWidth) + x,
             clientY: of(r.top, r.bottom, view.innerHeight) + y};
   }
+
+  // The innermost box, other than the viewport, that `target` is in and `test` holds for.
+  function scroller(target, test) {
+    for (let n = target; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode() || {}).host) {
+      const d = n.ownerDocument;
+      if (n === d.documentElement || n === d.body) {
+        break;
+      }
+      const style = d.defaultView && d.defaultView.getComputedStyle(n);
+      const scrolls = how => how === "auto" || how === "scroll";
+      if (style && (scrolls(style.overflowX) || scrolls(style.overflowY)) && test(n)) {
+        return n;
+      }
+    }
+    return null;
+  }
+
+  const room = {
+    up: n => n.scrollTop > 0,
+    down: n => n.scrollTop < n.scrollHeight - n.clientHeight,
+    left: n => n.scrollLeft > 0,
+    right: n => n.scrollLeft < n.scrollWidth - n.clientWidth,
+  };
+  const SCROLL_KEYS = {
+    ArrowUp: room.up, ArrowDown: room.down, ArrowLeft: room.left, ArrowRight: room.right,
+    PageUp: room.up, PageDown: room.down, Home: room.up, End: room.down,
+  };
 
   function pointerInit(target, button, buttons, pointerType, detail) {
     return {
@@ -258,6 +289,12 @@
     const target = keyTarget();
     const go = fire(target, "keydown", init);
     await task();
+    // (Chromium and Gecko focus the scrolling box itself.)
+    const from = state.keysTo || target;
+    if (go && SCROLL_KEYS[init.key] && !from.matches("input, textarea, select")
+        && scroller(from, SCROLL_KEYS[init.key])) {
+      throw new Error("scrolling the focused box with keys is not supported");
+    }
     if (init.key === " ") {
       state.spaceDown = go ? target : null;
     }
@@ -293,6 +330,15 @@
     if (element && typeof element.focus === "function") {
       element.focus();
     }
+    state.keysTo = element;
+    try {
+      await sendKeys(keys);
+    } finally {
+      state.keysTo = null;
+    }
+  };
+
+  async function sendKeys(keys) {
     for (const ch of keys) {
       const key = KEYS[ch] || ch;
       if (["Shift", "Control", "Alt", "Meta"].includes(key)) {
@@ -309,7 +355,7 @@
         await keyUp({Shift: "", Control: "", Alt: "", Meta: ""}[m]);
       }
     }
-  };
+  }
 
   // WebDriver Perform Actions (WebDriver §17.5), one tick at a time. The pressed buttons
   // are the session's input state, kept between action sequences.
@@ -337,6 +383,10 @@
             state.target = target;
             fire(target, "pointermove", pointerInit(target, -1, state.buttons, pointerType, 0));
             await task();
+            if (pointerType === "touch" && state.down.size
+                && scroller(target, n => Object.values(room).some(test => test(n)))) {
+              throw new Error("panning by touch is not supported");
+            }
             if (pointerType === "mouse") {
               fire(target, "mousemove", {...state.at, bubbles: true, cancelable: true, composed: true,
                                          button: 0, buttons: state.buttons});

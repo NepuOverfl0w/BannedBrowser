@@ -4,9 +4,11 @@
 pub mod calc;
 pub mod color;
 pub mod cssom;
+pub mod easing;
 pub mod media;
 pub mod parser;
 pub mod selectors;
+pub mod shorthands;
 pub mod supports;
 pub mod tokenizer;
 pub mod values;

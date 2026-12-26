@@ -413,8 +413,11 @@ fn run_steps_of(vm: &mut Vm, h: &Host, s: Scroller, m: &Motion) -> JsResult<()> 
     }
     if m.end_due.get().is_some_and(|due| due <= now) {
         m.end_due.set(None);
-        let target = wrap(vm, h, target)?;
-        crate::events::fire(vm, h, target, "scrollend", bubbles, false)?;
+        // (A listener for the scrolling may just have removed the element.)
+        if h.docs.borrow()[target.doc as usize].is_connected(id) {
+            let target = wrap(vm, h, target)?;
+            crate::events::fire(vm, h, target, "scrollend", bubbles, false)?;
+        }
     }
     if !m.moves() {
         settle(vm, h, m, false);

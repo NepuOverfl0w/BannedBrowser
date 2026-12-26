@@ -695,6 +695,7 @@ fn adopt_steps(vm: &mut Vm, h: &Host, node: NodeRef, doc: u32) -> JsResult<NodeR
     crate::ce::adopted(vm, h, &packed, node.doc, doc);
     crate::shadow::adopted(vm, h, &packed, node.doc, doc);
     h.internals.borrow_mut().remap(vm, &packed);
+    crate::animation::adopted(vm, h);
     // Static node lists (mutation records' addedNodes, …) follow too.
     let map: std::collections::HashMap<u64, u64> = packed.iter().copied().collect();
     for c in h.collections.borrow_mut().iter_mut() {

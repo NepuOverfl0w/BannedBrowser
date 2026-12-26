@@ -1508,10 +1508,9 @@ pub fn child_of(h: &Host, container: NodeId) -> Option<Rc<Host>> {
 /// HTMLIFrameElement / HTMLFrameElement contentWindow.
 pub fn content_window(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
-    if n.doc != h.main() {
-        return Ok(Value::Null);
-    }
-    match child_of(&h, n.id) {
+    // (The element can be in another window's document than its interface.)
+    let Some(w) = doc_window(&h, n.doc) else { return Ok(Value::Null) };
+    match child_of(&w, n.id) {
         Some(k) => proxy_for(vm, &h, &k),
         None => Ok(Value::Null),
     }
@@ -1533,9 +1532,8 @@ pub fn iframe_window(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<Value
 /// contentDocument: the child's document, if same origin (HTML §4.8.5).
 pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
-    if n.doc != h.main() {
-        return Ok(Value::Null);
-    }
+    // (The element can be in another window's document than its interface.)
+    let Some(h) = doc_window(&h, n.doc) else { return Ok(Value::Null) };
     match child_of(&h, n.id) {
         Some(k) if same_origin_domain(&h, &k) => {
             let realm = k.frames.borrow().realm;
@@ -1551,9 +1549,8 @@ pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
 /// (its type is image/svg+xml), else null.
 pub fn get_svg_document(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, crate::class::C::HTMLElement)?;
-    if n.doc != h.main() {
-        return Ok(Value::Null);
-    }
+    // (The element can be in another window's document than its interface.)
+    let Some(h) = doc_window(&h, n.doc) else { return Ok(Value::Null) };
     match child_of(&h, n.id) {
         Some(k) if same_origin_domain(&h, &k) => {
             let svg = k.doc_types.borrow().get(k.main() as usize).is_some_and(|t| t == "image/svg+xml");

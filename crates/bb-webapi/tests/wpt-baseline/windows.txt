@@ -261,60 +261,12 @@ css/cssom-view/cssom-view-img-attributes-001.html	test x with display false
 css/cssom-view/cssom-view-img-attributes-001.html	test x with display true
 css/cssom-view/cssom-view-img-attributes-001.html	test y with display false
 css/cssom-view/cssom-view-img-attributes-001.html	test y with display true
-css/cssom-view/element-scroll-promise-after-removal.html	*
 css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollBy promise after iframe removal
-css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollBy promise after scroller removal
-css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollIntoView promise after inner scroller removal
-css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollIntoView promise after outer scroller removal
-css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollTo promise after scroller removal
-css/cssom-view/element-scroll-promise-interruption.html	*
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollBy interrupted by a non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollBy uninterrupted by an unrelated non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollBy: interrupted by auto scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollBy: interrupted by smooth scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView interrupted by a non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView uninterrupted by an unrelated non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by auto scroll
 css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by inner scroll
 css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by outer scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by smooth scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollTo interrupted by a non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollTo uninterrupted by an unrelated non-promise scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollTo: interrupted by auto scroll
-css/cssom-view/element-scroll-promise-interruption.html	Element.scrollTo: interrupted by smooth scroll
-css/cssom-view/element-scroll-promises.html	*
-css/cssom-view/element-scroll-promises.html	Element.scroll(auto): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scroll(auto): return type
-css/cssom-view/element-scroll-promises.html	Element.scroll(instant): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scroll(instant): return type
-css/cssom-view/element-scroll-promises.html	Element.scroll(smooth): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scroll(smooth): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(auto): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(auto): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(instant): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(instant): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(smooth): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollBy(smooth): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(auto): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(auto): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(instant): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(instant): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(smooth): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollIntoView(smooth): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(auto): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(auto): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(instant): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(instant): return type
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(smooth): promise behavior
-css/cssom-view/element-scroll-promises.html	Element.scrollTo(smooth): return type
 css/cssom-view/elementFromPoint-ellipsis-in-inline-box.html	elementFromPoint-ellipsis-in-inline-box 2
-css/cssom-view/elementFromPoint-list-001.html	<li>Image Inside 1</li>
-css/cssom-view/elementFromPoint-list-001.html	<li>Image Inside 2</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Image Outside 1</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Image Outside 2</li>
-css/cssom-view/elementFromPoint-list-001.html	<li>Inside 1</li>
-css/cssom-view/elementFromPoint-list-001.html	<li>Inside 2</li>
-css/cssom-view/elementFromPoint-list-001.html	<li>Inside 3</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Outside 1</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Outside 2</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Outside 3</li>
@@ -566,7 +518,6 @@ css/cssom-view/image-x-y-zoom.html	x and y properties for image elements with cs
 css/cssom-view/image-x-y-zoom.html	x and y properties for image elements with css zoom 1
 css/cssom-view/inheritance.html	Property scroll-behavior does not inherit
 css/cssom-view/inheritance.html	Property scroll-behavior has initial value auto
-css/cssom-view/interrupt-hidden-smooth-scroll.html	Make sure the page is ready for animation.
 css/cssom-view/mouseEvent-offsetXY-svg.html	rect offsetX/Y is relative to the root svg
 css/cssom-view/mouseEvent-offsetXY-svg.html	tspan offsetX/Y is relative to the root svg
 css/cssom-view/negativeMargins.html	cssom-view - elementFromPoint and elementsFromPoint dealing with negative margins 1
@@ -600,7 +551,6 @@ css/cssom-view/range-bounding-client-rect-with-shadow-dom.html	ranges entirely i
 css/cssom-view/range-bounding-client-rect-with-shadow-dom.html	ranges in a detached tree return empty rects
 css/cssom-view/range-client-rects-surrogate-indexing.html	Range.getClientRects should correct indexing into trailing surrogates
 css/cssom-view/screen-detached-frame.html	Window.screen on detached frame
-css/cssom-view/scroll-behavior-default-css.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with default behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollBy() with auto behavior
@@ -609,7 +559,6 @@ css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior 
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollIntoView() with default behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-element.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-element.html	Set scrollLeft to element with smooth scroll-behavior
 css/cssom-view/scroll-behavior-element.html	Set scrollTop to element with smooth scroll-behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scroll() with auto behavior
@@ -620,7 +569,6 @@ css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scrol
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scrollIntoView() with default behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scrollTo() with auto behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-main-frame-root.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-main-frame-root.html	Set scrollLeft to frame with smooth scroll-behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Set scrollTop to frame with smooth scroll-behavior
 css/cssom-view/scroll-behavior-main-frame-window.html	Main frame with smooth scroll-behavior ; scroll() with auto behavior
@@ -629,18 +577,10 @@ css/cssom-view/scroll-behavior-main-frame-window.html	Main frame with smooth scr
 css/cssom-view/scroll-behavior-main-frame-window.html	Main frame with smooth scroll-behavior ; scrollBy() with default behavior
 css/cssom-view/scroll-behavior-main-frame-window.html	Main frame with smooth scroll-behavior ; scrollTo() with auto behavior
 css/cssom-view/scroll-behavior-main-frame-window.html	Main frame with smooth scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-main-frame-window.html	Make sure the page is ready for animation.
-css/cssom-view/scroll-behavior-scrollintoview-nested.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-scrollintoview-nested.html	scrollIntoView with nested elements with different scroll-behavior
-css/cssom-view/scroll-behavior-smooth-after-hiding-iframe.html	Smooth scroll finishes correctly after hiding a tab with an iframe
-css/cssom-view/scroll-behavior-smooth-navigation.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-smooth-navigation.html	Smooth scrolling while doing history navigation.
-css/cssom-view/scroll-behavior-smooth-positions.html	Make sure the page is ready for animation.
-css/cssom-view/scroll-behavior-smooth.html	*
-css/cssom-view/scroll-behavior-smooth.html	BODY element scroll-behavior should not propagate to viewport
 css/cssom-view/scroll-behavior-smooth.html	HTML element scroll-behavior should propagate to viewport
 css/cssom-view/scroll-behavior-smooth.html	scroll-behavior: smooth on DIV element
-css/cssom-view/scroll-behavior-subframe-root.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-subframe-root.html	Subframe setting scrollLeft with smooth scroll-behavior
 css/cssom-view/scroll-behavior-subframe-root.html	Subframe setting scrollTop with smooth scroll-behavior
 css/cssom-view/scroll-behavior-subframe-root.html	Subframe with smooth scroll-behavior ; scroll() with auto behavior
@@ -657,7 +597,6 @@ css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scrol
 css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scroll-behavior ; scrollBy() with default behavior
 css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scroll-behavior ; scrollTo() with auto behavior
 css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-subframe-window.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-clamp-after-transform-shrinks-overflow.html	Scroll offset is clamped when a transform animation shrinks scrollable overflow
 css/cssom-view/scroll-target-into-view-fragment-in-same-origin-subframe.html	*
 css/cssom-view/scroll-zoom.html	scroll{Width, Height}
@@ -720,7 +659,6 @@ css/cssom-view/scrollIntoView-svg-container.html	scrollIntoView on an SVG contai
 css/cssom-view/scrollIntoView-svg-shape.html	scrollIntoView on an SVG shape element, geometry
 css/cssom-view/scrollIntoView-svg-shape.html	scrollIntoView on an SVG shape element, rotated
 css/cssom-view/scrollIntoView-svg-shape.html	scrollIntoView on an SVG shape element, translated
-css/cssom-view/scrollIntoView-then-scrollBy.html	scrollIntoView() followed by a deferred scrollBy() preserves the scroll correction
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"start"})
@@ -889,30 +827,6 @@ css/cssom-view/user-scroll-interrupts-smooth-scroll.html	Aborting a smooth scrol
 css/cssom-view/visual-scrollIntoView-001.html	Element.scrollIntoView scrolls visually
 css/cssom-view/visual-scrollIntoView-002.html	Element.scrollIntoView scrolls visually to a position: fixed element with non-zero layout scroll offset
 css/cssom-view/visual-scrollIntoView-003.html	Element.scrollIntoView scrolls visually to an element in nested position: fixed elements
-css/cssom-view/window-scroll-promise-interruption.html	*
-css/cssom-view/window-scroll-promise-interruption.html	Window.scrollBy: interruption by auto scroll call
-css/cssom-view/window-scroll-promise-interruption.html	Window.scrollBy: interruption by smooth scroll call
-css/cssom-view/window-scroll-promise-interruption.html	Window.scrollTo: interruption by auto scroll call
-css/cssom-view/window-scroll-promise-interruption.html	Window.scrollTo: interruption by smooth scroll call
-css/cssom-view/window-scroll-promises.html	*
-css/cssom-view/window-scroll-promises.html	Window.scroll(auto): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scroll(auto): return type
-css/cssom-view/window-scroll-promises.html	Window.scroll(instant): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scroll(instant): return type
-css/cssom-view/window-scroll-promises.html	Window.scroll(smooth): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scroll(smooth): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(auto): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(auto): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(instant): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(instant): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(smooth): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollBy(smooth): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(auto): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(auto): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(instant): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(instant): return type
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(smooth): promise behavior
-css/cssom-view/window-scroll-promises.html	Window.scrollTo(smooth): return type
 css/cssom/CSS-supports.html	CSS.supports(conditionText) with logical operators
 css/cssom/CSS-supports.html	CSS.supports(conditionText) with parentheses
 css/cssom/CSS-supports.html	CSS.supports(property, value) with invalid inputs
@@ -1839,9 +1753,6 @@ css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() pres
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for font-size: calc(100% + 20px)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for font-size: calc(50% + 1rem)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for font-size: max(1rem, 150%)
-css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for margin-left: calc(50% - 0.5rem)
-css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for width: calc(100% - 1em)
-css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for width: calc(100% - 1rem)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for width: clamp(10rem, 50%, 20rem)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for width: max(20rem, 100%)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for width: min(20rem, 100%)
@@ -1881,7 +1792,6 @@ css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-i
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'border-inline-start-color' is the used value
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'box-shadow' is the used value
 css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'caret-color' is the used value
-css/cssom/getComputedStyle-resolved-colors.html	The resolved value for 'outline-color' is the used value
 css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-width & min-height 'auto' keyword behaves as expected on element with id="block-box"
 css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-width & min-height 'auto' keyword behaves as expected on element with id="display-none"
 css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-width & min-height 'auto' keyword behaves as expected on element with id="display-none-subtree-flex-item"
@@ -2098,9 +2008,7 @@ css/cssom/style-background-position.html	4 values
 css/cssom/style-background-position.html	Invalid values
 css/cssom/style-background-position.html	Multiple background positions
 css/cssom/style-background-repeat.html	2 values
-css/cssom/style-background-shorthand-overwrite.html	overwrite, computed
 css/cssom/style-background-shorthand-overwrite.html	overwrite, specified
-css/cssom/style-background-shorthand-overwrite.html	without overwrite, computed
 css/cssom/style-background-shorthand-overwrite.html	without overwrite, specified
 css/cssom/style-backgroundcolor-oklch.html	Setting style.backgroundColor using oklch()
 css/cssom/style-border-shorthand-var.html	border shorthand containing var()
@@ -2274,9 +2182,6 @@ custom-elements/microtasks-and-constructors.html	Microtasks evaluate immediately
 custom-elements/parser/serializing-html-fragments-customized-builtins.html	"is" value should be serialized if the custom element has no "is" content attribute
 custom-elements/perform-microtask-checkpoint-before-construction.html	HTML parser must perform a microtask checkpoint before constructing a custom element
 custom-elements/perform-microtask-checkpoint-before-construction.html	HTML parser must perform a microtask checkpoint before constructing a custom element during the adoption agency algorithm
-custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it adds the observed style attribute
-custom-elements/reactions/Animation.html	Animation.animate must enqueue an attributeChanged reaction when it mutates the observed style attribute
-custom-elements/reactions/Animation.html	Animation.animate must not enqueue an attributeChanged reaction when it mutates the style attribute but the style attribute is not observed
 custom-elements/reactions/Document.html	execCommand on Document must enqueue a disconnected reaction when deleting a custom element from a contenteditable element
 custom-elements/registries/Document-importNode.html	importNode should clone a template content using a specified scoped registry
 custom-elements/registries/Document-importNode.html	importNode should clone a template content with a nested template element using a scoped registry
@@ -2382,21 +2287,20 @@ dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	Scroll e
 dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html	scrollend event fires when layout clamps scroll offset
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move down, up and down again, receive scrollend event only once
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move right, left and right again, receive scrollend event only once
-dom/events/scrolling/scrollend-event-fired-after-snap.html	*
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after fling snap animation completion.
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after scroll snap animation completion.
 dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html	scrollend event fired after load for mandatory snap point
-dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	*
 dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	Tests that the scroll is not propagated beyond div with non-auto overscroll-behavior.
 dom/events/scrolling/scrollend-event-fires-for-repeat-key-ending-after-scroll-container-end-is-reached.html	scrollend event is fired after repeated Page Down key presses reach the end of the scroll region.
 dom/events/scrolling/scrollend-event-fires-on-visual-viewport.html	*
+dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	*
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when clicking scrollbar.
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when dragging the scrollbar thumb.
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when mouse wheel scrolling.
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when sending DOWN key to the target.
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when touch dragging.
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	scrollend fires to iframe window on mousewheelscroll
-dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when mouse wheel scrolling.
+dom/events/scrolling/scrollend-event-for-user-scroll.html	*
 dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when sending DOWN key to the target.
 dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when touch dragging.
 dom/events/scrolling/scrollend-fires-to-text-input.html	*
@@ -2406,17 +2310,6 @@ dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field sho
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend with scrollTo({ behavior: 'instant' }).
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend with scrollTo({ behavior: 'smooth' }).
 dom/events/scrolling/scrollend-with-snap-on-fractional-offset.html	snap to fractional offset fires scrollend exactly once.
-dom/events/scrolling/wheel-event-transactions-basic.html?include=scroll-over-scrollable-child	Wheel events should be captured to one target #2
-dom/events/scrolling/wheel-event-transactions-basic.html?include=target-basic	Wheel events should be captured to one target #1
-dom/events/scrolling/wheel-event-transactions-basic.html?include=transaction-not-bound-to-scroll-frame	The wheel event transactions target may not be a scroll frame
-dom/events/scrolling/wheel-event-transactions-multiple-action-chains.html	Two separate webdriver action chains should have different wheel event transactions
-dom/events/scrolling/wheel-event-transactions-target-display-change.html?include=contents	Modify the initial wheel event target to display:contents
-dom/events/scrolling/wheel-event-transactions-target-display-change.html?include=none	Modify the initial wheel event target to display:none
-dom/events/scrolling/wheel-event-transactions-target-elements.html	Wheel event transactions target elements
-dom/events/scrolling/wheel-event-transactions-target-move.html	Move the initial wheel event target.
-dom/events/scrolling/wheel-event-transactions-target-removal.html	Remove the initial wheel event target.
-dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-false	Resize the initial target and use a passive:false listener
-dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-true	Resize the initial target and use a passive:true listener
 dom/events/webkit-animation-end-event.html	*
 dom/events/webkit-animation-end-event.html	event types for prefixed and unprefixed animationend event handlers should be named appropriately
 dom/events/webkit-animation-end-event.html	event types for prefixed and unprefixed animationend event listeners should be named appropriately
@@ -2506,7 +2399,6 @@ dom/nodes/Element-webkitMatchesSelector.html	In-document Element.webkitMatchesSe
 dom/nodes/MutationObserver-cross-realm-callback-report-exception.html	MutationObserver reports the exception from its callback in the callback's global object
 dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js	cloneNode() and document's allow declarative shadow roots
 dom/nodes/Node-insertBefore.html	Should check the 'parent' type before checking whether 'child' is a child of 'parent'
-dom/nodes/Node-isConnected.html	Test with iframes
 dom/nodes/Node-lookupNamespaceURI.html	Connected Attr has namespace URI matching "xml"
 dom/nodes/Node-lookupNamespaceURI.html	Connected Attr no namespace URI matching "xmlns"
 dom/nodes/Node-lookupNamespaceURI.html	Disconnected Attr has no namespace URI matching "xml"
@@ -3051,7 +2943,6 @@ encoding/textdecoder-arguments.any.js	TextDecoder decode() with array buffer det
 encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buffer detached during arg conversion
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
-event-timing/TapToStopFling.html	*
 event-timing/TapToStopFling.html	Event Timing: test that the second pointerdown event that happens during fling does not have interaction id.
 event-timing/crossiframe.html	*
 event-timing/event-click-visibilitychange.html	*
@@ -3238,8 +3129,6 @@ fullscreen/api/permission.tentative.https.html	Querying "fullscreen" permission 
 fullscreen/api/permission.tentative.https.html	Set and query "fullscreen" permission with "allowWithoutGesture" true
 fullscreen/model/move-to-fullscreen-iframe.html	Moving fullscreen document's body into a fullscreen iframe
 fullscreen/rendering/fullscreen-css-transition.html	Transitions should not be stopped by going fullscreen
-fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain applies to fullscreen element when author has no :fullscreen override
-fullscreen/rendering/fullscreen-ua-stylesheet.html	UA stylesheet: object-fit:contain is not !important - author can override
 fullscreen/rendering/ua-style-iframe.html	User-agent levels style sheet defaults for iframe
 hr-time/audioworklet-cross-origin-isolated.https.html	AudioWorkletGlobalScope performance.now() enforces >= 5us COI resolution
 hr-time/audioworklet.https.html	AudioWorkletGlobalScope exposes WorkletPerformance on performance
@@ -3254,7 +3143,6 @@ hr-time/idlharness.any.js	Partial interface AudioWorkletGlobalScope: original in
 hr-time/idlharness.any.js#serviceworker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/idlharness.any.js#sharedworker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/idlharness.any.js#worker	Partial interface AudioWorkletGlobalScope: original interface defined
-hr-time/raf-coarsened-time.https.html	*
 html/browsers/browsing-the-web/navigating-across-documents/012.html	Link with onclick navigation to javascript url with delayed document.write and href navigation 
 html/browsers/browsing-the-web/navigating-across-documents/abort-document-load.html	Aborting a Document load
 html/browsers/browsing-the-web/navigating-across-documents/abort-document-window-stop.sub.window.js	abort-document-window-stop
@@ -3342,8 +3230,6 @@ html/browsers/history/the-location-interface/location-ancestor-origins-redirect-
 html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-snapshot.html	location.ancestorOrigins snapshot timing of referrerpolicy
 html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	*
 html/browsers/history/the-location-interface/location-ancestor-origins-referrerpolicy-unsupported-elements.html	<object> with referrerpolicy='no-referrer' ancestorOrigins must strictly equal [window.origin]
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank -> B1 -> B2
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	A -> about:blank, that set iframe referrer policy=no-referrer -> B1 -> B2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test same-origin referrer policy, A1 -> B1 -> A2 iframe attribute same-origin -> B2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute does not impact the hiding/non-hiding when creating a grandchild browsing context (keep origins)
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute of B1 before creation of B2 does not impact the hiding/non-hiding when creating a grandchild browsing context (keep null)
@@ -3545,7 +3431,6 @@ html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-ori
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object name=>
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object name=initialvalue>
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object>
-html/browsers/windows/nested-browsing-contexts/window-top.html	Two nested iframes
 html/browsers/windows/opener-string.window.js	Setting popup.opener to a string
 html/canvas/element/2d.conformance.requirements.missingargs.html	Missing arguments cause TypeError
 html/canvas/element/2d.text-root-font-relative-units.html	font: em still resolves against the canvas element
@@ -8245,7 +8130,6 @@ html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tenta
 html/semantics/the-button-element/command-and-commandfor/toggleevent-source-attribute-retargeting.html	ToggleEvent.source should not be set to null after dispatch without ShadowDOM.
 html/user-activation/activation-trigger-pointerevent.html?pen	Activation through pen pointerevent click
 html/user-activation/activation-trigger-pointerevent.html?touch	Activation through touch pointerevent click
-html/user-activation/activation-trigger-touch.tentative.html	*
 html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which cause scrolling
 html/user-activation/activation-trigger-touch.tentative.html	Activation through touch actions which doesn't cause scrolling
 html/user-activation/iframe-clicked-after-navigation-started.html	User activation propagation when an iframe is clicked after its navigation started
@@ -8363,7 +8247,6 @@ html/webappapis/microtask-queuing/queue-microtask.any.js#serviceworker	It does n
 html/webappapis/microtask-queuing/queue-microtask.any.js#sharedworker	It does not pass any arguments
 html/webappapis/microtask-queuing/queue-microtask.any.js#worker	It does not pass any arguments
 html/webappapis/scripting/event-loops/new-scroll-event-dispatched-at-next-updating-rendering-time.html	new-scroll-event-dispatched-at-next-updating-rendering-time
-html/webappapis/scripting/event-loops/raf-from-animation-event-serviced-in-same-rendering-update.html	rAF scheduled at animation event is called during the same rendering update
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	*
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The entry settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The incumbent settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
@@ -9998,7 +9881,6 @@ shadow-dom/untriaged/elements-and-dom-objects/shadowroot-object/shadowroot-metho
 shadow-dom/untriaged/elements-and-dom-objects/shadowroot-object/shadowroot-methods/test-006.html	A_10_01_02_06_01_T02
 shadow-dom/untriaged/elements-and-dom-objects/shadowroot-object/shadowroot-methods/test-007.html	A_10_01_02_06_02_T01
 shadow-dom/untriaged/elements-and-dom-objects/shadowroot-object/shadowroot-methods/test-007.html	A_10_01_02_06_02_T02
-shadow-dom/untriaged/html-elements-in-shadow-trees/html-forms/test-003.html	A_08_02_03_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_01_02_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_07_02_T02
 shadow-dom/wheel-event-related-target.html	wheel relatedTarget should be retargeted to shadow host when entering shadow DOM
@@ -10361,6 +10243,811 @@ urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/:f
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo"} Component: pathname Groups: {}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo/:bar"} Component: pathname Groups: {"bar":"baz"}
 urlpattern/urlpattern-generate.tentative.any.js#worker	Pattern: {"pathname":"/foo:bar"} Component: pathname Groups: {"bar":"baz"}
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-content: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-content: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-items: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-items: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-self: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-self: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	appearance: "auto" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	appearance: "none" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	backface-visibility: "hidden" onto "visible"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	backface-visibility: "visible" onto "hidden"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-attachment: "local" onto "fixed"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-blend-mode: "multiply" onto "screen"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-blend-mode: "screen" onto "multiply"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-clip: "content-box" onto "padding-box"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-clip: "padding-box" onto "content-box"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-origin: "content-box" onto "padding-box"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-origin: "padding-box" onto "content-box"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	border-bottom-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	border-left-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	border-right-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	border-top-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of #RGB
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of #RGBa
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of hsl()
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of hsla()
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	caret-color supports animating as color of rgba()
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	clip: "auto" onto "rect(10px, 10px, 10px, 10px)"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	clip: "rect(10px, 10px, 10px, 10px)" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	clip: "rect(10px, 10px, 10px, 10px)" onto "rect(10px, 10px, 10px, auto)"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	clip: "rect(10px, 10px, 10px, auto)" onto "rect(10px, 10px, 10px, 10px)"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	clip: rect
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-count: "10" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-count: "auto" onto "10"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-count: positive integer
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-gap: "200px" onto "normal"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-gap: "normal" onto "200px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-gap: length
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-gap: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-width: "1px" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-width: "auto" onto "1px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-width: length
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	column-width: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	columns: length
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	columns: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	columns: positive integer
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	counter-increment: "ident-1 1" onto "ident-2 2"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	counter-increment: "ident-2 2" onto "ident-1 1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	counter-reset: "ident-1 1" onto "ident-2 2"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	counter-reset: "ident-2 2" onto "ident-1 1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	filter: mismatched ordered filter functions
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	filter: same ordered filter functions
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	flex-flow: "row" onto "row-reverse wrap"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	flex-flow: "row-reverse wrap" onto "row"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	font-feature-settings: ""liga" 5" onto "normal"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	font-feature-settings: "normal" onto ""liga" 5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	font-kerning: "auto" onto "normal"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	font-kerning: "normal" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	font-stretch: percentage
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	gap: "200px" onto "normal"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	gap: "normal" onto "200px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	gap: length
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	gap: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-area: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-area: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-columns: "1px" onto "5px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-columns: "5px" onto "1px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-flow: "column" onto "row"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-flow: "row" onto "column"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-rows: "1px" onto "5px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-auto-rows: "5px" onto "1px"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column-end: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column-end: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column-start: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column-start: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-column: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row-end: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row-end: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row-start: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row-start: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row: "1" onto "5"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-row: "5" onto "1"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-template-areas: "". . a b" ". . a b"" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-template-areas: "none" onto "". . a b" ". . a b""
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-template: "". . a b" ". . a b"" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	grid-template: "none" onto "". . a b" ". . a b""
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	hyphens: "manual" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-001.html	hyphens: "none" onto "manual"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	isolation: "auto" onto "isolate"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	isolation: "isolate" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	justify-items: "end" onto "start"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	justify-items: "start" onto "end"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	justify-self: "end" onto "start"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	justify-self: "start" onto "end"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: calc
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: percentage
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: units "%" onto "px"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: units "%" onto "rem"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: units "calc" onto "px"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: units "px" onto "%"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	letter-spacing: units "rem" onto "%"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	list-style: "inside url("http://localhost/test-1") circle" onto "outside url("http://localhost/test-2") square"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	list-style: "outside url("http://localhost/test-2") square" onto "inside url("http://localhost/test-1") circle"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	mask: "url("http://localhost/test-1")" onto "url("http://localhost/test-2")"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	mask: "url("http://localhost/test-2")" onto "url("http://localhost/test-1")"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	mix-blend-mode: "multiply" onto "screen"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	mix-blend-mode: "screen" onto "multiply"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	outline-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	outline-offset: length
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	outline-offset: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	overflow-wrap: "break-word" onto "normal"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	overflow-wrap: "normal" onto "break-word"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	perspective: length
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	perspective: length of rem
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-content: "end" onto "start"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-content: "start" onto "end"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-items: "end" onto "start"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-items: "start" onto "end"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-self: "end" onto "start"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-self: "start" onto "end"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	pointer-events: "fill" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	pointer-events: "none" onto "fill"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	quotes: ""‘" "’" "“" "”"" onto ""“" "”" "‘" "’""
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	quotes: ""“" "”" "‘" "’"" onto ""‘" "’" "“" "”""
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	resize: "both" onto "horizontal"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	resize: "horizontal" onto "both"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate with different rotation axes
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate with underlying transform
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate without rotation axes
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale with one unspecified value
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale with two unspecified values
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	scroll-behavior: "auto" onto "smooth"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	scroll-behavior: "smooth" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration-style: "dotted" onto "solid"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration-style: "solid" onto "dotted"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration: "overline" onto "underline"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration: "underline" onto "overline"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-overflow: "clip" onto "ellipsis"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-overflow: "ellipsis" onto "clip"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-shadow: shadow
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-wrap: "nowrap" onto "wrap"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-wrap: "wrap" onto "nowrap"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	touch-action: "auto" onto "none"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	touch-action: "none" onto "auto"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: matrix
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: matrix3d
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices (invertible onto non-invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices (non-invertible onto invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in matched transform lists (invertible onto non-invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in matched transform lists (non-invertible onto invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists (invertible onto non-invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists (non-invertible onto invertible)
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: none
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate and translate on rotate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate on rotate and translate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate on translate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate3d
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: scale
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: skew
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: translate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: translate on rotate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	translate
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	translate with transform
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-break: "break-all" onto "keep-all"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-break: "keep-all" onto "break-all"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: calc
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: percentage
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: units "%" onto "px"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: units "%" onto "rem"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: units "calc" onto "px"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: units "px" onto "%"
+web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: units "rem" onto "%"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-content: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-content: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-items: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-items: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-self: "flex-end" onto "flex-start"
+web-animations/animation-model/animation-types/addition-per-property-001.html	align-self: "flex-start" onto "flex-end"
+web-animations/animation-model/animation-types/addition-per-property-001.html	appearance: "auto" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-001.html	appearance: "none" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-001.html	backface-visibility: "hidden" onto "visible"
+web-animations/animation-model/animation-types/addition-per-property-001.html	backface-visibility: "visible" onto "hidden"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-attachment: "local" onto "fixed"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-blend-mode: "multiply" onto "screen"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-blend-mode: "screen" onto "multiply"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-clip: "content-box" onto "padding-box"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-clip: "padding-box" onto "content-box"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-origin: "content-box" onto "padding-box"
+web-animations/animation-model/animation-types/addition-per-property-001.html	background-origin: "padding-box" onto "content-box"
+web-animations/animation-model/animation-types/addition-per-property-001.html	border-bottom-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	border-left-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	border-right-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	border-top-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of #RGB
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of #RGBa
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of hsl()
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of hsla()
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	caret-color supports animating as color of rgba()
+web-animations/animation-model/animation-types/addition-per-property-001.html	clip: "auto" onto "rect(10px, 10px, 10px, 10px)"
+web-animations/animation-model/animation-types/addition-per-property-001.html	clip: "rect(10px, 10px, 10px, 10px)" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-001.html	clip: "rect(10px, 10px, 10px, 10px)" onto "rect(10px, 10px, 10px, auto)"
+web-animations/animation-model/animation-types/addition-per-property-001.html	clip: "rect(10px, 10px, 10px, auto)" onto "rect(10px, 10px, 10px, 10px)"
+web-animations/animation-model/animation-types/addition-per-property-001.html	clip: rect
+web-animations/animation-model/animation-types/addition-per-property-001.html	color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-count: "10" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-count: "auto" onto "10"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-count: positive integer
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-gap: "200px" onto "normal"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-gap: "normal" onto "200px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-gap: length
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-gap: length of rem
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-width: "1px" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-width: "auto" onto "1px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-width: length
+web-animations/animation-model/animation-types/addition-per-property-001.html	column-width: length of rem
+web-animations/animation-model/animation-types/addition-per-property-001.html	columns: length
+web-animations/animation-model/animation-types/addition-per-property-001.html	columns: length of rem
+web-animations/animation-model/animation-types/addition-per-property-001.html	columns: positive integer
+web-animations/animation-model/animation-types/addition-per-property-001.html	counter-increment: "ident-1 1" onto "ident-2 2"
+web-animations/animation-model/animation-types/addition-per-property-001.html	counter-increment: "ident-2 2" onto "ident-1 1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	counter-reset: "ident-1 1" onto "ident-2 2"
+web-animations/animation-model/animation-types/addition-per-property-001.html	counter-reset: "ident-2 2" onto "ident-1 1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	filter: blur on blur
+web-animations/animation-model/animation-types/addition-per-property-001.html	filter: different filter functions
+web-animations/animation-model/animation-types/addition-per-property-001.html	flex-flow: "row" onto "row-reverse wrap"
+web-animations/animation-model/animation-types/addition-per-property-001.html	flex-flow: "row-reverse wrap" onto "row"
+web-animations/animation-model/animation-types/addition-per-property-001.html	font-feature-settings: ""liga" 5" onto "normal"
+web-animations/animation-model/animation-types/addition-per-property-001.html	font-feature-settings: "normal" onto ""liga" 5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	font-kerning: "auto" onto "normal"
+web-animations/animation-model/animation-types/addition-per-property-001.html	font-kerning: "normal" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-001.html	font-stretch: percentage
+web-animations/animation-model/animation-types/addition-per-property-001.html	gap: "200px" onto "normal"
+web-animations/animation-model/animation-types/addition-per-property-001.html	gap: "normal" onto "200px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	gap: length
+web-animations/animation-model/animation-types/addition-per-property-001.html	gap: length of rem
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-area: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-area: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-columns: "1px" onto "5px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-columns: "5px" onto "1px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-flow: "column" onto "row"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-flow: "row" onto "column"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-rows: "1px" onto "5px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-auto-rows: "5px" onto "1px"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column-end: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column-end: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column-start: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column-start: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-column: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row-end: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row-end: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row-start: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row-start: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row: "1" onto "5"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-row: "5" onto "1"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-template-areas: "". . a b" ". . a b"" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-template-areas: "none" onto "". . a b" ". . a b""
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-template: "". . a b" ". . a b"" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-001.html	grid-template: "none" onto "". . a b" ". . a b""
+web-animations/animation-model/animation-types/addition-per-property-001.html	hyphens: "manual" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-001.html	hyphens: "none" onto "manual"
+web-animations/animation-model/animation-types/addition-per-property-002.html	isolation: "auto" onto "isolate"
+web-animations/animation-model/animation-types/addition-per-property-002.html	isolation: "isolate" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-002.html	justify-items: "end" onto "start"
+web-animations/animation-model/animation-types/addition-per-property-002.html	justify-items: "start" onto "end"
+web-animations/animation-model/animation-types/addition-per-property-002.html	justify-self: "end" onto "start"
+web-animations/animation-model/animation-types/addition-per-property-002.html	justify-self: "start" onto "end"
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: calc
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: percentage
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: units "%" onto "px"
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: units "%" onto "rem"
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: units "calc" onto "px"
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: units "px" onto "%"
+web-animations/animation-model/animation-types/addition-per-property-002.html	letter-spacing: units "rem" onto "%"
+web-animations/animation-model/animation-types/addition-per-property-002.html	list-style: "inside url("http://localhost/test-1") circle" onto "outside url("http://localhost/test-2") square"
+web-animations/animation-model/animation-types/addition-per-property-002.html	list-style: "outside url("http://localhost/test-2") square" onto "inside url("http://localhost/test-1") circle"
+web-animations/animation-model/animation-types/addition-per-property-002.html	mask: "url("http://localhost/test-1")" onto "url("http://localhost/test-2")"
+web-animations/animation-model/animation-types/addition-per-property-002.html	mask: "url("http://localhost/test-2")" onto "url("http://localhost/test-1")"
+web-animations/animation-model/animation-types/addition-per-property-002.html	mix-blend-mode: "multiply" onto "screen"
+web-animations/animation-model/animation-types/addition-per-property-002.html	mix-blend-mode: "screen" onto "multiply"
+web-animations/animation-model/animation-types/addition-per-property-002.html	outline-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-002.html	outline-offset: length
+web-animations/animation-model/animation-types/addition-per-property-002.html	outline-offset: length of rem
+web-animations/animation-model/animation-types/addition-per-property-002.html	overflow-wrap: "break-word" onto "normal"
+web-animations/animation-model/animation-types/addition-per-property-002.html	overflow-wrap: "normal" onto "break-word"
+web-animations/animation-model/animation-types/addition-per-property-002.html	perspective: length
+web-animations/animation-model/animation-types/addition-per-property-002.html	perspective: length of rem
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-content: "end" onto "start"
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-content: "start" onto "end"
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-items: "end" onto "start"
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-items: "start" onto "end"
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-self: "end" onto "start"
+web-animations/animation-model/animation-types/addition-per-property-002.html	place-self: "start" onto "end"
+web-animations/animation-model/animation-types/addition-per-property-002.html	pointer-events: "fill" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-002.html	pointer-events: "none" onto "fill"
+web-animations/animation-model/animation-types/addition-per-property-002.html	quotes: ""‘" "’" "“" "”"" onto ""“" "”" "‘" "’""
+web-animations/animation-model/animation-types/addition-per-property-002.html	quotes: ""“" "”" "‘" "’"" onto ""‘" "’" "“" "”""
+web-animations/animation-model/animation-types/addition-per-property-002.html	resize: "both" onto "horizontal"
+web-animations/animation-model/animation-types/addition-per-property-002.html	resize: "horizontal" onto "both"
+web-animations/animation-model/animation-types/addition-per-property-002.html	rotate with different rotation axes
+web-animations/animation-model/animation-types/addition-per-property-002.html	rotate with underlying transform
+web-animations/animation-model/animation-types/addition-per-property-002.html	rotate without rotation axes
+web-animations/animation-model/animation-types/addition-per-property-002.html	scale
+web-animations/animation-model/animation-types/addition-per-property-002.html	scale with one unspecified value
+web-animations/animation-model/animation-types/addition-per-property-002.html	scale with two unspecified values
+web-animations/animation-model/animation-types/addition-per-property-002.html	scroll-behavior: "auto" onto "smooth"
+web-animations/animation-model/animation-types/addition-per-property-002.html	scroll-behavior: "smooth" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration-color supports animating as color of rgb() with overflowed  from and to values
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration-style: "dotted" onto "solid"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration-style: "solid" onto "dotted"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration: "overline" onto "underline"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration: "underline" onto "overline"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-overflow: "clip" onto "ellipsis"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-overflow: "ellipsis" onto "clip"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-shadow: shadow
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-wrap: "nowrap" onto "wrap"
+web-animations/animation-model/animation-types/addition-per-property-002.html	text-wrap: "wrap" onto "nowrap"
+web-animations/animation-model/animation-types/addition-per-property-002.html	touch-action: "auto" onto "none"
+web-animations/animation-model/animation-types/addition-per-property-002.html	touch-action: "none" onto "auto"
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: matrix
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: matrix3d
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices in matched transform lists
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices in mismatched transform lists
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate on rotate and translate
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate on translate
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate3d
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: scale
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: skew
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: translate
+web-animations/animation-model/animation-types/addition-per-property-002.html	transform: translate on rotate
+web-animations/animation-model/animation-types/addition-per-property-002.html	translate
+web-animations/animation-model/animation-types/addition-per-property-002.html	translate with underlying percentage value
+web-animations/animation-model/animation-types/addition-per-property-002.html	translate with underlying transform
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-break: "break-all" onto "keep-all"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-break: "keep-all" onto "break-all"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: calc
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: percentage
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: units "%" onto "px"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: units "%" onto "rem"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: units "calc" onto "px"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: units "px" onto "%"
+web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: units "rem" onto "%"
+web-animations/animation-model/animation-types/clamping-001.tentative.html	opacity should not clamp number keyframe values
+web-animations/animation-model/animation-types/clamping-001.tentative.html	opacity should not clamp percentage keyframe values
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-content uses discrete animation when animating between "flex-start" and "flex-end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-content uses discrete animation when animating between "flex-start" and "flex-end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-content uses discrete animation when animating between "flex-start" and "flex-end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-items uses discrete animation when animating between "flex-start" and "flex-end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-items uses discrete animation when animating between "flex-start" and "flex-end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-items uses discrete animation when animating between "flex-start" and "flex-end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-self uses discrete animation when animating between "flex-start" and "flex-end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-self uses discrete animation when animating between "flex-start" and "flex-end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	align-self uses discrete animation when animating between "flex-start" and "flex-end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-blend-mode uses discrete animation when animating between "multiply" and "screen" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-blend-mode uses discrete animation when animating between "multiply" and "screen" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-blend-mode uses discrete animation when animating between "multiply" and "screen" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-clip uses discrete animation when animating between "padding-box" and "content-box" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-clip uses discrete animation when animating between "padding-box" and "content-box" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-clip uses discrete animation when animating between "padding-box" and "content-box" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-origin uses discrete animation when animating between "padding-box" and "content-box" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-origin uses discrete animation when animating between "padding-box" and "content-box" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-origin uses discrete animation when animating between "padding-box" and "content-box" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of #RGB
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of #RGBa
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of hsl()
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of hsla()
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of rgb()
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	caret-color supports animating as color of rgba()
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip supports animating as a rect
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "auto" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "auto" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "auto" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "rect(10px, 10px, 10px, auto)" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "rect(10px, 10px, 10px, auto)" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	clip uses discrete animation when animating between "rect(10px, 10px, 10px, 10px)" and "rect(10px, 10px, 10px, auto)" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-count supports animating as a positive integer
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-count uses discrete animation when animating between "auto" and "10" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-count uses discrete animation when animating between "auto" and "10" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-count uses discrete animation when animating between "auto" and "10" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-gap supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-gap supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-gap uses discrete animation when animating between "normal" and "200px" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-gap uses discrete animation when animating between "normal" and "200px" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-gap uses discrete animation when animating between "normal" and "200px" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-width supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-width supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-width uses discrete animation when animating between "auto" and "1px" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-width uses discrete animation when animating between "auto" and "1px" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	column-width uses discrete animation when animating between "auto" and "1px" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	columns supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	columns supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	columns supports animating as a positive integer
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-increment uses discrete animation when animating between "ident-1 1" and "ident-2 2" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-increment uses discrete animation when animating between "ident-1 1" and "ident-2 2" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-increment uses discrete animation when animating between "ident-1 1" and "ident-2 2" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-reset uses discrete animation when animating between "ident-1 1" and "ident-2 2" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-reset uses discrete animation when animating between "ident-1 1" and "ident-2 2" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	counter-reset uses discrete animation when animating between "ident-1 1" and "ident-2 2" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: blur function
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: drop-shadow function
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: hue-rotate function with different unit(deg -> rad)
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: hue-rotate function with same unit(deg)
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: interpolate different length of filter-function-list with drop-shadow function
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: interpolate different length of filter-function-list with function which lacuna value is 0
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: interpolate different length of filter-function-list with function which lacuna value is 1
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: interpolate from none
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: percentage or numeric-specifiable functions (number value)
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: percentage or numeric-specifiable functions (percentage value)
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	filter: url function (interpoalte as discrete)
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	flex-flow uses discrete animation when animating between "row" and "row-reverse wrap" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	flex-flow uses discrete animation when animating between "row" and "row-reverse wrap" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	flex-flow uses discrete animation when animating between "row" and "row-reverse wrap" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-feature-settings uses discrete animation when animating between ""liga" 5" and "normal" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-feature-settings uses discrete animation when animating between ""liga" 5" and "normal" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-feature-settings uses discrete animation when animating between ""liga" 5" and "normal" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-kerning uses discrete animation when animating between "auto" and "normal" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-kerning uses discrete animation when animating between "auto" and "normal" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-kerning uses discrete animation when animating between "auto" and "normal" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	font-stretch supports animating as a percentage
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	gap supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	gap supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	gap uses discrete animation when animating between "normal" and "200px" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	gap uses discrete animation when animating between "normal" and "200px" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	gap uses discrete animation when animating between "normal" and "200px" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-area uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-area uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-area uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-columns uses discrete animation when animating between "1px" and "5px" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-columns uses discrete animation when animating between "1px" and "5px" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-columns uses discrete animation when animating between "1px" and "5px" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-flow uses discrete animation when animating between "row" and "column" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-flow uses discrete animation when animating between "row" and "column" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-flow uses discrete animation when animating between "row" and "column" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-rows uses discrete animation when animating between "1px" and "5px" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-rows uses discrete animation when animating between "1px" and "5px" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-auto-rows uses discrete animation when animating between "1px" and "5px" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-end uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-end uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-end uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-start uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-start uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-column-start uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-end uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-end uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-end uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-start uses discrete animation when animating between "1" and "5" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-start uses discrete animation when animating between "1" and "5" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-row-start uses discrete animation when animating between "1" and "5" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template uses discrete animation when animating between "". . a b" ". . a b"" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template uses discrete animation when animating between "". . a b" ". . a b"" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template uses discrete animation when animating between "". . a b" ". . a b"" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template-areas uses discrete animation when animating between "". . a b" ". . a b"" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template-areas uses discrete animation when animating between "". . a b" ". . a b"" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	grid-template-areas uses discrete animation when animating between "". . a b" ". . a b"" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	hyphens uses discrete animation when animating between "manual" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	hyphens uses discrete animation when animating between "manual" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-001.html	hyphens uses discrete animation when animating between "manual" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	isolation uses discrete animation when animating between "auto" and "isolate" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	isolation uses discrete animation when animating between "auto" and "isolate" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	isolation uses discrete animation when animating between "auto" and "isolate" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-items uses discrete animation when animating between "start" and "end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-items uses discrete animation when animating between "start" and "end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-items uses discrete animation when animating between "start" and "end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-self uses discrete animation when animating between "start" and "end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-self uses discrete animation when animating between "start" and "end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	justify-self uses discrete animation when animating between "start" and "end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	letter-spacing supports animating as a calc
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	letter-spacing supports animating as a percentage
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	letter-spacing supports animating as combination units "%" and "em"
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	letter-spacing supports animating as combination units "px" and "%"
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	letter-spacing supports animating as combination units "px" and "calc"
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	list-style uses discrete animation when animating between "inside url("http://localhost/test-1") circle" and "outside url("http://localhost/test-2") square" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	list-style uses discrete animation when animating between "inside url("http://localhost/test-1") circle" and "outside url("http://localhost/test-2") square" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	list-style uses discrete animation when animating between "inside url("http://localhost/test-1") circle" and "outside url("http://localhost/test-2") square" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mask uses discrete animation when animating between "url("http://localhost/test-1")" and "url("http://localhost/test-2")" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mask uses discrete animation when animating between "url("http://localhost/test-1")" and "url("http://localhost/test-2")" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mask uses discrete animation when animating between "url("http://localhost/test-1")" and "url("http://localhost/test-2")" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mix-blend-mode uses discrete animation when animating between "multiply" and "screen" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mix-blend-mode uses discrete animation when animating between "multiply" and "screen" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	mix-blend-mode uses discrete animation when animating between "multiply" and "screen" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	outline-offset supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	outline-offset supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	perspective supports animating as a length
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	perspective supports animating as a length of rem
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-items uses discrete animation when animating between "start" and "end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-items uses discrete animation when animating between "start" and "end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-items uses discrete animation when animating between "start" and "end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-self uses discrete animation when animating between "start" and "end" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-self uses discrete animation when animating between "start" and "end" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-self uses discrete animation when animating between "start" and "end" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	pointer-events uses discrete animation when animating between "fill" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	pointer-events uses discrete animation when animating between "fill" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	pointer-events uses discrete animation when animating between "fill" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	quotes uses discrete animation when animating between ""“" "”" "‘" "’"" and ""‘" "’" "“" "”"" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	quotes uses discrete animation when animating between ""“" "”" "‘" "’"" and ""‘" "’" "“" "”"" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	quotes uses discrete animation when animating between ""“" "”" "‘" "’"" and ""‘" "’" "“" "”"" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with different rotation axes
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with rotation axes
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with rotation axes and range over 360 degrees
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate without rotation axes
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale with one unspecified value
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale with two unspecified values
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration uses discrete animation when animating between "underline" and "overline" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration uses discrete animation when animating between "underline" and "overline" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration uses discrete animation when animating between "underline" and "overline" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration-style uses discrete animation when animating between "solid" and "dotted" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration-style uses discrete animation when animating between "solid" and "dotted" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-decoration-style uses discrete animation when animating between "solid" and "dotted" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-overflow uses discrete animation when animating between "clip" and "ellipsis" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-overflow uses discrete animation when animating between "clip" and "ellipsis" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-overflow uses discrete animation when animating between "clip" and "ellipsis" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: from none to other
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: from other to none
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: mismatched list length (from longer to shorter)
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: mismatched list length (from shorter to longer)
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: shadow list
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: single shadow
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-shadow: with currentcolor
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-wrap uses discrete animation when animating between "wrap" and "nowrap" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-wrap uses discrete animation when animating between "wrap" and "nowrap" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	text-wrap uses discrete animation when animating between "wrap" and "nowrap" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: extend shorter list (from)
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: extend shorter list (to)
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: matrix
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: matrix3d
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: mismatch order of translate and rotate
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: mismatched 3D transforms
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices in matched transform lists
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: perspective
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate and translate
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate3d
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotateY
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: scale
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: skew
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: translate
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: translate and rotate
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with all three values specified
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with combination of percentages and lengths
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with one unspecified value
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with two unspecified values
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with effect easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with keyframe easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with linear easing
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as a calc
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as a percentage
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as combination units "%" and "em"
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as combination units "px" and "%"
+web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as combination units "px" and "calc"
+web-animations/animation-model/animation-types/scrollbar-interpolation.html	Verify scrollbar-color-interpolation
+web-animations/animation-model/combining-effects/applying-interpolated-transform.html	 apply interpolated transform on multiple keyframes
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	1. opacity keyframes should not clamp before compositing, replace -1 + add 1 = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	10. opacity keyframes should not clamp before compositing, replace 200% + add -200% = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	2. opacity keyframes should not clamp before compositing, replace 1 + add -1 = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	3. opacity keyframes should not clamp before compositing, replace -2 + add 2 = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	4. opacity keyframes should not clamp before compositing, replace 2 + add -2 = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	7. opacity keyframes should not clamp before compositing, replace -100% + add 100% = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	8. opacity keyframes should not clamp before compositing, replace 100% + add -100% = 0
+web-animations/animation-model/combining-effects/clamping-001.tentative.html	9. opacity keyframes should not clamp before compositing, replace -200% + add 200% = 0
+web-animations/animation-model/combining-effects/effect-composition.html	accumulate onto an underlying animation value with implicit from values
+web-animations/animation-model/combining-effects/effect-composition.html	accumulate onto an underlying animation value with implicit to values
+web-animations/animation-model/combining-effects/effect-composition.html	add onto an underlying animation value with implicit from values
+web-animations/animation-model/combining-effects/effect-composition.html	add onto an underlying animation value with implicit to values
+web-animations/animation-model/keyframe-effects/background-shorthand.html	Shorthand properties expand to longhand counterparts in computed keyframes.
+web-animations/animation-model/keyframe-effects/computed-keyframes-shorthands.html	It should be possible to animate the all shorthand
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of <color> type animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of <shape> type animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of box-shadow animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of complex math functions preserves AST left-to-right operand order
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of different length filter list animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of discrete filter list because of mismatch of the order
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of discrete type animation (align-content)
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of filter blur animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of filter brightness animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of filter brightness for different unit animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of filter drop-shadow animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of incompatible calc-size() bases (accumulation skipped at 0%, allowed at 50%)
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of incompatible clip rects (accumulation skipped at 0%, allowed at 50%)
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of incompatible intrinsic size keywords (accumulation is skipped)
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of long-to-short filter list
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of same filter list animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform from none to translate
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation whose order is mismatched
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation whose order is mismatched because of missing functions
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of matrix function
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of matrix3d function
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of rotate3d function
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform(rotate) animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: [ scale(0), scale(1) ] animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: [ scale(1), scale(2) ] animation
+web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: scale(2) animation
+web-animations/animation-trigger/event-trigger-before-handlers.tentative.html	Animation triggers are handled before registered event listeners
+web-animations/animation-trigger/event-trigger-once.tentative.html	Basic event-based animation-trigger with 'once' behavior
+web-animations/animation-trigger/event-trigger-repeat.tentative.html	Basic event-based animation-trigger with 'repeat' behavior
+web-animations/idlharness.window.js	Animation interface: attribute trigger
+web-animations/idlharness.window.js	Animation interface: new Animation() must inherit property "trigger" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: attribute nextSibling
+web-animations/idlharness.window.js	AnimationEffect interface: attribute parent
+web-animations/idlharness.window.js	AnimationEffect interface: attribute previousSibling
+web-animations/idlharness.window.js	AnimationEffect interface: calling after(AnimationEffect...) on new KeyframeEffect(null, null) with too few arguments must throw TypeError
+web-animations/idlharness.window.js	AnimationEffect interface: calling before(AnimationEffect...) on new KeyframeEffect(null, null) with too few arguments must throw TypeError
+web-animations/idlharness.window.js	AnimationEffect interface: calling replace(AnimationEffect...) on new KeyframeEffect(null, null) with too few arguments must throw TypeError
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "after(AnimationEffect...)" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "before(AnimationEffect...)" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "nextSibling" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "parent" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "previousSibling" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "remove()" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: new KeyframeEffect(null, null) must inherit property "replace(AnimationEffect...)" with the proper type
+web-animations/idlharness.window.js	AnimationEffect interface: operation after(AnimationEffect...)
+web-animations/idlharness.window.js	AnimationEffect interface: operation before(AnimationEffect...)
+web-animations/idlharness.window.js	AnimationEffect interface: operation remove()
+web-animations/idlharness.window.js	AnimationEffect interface: operation replace(AnimationEffect...)
+web-animations/idlharness.window.js	AnimationNodeList interface object length
+web-animations/idlharness.window.js	AnimationNodeList interface object name
+web-animations/idlharness.window.js	AnimationNodeList interface: attribute length
+web-animations/idlharness.window.js	AnimationNodeList interface: existence and properties of interface object
+web-animations/idlharness.window.js	AnimationNodeList interface: existence and properties of interface prototype object
+web-animations/idlharness.window.js	AnimationNodeList interface: existence and properties of interface prototype object's "constructor" property
+web-animations/idlharness.window.js	AnimationNodeList interface: existence and properties of interface prototype object's @@unscopables property
+web-animations/idlharness.window.js	AnimationNodeList interface: operation item(unsigned long)
+web-animations/idlharness.window.js	AnimationTimeline interface: calling play(optional AnimationEffect?) on document.timeline with too few arguments must throw TypeError
+web-animations/idlharness.window.js	AnimationTimeline interface: document.timeline must inherit property "currentTime" with the proper type
+web-animations/idlharness.window.js	AnimationTimeline interface: document.timeline must inherit property "play(optional AnimationEffect?)" with the proper type
+web-animations/idlharness.window.js	AnimationTimeline interface: operation play(optional AnimationEffect?)
+web-animations/idlharness.window.js	GroupEffect interface object length
+web-animations/idlharness.window.js	GroupEffect interface object name
+web-animations/idlharness.window.js	GroupEffect interface: attribute children
+web-animations/idlharness.window.js	GroupEffect interface: attribute firstChild
+web-animations/idlharness.window.js	GroupEffect interface: attribute lastChild
+web-animations/idlharness.window.js	GroupEffect interface: existence and properties of interface object
+web-animations/idlharness.window.js	GroupEffect interface: existence and properties of interface prototype object
+web-animations/idlharness.window.js	GroupEffect interface: existence and properties of interface prototype object's "constructor" property
+web-animations/idlharness.window.js	GroupEffect interface: existence and properties of interface prototype object's @@unscopables property
+web-animations/idlharness.window.js	GroupEffect interface: operation append(AnimationEffect...)
+web-animations/idlharness.window.js	GroupEffect interface: operation clone()
+web-animations/idlharness.window.js	GroupEffect interface: operation prepend(AnimationEffect...)
+web-animations/idlharness.window.js	SequenceEffect interface object length
+web-animations/idlharness.window.js	SequenceEffect interface object name
+web-animations/idlharness.window.js	SequenceEffect interface: existence and properties of interface object
+web-animations/idlharness.window.js	SequenceEffect interface: existence and properties of interface prototype object
+web-animations/idlharness.window.js	SequenceEffect interface: existence and properties of interface prototype object's "constructor" property
+web-animations/idlharness.window.js	SequenceEffect interface: existence and properties of interface prototype object's @@unscopables property
+web-animations/idlharness.window.js	SequenceEffect interface: operation clone()
+web-animations/interfaces/Animatable/getAnimations-iframe.html	Calling Document.getAnimations updates layout of parent frame if needed
+web-animations/interfaces/Animatable/getAnimations-iframe.html	Calling Element.getAnimations updates layout of parent frame if needed
+web-animations/interfaces/Animatable/getAnimations-pseudoElement-option-on-view-transition.html	Returns view transition animations with pseudoElement option
+web-animations/interfaces/Animatable/getAnimations.html	*
+web-animations/interfaces/Animatable/getAnimations.html	Finished animation with fill: both is not lost after yielding to event loop
+web-animations/interfaces/Animatable/getAnimations.html	Finished animation with fill: both on disconnected element is not lost after yielding to event loop
+web-animations/interfaces/Animatable/getAnimations.html	Finished animation with fill: none is not returned
+web-animations/interfaces/Animatable/getAnimations.html	Returns animations on functional pseudo-element when it is specified
+web-animations/interfaces/Animatable/getAnimations.html	Returns animations on pseudo-element when it is specified
+web-animations/interfaces/Animatable/getAnimations.html	Returns animations on pseudo-element when it is specified with subtree: true
+web-animations/interfaces/Animatable/getAnimations.html	Returns animations on pseudo-elements when subtree: true is specified
+web-animations/interfaces/Animatable/getAnimations.html	Returns no animation when non-animatable pseudo-element is specified
+web-animations/interfaces/Animatable/getAnimations.html	The legacy Selectors Level 2 single-colon selectors can be used
+web-animations/interfaces/Animatable/getAnimations.html	Triggers a style change event
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via direct typed CSSOM using CSSMathSum with range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via direct typed CSSOM without range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via typed CSSOM using CSSMathSum with range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via typed CSSOM using CSSMathSum without range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via typed CSSOM with range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with font-relative units via typed CSSOM without range names
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with invalid range name in string
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with invalid range name via dictionary
+web-animations/interfaces/Animation/animation-range-invalid.html	Range with invalid range name with offset
+web-animations/interfaces/Animation/animation-range-invalid.html	range with font-relative units via string
+web-animations/interfaces/Animation/animation-range-invalid.html	range with font-relative units via string in calc
+web-animations/interfaces/Animation/cancel-event-on-element-removal.html	Animation.cancel event fires when element is removed
+web-animations/interfaces/Animation/cancel.html	Animated style is cleared after calling Animation.cancel()
+web-animations/interfaces/Animation/commitStyles.html	Commits 'none' transform
+web-animations/interfaces/Animation/commitStyles.html	Commits matrix-interpolated relative transforms
+web-animations/interfaces/Animation/commitStyles.html	Commits relative line-height
+web-animations/interfaces/Animation/commitStyles.html	Commits styles for individual transform properties
+web-animations/interfaces/Animation/commitStyles.html	Commits transforms
+web-animations/interfaces/Animation/commitStyles.html	Commits transforms as a transform list
+web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the overall progress of a scroll that uses a view-timeline.
+web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the overall progress of a scroll with multiple iterations.
+web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the progress of a scroll animation as a number between 0 and 1
+web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	overallProgress of a view-timeline is bounded between 0 and 1.
+web-animations/interfaces/Animation/style-change-events.html	All property keys are recognized
+web-animations/interfaces/Animation/style-change-events.html	Animation.commitStyles produces expected style change events
+web-animations/interfaces/DocumentOrShadowRoot/getAnimations.html	*
+web-animations/interfaces/DocumentOrShadowRoot/getAnimations.html	Document.getAnimations() triggers a style change event
+web-animations/interfaces/KeyframeEffect/copy-constructor-revert-layer.html	revert-layer in a keyframe follows the author value as it changes
+web-animations/interfaces/KeyframeEffect/copy-constructor-revert-layer.html	revert-layer in a keyframe stays dynamic through the KeyframeEffect copy constructor
+web-animations/interfaces/KeyframeEffect/getKeyframes.html	getKeyframes() should serialize its css values with a on keyframe sequence which requires value serilaization of its values
+web-animations/interfaces/TimelineTrigger/constructor.html	Active range supplied; entry copied from active
+web-animations/interfaces/TimelineTrigger/constructor.html	All values supplied (scroll timeline).
+web-animations/interfaces/TimelineTrigger/constructor.html	All values supplied (view timeline).
+web-animations/interfaces/TimelineTrigger/constructor.html	Default values when an empty property bag is supplied.
+web-animations/interfaces/TimelineTrigger/constructor.html	Empty ranges when empty list is supplied.
+web-animations/interfaces/TimelineTrigger/constructor.html	Empty ranges when no list is supplied.
+web-animations/interfaces/TimelineTrigger/constructor.html	Entry range supplied; active copied from entry
+web-animations/interfaces/TimelineTrigger/constructor.html	Multiple (empty) timelines not supported
+web-animations/interfaces/TimelineTrigger/constructor.html	Multiple timelines not supported
+web-animations/responsive/animation-on-pseudo-to-display-none.html	display:none via a CSS animation on a pseudo-element does not cancel the animation.
+web-animations/responsive/assorted-lengths.html	marginRight allows percentages
+web-animations/responsive/assorted-lengths.html	outlineOffset responsive to style changes
+web-animations/responsive/assorted-lengths.html	perspective can be none
+web-animations/responsive/assorted-lengths.html	perspective responsive to style changes
+web-animations/responsive/baselineShift.html	baselineShift responsive to inherited changes
+web-animations/responsive/baselineShift.html	baselineShift responsive to style changes
+web-animations/responsive/borderImageWidth.html	Border image width responsive to font size changes
+web-animations/responsive/borderRadius.html	Border radius lengths respond to style changes
+web-animations/responsive/borderRadius.html	Border radius percentages are supported
+web-animations/responsive/clip.html	clip responsive to inherited clip changes
+web-animations/responsive/clip.html	clip responsive to inherited clip changes from auto
+web-animations/responsive/columnCount.html	column-count responsive to inherited column-count changes
+web-animations/responsive/columnGap.html	column-gap clamped to 0px on keyframes
+web-animations/responsive/columnGap.html	column-gap responsive to inherited changes
+web-animations/responsive/columnGap.html	column-gap responsive to style changes
+web-animations/responsive/d.html	d responsive to inherited d changes
+web-animations/responsive/font-size-adjust.html	font-size-adjust responsive to inherited font-size-adjust changes
+web-animations/responsive/fontSize.html	Font size initial responsive to style changes
+web-animations/responsive/offset-path.html	offset-path responsive to inherited offset-path changes
+web-animations/responsive/offsetDistance.html	offsetDistance lengths respond to style changes
+web-animations/responsive/offsetDistance.html	offsetDistance percentages are supported
+web-animations/responsive/offsetDistance.html	offsetDistance responsive to inherited offsetDistance changes
+web-animations/responsive/offsetRotate.html	offsetRotate responsive to inherited offsetRotate changes
+web-animations/responsive/opacity.html	fillOpacity responsive to inherited changes
+web-animations/responsive/opacity.html	floodOpacity responsive to inherited changes
+web-animations/responsive/opacity.html	shapeImageThreshold responsive to inherited changes
+web-animations/responsive/opacity.html	stopOpacity responsive to inherited changes
+web-animations/responsive/opacity.html	strokeOpacity responsive to inherited changes
+web-animations/responsive/perspective.html	perspective clamped to 0px on keyframes
+web-animations/responsive/perspective.html	perspective responsive to inherited changes
+web-animations/responsive/perspective.html	perspective responsive to style changes
+web-animations/responsive/rotate.html	Rotate responsive to inherited rotate changes
+web-animations/responsive/rowGap.html	row-gap clamped to 0px on keyframes
+web-animations/responsive/rowGap.html	row-gap responsive to inherited changes
+web-animations/responsive/rowGap.html	row-gap responsive to style changes
+web-animations/responsive/shapeMargin.html	shapeMargin responsive to style changes
+web-animations/responsive/shapeOutside.html	Neutral path() keyframes invalidate when the underlying <shape-box> changes
+web-animations/responsive/shapeOutside.html	shapeOutside responsive to inherited shapeOutside changes
+web-animations/responsive/shapeOutside.html	shapeOutside responsive to style changes
+web-animations/responsive/strokeDasharray.html	strokeDasharray responsive to style changes
+web-animations/responsive/text-size-adjust.html	text-size-adjust responsive to inherited text-size-adjust changes
+web-animations/responsive/textIndent.html	textIndent responsive to inherited textIndent changes
+web-animations/responsive/to-color-change.html	Color animations respond to inherited changes
+web-animations/responsive/to-color-change.html	Fill color responsive to currentColor changes
+web-animations/responsive/to-color-change.html	Stroke color responsive to currentColor changes
+web-animations/responsive/to-style-change.html	Percentages responsive to width style changes
+web-animations/responsive/transform.html	Transform responsive to font size changes
+web-animations/responsive/translate.html	Translate responsive to font size changes
+web-animations/timing-model/animations/setting-the-current-time-of-an-animation.html	Validate different value types that can be used to set current time
+web-animations/timing-model/animations/setting-the-start-time-of-an-animation.html	Validate different value types that can be used to set start time
+web-animations/timing-model/timelines/sibling-iframe-timeline.html	*
+web-animations/timing-model/timelines/sibling-iframe-timeline.html	animation tied to another frame's timeline runs properly
+web-animations/timing-model/timelines/timelines.html	Runs finished promise before animation events
+web-animations/timing-model/timelines/update-and-send-events-replacement.html	Does NOT remove a CSS animation tied to markup
+web-animations/timing-model/timelines/update-and-send-events-replacement.html	Does NOT remove a CSS transition tied to markup
+web-animations/timing-model/timelines/update-and-send-events-replacement.html	Removes a CSS animation no longer tied to markup
+web-animations/timing-model/timelines/update-and-send-events-replacement.html	Removes a CSS transition no longer tied to markup
+web-animations/timing-model/timelines/update-and-send-events-replacement.html	Removes an animation by another animation using logical properties after updating the context
+web-animations/timing-model/timelines/update-and-send-events.html	*
+web-animations/timing-model/timelines/update-and-send-events.html	Queues a cancel event in transitionstart event callback
+web-animations/timing-model/timelines/update-and-send-events.html	Sorts cancel events by composite order
+web-animations/timing-model/timelines/update-and-send-events.html	Sorts events for the same transition
+web-animations/timing-model/timelines/update-and-send-events.html	Sorts finish events by composite order
 webmessaging/broadcastchannel/basics.any.js	Closing a channel in onmessage prevents already queued tasks from firing onmessage events
 webmessaging/broadcastchannel/basics.any.js	messages are delivered in port creation order
 webmessaging/broadcastchannel/basics.any.js#worker	Closing a channel in onmessage prevents already queued tasks from firing onmessage events

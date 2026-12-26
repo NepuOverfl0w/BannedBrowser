@@ -10,6 +10,7 @@
 //! or work was queued; each task is followed by a microtask checkpoint.
 
 pub mod activation;
+pub mod animation;
 pub mod attr;
 pub mod auxiliary;
 pub mod blob;
@@ -362,6 +363,7 @@ impl Window {
             !h.frame_callbacks.borrow().is_empty()
                 || h.fullscreen.borrow().has_pending()
                 || scroll::has_work(h)
+                || animation::has_work(h)
         })
     }
 
@@ -384,6 +386,9 @@ impl Window {
     /// window: the fullscreen steps (Fullscreen §2), then the animation frame callbacks.
     pub fn run_animation_frames(&mut self) -> bool {
         let mut ran = false;
+        // The frame's time, which each window has on its own clock (as performance.now()).
+        let start = self.host.embedder.now_ms();
+        let time = |h: &Host| start - h.time_offset.get();
         // Step 3: render-blocked documents take no part.
         let shown: Vec<Rc<Host>> =
             frames::family(&self.host).into_iter().filter(|h| !render_blocking::blocked(h)).collect();
@@ -431,6 +436,15 @@ impl Window {
                 end_task(vm, h, r.map(|_| ()));
             });
         }
+        // Web Animations §4.13 "update animations and send events". (A timeline can have other
+        // windows' animations.)
+        for h in shown.iter() {
+            animation::set_time(h, time(h));
+        }
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
+            let realm = h.frames.borrow().realm;
+            ran |= self.vm.try_in_realm(realm, |vm| animation::update(vm, h)).unwrap_or(false);
+        }
         for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             if !h.fullscreen.borrow().has_pending() {
                 continue;
@@ -450,8 +464,7 @@ impl Window {
             }
             ran = true;
             let realm = h.frames.borrow().realm;
-            // The callbacks' timestamp is on the window's own clock, as performance.now().
-            let now = h.now();
+            let now = time(h);
             for (_, f) in cbs {
                 self.vm.try_in_realm(realm, |vm| {
                     begin_task(vm);
@@ -459,6 +472,11 @@ impl Window {
                     end_task(vm, h, r);
                 });
             }
+        }
+        // Animations that wait to play do so from this frame, those of its callbacks too.
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| animation::ready(vm, h));
         }
         // HTML §4.12.5.3: OffscreenCanvas objects push their bitmaps to their placeholder
         // canvases in the rendering update.
@@ -780,6 +798,7 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
 /// One window's queued tasks, messages, finished requests and due timers (HTML §8.1.7.3).
 fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
     let mut ran = false;
+    animation::new_task(h);
     // Tasks that queue tasks run on here. A navigation takes network time in a browser, so
     // one runs per call and the next waits, with the timers and the embedder taking their
     // turn: a frame that reloads itself in a loop can't starve the rest. Past 10,000

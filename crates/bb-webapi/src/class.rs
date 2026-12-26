@@ -175,6 +175,11 @@ interfaces! {
     NavigateEvent: Event;
     NavigationCurrentEntryChangeEvent: Event;
     MediaQueryList: EventTarget;
+    AnimationTimeline: None;
+    DocumentTimeline: AnimationTimeline;
+    Animation: EventTarget;
+    AnimationEffect: None;
+    KeyframeEffect: AnimationEffect;
     MediaError: None;
     TimeRanges: None;
     AudioTrackList: EventTarget;
@@ -295,6 +300,7 @@ interfaces! {
     HashChangeEvent: Event;
     TrackEvent: Event;
     AnimationEvent: Event;
+    AnimationPlaybackEvent: Event;
     MediaQueryListEvent: Event;
     TransitionEvent: Event;
     History: None;
@@ -529,6 +535,9 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Response => (crate::net::response_ctor, 0),
         C::AbortController => (crate::net::abort_controller_ctor, 0),
         C::CloseWatcher => (crate::close_watcher::ctor, 0),
+        C::DocumentTimeline => (crate::animation::timeline_ctor, 0),
+        C::Animation => (crate::animation::animation_ctor, 0),
+        C::KeyframeEffect => (crate::animation::effect_ctor, 1),
         C::XMLHttpRequest => (crate::net::xhr_ctor, 0),
         C::ProgressEvent => (crate::events::event_ctor, 1),
         C::TextEncoder => (crate::net::text_encoder_ctor, 0),
@@ -554,6 +563,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::PopStateEvent
         | C::HashChangeEvent
         | C::AnimationEvent
+        | C::AnimationPlaybackEvent
         | C::TransitionEvent
         | C::TrackEvent
         | C::MediaQueryListEvent => (crate::events::event_ctor, 1),
@@ -831,6 +841,8 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Document => {
             crate::dom::setup_document(vm, proto);
             crate::fonts::setup_document(vm, proto);
+            crate::animation::setup_document(vm, proto);
+            crate::animation::setup_document_or_shadow_root(vm, proto);
             crate::html_insert::setup_document_statics(vm, ctor);
             crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
             crate::cssom::setup_adopted(vm, proto);
@@ -856,6 +868,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         }
         C::ShadowRoot => {
             crate::shadow::setup_shadow_root(vm, proto);
+            crate::animation::setup_document_or_shadow_root(vm, proto);
             crate::idl::attr(vm, proto, "styleSheets", crate::cssom::style_sheets, None);
             crate::cssom::setup_adopted(vm, proto);
         }
@@ -865,6 +878,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Element => {
             crate::dom::setup_element(vm, proto);
             crate::shadow::setup_element(vm, proto);
+            crate::animation::setup_animatable(vm, proto);
         }
         C::HTMLElement => {
             crate::html::setup_html_element(vm, proto);
@@ -900,10 +914,16 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::PageTransitionEvent => crate::events::setup_page_transition_event(vm, proto),
         C::PopStateEvent => crate::events::setup_simple_event(vm, proto, C::PopStateEvent),
         C::HashChangeEvent => crate::events::setup_simple_event(vm, proto, C::HashChangeEvent),
-        C::AnimationEvent | C::TransitionEvent | C::TrackEvent | C::MediaQueryListEvent => {
-            crate::events::setup_simple_event(vm, proto, c)
-        }
+        C::AnimationEvent
+        | C::AnimationPlaybackEvent
+        | C::TransitionEvent
+        | C::TrackEvent
+        | C::MediaQueryListEvent => crate::events::setup_simple_event(vm, proto, c),
         C::MediaQueryList => crate::media_query::setup(vm, proto),
+        C::AnimationTimeline => crate::animation::setup_timeline(vm, proto),
+        C::Animation => crate::animation::setup_animation(vm, proto),
+        C::AnimationEffect => crate::animation::setup_effect(vm, proto),
+        C::KeyframeEffect => crate::animation::setup_keyframe_effect(vm, proto),
         C::HTMLMediaElement => {
             crate::media::setup_media_element(vm, proto, ctor);
             crate::text_track::setup_media(vm, proto);

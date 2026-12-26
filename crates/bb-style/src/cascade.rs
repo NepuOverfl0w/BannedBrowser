@@ -1,8 +1,10 @@
 //! CSS Cascade 4: collecting, ordering and applying declarations.
 
+use crate::animate::{self, Stage};
 use crate::computed::{ComputedStyle, Display, Float, Position};
 use crate::properties::{self, contains_var, substitute_vars, Ctx};
 use bb_css::selectors::{matches, Combinator, Element, PseudoClass, PseudoElement, Selector, Simple};
+use bb_css::shorthands::{longhands, physical};
 use bb_css::{Declaration, MediaContext, MediaQueryList, Rule, Stylesheet};
 use bb_dom::{Document, Namespace, NodeData, NodeFlags, NodeId, QuirksMode};
 use rustc_hash::FxHashMap;
@@ -792,6 +794,27 @@ impl Stylist {
         // Root element: initial `color` is CanvasText for the used color scheme.
         let is_root = doc.parent(node) == Some(Document::ROOT) && pseudo.is_none();
 
+        // What animates it, over all but its important declarations.
+        let stack: &[bb_dom::ActiveEffect] = match pseudo {
+            _ if env.no_author_styles => &[],
+            None => doc.effect_stack(node, None),
+            Some(p) => doc.effect_stack(node, Some(p.name())),
+        };
+        let mut important: Vec<&str> = Vec::new();
+        if !stack.is_empty() {
+            for m in matched.iter().filter(|m| m.decl.important) {
+                match longhands(&m.decl.name) {
+                    [] => important.push(physical(&m.decl.name)),
+                    l => important.extend(l),
+                }
+            }
+        }
+        let animate = |style: &mut ComputedStyle, stage| {
+            if !stack.is_empty() {
+                animate::apply(style, stack, stage, &|name| important.contains(&name), &ctx);
+            }
+        };
+
         // 1. Custom properties.
         if matched.iter().any(|m| m.decl.name.starts_with("--")) {
             let mut custom: Vec<(String, Rc<Vec<bb_css::Cv>>)> = (*parent.custom).clone();
@@ -809,6 +832,7 @@ impl Stylist {
             }
             style.custom = Rc::new(custom);
         }
+        animate(&mut style, Stage::Custom);
         // 2. Early properties (color-scheme, font, color), then the rest.
         for early in [true, false] {
             if early {
@@ -829,6 +853,7 @@ impl Stylist {
                 for m in matched.iter().filter(|m| m.decl.name == "color") {
                     apply_decl(&mut style, m.decl, &ctx);
                 }
+                animate(&mut style, Stage::Early);
                 if env.min_font_size > 0.0 && style.font_size < env.min_font_size {
                     style.font_size = env.min_font_size;
                 }
@@ -839,6 +864,7 @@ impl Stylist {
                 {
                     apply_decl(&mut style, m.decl, &ctx);
                 }
+                animate(&mut style, Stage::Rest);
             }
         }
         fixup(&mut style, is_root, parent);
@@ -846,7 +872,7 @@ impl Stylist {
     }
 }
 
-fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) {
+pub(crate) fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) {
     if contains_var(&d.value) {
         match substitute_vars(&d.value, style, 0) {
             Some(v) => {

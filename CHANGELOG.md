@@ -9,6 +9,12 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `web-animations/`; `bb-css`'s, `bb-dom`'s, `bb-style`'s, `bb-webapi`'s and
+  `bb-engine`'s own tests and `tests/gui/animation.sh` cover easing, combining values, timing,
+  events, frames that share a timeline, and that a page repaints only while something plays.
+- The WPT runner's input says when a test wants something the browser can't do yet (panning by
+  touch, scrolling the focused box with keys): the test fails at once instead of timing out with
+  the rest of its file.
 - The WPT runner turns the wheel for `test_driver`'s scroll actions: the event at what is under
   the pointer, then the scrolling, as in the browser. `bb-webapi`'s `wheel` test, `bb-engine`'s
   `scrolling` test and `tests/gui/wheel.sh` cover the wheel's events.
@@ -182,6 +188,19 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `element.animate()` and the Web Animations API: pages can animate elements and their
+  pseudo-elements, and play, pause, seek, reverse, speed up, finish or cancel that, with
+  `Animation`, `KeyframeEffect`, `DocumentTimeline`, `getAnimations()`, `commitStyles()`,
+  `finished` and `ready` promises and `finish`, `cancel` and `remove` events. Lengths,
+  percentages, numbers, colours, shadows and background positions change smoothly, with all of
+  CSS's easing functions (`linear()`, `cubic-bezier()`, `steps()`) and additive effects; other
+  properties flip halfway. Still missing: CSS animations and transitions, transforms other than
+  translations, and timelines that follow scrolling.
+- `getComputedStyle()` answers for background position, size, repeat and attachment, corner
+  radii, box shadows, outline and text decoration colours, `text-decoration-line`,
+  `align-content`, `object-fit`, the list and table properties and lengths in
+  `vertical-align`; `background-position-x` and `background-position-y` can be set alone.
+  Element styles have the flow-relative attributes, such as `marginInlineStart`.
 - Pages hear the wheel: a `wheel` event at the element under the pointer (in frames too), which
   can keep the browser from scrolling, so that maps and the like can use the wheel themselves.
   Passive listeners can't, nor can those on the window, the document, `<html>` and `<body>` unless
@@ -1282,6 +1301,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- An element that a `scroll` listener removes no longer gets `scrollend` in the same frame, which
+  happened when the end of a smooth scroll came late.
+- `contentWindow` and `contentDocument` of a frame that another window's script made are no
+  longer null.
+- A negative result of `calc()` for `width`, `height` and their minimums counts as 0 instead of
+  making the declaration invalid, and `flex-wrap: nowrap` is no longer reported as `no-wrap`.
 - Reversed flex containers (`row-reverse`, `column-reverse`, `wrap-reverse`) and right-to-left
   ones begin at the end they should, so a chat pane made with `column-reverse` is at its last
   message.

@@ -144,6 +144,16 @@ what is left over comes back for the page itself (`TabEvent::WheelUnconsumed`). 
 keeps turning at one place, `Document::wheel_target` keeps it at the element where it began, and
 the shell does the same for the page. Keys scroll without an event (`Page::scroll_at`).
 
+Web Animations go through four crates. bb-webapi's `animation` module has the objects and their
+timing; `Window::run_animation_frames` updates them once a frame ("update animations and send
+events"), and any change a script makes counts at once. What the animations do to an element at the
+moment is its *effect stack* in the document (`Document::set_effect_stack`: keyframes and a
+progress). bb-style's `animate` module applies the stacks in the cascade, between normal and
+important declarations: it computes both keyframes' values in the element's context and mixes them,
+so relative units, `var()` and `inherit` follow the element. Easing functions are bb-css's. An
+animation that plays asks for frames (`animation::has_work`); a changed stack dirties the document
+as any mutation does, so each frame restyles and lays out the whole page.
+
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered

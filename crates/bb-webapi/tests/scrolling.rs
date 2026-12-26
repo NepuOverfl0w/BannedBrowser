@@ -31,7 +31,7 @@ impl Embedder for Tall {
             client: [0.0, 0.0, 100.0, 50.0],
             scroll: (100.0, 50.0),
             contains_fixed: false,
-            range: None,
+            range: (doc.attr(node, "class") == Some("tall")).then_some([(0.0, 0.0), (0.0, 450.0)]),
             scrolled: (0.0, 0.0),
             user_scrolls: (false, false),
             fixed: doc.attr(node, "class") == Some("fixed"),
@@ -163,4 +163,25 @@ fn what_is_fixed_stays_in_the_viewport() {
     assert_eq!(eval(&mut w, at), "40,40,700");
     eval(&mut w, "f.scrollIntoView()");
     assert_eq!(eval(&mut w, at), "40,40,700");
+}
+
+/// A frame that comes so late that a smooth scroll is over at once has both events in it: an
+/// element that the first one's listener removes doesn't get the second.
+#[test]
+fn no_scrollend_at_a_removed_element() {
+    for (remove, heard) in [(true, "scroll"), (false, "scroll,scrollend")] {
+        let (mut w, e) = window("https://a.test/");
+        eval(
+            &mut w,
+            &format!(
+                "(() => {{ const p = document.querySelector('p'); p.className = 'tall'; log = [];\
+                 p.onscroll = () => {{ log.push('scroll'); if ({remove}) p.remove(); }};\
+                 p.onscrollend = () => log.push('scrollend');\
+                 p.scrollTo({{top: 200, behavior: 'smooth'}}); }})()"
+            ),
+        );
+        e.now.set(60_000.0);
+        w.run_animation_frames();
+        assert_eq!(eval(&mut w, "log"), heard);
+    }
 }

@@ -94,6 +94,21 @@ pub enum PseudoElement {
     Placeholder,
 }
 
+impl PseudoElement {
+    /// Its name, without colons.
+    pub fn name(self) -> &'static str {
+        match self {
+            PseudoElement::Before => "before",
+            PseudoElement::After => "after",
+            PseudoElement::Marker => "marker",
+            PseudoElement::FirstLine => "first-line",
+            PseudoElement::FirstLetter => "first-letter",
+            PseudoElement::Selection => "selection",
+            PseudoElement::Placeholder => "placeholder",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Simple {
     Universal,

@@ -153,7 +153,7 @@ fn four<T: Clone>(v: Vec<T>) -> Option<[T; 4]> {
     })
 }
 
-const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
+pub(crate) const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 
 /// CSS Fonts 4 §2.5 absolute-size keywords (Firefox's 16px scale).
 pub fn font_size_keyword(k: &str) -> Option<f32> {
@@ -715,7 +715,7 @@ pub fn is_inherited(name: &str) -> bool {
 }
 
 /// Copy one property's computed value from `src` into `dst`.
-fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
+pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
     macro_rules! cp {
         ($($f:ident),*) => {{ $( dst.$f = src.$f.clone(); )* }};
     }
@@ -776,9 +776,13 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
         "opacity" => cp!(opacity),
         "background" => cp!(background_color, background),
         "background-color" => cp!(background_color),
-        "background-image" | "background-repeat" | "background-position" | "background-size" => {
-            cp!(background)
-        }
+        "background-image"
+        | "background-repeat"
+        | "background-position"
+        | "background-position-x"
+        | "background-position-y"
+        | "background-attachment"
+        | "background-size" => copy_layers(name, &mut dst.background, &src.background),
         "box-shadow" => cp!(box_shadow),
         "text-decoration" | "text-decoration-line" => cp!(text_decoration_line, text_decoration_color),
         "text-decoration-color" => cp!(text_decoration_color),
@@ -786,6 +790,9 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
         "table-layout" => cp!(table_layout),
         "content" => cp!(content),
         "outline" => cp!(outline_width, outline_style, outline_color),
+        "outline-width" => cp!(outline_width),
+        "outline-style" => cp!(outline_style),
+        "outline-color" => cp!(outline_color),
         "flex-direction" => cp!(flex_direction),
         "flex-wrap" => cp!(flex_wrap),
         "flex" => cp!(flex_grow, flex_shrink, flex_basis),
@@ -803,6 +810,9 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
         "object-fit" => cp!(object_fit),
         "color-scheme" => cp!(color_scheme_dark, color_scheme_allows_dark),
         _ => {
+            if let Some(i) = crate::animate::corner(name) {
+                dst.border_radius[i] = src.border_radius[i].clone();
+            }
             for (i, s) in SIDES.iter().enumerate() {
                 if name == format!("margin-{s}") {
                     dst.margin[i] = src.margin[i].clone();
@@ -824,9 +834,65 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
     }
 }
 
+/// Copy what background property `name` sets between lists of layers.
+fn copy_layers(name: &str, dst: &mut Vec<BgLayer>, src: &[BgLayer]) {
+    if name == "background-image" {
+        let old = std::mem::take(dst);
+        dst.extend(src.iter().enumerate().map(|(i, from)| {
+            let layer = old.get(i).or(old.first()).cloned().unwrap_or_default();
+            BgLayer { image: from.image.clone(), ..layer }
+        }));
+        if dst.is_empty() {
+            dst.extend(old.into_iter().take(1).map(|l| BgLayer { image: None, ..l }));
+        }
+    } else {
+        if dst.is_empty() {
+            dst.push(BgLayer::default());
+        }
+        for (i, to) in dst.iter_mut().enumerate() {
+            let from = src.get(i).or(src.first()).cloned().unwrap_or_default();
+            match name {
+                "background-repeat" => (to.repeat_x, to.repeat_y) = (from.repeat_x, from.repeat_y),
+                "background-position" => (to.pos_x, to.pos_y) = (from.pos_x, from.pos_y),
+                "background-position-x" => to.pos_x = from.pos_x,
+                "background-position-y" => to.pos_y = from.pos_y,
+                "background-attachment" => to.fixed = from.fixed,
+                _ => to.size = from.size,
+            }
+        }
+    }
+    if dst.iter().all(|l| *l == BgLayer::default()) {
+        dst.clear();
+    }
+}
+
 /// Properties computed in the first pass (others may depend on them).
 pub fn is_early(name: &str) -> bool {
     matches!(name, "font-size" | "font" | "font-family" | "color" | "color-scheme")
+}
+
+/// Whether declaration `name: value` is one the cascade would use. Of properties it doesn't know
+/// any value will do, as will values with `var()`, whose validity depends on the element.
+pub fn accepts(name: &str, value: &[Cv]) -> bool {
+    use bb_css::shorthands::{longhands, physical};
+    if name.starts_with("--") || contains_var(value) {
+        return true;
+    }
+    let initial = ComputedStyle::initial();
+    let known = crate::computed::css_values(&initial, None);
+    let is_known = |n: &str| known.iter().any(|(k, _)| k == n);
+    let parts = longhands(name);
+    if !(is_known(physical(name)) || (!parts.is_empty() && parts.iter().all(|p| is_known(p)))) {
+        return true;
+    }
+    let ctx = Ctx {
+        parent: &initial,
+        root_font_size: 16.0,
+        viewport: (1000.0, 1000.0),
+        prefers_dark: false,
+        quirks: false,
+    };
+    apply(&mut initial.clone(), name, value, &ctx)
 }
 
 /// Apply one declaration. Returns `false` if the value was invalid (ignored).
@@ -1097,9 +1163,13 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                     _ => return None,
                 }
             } else {
-                let lp = parse_lp(c, fs, ctx, true)?;
-                if matches!(lp, LP::Px(x) if x < 0.0) || matches!(lp, LP::Pct(x) if x < 0.0) {
-                    return None;
+                let mut lp = parse_lp(c, fs, ctx, true)?;
+                if let LP::Px(x) | LP::Pct(x) = &mut lp {
+                    // css-values-4 §10.12: a calculation's result is clamped, not invalid.
+                    if *x < 0.0 && !matches!(c, Cv::Function(..)) {
+                        return None;
+                    }
+                    *x = x.max(0.0);
                 }
                 LPA::LP(lp)
             };
@@ -1305,6 +1375,25 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 l.pos_y = y.clone();
             }
         }
+        "background-position-x" | "background-position-y" => {
+            let across = name == "background-position-x";
+            let c = v.split(|c| c.is_comma()).next().and_then(single)?;
+            let at = match c.ident().map(|i| i.to_ascii_lowercase()).as_deref() {
+                Some("center") => LP::Pct(50.0),
+                Some("left") if across => LP::Pct(0.0),
+                Some("right") if across => LP::Pct(100.0),
+                Some("top") if !across => LP::Pct(0.0),
+                Some("bottom") if !across => LP::Pct(100.0),
+                Some(_) => return None,
+                None => parse_lp(c, fs, ctx, false)?,
+            };
+            if s.background.is_empty() {
+                s.background.push(BgLayer::default());
+            }
+            for l in s.background.iter_mut() {
+                *(if across { &mut l.pos_x } else { &mut l.pos_y }) = at.clone();
+            }
+        }
         "background-size" => {
             let size = parse_bg_size(&items(v.split(|c| c.is_comma()).next()?), fs, ctx)?;
             if s.background.is_empty() {
@@ -1315,7 +1404,15 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             }
         }
         "background-attachment" => {
-            let fixed = ident(v)? == "fixed";
+            let fixed = match v.split(|c| c.is_comma()).next().and_then(ident)?.as_str() {
+                "fixed" => true,
+                // TODO(css-backgrounds-3 §2.5): `local`.
+                "scroll" | "local" => false,
+                _ => return None,
+            };
+            if s.background.is_empty() && fixed {
+                s.background.push(BgLayer::default());
+            }
             for l in s.background.iter_mut() {
                 l.fixed = fixed;
             }

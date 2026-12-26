@@ -7,6 +7,7 @@
 //! Every mutation bumps [`Document::generation`] and marks dirty flags so the
 //! style/layout stages can later do incremental work.
 
+mod animation;
 mod autofill;
 mod dir;
 mod dump;
@@ -19,6 +20,7 @@ mod select;
 mod shadow;
 mod step;
 pub mod validity;
+pub use animation::{ActiveEffect, AnimationTarget, Composite, Keyframe};
 pub use dump::{
     dump_html5lib, is_void, serialize_children_html, serialize_html, serialize_shadow_template, Shadows,
 };
@@ -301,6 +303,8 @@ pub struct Document {
     focus_start: Option<NodeId>,
     /// How far elements are scrolled (see `scroll.rs`).
     scroll_state: scroll::ScrollState,
+    /// What animations do to elements (see `animation.rs`).
+    animations: animation::AnimationState,
     /// The target element (see [`Document::target`]).
     target: Option<NodeId>,
     /// HTML §6.3 the modal dialog that blocks the document (its topmost modal dialog).
@@ -352,6 +356,7 @@ impl Document {
             focus_start: None,
             target: None,
             scroll_state: Default::default(),
+            animations: Default::default(),
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),

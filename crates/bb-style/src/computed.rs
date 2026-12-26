@@ -29,6 +29,54 @@ impl LP {
         matches!(self, LP::Px(v) if *v == 0.0)
     }
 
+    /// The px and the percentage it is the sum of, if it is one.
+    pub(crate) fn parts(&self) -> Option<(Option<f32>, Option<f32>)> {
+        fn sum(a: Option<f32>, b: Option<f32>, sign: f32) -> Option<f32> {
+            match (a, b) {
+                (None, None) => None,
+                _ => Some(a.unwrap_or(0.0) + sign * b.unwrap_or(0.0)),
+            }
+        }
+        fn of(c: &Calc) -> Option<(Option<f32>, Option<f32>)> {
+            Some(match c {
+                Calc::Number(n) => (Some(*n), None),
+                Calc::Length(l) => (Some(l.to_px_static(16.0)?), None),
+                Calc::Percent(p) => (None, Some(*p)),
+                Calc::Add(a, b) | Calc::Sub(a, b) => {
+                    let sign = if matches!(c, Calc::Add(..)) { 1.0 } else { -1.0 };
+                    let (a, b) = (of(a)?, of(b)?);
+                    (sum(a.0, b.0, sign), sum(a.1, b.1, sign))
+                }
+                Calc::Mul(a, b) | Calc::Div(a, b) => {
+                    let (a, b) = (of(a)?, of(b)?);
+                    let (v, by) = match (a, b) {
+                        (v, (Some(n), None)) if matches!(c, Calc::Mul(..)) => (v, n),
+                        (v, (Some(n), None)) if n != 0.0 => (v, 1.0 / n),
+                        ((Some(n), None), v) if matches!(c, Calc::Mul(..)) => (v, n),
+                        _ => return None,
+                    };
+                    (v.0.map(|x| x * by), v.1.map(|x| x * by))
+                }
+                _ => return None,
+            })
+        }
+        match self {
+            LP::Px(v) => Some((Some(*v), None)),
+            LP::Pct(p) => Some((None, Some(*p))),
+            LP::Calc(c) => of(c),
+        }
+    }
+
+    pub(crate) fn from_parts(px: Option<f32>, pct: Option<f32>) -> LP {
+        match (px, pct) {
+            (Some(px), Some(pct)) => {
+                LP::Calc(Rc::new(Calc::Add(Box::new(Calc::Percent(pct)), Box::new(Calc::Number(px)))))
+            }
+            (None, Some(pct)) => LP::Pct(pct),
+            (px, None) => LP::Px(px.unwrap_or(0.0)),
+        }
+    }
+
     pub fn has_percent(&self) -> bool {
         match self {
             LP::Pct(_) => true,
@@ -720,8 +768,15 @@ fn keyword<T: std::fmt::Debug>(v: &T) -> String {
     out
 }
 
-fn px(v: f32) -> String {
+/// (Interpolated values aren't as round as those in style sheets.)
+fn rounded(v: f32) -> f32 {
     let r = (v * 1000.0).round() / 1000.0;
+    // No negative zero.
+    r + 0.0
+}
+
+fn px(v: f32) -> String {
+    let r = rounded(v);
     if r == r.trunc() {
         format!("{}px", r as i64)
     } else {
@@ -734,7 +789,10 @@ pub fn css_color(c: Rgba) -> String {
     if c.a == 255 {
         format!("rgb({}, {}, {})", c.r, c.g, c.b)
     } else {
-        let a = (c.a as f32 / 255.0 * 1000.0).round() / 1000.0;
+        // Two decimals if they stand for the same 8-bit value, else three.
+        let two = (c.a as f32 / 255.0 * 100.0).round() / 100.0;
+        let same = (two * 255.0).round() == f32::from(c.a);
+        let a = if same { two } else { (c.a as f32 / 255.0 * 1000.0).round() / 1000.0 };
         format!("rgba({}, {}, {}, {a})", c.r, c.g, c.b)
     }
 }
@@ -742,8 +800,16 @@ pub fn css_color(c: Rgba) -> String {
 fn lp(v: &LP) -> String {
     match v {
         LP::Px(p) => px(*p),
-        LP::Pct(p) => format!("{p}%"),
-        LP::Calc(_) => "calc()".to_string(),
+        LP::Pct(p) => format!("{}%", rounded(*p)),
+        LP::Calc(_) => match v.parts() {
+            Some((Some(p), Some(pct))) => {
+                format!("calc({}% {} {})", rounded(pct), if p < 0.0 { "-" } else { "+" }, px(p.abs()))
+            }
+            Some((Some(p), None)) => px(p),
+            Some((None, Some(pct))) => format!("{}%", rounded(pct)),
+            // TODO(css-values-4 §10.13): min(), max() and clamp().
+            _ => "calc()".to_string(),
+        },
     }
 }
 
@@ -754,8 +820,6 @@ fn lpa(v: &LPA) -> String {
     }
 }
 
-/// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
-/// `used` is the element's content box size from layout, for width and height.
 /// `background-image`'s computed value: `none`, or each layer's image (`url("…")`, or a
 /// gradient with its angle and stops), comma-separated.
 fn background_image(layers: &[BgLayer]) -> String {
@@ -776,7 +840,7 @@ fn background_image(layers: &[BgLayer]) -> String {
         .iter()
         .map(|l| match &l.image {
             None => "none".to_string(),
-            Some(Image::Url(u)) => format!("url(\"{}\")", u.replace('\\', "\\\\").replace('"', "\\\"")),
+            Some(Image::Url(u)) => url(u),
             Some(Image::LinearGradient { angle, stops: st, repeating }) => {
                 let f = if *repeating { "repeating-linear-gradient" } else { "linear-gradient" };
                 format!("{f}({angle}deg, {})", stops(st))
@@ -790,6 +854,23 @@ fn background_image(layers: &[BgLayer]) -> String {
         .join(", ")
 }
 
+fn url(u: &str) -> String {
+    format!("url(\"{}\")", u.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+fn shadows(all: &[Shadow]) -> String {
+    let one = |s: &Shadow| {
+        let inset = if s.inset { " inset" } else { "" };
+        format!("{} {} {} {} {}{inset}", css_color(s.color), px(s.x), px(s.y), px(s.blur), px(s.spread))
+    };
+    match all {
+        [] => "none".to_string(),
+        all => all.iter().map(one).collect::<Vec<_>>().join(", "),
+    }
+}
+
+/// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
+/// `used` is the element's content box size from layout, for width and height.
 pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, String)> {
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
@@ -801,7 +882,28 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("color", css_color(s.color));
     put("background-color", css_color(s.background_color));
     put("background-image", background_image(&s.background));
-    put("opacity", format!("{}", s.opacity));
+    let none = [BgLayer::default()];
+    let layers = if s.background.is_empty() { &none[..] } else { &s.background[..] };
+    let mut layered = |name: &str, value: &dyn Fn(&BgLayer) -> String| {
+        put(name, layers.iter().map(value).collect::<Vec<_>>().join(", "));
+    };
+    layered("background-position", &|l| format!("{} {}", lp(&l.pos_x), lp(&l.pos_y)));
+    layered("background-position-x", &|l| lp(&l.pos_x));
+    layered("background-position-y", &|l| lp(&l.pos_y));
+    layered("background-size", &|l| match &l.size {
+        BgSize::Cover => "cover".to_string(),
+        BgSize::Contain => "contain".to_string(),
+        BgSize::Auto(w, LPA::Auto) => lpa(w),
+        BgSize::Auto(w, h) => format!("{} {}", lpa(w), lpa(h)),
+    });
+    layered("background-repeat", &|l| match (l.repeat_x, l.repeat_y) {
+        (x, y) if x == y => keyword(&x),
+        (BgRepeat::Repeat, BgRepeat::NoRepeat) => "repeat-x".to_string(),
+        (BgRepeat::NoRepeat, BgRepeat::Repeat) => "repeat-y".to_string(),
+        (x, y) => format!("{} {}", keyword(&x), keyword(&y)),
+    });
+    layered("background-attachment", &|l| if l.fixed { "fixed" } else { "scroll" }.to_string());
+    put("opacity", format!("{}", (s.opacity * 1e6).round() / 1e6));
     put("z-index", s.z_index.map_or("auto".to_string(), |z| z.to_string()));
     put("font-family", s.font_family.join(", "));
     put("font-size", px(s.font_size));
@@ -847,20 +949,54 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("overflow-y", keyword(&s.overflow_y));
     put("overflow", keyword(&s.overflow_x));
     put("flex-direction", keyword(&s.flex_direction));
-    put("flex-wrap", keyword(&s.flex_wrap));
+    put(
+        "flex-wrap",
+        match s.flex_wrap {
+            FlexWrap::NoWrap => "nowrap".into(),
+            w => keyword(&w),
+        },
+    );
     put("flex-grow", format!("{}", s.flex_grow));
     put("flex-shrink", format!("{}", s.flex_shrink));
     put("flex-basis", lpa(&s.flex_basis));
     put("justify-content", keyword(&s.justify_content));
     put("align-items", keyword(&s.align_items));
     put("align-self", keyword(&s.align_self));
+    put("align-content", keyword(&s.align_content));
     put("order", s.order.to_string());
     put("cursor", keyword(&s.cursor));
     put("direction", if s.direction_rtl { "rtl".into() } else { "ltr".into() });
-    put("vertical-align", keyword(&s.vertical_align));
+    put(
+        "vertical-align",
+        match &s.vertical_align {
+            VerticalAlign::Length(l) => lp(l),
+            k => keyword(k),
+        },
+    );
     put("list-style-type", keyword(&s.list_style_type));
     put("outline-style", keyword(&s.outline_style));
     put("outline-width", px(s.outline_width));
+    put("outline-color", css_color(s.outline_color.unwrap_or(s.color)));
+    for (i, corner) in ["top-left", "top-right", "bottom-right", "bottom-left"].iter().enumerate() {
+        put(&format!("border-{corner}-radius"), lp(&s.border_radius[i]));
+    }
+    put("box-shadow", shadows(&s.box_shadow));
+    let TextDecorationLine { underline, overline, line_through } = s.text_decoration_line;
+    let lines: Vec<&str> = [(underline, "underline"), (overline, "overline"), (line_through, "line-through")]
+        .into_iter()
+        .filter_map(|(on, name)| on.then_some(name))
+        .collect();
+    put("text-decoration-line", if lines.is_empty() { "none".into() } else { lines.join(" ") });
+    put("text-decoration-color", css_color(s.text_decoration_color.unwrap_or(s.color)));
+    put("list-style-position", keyword(&s.list_style_position));
+    put("list-style-image", s.list_style_image.as_deref().map_or("none".into(), url));
+    put("object-fit", keyword(&s.object_fit));
+    put("table-layout", keyword(&s.table_layout));
+    put("border-collapse", keyword(&s.border_collapse));
+    put("caption-side", keyword(&s.caption_side));
+    put("empty-cells", if s.empty_cells_show { "show".into() } else { "hide".into() });
+    let (x, y) = s.border_spacing;
+    put("border-spacing", if x == y { px(x) } else { format!("{} {}", px(x), px(y)) });
     for (name, value) in s.custom.iter() {
         put(name, bb_css::parser::serialize_cvs(value));
     }

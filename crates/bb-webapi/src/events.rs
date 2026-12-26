@@ -296,6 +296,10 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ("elapsedTime", 'd', Value::Number(0.0)),
             ("pseudoElement", 's', js("")),
         ],
+        // Web Animations §6.9 AnimationPlaybackEventInit.
+        C::AnimationPlaybackEvent => {
+            vec![("currentTime", 'N', Value::Null), ("timelineTime", 'N', Value::Null)]
+        }
         // CSSOM View §4.2 MediaQueryListEventInit.
         C::MediaQueryListEvent => vec![("media", 's', js("")), ("matches", 'b', Value::Bool(false))],
         // CSS Transitions §6.1.1 TransitionEventInit.

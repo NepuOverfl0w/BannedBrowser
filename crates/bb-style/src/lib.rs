@@ -1,6 +1,7 @@
 //! `bb-style` — the CSS cascade, inheritance, computed values, the UA
 //! stylesheet and HTML presentational hints.
 
+mod animate;
 mod cascade;
 pub mod computed;
 pub mod hints;

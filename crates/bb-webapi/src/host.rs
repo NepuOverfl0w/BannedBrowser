@@ -702,6 +702,8 @@ pub struct Nodes {
     pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
     /// Whether any of them is for the wheel (`wheel.rs`).
     pub hears_wheel: Cell<crate::wheel::Hears>,
+    /// The windows' animations.
+    pub animations: RefCell<crate::animation::State>,
     /// Event handler attributes' compiled functions (target, "onclick" …).
     pub handlers: RefCell<HashMap<(ObjRef, String), Value>>,
     /// Scripts that have "already started" (HTML §4.12.1), by packed node.
@@ -847,6 +849,7 @@ impl Nodes {
         self.mo.borrow().trace(&live, out);
         self.ce.borrow().trace(&live, out);
         self.internals.borrow().trace(&live, out);
+        self.animations.borrow().trace(&live, out);
         out.extend(
             self.input_files.borrow().iter().filter(|(&k, _)| live.node(k)).map(|(_, (_, object))| *object),
         );
@@ -893,6 +896,7 @@ impl Nodes {
         self.mo.borrow_mut().release(realm, &dead);
         self.ce.borrow_mut().release(realm, &dead);
         self.internals.borrow_mut().release(&dead);
+        self.animations.borrow_mut().release(realm, &dead_docs);
     }
 }
 
@@ -919,6 +923,7 @@ impl Host {
             attr_ids: RefCell::default(),
             listeners: RefCell::default(),
             hears_wheel: Cell::default(),
+            animations: RefCell::default(),
             handlers: RefCell::default(),
             started_scripts: RefCell::default(),
             unforced_scripts: RefCell::default(),
@@ -1372,6 +1377,11 @@ pub fn shares(vm: &Vm, c: u32, realm: u32) -> bool {
         C::NodeIterator,
         C::TreeWalker,
         C::CustomElementRegistry,
+        // The page's animations are together, whose timelines and targets may be another
+        // window's.
+        C::AnimationTimeline,
+        C::Animation,
+        C::AnimationEffect,
         // Events keep their state in their own slots: one made in a window can be
         // dispatched at another window's targets of the page.
         C::Event,

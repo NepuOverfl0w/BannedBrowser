@@ -90,6 +90,7 @@ const DIRS: &[&str] = &[
     "html/infrastructure",
     "html/editing/editing-0",
     "close-watcher",
+    "web-animations",
     "css/cssom-view",
     "webstorage",
     "subresource-integrity",
