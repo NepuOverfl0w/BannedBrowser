@@ -186,6 +186,11 @@ pub trait Embedder {
     fn scroll_size(&self, _doc: &Document) -> Option<(f64, f64)> {
         None
     }
+    /// Whether the user can scroll the viewport sideways, and up and down (`overflow: hidden` on
+    /// the root element or the body keeps it from that). Only the WPT runner's wheel asks.
+    fn viewport_scrolls(&self, _doc: &Document) -> (bool, bool) {
+        (true, true)
+    }
     /// The elements whose scrolling moves element `_node`, the innermost first (CSS Overflow 3
     /// §3.1 scroll containers).
     fn scroll_containers(&self, _doc: &Document, _node: NodeId) -> Vec<NodeId> {
@@ -261,6 +266,8 @@ pub struct BoxInfo {
     pub range: Option<[(f64, f64); 2]>,
     /// The position that `border` of what is in it was measured at.
     pub scrolled: (f64, f64),
+    /// Whether the user can scroll it sideways, and up and down (scripts can scroll more).
+    pub user_scrolls: (bool, bool),
     /// The padding box relative to the border box: (left border, top border, width, height).
     pub client: [f64; 4],
     /// The scrollable overflow size (width, height).
@@ -693,6 +700,8 @@ pub struct Nodes {
     pub attr_ids: RefCell<HashMap<(u64, String, String), u64>>,
     /// Event listeners by target object.
     pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
+    /// Whether any of them is for the wheel (`wheel.rs`).
+    pub hears_wheel: Cell<crate::wheel::Hears>,
     /// Event handler attributes' compiled functions (target, "onclick" …).
     pub handlers: RefCell<HashMap<(ObjRef, String), Value>>,
     /// Scripts that have "already started" (HTML §4.12.1), by packed node.
@@ -909,6 +918,7 @@ impl Host {
             attrs: RefCell::default(),
             attr_ids: RefCell::default(),
             listeners: RefCell::default(),
+            hears_wheel: Cell::default(),
             handlers: RefCell::default(),
             started_scripts: RefCell::default(),
             unforced_scripts: RefCell::default(),

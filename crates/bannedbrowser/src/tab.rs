@@ -3,7 +3,8 @@
 //! blocks on network, parsing or layout.
 
 use bb_engine::{
-    FocusKind, KeyMods, Landing, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody, SelectPopup,
+    FocusKind, Hears, KeyMods, Landing, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody,
+    SelectPopup, Wheel,
 };
 use bb_net::Client;
 use bb_url::Url;
@@ -44,12 +45,20 @@ pub enum TabCmd {
     /// Back/Forward between history entries of the same document: bring the frames to this
     /// snapshot (only frames whose URL differs are reloaded).
     RestoreFrames(FrameState),
-    /// The wheel over one of the page's `Frame::scrollers` (page coordinates).
-    Wheel {
+    /// Scroll what is at a page point, or the page (`WheelUnconsumed` tells).
+    ScrollAt {
         x: f32,
         y: f32,
         dx: f32,
         dy: f32,
+    },
+    /// The wheel over a page point: the page hears of it, and unless it cancels that, what is
+    /// there scrolls as for `ScrollAt`, if that is still to be done (`scrolls`).
+    Wheel {
+        x: f32,
+        y: f32,
+        wheel: Wheel,
+        scrolls: bool,
     },
     /// A key for the focused element in the page.
     Key {
@@ -224,6 +233,8 @@ pub enum TabEvent {
         active: Option<usize>,
         rect: Option<bb_paint::Rect>,
     },
+    /// Who listens to the wheel in the page: whether the UI may scroll without asking it.
+    HearsWheel(Hears),
     /// Nothing in the page could scroll (that far); the page itself should.
     WheelUnconsumed {
         dy: f32,
@@ -343,7 +354,13 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
                 targets,
             })
         };
+    let mut hears_wheel = Hears::Nobody;
     loop {
+        let hears = page.as_ref().map_or(Hears::Nobody, |p| p.hears_wheel());
+        if hears != hears_wheel {
+            hears_wheel = hears;
+            notify(id, TabEvent::HearsWheel(hears));
+        }
         // Wait for a command, or until the page's scripts are due (timers, animation frames).
         let wakeup = page.as_ref().and_then(|p| match p.has_script_requests() {
             true => Some(std::time::Duration::ZERO),
@@ -782,12 +799,24 @@ fn handle(
             p.find_clear();
             rerender(id, notify, p, last_render, render);
         }
-        TabCmd::Wheel { x, y, dx, dy } => {
+        TabCmd::ScrollAt { x, y, dx, dy } => {
             let Some(p) = page.as_mut() else { return };
             let left = p.scroll_at(x, y, dx, dy);
             if left != (dx, dy) {
                 rerender(id, notify, p, last_render, render);
             }
+            if left.1 != 0.0 {
+                notify(id, TabEvent::WheelUnconsumed { dy: left.1 });
+            }
+        }
+        TabCmd::Wheel { x, y, wheel, scrolls } => {
+            let Some(p) = page.as_mut() else { return };
+            let whole = (wheel.delta.0 as f32, wheel.delta.1 as f32);
+            let left = p.wheel(x, y, &wheel, scrolls);
+            if scrolls && left != whole {
+                p.script_repaint = true;
+            }
+            after_script_event(id, notify, p, last_render, render);
             if left.1 != 0.0 {
                 notify(id, TabEvent::WheelUnconsumed { dy: left.1 });
             }

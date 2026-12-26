@@ -96,6 +96,7 @@ pub mod url;
 pub mod urlpattern;
 pub mod websocket;
 pub mod webvtt;
+pub mod wheel;
 pub mod window;
 pub mod worker;
 pub mod xml;

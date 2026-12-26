@@ -4,6 +4,8 @@
   body { margin: 0 }
   #box { position: relative; width: 300px; height: 200px; margin: 20px; overflow: auto; border: 1px solid }
   #box div { height: 400px }
+  #low { width: 300px; height: 200px; margin: 20px; overflow: auto; background: #def }
+  #low div { height: 400px }
   #code { width: 300px; margin: 20px; overflow-x: auto; background: #eee }
   #code pre { width: 900px; margin: 0 }
   :target { background: yellow }
@@ -17,6 +19,8 @@
   needle
 </div>
 <div id="code"><pre>one long line of code that goes on and on</pre></div>
+<div style="height: 80px"></div>
+<div id="low"><div></div></div>
 <div style="height: 2000px"></div>
 <script>
   let clicks = 0;
@@ -25,6 +29,7 @@
   };
   box.addEventListener("scroll", report);
   code.addEventListener("scroll", report);
+  low.addEventListener("scroll", () => { document.title = "Low scrolled"; });
   document.getElementById("top").onclick = () => box.scrollTo(0, 0);
   inner.onclick = () => { clicks++; report(); };
 </script>

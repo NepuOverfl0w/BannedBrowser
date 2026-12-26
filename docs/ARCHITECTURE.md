@@ -133,9 +133,16 @@ seen; a position from before the page's latest one is ignored. The UI keeps the 
 session history entry it leaves; `NavRequest::landing` says where a loaded page starts.
 
 Elements scroll the same way, but only the page knows their positions. Scripts set them in the
-document; `Page::follow_element_scrolls` repaints afterwards. The shell sends the wheel to the tab
-over the rects in `Frame::scrollers`; `Page::scroll_at` moves the innermost frame or element that
-can go that way, and what is left over comes back for the page itself.
+document; `Page::follow_element_scrolls` repaints afterwards.
+
+The shell scrolls the page with the wheel by itself, at once, when it can. `TabEvent::HearsWheel`
+tells it who listens in the page: nobody; passive listeners, which only have to be told
+(`TabCmd::Wheel` without `scrolls`); or listeners that may cancel the event, which have to be asked
+first. The tab is asked over the rects in `Frame::scrollers`, too. `Page::wheel` dispatches the
+event (bb-webapi's `wheel` module) and moves the innermost frame or element that can go that way;
+what is left over comes back for the page itself (`TabEvent::WheelUnconsumed`). While the wheel
+keeps turning at one place, `Document::wheel_target` keeps it at the element where it began, and
+the shell does the same for the page. Keys scroll without an event (`Page::scroll_at`).
 
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass

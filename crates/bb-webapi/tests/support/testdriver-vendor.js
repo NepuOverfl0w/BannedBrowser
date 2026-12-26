@@ -32,10 +32,17 @@
     return dispatch(target, type, Object.assign({view: window}, modifiers(), init));
   }
 
-  // Where a point `x`, `y` off the middle of an element is in the viewport.
+  // Where a point `x`, `y` off the middle of an element (of the part of it in the viewport, if
+  // any is: WebDriver's "in-view center point") is in the viewport.
   function middle(element, x = 0, y = 0) {
     const r = element.getBoundingClientRect();
-    return {clientX: r.x + r.width / 2 + x, clientY: r.y + r.height / 2 + y};
+    const view = element.ownerDocument.defaultView || window;
+    const of = (from, to, end) => {
+      const [a, b] = [Math.max(0, from), Math.min(end, to)];
+      return a < b ? (a + b) / 2 : (from + to) / 2;
+    };
+    return {clientX: of(r.left, r.right, view.innerWidth) + x,
+            clientY: of(r.top, r.bottom, view.innerHeight) + y};
   }
 
   function pointerInit(target, button, buttons, pointerType, detail) {
@@ -308,6 +315,7 @@
   // are the session's input state, kept between action sequences.
   internal.action_sequence = async function (sources) {
     const ticks = Math.max(0, ...sources.map(s => s.actions.length));
+    let turned = false;
     for (let i = 0; i < ticks; i++) {
       for (const source of sources) {
         const action = source.actions[i];
@@ -346,6 +354,19 @@
             const was = state.down.get(action.button) || {target: null, mouse: true};
             state.down.delete(action.button);
             await pointerUp(target, action.button, pointerType, was.target, was.mouse);
+            break;
+          }
+          case "scroll": {
+            // Where in the viewport: `state.at` is the mouse's, which has no part in this.
+            let at = {clientX: action.x, clientY: action.y}, view = window;
+            if (action.origin && typeof action.origin === "object") {
+              at = middle(action.origin, action.x, action.y);
+              view = action.origin.ownerDocument.defaultView || window;
+            }
+            dispatch(view, "wheel", {...at, ...modifiers(), deltaX: action.deltaX, deltaY: action.deltaY,
+                                       first: !turned});
+            turned = true;
+            await task();
             break;
           }
           case "keyDown":

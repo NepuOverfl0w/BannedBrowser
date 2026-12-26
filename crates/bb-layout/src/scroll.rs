@@ -123,6 +123,14 @@ impl LayoutTree {
         (user(b.style.overflow_x) && r.max.0 > r.min.0, user(b.style.overflow_y) && r.max.1 > r.min.1)
     }
 
+    /// Whether the user can scroll the viewport sideways, and up and down: `overflow: hidden` on
+    /// the root element or the body keeps it from that (CSS Overflow 3 §3.3).
+    pub fn viewport_scrolls(&self) -> (bool, bool) {
+        let Some(b) = self.viewport_overflow.map(|i| &self.boxes[i]) else { return (true, true) };
+        let user = |o| !matches!(o, Overflow::Hidden | Overflow::Clip);
+        (user(b.style.overflow_x), user(b.style.overflow_y))
+    }
+
     /// The boxes that clip box `id`, the outermost first: those among its containing block and
     /// the containing blocks of that, not all that it is in (CSS Overflow 3 §3).
     pub fn clipped_by(&self, id: BoxId) -> Vec<BoxId> {

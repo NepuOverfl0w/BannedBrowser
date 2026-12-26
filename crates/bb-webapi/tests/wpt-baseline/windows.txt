@@ -852,8 +852,6 @@ css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (root table
 css/cssom-view/scrollintoview-zero-height-item.html	scrollIntoView on zero height item
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollIntoView doesn't interrupt ongoing smooth scroll.
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollTo doesn't interrupt ongoing smooth scroll.
-css/cssom-view/smooth-scrollIntoView-with-unrelated-gesture-scroll.html	*
-css/cssom-view/smooth-scrollIntoView-with-unrelated-gesture-scroll.html	scrollIntoView is not interrupted by unrelated gesture scroll
 css/cssom-view/subpixel-sizes-and-offsets.tentative.html	clientLeft and clientTop don't round 44.1
 css/cssom-view/subpixel-sizes-and-offsets.tentative.html	clientLeft and clientTop don't round 44.5
 css/cssom-view/subpixel-sizes-and-offsets.tentative.html	clientLeft and clientTop don't round 44.9
@@ -2351,11 +2349,6 @@ dom/events/event-global-extra.window.js	window.event for constructors from anoth
 dom/events/event-global-extra.window.js	window.event for constructors from another global: XMLHttpRequest
 dom/events/event-global-is-still-set-when-coercing-beforeunload-result.html	window.event is still set when 'beforeunload' result is coerced to string
 dom/events/event-global-is-still-set-when-reporting-exception-onerror.html	window.onerror handler restores window.event after it reports an exception
-dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-body.html	non-passive mousewheel event listener on body
-dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-div.html	non-passive mousewheel event listener on div
-dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-document.html	non-passive mousewheel event listener on document
-dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-root.html	non-passive mousewheel event listener on root
-dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html	non-passive mousewheel event listener on window
 dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-body.html	non-passive touchmove event listener on body
 dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-div.html	non-passive touchmove event listener on div
 dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-document.html	non-passive touchmove event listener on document
@@ -2366,16 +2359,6 @@ dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-
 dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-document.html	non-passive touchstart event listener on document
 dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-root.html	non-passive touchstart event listener on root
 dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-window.html	non-passive touchstart event listener on window
-dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-body.html	non-passive wheel event listener on body
-dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html	non-passive wheel event listener on div
-dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-document.html	non-passive wheel event listener on document
-dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-root.html	non-passive wheel event listener on root
-dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-window.html	non-passive wheel event listener on window
-dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-body.html	passive mousewheel event listener on body
-dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-div.html	passive mousewheel event listener on div
-dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html	passive mousewheel event listener on document
-dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-root.html	passive mousewheel event listener on root
-dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-window.html	passive mousewheel event listener on window
 dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-body.html	passive touchmove event listener on body
 dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-div.html	passive touchmove event listener on div
 dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-document.html	passive touchmove event listener on document
@@ -2386,11 +2369,6 @@ dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-div.
 dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-document.html	passive touchstart event listener on document
 dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-root.html	passive touchstart event listener on root
 dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-window.html	passive touchstart event listener on window
-dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-body.html	passive wheel event listener on body
-dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-div.html	passive wheel event listener on div
-dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-document.html	passive wheel event listener on document
-dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-root.html	passive wheel event listener on root
-dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-window.html	passive wheel event listener on window
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchcancel event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchend event with interface TouchEvent is not cancelable
 dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Synthetic touchmove event with interface TouchEvent is not cancelable
@@ -2398,12 +2376,9 @@ dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html	Syntheti
 dom/events/relatedTarget.window.js	Reset targets before activation behavior
 dom/events/relatedTarget.window.js	Reset targets on early return
 dom/events/relatedTarget.window.js	Retarget a shadow-tree relatedTarget
-dom/events/scrolling/iframe-chains.html	Wheel scroll in iframe chains to containing element.
 dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	*
 dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	Scroll event fired for <input> element.
 dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	Scroll event fired for <textarea> element.
-dom/events/scrolling/scroll-cross-origin-iframes.html	*
-dom/events/scrolling/scroll-cross-origin-iframes.html	Verify sibling cross-origin iframes can wheel-scroll.
 dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html	scrollend event fires when layout clamps scroll offset
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move down, up and down again, receive scrollend event only once
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move right, left and right again, receive scrollend event only once
@@ -2411,13 +2386,8 @@ dom/events/scrolling/scrollend-event-fired-after-snap.html	*
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after fling snap animation completion.
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after scroll snap animation completion.
 dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html	scrollend event fired after load for mandatory snap point
-dom/events/scrolling/scrollend-event-fired-to-document.html	*
-dom/events/scrolling/scrollend-event-fired-to-document.html	testing, horizontal
-dom/events/scrolling/scrollend-event-fired-to-document.html	testing, vertical
 dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	*
 dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	Tests that the scroll is not propagated beyond div with non-auto overscroll-behavior.
-dom/events/scrolling/scrollend-event-fired-to-window.html	*
-dom/events/scrolling/scrollend-event-fired-to-window.html	testing, vertical
 dom/events/scrolling/scrollend-event-fires-for-repeat-key-ending-after-scroll-container-end-is-reached.html	scrollend event is fired after repeated Page Down key presses reach the end of the scroll region.
 dom/events/scrolling/scrollend-event-fires-on-visual-viewport.html	*
 dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	Tests that the target_div within iframe gets scrollend event when clicking scrollbar.
@@ -2436,12 +2406,6 @@ dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field sho
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend with scrollTo({ behavior: 'instant' }).
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend with scrollTo({ behavior: 'smooth' }).
 dom/events/scrolling/scrollend-with-snap-on-fractional-offset.html	snap to fractional offset fires scrollend exactly once.
-dom/events/scrolling/visibility-hidden-scrolls.html	*
-dom/events/scrolling/visibility-hidden-scrolls.html	Scrolling over a visibility: visible child should scroll a visibility: hidden scroller.
-dom/events/scrolling/visibility-hidden-scrolls.html	Scrolling should chain to a visibility: hidden element.
-dom/events/scrolling/wheel-event-composed.html	*
-dom/events/scrolling/wheel-event-composed.html	wheel event must be composed
-dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html	When `preventDefault` is called on a WheelEvent, scrolling should be prevented.
 dom/events/scrolling/wheel-event-transactions-basic.html?include=scroll-over-scrollable-child	Wheel events should be captured to one target #2
 dom/events/scrolling/wheel-event-transactions-basic.html?include=target-basic	Wheel events should be captured to one target #1
 dom/events/scrolling/wheel-event-transactions-basic.html?include=transaction-not-bound-to-scroll-frame	The wheel event transactions target may not be a scroll frame
@@ -8098,7 +8062,6 @@ html/semantics/popovers/popover-hover-active-ancestors.html	Removing pressed slo
 html/semantics/popovers/popover-light-dismiss-command.html	Moving focus back to the invoker element should not dismiss the popover
 html/semantics/popovers/popover-light-dismiss-contextmenu.html	Popovers should not be light dismissed during contextmenu event.
 html/semantics/popovers/popover-light-dismiss-input-button.html	Moving focus back to the invoker element should not dismiss the popover
-html/semantics/popovers/popover-light-dismiss-scroll-within.html	Scrolling within a popover should not close the popover
 html/semantics/popovers/popover-light-dismiss-touch-scroll.html	Popovers should not be light dismissed when scrolling via touch.
 html/semantics/popovers/popover-light-dismiss.html	*
 html/semantics/popovers/popover-light-dismiss.html	Moving focus back to the invoker element should not dismiss the popover
@@ -10038,7 +10001,6 @@ shadow-dom/untriaged/elements-and-dom-objects/shadowroot-object/shadowroot-metho
 shadow-dom/untriaged/html-elements-in-shadow-trees/html-forms/test-003.html	A_08_02_03_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_01_02_T01
 shadow-dom/untriaged/user-interaction/ranges-and-selections/test-002.html	A_07_07_02_T02
-shadow-dom/wheel-event-related-target.html	*
 shadow-dom/wheel-event-related-target.html	wheel relatedTarget should be retargeted to shadow host when entering shadow DOM
 streams/piping/general-addition.any.js	enqueue() must not synchronously call write algorithm
 streams/piping/general-addition.any.js#serviceworker	enqueue() must not synchronously call write algorithm

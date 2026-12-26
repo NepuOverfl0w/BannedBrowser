@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner turns the wheel for `test_driver`'s scroll actions: the event at what is under
+  the pointer, then the scrolling, as in the browser. `bb-webapi`'s `wheel` test, `bb-engine`'s
+  `scrolling` test and `tests/gui/wheel.sh` cover the wheel's events.
 - `bb-layout`'s own tests, two reftests, `bb-engine`'s `scrolling` test and
   `tests/gui/element_scrolling.sh` cover boxes that scroll: the wheel, scripts, fragments, focus,
   find in page, clipping and right-to-left and reversed boxes.
@@ -179,6 +182,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Pages hear the wheel: a `wheel` event at the element under the pointer (in frames too), which
+  can keep the browser from scrolling, so that maps and the like can use the wheel themselves.
+  Passive listeners can't, nor can those on the window, the document, `<html>` and `<body>` unless
+  they are added with `passive: false`; the event is `cancelable` only when someone could cancel
+  it. `mousewheel` listeners hear it by that name, and WheelEvent has `wheelDelta`,
+  `wheelDeltaX` and `wheelDeltaY`.
+- While the wheel keeps turning at one place, what it began at keeps scrolling: a page no longer
+  stops when a box or a frame comes under the pointer.
 - Boxes with `overflow: auto` or `scroll` scroll: with the wheel or touchpad (the innermost box
   under the pointer that can still go that way, then the page), sideways too (or with Shift and
   the wheel), and with the arrow and page keys in a page that doesn't scroll itself. They clip

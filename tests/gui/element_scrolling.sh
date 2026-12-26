@@ -40,4 +40,9 @@ type_text "needle"
 wait_state '.scroll_y == 0 and .title.endswith(" 0 1") and .title != "Boxes: 0 0 1"'
 shot element-scrolling-03
 key Escape
+# While the wheel turns it stays the page's, though a box comes under the pointer.
+key_until Home '.scroll_y == 0'
+read -r x y <<<"$(target_xy low)"
+wheel_at "$x" "$((y - 130))" 8
+wait_state '.scroll_y > 300 and .title.startswith("Boxes: ")'
 pass "element_scrolling"

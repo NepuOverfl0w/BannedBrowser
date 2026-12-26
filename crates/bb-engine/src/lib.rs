@@ -12,6 +12,7 @@ mod internal;
 pub mod script;
 mod scroll;
 
+pub use bb_webapi::wheel::{Hears, Wheel};
 pub use forms::{FormSubmission, Landing, NavRequest, PostBody};
 pub use frames::{runs_script, ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
 pub use interact::{FocusKind, KeyMods, Outcome, PageKey, PopupItem, SelectPopup};

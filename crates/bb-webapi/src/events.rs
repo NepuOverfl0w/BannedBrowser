@@ -973,6 +973,23 @@ pub fn setup_wheel_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         crate::idl::constant(vm, proto, name, Value::Number(v));
         crate::idl::constant(vm, ctor, name, Value::Number(v));
     }
+    for name in ["wheelDelta", "wheelDeltaX", "wheelDeltaY"] {
+        attr_with(vm, proto, name, wheel_delta, None, vec![js(name)]);
+    }
+}
+
+/// `wheelDelta`, `wheelDeltaX` and `wheelDeltaY`, from before there was a standard.
+fn wheel_delta(vm: &mut Vm, c: NativeCall) -> R {
+    let e = event_obj(vm, &c.this)?;
+    let name = match callee_slots(vm, c.callee).first() {
+        Some(v) => rstr(vm, v)?,
+        None => return Ok(Value::Undefined),
+    };
+    let delta = |name| match get_field(vm, e, name) {
+        Some(Value::Number(n)) => n,
+        _ => 0.0,
+    };
+    Ok(Value::Number(crate::wheel::legacy_delta(&name, delta("deltaX"), delta("deltaY"))))
 }
 
 /// UI Events §5.5 InputEvent: data, isComposing, inputType, dataTransfer and
@@ -1251,6 +1268,7 @@ pub fn setup_event_target(vm: &mut Vm, proto: ObjRef) {
             return vm.type_error("the listener must be an object");
         }
         let passive = passive.unwrap_or_else(|| default_passive(vm, &h, &ty, t));
+        crate::wheel::listened(&h, &ty, passive);
         let mut ls = h.listeners.borrow_mut();
         let list = ls.entry(t).or_default();
         if list
@@ -1534,6 +1552,10 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
                 }
             }
         }
+        // UI Events §3.4.2: a wheel event that nobody could cancel isn't cancelable.
+        if f0 & TRUSTED != 0 && crate::wheel::is_wheel(&ty) && !cancels_wheel(h, &path) {
+            flag_on(vm, e, CANCELABLE, false);
+        }
         // Step 5.12: legacy-pre-activation behavior.
         let saved = match activation {
             Some(t) => Some((t, crate::activation::pre(vm, h, t)?)),
@@ -1670,9 +1692,40 @@ fn invoke(
     // HTML §7.2.2 window.event: the event, unless the listener is in a shadow tree.
     let in_shadow = path[i].flags & P_IN_SHADOW != 0;
     let saved = h.current_event.replace(if in_shadow { None } else { Some(e) });
-    let r = inner_invoke(vm, h, e, t, ty, capture_pass);
+    let mut r = inner_invoke(vm, h, e, t, ty, capture_pass);
+    // Step 8: a trusted event that no listener here is for goes to those for its older name.
+    if let (Ok(()), Some(old)) = (&r, legacy_type(ty)) {
+        let any = |ty: &str| h.listeners.borrow().get(&t).is_some_and(|l| l.iter().any(|l| l.ty == ty));
+        if flags(vm, e) & TRUSTED != 0 && !any(ty) && any(old) {
+            set_slot(vm, e, S_TYPE, js(old));
+            r = inner_invoke(vm, h, e, t, old, capture_pass);
+            set_slot(vm, e, S_TYPE, js(ty));
+        }
+    }
     h.current_event.set(saved);
     r
+}
+
+/// The older name of a type of event (DOM §2.9 "invoke" step 8.2; the wheel's isn't specified:
+/// w3c/uievents#331).
+fn legacy_type(ty: &str) -> Option<&'static str> {
+    Some(match ty {
+        "animationend" => "webkitAnimationEnd",
+        "animationiteration" => "webkitAnimationIteration",
+        "animationstart" => "webkitAnimationStart",
+        "transitionend" => "webkitTransitionEnd",
+        "wheel" => "mousewheel",
+        _ => return None,
+    })
+}
+
+/// Whether a listener on `path` could cancel a wheel event.
+fn cancels_wheel(h: &Host, path: &[PathItem]) -> bool {
+    let ls = h.listeners.borrow();
+    path.iter().any(|p| {
+        let here = ls.get(&p.target).into_iter().flatten();
+        here.into_iter().any(|l| !l.passive && crate::wheel::is_wheel(&l.ty))
+    })
 }
 
 /// Whether `t`'s relevant global is a Window whose document isn't fully active (its frame was
@@ -2056,6 +2109,8 @@ fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
     h.handlers.borrow_mut().insert((t, name.to_string()), v);
     // HTML §8.1.8.1: the event type the handler listens for.
     let ty = handler_event_type(name);
+    let passive = default_passive(vm, h, &ty, t);
+    crate::wheel::listened(h, &ty, passive);
     let mut ls = h.listeners.borrow_mut();
     let list = ls.entry(t).or_default();
     if !list.iter().any(|l| l.handler && l.ty == ty) {
@@ -2064,7 +2119,7 @@ fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
             callback: Value::Undefined,
             capture: false,
             once: false,
-            passive: false,
+            passive,
             removed: Rc::new(Cell::new(false)),
             handler: true,
             signal: None,
@@ -2270,13 +2325,16 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     let target = vm.unwrap_window_proxy(&c.arg(0));
     let ty = rstr(vm, &c.arg(1))?;
     let init = c.arg(2);
+    if ty == "wheel" {
+        let h = host(vm)?;
+        return crate::wheel::driver(vm, &h, &init);
+    }
     let class = match ty.as_str() {
         t if t.starts_with("pointer") || t == "gotpointercapture" || t == "lostpointercapture" => {
             C::PointerEvent
         }
         "click" | "auxclick" | "contextmenu" | "dblclick" | "mousedown" | "mouseup" | "mousemove"
         | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => C::MouseEvent,
-        "wheel" => C::WheelEvent,
         "keydown" | "keyup" | "keypress" => C::KeyboardEvent,
         "input" | "beforeinput" => C::InputEvent,
         "focus" | "blur" | "focusin" | "focusout" => C::FocusEvent,

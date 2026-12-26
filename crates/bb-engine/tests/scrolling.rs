@@ -271,3 +271,63 @@ fn scripts_scroll_elements_and_wait_for_them() {
         "0"
     );
 }
+
+/// The wheel at (x, y) at `time` ms, turned down by 50 px.
+fn wheel(p: &mut Page, x: f32, y: f32, time: f64) -> (f32, f32) {
+    p.wheel(x, y, &bb_engine::Wheel { delta: (0.0, 50.0), time, ..Default::default() }, true)
+}
+
+const WHEEL: &str = "<!doctype html><style>body{margin:0} #box,iframe{display:block;border:0;width:200px;height:100px;overflow:auto}</style>\
+     <div id=box><div id=in style='height:500px'></div></div>\
+     <iframe srcdoc=\"<style>body{margin:0}</style><div id=f style='height:900px'></div><script>\
+     f.addEventListener('wheel', e => { parent.log.push('frame', e.clientX, e.clientY); if (parent.stop) e.preventDefault(); });</script>\"></iframe>\
+     <div style='height:2000px'></div><p id=out></p>\
+     <script>var log = [], stop = false; const say = src => { document.getElementById('out').textContent = log.join(' '); log = []; };</script>";
+
+#[test]
+fn a_page_can_keep_the_wheel() {
+    let mut p = page("https://example.test/", WHEEL, PageConfig::default());
+    assert_eq!(p.hears_wheel(), bb_engine::Hears::MayCancel, "the frame's listener");
+    script(
+        &mut p,
+        "addEventListener('wheel', e => { log.push(e.target.id, e.clientY); if (stop) e.preventDefault(); }, { passive: false })",
+    );
+    assert_eq!(wheel(&mut p, 20.0, 30.0, 0.0), (0.0, 0.0));
+    script(&mut p, "log.push(box.scrollTop); say(); stop = true");
+    assert_eq!(text(&p, "out"), "in 30 50");
+    assert_eq!(wheel(&mut p, 20.0, 30.0, 0.0), (0.0, 0.0));
+    // Nothing scrolls there, but the page hears of it.
+    assert_eq!(wheel(&mut p, 20.0, 400.0, 0.0), (0.0, 0.0));
+    script(&mut p, "log.push(box.scrollTop); say(); stop = false");
+    assert_eq!(text(&p, "out"), "in 30  400 50");
+    assert_eq!(wheel(&mut p, 20.0, 400.0, 0.0), (0.0, 50.0));
+    // Told of it only.
+    let turn = bb_engine::Wheel { delta: (0.0, 50.0), time: 1e4, ..Default::default() };
+    assert_eq!(p.wheel(20.0, 30.0, &turn, false), (0.0, 0.0));
+    script(&mut p, "log.push(box.scrollTop); say()");
+    assert_eq!(text(&p, "out"), " 400 in 30 50");
+}
+
+#[test]
+fn the_wheel_over_a_frame_is_its_page_s() {
+    let mut p = page("https://example.test/", WHEEL, PageConfig::default());
+    assert_eq!(wheel(&mut p, 20.0, 130.0, 0.0), (0.0, 0.0));
+    assert_eq!(p.frames[0].scroll_y, 50.0);
+    script(&mut p, "stop = true");
+    assert_eq!(wheel(&mut p, 20.0, 130.0, 10.0), (0.0, 0.0));
+    assert_eq!(p.frames[0].scroll_y, 50.0);
+    script(&mut p, "say()");
+    assert_eq!(text(&p, "out"), "frame 20 30 frame 20 30");
+}
+
+#[test]
+fn the_wheel_stays_with_what_it_began_at() {
+    let mut p = page("https://example.test/", WHEEL, PageConfig::default());
+    // The page goes on when the box comes under the pointer.
+    p.set_scroll_offset(0.0, 300.0);
+    assert_eq!(wheel(&mut p, 20.0, 320.0, 0.0), (0.0, 50.0));
+    p.set_scroll_offset(0.0, 0.0);
+    assert_eq!(wheel(&mut p, 20.0, 20.0, 100.0), (0.0, 50.0));
+    // After a pause the wheel is the box's.
+    assert_eq!(wheel(&mut p, 20.0, 20.0, 700.0), (0.0, 0.0));
+}

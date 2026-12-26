@@ -4,7 +4,7 @@
 use crate::cli::{fixup_url, Args};
 use crate::menu::{primary_label, Action, Entry, Menu};
 use crate::tab::{self, Frame, HistoryEntry, LinkOpen, TabCmd, TabEvent};
-use bb_engine::{FocusKind, KeyMods, NavRequest, PageKey, SelectPopup};
+use bb_engine::{FocusKind, Hears, KeyMods, NavRequest, PageKey, SelectPopup, Wheel};
 use bb_net::cache::CacheMode;
 use bb_paint::{Canvas, Color, DisplayList, ImageData, Item, Rect, SoftwareCanvas};
 use bb_ui::icons::Icon;
@@ -59,6 +59,8 @@ struct Tab {
     /// Image (`<img src>`) under the pointer, for the image context menu.
     hover_image: Option<String>,
     pointer: bool,
+    /// Who listens to the wheel in the page.
+    hears_wheel: Hears,
     /// Frames received from the worker (test hook for frame scrolling/navigation).
     frame_renders: u64,
     frame_titles: Vec<String>,
@@ -75,6 +77,14 @@ impl Tab {
             e.scroll_y = self.scroll_y;
         }
     }
+}
+
+/// The wheel turning at one place.
+#[derive(Debug, Clone, Copy)]
+struct PageWheel {
+    /// Where the pointer was at first (window coordinates).
+    at: (f32, f32),
+    last: Instant,
 }
 
 /// Height of the find bar at the bottom of the window (logical px).
@@ -142,6 +152,9 @@ struct BrowserWindow {
     select_popup: Option<SelectPopup>,
     /// When the page was last scrolled (scrollbar visibility).
     last_scroll: Instant,
+    /// The wheel, while the page scrolls with it.
+    page_wheel: Option<PageWheel>,
+    started: Instant,
     /// Dragging the scrollbar thumb: grab offset within the thumb (logical px).
     drag_thumb: Option<f32>,
 }
@@ -503,6 +516,8 @@ impl App {
             menu: None,
             validation: None,
             last_scroll: Instant::now() - Duration::from_secs(10),
+            page_wheel: None,
+            started: Instant::now(),
             drag_thumb: None,
         };
         for u in urls {
@@ -554,6 +569,7 @@ impl App {
             hover_link: None,
             hover_image: None,
             pointer: false,
+            hears_wheel: Hears::Nobody,
             frame_renders: 0,
             frame_titles: Vec::new(),
             focus: None,
@@ -829,35 +845,72 @@ impl BrowserWindow {
         }
     }
 
-    /// Scroll from the wheel or keyboard: child frames and scrolling elements under the pointer
-    /// get the scroll first (the tab worker hands it back if they can't).
-    fn scroll_content(&mut self, (dx, dy): (f32, f32), wheel: bool) {
-        let (mx, my) = self.mouse;
+    /// Scroll from the keyboard: the page, or, in one that doesn't scroll itself, what does under
+    /// the pointer, or else the largest thing that does.
+    fn scroll_by_key(&mut self, dy: f32) {
         let vh = self.viewport().1;
+        let over = self.over_scroller();
         let Some(t) = self.tab() else { return };
         let scrollers = t.frame.as_ref().map(|f| f.scrollers.as_slice()).unwrap_or(&[]);
-        if scrollers.is_empty() || (!wheel && t.content_height > vh + 0.5) {
-            self.scroll_by(dy);
-            return;
-        }
-        let (px, py) = (mx, my - CHROME_H + t.scroll_y);
-        let over = |r: &Rect| px >= r.x && py >= r.y && px < r.right() && py < r.bottom();
-        let point = if my >= CHROME_H && scrollers.iter().any(over) {
-            Some((px, py))
-        } else if !wheel {
-            // The keyboard in a page that doesn't scroll itself: the largest thing that does.
-            scrollers
-                .iter()
-                .max_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)))
-                .map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0))
-        } else {
-            None
-        };
-        match point {
+        let largest = scrollers.iter().max_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)));
+        let point = over.or_else(|| largest.map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0)));
+        match point.filter(|_| t.content_height <= vh + 0.5) {
             Some((x, y)) => {
-                let _ = t.tx.send(TabCmd::Wheel { x, y, dx, dy });
+                let _ = t.tx.send(TabCmd::ScrollAt { x, y, dx: 0.0, dy });
             }
             None => self.scroll_by(dy),
+        }
+    }
+
+    /// Where the pointer is in the page, if a child frame or an element that scrolls is there.
+    fn over_scroller(&self) -> Option<(f32, f32)> {
+        let (px, py) = self.page_point()?;
+        let over = |r: &Rect| px >= r.x && py >= r.y && px < r.right() && py < r.bottom();
+        self.tab()?.frame.as_ref()?.scrollers.iter().any(over).then_some((px, py))
+    }
+
+    /// Where the pointer is in the page.
+    fn page_point(&self) -> Option<(f32, f32)> {
+        let (mx, my) = self.mouse;
+        let y = self.tab()?.scroll_y;
+        (my >= CHROME_H).then_some((mx, my - CHROME_H + y))
+    }
+
+    /// The wheel. The page scrolls here, at once, unless a frame or an element under the pointer
+    /// may take it, or a listener in the page may cancel it: the tab worker finds out then (and
+    /// hands back what the page itself should scroll).
+    fn wheel(&mut self, (dx, dy): (f32, f32)) {
+        let (now, at) = (Instant::now(), self.mouse);
+        // While it keeps turning at one place it stays the page that scrolls, whatever arrives
+        // under the pointer (the tab worker does the same for what it scrolls).
+        let same = |w: &PageWheel| {
+            now - w.last < Duration::from_millis(500)
+                && (at.0 - w.at.0).abs() <= 10.0
+                && (at.1 - w.at.1).abs() <= 10.0
+        };
+        let turning = self.page_wheel.take().filter(same);
+        let Some(t) = self.tab() else { return };
+        let (hears, y) = (t.hears_wheel, t.scroll_y);
+        let point = self.page_point();
+        let here = hears != Hears::MayCancel && (turning.is_some() || self.over_scroller().is_none());
+        if let (Some((x, y)), true) = (point, !here || hears != Hears::Nobody) {
+            let m = self.modifiers;
+            let wheel = Wheel {
+                delta: (dx.into(), dy.into()),
+                time: (now - self.started).as_secs_f64() * 1000.0,
+                shift: m.shift_key(),
+                ctrl: m.control_key(),
+                alt: m.alt_key(),
+                meta: m.super_key(),
+                ..Wheel::default()
+            };
+            let _ = t.tx.send(TabCmd::Wheel { x, y, wheel, scrolls: !here });
+        }
+        if here || point.is_none() {
+            self.scroll_by(dy);
+            if self.tab().is_some_and(|t| t.scroll_y != y) {
+                self.page_wheel = Some(PageWheel { at: turning.map_or(at, |w| w.at), last: now });
+            }
         }
     }
 
@@ -1746,6 +1799,7 @@ impl ApplicationHandler<UserEvent> for App {
                         state_changed = true;
                     }
                 }
+                TabEvent::HearsWheel(hears) => bw.tabs[ti].hears_wheel = hears,
                 TabEvent::WheelUnconsumed { dy } => {
                     if is_active {
                         bw.scroll_by(dy);
@@ -2013,7 +2067,7 @@ impl ApplicationHandler<UserEvent> for App {
                 };
                 // Shift turns a wheel that only goes up and down.
                 let turned = bw.modifiers.shift_key() && dx == 0.0;
-                bw.scroll_content(if turned { (dy, 0.0) } else { (dx, dy) }, true);
+                bw.wheel(if turned { (dy, 0.0) } else { (dx, dy) });
                 state_changed = true;
             }
             WindowEvent::Ime(Ime::Commit(s))
@@ -2602,13 +2656,11 @@ impl App {
         // Page scrolling.
         let vh = bw.viewport().1;
         match key {
-            Key::Named(NamedKey::ArrowDown) => bw.scroll_content((0.0, 48.0), false),
-            Key::Named(NamedKey::ArrowUp) => bw.scroll_content((0.0, -48.0), false),
-            Key::Named(NamedKey::PageDown) => bw.scroll_content((0.0, vh * 0.85), false),
-            Key::Named(NamedKey::PageUp) => bw.scroll_content((0.0, -vh * 0.85), false),
-            Key::Named(NamedKey::Space) => {
-                bw.scroll_content((0.0, if shift { -vh * 0.85 } else { vh * 0.85 }), false)
-            }
+            Key::Named(NamedKey::ArrowDown) => bw.scroll_by_key(48.0),
+            Key::Named(NamedKey::ArrowUp) => bw.scroll_by_key(-48.0),
+            Key::Named(NamedKey::PageDown) => bw.scroll_by_key(vh * 0.85),
+            Key::Named(NamedKey::PageUp) => bw.scroll_by_key(-vh * 0.85),
+            Key::Named(NamedKey::Space) => bw.scroll_by_key(if shift { -vh * 0.85 } else { vh * 0.85 }),
             Key::Named(NamedKey::Home) => bw.scroll_to(0.0),
             Key::Named(NamedKey::End) => bw.scroll_to(f32::MAX / 4.0),
             Key::Named(NamedKey::Escape) => {

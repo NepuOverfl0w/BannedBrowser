@@ -678,6 +678,7 @@ impl bb_webapi::Embedder for PageEmbedder {
             contains_fixed: b.contains_fixed,
             range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),
             scrolled: (b.scrolled.0.into(), b.scrolled.1.into()),
+            user_scrolls: b.user_scrolls,
             client: b.client.map(f64::from),
             scroll: (b.scroll.0.into(), b.scroll.1.into()),
         })

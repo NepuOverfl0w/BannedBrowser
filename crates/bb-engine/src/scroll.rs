@@ -5,6 +5,7 @@
 use bb_dom::NodeId;
 use bb_layout::BoxId;
 use bb_paint::Rect;
+use bb_webapi::wheel::{Hears, Wheel};
 
 use crate::Page;
 
@@ -38,31 +39,88 @@ impl Page {
         true
     }
 
-    /// The wheel over a page point: along each axis, the innermost thing there that can still go
-    /// that way does, whether a frame's page, a frame or an element. Returns how far is left for
-    /// the page itself to go.
+    /// Scroll at a page point: along each axis, the innermost thing there that can still go that
+    /// way does, whether a frame's page, a frame or an element. Returns how far is left for the
+    /// page itself to go.
     pub fn scroll_at(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> (f32, f32) {
         let mut left = (dx, dy);
         let mut from = None;
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
-            let f = &mut self.frames[i];
-            left = f.page.scroll_at(lx, ly, dx, dy);
-            if f.scrolling && left.1 != 0.0 {
-                let max = (f.page.content_height() - f.rect.h).max(0.0);
-                let to = (f.scroll_y + left.1).clamp(0.0, max);
-                if (to - f.scroll_y).abs() > STILL {
-                    f.scroll_y = to;
-                    f.page.set_scroll_offset(0.0, to);
-                    left.1 = 0.0;
-                }
-            }
-            from = Some(f.node);
+            left = self.frames[i].page.scroll_at(lx, ly, dx, dy);
+            self.scroll_frame(i, &mut left);
+            from = Some(self.frames[i].node);
         }
+        match from.or_else(|| bb_layout::hit_test(&self.layout, &self.doc, x, y).node) {
+            Some(n) => self.scroll_from(n, left),
+            None => left,
+        }
+    }
+
+    /// The wheel over a page point (`w.at` isn't used): the page hears of it at the element there,
+    /// and unless it cancels that, what is around the element scrolls as `scroll_at` says. While
+    /// the wheel keeps turning, that stays the element it began at. Returns how far is left for
+    /// the page itself to go. Without `scrolls` the page only hears of it (what had to scroll has).
+    pub fn wheel(&mut self, x: f32, y: f32, w: &Wheel, scrolls: bool) -> (f32, f32) {
+        let offset = self.page_host().map_or((0.0, 0.0), |h| bb_webapi::scroll::offset(&h));
+        let w = Wheel { at: (f64::from(x) - offset.0, f64::from(y) - offset.1), ..*w };
+        let hit = match self.frame_at(x, y) {
+            Some((i, ..)) => Some(self.frames[i].node),
+            None => bb_layout::element_at(&self.layout, &self.doc, x, y),
+        };
+        let boxes = &self.layout.node_box;
+        let shown = |_: &bb_dom::Document, n: NodeId| boxes.contains_key(&n) || hit == Some(n);
+        let target = self.doc.wheel_target(hit, shown, w.at, w.time);
+        let mut left = (w.delta.0 as f32, w.delta.1 as f32);
+        let Some(target) = target.or_else(|| self.doc.document_element()) else { return left };
+        if let Some(i) = self.frames.iter().position(|f| f.node == target) {
+            let f = &self.frames[i];
+            let (lx, ly) = (x - f.rect.x, y - f.rect.y + f.scroll_y);
+            left = self.in_frame(i, |p| p.wheel(lx, ly, &w, scrolls));
+            // (Its scripts may have removed it.)
+            if let Some(i) = self.frames.iter().position(|f| scrolls && f.node == target) {
+                self.scroll_frame(i, &mut left);
+            }
+        } else {
+            let mut proceed = true;
+            self.with_window(|page| proceed = page.wheel(target, &w));
+            if !proceed {
+                return (0.0, 0.0);
+            }
+        }
+        if scrolls {
+            self.scroll_from(target, left)
+        } else {
+            (0.0, 0.0)
+        }
+    }
+
+    /// Who listens to the wheel in the page and its frames.
+    pub fn hears_wheel(&self) -> Hears {
+        self.page_host().map_or(Hears::Nobody, |h| bb_webapi::wheel::heard(&h))
+    }
+
+    /// Scroll frame `i`'s page as far down as `left` says, if it can go that way.
+    fn scroll_frame(&mut self, i: usize, left: &mut (f32, f32)) {
+        let f = &mut self.frames[i];
+        if !f.scrolling || left.1 == 0.0 {
+            return;
+        }
+        let max = (f.page.content_height() - f.rect.h).max(0.0);
+        let to = (f.scroll_y + left.1).clamp(0.0, max);
+        if (to - f.scroll_y).abs() > STILL {
+            f.scroll_y = to;
+            f.page.set_scroll_offset(0.0, to);
+            left.1 = 0.0;
+        }
+    }
+
+    /// Scroll element `n` or what is around it. Returns how far is left for the page.
+    fn scroll_from(&mut self, n: NodeId, mut left: (f32, f32)) -> (f32, f32) {
         if left == (0.0, 0.0) || self.layout.scrollers.is_empty() {
             return left;
         }
-        let hit = from.or_else(|| bb_layout::hit_test(&self.layout, &self.doc, x, y).node);
-        let mut n = hit;
+        let whole = left;
+        let mut n = Some(n);
         let id = loop {
             let Some(at) = n else { return left };
             if let Some(&id) = self.layout.node_box.get(&at) {
@@ -85,7 +143,7 @@ impl Page {
                 self.layout.sync_scroll(&self.doc);
             }
         }
-        if left != (dx, dy) {
+        if left != whole {
             self.rebuild_display();
             self.place_contents();
         }

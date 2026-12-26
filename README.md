@@ -118,7 +118,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Multiple windows, private windows | ✅ |
 | Back / forward / reload / home, URL bar with editing + IME | ✅ |
 | Link hover status + pointer cursor, click / Ctrl+click (background tab), `target=_blank` | ✅ |
-| Wheel and keyboard scrolling, overlay scrollbar (drag, track paging), boxes that scroll (`overflow: auto`) | ✅ |
+| Wheel and keyboard scrolling, overlay scrollbar (drag, track paging), boxes that scroll (`overflow: auto`), `wheel` events | ✅ |
 | Favicons, loading throbber + progress line, page title in tab and window | ✅ |
 | Light / dark theme following the OS (`--dark` / `--light` override) | ✅ |
 | Find in page (Ctrl+F) with highlights and match counter | ✅ |

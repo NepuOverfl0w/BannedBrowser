@@ -333,6 +333,36 @@ pub fn element_scrolled_by_user(h: &Host, n: NodeId) {
 
 // ---- the events ----
 
+/// Scroll as the user's wheel does over element `n` of window `h`'s document: along each axis, the
+/// innermost thing that can still go that way. Returns how far is left.
+pub(crate) fn scroll_from(h: &Host, n: NodeId, delta: (f64, f64)) -> (f64, f64) {
+    let (mut left, around) = (delta, {
+        let docs = h.docs.borrow();
+        let d = &docs[h.main() as usize];
+        let around = h.embedder.scroll_containers(d, n);
+        std::iter::once(n)
+            .chain(around)
+            .filter_map(|c| Some((c, h.embedder.box_info(d, c)?)))
+            .collect::<Vec<_>>()
+    });
+    for (c, b) in around {
+        let ((x, y), s) = (b.user_scrolls, Scroller::Element(c));
+        let want = (if x { left.0 } else { 0.0 }, if y { left.1 } else { 0.0 });
+        let from = position_of(h, s);
+        let to = clamped(h, s, (from.0 + want.0, from.1 + want.1));
+        if place(h, s, to) {
+            element_scrolled_by_user(h, c);
+            left = (if to.0 != from.0 { 0.0 } else { left.0 }, if to.1 != from.1 { 0.0 } else { left.1 });
+        }
+    }
+    let (x, y) = h.embedder.viewport_scrolls(&h.docs.borrow()[h.main() as usize]);
+    let want = (if x { left.0 } else { 0.0 }, if y { left.1 } else { 0.0 });
+    let from = position(h);
+    let to = clamped(h, Scroller::Viewport, (from.0 + want.0, from.1 + want.1));
+    scrolled_by_user(h, to.0, to.1);
+    (if to.0 != from.0 { 0.0 } else { left.0 }, if to.1 != from.1 { 0.0 } else { left.1 })
+}
+
 /// Whether window `h` has scroll steps to run in its next rendering update.
 pub fn has_work(h: &Host) -> bool {
     let s = &h.scroll;

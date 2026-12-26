@@ -614,6 +614,7 @@ impl Embedder for TestEmbedder {
             contains_fixed: b.contains_fixed,
             range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),
             scrolled: (b.scrolled.0.into(), b.scrolled.1.into()),
+            user_scrolls: b.user_scrolls,
             client: b.client.map(f64::from),
             scroll: (b.scroll.0.into(), b.scroll.1.into()),
         })
@@ -621,6 +622,9 @@ impl Embedder for TestEmbedder {
     fn scroll_size(&self, doc: &bb_dom::Document) -> Option<(f64, f64)> {
         let (w, h) = self.with_layout(doc, |tree| Some(bb_layout::document_size(tree)))?;
         Some((w.into(), h.into()))
+    }
+    fn viewport_scrolls(&self, doc: &bb_dom::Document) -> (bool, bool) {
+        self.with_layout(doc, |tree| Some(tree.viewport_scrolls())).unwrap_or((true, true))
     }
     fn scroll_containers(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<bb_dom::NodeId> {
         self.with_layout(doc, |tree| bb_layout::scroll_containers(tree, node))

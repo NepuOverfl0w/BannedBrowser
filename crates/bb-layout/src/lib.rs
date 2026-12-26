@@ -305,6 +305,8 @@ pub struct ElementBox {
     /// How far it is scrolled, and how far that can go, if it is a scroll container.
     pub scrolled: (f32, f32),
     pub range: Option<scroll::ScrollRange>,
+    /// Whether the user can scroll it sideways, and up and down.
+    pub user_scrolls: (bool, bool),
     /// It doesn't scroll with the document (see [`LayoutTree::scroll`]).
     pub fixed: bool,
     /// It is the containing block of all positioned boxes in it, fixed ones too.
@@ -333,6 +335,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
             scroll: (wide.max(client.2), high.max(client.3)),
             scrolled: b.scroll,
             range: b.scroll_range,
+            user_scrolls: tree.user_scrolls(id),
         });
     }
     // The nearest box around it that has been laid out holds its lines.
