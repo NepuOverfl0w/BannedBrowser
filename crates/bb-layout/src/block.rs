@@ -301,8 +301,8 @@ impl<'a> Layout<'a> {
         let replaced = matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_));
         let mut w = match self.specified_border_width(id, cb_w) {
             Some(w) => self.clamp_width(id, w, cb_w),
-            None if is_table || replaced => {
-                // Tables and replaced elements shrink-to-fit.
+            None if is_table || replaced || s.fit_width => {
+                // Tables, replaced elements and `fit-content` shrink-to-fit.
                 let (min, max) = crate::intrinsic::intrinsic_widths(self, id);
                 let avail = (cb_w - ml - mr).max(0.0);
                 self.clamp_width(id, max.min(avail).max(min), cb_w)
@@ -595,13 +595,15 @@ impl<'a> Layout<'a> {
             let b = &self.tree.boxes[id];
             (b.margin[3], b.margin[1], b.margin[0], b.margin[2])
         };
+        let replaced = matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_));
+        let table = matches!(self.tree.boxes[id].kind, BoxKind::Table);
         let w = match self.specified_border_width(id, cbw) {
             Some(w) => self.clamp_width(id, w, cbw),
             None => {
-                if let (Some(l), Some(r)) = (left, right) {
-                    self.clamp_width(id, (cbw - l - r - ml - mr).max(0.0), cbw)
-                } else if matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_)) {
+                if replaced {
                     crate::intrinsic::replaced_size(self, id, None, cbw).0
+                } else if let (Some(l), Some(r), false) = (left, right, table || s.fit_width) {
+                    self.clamp_width(id, (cbw - l - r - ml - mr).max(0.0), cbw)
                 } else {
                     let avail = (cbw - left.unwrap_or(0.0) - right.unwrap_or(0.0) - ml - mr).max(0.0);
                     let stf = self.shrink_to_fit(id, avail);
@@ -610,6 +612,9 @@ impl<'a> Layout<'a> {
             }
         };
         let x = match (left, right) {
+            (Some(l), Some(r)) => {
+                cbx + l + ml + auto_margin(&s.margin[3], &s.margin[1], cbw - l - r - ml - mr - w)
+            }
             (Some(l), _) => cbx + l + ml,
             (None, Some(r)) => cbx + cbw - r - mr - w,
             (None, None) => sx + ml,
@@ -621,7 +626,7 @@ impl<'a> Layout<'a> {
             b.w = w;
         }
         let mut bfc = Bfc::default();
-        let stretch_h = if let (Some(t), Some(bt)) = (top, bottom) {
+        let stretch_h = if let (Some(t), Some(bt), false) = (top, bottom, replaced || table || s.fit_height) {
             Some((cbh - t - bt - mt - mb).max(0.0))
         } else {
             None
@@ -632,13 +637,14 @@ impl<'a> Layout<'a> {
                 self.tree.boxes[id].h = self.clamp_height(id, h, Some(cbh));
             }
         }
-        if top.is_none() {
-            if let Some(bt) = bottom {
-                let h = self.tree.boxes[id].h;
-                let ny = cby + cbh - bt - mb - h;
-                let dy = ny - self.tree.boxes[id].y;
-                crate::translate(self.tree, id, 0.0, dy);
-            }
+        let h = self.tree.boxes[id].h;
+        let dy = match (top, bottom) {
+            (None, Some(bt)) => cby + cbh - bt - mb - h - self.tree.boxes[id].y,
+            (Some(t), Some(bt)) => auto_margin(&s.margin[0], &s.margin[2], cbh - t - bt - mt - mb - h),
+            _ => 0.0,
+        };
+        if dy != 0.0 {
+            crate::translate(self.tree, id, 0.0, dy);
         }
         self.drain_abs();
     }
@@ -681,6 +687,16 @@ impl<'a> Layout<'a> {
             dy += s.translate.1.resolve(b.h);
             self.tree.boxes[i].rel_offset = (dx, dy);
         }
+    }
+}
+
+/// How much of the `free` space along an axis the margin at its start takes (CSS Positioned Layout
+/// §4.4): auto margins share it, and are zero where there is none.
+fn auto_margin(start: &LPA, end: &LPA, free: f32) -> f32 {
+    match (start.is_auto(), end.is_auto()) {
+        (true, true) => (free / 2.0).max(0.0),
+        (true, false) => free.max(0.0),
+        _ => 0.0,
     }
 }
 

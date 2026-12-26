@@ -4,8 +4,9 @@
 // trusted event as real input would (bb-webapi installs it only for test runners). Each
 // event goes out in a task of its own, as a browser's input events do.
 //
-// This runner has no layout or text editing (those live in bb-engine). So a click goes to
-// the element it names, with no hit testing and no scrolling into view. Keys send key events:
+// A click goes to the element it names, with no hit testing and no scrolling into view; the
+// pointer's moves by coordinates do hit test. This runner has no text editing (that lives in
+// bb-engine). Keys send key events:
 // they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
 // Space on a button and Enter on a link or button do click it (HTML's activation by key).
 // The other test_driver commands keep testdriver.js's "unimplemented" rejection.
@@ -21,7 +22,7 @@
   const task = () => new Promise(resolve => setTimeout(resolve, 0));
   const BUTTON_MASK = [1, 4, 2, 8, 16];
   const state = {buttons: 0, target: null, shift: false, ctrl: false, alt: false, meta: false,
-                 lastClick: null, spaceDown: null, down: new Map()};
+                 lastClick: null, spaceDown: null, down: new Map(), at: {clientX: 0, clientY: 0}};
 
   function modifiers() {
     return {shiftKey: state.shift, ctrlKey: state.ctrl, altKey: state.alt, metaKey: state.meta};
@@ -31,8 +32,15 @@
     return dispatch(target, type, Object.assign({view: window}, modifiers(), init));
   }
 
+  // Where a point `x`, `y` off the middle of an element is in the viewport.
+  function middle(element, x = 0, y = 0) {
+    const r = element.getBoundingClientRect();
+    return {clientX: r.x + r.width / 2 + x, clientY: r.y + r.height / 2 + y};
+  }
+
   function pointerInit(target, button, buttons, pointerType, detail) {
     return {
+      ...state.at,
       bubbles: true, cancelable: true, composed: true, button, buttons, detail,
       pointerId: pointerType === "mouse" ? 1 : 2, pointerType, isPrimary: true,
       pressure: buttons ? 0.5 : 0, width: 1, height: 1,
@@ -60,7 +68,8 @@
     const mouse = fire(target, "pointerdown", pointerInit(target, button, state.buttons, pointerType, 0));
     await task();
     if (pointerType === "mouse" && mouse) {
-      const init = {bubbles: true, cancelable: true, composed: true, button, buttons: state.buttons, detail: 1};
+      const init = {...state.at, bubbles: true, cancelable: true, composed: true, button,
+                    buttons: state.buttons, detail: 1};
       if (fire(target, "mousedown", init)) {
         focusFor(target);
       }
@@ -95,7 +104,7 @@
     const toChain = to ? ancestors(to) : [];
     const init = related => Object.assign(pointerInit(to, -1, state.buttons, pointerType, 0),
                                           {relatedTarget: related});
-    const plain = (related, bubbles) => ({bubbles, cancelable: bubbles, composed: bubbles,
+    const plain = (related, bubbles) => ({...state.at, bubbles, cancelable: bubbles, composed: bubbles,
                                           button: 0, buttons: state.buttons, relatedTarget: related});
     const go = async (target, type, init) => {
       fire(target, type, init);
@@ -123,7 +132,8 @@
     state.buttons &= ~(BUTTON_MASK[button] || 0);
     fire(target, "pointerup", pointerInit(target, button, state.buttons, pointerType, 0));
     await task();
-    const init = {bubbles: true, cancelable: true, composed: true, button, buttons: state.buttons, detail: 1};
+    const init = {...state.at, bubbles: true, cancelable: true, composed: true, button,
+                    buttons: state.buttons, detail: 1};
     if (pointerType === "mouse" && mouse) {
       fire(target, "mouseup", init);
       await task();
@@ -146,6 +156,7 @@
 
   // WebDriver Element Click (§12.4.1) moves the pointer to the element first.
   async function click(element, button) {
+    state.at = middle(element);
     await boundary(state.target, element, "mouse");
     state.target = element;
     const mouse = await pointerDown(element, button, "mouse");
@@ -156,7 +167,7 @@
     return click(element, 0);
   };
 
-  // testdriver.js checks that the element is in view through layout; there is none here.
+  // testdriver.js checks that the element is in view; see above.
   self.test_driver.click = function (element) {
     if (!element || !element.isConnected) {
       return Promise.reject(new Error("element not in a document"));
@@ -307,7 +318,11 @@
             let target = state.target || document.body;
             if (action.origin && typeof action.origin === "object") {
               target = action.origin;
-            } else if (action.origin !== "pointer") {
+              state.at = middle(target, action.x, action.y);
+            } else if (action.origin === "pointer") {
+              state.at = {clientX: state.at.clientX + action.x, clientY: state.at.clientY + action.y};
+            } else {
+              state.at = {clientX: action.x, clientY: action.y};
               target = document.elementFromPoint(action.x, action.y) || document.body;
             }
             await boundary(state.target, target, pointerType);
@@ -315,7 +330,7 @@
             fire(target, "pointermove", pointerInit(target, -1, state.buttons, pointerType, 0));
             await task();
             if (pointerType === "mouse") {
-              fire(target, "mousemove", {bubbles: true, cancelable: true, composed: true,
+              fire(target, "mousemove", {...state.at, bubbles: true, cancelable: true, composed: true,
                                          button: 0, buttons: state.buttons});
               await task();
             }

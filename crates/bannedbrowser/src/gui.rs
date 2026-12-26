@@ -49,6 +49,8 @@ struct Tab {
     loading: bool,
     load_started: Instant,
     scroll_y: f32,
+    /// The number of the last `TabEvent::ScrollTo` that came.
+    scroll_seq: u64,
     content_height: f32,
     frame: Option<Frame>,
     favicon: Option<ImageData>,
@@ -64,6 +66,15 @@ struct Tab {
     focus: Option<FocusKind>,
     /// The page-has-keyboard-focus state last sent to the worker.
     window_focus_sent: Option<bool>,
+}
+
+impl Tab {
+    /// Keep the page's scroll position in its session history entry, which it is leaving.
+    fn leave_entry(&mut self) {
+        if let Some(e) = self.history.get_mut(self.index) {
+            e.scroll_y = self.scroll_y;
+        }
+    }
 }
 
 /// Height of the find bar at the bottom of the window (logical px).
@@ -535,6 +546,7 @@ impl App {
             loading: false,
             load_started: Instant::now(),
             scroll_y: 0.0,
+            scroll_seq: 0,
             content_height: 0.0,
             frame: None,
             favicon: None,
@@ -552,6 +564,7 @@ impl App {
             viewport: (vw, vh),
             scale: bw.scale(),
             scroll_y: 0.0,
+            scroll_seq: 0,
             dark: bw.page_dark(),
         });
         if let Some(req) = req {
@@ -685,7 +698,13 @@ impl BrowserWindow {
     fn request_render(&mut self) {
         let (vp, scale, dark) = (self.viewport(), self.scale(), self.page_dark());
         if let Some(t) = self.tab_mut() {
-            let _ = t.tx.send(TabCmd::Render { viewport: vp, scale, scroll_y: t.scroll_y, dark });
+            let _ = t.tx.send(TabCmd::Render {
+                viewport: vp,
+                scale,
+                scroll_y: t.scroll_y,
+                scroll_seq: t.scroll_seq,
+                dark,
+            });
         }
     }
 
@@ -708,17 +727,15 @@ impl BrowserWindow {
             let entry = HistoryEntry::of(&req);
             if replace && t.index < t.history.len() {
                 t.history[t.index] = entry;
-                // The page that made the entries after it is gone: they load by themselves.
-                if let Some(next) = t.history.get_mut(t.index + 1) {
-                    next.in_page = false;
-                }
             } else {
+                t.leave_entry();
                 t.history.truncate(t.index + 1);
                 if req.post.is_some() || t.history.last().map(|e| &e.url) != Some(&url) {
                     t.history.push(entry);
                 }
                 t.index = t.history.len() - 1;
                 t.history[t.index].sandbox = req.sandbox;
+                t.history[t.index].document = tab::next_number();
             }
             t.url = Some(url.clone());
             t.loading = true;
@@ -740,8 +757,11 @@ impl BrowserWindow {
             // Between entries the page made from one another, the page traverses its own
             // history (popstate, hashchange) instead of loading anything.
             let (lo, hi) = (t.index.min(ni as usize), t.index.max(ni as usize));
-            if !t.loading && t.history[lo + 1..=hi].iter().all(|e| e.in_page) {
-                t.history[t.index].scroll_y = t.scroll_y;
+            // (Once one of them has loaded by itself, its document is not the others'.)
+            let document = t.history[t.index].document;
+            let shared = t.history[lo..=hi].iter().all(|e| e.document == document);
+            t.leave_entry();
+            if !t.loading && shared && t.history[lo + 1..=hi].iter().all(|e| e.in_page) {
                 t.index = ni as usize;
                 t.url = Some(t.history[t.index].url.clone());
                 let _ = t.tx.send(TabCmd::Traverse(delta as i64));
@@ -760,6 +780,7 @@ impl BrowserWindow {
             t.loading = true;
             t.load_started = Instant::now();
             if !same_document {
+                t.history[t.index].document = tab::next_number();
                 t.scroll_y = 0.0;
                 // History navigation prefers the cache, even stale entries.
                 let mut req = entry.request();
@@ -780,7 +801,10 @@ impl BrowserWindow {
     fn reload(&mut self, hard: bool) {
         log::debug!("reload (hard: {hard})");
         if let Some(t) = self.tab_mut() {
-            if let Some(h) = t.history.get(t.index).cloned() {
+            t.leave_entry();
+            if let Some(h) = t.history.get_mut(t.index) {
+                h.document = tab::next_number();
+                let h = h.clone();
                 t.loading = true;
                 t.load_started = Instant::now();
                 let mut req = h.request();
@@ -1536,14 +1560,16 @@ impl ApplicationHandler<UserEvent> for App {
                     let t = &mut bw.tabs[ti];
                     if push {
                         let sandbox = t.history.get(t.index).map_or(0, |e| e.sandbox);
-                        if let Some(e) = t.history.get_mut(t.index) {
-                            e.scroll_y = t.scroll_y;
-                        }
+                        t.leave_entry();
+                        let document = t.history.get(t.index).map_or(0, |e| e.document);
+                        let manual_scroll = t.history.get(t.index).is_some_and(|e| e.manual_scroll);
                         let frames = t.history.get(t.index).map(|e| e.frames.clone()).unwrap_or_default();
                         t.history.truncate(t.index + 1);
                         t.history.push(HistoryEntry {
                             frames,
                             in_page: true,
+                            document,
+                            manual_scroll,
                             sandbox,
                             ..HistoryEntry::new(url.clone())
                         });
@@ -1557,15 +1583,22 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                     state_changed = true;
                 }
-                TabEvent::Traversed => {
+                TabEvent::ScrollTo { y, seq } => {
                     let t = &mut bw.tabs[ti];
-                    if let Some(y) = t.history.get(t.index).map(|e| e.scroll_y) {
-                        if is_active {
-                            bw.scroll_to(y);
-                        } else {
-                            t.scroll_y = y.min(t.content_height);
-                        }
+                    t.scroll_seq = seq;
+                    if t.scroll_y != y {
+                        t.scroll_y = y;
                         state_changed = true;
+                    }
+                    if is_active {
+                        bw.last_scroll = Instant::now();
+                        bw.request_render();
+                    }
+                }
+                TabEvent::ScrollRestoration(on) => {
+                    let t = &mut bw.tabs[ti];
+                    if let Some(e) = t.history.get_mut(t.index) {
+                        e.manual_scroll = !on;
                     }
                 }
                 TabEvent::FrameNavigated { frames } => {
@@ -1589,7 +1622,8 @@ impl ApplicationHandler<UserEvent> for App {
                     // redirect is now a GET of the new URL).
                     if t.url.as_ref() != Some(&url) {
                         if let Some(h) = t.history.get_mut(t.index) {
-                            *h = HistoryEntry::new(url.clone());
+                            let (document, sandbox) = (h.document, h.sandbox);
+                            *h = HistoryEntry { document, sandbox, ..HistoryEntry::new(url.clone()) };
                         }
                         t.url = Some(url);
                     }
@@ -1612,7 +1646,11 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 TabEvent::Favicon(img) => bw.tabs[ti].favicon = Some(img),
                 TabEvent::Frame(f) => {
+                    let vh = bw.viewport().1;
                     let t = &mut bw.tabs[ti];
+                    // Scripts change how long the page is.
+                    t.content_height = f.content_height;
+                    t.scroll_y = t.scroll_y.min((f.content_height - vh).max(0.0));
                     t.frame = Some(f);
                     t.frame_renders += 1;
                     state_changed = true;

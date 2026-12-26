@@ -30,3 +30,5 @@ encoding_rs.workspace = true
 [dev-dependencies]
 # The WPT harness decodes data: URLs the way the engine's network layer does.
 bb-net.workspace = true
+# … and lays documents out as the engine does, for box and scroll queries.
+bb-layout.workspace = true

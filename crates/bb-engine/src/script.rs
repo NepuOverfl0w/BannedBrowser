@@ -132,7 +132,6 @@ pub struct PageEmbedder {
     pub start: Instant,
     pub origin_ms: f64,
     pub viewport: Cell<(f64, f64)>,
-    pub scroll: Cell<(f64, f64)>,
     frame_parent: Option<(std::rc::Weak<bb_webapi::Host>, NodeId)>,
     pub layout: Rc<RefCell<LayoutCtx>>,
     /// Background requests' results, sent by their threads.
@@ -400,7 +399,6 @@ impl PageEmbedder {
             start: Instant::now(),
             origin_ms,
             viewport: Cell::new((viewport.0 as f64, viewport.1 as f64)),
-            scroll: Cell::new((0.0, 0.0)),
             frame_parent: None,
             layout,
             done_tx,
@@ -461,12 +459,6 @@ impl bb_webapi::Embedder for PageEmbedder {
             name.trim().eq_ignore_ascii_case("charset").then(|| value.trim().trim_matches('"'))
         });
         bb_net::encoding::decode_html_with_parent(bytes, charset, parent_encoding)
-    }
-    fn scroll_offset(&self) -> (f64, f64) {
-        self.scroll.get()
-    }
-    fn set_scroll_offset(&self, x: f64, y: f64) {
-        self.scroll.set((x, y));
     }
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
@@ -646,10 +638,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Vec::new() };
         let (styles, tree) = ctx.ensure(doc);
         let Some(st) = styles.get(node) else { return Vec::new() };
-        let used = tree.node_box.get(&node).map(|&b| {
-            let (_, _, w, h) = tree.boxes[b].content_rect();
-            (w, h)
-        });
+        let used = bb_layout::used_size(tree, node);
         bb_style::computed::css_values(st, used)
     }
     fn computed_pseudo_style(
@@ -681,34 +670,29 @@ impl bb_webapi::Embedder for PageEmbedder {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
         let (_, tree) = ctx.ensure(doc);
-        if let Some(&b) = tree.node_box.get(&node) {
-            let b = &tree.boxes[b];
-            let bw = |i: usize| b.border[i] as f64;
-            let border =
-                [(b.x + b.rel_offset.0) as f64, (b.y + b.rel_offset.1) as f64, b.w as f64, b.h as f64];
-            let client =
-                [bw(3), bw(0), (b.w as f64 - bw(1) - bw(3)).max(0.0), (b.h as f64 - bw(0) - bw(2)).max(0.0)];
-            return Some(bb_webapi::BoxInfo { border, client, scroll: (client[2], client[3]) });
+        let b = bb_layout::element_box(tree, doc, node)?;
+        Some(bb_webapi::BoxInfo {
+            border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
+            client: b.client.map(f64::from),
+            scroll: (b.scroll.0.into(), b.scroll.1.into()),
+        })
+    }
+    /// The browser scrolls pages (and frames) only up and down, so they are never wider than
+    /// their viewports.
+    fn scroll_size(&self, doc: &Document) -> Option<(f64, f64)> {
+        self.sync_viewport();
+        if doc.body().is_some_and(|b| doc.is_html(b, "frameset")) {
+            return None;
         }
-        // Inline elements: the union of their line fragments.
-        let r = bb_layout::node_rects(tree, doc, node).into_iter().reduce(|a, b| a.union(&b))?;
-        let border = [r.x as f64, r.y as f64, r.w as f64, r.h as f64];
-        Some(bb_webapi::BoxInfo { border, client: [0.0; 4], scroll: (0.0, 0.0) })
+        let mut ctx = self.layout.try_borrow_mut().ok()?;
+        let (_, tree) = ctx.ensure(doc);
+        Some((self.viewport.get().0, bb_layout::document_size(tree).1.into()))
     }
     fn element_at(&self, doc: &Document, x: f64, y: f64) -> Option<NodeId> {
         self.sync_viewport();
-        let (sx, sy) = self.scroll.get();
-        let viewport = self.viewport.get();
-        if x < 0.0 || y < 0.0 || x >= viewport.0 || y >= viewport.1 {
-            return None;
-        }
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
         let (_, tree) = ctx.ensure(doc);
-        let mut n = bb_layout::hit_test(tree, (x + sx) as f32, (y + sy) as f32).node?;
-        while !doc.node(n).is_element() {
-            n = doc.parent(n)?;
-        }
-        Some(n)
+        bb_layout::element_at(tree, doc, x as f32, y as f32)
     }
 }
 
@@ -768,11 +752,7 @@ fn key_code(k: PageKey) -> f64 {
 impl Page {
     /// The element a point hits (text hits count as their parent element).
     fn element_at(&self, x: f32, y: f32) -> Option<NodeId> {
-        let mut n = bb_layout::hit_test(&self.layout, x, y).node?;
-        while !self.doc.node(n).is_element() {
-            n = self.doc.parent(n)?;
-        }
-        Some(n)
+        bb_layout::element_at(&self.layout, &self.doc, x, y)
     }
 
     /// A primary click's events (Pointer Events §11, UI Events §3.5, HTML §6.5.3):
@@ -788,7 +768,7 @@ impl Page {
             return true;
         }
         let Some(target) = self.element_at(x, y) else { return true };
-        let (sx, sy) = self.page_host().map_or((0.0, 0.0), |h| h.embedder.scroll_offset());
+        let (sx, sy) = self.page_host().map_or((0.0, 0.0), |h| bb_webapi::scroll::offset(&h));
         let coords = |buttons: f64| {
             vec![
                 ("clientX", Value::Number(x as f64 - sx)),

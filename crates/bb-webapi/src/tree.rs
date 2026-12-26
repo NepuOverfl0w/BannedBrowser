@@ -293,6 +293,7 @@ fn insert_steps(
     crate::shadow::tree_changed(vm, h, parent);
     // HTML §4.11.1 details insertion steps.
     crate::details::inserted(vm, h, &inserted)?;
+    crate::dialog::inserted(vm, h, &inserted)?;
     // Step 8.
     if !suppress {
         crate::mutation::tree_record(

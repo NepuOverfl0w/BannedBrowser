@@ -17,7 +17,7 @@ use encoding_rs::Encoding;
 pub use bb_webapi::form_submission::{form_encoding, is_submit_button, new_boundary, NavSource, PostBody};
 
 /// A navigation: a URL, and for form POSTs a body.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NavRequest {
     pub url: Url,
     pub post: Option<PostBody>,
@@ -27,11 +27,25 @@ pub struct NavRequest {
     /// The sandboxing flags of the tab it is for, which a sandboxed page opened (HTML
     /// §7.1.5, a popup sandboxing flag set).
     pub sandbox: bb_webapi::sandbox::Flags,
+    /// Where the page is scrolled to once it has loaded.
+    pub landing: Landing,
+}
+
+/// Where a page is scrolled to once it has loaded.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Landing {
+    /// To what its URL's fragment names (or its beginning).
+    #[default]
+    Fragment,
+    /// Back to where it was (Back, Forward, Reload): so many CSS px down.
+    Restore(f32),
+    /// Nowhere: the page restores its position itself (`history.scrollRestoration`).
+    Stay,
 }
 
 impl NavRequest {
     pub fn get(url: Url) -> Self {
-        NavRequest { url, post: None, cache_mode: Default::default(), sandbox: 0 }
+        NavRequest { url, post: None, cache_mode: Default::default(), sandbox: 0, landing: Landing::Fragment }
     }
 }
 
@@ -43,7 +57,7 @@ impl From<Url> for NavRequest {
 
 /// A form submission ready to navigate: the request and the target browsing context name
 /// (as for links: empty, `_self`, `_blank`, `_top`, `_parent` or a frame name).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FormSubmission {
     pub request: NavRequest,
     pub target: String,
@@ -55,12 +69,7 @@ pub struct FormSubmission {
 impl From<bb_webapi::form_submission::FormSubmission> for FormSubmission {
     fn from(submission: bb_webapi::form_submission::FormSubmission) -> Self {
         Self {
-            request: NavRequest {
-                url: submission.url,
-                post: submission.post,
-                cache_mode: Default::default(),
-                sandbox: 0,
-            },
+            request: NavRequest { post: submission.post, ..NavRequest::get(submission.url) },
             target: submission.target,
             source: submission.source,
             replace: submission.replace,

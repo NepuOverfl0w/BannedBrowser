@@ -88,6 +88,7 @@ fn pump(vm: &mut Vm, h: &Host, end: Option<usize>) -> Option<NodeId> {
         parsed_records(vm, h, h.main(), before);
         parsed_slots(vm, h, h.main(), before);
         crate::details::parsed(vm, h, h.main(), before);
+        crate::dialog::parsed(h, h.main(), before);
         parsed_frames(vm, h, before);
         crate::render_blocking::process_expects(h);
         crate::ce::parsed(vm, h, h.main(), before);
@@ -436,6 +437,7 @@ fn nested(h: &Host, f: impl FnOnce()) {
 
 /// HTML §13.2.7 "the end" step 6: DOMContentLoaded.
 fn content_loaded(vm: &mut Vm, h: &Host) {
+    crate::scroll::land(vm, h, false);
     if let Ok(doc) = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT }) {
         crate::perf::mark(h, crate::perf::Mark::DomContentLoadedStart, None);
         if let Err(e) = crate::events::fire(vm, h, doc, "DOMContentLoaded", true, false) {
@@ -475,6 +477,7 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
         h.scripts_load_waiting.set(true);
         return;
     }
+    crate::scroll::land(vm, h, true);
     // HTML §13.2.7 step 9: DOM complete, then the load event's start and end; the
     // navigation timing entry then goes to observers (Navigation Timing §7.3).
     crate::perf::mark(h, crate::perf::Mark::DomComplete, None);

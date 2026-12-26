@@ -181,7 +181,12 @@ pub trait Embedder {
     fn box_info(&self, _doc: &Document, _node: NodeId) -> Option<BoxInfo> {
         None
     }
-    /// The element at a viewport point (CSSOM View §5 elementFromPoint).
+    /// The size of the document's scrolling area: how far its boxes reach, in CSS px (CSSOM
+    /// View §2). None: it is the viewport's size, so nothing scrolls.
+    fn scroll_size(&self, _doc: &Document) -> Option<(f64, f64)> {
+        None
+    }
+    /// The topmost element at a point of the document (CSSOM View §5 elementFromPoint).
     fn element_at(&self, _doc: &Document, _x: f64, _y: f64) -> Option<NodeId> {
         None
     }
@@ -221,11 +226,6 @@ pub trait Embedder {
     }
     /// Update a window's viewport after the embedder lays out its container.
     fn set_viewport(&self, _width: f64, _height: f64) {}
-    /// CSSOM View: the viewport's actual scroll position, supplied by the shell.
-    fn scroll_offset(&self) -> (f64, f64) {
-        (0.0, 0.0)
-    }
-    fn set_scroll_offset(&self, _x: f64, _y: f64) {}
 }
 
 /// Where a window that window.open asks for goes (`Embedder::open_auxiliary`).
@@ -598,6 +598,8 @@ pub struct Host {
     pub loading: crate::loader::Loading,
     /// What keeps the document from rendering (HTML §3.1.8 "render-blocked").
     pub render_blocking: crate::render_blocking::RenderBlocking,
+    /// The viewport's scroll position, and what is to come of it.
+    pub scroll: crate::scroll::Scroll,
     pub scripts_load_waiting: Cell<bool>,
     /// Service worker state: this window as a client, or the service worker it is.
     pub sw: RefCell<crate::service_worker::SwHost>,
@@ -980,6 +982,7 @@ impl Host {
             script_fetches: Cell::new(0),
             loading: Default::default(),
             render_blocking: Default::default(),
+            scroll: Default::default(),
             scripts_load_waiting: Cell::new(false),
             caches: RefCell::default(),
             closing: Cell::new(false),
@@ -1088,6 +1091,7 @@ impl Host {
         self.canvas.borrow().trace(out);
         self.fonts.borrow().trace(out);
         self.frames.borrow().trace(out);
+        self.scroll.trace(out);
         out.extend(self.current_event.get());
         for v in self.blob_urls.borrow().values() {
             push(v, out);

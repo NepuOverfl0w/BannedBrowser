@@ -130,7 +130,11 @@ fn focus(vm: &mut Vm, c: NativeCall) -> R {
         h.mark_dirty();
     }
     if n.doc == h.main() {
-        request(&h, with_doc(vm, &h, h.main(), |d| d.focused())?, prevent_scroll);
+        // §6.6.5 step 5: the element is scrolled into view, unless it is in view already.
+        if !prevent_scroll && with_doc(vm, &h, n.doc, |d| d.focused())? == Some(t) {
+            crate::scroll::reveal(vm, &h, t)?;
+        }
+        request(&h, with_doc(vm, &h, h.main(), |d| d.focused())?, true);
     }
     Ok(Value::Undefined)
 }
@@ -151,6 +155,22 @@ pub fn focusing_steps(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     Ok(())
 }
 
+/// The focusing steps for element `n`, which a fragment names, with the viewport as the
+/// fallback target; sequential focus navigation goes on from it (HTML §7.4.6.4).
+pub fn fragment_target(vm: &mut Vm, h: &Host, n: NodeId) -> JsResult<()> {
+    let main = h.main();
+    let (target, old) = with_doc(vm, h, main, |d| (d.focus_target(n), d.focused()))?;
+    let target = match target {
+        Some(t) if rendered(vm, h, NodeRef { doc: main, id: t })? => Some(t),
+        _ => None,
+    };
+    if old != target {
+        update(vm, h, main, old, target)?;
+        request(h, with_doc(vm, h, main, |d| d.focused())?, true);
+    }
+    with_doc_mut(vm, h, main, |d| d.set_focus_start(Some(n)))
+}
+
 /// HTML §6.6.3 sequential focus navigation in window `h` (Tab, or Shift+Tab when not
 /// `forward`): the next (or previous) element in the document's sequential focus navigation
 /// order after the focused one gets focus; past the end, focus goes to the viewport.
@@ -169,7 +189,7 @@ pub fn sequential_navigation(vm: &mut Vm, h: &Host, forward: bool) -> JsResult<(
             positions.insert(n, positions.len());
             stack.extend(d.flat_children(n).into_iter().rev());
         }
-        (order, d.focused(), positions)
+        (order, d.focused().or(d.focus_start()), positions)
     })?;
     let next = match current.and_then(|c| order.iter().position(|&x| x == c)) {
         Some(i) if forward => order.get(i + 1).copied(),
@@ -380,7 +400,9 @@ pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
         }
         top
     };
-    if top.docs.borrow()[top.main() as usize].focused().is_some() || top.url.borrow().fragment().is_some() {
+    if top.docs.borrow()[top.main() as usize].focused().is_some()
+        || top.docs.borrow()[top.main() as usize].target().is_some()
+    {
         h.autofocus_processed.set(true);
         return Ok(());
     }

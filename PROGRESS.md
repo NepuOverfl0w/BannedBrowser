@@ -211,9 +211,7 @@ full. The main gaps behind the failures above:
 * **History:** a traversal to another top-level document goes to the browser, which
   reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a
   frame's own navigation made. `ancestorOrigins` doesn't count `<object>` documents, which
-  don't load yet. Frames' scroll positions aren't restored, and scripts can't scroll to a fragment (a link
-  the user clicks does bring its place in the page into view), so the Navigation API's `scroll()`
-  does nothing; nor does `:target` match. A tab's top-level documents aren't in each other's
+  don't load yet. Frames' scroll positions aren't restored when their page is loaded again. A tab's top-level documents aren't in each other's
   `navigation.entries()`. `<a download>` fires `navigate`, but the link is then followed.
 * **Windows:** in the browser window, popups open as ordinary tabs that their opener can't
   script (`window.open` returns null there), so sign-in flows that talk to their popup
@@ -224,8 +222,8 @@ full. The main gaps behind the failures above:
   yet (`Embedder::fullscreen` is false there, so requests fail) and the top layer isn't
   painted above other content. Popovers and modal dialogs work for scripts, but there's no `::backdrop`; no
   SVG element interfaces (`SVGSVGElement`, …). Three tests expect every iframe to need
-  `allowfullscreen`, against the standard's `'self'` default. The runner has computed
-  styles but no layout (rendering tests), and runs the rendering update only when no
+  `allowfullscreen`, against the standard's `'self'` default. The runner lays pages out but
+  doesn't paint them (rendering tests), and runs the rendering update only when no
   task is queued, so a test that waits for events through a chain of messages times out.
 * **Planned larger pieces of work** (scoped 2026-11-30):
   * *The streaming HTML insertion methods, rest:* parser-blocking external scripts don't
@@ -233,9 +231,11 @@ full. The main gaps behind the failures above:
     streams don't run, an abort requested from a custom element reaction mid-token
     doesn't stop that token's insertions, and the adoption agency's clones of a
     formatting element aren't sanitized. No Trusted Types.
-* **Layout queries:** overflow scrolling and `scrollIntoView`, exact `offsetParent` and inline
-  `getClientRects`; focus reveal handles document and frame viewports but not
-  overflow-scroll containers. Dialog/popover autofocus scopes and CSS reading-flow order.
+* **Scrolling and layout queries:** only viewports scroll, not elements with their own overflow
+  (`scrollTop`, `scrollIntoView()`, focus), and the browser window scrolls only up and down.
+  `position: fixed` boxes scroll with the page. No `scroll-behavior`, `scroll-margin`,
+  `scroll-padding`, scroll snapping or anchoring. `:target` is lost when its element moves to
+  another document and back. No inline `getClientRects`. Dialog/popover autofocus scopes and CSS reading-flow order.
 * **Images:** SVG images don't decode yet (bb-image has no SVG rasterizer; milestone G), so
   an SVG img is broken; ICC profiles are applied only in their matrix/TRC form (lookup-table
   profiles, such as CMYK JPEGs', aren't); no mixed-content blocking or upgrading of

@@ -11,7 +11,7 @@ pub mod interact;
 mod internal;
 pub mod script;
 
-pub use forms::{FormSubmission, NavRequest, PostBody};
+pub use forms::{FormSubmission, Landing, NavRequest, PostBody};
 pub use frames::{runs_script, ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
 pub use interact::{FocusKind, KeyMods, Outcome, PageKey, PopupItem, SelectPopup};
 pub use internal::{about_handler, cert_error_page_html, error_page_html, snag_page_html};
@@ -48,6 +48,8 @@ pub struct PageConfig {
     /// Sandboxing flags of the page's tab (`NavRequest::sandbox`), or of a frame that has no
     /// window (one of a page without scripts).
     pub sandbox: bb_webapi::sandbox::Flags,
+    /// Where the page is scrolled to once it has loaded.
+    pub landing: Landing,
 }
 
 impl Default for PageConfig {
@@ -62,6 +64,7 @@ impl Default for PageConfig {
             container_margins: (None, None),
             scripting: true,
             sandbox: 0,
+            landing: Landing::Fragment,
         }
     }
 }
@@ -139,6 +142,10 @@ pub struct Page {
     /// Canvas bitmaps as images for layout, and the canvas generation they are from.
     canvas_images: HashMap<bb_dom::NodeId, Arc<bb_image::Image>>,
     canvas_gen: u64,
+    /// How far down the page is scrolled, as whoever shows it knows it.
+    scroll_y: f32,
+    /// It was scrolled by itself (without a window), which `take_scroll` hasn't told yet.
+    scrolled: bool,
 }
 
 pub(crate) struct PageResources<'a> {
@@ -754,6 +761,7 @@ impl Page {
 
     /// Load a navigation request (a URL, or a form POST) completely (blocking).
     pub fn load_request(client: &Client, req: &NavRequest, config: PageConfig) -> Page {
+        let config = PageConfig { landing: req.landing, ..config };
         with_cache_mode(req.cache_mode, || Self::load_in(client, &req.url, config, None, req.post.as_ref()))
     }
 
@@ -871,6 +879,11 @@ impl Page {
             };
             w.set_navigation(nav, kind);
             bb_webapi::sandbox::restrict(&w.host, config.sandbox);
+            match config.landing {
+                Landing::Fragment => {}
+                Landing::Restore(y) => bb_webapi::scroll::land_at(&w.host, Some((0.0, y.into()))),
+                Landing::Stay => bb_webapi::scroll::land_at(&w.host, None),
+            }
             if !policies.is_empty() {
                 bb_webapi::integrity_policy::declare(&w.host, &policies);
             }
@@ -1040,6 +1053,8 @@ impl Page {
         let mut page = Page {
             canvas_images: HashMap::new(),
             canvas_gen: u64::MAX,
+            scroll_y: 0.0,
+            scrolled: false,
             url: url.clone(),
             loaded_url: url.clone(),
             base_url: base,
@@ -1085,7 +1100,30 @@ impl Page {
         page.load_frames(client);
         // HTML §13.2.7 "the end": the load event once subresources are in.
         page.with_window(|w| w.fire_load());
+        if page.page_host().is_none() {
+            page.land();
+        }
         page
+    }
+
+    /// Scroll a page without a window (one without scripts) to where it was, or to what its URL's
+    /// fragment names (HTML §7.4.6.4 "scroll to the fragment").
+    fn land(&mut self) {
+        use bb_webapi::scroll::Part;
+        let part = bb_webapi::scroll::indicated_part(&self.doc, self.url.fragment());
+        let mut to = 0.0;
+        if let Part::Element(n) = part {
+            self.doc.set_target(Some(n));
+            self.restyle();
+            to = bb_layout::element_box(&self.layout, &self.doc, n).map_or(0.0, |b| b.border.y);
+        }
+        match self.config.landing {
+            Landing::Fragment => {}
+            Landing::Restore(y) => to = y,
+            Landing::Stay => return,
+        }
+        self.scroll_y = to.clamp(0.0, self.max_scroll());
+        self.scrolled = self.scroll_y > 0.0;
     }
 
     /// Lend the document (and its frames' documents) to the page's Window for `f`, then
@@ -1259,10 +1297,12 @@ impl Page {
         self.with_window(|w| w.traverse_history(delta));
     }
 
-    /// Whether the browser restores the scroll position after `traverse_history`; the page may
-    /// see to it itself (`history.scrollRestoration`).
+    /// Whether the page's session history entry gets its scroll position back when the user
+    /// returns to it, rather than from the page itself (`history.scrollRestoration`).
     pub fn restores_scroll(&self) -> bool {
-        self.page_host().is_some_and(|h| bb_webapi::history::restores_scroll(&h))
+        self.page_host()
+            .and_then(|h| bb_webapi::history::current_entry(&h))
+            .is_none_or(|e| !e.manual_scroll.get())
     }
 
     /// What the page's scripts opened with window.open, for the browser to show in new tabs.
@@ -1415,11 +1455,37 @@ impl Page {
         self.restyle();
     }
 
-    /// Keep CSSOM View queries in sync with the viewport painted by the shell.
-    pub fn set_scroll_offset(&self, x: f32, y: f32) {
+    /// The page is shown scrolled to (x, y): its scripts see that, and hear of it if it wasn't
+    /// they who scrolled there.
+    pub fn set_scroll_offset(&mut self, x: f32, y: f32) {
+        self.scroll_y = y;
         if let Some(host) = self.page_host() {
-            host.embedder.set_scroll_offset(x as f64, y as f64);
+            bb_webapi::scroll::scrolled_by_user(&host, x as f64, y as f64);
         }
+    }
+
+    /// How far down the page is scrolled.
+    pub fn scroll_y(&self) -> f32 {
+        self.scroll_y
+    }
+
+    /// Where the page has scrolled itself to since it was last asked (scripts, a fragment, a
+    /// session history entry), if it has: it is to be shown there.
+    pub fn take_scroll(&mut self) -> Option<f32> {
+        let mut moved = std::mem::take(&mut self.scrolled);
+        if let Some(host) = self.page_host() {
+            let y = (bb_webapi::scroll::offset(&host).1 as f32).min(self.max_scroll());
+            moved |= (y - self.scroll_y).abs() > 0.05;
+            if moved {
+                self.scroll_y = y;
+            }
+        }
+        moved.then_some(self.scroll_y)
+    }
+
+    /// How far down the page can be scrolled.
+    pub fn max_scroll(&self) -> f32 {
+        (self.content_height() - self.config.viewport.1).max(0.0)
     }
 
     pub fn set_dark(&mut self, dark: bool) {
@@ -1603,7 +1669,7 @@ impl Page {
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
             return self.frames[i].page.cursor_at(lx, ly);
         }
-        let hit = bb_layout::hit_test(&self.layout, x, y);
+        let hit = bb_layout::hit_test(&self.layout, &self.doc, x, y);
         if let Some(n) = hit.node {
             if self.link_for_node(n, x, y).is_some() {
                 return Some(bb_style::Cursor::Pointer);

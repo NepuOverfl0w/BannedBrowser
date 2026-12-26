@@ -71,9 +71,12 @@
   round, so its harness timeout can fire. Before skipping ahead, an idle page gets a
   rendering update (its focus fixup can fire `blur`).
 * **Styles.** `getComputedStyle` comes from bb-style's cascade: the UA sheets plus the
-  document's `<style>` elements and stylesheet links (fetched from the fixtures, no
-  `@import`), at an 800×600 viewport. There is no layout, so values that need used sizes
-  stay as computed, and geometry and `elementFromPoint` have no answers.
+  document's `<style>` elements and stylesheet links (with what they import), at an 800×600
+  viewport; a frame's is the content box of its container.
+* **Layout.** Used sizes, geometry, `elementFromPoint` and how far a document scrolls come
+  from bb-layout, which lays the document out when a script asks. Images take the size that
+  their attributes and styles give them, and nothing is painted. Unlike the browser window,
+  the runner lets a viewport scroll sideways.
 * **test_driver.** The runner serves its own `resources/testdriver-vendor.js`
   (`crates/bb-webapi/tests/support/`). It emulates WebDriver input with
   `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event; bb-webapi
@@ -84,9 +87,9 @@
     boundary events (out, leave, over, enter); a second click on the same element soon
     after sends `dblclick`; Space on a button or check box and Enter on a button or link
     send a click. Pressed buttons stay pressed between action sequences.
-  * There's no layout, so a click goes straight to the element it names: no hit testing,
-    no scrolling into view. Input at an iframe goes to the body of its document, where
-    hit testing would send it.
+  * A click goes straight to the element it names, at its middle: no hit testing, no
+    scrolling into view. Pointer moves to coordinates do hit test. Input at an iframe goes to
+    the body of its document.
   * An uncanceled Tab keydown moves focus along the document's sequential focus navigation
     order (Shift+Tab backwards; bb-dom's `Document::sequential_focus_order`, with open
     popovers after their invokers), and an uncanceled primary-button mousedown focuses the

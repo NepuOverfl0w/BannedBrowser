@@ -1,0 +1,23 @@
+<!doctype html>
+<title>Scrolling</title>
+<style>:target { background: yellow }</style>
+<p><a id="far" href="#there">There</a> <button id="lower">Lower</button>
+<a id="away" href="landing.html">Away</a></p>
+<div style="height: 3000px"></div>
+<h2 id="there">There</h2>
+<p><button id="more">More</button> <a id="up" href="#top">Up</a></p>
+<div id="end" style="height: 2000px"></div>
+<script>
+  const report = () => {
+    const target = document.querySelector(":target");
+    document.title = `Scrolling: ${Math.round(scrollY)} ${target ? target.id : "none"}`;
+  };
+  addEventListener("scroll", report);
+  addEventListener("popstate", report);
+  lower.onclick = () => scrollTo(0, 500);
+  // It gets longer, and is scrolled to its new end at once.
+  more.onclick = () => {
+    end.style.height = "6000px";
+    scrollTo(0, document.documentElement.scrollHeight);
+  };
+</script>

@@ -289,6 +289,9 @@ impl Document {
             dirty.push(slot);
             self.shadow.manual.insert(slot, nodes);
         }
+        if !dirty.is_empty() {
+            self.generation += 1;
+        }
         for s in dirty {
             if let Some(h) = self.containing_shadow_root(s).and_then(|r| self.shadow_host(r)) {
                 self.mark_style_dirty(h);
@@ -334,6 +337,11 @@ impl Document {
             cur = self.flat_parent(x);
         }
         self.blocking_modal.is_some() && !in_modal
+    }
+
+    /// The modal dialog blocking the document, if one does.
+    pub fn blocking_modal(&self) -> Option<NodeId> {
+        self.blocking_modal
     }
 
     /// The modal dialog blocking the document (HTML §4.11.4: its topmost modal dialog).

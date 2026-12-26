@@ -754,8 +754,8 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
         "bottom" => cp!(bottom),
         "left" => cp!(left),
         "inset" => cp!(top, right, bottom, left),
-        "width" => cp!(width),
-        "height" => cp!(height),
+        "width" => cp!(width, fit_width),
+        "height" => cp!(height, fit_height),
         "min-width" => cp!(min_width),
         "min-height" => cp!(min_height),
         "max-width" => cp!(max_width),
@@ -1083,17 +1083,16 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
         }
         "width" | "height" | "min-width" | "min-height" => {
             let c = single(v)?;
+            let mut fit = false;
             let val = if let Some(id) = c.ident().map(|x| x.to_ascii_lowercase()) {
                 match id.as_str() {
                     "auto" => LPA::Auto,
-                    // Intrinsic keywords: approximated as auto for now.
-                    "min-content"
-                    | "max-content"
-                    | "fit-content"
-                    | "-moz-fit-content"
-                    | "-webkit-fill-available"
-                    | "stretch"
-                    | "-moz-available" => LPA::Auto,
+                    // (min-width and min-height: approximated as auto for now.)
+                    "min-content" | "max-content" | "fit-content" | "-moz-fit-content" => {
+                        fit = true;
+                        LPA::Auto
+                    }
+                    "-webkit-fill-available" | "stretch" | "-moz-available" => LPA::Auto,
                     _ => return None,
                 }
             } else {
@@ -1104,8 +1103,8 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 LPA::LP(lp)
             };
             match name {
-                "width" => s.width = val,
-                "height" => s.height = val,
+                "width" => (s.width, s.fit_width) = (val, fit),
+                "height" => (s.height, s.fit_height) = (val, fit),
                 "min-width" => s.min_width = val,
                 _ => s.min_height = val,
             }

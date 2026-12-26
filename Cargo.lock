@@ -263,6 +263,7 @@ version = "0.2.0-dev"
 dependencies = [
  "bb-css",
  "bb-dom",
+ "bb-html",
  "bb-image",
  "bb-paint",
  "bb-style",
@@ -373,6 +374,7 @@ dependencies = [
  "bb-html",
  "bb-image",
  "bb-js",
+ "bb-layout",
  "bb-net",
  "bb-paint",
  "bb-style",

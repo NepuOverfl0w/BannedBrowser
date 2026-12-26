@@ -1061,16 +1061,48 @@ pub fn setup_mouse_event(vm: &mut Vm, proto: ObjRef) {
             ],
         )
     });
-    for (alias, field) in [
-        ("x", "clientX"),
-        ("y", "clientY"),
-        ("pageX", "clientX"),
-        ("pageY", "clientY"),
-        ("offsetX", "clientX"),
-        ("offsetY", "clientY"),
-    ] {
+    for (alias, field) in [("x", "clientX"), ("y", "clientY")] {
         attr_with(vm, proto, alias, field_getter, None, vec![js(field), Value::Number(0.0)]);
     }
+    // CSSOM View §10: from the origin of the document rather than of the viewport.
+    fn page_coordinate(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+        let vertical = matches!(crate::idl::callee_slots(vm, c.callee).get(1), Some(Value::Bool(true)));
+        let client = field_getter(vm, c)?;
+        let (x, y) = crate::scroll::position(&*host(vm)?);
+        Ok(match client {
+            Value::Number(n) => Value::Number(n + if vertical { y } else { x }),
+            v => v,
+        })
+    }
+    attr_with(vm, proto, "pageX", page_coordinate, None, vec![js("clientX"), Value::Bool(false)]);
+    attr_with(vm, proto, "pageY", page_coordinate, None, vec![js("clientY"), Value::Bool(true)]);
+    // … and (while the event is dispatched) of its target's padding box. What an SVG image is
+    // made of has no box of its own: that is the image's.
+    fn offset_coordinate(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
+        let vertical = matches!(crate::idl::callee_slots(vm, c.callee).get(1), Some(Value::Bool(true)));
+        let o = event_obj(vm, &c.this)?;
+        let page = page_coordinate(vm, c)?;
+        let target = slot(vm, o, S_TARGET);
+        let (Value::Number(at), true, Some(_)) = (&page, is_dispatching(vm, o), node_of(vm, &target)) else {
+            return Ok(page);
+        };
+        let (h, n) = this_node(vm, &target, C::Node)?;
+        let chain = with_doc(vm, &h, n.doc, |d| {
+            std::iter::once(n.id)
+                .chain(d.ancestors(n.id))
+                .filter(|&a| d.node(a).is_element())
+                .collect::<Vec<_>>()
+        })?;
+        for id in chain {
+            if let Some(b) = crate::css::box_info_of(vm, &h, n.with(id))? {
+                let i = usize::from(vertical);
+                return Ok(Value::Number(at - b.border[i] - b.client[i]));
+            }
+        }
+        Ok(page)
+    }
+    attr_with(vm, proto, "offsetX", offset_coordinate, None, vec![js("clientX"), Value::Bool(false)]);
+    attr_with(vm, proto, "offsetY", offset_coordinate, None, vec![js("clientY"), Value::Bool(true)]);
     op(vm, proto, "getModifierState", 1, |vm, c| {
         let k = rstr(vm, &c.arg(0))?;
         let o = event_obj(vm, &c.this)?;
@@ -2310,7 +2342,7 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
         set_field(vm, e, name, v);
     }
     let target_node = node_of(vm, &target).filter(|n| n.doc == h.main()).map(|n| n.id);
-    crate::popover::pointer_event(vm, &h, &ty, target_node)?;
+    crate::popover::pointer_event(vm, &h, &ty, target_node, e)?;
     h.driver_click.set(ty == "click");
     let r = dispatch(vm, &h, e, target);
     h.driver_click.set(false);

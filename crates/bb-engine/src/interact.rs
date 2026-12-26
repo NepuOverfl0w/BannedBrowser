@@ -11,6 +11,7 @@ use crate::{LinkHit, Page};
 use bb_dom::{Document, InputType, NodeId};
 use bb_paint::Rect;
 use bb_text::edit::TextField;
+use std::collections::HashMap;
 
 /// What kind of element has focus; the browser uses it to decide which keys go to the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -391,6 +392,7 @@ impl Page {
             let container = self.frames[i].node;
             if self.focus.frame != Some(i) {
                 self.focus_node(Some(container));
+                self.focus_scroll = None;
             }
             let Some(i) = self.frames.iter().position(|f| f.node == container) else {
                 return Outcome::default();
@@ -411,7 +413,7 @@ impl Page {
             }
             return out;
         }
-        let hit = bb_layout::hit_test(&self.layout, x, y).node;
+        let hit = bb_layout::hit_test(&self.layout, &self.doc, x, y).node;
         // The nearest interactive element: a control, a label, a summary.
         let mut target = None;
         let mut cur = hit;
@@ -448,6 +450,8 @@ impl Page {
         let was = self.focus.node;
         if was != Some(el) {
             self.focus_node(Some(el));
+            // What the user clicks shows already (and its scripts may have gone elsewhere).
+            self.focus_scroll = None;
         }
         let mut out = Outcome::changed();
         match kind {
@@ -977,7 +981,28 @@ impl Page {
     fn tab(&mut self, forward: bool) -> Outcome {
         let order = self.focus_order();
         let cur = self.focus.node.and_then(|n| order.iter().position(|e| *e == Ok(n)));
-        self.tab_from(order, cur, forward)
+        let first = match (cur, self.focus.node, self.doc.focus_start()) {
+            // HTML §6.6.3: on from what a fragment last named.
+            (None, None, Some(start)) => {
+                let mut tree = vec![Document::ROOT];
+                let mut places = HashMap::new();
+                while let Some(n) = tree.pop() {
+                    places.insert(n, places.len());
+                    tree.extend(self.doc.flat_children(n).into_iter().rev());
+                }
+                let place = |e: &Result<NodeId, usize>| {
+                    let n = e.or_else(|i| self.frames.get(i).map(|f| f.node).ok_or(())).ok()?;
+                    places.get(&n).copied()
+                };
+                let from = places.get(&start).copied();
+                match forward {
+                    true => order.iter().position(|e| place(e) > from).unwrap_or(order.len()),
+                    false => order.iter().rposition(|e| place(e) < from).unwrap_or(usize::MAX),
+                }
+            }
+            _ => next_in(cur, order.len(), forward),
+        };
+        self.tab_from(order, first, forward)
     }
 
     fn tab_from_frame(&mut self, frame: usize, forward: bool) -> Outcome {
@@ -987,17 +1012,13 @@ impl Page {
             self.in_frame(frame, |p| p.blur());
         }
         self.focus.frame = None;
-        self.tab_from(order, cur, forward)
+        let first = next_in(cur, order.len(), forward);
+        self.tab_from(order, first, forward)
     }
 
-    fn tab_from(&mut self, order: Vec<Result<NodeId, usize>>, cur: Option<usize>, forward: bool) -> Outcome {
+    /// Focus the first area from `order[idx]` on (or back) that takes it.
+    fn tab_from(&mut self, order: Vec<Result<NodeId, usize>>, mut idx: usize, forward: bool) -> Outcome {
         let len = order.len();
-        let mut idx = match (cur, forward) {
-            (Some(c), true) => c + 1,
-            (Some(c), false) => c.wrapping_sub(1),
-            (None, true) => 0,
-            (None, false) => len.wrapping_sub(1),
-        };
         while idx < len {
             match order[idx] {
                 Ok(n) => {
@@ -1024,5 +1045,15 @@ impl Page {
         }
         let had = self.blur();
         Outcome { consumed: true, repaint: had, focus_exit: Some(forward), ..Default::default() }
+    }
+}
+
+/// The index after (or before) `cur` among `len`; out of range past either end.
+fn next_in(cur: Option<usize>, len: usize, forward: bool) -> usize {
+    match (cur, forward) {
+        (Some(c), true) => c + 1,
+        (Some(c), false) => c.wrapping_sub(1),
+        (None, true) => 0,
+        (None, false) => len.wrapping_sub(1),
     }
 }

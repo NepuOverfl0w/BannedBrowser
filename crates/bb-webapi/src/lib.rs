@@ -78,6 +78,7 @@ pub mod reporting;
 pub mod sandbox;
 pub mod sanitizer;
 pub mod script_url;
+pub mod scroll;
 pub mod selection;
 pub mod service_worker;
 pub mod shadow;
@@ -356,10 +357,11 @@ impl Window {
 
     /// Whether animation frame callbacks are waiting in any window.
     pub fn has_animation_frames(&self) -> bool {
-        frames::family(&self.host)
-            .iter()
-            .filter(|h| !render_blocking::blocked(h))
-            .any(|h| !h.frame_callbacks.borrow().is_empty() || h.fullscreen.borrow().has_pending())
+        frames::family(&self.host).iter().filter(|h| !render_blocking::blocked(h)).any(|h| {
+            !h.frame_callbacks.borrow().is_empty()
+                || h.fullscreen.borrow().has_pending()
+                || scroll::has_work(h)
+        })
     }
 
     /// Run queued tasks and the timers due now, in every window of the page (each in its
@@ -399,6 +401,19 @@ impl Window {
                 let r = focus::fixup(vm, h, main);
                 ran |= r.as_ref().is_ok_and(|&fixed| fixed);
                 end_task(vm, h, r.map(|_| ()));
+            });
+        }
+        // CSSOM View §13.2 "run the scroll steps".
+        for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
+            if !scroll::has_work(h) {
+                continue;
+            }
+            ran = true;
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| {
+                begin_task(vm);
+                let r = scroll::run_steps(vm, h);
+                end_task(vm, h, r);
             });
         }
         // CSSOM View §4.2 "evaluate media queries and report changes".
@@ -681,7 +696,7 @@ impl Window {
             Some(n) => host::wrap(&mut self.vm, &h, NodeRef { doc: h.main(), id: n }),
             None => Ok(h.window.get().map_or(Value::Undefined, Value::Object)),
         };
-        let r = popover::pointer_event(&mut self.vm, &h, ty, target);
+        let r = popover::pointer_event(&mut self.vm, &h, ty, target, e);
         let r = match (r, t) {
             (Ok(()), Ok(t)) => events::dispatch(&mut self.vm, &h, e, t),
             (Err(e), _) | (_, Err(e)) => Err(e),

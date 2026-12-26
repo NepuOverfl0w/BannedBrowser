@@ -296,6 +296,10 @@ pub struct Document {
     focus_path: Vec<NodeId>,
     keyboard_focus: bool,
     focus_visible: bool,
+    /// The sequential focus navigation starting point (see `focus.rs`).
+    focus_start: Option<NodeId>,
+    /// The target element (see [`Document::target`]).
+    target: Option<NodeId>,
     /// HTML §6.3 the modal dialog that blocks the document (its topmost modal dialog).
     blocking_modal: Option<NodeId>,
     /// Style sheet text that script changed through the CSSOM, by owner element (a `<style>`
@@ -342,12 +346,28 @@ impl Document {
             focus_path: Vec::new(),
             keyboard_focus: true,
             focus_visible: false,
+            focus_start: None,
+            target: None,
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),
             enabled_links: Default::default(),
             adopted_sheets: Default::default(),
             adopted_generation: 0,
+        }
+    }
+
+    /// HTML §7.4.6.4 the document's target element, which `:target` matches: what the fragment
+    /// it was last scrolled to names.
+    pub fn target(&self) -> Option<NodeId> {
+        self.target
+    }
+
+    /// Set the target element; restyles.
+    pub fn set_target(&mut self, n: Option<NodeId>) {
+        if self.target != n {
+            self.target = n;
+            self.generation += 1;
         }
     }
 

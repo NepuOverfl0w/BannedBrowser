@@ -22,3 +22,6 @@ log.workspace = true
 unicode-linebreak.workspace = true
 smallvec.workspace = true
 rustc-hash.workspace = true
+
+[dev-dependencies]
+bb-html.workspace = true

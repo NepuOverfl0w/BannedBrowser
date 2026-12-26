@@ -493,6 +493,10 @@ pub struct ComputedStyle {
     pub left: LPA,
     pub width: LPA,
     pub height: LPA,
+    /// `width` (or `height`) is a content-based keyword (`fit-content`; `min-content` and
+    /// `max-content` are taken for it), with `Auto` above: the box doesn't fill what it is given.
+    pub fit_width: bool,
+    pub fit_height: bool,
     pub min_width: LPA,
     pub min_height: LPA,
     pub max_width: MaxSize,
@@ -579,6 +583,8 @@ impl ComputedStyle {
             left: LPA::Auto,
             width: LPA::Auto,
             height: LPA::Auto,
+            fit_width: false,
+            fit_height: false,
             min_width: LPA::Auto,
             min_height: LPA::Auto,
             max_width: None,

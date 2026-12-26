@@ -2,7 +2,9 @@
 //! on a dedicated thread; the UI thread talks to it with messages and never
 //! blocks on network, parsing or layout.
 
-use bb_engine::{FocusKind, KeyMods, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody, SelectPopup};
+use bb_engine::{
+    FocusKind, KeyMods, Landing, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody, SelectPopup,
+};
 use bb_net::Client;
 use bb_url::Url;
 use crossbeam_channel::{Receiver, Sender};
@@ -15,6 +17,8 @@ pub enum TabCmd {
         viewport: (f32, f32),
         scale: f32,
         scroll_y: f32,
+        /// The number of the last `TabEvent::ScrollTo` that `scroll_y` comes after.
+        scroll_seq: u64,
         dark: bool,
     },
     Hover {
@@ -71,6 +75,7 @@ pub struct Frame {
     pub w: u32,
     pub h: u32,
     pub scroll_y: f32,
+    pub content_height: f32,
     /// Child frame rects in page coordinates (wheel events over them go to the tab).
     pub frames: Vec<bb_paint::Rect>,
     /// For internal pages (about:, error pages): rects of elements with an `id`, in page
@@ -102,15 +107,34 @@ pub struct HistoryEntry {
     /// The page made this entry from the one before it (`pushState()`, a fragment
     /// navigation): moving between them is a traversal within the page's document.
     pub in_page: bool,
+    /// The number of the load whose document it shows, or last showed.
+    pub document: u64,
     /// See `NavRequest::sandbox`.
     pub sandbox: u32,
     /// Where the page was scrolled when it went on to another entry.
     pub scroll_y: f32,
+    /// The page restores its position itself (`history.scrollRestoration`).
+    pub manual_scroll: bool,
+}
+
+/// Numbers that are never given twice: of loads, and of `TabEvent::ScrollTo`s.
+pub fn next_number() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
 impl HistoryEntry {
     pub fn new(url: Url) -> Self {
-        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false, sandbox: 0, scroll_y: 0.0 }
+        HistoryEntry {
+            url,
+            frames: Vec::new(),
+            post: None,
+            in_page: false,
+            document: next_number(),
+            sandbox: 0,
+            scroll_y: 0.0,
+            manual_scroll: false,
+        }
     }
 
     /// The entry of navigation `req`.
@@ -118,8 +142,15 @@ impl HistoryEntry {
         HistoryEntry { post: req.post.clone(), sandbox: req.sandbox, ..HistoryEntry::new(req.url.clone()) }
     }
 
+    /// The request that loads it again, scrolled to where it was.
     pub fn request(&self) -> NavRequest {
-        NavRequest { post: self.post.clone(), sandbox: self.sandbox, ..NavRequest::get(self.url.clone()) }
+        let landing = if self.manual_scroll { Landing::Stay } else { Landing::Restore(self.scroll_y) };
+        NavRequest {
+            post: self.post.clone(),
+            sandbox: self.sandbox,
+            landing,
+            ..NavRequest::get(self.url.clone())
+        }
     }
 }
 
@@ -145,8 +176,14 @@ pub enum TabEvent {
         url: Url,
         push: bool,
     },
-    /// The page has gone to the entry of `TabCmd::Traverse`, and doesn't keep its scroll position.
-    Traversed,
+    /// The page has scrolled itself (a script, a fragment, a session history entry): it is `y`
+    /// down now, and what `TabCmd::Render` says counts again once it has seen `seq`.
+    ScrollTo {
+        y: f32,
+        seq: u64,
+    },
+    /// Whether the page's session history entry is to get its scroll position back.
+    ScrollRestoration(bool),
     Favicon(bb_paint::ImageData),
     Frame(Frame),
     Hover {
@@ -269,29 +306,27 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
         let _ = wake_tx.send(());
     })));
     let mut page: Option<Page> = None;
-    let mut last_render: Option<(f32, f32, f32, f32, bool)> = None;
+    let mut last_render: Option<(f32, f32, f32, bool)> = None;
     let mut window_focus = true;
-    let render = |page: &mut Page,
-                  viewport: (f32, f32),
-                  scale: f32,
-                  scroll_y: f32,
-                  dark: bool|
-     -> Option<Frame> {
-        page.set_dark(dark);
-        page.set_viewport(viewport.0, viewport.1);
-        let (w, h) = ((viewport.0 * scale).round() as u32, (viewport.1 * scale).round() as u32);
-        if w == 0 || h == 0 {
-            return None;
-        }
-        let max_scroll = (page.content_height() - viewport.1).max(0.0);
-        let sy = scroll_y.clamp(0.0, max_scroll);
-        page.set_scroll_offset(0.0, sy);
-        let c = page.render(sy, scale, w, h);
-        // Element rects for the GUI tests: internal pages always, every page under test.
-        let internal = page.error.is_some() || page.url.scheme() == "about";
-        let targets = if internal || under_test() { page.element_rects_by_id() } else { Vec::new() };
-        Some(Frame { pixels: Arc::new(c.pixels), w, h, scroll_y: sy, frames: page.frame_rects(), targets })
-    };
+    let render =
+        |page: &mut Page, viewport: (f32, f32), scale: f32, scroll_y: f32, dark: bool| -> Option<Frame> {
+            page.set_dark(dark);
+            page.set_viewport(viewport.0, viewport.1);
+            let (w, h) = ((viewport.0 * scale).round() as u32, (viewport.1 * scale).round() as u32);
+            if w == 0 || h == 0 {
+                return None;
+            }
+            let max_scroll = (page.content_height() - viewport.1).max(0.0);
+            let sy = scroll_y.clamp(0.0, max_scroll);
+            page.set_scroll_offset(0.0, sy);
+            let c = page.render(sy, scale, w, h);
+            // Element rects for the GUI tests: internal pages always, every page under test.
+            let internal = page.error.is_some() || page.url.scheme() == "about";
+            let targets = if internal || under_test() { page.element_rects_by_id() } else { Vec::new() };
+            let content_height = page.content_height();
+            let frames = page.frame_rects();
+            Some(Frame { pixels: Arc::new(c.pixels), w, h, scroll_y: sy, content_height, frames, targets })
+        };
     loop {
         // Wait for a command, or until the page's scripts are due (timers, animation frames).
         let wakeup = page.as_ref().and_then(|p| match p.has_script_requests() {
@@ -354,13 +389,15 @@ fn after_script_event(
     id: u64,
     notify: &Notify,
     p: &mut Page,
-    last_render: &Option<(f32, f32, f32, f32, bool)>,
+    last_render: &Option<(f32, f32, f32, bool)>,
     render: RenderFn,
 ) {
     // Before what scrolls the page: its current entry keeps the position it had.
     for (url, push) in p.take_script_history() {
         notify(id, TabEvent::HistoryChanged { url, push });
     }
+    sync_scroll(id, notify, p);
+    notify(id, TabEvent::ScrollRestoration(p.restores_scroll()));
     let focus = p.focused();
     notify(id, TabEvent::Focus { kind: focus.map(|f| f.0), rect: p.focus_scroll.take() });
     if std::mem::take(&mut p.script_title_changed) {
@@ -401,7 +438,7 @@ fn run_page_scripts(
     id: u64,
     notify: &Notify,
     p: &mut Page,
-    last_render: &Option<(f32, f32, f32, f32, bool)>,
+    last_render: &Option<(f32, f32, f32, bool)>,
     render: RenderFn,
 ) {
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.run_scripts()));
@@ -413,16 +450,36 @@ fn run_page_scripts(
     after_script_event(id, notify, p, last_render, render);
 }
 
+thread_local! {
+    /// The number of the last `TabEvent::ScrollTo` of this tab.
+    static SCROLL_SEQ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Tell the UI where the page scrolled itself to, if it did.
+fn sync_scroll(id: u64, notify: &Notify, p: &mut Page) {
+    if let Some(y) = p.take_scroll() {
+        tell_scroll(id, notify, y);
+    }
+}
+
+fn tell_scroll(id: u64, notify: &Notify, y: f32) {
+    let seq = next_number();
+    SCROLL_SEQ.set(seq);
+    notify(id, TabEvent::ScrollTo { y, seq });
+}
+
 /// Send a fresh frame for the current viewport.
 fn rerender(
     id: u64,
     notify: &Notify,
     p: &mut Page,
-    last_render: &Option<(f32, f32, f32, f32, bool)>,
+    last_render: &Option<(f32, f32, f32, bool)>,
     render: RenderFn,
 ) {
-    if let Some((vw, vh, scale, sy, dark)) = *last_render {
-        if let Some(f) = render(p, (vw, vh), scale, sy, dark) {
+    sync_scroll(id, notify, p);
+    if let Some((vw, vh, scale, dark)) = *last_render {
+        let y = p.scroll_y();
+        if let Some(f) = render(p, (vw, vh), scale, y, dark) {
             notify(id, TabEvent::Frame(f));
         }
     }
@@ -436,7 +493,7 @@ fn apply_outcome(
     client: &Client,
     notify: &Notify,
     p: &mut Page,
-    last_render: &Option<(f32, f32, f32, f32, bool)>,
+    last_render: &Option<(f32, f32, f32, bool)>,
     render: RenderFn,
     out: Outcome,
     focus_before: Option<(FocusKind, bb_paint::Rect)>,
@@ -481,7 +538,7 @@ fn follow(
     client: &Client,
     notify: &Notify,
     p: &mut Page,
-    last_render: &Option<(f32, f32, f32, f32, bool)>,
+    last_render: &Option<(f32, f32, f32, bool)>,
     render: RenderFn,
     hit: bb_engine::LinkHit,
 ) {
@@ -520,7 +577,7 @@ fn handle(
     client: &Client,
     notify: &Notify,
     page: &mut Option<Page>,
-    last_render: &mut Option<(f32, f32, f32, f32, bool)>,
+    last_render: &mut Option<(f32, f32, f32, bool)>,
     window_focus: &mut bool,
     cmd: TabCmd,
     render: RenderFn,
@@ -529,7 +586,7 @@ fn handle(
         TabCmd::Navigate(req) => {
             notify(id, TabEvent::Started);
             let url = req.url.clone();
-            let (vw, vh, scale, _, dark) = last_render.unwrap_or((1280.0, 720.0, 1.0, 0.0, false));
+            let (vw, vh, scale, dark) = last_render.unwrap_or((1280.0, 720.0, 1.0, false));
             let sandbox = req.sandbox;
             let cfg = PageConfig { viewport: (vw, vh), prefers_dark: dark, sandbox, ..Default::default() };
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -545,11 +602,13 @@ fn handle(
             p.set_window_focus(*window_focus);
             // (Where its scripts went from there while it loaded follows with their other changes.)
             notify(id, loaded_event_at(&p, &p.loaded_url));
-            if let Some(f) = render(&mut p, (vw, vh), scale, 0.0, dark) {
-                notify(id, TabEvent::Frame(f));
-            }
+            // Where it has landed, or its beginning.
+            p.take_scroll();
+            tell_scroll(id, notify, p.scroll_y());
+            notify(id, TabEvent::ScrollRestoration(p.restores_scroll()));
+            *last_render = Some((vw, vh, scale, dark));
+            rerender(id, notify, &mut p, last_render, render);
             notify(id, TabEvent::Focus { kind: p.focused().map(|f| f.0), rect: p.focus_scroll.take() });
-            *last_render = Some((vw, vh, scale, 0.0, dark));
             let fav = p.favicon_url.clone();
             let page_url = p.url.clone();
             *page = Some(p);
@@ -559,9 +618,12 @@ fn handle(
                 }
             }
         }
-        TabCmd::Render { viewport, scale, scroll_y, dark } => {
-            *last_render = Some((viewport.0, viewport.1, scale, scroll_y, dark));
+        TabCmd::Render { viewport, scale, scroll_y, scroll_seq, dark } => {
+            *last_render = Some((viewport.0, viewport.1, scale, dark));
             if let Some(p) = page.as_mut() {
+                // (The UI may not have heard yet that the page scrolled itself.)
+                sync_scroll(id, notify, p);
+                let scroll_y = if scroll_seq == SCROLL_SEQ.get() { scroll_y } else { p.scroll_y() };
                 let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     render(p, viewport, scale, scroll_y, dark)
                 }));
@@ -680,11 +742,7 @@ fn handle(
                 p.find_step(step > 0)
             };
             let rect = p.find_active_rect();
-            if let Some((vw, vh, scale, sy, dark)) = *last_render {
-                if let Some(f) = render(p, (vw, vh), scale, sy, dark) {
-                    notify(id, TabEvent::Frame(f));
-                }
-            }
+            rerender(id, notify, p, last_render, render);
             notify(id, TabEvent::FindResult { total, active, rect });
         }
         TabCmd::RestoreFrames(state) => {
@@ -696,37 +754,22 @@ fn handle(
                 log::error!("tab {id}: restoring frames panicked");
             }
             notify(id, loaded_event(p));
-            if let Some((vw, vh, scale, sy, dark)) = *last_render {
-                if let Some(f) = render(p, (vw, vh), scale, sy, dark) {
-                    notify(id, TabEvent::Frame(f));
-                }
-            }
+            rerender(id, notify, p, last_render, render);
         }
         TabCmd::Traverse(delta) => {
             let Some(p) = page.as_mut() else { return };
             p.traverse_history(delta);
             run_page_scripts(id, notify, p, last_render, render);
-            if p.restores_scroll() {
-                notify(id, TabEvent::Traversed);
-            }
         }
         TabCmd::FindClose => {
             let Some(p) = page.as_mut() else { return };
             p.find_clear();
-            if let Some((vw, vh, scale, sy, dark)) = *last_render {
-                if let Some(f) = render(p, (vw, vh), scale, sy, dark) {
-                    notify(id, TabEvent::Frame(f));
-                }
-            }
+            rerender(id, notify, p, last_render, render);
         }
         TabCmd::Wheel { x, y, dy } => {
             let Some(p) = page.as_mut() else { return };
             if p.scroll_frame_at(x, y, dy) {
-                if let Some((vw, vh, scale, sy, dark)) = *last_render {
-                    if let Some(f) = render(p, (vw, vh), scale, sy, dark) {
-                        notify(id, TabEvent::Frame(f));
-                    }
-                }
+                rerender(id, notify, p, last_render, render);
             } else {
                 notify(id, TabEvent::WheelUnconsumed { dy });
             }

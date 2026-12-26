@@ -112,51 +112,103 @@ pub struct Hit {
     pub cursor: Option<bb_style::Cursor>,
 }
 
-/// Hit test at page coordinates (CSS px).
-pub fn hit_test(tree: &LayoutTree, x: f32, y: f32) -> Hit {
-    let mut best: Option<(usize, bb_dom::NodeId, bb_style::Cursor, u32)> = None;
-    // Walk in tree order with accumulated relative offsets; later (painted later) wins.
-    let mut stack: Vec<(BoxId, (f32, f32), u32)> = vec![(tree.root, (0.0, 0.0), 0)];
+/// The topmost element at page coordinates (CSS px). A modal dialog's backdrop covers all that
+/// the dialog makes inert, so what hits nothing else hits the dialog.
+pub fn element_at(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Option<bb_dom::NodeId> {
+    let mut n = hit_test(tree, doc, x, y).node.or_else(|| doc.blocking_modal())?;
+    while !doc.node(n).is_element() {
+        n = doc.parent(n)?;
+    }
+    Some(n)
+}
+
+/// Where something is in the painting order: for each stacking context around it (as paint.rs has
+/// them), and in the innermost one, its z-index, its phase there (CSS 2 Appendix E) and its place
+/// in the tree. What compares greater is painted later.
+type Depth = Vec<(i32, u8, usize)>;
+const BLOCKS: u8 = 0;
+const FLOATS: u8 = 1;
+const INLINES: u8 = 2;
+const POSITIONED: u8 = 3;
+
+/// Hit test at page coordinates (CSS px); inert nodes aren't there for it (HTML §6.3.1).
+pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hit {
+    use bb_style::{Float, Overflow, Position, Visibility};
+    struct Visit {
+        id: BoxId,
+        off: (f32, f32),
+        /// The stacking context it is in.
+        context: std::rc::Rc<Depth>,
+        /// The point is outside of what an ancestor in that context clips to.
+        clipped: bool,
+    }
+    let mut best: Option<(bb_dom::NodeId, bb_style::Cursor, Depth)> = None;
+    let mut hit = |n: bb_dom::NodeId, cursor, context: &Depth, at| {
+        let above = match &best {
+            Some((_, _, b)) => context.iter().chain([&at]).cmp(b.iter()).is_ge(),
+            None => true,
+        };
+        if above && !doc.is_inert(n) {
+            let mut depth = context.clone();
+            depth.push(at);
+            best = Some((n, cursor, depth));
+        }
+    };
+    let mut stack =
+        vec![Visit { id: tree.root, off: (0.0, 0.0), context: Default::default(), clipped: false }];
     let mut order = 0usize;
-    while let Some((id, off, depth)) = stack.pop() {
+    while let Some(Visit { id, off, context, clipped }) = stack.pop() {
         let b = &tree.boxes[id];
+        let s = &b.style;
         let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
         order += 1;
-        let z = if b.style.position != bb_style::Position::Static {
-            1 + b.style.z_index.unwrap_or(0).max(0) as u32
+        let place = if s.position != Position::Static || s.opacity < 1.0 {
+            Some((s.z_index.unwrap_or(0), POSITIONED, order))
+        } else if s.float != Float::None {
+            Some((0, FLOATS, order))
+        } else if b.is_atomic_inline() {
+            Some((0, INLINES, order))
         } else {
-            0
+            None
         };
-        let inside = x >= b.x + o.0 && x < b.x + o.0 + b.w && y >= b.y + o.1 && y < b.y + o.1 + b.h;
-        if inside && b.style.visibility == bb_style::Visibility::Visible {
+        // (Positioned boxes are painted after their stacking context's clips have ended.)
+        let mut clipped = clipped && !matches!(place, Some((_, POSITIONED, _)));
+        let within = |(bx, by, w, h): (f32, f32, f32, f32)| {
+            x >= bx + o.0 && x < bx + o.0 + w && y >= by + o.1 && y < by + o.1 + h
+        };
+        let visible = s.visibility == Visibility::Visible;
+        if !clipped && visible && within((b.x, b.y, b.w, b.h)) {
             if let Some(n) = b.node {
-                let key = z * 1_000_000 + order as u32;
-                if best.is_none_or(|bb| key >= bb.3) {
-                    best = Some((id, n, b.style.cursor, key));
-                }
+                hit(n, s.cursor, &context, place.unwrap_or((0, BLOCKS, order)));
             }
         }
-        for line in &b.lines {
-            if y < line.y + o.1 || y >= line.y + line.h + o.1 {
-                continue;
+        let context = match place {
+            Some(p) => {
+                let mut depth = (*context).clone();
+                depth.push(p);
+                std::rc::Rc::new(depth)
             }
+            None => context,
+        };
+        let clips = !matches!((s.overflow_x, s.overflow_y), (Overflow::Visible, Overflow::Visible));
+        if clips && b.parent.is_some() {
+            clipped |= !within(b.padding_rect());
+        }
+        for line in b.lines.iter().filter(|l| !clipped && y >= l.y + o.1 && y < l.y + l.h + o.1) {
             for it in &line.items {
                 if let LineItem::Text { x: tx, width, node: Some(n), style, .. } = it {
                     if x >= tx + o.0 && x < tx + width + o.0 {
-                        let key = z * 1_000_000 + order as u32 + 1;
-                        if best.is_none_or(|bb| key >= bb.3) {
-                            best = Some((id, *n, style.cursor, key));
-                        }
+                        hit(*n, style.cursor, &context, (0, INLINES, order));
                     }
                 }
             }
         }
         for &c in b.children.iter().rev() {
-            stack.push((c, o, depth + 1));
+            stack.push(Visit { id: c, off: o, context: context.clone(), clipped });
         }
     }
     match best {
-        Some((_, n, c, _)) => Hit { node: Some(n), cursor: Some(c) },
+        Some((n, c, _)) => Hit { node: Some(n), cursor: Some(c) },
         None => Hit::default(),
     }
 }
@@ -213,6 +265,117 @@ pub fn dump(tree: &LayoutTree) -> String {
     out
 }
 
+/// The geometry of an element's box (CSS px).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ElementBox {
+    /// The border box, in page coordinates.
+    pub border: bb_paint::Rect,
+    /// The padding box within it: (left border, top border, width, height); none for an inline
+    /// box.
+    pub client: [f32; 4],
+    /// The scrolling area: the padding box, and what overflows it to the right and the bottom
+    /// (CSSOM View §2).
+    pub scroll: (f32, f32),
+}
+
+/// The box of element `node`, if it has one. An inline box's is around all of its fragments; one
+/// without any (an empty `<a name>`) has no size, but its place.
+pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Option<ElementBox> {
+    use bb_paint::Rect;
+    let &id = tree.node_box.get(&node)?;
+    let b = &tree.boxes[id];
+    if !matches!(b.kind, BoxKind::Inline) {
+        let (dx, dy) = shift(tree, id);
+        let client = b.padding_rect();
+        let (left, top) = (client.0 - b.x, client.1 - b.y);
+        let (right, bottom) = overflow(tree, id);
+        return Some(ElementBox {
+            border: Rect::new(b.x + dx, b.y + dy, b.w, b.h),
+            client: [left, top, client.2, client.3],
+            scroll: ((right - client.0).max(client.2), (bottom - client.1).max(client.3)),
+        });
+    }
+    // The nearest box around it that has been laid out holds its lines.
+    let mut parent = b.parent;
+    while let Some(p) = parent.filter(|&p| matches!(tree.boxes[p].kind, BoxKind::Inline)) {
+        parent = tree.boxes[p].parent;
+    }
+    let p = parent?;
+    let border = node_rects(tree, doc, node).into_iter().reduce(|a, b| a.union(&b)).unwrap_or_else(|| {
+        let (dx, dy) = shift(tree, p);
+        let line = tree.boxes[p].lines.iter().find_map(|line| {
+            line.items.iter().find_map(|it| match it {
+                LineItem::Span { id: s, x0, top, bottom, .. } if *s == id => {
+                    Some(Rect::new(x0 + dx, top + dy, 0.0, bottom - top))
+                }
+                _ => None,
+            })
+        });
+        let (x, y, ..) = tree.boxes[p].content_rect();
+        line.unwrap_or(Rect::new(x + dx, y + dy, 0.0, 0.0))
+    });
+    Some(ElementBox { border, ..ElementBox::default() })
+}
+
+/// How far relative positioning moves box `id`, with the boxes around it.
+fn shift(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
+    let (mut dx, mut dy) = (0.0, 0.0);
+    let mut cur = Some(id);
+    while let Some(b) = cur.map(|i| &tree.boxes[i]) {
+        dx += b.rel_offset.0;
+        dy += b.rel_offset.1;
+        cur = b.parent;
+    }
+    (dx, dy)
+}
+
+/// The right and bottom edges of what is in box `id`, as far as nothing in it clips that.
+fn overflow(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
+    use bb_style::Overflow;
+    let (mut right, mut bottom) = (f32::MIN, f32::MIN);
+    let mut stack = vec![(id, 0.0, 0.0)];
+    while let Some((i, dx, dy)) = stack.pop() {
+        let b = &tree.boxes[i];
+        for it in b.lines.iter().flat_map(|l| &l.items) {
+            if let LineItem::Text { x, width, .. } = it {
+                right = right.max(x + width + dx);
+            }
+        }
+        for line in &b.lines {
+            bottom = bottom.max(line.y + line.h + dy);
+        }
+        for &c in &b.children {
+            let c_box = &tree.boxes[c];
+            let (dx, dy) = (dx + c_box.rel_offset.0, dy + c_box.rel_offset.1);
+            if c_box.laid_out && !matches!(c_box.kind, BoxKind::Inline | BoxKind::Text(_)) {
+                right = right.max(c_box.x + c_box.w + dx);
+                bottom = bottom.max(c_box.y + c_box.h + dy);
+            }
+            let s = &c_box.style;
+            if matches!(s.overflow_x, Overflow::Visible) && matches!(s.overflow_y, Overflow::Visible) {
+                stack.push((c, dx, dy));
+            }
+        }
+    }
+    (right, bottom)
+}
+
+/// The used `width` and `height` of `node`, if it has a box they apply to: a non-replaced inline
+/// box doesn't (CSSOM §9 "resolved value").
+pub fn used_size(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<(f32, f32)> {
+    let b = &tree.boxes[*tree.node_box.get(&node)?];
+    let (_, _, w, h) = b.content_rect();
+    (!matches!(b.kind, BoxKind::Inline)).then_some((w, h))
+}
+
+/// The size of the document's scrolling area (CSSOM View §2): its boxes' reach from its origin,
+/// and at least the viewport.
+pub fn document_size(tree: &LayoutTree) -> (f32, f32) {
+    let root = &tree.boxes[tree.root];
+    let (right, _) = overflow(tree, tree.root);
+    (right.max(tree.viewport.0), root.content_bottom.max(root.h).max(tree.viewport.1))
+}
+
 /// Page rects (CSS px) covering a DOM element: its boxes' border boxes, or for an inline
 /// element (e.g. a link) its fragments on each line. Used for focus rings.
 pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<bb_paint::Rect> {
@@ -263,4 +426,97 @@ pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeI
     }
     out.retain(|r| r.w > 0.0 && r.h > 0.0);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct NoImages;
+    impl Resources for NoImages {
+        fn image(&self, _: &str) -> ImageState {
+            ImageState::Loading
+        }
+        fn resolve(&self, url: &str) -> String {
+            url.to_string()
+        }
+    }
+
+    /// Lay out `html` in an 800x600 viewport and run `f` with the boxes of its elements.
+    fn boxes(html: &str, f: impl Fn(&dyn Fn(&str) -> Option<ElementBox>, &LayoutTree)) {
+        let doc = bb_html::parse_document(html);
+        let mut sheets = bb_style::ua_sheets(false);
+        sheets.extend(doc.elements_by_tag("style").into_iter().map(|n| bb_style::Sheet {
+            origin: bb_style::Origin::Author,
+            stylesheet: std::rc::Rc::new(bb_css::Stylesheet::parse(&doc.text_content(n))),
+            media: Default::default(),
+            scope: None,
+        }));
+        let env = bb_style::StyleEnv { viewport: (800.0, 600.0), ..Default::default() };
+        let media =
+            bb_css::MediaContext { width: 800.0, height: 600.0, dark: false, print: false, dppx: 1.0 };
+        let styles = bb_style::Stylist::new(&sheets, media).compute(&doc, &env);
+        let mut tree = build_tree(&doc, &styles, &NoImages, (800.0, 600.0));
+        layout(&mut tree);
+        f(&|id| element_box(&tree, &doc, doc.get_element_by_id(id)?), &tree);
+    }
+
+    fn rect(b: Option<ElementBox>) -> [f32; 4] {
+        let r = b.expect("a box").border;
+        [r.x, r.y, r.w, r.h]
+    }
+
+    #[test]
+    fn auto_margins_centre_a_fit_content_box() {
+        let html = "<!doctype html><style>div{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content}\
+             b{display:block;width:200px;height:100px}</style><div id=d><b></b></div>";
+        boxes(html, |b, _| assert_eq!(rect(b("d")), [300.0, 250.0, 200.0, 100.0]));
+        // Without the keywords it fills its containing block.
+        boxes(&html.replace("fit-content", "auto"), |b, _| {
+            assert_eq!(rect(b("d")), [0.0, 0.0, 800.0, 600.0]);
+        });
+        // One that is taller than the viewport starts at its top.
+        boxes(&html.replace("100px", "900px"), |b, _| {
+            assert_eq!(rect(b("d")), [300.0, 0.0, 200.0, 900.0]);
+        });
+    }
+
+    #[test]
+    fn hits_follow_the_painting_order() {
+        let html = "<!doctype html><style>body{margin:0} #p{position:relative;z-index:0;width:300px;height:300px} \
+             #b{width:100px;height:50px} #over{position:absolute;top:100px;left:0;width:300px;height:100px;z-index:2} \
+             #next{position:absolute;top:150px;left:0;width:300px;height:100px} \
+             #clip{overflow:hidden;height:20px} #tall{height:200px}</style>\
+             <div id=p><div id=b></div><div id=over><div id=in style='height:80px'></div></div></div>\
+             <div id=next></div><div id=clip><div id=tall></div></div>";
+        let doc = bb_html::parse_document(html);
+        boxes(html, |_, tree| {
+            let at = |x, y| {
+                let n = element_at(tree, &doc, x, y)?;
+                doc.attr(n, "id").map(str::to_string)
+            };
+            // What is in a positioned box is above the box itself.
+            assert_eq!(at(10.0, 10.0).as_deref(), Some("b"));
+            assert_eq!(at(200.0, 10.0).as_deref(), Some("p"));
+            // z-index orders stacking contexts with all that is in them.
+            assert_eq!(at(10.0, 110.0).as_deref(), Some("in"));
+            assert_eq!(at(10.0, 160.0).as_deref(), Some("next"));
+            // What is clipped isn't there.
+            assert_eq!(at(10.0, 310.0).as_deref(), Some("tall"));
+            assert_ne!(at(10.0, 340.0).as_deref(), Some("tall"));
+        });
+    }
+
+    #[test]
+    fn empty_anchors_and_inline_elements_have_a_place() {
+        let html = "<!doctype html><style>body{margin:0} div{height:700px}</style><div></div>\
+             <a id=empty name=here></a><p style='margin:0'>one <i id=i>two</i></p>";
+        boxes(html, |b, tree| {
+            let e = rect(b("empty"));
+            assert!(e[1] >= 700.0 && e[1] < 720.0 && e[2] == 0.0, "{e:?}");
+            let i = rect(b("i"));
+            assert!(i[0] > 0.0 && i[1] >= 700.0 && i[2] > 0.0 && i[3] > 0.0, "{i:?}");
+            assert!(document_size(tree).1 > 700.0);
+        });
+    }
 }

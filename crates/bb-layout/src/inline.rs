@@ -300,6 +300,8 @@ struct LineBuilder {
 struct LineCtx {
     block_style: Rc<ComputedStyle>,
     indent: f32,
+    /// The block container.
+    block: BoxId,
     strut_a: f32,
     strut_d: f32,
     quirks: bool,
@@ -343,6 +345,17 @@ fn finish_line(
         pieces,
         items,
     ) {
+        let mut line = line;
+        // CSS 2 §9.4.2: a line box without text or anything else that shows has no height.
+        let empty = !lb.has_content && lb.width == 0.0 && !lb.placed.is_empty();
+        if empty && !forced && l.tree.boxes[ctx.block].marker.is_none() {
+            line.h = 0.0;
+            for it in &mut line.items {
+                if let LineItem::Span { top, bottom, .. } = it {
+                    (*top, *bottom) = (line.y, line.y);
+                }
+            }
+        }
         st.y += line.h;
         st.lines.push(line);
     }
@@ -365,6 +378,7 @@ pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: 
     let ctx = LineCtx {
         indent: block_style.text_indent.resolve(cw),
         block_style,
+        block: id,
         strut_a,
         strut_d,
         quirks: l.tree.quirks,

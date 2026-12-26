@@ -486,7 +486,7 @@ impl<'a> Element for DomElement<'a> {
                     && self.doc.indeterminate(self.id))
                     || (e.is_html("progress") && !e.has_attr("value"))
             }
-            PseudoClass::Target => false,
+            PseudoClass::Target => self.doc.target() == Some(self.id),
             _ => false,
         }
     }

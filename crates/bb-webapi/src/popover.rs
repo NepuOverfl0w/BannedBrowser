@@ -664,7 +664,8 @@ fn topmost_clicked(w: &Host, n: NodeId) -> Option<NodeId> {
         let mut cur = Some(n);
         let mut target = None;
         while let Some(x) = cur {
-            if let Some(t) = target_element(w, d, NodeRef { doc: w.main(), id: x }) {
+            let at = NodeRef { doc: w.main(), id: x };
+            if let Some(t) = target_element(w, d, at).or_else(|| crate::command::popover_target(w, d, at)) {
                 if matches!(kind(d, t), Kind::Auto | Kind::Hint) && showing(d, t) {
                     target = Some(t);
                     break;
@@ -686,12 +687,12 @@ fn topmost_clicked(w: &Host, n: NodeId) -> Option<NodeId> {
 }
 
 /// HTML §6.12 "light dismiss open popovers", run for a trusted pointerdown or pointerup in
-/// window `h` before the event is dispatched.
-pub fn pointer_event(vm: &mut Vm, h: &Rc<Host>, ty: &str, target: Option<NodeId>) -> JsResult<()> {
+/// window `h` before the event `e` is dispatched.
+pub fn pointer_event(vm: &mut Vm, h: &Rc<Host>, ty: &str, target: Option<NodeId>, e: ObjRef) -> JsResult<()> {
     if !matches!(ty, "pointerdown" | "pointerup") {
         return Ok(());
     }
-    crate::dialog::pointer_event(vm, h, ty, target)?;
+    crate::dialog::pointer_event(vm, h, ty, target, e)?;
     let Some(t) = target else { return Ok(()) };
     if topmost_auto_or_hint(h).is_none() {
         return Ok(());

@@ -125,7 +125,8 @@ fn prevent_scroll_and_frame_focus_scrolling() {
         w.run_script("document.getElementById('f').contentDocument.getElementById('a').focus()")
     });
     assert!(p.frames[0].scroll_y > 600.0);
-    assert!(p.focus_scroll.is_some());
+    // The frame itself shows already.
+    assert_eq!(p.take_scroll(), None);
 }
 
 #[test]

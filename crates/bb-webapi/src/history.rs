@@ -51,6 +51,8 @@ pub struct Entry {
     pub doc: Cell<u64>,
     /// The scroll restoration mode is "manual".
     pub manual_scroll: Cell<bool>,
+    /// Where its document was scrolled when it was left (its "scroll position data").
+    pub scroll: Cell<Option<(f64, f64)>>,
     /// The document itself, for one that isn't fetched again (a blob URL's or a `srcdoc`).
     pub document: RefCell<Option<frames::BlobDocument>>,
     /// Its document's origin.
@@ -76,6 +78,7 @@ impl Entry {
             state: RefCell::new(states.classic),
             doc: Cell::new(f.doc_id),
             manual_scroll: Cell::new(false),
+            scroll: Cell::new(None),
             document: RefCell::new(f.blob_document.as_ref().map(|(_, d)| d.clone())),
             origin: RefCell::new(f.origin.clone()),
             initial_blank: Cell::new(f.initial_blank),
@@ -171,9 +174,15 @@ pub fn current_entry(h: &Rc<Host>) -> Option<Rc<Entry>> {
 }
 
 /// Whether the scroll position is to be restored for the entry that window `h` shows, after a
-/// traversal to it ("scroll restoration mode", HTML §7.4.1.1).
+/// traversal to it: neither its "scroll restoration mode" (HTML §7.4.1.1) nor a `navigate`
+/// event's listener that handles the traversal leaves that to the page.
 pub fn restores_scroll(h: &Rc<Host>) -> bool {
     current_entry(h).is_some_and(|e| !e.manual_scroll.get()) && !crate::navigation::scrolls_itself(h)
+}
+
+/// "Save persisted state" (HTML §7.4.6.5) to `entry`, which window `h` shows and is leaving.
+fn save_scroll(h: &Host, entry: &Entry) {
+    entry.scroll.set(Some(crate::scroll::offset(h)));
 }
 
 /// Record window `h`'s document in its navigable's session history when the window is
@@ -200,6 +209,7 @@ pub fn document_shown(vm: &mut Vm, h: &Rc<Host>, old: Option<&Rc<Host>>, handlin
     let handling = old.map_or(handling, |old| handling_for(old, handling));
     let previous = old.and_then(crate::navigation::latest_entry).or_else(|| current_entry(h));
     if let (Some(old), Some(previous)) = (old, &previous) {
+        save_scroll(old, previous);
         // HTML §7.2.6.5 the url getter: "no-referrer" and "origin" hide it from the others.
         let policy = crate::net::document_referrer_policy(old).unwrap_or_default();
         let hides = matches!(policy.as_str(), "no-referrer" | "origin");
@@ -220,6 +230,7 @@ pub fn document_shown(vm: &mut Vm, h: &Rc<Host>, old: Option<&Rc<Host>>, handlin
                 e.doc.set(h.frames.borrow().doc_id);
             }
             entry.shows(h);
+            crate::scroll::returns_to(h, &entry);
             // "Restore the history object state".
             let state = entry.state.borrow().clone();
             restore_state(vm, h, state.as_deref());
@@ -252,7 +263,11 @@ fn push_entry(h: &Rc<Host>, nav: &Rc<Nav>, url: Url, states: States) -> Rc<Entry
     for n in navigables(h) {
         n.entries.borrow_mut().retain(|e| e.step <= cur);
     }
-    let manual_scroll = entry_at(nav, cur).is_some_and(|i| nav.entries.borrow()[i].manual_scroll.get());
+    let left = entry_at(nav, cur).map(|i| nav.entries.borrow()[i].clone());
+    let manual_scroll = left.as_ref().is_some_and(|e| e.manual_scroll.get());
+    if let Some(left) = left.filter(|e| e.doc.get() == h.frames.borrow().doc_id) {
+        save_scroll(h, &left);
+    }
     let step = cur + 1;
     let entry = Entry::new(h, step, url, states, None);
     entry.manual_scroll.set(manual_scroll);
@@ -492,7 +507,7 @@ pub fn traverse_now(
         let Some(w) = nav.host() else { continue };
         let (from, to) = (nav.entries.borrow()[from].clone(), nav.entries.borrow()[to].clone());
         let same_origin = from.origin.borrow().same(&to.origin.borrow());
-        changes.push((nav, w, to, same_origin));
+        changes.push((nav, w, (from, to), same_origin));
     }
     let involvement = match source {
         None => UserInvolvement::BrowserUi,
@@ -507,7 +522,7 @@ pub fn traverse_now(
         // "Check if unloading is canceled": the top-level window's navigate event, which can
         // stop the traversal of every navigable.
         let top = changes.iter().find(|(_, w, _, same_origin)| Rc::ptr_eq(w, h) && *same_origin);
-        if let Some((_, w, entry, _)) = top {
+        if let Some((_, w, (_, entry), _)) = top {
             match crate::navigation::fire_traverse(vm, w, entry, involvement) {
                 Outcome::Continue => {}
                 // It resumes once the event's handlers let it.
@@ -523,7 +538,7 @@ pub fn traverse_now(
         }
     }
     joint.current.set(target);
-    for (nav, w, entry, same_origin) in changes {
+    for (nav, w, (left, entry), same_origin) in changes {
         let gone = |w: &Host| w.frames.borrow().destroyed;
         if gone(&w) {
             continue;
@@ -539,6 +554,7 @@ pub fn traverse_now(
             }
         }
         if same_document {
+            save_scroll(&w, &left);
             show_entry(vm, &w, &entry, Kind::Traverse);
         } else {
             reload_entry(vm, &nav, &w, &entry);
@@ -571,6 +587,14 @@ fn show_entry(vm: &mut Vm, w: &Rc<Host>, entry: &Rc<Entry>, kind: Kind) {
                 crate::events::report_exception(vm, err);
             }
         });
+    }
+    // "Restore persisted state", or what a navigation to a fragment goes on with.
+    let r = match kind {
+        Kind::Traverse => crate::scroll::restore(vm, w, entry),
+        _ => crate::scroll::to_fragment(vm, w).map(|_| ()),
+    };
+    if let Err(e) = r {
+        crate::events::report_exception(vm, e);
     }
     if old.fragment() != url.fragment() {
         w.tasks.borrow_mut().push_back(Task::HashChange(old.href(), url.href()));
@@ -608,7 +632,7 @@ pub(crate) fn copy(s: &Serialized) -> Serialized {
 /// Run a `Task::HashChange`: a HashChangeEvent at the window (HTML §7.4.2.3.3 step 12).
 pub fn fire_hashchange(vm: &mut Vm, h: &Rc<Host>, old: &str, new: &str) -> JsResult<()> {
     let Some(g) = h.window.get() else { return Ok(()) };
-    let e = crate::events::trusted_event(vm, h, C::HashChangeEvent, "hashchange", true, false);
+    let e = crate::events::trusted_event(vm, h, C::HashChangeEvent, "hashchange", false, false);
     crate::events::set_field(vm, e, "oldURL", js(old));
     crate::events::set_field(vm, e, "newURL", js(new));
     crate::events::dispatch(vm, h, e, Value::Object(g)).map(|_| ())

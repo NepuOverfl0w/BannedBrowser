@@ -123,6 +123,15 @@ query flush its container's layout after a synchronous parent resize. Viewport
 and scroll updates invalidate/update the correct context; srcdoc/about:blank
 inherit the parent's base URL and cookie/storage origin context.
 
+A window's scroll position lives in bb-webapi's `scroll` module, which clamps it to what
+`Embedder::scroll_size` says, runs the scroll steps of a rendering update (smooth scrolling, `scroll`
+and `scrollend` events, promises) and scrolls to fragments. The shell scrolls too, so the two
+have to agree: `Page::set_scroll_offset` tells the page what the user did, and
+`Page::take_scroll` returns where the page went by itself, which the tab's thread sends to the UI
+as a numbered `TabEvent::ScrollTo`. `TabCmd::Render` carries the last number that the UI has
+seen; a position from before the page's latest one is ignored. The UI keeps the position in the
+session history entry it leaves; `NavRequest::landing` says where a loaded page starts.
+
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered

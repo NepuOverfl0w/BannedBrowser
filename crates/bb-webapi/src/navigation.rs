@@ -15,8 +15,6 @@
 //! - a tab's top-level documents aren't in each other's `entries()`: the browser keeps their
 //!   history, and a page only knows its own document's part of it (frames and the windows
 //!   that scripts open have it all);
-//! - scripts can't scroll yet, and a fragment navigation doesn't either; so neither
-//!   `event.scroll()` nor a navigation that a page handles does;
 //! - `hasUAVisualTransition` is always false: there are no such transitions.
 
 use std::cell::{Cell, RefCell};
@@ -166,6 +164,9 @@ struct Ongoing {
     /// The focus reset and scroll behaviors are "manual".
     manual_focus: Cell<bool>,
     manual_scroll: Cell<bool>,
+    /// How often the document had scrolled when the event was made.
+    scrolls: u64,
+    kind: Kind,
     classic: Option<Rc<Serialized>>,
     /// The entry a traversal goes to.
     entry: Option<Rc<Entry>>,
@@ -225,10 +226,10 @@ fn limited<T>(vm: &mut Vm, w: &Rc<Host>, f: impl FnOnce(&mut Vm) -> T) -> Option
     Some(r)
 }
 
-/// Whether the `navigate` listener that handles window `w`'s ongoing navigation asked for its
-/// scroll position to be left alone (`scroll: "manual"`).
+/// "Suppress normal scroll restoration during ongoing navigation": a `navigate` listener
+/// handles window `w`'s ongoing navigation, and its scroll position with it.
 pub fn scrolls_itself(w: &Host) -> bool {
-    w.navigation.borrow().ongoing.as_ref().is_some_and(|o| o.manual_scroll.get())
+    w.navigation.borrow().ongoing.as_ref().is_some_and(|o| o.interception.get() != Interception::None)
 }
 
 /// Whether window `w`'s listeners have started too many navigations from others' events.
@@ -820,6 +821,8 @@ fn fire(
         handlers: RefCell::default(),
         manual_focus: Cell::new(false),
         manual_scroll: Cell::new(false),
+        scrolls: crate::scroll::count(w),
+        kind,
         classic: by.classic,
         entry,
         call: RefCell::new(call),
@@ -1041,14 +1044,18 @@ fn finish(vm: &mut Vm, w: &Rc<Host>, ongoing: &Rc<Ongoing>, fulfilled: bool) {
     }
     // "Potentially process scroll behavior".
     if fulfilled && ongoing.interception.get() == Interception::Committed && !ongoing.manual_scroll.get() {
-        process_scroll(ongoing);
+        process_scroll(vm, w, ongoing);
     }
     ongoing.interception.set(Interception::Finished);
 }
 
-/// "Process scroll behavior": there is nothing to scroll here yet (see the module's notes).
-fn process_scroll(ongoing: &Ongoing) {
+/// "Process scroll behavior" of window `w`'s navigate event.
+fn process_scroll(vm: &mut Vm, w: &Rc<Host>, ongoing: &Ongoing) {
     ongoing.interception.set(Interception::Scrolled);
+    let traversal = (ongoing.kind == Kind::Traverse).then_some(ongoing.scrolls);
+    if let Err(e) = crate::scroll::after_navigation(vm, w, traversal) {
+        events::report_exception(vm, e);
+    }
 }
 
 // ---- the Navigation interface (HTML §7.2.6.2) ----
@@ -1657,9 +1664,9 @@ pub fn setup_navigate_event(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "scroll", 0, |vm, c| {
         let event = this_event(vm, &c)?;
-        let (_, ongoing) = shared_checks(vm, event)?;
+        let (w, ongoing) = shared_checks(vm, event)?;
         match ongoing.filter(|o| o.interception.get() == Interception::Committed) {
-            Some(o) => process_scroll(&o),
+            Some(o) => process_scroll(vm, &w, &o),
             None => return throw(vm, "InvalidStateError", "scroll() can't be called now"),
         }
         Ok(Value::Undefined)

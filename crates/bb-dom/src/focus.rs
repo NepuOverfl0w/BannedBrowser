@@ -22,6 +22,16 @@ impl Document {
         self.focused
     }
 
+    /// HTML §6.6.3 the sequential focus navigation starting point, if something else than the
+    /// focused element is: an element that a fragment named, until another takes focus.
+    pub fn focus_start(&self) -> Option<NodeId> {
+        self.focus_start.filter(|&n| self.is_connected(n))
+    }
+
+    pub fn set_focus_start(&mut self, n: Option<NodeId>) {
+        self.focus_start = n;
+    }
+
     /// Make `n` the focused element (or none), moving the `:focus` flags.
     pub fn set_focused(&mut self, n: Option<NodeId>) {
         if self.focused == n {
@@ -34,6 +44,7 @@ impl Document {
             self.set_flag(x, NodeFlags::FOCUS_VISIBLE, false);
         }
         self.focused = n;
+        self.focus_start = None;
         self.focus_visible = n.is_some_and(|n| {
             self.keyboard_focus
                 || self.focus_visible

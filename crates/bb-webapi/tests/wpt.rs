@@ -58,6 +58,7 @@ const DIRS: &[&str] = &[
     "html/browsers/the-windowproxy-exotic-object",
     "html/user-activation",
     "html/browsers/history",
+    "html/browsers/browsing-the-web/scroll-to-fragid",
     "fullscreen",
     "urlpattern",
     "websockets",
@@ -159,8 +160,10 @@ struct TestEmbedder {
     /// Its document's URL and its top-level document's, for `document.cookie`.
     url: RefCell<Option<Url>>,
     top: RefCell<Option<Url>>,
-    /// A frame's container element, which sizes its viewport.
-    container: RefCell<Option<bb_webapi::frames::FrameContainer>>,
+    /// The layout of what `styles` has, once a query needed it.
+    layout: RefCell<Option<bb_layout::LayoutTree>>,
+    /// A frame's parent window and its container element there, which sizes its viewport.
+    container: RefCell<Option<(std::rc::Weak<bb_webapi::Host>, bb_dom::NodeId)>>,
 }
 
 /// A test file's cookies, as a fresh browser profile has them: one jar for its windows and
@@ -185,9 +188,20 @@ impl Cookies {
 
 type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 
-/// The viewport `getComputedStyle` answers for.
-const MEDIA: bb_css::MediaContext =
-    bb_css::MediaContext { width: 800.0, height: 600.0, dark: false, print: false, dppx: 1.0 };
+/// A top-level window's viewport, as WPT's reftests have it.
+const VIEWPORT: (f64, f64) = (800.0, 600.0);
+
+/// Layout without images: they have the size their attributes and styles give them.
+struct NoImages;
+
+impl bb_layout::Resources for NoImages {
+    fn image(&self, _url: &str) -> bb_layout::ImageState {
+        bb_layout::ImageState::Loading
+    }
+    fn resolve(&self, url: &str) -> String {
+        url.to_string()
+    }
+}
 
 impl TestEmbedder {
     fn new(
@@ -217,6 +231,7 @@ impl TestEmbedder {
             cookies,
             url: RefCell::new(None),
             top: RefCell::new(None),
+            layout: RefCell::new(None),
             container: RefCell::new(None),
         }
     }
@@ -306,7 +321,7 @@ impl TestEmbedder {
                 let media = e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default();
                 let scope = doc.containing_shadow_root(n);
                 let stylesheet = Rc::new(bb_css::Stylesheet::parse(&css));
-                if let Some(base) = own_base.filter(|_| media.evaluate(&MEDIA)) {
+                if let Some(base) = own_base.filter(|_| media.evaluate(&self.media())) {
                     self.add_imports(&stylesheet, &base, scope, 0, &mut out);
                 }
                 out.push(bb_style::Sheet { origin: bb_style::Origin::Author, stylesheet, media, scope });
@@ -353,11 +368,13 @@ impl TestEmbedder {
             })
             .collect();
         let signature = format!("{}\u{1}{}\u{1}{signature}", doc.adopted_generation, self.sheets_come.get());
+        let (w, h) = self.viewport();
+        let signature = format!("{w}x{h}\u{1}{signature}");
         let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
         let mut cache = self.styles.borrow_mut();
         if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
-            let (w, h) = (MEDIA.width, MEDIA.height);
-            let media = MEDIA;
+            let media = self.media();
+            let (w, h) = (media.width, media.height);
             let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
             sheets.push(bb_style::ua_scripting_sheet());
             sheets.extend(self.author_sheets(doc));
@@ -365,9 +382,33 @@ impl TestEmbedder {
             let stylist = bb_style::Stylist::new(&sheets, media);
             let styles = stylist.compute(doc, &env);
             *cache = Some((key, styles, stylist));
+            *self.layout.borrow_mut() = None;
         }
         let Some((_, styles, stylist)) = cache.as_ref() else { return R::default() };
         f(styles, stylist)
+    }
+
+    /// Run `f` with the document's boxes, laid out as bb-engine does.
+    fn with_layout<R: Default>(
+        &self,
+        doc: &bb_dom::Document,
+        f: impl FnOnce(&bb_layout::LayoutTree) -> R,
+    ) -> R {
+        let (w, h) = self.viewport();
+        self.with_styles(doc, |styles, _| {
+            let mut layout = self.layout.borrow_mut();
+            let tree = layout.get_or_insert_with(|| {
+                let mut tree = bb_layout::build_tree(doc, styles, &NoImages, (w as f32, h as f32));
+                bb_layout::layout(&mut tree);
+                tree
+            });
+            f(tree)
+        })
+    }
+
+    fn media(&self) -> bb_css::MediaContext {
+        let (w, h) = self.viewport();
+        bb_css::MediaContext { width: w as f32, height: h as f32, dark: false, print: false, dppx: 1.0 }
     }
 }
 
@@ -553,12 +594,31 @@ impl Embedder for TestEmbedder {
         }
         done
     }
-    /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), without
-    /// layout: values that need used sizes stay as computed. bb-engine answers with layout.
+    /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), with the
+    /// used sizes that layout gives, as bb-engine answers it.
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
+        let used = self.with_layout(doc, |tree| bb_layout::used_size(tree, node));
         self.with_styles(doc, |styles, _| {
-            styles.get(node).map(|st| bb_style::computed::css_values(st, None)).unwrap_or_default()
+            styles.get(node).map(|st| bb_style::computed::css_values(st, used)).unwrap_or_default()
         })
+    }
+    fn box_info(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Option<bb_webapi::BoxInfo> {
+        let b = self.with_layout(doc, |tree| bb_layout::element_box(tree, doc, node))?;
+        Some(bb_webapi::BoxInfo {
+            border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
+            client: b.client.map(f64::from),
+            scroll: (b.scroll.0.into(), b.scroll.1.into()),
+        })
+    }
+    fn scroll_size(&self, doc: &bb_dom::Document) -> Option<(f64, f64)> {
+        let (w, h) = self.with_layout(doc, |tree| Some(bb_layout::document_size(tree)))?;
+        Some((w.into(), h.into()))
+    }
+    fn element_at(&self, doc: &bb_dom::Document, x: f64, y: f64) -> Option<bb_dom::NodeId> {
+        self.with_layout(doc, |tree| bb_layout::element_at(tree, doc, x as f32, y as f32))
+    }
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
     /// A pseudo-element's style from the same cascade, whether or not it generates a box.
     fn computed_pseudo_style(
@@ -569,7 +629,8 @@ impl Embedder for TestEmbedder {
     ) -> Option<Vec<(String, String)>> {
         let pe = pseudo_element(pseudo)?;
         Some(self.with_styles(doc, |styles, stylist| {
-            let env = bb_style::StyleEnv { viewport: (800.0, 600.0), ..Default::default() };
+            let media = self.media();
+            let env = bb_style::StyleEnv { viewport: (media.width, media.height), ..Default::default() };
             stylist
                 .pseudo_style(doc, styles, node, pe, &env)
                 .map(|st| bb_style::computed::css_values(&st, None))
@@ -583,9 +644,20 @@ impl Embedder for TestEmbedder {
         bb_net::cookies::same_site(a, b)
     }
     fn viewport(&self) -> (f64, f64) {
-        match &*self.container.borrow() {
-            Some(c) => c.viewport(self),
-            None => (1024.0, 768.0),
+        let container = self.container.borrow();
+        let Some((parent, node)) = &*container else { return VIEWPORT };
+        // The content box of its container, whose window is laid out by an embedder like this
+        // one, but for a popup's (which has no layout).
+        let Some(parent) = parent.upgrade() else { return (300.0, 150.0) };
+        match parent.embedder.as_any().and_then(|e| e.downcast_ref::<TestEmbedder>()) {
+            Some(e) => {
+                let Ok(docs) = parent.docs.try_borrow() else { return (300.0, 150.0) };
+                let size = e.with_layout(&docs[parent.main() as usize], |tree| {
+                    tree.node_box.get(node).map(|&b| tree.boxes[b].content_rect())
+                });
+                size.map_or((0.0, 0.0), |(_, _, w, h)| (w.into(), h.into()))
+            }
+            None => bb_webapi::frames::FrameContainer::new(&parent, *node).viewport(&*parent.embedder),
         }
     }
     fn frame_embedder(
@@ -599,7 +671,7 @@ impl Embedder for TestEmbedder {
         let frame = Self::new(self.clock.clone(), self.start, self.partition.clone(), self.cookies.clone());
         *frame.url.borrow_mut() = Some(url.clone());
         *frame.top.borrow_mut() = self.top.borrow().clone().or_else(|| self.url.borrow().clone());
-        *frame.container.borrow_mut() = Some(bb_webapi::frames::FrameContainer::new(parent, container));
+        *frame.container.borrow_mut() = Some((Rc::downgrade(parent), container));
         Some(Rc::new(frame))
     }
     /// Real time counts so that CPU-heavy tests (a long synchronous loop) meet the

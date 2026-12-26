@@ -356,7 +356,7 @@ fn clicked_links_go_through_the_pages_navigate_event() {
     let mut p = page("#far");
     assert_eq!(click(&mut p), LinkDisposition::Script);
     assert_eq!(p.take_script_history().len(), 1);
-    assert!(p.focus_scroll.take().is_some_and(|r| r.y > 1900.0));
+    assert!(p.take_scroll().is_some_and(|y| y > 1300.0));
 }
 
 #[test]

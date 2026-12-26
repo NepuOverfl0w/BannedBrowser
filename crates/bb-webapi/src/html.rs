@@ -1009,6 +1009,7 @@ fn parse_html_fragment(
     h.started_scripts.borrow_mut().extend(scripts);
     // The parser appended their attributes: details elements' steps run.
     crate::details::parsed(vm, h, doc, before);
+    crate::dialog::parsed(h, doc, before);
     let fragment = NodeRef { doc, id: frag };
     let template = with_doc(vm, h, context.doc, |document| document.is_html(context.id, "template"))?;
     if !template {

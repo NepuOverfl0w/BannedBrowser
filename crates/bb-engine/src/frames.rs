@@ -35,6 +35,15 @@ pub struct ChildFrame {
     pub scrolling: bool,
 }
 
+impl ChildFrame {
+    /// Scroll the frame to where its page went by itself. Returns whether it did.
+    fn follow_scroll(&mut self) -> bool {
+        let to = self.page.take_scroll();
+        self.scroll_y = to.unwrap_or(self.scroll_y);
+        to.is_some()
+    }
+}
+
 /// A link under the pointer, possibly inside nested frames.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinkHit {
@@ -323,6 +332,7 @@ impl Page {
             f.rect = rect;
             if rect.w >= 1.0 && rect.h >= 1.0 {
                 f.page.set_viewport(rect.w, rect.h);
+                f.follow_scroll();
                 let max = (f.page.content_height() - rect.h).max(0.0);
                 f.scroll_y = f.scroll_y.min(max);
                 f.page.set_scroll_offset(0.0, f.scroll_y);
@@ -350,6 +360,7 @@ impl Page {
                     viewport: (rect.w.max(1.0), rect.h.max(1.0)),
                     frame_depth: self.config.frame_depth + 1,
                     container_margins: (px("marginwidth"), px("marginheight")),
+                    landing: Default::default(),
                     ..self.config
                 };
                 let page = Page::from_frame_host(client, ch.clone(), cfg, &self.base_url);
@@ -423,6 +434,7 @@ impl Page {
                 viewport: (rect.w.max(1.0), rect.h.max(1.0)),
                 frame_depth: self.config.frame_depth + 1,
                 container_margins: (px("marginwidth"), px("marginheight")),
+                landing: Default::default(),
                 sandbox: own_sandbox | self.doc.attr(node, "sandbox").map_or(0, sandbox::parse),
                 ..self.config
             };
@@ -524,6 +536,7 @@ impl Page {
                     changed = true;
                 }
                 changed |= f.page.sync_script_frames();
+                changed |= f.follow_scroll();
                 if let Some(request) = cur.focus_request.take() {
                     f.page.apply_script_focus(request);
                     changed = true;
@@ -551,7 +564,7 @@ impl Page {
             self.frames.iter().rposition(inside)?
         } else {
             // iframes: only when the iframe itself is the topmost hit.
-            let hit = bb_layout::hit_test(&self.layout, x, y).node?;
+            let hit = bb_layout::hit_test(&self.layout, &self.doc, x, y).node?;
             self.frames.iter().position(|f| f.node == hit && inside(f))?
         };
         let f = &self.frames[idx];
@@ -563,7 +576,7 @@ impl Page {
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
             return self.frames[i].page.image_at(lx, ly);
         }
-        let node = bb_layout::hit_test(&self.layout, x, y).node?;
+        let node = bb_layout::hit_test(&self.layout, &self.doc, x, y).node?;
         if !self.doc.is_html(node, "img") {
             return None;
         }
@@ -586,7 +599,7 @@ impl Page {
             h.frame_path.insert(0, i);
             return Some(h);
         }
-        let node = bb_layout::hit_test(&self.layout, x, y).node?;
+        let node = bb_layout::hit_test(&self.layout, &self.doc, x, y).node?;
         let (url, el) = self.link_for_node(node, x, y)?;
         if self.download_blocked(el) {
             return None;
@@ -652,12 +665,7 @@ impl Page {
     /// Follow a link hit: HTML §7.3.1.7 "the rules for choosing a navigable".
     pub fn follow_link(&mut self, client: &Client, hit: LinkHit) -> LinkDisposition {
         let t = hit.target.to_ascii_lowercase();
-        let req = crate::NavRequest {
-            url: hit.url.clone(),
-            post: hit.post.clone(),
-            cache_mode: Default::default(),
-            sandbox: 0,
-        };
+        let req = crate::NavRequest { post: hit.post.clone(), ..crate::NavRequest::get(hit.url.clone()) };
         let source = hit.frame_path.clone();
         let script = bb_webapi::script_url::is(&hit.url);
         let path = match t.as_str() {
@@ -718,36 +726,10 @@ impl Page {
         self.with_window(|w| outcome = w.user_navigates(&from, &to, &req.url, req.post.is_some(), by));
         match outcome {
             UserNavigation::Continue => return true,
-            UserNavigation::Fragment => self.scroll_to_fragment(target),
-            UserNavigation::Handled => {}
+            UserNavigation::Fragment | UserNavigation::Handled => {}
         }
         self.run_scripts();
         false
-    }
-
-    /// Bring what the fragment of the URL of the page at `path` names into view (HTML §7.4.6.3
-    /// "scroll to the fragment").
-    fn scroll_to_fragment(&mut self, path: &[usize]) {
-        if let Some((&i, rest)) = path.split_first() {
-            if let Some(f) = self.frames.get_mut(i) {
-                f.page.scroll_to_fragment(rest);
-                self.scroll_focused_frame(i);
-            }
-            return;
-        }
-        let Some(fragment) = self.page_host().and_then(|h| h.url.borrow().fragment().map(str::to_string))
-        else {
-            return;
-        };
-        self.focus_scroll = match bb_webapi::render_blocking::indicated(&self.doc, &fragment) {
-            Some(n) => {
-                bb_layout::node_rects(&self.layout, &self.doc, n).into_iter().reduce(|a, b| a.union(&b))
-            }
-            None if fragment.is_empty() || fragment.eq_ignore_ascii_case("top") => {
-                Some(Rect::new(0.0, 0.0, 1.0, 1.0))
-            }
-            None => None,
-        };
     }
 
     /// Navigate the frame at `target` (or the page itself) to `javascript:` URL `url`, which the

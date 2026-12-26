@@ -9,6 +9,13 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The WPT runner lays documents out with bb-layout, so geometry, hit testing, used sizes and
+  scrolling have real answers there. Some `css/cssom-view/` tests that had passed only because
+  every box was empty now fail (elements that scroll their own overflow, vertical writing
+  modes) and are in the known-failure lists; far more now pass.
+- WPT now covers `html/browsers/browsing-the-web/scroll-to-fragid/`; `bb-webapi`'s and
+  `bb-engine`'s `scrolling` tests, `bb-layout`'s own tests and `tests/gui/scrolling.sh` cover
+  scrolling by scripts, fragments, history and the user, `fit-content` boxes and hit testing.
 - WPT now covers `navigation-api/`; `bb-webapi`'s `navigation` test and `bb-engine`'s `frames`
   test cover entries, handled, canceled and aborted navigations, frames, and clicked links;
   `tests/gui/navigation.sh` covers clicks, Back and Forward in a page that handles them.
@@ -163,6 +170,20 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Scripts can scroll a page or a frame (CSSOM View): `scroll()`, `scrollTo()`, `scrollBy()`,
+  `scrollIntoView()`, `scrollTop` and `scrollLeft` of the root element,
+  `document.scrollingElement`, smooth scrolling, the promises these methods return, and the
+  `scroll` and `scrollend` events (for what the user scrolls, too). Focusing an element by
+  script shows it.
+- A page opens at the place its URL's fragment names, with `:target` styles, also with
+  scripts off. The Tab key goes on from there.
+- Back, Forward and Reload return to where the page was scrolled when it has to be loaded
+  again, unless it sets `history.scrollRestoration` to `"manual"`. The Navigation API's
+  `scroll()` and scroll behavior work.
+- `offsetParent` finds the positioned ancestor, table or cell that `offsetLeft` and `offsetTop`
+  are now measured from, and mouse events' `offsetX` and `offsetY` are relative to their target.
+- `width` and `height: fit-content`, and `auto` margins of positioned boxes: dialogs and
+  popovers are as large as what is in them, in the middle of the window (they filled it).
 - The Navigation API (HTML §7.2.6): `window.navigation` with its entries, `navigate()`,
   `reload()`, `traverseTo()`, `back()` and `forward()`, transitions and activation, and the
   `navigate` event, which lets a page cancel a navigation or handle it itself with
@@ -1228,6 +1249,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Clicking something inside a positioned box hit the box rather than what is in it, and could hit
+  what an ancestor clips away; hit testing now follows the painting order. What `inert` or a
+  modal dialog makes inert can't be clicked, and a click on a modal dialog's backdrop is at
+  the dialog.
+- A page that scripts make longer can be scrolled to its new end.
+- Clicking a control no longer scrolls back to it after its script has scrolled elsewhere.
+- A line with only empty inline elements has no height; `hashchange` doesn't bubble; a slot's
+  fallback content goes when `assign()` gives the slot nodes; the computed `width` and
+  `height` of inline elements are as specified.
+- A dialog that a page has open from the start, or puts back open, closes with Escape and
+  clicks outside of it as its `closedby` says.
+- Clicking a `commandfor` button of an open popover doesn't close and reopen it.
 - After `pushState()`, a change of the page's title no longer puts its first URL back into the
   address bar and the tab's history, and clicked links are resolved against the new URL.
 - `popstate` now also comes with a fragment navigation, and `history.back()` and the like take

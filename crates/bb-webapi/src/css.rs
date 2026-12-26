@@ -825,7 +825,7 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
         let (h, n) = el(vm, &c)?;
         let b = box_info(vm, &h, n)?.map_or([0.0; 4], |b| {
             let mut r = b.border;
-            let (x, y) = h.embedder.scroll_offset();
+            let (x, y) = crate::scroll::position(&h);
             r[0] -= x;
             r[1] -= y;
             r
@@ -837,7 +837,7 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
         let rects = match box_info(vm, &h, n)? {
             Some(b) => {
                 let mut r = b.border;
-                let (x, y) = h.embedder.scroll_offset();
+                let (x, y) = crate::scroll::position(&h);
                 r[0] -= x;
                 r[1] -= y;
                 vec![new_rect(vm, &h, r)]
@@ -861,6 +861,11 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
                     _ => 0,
                 };
                 let (h, n) = el(vm, &c)?;
+                // The element that stands for the viewport has its size.
+                if i >= 2 && crate::scroll::is_viewport(vm, &h, n)? {
+                    let (w, height) = h.embedder.viewport();
+                    return Ok(Value::Number(if i == 2 { w } else { height }));
+                }
                 let v = box_info(vm, &h, n)?.map_or(0.0, |b| b.client[i]);
                 Ok(Value::Number(v.round()))
             },
@@ -879,6 +884,10 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
                     _ => 0,
                 };
                 let (h, n) = el(vm, &c)?;
+                if crate::scroll::is_viewport(vm, &h, n)? {
+                    let (w, height) = crate::scroll::area(&h);
+                    return Ok(Value::Number(if i == 0 { w } else { height }.round()));
+                }
                 let v = box_info(vm, &h, n)?.map_or(0.0, |b| if i == 0 { b.scroll.0 } else { b.scroll.1 });
                 Ok(Value::Number(v.round()))
             },
@@ -886,29 +895,18 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
             vec![Value::Number(i as f64)],
         );
     }
-    for name in ["scrollTop", "scrollLeft"] {
-        attr(vm, el_proto, name, |_, _| Ok(Value::Number(0.0)), Some(|_, _| Ok(Value::Undefined)));
-    }
-    for name in ["scrollIntoView", "scroll", "scrollTo", "scrollBy"] {
-        op(vm, el_proto, name, 0, |vm, c| {
-            el(vm, &c)?;
-            Ok(Value::Undefined)
-        });
-    }
-    // offsetParent is approximated as the body (no positioned-ancestor search).
+    crate::scroll::setup_element(vm, el_proto);
     attr(
         vm,
         html_proto,
         "offsetParent",
         |vm, c| {
             let (h, n) = el(vm, &c)?;
-            let (body, is_root) = with_doc(vm, &h, n.doc, |d| {
-                (d.body(), Some(n.id) == d.body() || Some(n.id) == d.document_element())
-            })?;
-            if is_root || box_info(vm, &h, n)?.is_none() {
+            if box_info(vm, &h, n)?.is_none() {
                 return Ok(Value::Null);
             }
-            wrap_opt(vm, &h, body.map(|b| n.with(b)))
+            let parent = offset_parent(vm, &h, n)?;
+            wrap_opt(vm, &h, parent.map(|p| n.with(p)))
         },
         None,
     );
@@ -923,7 +921,11 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
                     _ => 0,
                 };
                 let (h, n) = el(vm, &c)?;
-                let v = box_info(vm, &h, n)?.map_or(0.0, |b| b.border[i]);
+                let Some(b) = box_info(vm, &h, n)? else { return Ok(Value::Number(0.0)) };
+                let mut v = b.border[i];
+                if i < 2 {
+                    v -= offset_origin(vm, &h, n)?.map_or(v, |o| o[i]);
+                }
                 Ok(Value::Number(v.round()))
             },
             None,
@@ -932,8 +934,91 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
     }
 }
 
+/// CSSOM View §7 `offsetParent` of element `n`, which has a box.
+fn offset_parent(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<bb_dom::NodeId>> {
+    with_doc(vm, h, n.doc, |d| {
+        if d.is_html(n.id, "body") || Some(n.id) == d.document_element() {
+            return None;
+        }
+        let style = |id| h.embedder.computed_style(d, id);
+        let is = |style: &[(String, String)], name: &str, value: &str| {
+            style.iter().any(|(k, v)| k == name && v == value)
+        };
+        // Only positions make containing blocks here (the layout knows no others), so what is
+        // fixed is so to the viewport.
+        let own = style(n.id);
+        if is(&own, "position", "fixed") {
+            return None;
+        }
+        let in_flow = is(&own, "position", "static");
+        let mut at = d.flat_parent(n.id);
+        while let Some(a) = at {
+            // What is in a shadow tree that `n` isn't in stays hidden.
+            if d.node(a).is_element() && !hidden_from(d, a, n.id) {
+                let cell = ["td", "th", "table"].iter().any(|t| d.is_html(a, t));
+                if d.is_html(a, "body") || in_flow && cell || !is(&style(a), "position", "static") {
+                    return Some(a);
+                }
+            } else if d.node(a).is_element() && is(&style(a), "position", "fixed") {
+                return None;
+            }
+            at = d.flat_parent(a);
+        }
+        None
+    })
+}
+
+/// Whether `a` is "closed-shadow-hidden" from `b` (CSSOM View §2): in a closed shadow tree which
+/// `b` isn't in.
+fn hidden_from(d: &Document, a: bb_dom::NodeId, b: bb_dom::NodeId) -> bool {
+    let mut root = d.containing_shadow_root(a);
+    while let Some(r) = root {
+        let mut around = d.containing_shadow_root(b);
+        while around.is_some_and(|x| x != r) {
+            around = around.and_then(|x| d.shadow_host(x)).and_then(|x| d.containing_shadow_root(x));
+        }
+        if around.is_none() && d.shadow_info(r).is_some_and(|i| !i.open) {
+            return true;
+        }
+        root = d.shadow_host(r).and_then(|x| d.containing_shadow_root(x));
+    }
+    false
+}
+
+/// What `offsetLeft` and `offsetTop` of element `n` are measured from: the padding edge of its
+/// `offsetParent`, or the document's origin. None for a body element, whose are 0.
+fn offset_origin(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<[f64; 2]>> {
+    let (body, parent_static) = with_doc(vm, h, n.doc, |d| {
+        let positioned = d.body().is_some_and(|b| {
+            h.embedder.computed_style(d, b).iter().any(|(k, v)| k == "position" && v != "static")
+        });
+        (d.body(), !positioned)
+    })?;
+    if body == Some(n.id) {
+        return Ok(None);
+    }
+    Ok(Some(match offset_parent(vm, h, n)? {
+        // (Browsers measure from the document's origin when the body isn't positioned.)
+        Some(p) if Some(p) != body || !parent_static => box_info(vm, h, n.with(p))?
+            .map_or([0.0; 2], |b| [b.border[0] + b.client[0], b.border[1] + b.client[1]]),
+        _ => [0.0; 2],
+    }))
+}
+
+/// The topmost element of window `h`'s document at a point of its viewport.
+fn element_at(h: &Host, x: f64, y: f64) -> Option<bb_dom::NodeId> {
+    let (w, height) = h.embedder.viewport();
+    if !(x >= 0.0 && y >= 0.0 && x < w && y < height) {
+        return None;
+    }
+    let (sx, sy) = crate::scroll::position(h);
+    let docs = h.docs.try_borrow().ok()?;
+    h.embedder.element_at(docs.get(h.main() as usize)?, x + sx, y + sy)
+}
+
 /// document.elementFromPoint / elementsFromPoint (CSSOM View §5).
 pub fn setup_document_geometry(vm: &mut Vm, proto: ObjRef) {
+    crate::scroll::setup_document(vm, proto);
     op(vm, proto, "elementFromPoint", 2, |vm, c| {
         let x = vm.to_number(&c.arg(0))?;
         let y = vm.to_number(&c.arg(1))?;
@@ -941,10 +1026,7 @@ pub fn setup_document_geometry(vm: &mut Vm, proto: ObjRef) {
         if n.doc != h.main() {
             return Ok(Value::Null);
         }
-        let hit = {
-            let docs = h.docs.borrow();
-            h.embedder.element_at(&docs[h.main() as usize], x, y)
-        };
+        let hit = element_at(&h, x, y);
         wrap_opt(vm, &h, hit.map(|e| n.with(e)))
     });
     op(vm, proto, "elementsFromPoint", 2, |vm, c| {
@@ -952,9 +1034,10 @@ pub fn setup_document_geometry(vm: &mut Vm, proto: ObjRef) {
         let y = vm.to_number(&c.arg(1))?;
         let (h, n) = this_node(vm, &c.this, C::Document)?;
         let chain: Vec<bb_dom::NodeId> = if n.doc == h.main() {
+            let hit = element_at(&h, x, y);
             let docs = h.docs.borrow();
             let d: &Document = &docs[h.main() as usize];
-            match h.embedder.element_at(d, x, y) {
+            match hit {
                 Some(e) => {
                     std::iter::once(e).chain(d.ancestors(e)).filter(|&a| d.node(a).is_element()).collect()
                 }

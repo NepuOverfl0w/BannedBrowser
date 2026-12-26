@@ -86,12 +86,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     ] {
         attr(vm, g, name, f, None);
     }
-    for name in ["scrollX", "pageXOffset"] {
-        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.embedder.scroll_offset().0)), None);
-    }
-    for name in ["scrollY", "pageYOffset"] {
-        attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.embedder.scroll_offset().1)), None);
-    }
+    crate::scroll::setup_window(vm, g);
     // CSSOM View §4: the window's position on the screen (where window.open put it).
     for name in ["screenX", "screenLeft"] {
         attr(vm, g, name, |vm, _| Ok(Value::Number(host(vm)?.frames.borrow().nav.position.get().0)), None);
@@ -113,9 +108,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     op(vm, g, "confirm", 0, |_, _| Ok(Value::Bool(false)));
     op(vm, g, "prompt", 0, |_, _| Ok(Value::Null));
     op(vm, g, "print", 0, |_, _| Ok(Value::Undefined));
-    for name in
-        ["focus", "blur", "scroll", "scrollTo", "scrollBy", "moveTo", "moveBy", "resizeTo", "resizeBy"]
-    {
+    for name in ["focus", "blur", "moveTo", "moveBy", "resizeTo", "resizeBy"] {
         op(vm, g, name, 0, |_, _| Ok(Value::Undefined));
     }
     // HTML §7.2.2.1 stop(): stop loading the window's navigable.

@@ -32,18 +32,28 @@ fn target(h: &Host, d: &Document, n: NodeRef) -> Option<NodeId> {
     crate::popover::attr_element(&h.command_targets.borrow(), d, n, "commandfor")
 }
 
+/// Whether button `n` has a form owner and isn't an explicit `type=button`: it submits or resets,
+/// or (in the Auto state) does nothing, rather than run its command.
+fn in_form(d: &Document, n: NodeId) -> bool {
+    d.is_html(n, "button")
+        && d.form_owner(n).is_some()
+        && !d.attr(n, "type").is_some_and(|t| t.eq_ignore_ascii_case("button"))
+}
+
+/// The popover that button `n`'s command shows or hides, if it has such a command.
+pub(crate) fn popover_target(h: &Host, d: &Document, n: NodeRef) -> Option<NodeId> {
+    if !d.is_html(n.id, "button") || d.is_disabled(n.id) || in_form(d, n.id) {
+        return None;
+    }
+    let command = d.attr(n.id, "command")?.to_ascii_lowercase();
+    matches!(command.as_str(), "toggle-popover" | "show-popover" | "hide-popover").then(|| target(h, d, n))?
+}
+
 /// The button activation behavior's command steps for button `n` whose event's target was
 /// `event_target`: with a `commandfor` element, the command; otherwise the popover target
 /// attribute activation behavior.
 pub fn activate(vm: &mut Vm, h: &Host, n: NodeRef, event_target: Option<NodeRef>) -> JsResult<()> {
-    // A button with a form owner submits or resets, and one whose type is the Auto state does
-    // nothing there: only an explicit type=button runs commands in a form.
-    let in_form = with_doc(vm, h, n.doc, |d| {
-        d.is_html(n.id, "button")
-            && d.form_owner(n.id).is_some()
-            && !d.attr(n.id, "type").is_some_and(|t| t.eq_ignore_ascii_case("button"))
-    })?;
-    if in_form {
+    if with_doc(vm, h, n.doc, |d| in_form(d, n.id))? {
         return Ok(());
     }
     let info = with_doc(vm, h, n.doc, |d| {

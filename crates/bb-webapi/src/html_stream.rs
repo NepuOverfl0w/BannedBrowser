@@ -504,6 +504,7 @@ fn parsed(vm: &mut Vm, h: &Host, doc: u32, target: NodeId, before: usize, run_sc
     crate::loader::parsed_records(vm, h, doc, before);
     crate::loader::parsed_slots(vm, h, doc, before);
     crate::details::parsed(vm, h, doc, before);
+    crate::dialog::parsed(h, doc, before);
     if doc == h.main() {
         crate::loader::parsed_frames(vm, h, before);
     }

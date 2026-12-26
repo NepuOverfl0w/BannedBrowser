@@ -348,16 +348,30 @@ pub fn close_action(vm: &mut Vm, w: &Rc<Host>, n: NodeId) -> JsResult<()> {
     close(vm, w, NodeRef { doc: w.main(), id: n }, result)
 }
 
-/// HTML "light dismiss open dialogs" for a trusted pointerdown or pointerup at `target`:
+/// HTML "light dismiss open dialogs" for `e`, a trusted pointerdown or pointerup at `target`:
 /// a press that starts and ends outside the newest open dialog whose closed-by state is
 /// `any` closes it.
-pub fn pointer_event(vm: &mut Vm, w: &Rc<Host>, ty: &str, target: Option<NodeId>) -> JsResult<()> {
+pub fn pointer_event(vm: &mut Vm, w: &Rc<Host>, ty: &str, target: Option<NodeId>, e: ObjRef) -> JsResult<()> {
     let open = w.dialogs.borrow().open.clone();
     let Some(&(top, _)) = open.last() else { return Ok(()) };
     let Some(t) = target else { return Ok(()) };
-    // The innermost open dialog the press is in.
+    // "Nearest clicked dialog": the innermost open dialog the press is in. One at a modal dialog
+    // but outside of its box is at its backdrop.
+    let mut backdrop = false;
+    if doc(w, |d| d.blocking_modal() == Some(t)) {
+        if let Some(b) = crate::css::box_info_of(vm, w, NodeRef { doc: w.main(), id: t })? {
+            let at = |name: &str| match crate::events::get_field(vm, e, name) {
+                Some(Value::Number(n)) => n,
+                _ => 0.0,
+            };
+            let (x, y) = (at("clientX"), at("clientY"));
+            let (sx, sy) = crate::scroll::position(w);
+            let (x, y) = (x + sx - b.border[0], y + sy - b.border[1]);
+            backdrop = x < 0.0 || y < 0.0 || x > b.border[2] || y > b.border[3];
+        }
+    }
     let clicked = doc(w, |d| {
-        let mut cur = Some(t);
+        let mut cur = (!backdrop).then_some(t);
         while let Some(x) = cur {
             if open.iter().any(|&(o, _)| o == x) {
                 return Some(x);
@@ -418,6 +432,32 @@ pub fn attribute_changed(h: &Host, n: NodeRef, local: &str) {
         if listed && !closing {
             w.tasks.borrow_mut().push_back(Task::DialogClose(n));
         }
+    }
+}
+
+/// The dialog insertion steps for the dialogs in the inserted subtrees `roots`: an open one is set
+/// up.
+pub fn inserted(vm: &mut Vm, h: &Host, roots: &[NodeRef]) -> JsResult<()> {
+    let Some(first) = roots.first() else { return Ok(()) };
+    let found = with_doc(vm, h, first.doc, |d| {
+        let all = roots.iter().flat_map(|r| d.shadow_including_descendants(r.id));
+        all.filter(|&x| d.is_html(x, "dialog")).collect::<Vec<_>>()
+    })?;
+    for x in found {
+        attribute_changed(h, first.with(x), "open");
+    }
+    Ok(())
+}
+
+/// `inserted` for what the parser made: the nodes of document `doc` from index `before` on.
+pub fn parsed(h: &Host, doc: u32, before: usize) {
+    let found: Vec<NodeId> = {
+        let Ok(docs) = h.docs.try_borrow() else { return };
+        let Some(d) = docs.get(doc as usize) else { return };
+        (before..d.len()).map(|i| NodeId(i as u32)).filter(|&x| d.is_html(x, "dialog")).collect()
+    };
+    for id in found {
+        attribute_changed(h, NodeRef { doc, id }, "open");
     }
 }
 

@@ -81,6 +81,28 @@ fn close_self_if_needed(vm: &mut Vm, h: &Host, n: NodeRef, present: &dyn Fn(Node
     Ok(())
 }
 
+/// HTML §6.6.6 "ancestor revealing algorithm" for element `n`: the details elements whose
+/// contents it is in open.
+pub fn reveal(vm: &mut Vm, h: &Host, n: NodeId) -> JsResult<()> {
+    let main = h.main();
+    let closed = with_doc(vm, h, main, |d| {
+        let mut closed = Vec::new();
+        let mut child = n;
+        while let Some(p) = d.flat_parent(child) {
+            let summary = || d.element_children(p).find(|&c| d.is_html(c, "summary"));
+            if d.is_html(p, "details") && d.attr(p, "open").is_none() && summary() != Some(child) {
+                closed.push(p);
+            }
+            child = p;
+        }
+        closed
+    })?;
+    for details in closed {
+        crate::mutation::set_or_remove(vm, h, NodeRef { doc: main, id: details }, "open", Some(""))?;
+    }
+    Ok(())
+}
+
 /// The details attribute change steps.
 pub fn attribute_changed(vm: &mut Vm, h: &Host, n: NodeRef, local: &str, old: Option<&str>) -> JsResult<()> {
     if local != "open" && local != "name" {
