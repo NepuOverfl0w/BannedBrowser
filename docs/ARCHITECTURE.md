@@ -194,8 +194,24 @@ Native and script form submissions share request construction in bb-webapi's
 captures the request before returning to author code. Existing frame targets load
 the genuine GET/POST response in a task; weak navigable references prevent a
 destroyed target from being kept alive. Top-level request snapshots go to the
-shell. Auxiliary windows (`auxiliary.rs`) are targets too; full sandbox/navigation
-authorization remains unfinished.
+shell. Auxiliary windows (`auxiliary.rs`) are targets too.
+
+## Sandboxing
+
+`bb-webapi/src/sandbox.rs` holds the sandboxing flags (HTML §7.1.5) and who may navigate
+what. A document's flags are fixed when it is made: those of its frame's `sandbox` attribute
+when the navigation was asked for, its parent's (or, for a popup, its opener's), and those of
+its Content-Security-Policy header. They live in the window's `FrameState::sandbox`; the
+features they restrict (scripts, origin, storage, forms, popups, navigation, dialogs,
+downloads) each ask `sandbox::has`.
+
+What the user does goes through bb-engine rather than a page's script, so links, form
+submission and `<noscript>` check the same flags there (`Page::sandbox`), with scripts on or
+off. A tab that a sandboxed page opens carries the flags in `NavRequest::sandbox`, and the
+tab keeps them in its history entries; an address the user types starts without any.
+
+This is the web platform's sandboxing of documents. It isn't process isolation: every page
+runs in the browser's own process.
 
 ## Structured clone
 

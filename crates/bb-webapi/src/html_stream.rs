@@ -150,7 +150,7 @@ fn stream_html(
     let config = crate::sanitizer::config_from_options(vm, options.sanitizer.as_ref(), mode == Mode::Safe)?;
     let mut tb = TreeBuilder::new("");
     tb.set_allow_declarative_shadow_roots(true);
-    tb.set_scripting(target.doc == h.main());
+    tb.set_scripting(target.doc == h.main() && crate::sandbox::scripting(h));
     tb.set_filter(config.map(|c| Box::new(crate::sanitizer::ParserFilter(c)) as Box<dyn InsertFilter>));
     {
         let Ok(mut docs) = h.docs.try_borrow_mut() else {

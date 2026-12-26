@@ -66,6 +66,8 @@ pub struct Policies {
     /// Whether a Content-Security-Policy came with the response. It isn't enforced, but it
     /// hides nonces (HTML §3.2.6.4).
     pub(crate) header_csp: bool,
+    /// Its Content-Security-Policy's sandboxing flags (HTML §7.1.5).
+    pub sandbox: crate::sandbox::Flags,
 }
 
 impl Policies {
@@ -75,6 +77,7 @@ impl Policies {
             enforced: Policy::parse(headers, "integrity-policy"),
             report_only: Policy::parse(headers, "integrity-policy-report-only"),
             header_csp: headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("content-security-policy")),
+            sandbox: crate::sandbox::csp_flags(headers),
         }
     }
 
@@ -113,7 +116,9 @@ pub fn headers(headers: &[(String, String)]) -> Vec<(String, String)> {
 /// Give a response's `headers` to the window of its document (or an embedder's page), before
 /// the document is parsed.
 pub fn declare(h: &Host, headers: &[(String, String)]) {
-    set(h, Rc::new(Policies::from_headers(headers)));
+    let policies = Policies::from_headers(headers);
+    crate::sandbox::restrict(h, policies.sandbox);
+    set(h, Rc::new(policies));
     let endpoints = crate::reporting::endpoints(headers, &h.url.borrow());
     h.reports.borrow_mut().set_endpoints(endpoints);
 }

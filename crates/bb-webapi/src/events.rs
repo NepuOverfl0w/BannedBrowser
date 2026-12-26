@@ -1667,7 +1667,7 @@ fn inner_invoke(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str, capture_p
 /// WebIDL §3.11 "call a user object's operation" handleEvent.
 fn call_listener(vm: &mut Vm, cb: &Value, t: ObjRef, e: ObjRef) -> JsResult<()> {
     if vm.is_callable(cb) {
-        if not_fully_active(vm, cb) {
+        if cannot_run(vm, cb) {
             return Ok(());
         }
         let this = crate::frames::expose(vm, Value::Object(t));
@@ -1679,22 +1679,22 @@ fn call_listener(vm: &mut Vm, cb: &Value, t: ObjRef, e: ObjRef) -> JsResult<()> 
     if !vm.is_callable(&f) {
         return vm.type_error("the listener has no handleEvent method");
     }
-    if not_fully_active(vm, &f) {
+    if cannot_run(vm, &f) {
         return Ok(());
     }
     vm.call(&f, cb.clone(), vec![Value::Object(e)])?;
     Ok(())
 }
 
-/// DOM §2.10 "inner invoke" and HTML §8.1.8.1 "the event handler processing algorithm": a
-/// callback whose global is a Window whose document isn't fully active (its frame was
-/// removed or navigated away, or its window closed) isn't called.
-fn not_fully_active(vm: &mut Vm, f: &Value) -> bool {
+/// HTML §8.1.4.4 "check if we can run script", for a callback: one whose global is a Window
+/// whose document isn't fully active (its frame was removed or navigated away, or its
+/// window closed), or has scripting disabled by its sandbox, isn't called.
+fn cannot_run(vm: &mut Vm, f: &Value) -> bool {
     let Value::Object(o) = f else { return false };
     let Ok(realm) = vm.function_realm(*o) else { return false };
     vm.realm_host::<Host>(realm).is_some_and(|h| {
         let f = h.frames.borrow();
-        f.window_scope && f.destroyed
+        f.window_scope && (f.destroyed || f.sandbox & crate::sandbox::SCRIPTS != 0)
     })
 }
 
@@ -1978,6 +1978,10 @@ fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
 fn current_handler(vm: &mut Vm, h: &Host, t: ObjRef, name: &str) -> R {
     let v = h.handlers.borrow().get(&(t, name.to_string())).cloned().unwrap_or(Value::Null);
     let Value::String(src) = &v else { return Ok(v) };
+    // "If scripting is disabled for document, then return null."
+    if !crate::sandbox::scripting(h) {
+        return Ok(Value::Null);
+    }
     let body = bb_js::vm::to_rust(src);
     let is_window = Some(t) == h.window.get();
     let params = if is_window && name == "onerror" { "event, source, lineno, colno, error" } else { "event" };
@@ -2020,7 +2024,7 @@ fn current_handler(vm: &mut Vm, h: &Host, t: ObjRef, name: &str) -> R {
 fn call_handler(vm: &mut Vm, h: &Host, e: ObjRef, t: ObjRef, ty: &str) -> JsResult<()> {
     let name = handler_for_type(ty);
     let f = current_handler(vm, h, t, &name)?;
-    if !vm.is_callable(&f) || not_fully_active(vm, &f) {
+    if !vm.is_callable(&f) || cannot_run(vm, &f) {
         return Ok(());
     }
     let is_error_event =

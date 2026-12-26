@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,380,179 / 1,392,221 subtests (99.1 %), 10,152 / 13,640 files fully passing**
-(12,492 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,380,558 / 1,392,537 subtests (99.1 %), 10,317 / 13,809 files fully passing**
+(12,434 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -122,21 +122,21 @@ directories count more subtests than before. The failures are in
 
 | Area | Passing | Not passing |
 |---|---|---|
-| `dom/` | 61,051 / 61,639 | 588 (ranges/tentative 189, nodes 125, events 118, scrolling events 86, `moveBefore` 40, ranges 19) |
+| `dom/` | 61,052 / 61,639 | 587 (ranges/tentative 189, nodes 125, events 118, scrolling events 86, `moveBefore` 40, ranges 19) |
 | `html/` (canvas, details, constraints) | 3,727 / 4,881 | 1,154 (drawElementImage 279, ImageBitmap 172 (video and SVG sources), canvas text 211 (tentative TextMetrics/ShapedText APIs, kerning, small caps, `font` parsing), wide-gamut canvas 211 (video, SVG images, CMYK JPEGs, `color()`, HDR encoding)) |
 | `html/canvas/offscreen/` | 1,966 / 2,559 | 593 (text 275, fill and stroke styles 55, shadows 50, layers 42, path objects 32, filters 22; as for canvas elements, plus WebGL contexts, JPEG/WebP blobs and placeholder sizing) |
 | `domparsing/` | 2,560 / 2,748 | 188 (Trusted Types, writes into a stream while it parses, parser-blocking external scripts in streams) |
 | `custom-elements/` | 4,623 / 4,807 | 184 (ElementInternals roles 68, scoped registries in template contents 22, reactions 4 (CSS animations, `execCommand`), form-associated 14) |
-| `service-workers/` | 1,776 / 2,290 | 514 (service-worker timing in resource entries, static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, sandboxed frames, `WindowClient.navigate`, video elements) |
-| `fetch/` | 5,806 / 5,954 | 148 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
+| `service-workers/` | 1,800 / 2,290 | 490 (service-worker timing in resource entries, static routes 26 (racing the network, resource timing, stylesheets, `innerText`), HTTP authentication in the runner (`fetch-response-taint` 34), navigation redirects into the worker's client, blob workers' requests, `WindowClient.navigate`, video elements) |
+| `fetch/` | 5,808 / 5,954 | 146 (HTTP/2 uploads and statuses in the runner, request destinations of element loads (preload links, media elements, EventSource, CSS)) |
 | `shadow-dom/` | 14,748 / 15,177 | 429 (reference-target 120, CSS `reading-flow` focus order 80 (needs layout), scrolling) |
-| `workers/` | 1,453 / 1,540 | 87 (error event locations, CSP for module imports, data: workers' opaque origin) |
+| `workers/` | 1,454 / 1,540 | 86 (error event locations, CSP for module imports, data: workers' opaque origin) |
 | `IndexedDB/` | 5,786 / 5,842 | 56 (methods called from a detached frame's realm 18, Storage Buckets 8, an index deleted after a request was placed 4, cross-origin isolation for SharedArrayBuffer keys 4, CPU-heavy worker variants that run out of time (interleaved cursors, large nested clones, writer starvation), File values, `RTCCertificate` values, sandboxed frames' opaque origins, storage partitioning, back/forward cache) |
 | `user-timing/` | 862 / 862 | 0 |
 | `navigation-timing/` | 429 / 463 | 34 (redirect and fetch times a test expects after the time origin, which comes too close to the fetch here to tell apart at 1/8 ms; `<object>` documents; prefetch; COOP browsing context group switches; TLS phases in the runner; the test document's own content encoding; the tentative `confidence`; a popup's nested unload timing) |
 | `html/semantics/tabular-data/` | 159 / 163 | 4 (column widths and heights: no layout here) |
 | `preload/` | 638 / 747 | 109 (`Link` header preloads; CSP; `imagesrcset`; preconnect) |
-| `html/dom/` | 71,312 / 72,424 | 1,112 (idlharness about 240 (the Navigation API and others not implemented yet), `innerText`/`outerText` (needs layout) 629, the tentative ARIA test's defaults for missing attributes, which another test contradicts, `lang` in shadow trees, tentative partial updates) |
+| `html/dom/` | 71,321 / 72,424 | 1,103 (idlharness about 240 (the Navigation API and others not implemented yet), `innerText`/`outerText` (needs layout) 629, the tentative ARIA test's defaults for missing attributes, which another test contradicts, `lang` in shadow trees, tentative partial updates) |
 | `html/semantics/forms/` | 5,052 / 5,434 | 382 (customizable select (`appearance: base-select`, its picker, listbox and combobox forms) 243, select popup UI and layout, layout-dependent input image sizes and pointer selection, the checkbox `switch` attribute, form targets with `rel` and `_blank` user activation 34, tentative controls inside links 35, textarea hard wrapping, e-mail IDN domains, keyboard caret movement) |
 | `event-timing/` | 173 / 184 | 11 (hit testing into shadow trees and frames (no layout here), typing into text controls in the runner, label-forwarded clicks, fling and selection autoscroll, a modal `alert()` as the end of an event's duration) |
 | `paint-timing/` | 49 / 77 | 28 (positions, transforms and scale (no layout here), pseudo-elements, border and mask images, SVG images, video frames, frames' own paints, Largest Contentful Paint) |
@@ -146,16 +146,17 @@ directories count more subtests than before. The failures are in
 | `hr-time/` | 148 / 162 | 14 (AudioWorklet, cross-origin isolation, DocumentTimeline) |
 | `eventsource/` | 135 / 135 | 0 |
 | `websockets/` | 1,561 / 2,390 | 829 (WebSockets over HTTP/2 368 and HTTP/3, WebSocketStream (tentative) 428, `targetAddressSpace` 20, back/forward cache 9 (three passed only while sessionStorage was lost on navigation), a cross-site Set-Cookie without SameSite (Lax by default here), navigations that discard the document, the blocked-port test's PAC proxy) |
-| `html/browsers/history/` | 420 / 527 | 107 (scrolling to fragments, rate limits, `document.domain`, `<object>` documents) |
-| `html/browsers/` (others) | 1,319 / 1,497 | 178 (popup window features, named access, window reuse, `matchMedia`, `document.domain`, sandboxed frames' origins) |
+| `html/browsers/history/` | 433 / 533 | 100 (scrolling to fragments, rate limits, `<object>` documents) |
+| `html/browsers/` (others) | 1,400 / 1,556 | 156 (popup window features, named access, window reuse, `matchMedia`, frames fetched while their page's script goes on, `javascript:` URLs, `beforeunload`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
 | `streams/` | 5,669 / 5,756 | 87 (readable streams 64 (the tentative `owning` type, async iteration in workers, realm checks), transform streams 12, transferable streams 7 (`WebAssembly.Module` chunks, AudioWorklet, the pull count before a cancel), piping 4) |
-| `html/user-activation/` | 66 / 115 | 49 (Navigation API, back/forward cache, `javascript:` URLs, CSP sandboxing) |
+| `html/user-activation/` | 69 / 115 | 46 (Navigation API, back/forward cache, `javascript:` URLs) |
 | `fullscreen/` | 225 / 248 | 23 (`::backdrop`, SVG interfaces, layout in the runner) |
 | `html/semantics/popovers/` | 3,568 / 3,919 | 351 (visibility read from layout (`offsetWidth`, client rects) 202, clicks at coordinates (hit testing needs layout), anchor positioning, `:modal` and dialogs, showing another popover while a stack is hiding) |
 | `html/semantics/the-button-element/` | 728 / 812 | 84 (tentative media, scroll, details and fullscreen commands 68, `valueAsNumber`, named access to SVG elements, anchor positioning) |
 | `html/semantics/interactive-elements/` | 411 / 559 | 148 (dialog centering and other layout, clicks at coordinates (hit testing needs layout), `::backdrop`, `closedby` with nested popovers, focus into shadow trees with `delegatesFocus`, dialog initial focus choosing only keyboard-focusable areas, the CSS `overlay` property, summary interactive content) |
-| `html/semantics/` metadata, grouping, text, sections, links, selectors, disabled elements | 1,262 / 1,642 | 380 (tentative link and style element features 144, stylesheet Content-Type checks and `@import` errors, the CSSOM (`document.styleSheets`, `cssRules`), `color-scheme`, `<base>` with data:/javascript: URLs, tentative disabled-element event dispatch, `noopener` links and user activation, referrer headers of downloads) |
+| `html/semantics/` metadata, grouping, text, sections, links, selectors, disabled elements | 1,300 / 1,669 | 369 (tentative link and style element features 144, stylesheet Content-Type checks and `@import` errors, the CSSOM (`document.styleSheets`, `cssRules`), `color-scheme`, `<base>` with data:/javascript: URLs, tentative disabled-element event dispatch, `noopener` links and user activation, referrer headers of downloads) |
+| `html/semantics/embedded-content/the-iframe-element/` | 116 / 180 | 64 (`loading=lazy`, `javascript:` URLs, the `csp` and `allow` attributes, SVG documents in `<embed>`) |
 | `html/semantics/embedded-content/media-elements/` | 599 / 921 | 322 (playback: no media format is supported yet (milestone I), so tests that wait for `canplay`, `playing` or `timeupdate` time out, and `play()` rejects with NotSupportedError (with them the cue timing and `cuechange` tests); the permission-policy tests 152, CORS `<track>` loads in the runner, MediaSource, in-band tracks) |
 | `html/editing/editing-0/` | 136 / 142 | 6 (editing itself: designMode and slotted contenteditable editing through user input) |
 | `close-watcher/` | 100 / 100 | 0 |
@@ -163,13 +164,14 @@ directories count more subtests than before. The failures are in
 | `css/cssom-view/` | 919 / 2,293 | 1,374 (layout: element and range geometry, scrolling, `elementFromPoint()`, offset and client sizes; the runner has none) |
 | `webstorage/` | 1,279 / 1,291 | 12 (lone surrogates in items: areas hold UTF-8) |
 | `html/browsers/browsing-the-web/` `refresh/` | 9 / 10 | 1 (an SVG image response with a `Refresh` header) |
-| `html/webappapis/` | 3,428 / 3,656 | 228 (`document.open()` edge cases (unload, navigation, the plaintext type) 88, `document.write()` with module scripts, tentative window controls overlay and `userAgentData`, the JavaScript job queue across realms, unhandled rejections from other realms) |
-| `html/infrastructure/` | 1,321 / 1,579 | 258 (URL query encoding in CSS (resources the runner loads only with layout), SVG and XML stylesheet URLs, structured clone error stacks, a srcdoc frame restored from history keeping its base URL) |
+| `html/webappapis/` | 3,436 / 3,656 | 220 (`document.open()` edge cases (unload, navigation, the plaintext type) 88, `document.write()` with module scripts, tentative window controls overlay and `userAgentData`, the JavaScript job queue across realms, unhandled rejections from other realms) |
+| `html/infrastructure/` | 1,327 / 1,579 | 252 (URL query encoding in CSS (resources the runner loads only with layout), SVG and XML stylesheet URLs, structured clone error stacks, a srcdoc frame restored from history keeping its base URL) |
 | `url/` | 11,090 / 11,109 | 19 |
 | `urlpattern/` | 3,030 / 3,266 | 236 (the tentative `compareComponent()` 200 and `generate()` 36 proposals) |
-| `FileAPI/` | 1,578 / 1,596 | 18 (blob URL storage partitioning) |
-| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,328 / 2,382 | 54 |
+| `FileAPI/` | 1,623 / 1,645 | 22 (blob URL storage partitioning) |
+| `webmessaging/`, `import-maps/`, `css/geometry/`, `xhr/formdata/` | 2,330 / 2,382 | 52 |
 | `content-security-policy/nonce-hiding/` | 92 / 95 | 3 (SVG scripts, absolute URLs in computed styles) |
+| `content-security-policy/sandbox/` | 25 / 27 | 2 (blocking scripts by policy, playback) |
 | `subresource-integrity/` | 578 / 599 | 21 (CSP's key sources, the `signature` attribute of inline scripts, WebCrypto's Ed25519, and `blob:` style sheets under an integrity policy) |
 
 The other suites are at 100 % and must stay there: WPT URL 904/904, IDNA 2675/2675 +
@@ -193,7 +195,8 @@ full. The main gaps behind the failures above:
 * **Cross-origin security:** CORS covers fetch(), XHR and images with `crossorigin`
   (which taint canvases unless CORS allows them), script elements and style sheet links; a
   module's imports don't make CORS requests yet. CSP, integrity policies for
-  workers' scripts, integrity signatures of inline scripts, `document.domain`, iframe sandboxing.
+  workers' scripts and integrity signatures of inline scripts are missing. Sandboxing covers
+  frames, popups and CSP's `sandbox` directive, but a frame's `csp` and `allow` attributes do nothing.
 * **DOM:** DOM strings are UTF-8, so lone surrogates are lost when inserted into the DOM;
   range geometry (`getClientRects`); the rest of the streaming HTML insertion methods
   (below) and Trusted Types; scoped registries in template contents (which share their
@@ -204,7 +207,7 @@ full. The main gaps behind the failures above:
 * **History:** a traversal to another top-level document goes to the browser, which
   reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a
   frame's own navigation made. `ancestorOrigins` doesn't count `<object>` documents, which
-  don't load yet, and `document.domain` is missing. The Navigation API, scroll restoration
+  don't load yet. The Navigation API, scroll restoration
   and scrolling to a fragment (the engine has no fragment scrolling) are missing.
 * **Windows:** in the browser window, popups open as ordinary tabs that their opener can't
   script (`window.open` returns null there), so sign-in flows that talk to their popup

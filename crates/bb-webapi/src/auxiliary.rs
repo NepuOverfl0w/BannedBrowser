@@ -321,73 +321,108 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
     // Both are removed before the popup check.
     tokenized.retain(|(n, _)| n != "noopener" && n != "noreferrer");
 
-    // HTML §7.3.1.7 "the rules for choosing a navigable".
-    let chosen = match target.to_ascii_lowercase().as_str() {
-        "_self" => Chosen::Existing(source.clone()),
-        "_parent" => Chosen::Existing(frames::parent_of(&source).map_or_else(|| source.clone(), |(p, _)| p)),
-        "_top" => Chosen::Existing(frames::top_of(&source)),
-        "_blank" => Chosen::New,
-        _ => find_named(&source, &target).map_or(Chosen::New, Chosen::Existing),
-    };
-    let window = match chosen {
-        Chosen::Existing(w) => {
-            if let Some(u) = url_record {
-                frames::navigate(vm, &source, &w, u);
+    if let Chosen::Existing(w) = choose(&source, &target) {
+        if let Some(u) = url_record {
+            if !crate::sandbox::Source::of(&source).may_navigate(&w) {
+                return crate::sandbox::refuse_navigation(vm);
             }
-            w
+            frames::navigate(vm, &source, &w, u);
         }
-        Chosen::New => {
-            let shown =
-                url_record.clone().unwrap_or_else(|| Url::parse("about:blank").expect("about:blank parses"));
-            let activated = has_transient(&source);
-            let page = page_of(&source);
-            match page.embedder.open_auxiliary(&shown, activated) {
-                OpenDisposition::Window => {}
-                OpenDisposition::Elsewhere => {
-                    if activated {
-                        consume(&source);
-                    }
-                    page.pending_popups.borrow_mut().push(shown);
-                    return Ok(Value::Null);
-                }
-                OpenDisposition::Blocked => {
-                    source.console.borrow_mut().push(format!("a popup was blocked ({})", shown.href()));
-                    return Ok(Value::Null);
-                }
-            }
-            if activated {
-                consume(&source);
-            }
-            let name = if target.eq_ignore_ascii_case("_blank") { "" } else { target.as_str() };
-            let Some(w) = create(vm, &source, name, noopener, &tokenized) else { return Ok(Value::Null) };
-            if let Some(u) = url_record.filter(|u| u.href() != "about:blank") {
-                let t = if matches!(u.scheme(), "http" | "https") {
-                    NavTarget::Request(Box::new(crate::net::HttpRequest {
-                        method: "GET".into(),
-                        url: u,
-                        headers: Vec::new(),
-                        body: None,
-                        credentials: crate::net::Credentials::Include,
-                        allowed_origin: None,
-                        redirect: crate::net::RedirectMode::Follow,
-                        cache: crate::net::CacheMode::Default,
-                        referrer: (!noreferrer).then(|| source.url.borrow().clone()),
-                        referrer_policy: if noreferrer { "no-referrer".into() } else { String::new() },
-                        keepalive: false,
-                        site_for_cookies: None,
-                    }))
-                } else {
-                    frames::navigation_target(vm, &source, u)
-                };
-                w.tasks.borrow_mut().push_back(Task::NavigateTop(t, crate::history::Handling::Push));
-            }
-            w
-        }
-    };
-    if noopener {
-        return Ok(Value::Null);
+        return if noopener { Ok(Value::Null) } else { frames::proxy_for(vm, &here, &w) };
     }
-    frames::proxy_for(vm, &here, &window)
+    match open_new(vm, &source, url_record, &target, noopener, noreferrer, &tokenized) {
+        Some(w) if !noopener => frames::proxy_for(vm, &here, &w),
+        _ => Ok(Value::Null),
+    }
+}
+
+/// HTML §7.3.1.7 "the rules for choosing a navigable".
+fn choose(source: &Rc<Host>, target: &str) -> Chosen {
+    match target.to_ascii_lowercase().as_str() {
+        "" | "_self" => Chosen::Existing(source.clone()),
+        "_parent" => Chosen::Existing(frames::parent_of(source).map_or_else(|| source.clone(), |(p, _)| p)),
+        "_top" => Chosen::Existing(frames::top_of(source)),
+        "_blank" => Chosen::New,
+        _ => find_named(source, target).map_or(Chosen::New, Chosen::Existing),
+    }
+}
+
+/// HTML §4.6.4 "follow the hyperlink" to `url` in the window of `source` that `target` names,
+/// or in a new one. `rel`: the link's link types.
+pub(crate) fn follow_hyperlink(vm: &mut Vm, source: &Rc<Host>, url: Url, target: &str, rel: &str) {
+    if matches!(choose(source, target), Chosen::Existing(_)) {
+        if let Some(w) = frames::existing_target(source, target) {
+            frames::navigate(vm, source, &w, url);
+        }
+        return;
+    }
+    let has = |ty: &str| rel.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case(ty));
+    // "Get an element's noopener".
+    let noreferrer = has("noreferrer");
+    let noopener = noreferrer || has("noopener") || !has("opener") && target.eq_ignore_ascii_case("_blank");
+    open_new(vm, source, Some(url), target, noopener, noreferrer, &[]);
+}
+
+/// Open a window for `url` (None: about:blank) named `target`, as window `source` asks, if the
+/// sandbox and the embedder allow it. None too if the embedder shows it elsewhere.
+fn open_new(
+    vm: &mut Vm,
+    source: &Rc<Host>,
+    url: Option<Url>,
+    target: &str,
+    noopener: bool,
+    noreferrer: bool,
+    features: &[(String, String)],
+) -> Option<Rc<Host>> {
+    // §7.3.1.7 step 8: the sandboxed auxiliary navigation browsing context flag.
+    if crate::sandbox::has(source, crate::sandbox::POPUPS) {
+        source.console.borrow_mut().push("the sandbox blocked a popup".into());
+        return None;
+    }
+    let shown = url.clone().unwrap_or_else(|| Url::parse("about:blank").expect("about:blank parses"));
+    let activated = has_transient(source);
+    let page = page_of(source);
+    match page.embedder.open_auxiliary(&shown, activated) {
+        OpenDisposition::Window => {}
+        OpenDisposition::Elsewhere => {
+            if activated {
+                consume(source);
+            }
+            page.pending_popups.borrow_mut().push((shown, crate::sandbox::popup_flags(source)));
+            return None;
+        }
+        OpenDisposition::Blocked => {
+            source.console.borrow_mut().push(format!("a popup was blocked ({})", shown.href()));
+            return None;
+        }
+    }
+    if activated {
+        consume(source);
+    }
+    let name = if target.eq_ignore_ascii_case("_blank") { "" } else { target };
+    let w = create(vm, source, name, noopener, features)?;
+    if let Some(u) = url.filter(|u| u.href() != "about:blank") {
+        let t = if matches!(u.scheme(), "http" | "https") {
+            NavTarget::Request(Box::new(crate::net::HttpRequest {
+                method: "GET".into(),
+                url: u,
+                headers: Vec::new(),
+                body: None,
+                credentials: crate::net::Credentials::Include,
+                allowed_origin: None,
+                redirect: crate::net::RedirectMode::Follow,
+                cache: crate::net::CacheMode::Default,
+                referrer: (!noreferrer).then(|| source.url.borrow().clone()),
+                referrer_policy: if noreferrer { "no-referrer".into() } else { String::new() },
+                keepalive: false,
+                site_for_cookies: None,
+            }))
+        } else {
+            frames::navigation_target(vm, source, u)
+        };
+        w.tasks.borrow_mut().push_back(Task::NavigateTop(t, crate::history::Handling::Push));
+    }
+    Some(w)
 }
 
 /// HTML §7.3.1.4 "create a new top-level traversable" for window.open from `source`, with its
@@ -402,19 +437,28 @@ fn create(
     let nav = Nav::new();
     nav.auxiliary.set(true);
     apply_features(&nav, features);
-    let origin = if noopener {
+    let initiator = if noopener {
         nav.group.set(NEXT_GROUP.fetch_add(1, Ordering::Relaxed));
-        FrameOrigin::opaque()
+        frames::Initiator::own(FrameOrigin::opaque())
     } else {
         nav.group.set(group_of(source));
         *nav.opener.borrow_mut() = Rc::downgrade(&source.frames.borrow().nav);
         crate::storage::copy_session(source, &nav);
-        frames::origin(source)
+        frames::Initiator::of(source)
     };
+    // "The rules for choosing a navigable": what the opener's sandbox means for the window.
+    if crate::sandbox::has(source, crate::sandbox::NAVIGATION) {
+        *nav.permitted_navigator.borrow_mut() = Rc::downgrade(&source.frames.borrow().nav);
+    }
+    let sandbox = crate::sandbox::popup_flags(source);
+    nav.sandbox.set(sandbox);
     let blank = Url::parse("about:blank").expect("about:blank parses");
-    let w = frames::create_host(vm, source, None, nav, blank, origin)?;
+    let w = frames::create_host(vm, source, None, nav, blank, initiator, sandbox)?;
     w.frames.borrow_mut().initial_blank = true;
     if !noopener {
+        // The document's about base URL is its creator's base URL.
+        let base = base_url(source, source.main());
+        w.inherited_base.borrow_mut().insert(w.main(), base);
         w.set_misc_str("document.referrer", &source.url.borrow().href());
     }
     crate::history::document_shown(&w, crate::history::Handling::Push);
@@ -442,23 +486,30 @@ pub fn navigate_now(
         return Ok(());
     }
     let (target, reply) = target.split();
-    let snapshot = match &target {
-        NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
-        _ => None,
+    let snapshot = target.snapshot(h);
+    let sandbox = nav.sandbox.get();
+    let Some(((url, content_type, body, initiator, headers), controller)) =
+        frames::load(vm, h, target, "document", sandbox)
+    else {
+        return Ok(());
     };
-    let ((url, content_type, body, origin, headers), controller) = frames::load(vm, h, target, "document");
     // The fetch ran script-free, but check again: a nested event loop isn't run here.
     if h.frames.borrow().destroyed || nav.closing.get() {
         return Ok(());
     }
-    let Some(w) = frames::create_host(vm, h, None, nav, url, origin) else { return Ok(()) };
+    let has_opener = nav.opener.borrow().upgrade().is_some();
+    let Some(w) = frames::create_host(vm, h, None, nav, url, initiator, sandbox) else { return Ok(()) };
     headers.apply(&w);
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&w, worker, client_id);
     }
     crate::service_worker::document_created(&w);
     w.frames.borrow_mut().blob_document = snapshot;
-    w.set_misc_str("window.name", &h.misc_str("window.name"));
+    // HTML §7.4.6.2 "finalize a cross-document navigation" step 3: a window without an opener
+    // loses its name when a document of another origin is shown.
+    if has_opener || frames::same_origin(h, &w) || h.frames.borrow().initial_blank {
+        w.set_misc_str("window.name", &h.misc_str("window.name"));
+    }
     let popups = h.frames.borrow().popups.clone();
     for p in popups.borrow_mut().iter_mut() {
         if Rc::ptr_eq(p, h) {
@@ -482,6 +533,10 @@ pub fn navigate_now(
 pub fn close(source: &Rc<Host>, t: &Rc<Host>) {
     let nav = t.frames.borrow().nav.clone();
     if t.frames.borrow().destroyed || nav.closing.get() || frames::parent_of(t).is_some() {
+        return;
+    }
+    if !crate::sandbox::Source::of(source).may_navigate(t) {
+        source.console.borrow_mut().push("the sandbox blocked closing a window".into());
         return;
     }
     if !nav.auxiliary.get() || !familiar(source, t) {

@@ -15,9 +15,9 @@ FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from 
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from a cross-partition shared worker
 FileAPI/BlobURL/cross-partition.https.html	Blob URL shouldn't be revocable from a service worker
 FileAPI/url/cross-global-revoke.sub.html	It is possible to revoke same-origin blob URLs from a different worker global.
-FileAPI/url/multi-global-origin-serialization.sub.html	Blob URL serialization (specifically the origin) in multi-global situations
-FileAPI/url/sandboxed-iframe.html	*
-FileAPI/url/url-in-tags-revoke.window.js	*
+FileAPI/url/sandboxed-iframe.html	Blob URL fragment is implemented.
+FileAPI/url/sandboxed-iframe.html	Blob URLs can be used in iframes, and are treated same origin
+FileAPI/url/sandboxed-iframe.html	Revoke blob URL after creating Request, then clone Request, will fetch
 FileAPI/url/url-in-tags.window.js	*
 FileAPI/url/url-in-tags.window.js	Blob URL fragment is implemented.
 FileAPI/url/url-lifetime.html	Terminating worker revokes its URLs
@@ -27,9 +27,6 @@ IndexedDB/file_support.sub.html	Composed slices of a file can be stored and retr
 IndexedDB/file_support.sub.html	Saves and loads back File objects from IndexedDB
 IndexedDB/file_support.sub.html	Sliced file can be stored and retrieved from IndexedDB
 IndexedDB/idb-partitioned-basic.sub.html	Simple test for partitioned IndexedDB
-IndexedDB/idbfactory-databases-opaque-origin.html	IDBFactory.databases() in sandboxed iframe should reject
-IndexedDB/idbfactory-deleteDatabase-opaque-origin.html	IDBFactory.deleteDatabase() in sandboxed iframe should throw SecurityError
-IndexedDB/idbfactory-open-opaque-origin.html	IDBFactory.open() in sandboxed iframe should throw SecurityError
 IndexedDB/idbfactory-origin-isolation.html	Test to make sure that origins have separate locking schemes
 IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::count() method from detached <iframe> works as expected
 IndexedDB/idbindex-cross-realm-methods.html	Cross-realm IDBIndex::get() method from detached <iframe> works as expected
@@ -84,6 +81,9 @@ content-security-policy/nonce-hiding/svgscript-nonces-hidden-meta.sub.html	*
 content-security-policy/nonce-hiding/svgscript-nonces-hidden-meta.sub.html	Document-written script executes.
 content-security-policy/nonce-hiding/svgscript-nonces-hidden.html	*
 content-security-policy/nonce-hiding/svgscript-nonces-hidden.html	Document-written script executes.
+content-security-policy/sandbox/autoplay-disabled-by-csp.html	*
+content-security-policy/sandbox/autoplay-disabled-by-csp.html	csp-derived sandboxing flags prevent autoplay.
+content-security-policy/sandbox/iframe-self-blocks-cross-origin.sub.html	Expecting logs: ["PASS same-origin script allowed in sandboxed iframe", "PASS cross-origin script blocked in sandboxed iframe"]
 css/cssom-view/CaretPosition-001.html	Element at (400, 100)
 css/cssom-view/DOMRectList.html	Element getClientRects()
 css/cssom-view/DOMRectList.html	Range getClientRects()
@@ -2902,9 +2902,7 @@ dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-rea
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm plain object with non-callable 'handleEvent' property
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm plain object with revoked Proxy as 'handleEvent' property
 dom/events/EventListener-handleEvent-cross-realm.html	EventListener is cross-realm plain object without 'handleEvent' property
-dom/events/EventListener-incumbent-global-1.sub.html	*
 dom/events/EventListener-incumbent-global-1.sub.html	Check the incumbent global EventListeners  are called with
-dom/events/EventListener-incumbent-global-2.sub.html	*
 dom/events/EventListener-incumbent-global-2.sub.html	Check the incumbent global EventListeners  are called with
 dom/events/EventListener-invoke-legacy.html	*
 dom/events/EventListener-invoke-legacy.html	Legacy listener of animationend
@@ -3102,7 +3100,6 @@ dom/events/webkit-transition-end-event.html	webkitTransitionEnd event listener s
 dom/events/webkit-transition-end-event.html	webkitTransitionEnd event listener should not trigger if an unprefixed listener also exists
 dom/events/webkit-transition-end-event.html	webkitTransitionEnd event listener should trigger for an animation
 dom/lists/DOMTokenList-coverage-for-attributes.html	a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.
-dom/lists/DOMTokenList-coverage-for-attributes.html	iframe.sandbox in http://www.w3.org/1999/xhtml namespace should be DOMTokenList.
 dom/nodes/CharacterData-surrogates.html	Comment.deleteData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.insertData() splitting and creating surrogate pairs
 dom/nodes/CharacterData-surrogates.html	Comment.replaceData() splitting and creating surrogate pairs
@@ -3734,7 +3731,6 @@ fetch/api/basic/error-after-response.any.js#sharedworker	Response reader closed 
 fetch/api/basic/error-after-response.any.js#sharedworker	Response reader read() promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#worker	Response reader closed promise should reject after a network error happening after resolving fetch promise
 fetch/api/basic/error-after-response.any.js#worker	Response reader read() promise should reject after a network error happening after resolving fetch promise
-fetch/api/basic/fetch-in-popup-from-iframe.html	Fetch from initial empty document in popup opened from iframe
 fetch/api/basic/keepalive.any.js	[keepalive] simple GET request on 'pagehide' [no payload]
 fetch/api/basic/keepalive.any.js	[keepalive] simple GET request on 'unload' [no payload]
 fetch/api/basic/keepalive.any.js	[keepalive] simple POST request on 'pagehide' [no payload]
@@ -3831,7 +3827,6 @@ fetch/api/cors/cors-preflight-unterminated-body.any.js	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js	CORS preflight response with a body that never terminates does not stall the fetch
 fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	*
 fetch/api/cors/cors-preflight-unterminated-body.any.js#worker	CORS preflight response with a body that never terminates does not stall the fetch
-fetch/api/cors/sandboxed-iframe.html	CORS with sandboxed iframe
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	*
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	@import fetches with a "style" Request.destination
 fetch/api/request/destination/fetch-destination-no-load-event.https.html	Background image fetches with an "image" Request.destination
@@ -3958,7 +3953,6 @@ html/browsers/history/the-location-interface/allow_prototype_cycle_through_locat
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, same-window location cycle
 html/browsers/history/the-location-interface/assign_before_load.html	Assignment to location before document is completely loaded
 html/browsers/history/the-location-interface/create-script-set-location.html	*
-html/browsers/history/the-location-interface/location-ancestor-origins-csp-sandbox.sub.html	A1 -> C1 (sandbox in its CSP) -> B1 -> C2
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list after iframe is removed and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list when iframe navigated away and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-new-object.html	location.ancestorOrigins new object semantics
@@ -3978,15 +3972,10 @@ html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute does not impact the hiding/non-hiding when creating a grandchild browsing context (keep origins)
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	Test that mutating the iframe referrerpolicy attribute of B1 before creation of B2 does not impact the hiding/non-hiding when creating a grandchild browsing context (keep null)
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test of toggle of masked at first origin != parentDocOrigin, A1 -> B1 -> B2 -> A2
-html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test sandboxed iframe in A1, A1 iframe attribute sandbox -> C1 -> B1 -> C2
 html/browsers/history/the-location-interface/location-ancestor-origins.sub.html	test toggle of masked A1 -> B1 iframe for A2 sets no-referrer -> A2
-html/browsers/history/the-location-interface/location-hash-setter-empty-string.html	Location hash setter with the empty string
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to %09ht%09%0AtP (percent-encoded here for clarity)
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to ht%0Atp (percent-encoded here for clarity)
 html/browsers/history/the-location-interface/location-protocol-setter-sameish.html	Set location.protocol to http%0A (percent-encoded here for clarity)
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to its original value via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
-html/browsers/history/the-location-interface/location-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype is null
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
@@ -3996,8 +3985,6 @@ html/browsers/history/the-location-interface/location-prototype-setting-goes-cro
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via __proto__ should throw a "SecurityError" DOMException
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype is now null
 html/browsers/history/the-location-interface/location-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype must still be null
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	*
-html/browsers/history/the-location-interface/location-prototype-setting-same-origin-domain.sub.html	Same-origin-domain prerequisite check: the original prototype is accessible
 html/browsers/history/the-location-interface/location-replace-cross-site.html	*
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe that is not completely loaded
@@ -4036,11 +4023,22 @@ html/browsers/history/the-location-interface/same-hash.html	Using location.href 
 html/browsers/history/the-location-interface/scripted_click_location_assign_during_load.html	location.assign with click during load
 html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onload.html	*
 html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onload.html	Navigation in onload handler
-html/browsers/origin/api/origin-from-messageevent-opaque.window.js	Origin.from(MessageEvent) returns an opaque origin for a sandboxed frame.
+html/browsers/origin/api/origin-from-messageevent-opaque.window.js	*
 html/browsers/origin/api/origin-from-messageevent-opaque.window.js	Origin.from(MessageEvent) returns distinct opaque origins for each message from a reloaded sandboxed frame.
-html/browsers/origin/api/origin-from-messageevent-opaque.window.js	Origin.from(MessageEvent) returns the same opaque origin for each message from a sandboxed frame.
-html/browsers/origin/api/origin-from-messageevent.window.js	Origin.from(MessageEvent) returns an opaque origin for messages from sandboxed frames.
-html/browsers/origin/api/origin-from-window.window.js	Origin.from(Window) throws for sandboxed frames.
+html/browsers/origin/relaxing-the-same-origin-restriction/document_domain_access_details.sub.html	*
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	*
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	about:blank
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	blob URL
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	cross-origin
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	data-url
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	initial empty document
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	same-origin
+html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	srcdoc
+html/browsers/sandboxing/sandbox-initial-empty-document-toward-same-origin.html	   Check sandbox-flags inheritance in case of javascript window reuse. 
+html/browsers/sandboxing/sandbox-initial-empty-document-toward-same-origin.html	*
+html/browsers/sandboxing/sandbox-javascript-window-open.html	*
+html/browsers/sandboxing/sandbox-javascript-window-open.html	window.open in sandbox iframe
+html/browsers/sandboxing/window-open-blank-from-different-initiator.html	*
 html/browsers/the-window-object/BarProp.window.js	BarProp objects of an auxiliary Window
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-01.html	The window's length must return the number of child browsing contexts(in iframe)
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-02.html	Accessing child browsing contexts 1
@@ -4048,7 +4046,6 @@ html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsi
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-03.html	Indexed child browsing contexts
 html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_3.html	Removing iframe from document removes it from history
 html/browsers/the-window-object/garbage-collection-and-browsing-contexts/discard_iframe_history_4.html	Removing iframe from document removes it from history
-html/browsers/the-window-object/length-attribute.window.js	Window object's length IDL attribute (and named access)
 html/browsers/the-window-object/name-attribute.window.js	Window object's name IDL attribute
 html/browsers/the-window-object/named-access-on-the-window-object/cross-origin-named-access.sub.html	Accessing a cross-origin child global by name returns undefined
 html/browsers/the-window-object/named-access-on-the-window-object/cross-origin-named-access.sub.html	Child accessing its own global (through a changed name) on the cross-origin parent's WindowProxy throws an exception
@@ -4167,49 +4164,17 @@ html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentati
 html/browsers/the-window-object/window-reuse-in-nested-browsing-contexts.tentative.html	synchronously navigate iframe with no initial src.
 html/browsers/the-window-object/window-reuse.tentative.html	synchronously navigating window away from initial about:blank should not reuse window
 html/browsers/the-windowproxy-exotic-object/document-tree-child-browsing-context-name-property-set.sub.html	Cross origin child window's name shadows the second candidate of a same origin iframe
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype is null
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-cross-origin-domain.sub.html	Cross-origin via document.domain: the prototype must still be null
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to an empty object via __proto__ should throw a "SecurityError" DOMException
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Object.setPrototypeOf should not throw
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via Reflect.setPrototypeOf should return true
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to null via __proto__ should throw a "SecurityError" since it ends up in CrossOriginGetOwnProperty
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Object.setPrototypeOf should throw a TypeError
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via Reflect.setPrototypeOf should return false
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: setting the prototype to the original value from before going cross-origin via __proto__ should throw a "SecurityError" DOMException
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype is now null
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-goes-cross-origin-domain.sub.html	Became cross-origin via document.domain: the prototype must still be null
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-same-origin-domain.sub.html	*
-html/browsers/the-windowproxy-exotic-object/windowproxy-prototype-setting-same-origin-domain.sub.html	Same-origin-domain prerequisite check: the original prototype is accessible
-html/browsers/windows/auxiliary-browsing-contexts/named-lookup-noopener.html	*
-html/browsers/windows/auxiliary-browsing-contexts/named-lookup-noopener.html	Two rel=noopener <a href> clicks create separate windows
-html/browsers/windows/auxiliary-browsing-contexts/opener-closed.html	*
-html/browsers/windows/auxiliary-browsing-contexts/opener-closed.html	An auxiliary browsing context should report `null` for `window.opener` when that browsing context is discarded
-html/browsers/windows/auxiliary-browsing-contexts/opener-multiple.html	*
-html/browsers/windows/auxiliary-browsing-contexts/opener-multiple.html	An auxiliary browsing context should be able to open another auxiliary browsing context
 html/browsers/windows/auxiliary-browsing-contexts/opener-noopener.html	*
 html/browsers/windows/auxiliary-browsing-contexts/opener-noopener.html	Auxiliary browsing context created via `window.open` setting `noopener` should report `window.opener` `null`
 html/browsers/windows/auxiliary-browsing-contexts/opener-noreferrer.html	*
 html/browsers/windows/auxiliary-browsing-contexts/opener-noreferrer.html	Auxiliary browsing context created with `rel="noreferrer"` should report `window.opener` `null`
 html/browsers/windows/auxiliary-browsing-contexts/opener-setter.html	*
-html/browsers/windows/auxiliary-browsing-contexts/opener.html	*
-html/browsers/windows/auxiliary-browsing-contexts/opener.html	Newly-created auxiliary browsing context should report `window.opener`
-html/browsers/windows/browsing-context-names/choose-_blank-002.html	*
-html/browsers/windows/browsing-context-names/choose-_blank-002.html	Context for opened noreferrer link targeted to "_blank" should not have opener reference
-html/browsers/windows/browsing-context-names/choose-_blank-003.html	*
-html/browsers/windows/browsing-context-names/choose-_blank-003.html	Context created by link targeting "_blank" should not have opener reference
 html/browsers/windows/browsing-context-names/choose-_self-001.html	The current browsing context must be chosen if the given name is "_self"
 html/browsers/windows/browsing-context-names/duplicate-name-order.html	Duplicate name lookup order
-html/browsers/windows/clear-window-name-csp-sandbox.https.html	*
 html/browsers/windows/clear-window-name.https.html	*
 html/browsers/windows/dangling-markup-window-name.html	*
-html/browsers/windows/document-domain-nested-navigate.window.js	Navigated frame to about:blank and document.domain
 html/browsers/windows/embedded-opener-remove-frame.html	opener of discarded nested browsing context
 html/browsers/windows/embedded-opener.html	opener and embedded documents; using window.open()
-html/browsers/windows/nested-browsing-contexts/frameElement-siblings.sub.html	it must return the iframe element if the pages are same-origin domain
 html/browsers/windows/nested-browsing-contexts/frameElement.sub.html	The window's frameElement attribute must return its container element if it is a nested browsing context
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	*
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	cross-origin <embed name=>
@@ -4225,12 +4190,7 @@ html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-ori
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object name=initialvalue>
 html/browsers/windows/nested-browsing-contexts/name-attribute.window.js	same-origin <object>
 html/browsers/windows/nested-browsing-contexts/window-top.html	Two nested iframes
-html/browsers/windows/noreferrer-null-opener.html	*
-html/browsers/windows/noreferrer-null-opener.html	rel=noreferrer nullifies window.opener
-html/browsers/windows/noreferrer-window-name.html	*
 html/browsers/windows/opener-string.window.js	Setting popup.opener to a string
-html/browsers/windows/targeting-cross-origin-nested-browsing-contexts.html	*
-html/browsers/windows/targeting-cross-origin-nested-browsing-contexts.html	Targeting nested browsing contexts
 html/canvas/element/2d.conformance.requirements.missingargs.html	Missing arguments cause TypeError
 html/canvas/element/2d.text-root-font-relative-units.html	font: em still resolves against the canvas element
 html/canvas/element/2d.text-root-font-relative-units.html	font: rcap resolves against the root element
@@ -7071,20 +7031,14 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: existence and properties of interface prototype object's "constructor" property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: operation addModule(USVString, optional WorkletOptions)
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: attribute domain
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTML(DOMString, optional SetHTMLOptions) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTMLUnsafe((TrustedHTML or DOMString), optional (ParseHTMLUnsafeOptions or TrustedHTMLParserOptions)) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: documentWithHandlers must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: iframe.contentDocument must inherit property "domain" with the proper type
-html/dom/idlharness.https.html?include=(Document|Window)	Document interface: new Document() must inherit property "domain" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute navigation
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute originAgentCluster
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "accessKeyLabel" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: attribute sandbox
-html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "sandbox" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "srcdoc" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: attribute controls
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: document.createElement("img") must inherit property "controls" with the proper type
@@ -7136,9 +7090,6 @@ html/dom/partial-updates/tentative/fragment/streaming-target-marker-removed.html
 html/dom/partial-updates/tentative/template-for-case-sensitive-dom-inserted.html	marker/end/start PI targets are parsed as lower case, but attributes are case-sensitive
 html/dom/partial-updates/tentative/template-for-case-sensitive.html	marker/end/start PI targets, attributes and their values are case-sensitive
 html/dom/reflection-forms.html	progress.max: setAttribute() to "1.e2"
-html/dom/self-origin.sub.html	Should have the right origin for IDN subframe after setting document.domain
-html/dom/self-origin.sub.html	Should have the right origin for cross-origin subframe after setting document.domain
-html/dom/self-origin.sub.html	Should have the right origin for sandboxed iframe
 html/dom/usvstring-reflection.https.html	Document URLs: unpaired surrogate codepoint should be replaced with U+FFFD
 html/dom/usvstring-reflection.https.html	RTCDataChannel.send: unpaired surrogate codepoint should be replaced with U+FFFD.
 html/dom/usvstring-reflection.https.html	location.href : unpaired surrogate codepoint should be replaced with U+FFFD
@@ -7199,7 +7150,6 @@ html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-noopener-failure.https.html	SharedArrayBuffer and a same-origin noopener popup
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-serviceworker-failure.https.html	SharedArrayBuffer cannot cross agent clusters, service worker edition
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-sharedworker-failure.https.html	SharedArrayBuffer cannot cross agent clusters, shared worker edition
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/window-simple-success.https.html	postMessaging to a same-origin deeply-nested iframe allows them to see each others' modifications
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (cross-site iframe)
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (same-origin iframe)
 html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-stack-optional.sub.window.js	JS-engine-created TypeError (structuredClone())
@@ -7244,7 +7194,6 @@ html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window
 html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	about:srcdoc
 html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html	document-base-url-changes-about-srcdoc-2
-html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-origin with its parent
@@ -7252,11 +7201,6 @@ html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https
 html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document same-origin with its parent
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	window.open() gets base url from initiator not opener.
-html/infrastructure/urls/base-url/document-base-url-window-open-about-blank.https.window.js	window.open() gets base url from initiator.
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator != opener
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Initial top-level about:blank gets base url from creator = opener
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator != opener
-html/infrastructure/urls/base-url/initial-about-blank-baseURI.window.js	Transient top-level about:blank gets base url from creator = opener
 html/infrastructure/urls/base-url/matches-about-blank-base-url.window.js	about:blank and about:blank?foo#bar both 'match about:blank'
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <body background>
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <table background>
@@ -7705,7 +7649,6 @@ html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme
 html/semantics/document-metadata/the-meta-element/color-scheme/meta-color-scheme-single-value-in-shadow-tree.html	Meta color-scheme in shadow tree does not apply.
 html/semantics/document-metadata/the-meta-element/http-equiv-and-name-1.html	<meta> set the color-scheme to dark
 html/semantics/document-metadata/the-meta-element/http-equiv-and-name-2.html	<meta> set the content-language to de-DE
-html/semantics/document-metadata/the-meta-element/pragma-directives/attr-meta-http-equiv-refresh/allow-scripts-flag-changing-1.html	Meta refresh is blocked by the allow-scripts sandbox flag at its creation time, not when refresh comes due
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-enumerated-ascii-case-insensitive.html	keyword content-security-policy
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-removal.html	Removal of <meta> with content-language should not reset pragma directive
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-end.html	Whitespace at end of content attribute should be ignored for content-language
@@ -8122,6 +8065,55 @@ html/semantics/embedded-content/media-elements/user-interface/muted.html	togglin
 html/semantics/embedded-content/media-elements/user-interface/muted.html	toggling video.defaultMuted affects muted (script-created)
 html/semantics/embedded-content/media-elements/video_loop_base.html	*
 html/semantics/embedded-content/media-elements/video_loop_base.html	Check if video.loop is set to true that expecting the seeking event is fired more than once
+html/semantics/embedded-content/the-iframe-element/cross-origin-to-whom-part-2.window.js	Test embed/frame/iframe/object nested document APIs for same origin-domain and cross origin-domain embedder document
+html/semantics/embedded-content/the-iframe-element/cross-origin-to-whom.window.js	Test embed/frame/iframe/object nested document APIs for same origin-domain and cross origin-domain current settings object
+html/semantics/embedded-content/the-iframe-element/cross-site/iframe-loading-lazy-cross-site.sub.html	Below-viewport iframes load lazily
+html/semantics/embedded-content/the-iframe-element/cross-site/iframe-loading-lazy-nested-cross-site.sub.html	Below-viewport iframe nested in a cross-site frame loads lazily
+html/semantics/embedded-content/the-iframe-element/cross-site/iframe-loading-lazy-nested-cross-site.sub.html	Below-viewport iframes load lazily
+html/semantics/embedded-content/the-iframe-element/cross-site/iframe-loading-lazy-siblings-cross-site.sub.html	Below-viewport left iframe loads lazily
+html/semantics/embedded-content/the-iframe-element/cross-site/iframe-loading-lazy-siblings-cross-site.sub.html	Below-viewport right iframe loads lazily
+html/semantics/embedded-content/the-iframe-element/iframe-allow.html	iframe-cross-origin-allow
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-base-url-2.html	When a loading=lazy iframe is loaded, it loads relative to the document's base URL computed at parse-time.
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-base-url-3.html	When a loading=lazy iframe is changed to eager later before loading, it loads relative to the document's base URL computed at parse-time.
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-base-url.html	When a loading=lazy iframe is loaded, it loads relative to the document's base URL computed at parse-time.
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-in-scroller-horizontal-far.html	*
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-load-event.html	In-viewport loading=lazy iframe does not block the load event
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-load-event.html	In-viewport loading=lazy visibility:hidden iframe does not block the load event
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-link-click-fragment.html	Navigating iframe loading='lazy' before it is loaded: link click (fragment)
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-meta-refresh.optional.html	Navigating iframe loading='lazy' before it is loaded: meta refresh
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-navigation-navigate.html	Navigating iframe loading='lazy' before it is loaded: navigation.navigate
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-referrerpolicy-change.sub.html	Test that when a deferred iframe is fetched, it uses the `referrerpolicy` specified at parse-time
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-location-reload.html	Reloading iframe loading='lazy' before it is loaded: location.reload
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-navigation-reload.html	Reloading iframe loading='lazy' before it is loaded: navigation.reload
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport blob url iframes load lazily
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport data: url iframes load lazily
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport iframes load lazily
+html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport srcdoc iframes load lazily
+html/semantics/embedded-content/the-iframe-element/iframe-network-error.sub.html	*
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_form_submission.html	javascript: URL in form submission, initial src is not about:blank
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_initial_insertion.html	javascript: URL in iframe src, initial insertion check
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_not_about_blank.html	javascript: URL in iframe src, initial src is not about:blank
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_remove_srcdoc.html	javascript: URL in iframe src, removing srcdoc
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	*
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	Image load should not trigger load event for non-initial javascript URL load
+html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	Load event for initial javascript URL load should be fired after script execution
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html	iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_allow_downloads.tentative.html	<a  download> triggered download in sandbox is allowed by allow-downloads.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_block_downloads.tentative.html	<a > triggered download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_block_downloads.tentative.html	<a target="_blank" > triggered download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_block_downloads.tentative.html	<a target="_blank" rel="noopener" > triggered download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_navigation_download_allow_downloads.sub.tentative.html	*
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_navigation_download_block_downloads.sub.tentative.html	Navigation resulted download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_window_open_download_block_downloads.tentative.html	window.open(download, "_blank") triggering download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_window_open_download_block_downloads.tentative.html	window.open(download, "_blank", "noopener") triggering download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/iframe_sandbox_window_open_download_block_downloads.tentative.html	window.open(download, ) triggering download in sandbox is blocked.
+html/semantics/embedded-content/the-iframe-element/src-repeated-in-ancestor.html	*
+html/semantics/embedded-content/the-iframe-element/src-repeated-in-ancestor.html	different path name
+html/semantics/embedded-content/the-iframe-element/src-repeated-in-ancestor.html	same path name, different document fragment
+html/semantics/embedded-content/the-iframe-element/src-repeated-in-ancestor.html	same path name, no document fragement (intermediary browsing context)
+html/semantics/embedded-content/the-iframe-element/src-repeated-in-ancestor.html	same path name, no document fragment
+html/semantics/embedded-content/the-iframe-element/srcdoc-lifecycle-crash-crbug-1472607.https.html	common setup
+html/semantics/embedded-content/the-iframe-element/srcdoc-lifecycle-crash-crbug-1472607.https.html	requestStorageAccess() from about:blank Document before it gets replaced with a srcdoc resource does not crash the host process
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality to FormData, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html	Submit input element directionality, if dirname applies.
 html/semantics/forms/attributes-common-to-form-controls/dirname-rtl-auto.html	submit input element directionality
@@ -8869,19 +8861,8 @@ html/semantics/links/downloading-resources/header-referrer-unsafe-url.html	Test 
 html/semantics/links/downloading-resources/header-referrer.html	*
 html/semantics/links/downloading-resources/header-referrer.html	Test referer header /html/semantics/links/downloading-resources/resources/
 html/semantics/links/hyperlink-auditing/headers.optional.html	headers
-html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that rel=noopener with target=_parent does a normal load
-html/semantics/links/links-created-by-a-and-area-elements/htmlanchorelement_noopener.html	Check that rel=noopener with target=_top does a normal load
-html/semantics/links/links-created-by-a-and-area-elements/rel-attribute-clearing.html	*
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_implicit_noopener.html	*
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_implicit_noopener_base.html	*
 html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	*
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<a target=_blank"> mouse click
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<a target=_blank">.click()
 html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<area target=_blank"> mouse click
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<area target=_blank">.click()
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	*
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	<a target=_blank">.click()
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html	<area target=_blank">.click()
 html/semantics/popovers/light-dismiss-event-ordering.tentative.html	Tests the order of pointer/mouse events during popover light dismiss.
 html/semantics/popovers/light-dismiss-remove-target.html	Light dismiss should still happen if the clicked element is removed during pointerdown.
 html/semantics/popovers/popover-anchor-display-none.tentative.html	Tests that a popover can be anchored to an unrendered element.
@@ -9362,12 +9343,10 @@ html/user-activation/iframe-recreated-by-traversal.https.html?no-store	*
 html/user-activation/iframe-recreated-by-traversal.https.html?no-store	User activation is not carried over to an iframe that a traversal recreates
 html/user-activation/iframe-recreated-by-traversal.https.html?store	*
 html/user-activation/iframe-recreated-by-traversal.https.html?store	User activation is not carried over to an iframe that a traversal recreates
-html/user-activation/iframe-sandboxed-navigated-by-itself.html	User activation propagation across a navigation of a sandboxed iframe
 html/user-activation/message-event-activation-api-iframe-cross-origin.sub.tentative.html	Message propagates values on post
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation not set
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation set
 html/user-activation/navigate-sameorigin-chain.html	User activation propagation across a chain of same-origin navigations and a reload
-html/user-activation/navigate-to-csp-sandboxed-document.html	User activation propagation across a navigation to a document sandboxed by Content-Security-Policy
 html/user-activation/navigate-to-javascript-url.html	*
 html/user-activation/navigate-to-javascript-url.html	User activation propagation across a navigation to a javascript: URL
 html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
@@ -9390,7 +9369,6 @@ html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload	
 html/user-activation/reload-of-crossorigin-redirected-entry.html	User activation propagation across a reload of an entry reached through a cross-origin redirection
 html/user-activation/reload-sameorigin.html	User activation propagation across a reload
 html/user-activation/replace-sameorigin.html	User activation propagation across a same-origin replace navigation
-html/user-activation/traverse-aborted-by-204.https.html	User activation when a traversal is aborted by a 204 response
 html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store	*
 html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store	User activation propagation across a traversal to an entry reached through a cross-origin redirection
 html/user-activation/traverse-after-crossorigin-redirect.https.html?store	*
@@ -9454,7 +9432,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-except
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during beforeunload event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during pagehide event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during unload event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when there is an active parser executing script
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError when the throw-on-dynamic-markup-insertion counter is incremented even if the document is cross-origin
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError with XML document even if it is cross-origin
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	*
@@ -9466,7 +9443,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-e
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during beforeunload event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during pagehide event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during unload event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-same-origin-domain.sub.window.js	document.open bailout should not have any side effects (same origin-domain (but not same origin) document)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	Regression test for crbug.com/583445
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document-open-cancels-javascript-url-navigation.html	document-open-cancels-javascript-url-navigation
@@ -9494,8 +9470,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-d
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (open(parent) while unloading child only)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ignore-opens-during-unload.window.js	document.open should bail out when ignore-opens-during-unload is greater than 0 during visibilitychange event (open(parent) while unloading parent and child)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/location-set-and-document-open.html	Location sets should cancel current navigation and prevent later document.open() from doing anything
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to implicitly open same origin-domain (but not same origin) documents.
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html	It should not be possible to open same origin-domain (but not same origin) documents.
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write new doctype)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write no doctype)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write old doctype)
@@ -9519,7 +9493,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-docu
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document.window.js	document.open() changes document's URL to the entry settings object's responsible document's (through timeouts)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-fragment.window.js	document.open() and document's URL containing a fragment (entry is not relevant)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url.window.js	document.open() changes document's URL (fully active document)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url.window.js	document.open() does not change document's URL (active but not fully active document)
 html/webappapis/dynamic-markup-insertion/the-innerhtml-property/annotation-xml-fragment-parsing.html	HTML parsing does apply in <annotation-xml encoding="application/xhtml+xml">
 html/webappapis/microtask-queuing/queue-microtask-cross-realm-callback-report-exception.html	queueMicrotask() reports the exception from its callback in the callback's global object
 html/webappapis/microtask-queuing/queue-microtask.any.js	It does not pass any arguments
@@ -9528,8 +9501,6 @@ html/webappapis/microtask-queuing/queue-microtask.any.js#sharedworker	It does no
 html/webappapis/microtask-queuing/queue-microtask.any.js#worker	It does not pass any arguments
 html/webappapis/scripting/event-loops/new-scroll-event-dispatched-at-next-updating-rendering-time.html	new-scroll-event-dispatched-at-next-updating-rendering-time
 html/webappapis/scripting/event-loops/raf-from-animation-event-serviced-in-same-rendering-update.html	rAF scheduled at animation event is called during the same rendering update
-html/webappapis/scripting/events/compile-event-handler-lexical-scopes.html	The EventHandler is an element's event handler and has a form owner.
-html/webappapis/scripting/events/compile-event-handler-lexical-scopes.html	The EventHandler is an element's event handler and has no form owner.
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	*
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The entry settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
 html/webappapis/scripting/events/compile-event-handler-settings-objects.html	The incumbent settings object while executing the compiled callback via Web IDL's invoke must be that of the node document
@@ -9558,7 +9529,6 @@ html/webappapis/scripting/events/event-handler-spec-example.window.js	Event hand
 html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (42).
 html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (null).
 html/webappapis/scripting/events/event-handler-spec-example.window.js	Event handler listeners should be registered when they are first set to an object value (undefined).
-html/webappapis/scripting/events/event-listener-sandboxed-scripts.html	Event handler content attribute does not run for an element in a sandboxed document without allow-scripts
 html/webappapis/scripting/events/messageevent-constructor.https.html	initMessageEvent operation default parameter values
 html/webappapis/scripting/events/onerroreventhandler.html	*
 html/webappapis/scripting/events/onerroreventhandler.html	onerror + !ErrorEvent + Window
@@ -9949,7 +9919,6 @@ resource-timing/content-type-failed-subframe.html	Same-origin 500 null-typed obj
 resource-timing/content-type-failed-subframe.html	Same-origin redirected 404 object exposes contentType
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed brotli (dcb) resource
 resource-timing/decoded-body-size-compressed.https.html	decodedBodySize for dictionary-compressed zstd (dcz) resource
-resource-timing/document-domain-no-impact-opener.html	test that document.domain being set doesn't have an impact on the resource timing entry.
 resource-timing/encoded-body-size-cached.https.html	encodedBodySize and transferSize for dictionary-compressed (dcb) resource served from cache
 resource-timing/encoded-body-size-cached.https.html	encodedBodySize and transferSize for dictionary-compressed (dcz) resource served from cache
 resource-timing/entries-for-network-errors.sub.https.html	*
@@ -10228,7 +10197,6 @@ service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage 
 service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition iframe
 service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition service worker
 service-workers/cache-storage/cross-partition.https.tentative.html	CacheStorage caches shouldn't be shared with a cross-partition shared worker
-service-workers/cache-storage/sandboxed-iframes.https.html	Sandboxed iframe without allow-same-origin is denied access
 service-workers/service-worker/ServiceWorkerGlobalScope/error-message-event.https.html	Verify error event is received
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event-constructor.https.html	`source` is specified
 service-workers/service-worker/ServiceWorkerGlobalScope/extendable-message-event.https.html	Post an extendable message from a nested client
@@ -10244,7 +10212,6 @@ service-workers/service-worker/ServiceWorkerGlobalScope/update.https.html	Update
 service-workers/service-worker/about-blank-replacement.https.html	Dynamic about:blank is controlled and is exposed to clients.matchAll().
 service-workers/service-worker/about-blank-replacement.https.html	Initial about:blank is controlled, exposed to clients.matchAll(), and matches final Client.
 service-workers/service-worker/about-blank-replacement.https.html	Initial about:blank modified by parent is controlled, exposed to clients.matchAll(), and matches final Client.
-service-workers/service-worker/about-blank-replacement.https.html	Nested about:srcdoc is controlled and is exposed to clients.matchAll().
 service-workers/service-worker/about-blank-replacement.https.html	Popup initial about:blank is controlled, exposed to clients.matchAll(), and matches final Client.
 service-workers/service-worker/about-blank-replacement.https.html	Simple about:blank is controlled and is exposed to clients.matchAll().
 service-workers/service-worker/activation.https.html	finishing a request triggers unregister
@@ -10260,7 +10227,6 @@ service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested b
 service-workers/service-worker/claim-worker-fetch.https.html	fetch() in nested blob URL Worker created from a blob URL Worker should be intercepted after the client is claimed.
 service-workers/service-worker/client-url-of-blob-url-worker.https.html	Client.url of a blob URL worker should be a blob URL.
 service-workers/service-worker/clients-get-client-types.https.html	Test Clients.get() with window and worker clients
-service-workers/service-worker/clients-get-resultingClientId.https.html	get(resultingClientId) for document sandboxed by CSP header
 service-workers/service-worker/clients-get.https.html	Test Clients.get()
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with a blob URL worker client.
 service-workers/service-worker/clients-matchall-blob-url-worker.https.html	Test Clients.matchAll() with an uncontrolled blob URL worker client.
@@ -10619,21 +10585,6 @@ service-workers/service-worker/resource-timing.sub.https.html	Controlled resourc
 service-workers/service-worker/same-site-cookies.https.html	*
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in a normal iframe
 service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by an attribute with allow-scripts and allow-same-origin flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from iframe sandboxed by CSP HTTP header with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Fetch request from iframe sandboxed by an attribute with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Prepare an iframe sandboxed by <iframe sandbox="allow-scripts">.
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Prepare an iframe sandboxed by CSP HTTP header with allow-scripts.
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an iframe in the iframe sandboxed by CSP HTTP header with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an iframe in the iframe sandboxed by an attribute with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts and allow-same-origin flag in the iframe sandboxed by CSP HTTP header with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts and allow-same-origin flag in the iframe sandboxed by an attribute with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by CSP HTTP header with allow-scripts and allow-same-origin flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by CSP HTTP header with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by an attribute with allow-scripts flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the iframe sandboxed by attribute with allow-scripts and allow-same-origin flag
-service-workers/service-worker/sandboxed-iframe-fetch-event.https.html	Request for an sandboxed iframe with allow-scripts flag in the normal iframe
-service-workers/service-worker/sandboxed-iframe-navigator-serviceworker.https.html	Accessing navigator.serviceWorker in sandboxed iframe should throw.
-service-workers/service-worker/sandboxed-iframe-navigator-serviceworker.https.html	Switching iframe sandbox attribute while loading the iframe
 service-workers/service-worker/secure-context.https.html	Ensure service worker is bypassed in insecure contexts
 service-workers/service-worker/service-worker-csp-connect.https.html	Fetch test for connect-src
 service-workers/service-worker/service-worker-csp-connect.https.html	Redirected fetch test for connect-src
@@ -10648,11 +10599,6 @@ service-workers/service-worker/skip-waiting-without-using-registration.https.htm
 service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of a script imported by a classic script
 service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of a script imported by a module script
 service-workers/service-worker/soft-update-fetch-metadata.https.html	headers of the main script
-service-workers/service-worker/srcdoc-iframe.https.html	controller.postMessage should work in srcdoc iframe
-service-workers/service-worker/srcdoc-iframe.https.html	getRegistration should work in srcdoc iframe
-service-workers/service-worker/srcdoc-iframe.https.html	nested same origin sandboxed srcdoc frame should inherit controller
-service-workers/service-worker/srcdoc-iframe.https.html	nested sandboxed srcdoc frame should not inherit controller
-service-workers/service-worker/srcdoc-iframe.https.html	should be able to serve resource from controller for srcdoc frame
 service-workers/service-worker/static-router-main-resource.https.html	Main resource fallback to the network when there is no cache entry
 service-workers/service-worker/static-router-multiple-router-registrations.https.html	Main reosurce load matched with the service worker having multiple rules
 service-workers/service-worker/static-router-race-network-and-fetch-handler.https.html	Main resource load matched the rule with race-network-and-fetch-handler source, and the server reseponse is faster than the fetch handler
@@ -10714,7 +10660,6 @@ service-workers/service-worker/windowclient-ancestorOrigins.sub.https.html	ifram
 service-workers/service-worker/worker-client-id.https.html	*
 service-workers/service-worker/worker-client-id.https.html	Verify workers have a unique client id separate from their owning documents window
 service-workers/service-worker/worker-in-sandboxed-iframe-by-csp-fetch-event.https.html	Fetch request from a worker in iframe sandboxed by CSP HTTP header with allow-scripts and allow-same-origin flag
-service-workers/service-worker/worker-in-sandboxed-iframe-by-csp-fetch-event.https.html	Prepare an iframe sandboxed by CSP HTTP header with allow-scripts.
 service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (classic DedicatedWorker)
 service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (classic SharedWorker)
 service-workers/service-worker/worker-interception-redirect.https.html	Case #1: network scope1->scope2 (module DedicatedWorker)
@@ -11549,8 +11494,6 @@ webmessaging/message-channels/user-activation.tentative.any.js	user-activation
 webmessaging/message-channels/user-activation.tentative.any.js#worker	user-activation
 webmessaging/message-channels/worker-post-after-close.any.js	*
 webmessaging/message-channels/worker-post-after-close.any.js#worker	*
-webmessaging/multi-globals/broadcastchannel-current.sub.html	The current page being cross-origin must prevent the BroadcastChannel message from being seen
-webmessaging/multi-globals/broadcastchannel-incumbent.sub.html	The incumbent page being cross-origin must not prevent the BroadcastChannel message from being seen
 webmessaging/postMessage_CryptoKey_insecure.sub.html	*
 webmessaging/postMessage_CryptoKey_insecure.sub.html	insecure context should not receive an object for secure contexts only
 webmessaging/with-options/null-transfer.html	null transfer
@@ -12471,7 +12414,6 @@ workers/modules/shared-worker-parse-error-failure.html	Module shared worker cons
 workers/modules/shared-worker-parse-error-failure.html	Static import on module shared worker for script with syntax error should dispatch an event named error.
 workers/opaque-origin.html	Worker can XHR fetch a blob.
 workers/opaque-origin.html	Worker can fetch a blob.
-workers/opaque-origin.html	Worker has an opaque origin.
 workers/same-site-cookies/first-party.all.tentative.https.window.js	*
 workers/same-site-cookies/first-party.all.tentative.https.window.js	Check SharedWorker sameSiteCookies option all for first-party
 workers/same-site-cookies/first-party.default.tentative.https.window.js	*

@@ -74,6 +74,7 @@ pub mod range;
 pub mod refresh;
 pub mod render_blocking;
 pub mod reporting;
+pub mod sandbox;
 pub mod sanitizer;
 pub mod selection;
 pub mod service_worker;
@@ -470,13 +471,13 @@ impl Window {
         for _ in 0..=8 {
             let mut any = false;
             for h in frames::family(&self.host) {
-                let navs: Vec<(bb_dom::NodeId, frames::NavTarget, history::Handling)> = {
+                let navs: Vec<(bb_dom::NodeId, frames::NavTarget, history::Handling, sandbox::Flags)> = {
                     let mut tasks = h.tasks.borrow_mut();
                     let mut out = Vec::new();
                     let mut rest = std::collections::VecDeque::new();
                     for t in tasks.drain(..) {
                         match t {
-                            host::Task::Navigate(c, n, how) => out.push((c, n, how)),
+                            host::Task::Navigate(c, n, how, flags) => out.push((c, n, how, flags)),
                             other => rest.push_back(other),
                         }
                     }
@@ -488,10 +489,10 @@ impl Window {
                 }
                 any = true;
                 let realm = h.frames.borrow().realm;
-                for (c, t, how) in navs {
+                for (c, t, how, flags) in navs {
                     self.vm.try_in_realm(realm, |vm| {
                         begin_task(vm);
-                        let r = frames::navigate_now(vm, &h, c, t, how);
+                        let r = frames::navigate_now(vm, &h, c, t, how, flags);
                         end_task(vm, &h, r);
                     });
                 }
@@ -510,13 +511,15 @@ impl Window {
 
     /// Show a document the embedder fetched in the frame of `container` in `parent`'s
     /// document (a link or form targeting the frame, or session history): see
-    /// `frames::install`. Returns the frame's new window.
+    /// `frames::install`. `policies`: see `integrity_policy::headers`. Returns the frame's new
+    /// window.
     pub fn load_frame(
         &mut self,
         parent: &Rc<Host>,
         container: bb_dom::NodeId,
         url: Url,
         content_type: &str,
+        policies: Vec<(String, String)>,
         body: Vec<u8>,
     ) -> Option<Rc<Host>> {
         let realm = parent.frames.borrow().realm;
@@ -524,7 +527,7 @@ impl Window {
         self.vm
             .try_in_realm(realm, |vm| {
                 begin_task(vm);
-                let r = frames::install(vm, parent, container, url, content_type, body, origin);
+                let r = frames::install(vm, parent, container, url, content_type, policies, body, origin);
                 end_task(vm, parent, Ok(()));
                 r
             })
@@ -671,7 +674,7 @@ impl Window {
     /// between entries the page made), in a task.
     pub fn traverse_history(&mut self, delta: i64) {
         let h = self.host.clone();
-        history::traverse(&h, delta);
+        history::traverse(&h, delta, None);
     }
 
     /// Whether scripts changed the DOM since the last call (the embedder restyles).
@@ -779,8 +782,8 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Message(t, s, origin, from) => {
                 worker::deliver_window_message(vm, h, t, *s, &origin, from)
             }
-            host::Task::Navigate(container, target, how) => {
-                frames::navigate_now(vm, h, container, target, how)
+            host::Task::Navigate(container, target, how, flags) => {
+                frames::navigate_now(vm, h, container, target, how, flags)
             }
             host::Task::Submit(form, target, submission) => {
                 frames::submit_now(vm, h, form, target, submission)
@@ -792,7 +795,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Select(n) => forms::run_select(vm, h, n),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
-            host::Task::Traverse(delta) => history::traverse_now(vm, h, delta),
+            host::Task::Traverse(delta, source) => history::traverse_now(vm, h, delta, source),
             host::Task::Storage(change) => storage::fire(vm, h, *change),
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
             host::Task::Parser => {
@@ -878,6 +881,8 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         begin_task(vm);
         let outer = h.timer_nesting.replace(Some(nesting));
         let r = match cb {
+            // HTML §8.1.4.4 "check if we can run script".
+            Value::String(_) if !sandbox::scripting(h) => Ok(()),
             Value::String(s) => {
                 let src = bb_js::vm::to_rust(&s);
                 let key = h.url.borrow().href();

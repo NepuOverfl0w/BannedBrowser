@@ -547,6 +547,11 @@ impl Page {
         submitter: Option<NodeId>,
         point: Option<(i32, i32)>,
     ) -> Option<FormSubmission> {
+        // §4.10.21.3 step 4: the sandboxed forms browsing context flag.
+        if self.sandbox() & bb_webapi::sandbox::FORMS != 0 {
+            log::info!("the sandbox of {} blocked a form submission", self.url);
+            return None;
+        }
         let novalidate = self.doc.attr(form, "novalidate").is_some()
             || submitter.is_some_and(|s| self.doc.attr(s, "formnovalidate").is_some());
         if !novalidate {
@@ -835,6 +840,9 @@ impl Page {
     }
 
     fn link_hit_for(&self, link: NodeId) -> Option<LinkHit> {
+        if self.download_blocked(link) {
+            return None;
+        }
         let href = self.doc.attr(link, "href")?;
         let url = self.base_url.join(href.trim()).ok()?;
         let target = self

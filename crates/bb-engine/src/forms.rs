@@ -24,11 +24,14 @@ pub struct NavRequest {
     /// How the load uses the HTTP cache (its document, subresources and frames): reload
     /// revalidates, a hard reload bypasses, Back/Forward prefers the cache.
     pub cache_mode: bb_net::cache::CacheMode,
+    /// The sandboxing flags of the tab it is for, which a sandboxed page opened (HTML
+    /// §7.1.5, a popup sandboxing flag set).
+    pub sandbox: bb_webapi::sandbox::Flags,
 }
 
 impl NavRequest {
     pub fn get(url: Url) -> Self {
-        NavRequest { url, post: None, cache_mode: Default::default() }
+        NavRequest { url, post: None, cache_mode: Default::default(), sandbox: 0 }
     }
 }
 
@@ -53,6 +56,7 @@ impl From<bb_webapi::form_submission::FormSubmission> for FormSubmission {
                 url: submission.url,
                 post: submission.post,
                 cache_mode: Default::default(),
+                sandbox: 0,
             },
             target: submission.target,
         }

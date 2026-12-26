@@ -28,6 +28,8 @@ pub struct LayoutCtx {
     pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree, bb_style::Stylist)>,
     /// The document's integrity policies, which its style sheets must satisfy.
     pub policies: Rc<bb_webapi::integrity_policy::Policies>,
+    /// Scripting is enabled for the document (`<noscript>` isn't rendered then).
+    pub scripting: bool,
 }
 
 impl LayoutCtx {
@@ -41,6 +43,7 @@ impl LayoutCtx {
             client,
             cache: None,
             policies: Default::default(),
+            scripting: true,
         }
     }
 
@@ -74,7 +77,9 @@ impl LayoutCtx {
                     )
                 };
                 let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
-                sheets.push(bb_style::ua_scripting_sheet());
+                if self.scripting {
+                    sheets.push(bb_style::ua_scripting_sheet());
+                }
                 sheets.extend(author);
                 self.sheets = sheets;
                 self.signature = Some(sig);

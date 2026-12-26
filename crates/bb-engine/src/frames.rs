@@ -10,6 +10,7 @@ use bb_dom::{Document, NodeId};
 use bb_net::Client;
 use bb_paint::{Color, DisplayList, Item, Rect};
 use bb_url::Url;
+use bb_webapi::sandbox;
 use std::rc::Rc;
 
 /// Frames nest at most this deep (guards against self-framing pages).
@@ -56,6 +57,8 @@ pub enum LinkDisposition {
     NewTab(crate::NavRequest),
     /// A frame inside the page was navigated; re-render.
     Frame,
+    /// The sandbox of the link's document doesn't allow it.
+    Blocked,
 }
 
 // ---------------------------------------------------------------------------
@@ -394,6 +397,7 @@ impl Page {
                 .collect();
             handles.into_iter().map(|h| h.and_then(|h| h.join().ok())).collect()
         });
+        let own_sandbox = self.sandbox();
         for ((node, rect, src), f) in todo.into_iter().zip(fetched) {
             let px = |n: &str| {
                 self.doc.attr(node, n).and_then(|v| v.trim().trim_end_matches("px").parse::<f32>().ok())
@@ -402,10 +406,12 @@ impl Page {
                 viewport: (rect.w.max(1.0), rect.h.max(1.0)),
                 frame_depth: self.config.frame_depth + 1,
                 container_margins: (px("marginwidth"), px("marginheight")),
+                sandbox: own_sandbox | self.doc.attr(node, "sandbox").map_or(0, sandbox::parse),
                 ..self.config
             };
             let page = match (&src, f) {
                 (Src::Url(_), Some(f)) => {
+                    crate::POLICIES.with(|p| *p.borrow_mut() = f.policies.clone());
                     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         crate::with_top_site(&top, || {
                             Page::from_html(client, &f.html, &f.url, cfg, f.status, f.secure)
@@ -565,6 +571,9 @@ impl Page {
         }
         let node = bb_layout::hit_test(&self.layout, x, y).node?;
         let (url, el) = self.link_for_node(node, x, y)?;
+        if self.download_blocked(el) {
+            return None;
+        }
         let target = self
             .doc
             .attr(el, "target")
@@ -573,6 +582,42 @@ impl Page {
             .trim()
             .to_string();
         Some(LinkHit { url, target, frame_path: Vec::new(), post: None })
+    }
+
+    /// The page of the frame at `path` (this one's, for an empty path).
+    fn page_at(&self, path: &[usize]) -> Option<&Page> {
+        match path.split_first() {
+            None => Some(self),
+            Some((&i, rest)) => self.frames.get(i)?.page.page_at(rest),
+        }
+    }
+
+    /// Whether link `el` starts a download that the document's sandbox doesn't allow (HTML
+    /// §4.6.5, the sandboxed downloads browsing context flag).
+    pub(crate) fn download_blocked(&self, el: NodeId) -> bool {
+        self.sandbox() & sandbox::DOWNLOADS != 0 && self.doc.attr(el, "download").is_some()
+    }
+
+    /// `req` in a new tab, for a link of the document at `source` (HTML §7.3.1.7 step 8).
+    fn new_tab(&self, source: &[usize], req: crate::NavRequest) -> LinkDisposition {
+        let flags = self.page_at(source).map_or(0, |p| p.sandbox());
+        if flags & sandbox::POPUPS != 0 {
+            log::info!("a sandbox blocked a popup ({})", req.url);
+            return LinkDisposition::Blocked;
+        }
+        let sandbox = if flags & sandbox::PROPAGATES != 0 { flags } else { 0 };
+        LinkDisposition::NewTab(crate::NavRequest { sandbox, ..req })
+    }
+
+    /// Whether the sandbox of the document at `source` lets it navigate the frame at `target`
+    /// (HTML §7.4.2.4 "allowed by sandboxing to navigate"), at the user's request.
+    fn may_navigate(&self, source: &[usize], target: &[usize]) -> bool {
+        let (Some(from), Some(to)) = (self.page_at(source), self.page_at(target)) else { return true };
+        if let (Some(from), Some(to)) = (from.page_host(), to.page_host()) {
+            return sandbox::Source::of(&from).may_navigate(&to);
+        }
+        let flag = if target.is_empty() { sandbox::TOP_NAVIGATION_ACTIVATED } else { sandbox::NAVIGATION };
+        target.starts_with(source) || from.sandbox() & flag == 0
     }
 
     fn find_frame_named(&self, name: &str, path: &mut Vec<usize>) -> bool {
@@ -593,7 +638,9 @@ impl Page {
             url: hit.url.clone(),
             post: hit.post.clone(),
             cache_mode: Default::default(),
+            sandbox: 0,
         };
+        let source = hit.frame_path.clone();
         let path = match t.as_str() {
             "" | "_self" => hit.frame_path,
             "_parent" => {
@@ -602,17 +649,21 @@ impl Page {
                 p
             }
             "_top" => Vec::new(),
-            "_blank" => return LinkDisposition::NewTab(req),
+            "_blank" => return self.new_tab(&source, req),
             _ => {
                 let mut p = Vec::new();
                 if !self.find_frame_named(&hit.target, &mut p) {
-                    return LinkDisposition::NewTab(req);
+                    return self.new_tab(&source, req);
                 }
                 p
             }
         };
+        if !self.may_navigate(&source, &path) {
+            log::info!("a sandbox blocked a navigation to {}", req.url);
+            return LinkDisposition::Blocked;
+        }
         if path.is_empty() {
-            return LinkDisposition::Top(req);
+            return LinkDisposition::Top(crate::NavRequest { sandbox: self.config.sandbox, ..req });
         }
         self.navigate_frame_request(client, &path, &req);
         LinkDisposition::Frame
@@ -680,7 +731,8 @@ impl Page {
                 let ty = "text/html; charset=utf-8".to_string();
                 let mut ok = false;
                 self.with_window(|w| {
-                    ok = w.load_frame(&parent, container, f.url, &ty, f.html.into_bytes()).is_some()
+                    let body = f.html.into_bytes();
+                    ok = w.load_frame(&parent, container, f.url, &ty, f.policies, body).is_some()
                 });
                 if ok {
                     return true;

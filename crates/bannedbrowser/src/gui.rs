@@ -555,12 +555,7 @@ impl App {
             dark: bw.page_dark(),
         });
         if let Some(req) = req {
-            t.history.push(HistoryEntry {
-                url: req.url.clone(),
-                frames: Vec::new(),
-                post: req.post.clone(),
-                in_page: false,
-            });
+            t.history.push(HistoryEntry::of(&req));
             t.index = 0;
             t.url = Some(req.url.clone());
             t.loading = true;
@@ -710,8 +705,7 @@ impl BrowserWindow {
     fn navigate_tab(&mut self, index: usize, req: NavRequest, replace: bool) {
         let url = req.url.clone();
         if let Some(t) = self.tabs.get_mut(index) {
-            let entry =
-                HistoryEntry { url: url.clone(), frames: Vec::new(), post: req.post.clone(), in_page: false };
+            let entry = HistoryEntry::of(&req);
             if replace && t.index < t.history.len() {
                 t.history[t.index] = entry;
                 // The page that made the entries after it is gone: they load by themselves.
@@ -724,6 +718,7 @@ impl BrowserWindow {
                     t.history.push(entry);
                 }
                 t.index = t.history.len() - 1;
+                t.history[t.index].sandbox = req.sandbox;
             }
             t.url = Some(url.clone());
             t.loading = true;
@@ -755,7 +750,9 @@ impl BrowserWindow {
             }
             // Entries of the same (loaded) document differ only in their frames: restore those
             // without reloading the top-level page.
-            let same_document = !t.loading && t.url.as_ref() == Some(&t.history[ni as usize].url);
+            let same_sandbox = t.history[t.index].sandbox == t.history[ni as usize].sandbox;
+            let same_document =
+                !t.loading && same_sandbox && t.url.as_ref() == Some(&t.history[ni as usize].url);
             t.index = ni as usize;
             let entry = t.history[t.index].clone();
             t.url = Some(entry.url.clone());
@@ -1537,9 +1534,15 @@ impl ApplicationHandler<UserEvent> for App {
                 TabEvent::HistoryChanged { url, push } => {
                     let t = &mut bw.tabs[ti];
                     if push {
+                        let sandbox = t.history.get(t.index).map_or(0, |e| e.sandbox);
                         let frames = t.history.get(t.index).map(|e| e.frames.clone()).unwrap_or_default();
                         t.history.truncate(t.index + 1);
-                        t.history.push(HistoryEntry { url: url.clone(), frames, post: None, in_page: true });
+                        t.history.push(HistoryEntry {
+                            frames,
+                            in_page: true,
+                            sandbox,
+                            ..HistoryEntry::new(url.clone())
+                        });
                         t.index = t.history.len() - 1;
                     } else if let Some(e) = t.history.get_mut(t.index) {
                         e.url = url.clone();
@@ -1553,8 +1556,9 @@ impl ApplicationHandler<UserEvent> for App {
                 TabEvent::FrameNavigated { frames } => {
                     let t = &mut bw.tabs[ti];
                     if let Some(url) = t.url.clone() {
+                        let sandbox = t.history.get(t.index).map_or(0, |e| e.sandbox);
                         t.history.truncate(t.index + 1);
-                        t.history.push(HistoryEntry { url, frames, post: None, in_page: false });
+                        t.history.push(HistoryEntry { frames, sandbox, ..HistoryEntry::new(url) });
                         t.index = t.history.len() - 1;
                         state_changed = true;
                     }

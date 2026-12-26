@@ -457,7 +457,7 @@ pub(crate) fn storage_key_of(h: &Host) -> String {
 
 /// The storage key of a window or worker host: its origin and its embedder's partition.
 fn storage_key(h: &Host) -> String {
-    format!("{} {}", h.url.borrow().origin().serialize(), h.embedder.storage_partition())
+    format!("{} {}", crate::frames::origin(h).unique(), h.embedder.storage_partition())
 }
 
 // ---- a host's side ----
@@ -689,6 +689,15 @@ pub fn set_initial_controller(h: &Host, worker: Option<u64>, client_id: String) 
     h.sw.borrow_mut().controller = Some(info);
 }
 
+/// Service Workers §2.4.1: an `iframe` `srcdoc` document of its parent's origin starts with its
+/// parent's controller.
+pub(crate) fn inherit_controller(parent: &Host, child: &Host) {
+    let worker = parent.sw.borrow().controller.as_ref().map(|c| c.id);
+    if worker.is_some() && crate::frames::same_origin(parent, child) {
+        set_initial_controller(child, worker, format!("client-{}", next_id()));
+    }
+}
+
 /// A new frame or popup document that no service worker handled is an (uncontrolled) client
 /// all the same: Clients.matchAll() lists it with `includeUncontrolled`.
 pub fn document_created(h: &Host) {
@@ -798,9 +807,11 @@ fn registration_object(vm: &mut Vm, h: &Host, info: &RegInfo) -> Value {
 /// `navigator.serviceWorker` ([SecureContext]: undefined elsewhere).
 pub fn navigator_getter(vm: &mut Vm, _c: NativeCall) -> R {
     let h = host(vm)?;
-    let secure = potentially_trustworthy(&h.url.borrow());
-    if !secure {
+    if !secure_context(&h) {
         return Ok(Value::Undefined);
+    }
+    if matches!(crate::frames::origin(&h), crate::frames::FrameOrigin::Opaque(_)) {
+        return crate::exception::throw(vm, "SecurityError", "an opaque origin has no service workers");
     }
     if let Some(o) = h.sw.borrow().container {
         return Ok(Value::Object(o));
@@ -829,6 +840,24 @@ fn escaped_slash(u: &Url) -> bool {
     p.contains("%2f") || p.contains("%5c")
 }
 
+/// Whether window or worker `h` is a secure context (Secure Contexts §3.1), going by its URL.
+/// An `about:blank` or `about:srcdoc` document is one if the document it is from is.
+pub(crate) fn secure_context(h: &Host) -> bool {
+    if h.url.borrow().scheme() != "about" {
+        return potentially_trustworthy(&h.url.borrow());
+    }
+    if let Some((parent, _)) = crate::frames::parent_of(h) {
+        return secure_context(&parent);
+    }
+    match crate::frames::origin(h) {
+        crate::frames::FrameOrigin::Tuple(origin) => {
+            Url::parse(&origin.serialize()).is_ok_and(|u| potentially_trustworthy(&u))
+        }
+        // The browser's own page, or a popup of one.
+        crate::frames::FrameOrigin::Opaque(_) => true,
+    }
+}
+
 pub(crate) fn potentially_trustworthy(u: &Url) -> bool {
     u.scheme() == "https" || u.scheme() == "file" || {
         let host = u.hostname();
@@ -840,6 +869,14 @@ pub(crate) fn potentially_trustworthy(u: &Url) -> bool {
 /// rest of the job (Update, Install, Activate) runs on the new worker's thread.
 fn register(vm: &mut Vm, c: NativeCall) -> R {
     let h = container_this(vm, &c)?;
+    // A closed window's document has no event loop left to settle the promise in.
+    let gone = {
+        let f = h.frames.borrow();
+        f.destroyed || f.nav.closing.get()
+    };
+    if gone {
+        return rejected(vm, "InvalidStateError", "the document isn't active");
+    }
     let base = crate::host::base_url(&h, h.main());
     let href = rstr(vm, &c.arg(0))?;
     let opts = c.arg(1);
@@ -890,7 +927,7 @@ fn register(vm: &mut Vm, c: NativeCall) -> R {
         );
     }
     // Register.
-    let client_origin = h.url.borrow().origin();
+    let client_origin = crate::worker::creator_origin(&h);
     if !potentially_trustworthy(&script) {
         return rejected(vm, "SecurityError", "a service worker's script must come from a secure origin");
     }
@@ -1088,7 +1125,7 @@ fn get_registration(vm: &mut Vm, c: NativeCall) -> R {
             u
         }
     };
-    if !url.origin().same_origin(&h.url.borrow().origin()) {
+    if !url.origin().same_origin(&crate::worker::creator_origin(&h)) {
         return rejected(vm, "SecurityError", "getRegistration() needs a same-origin URL");
     }
     let key = storage_key(&h);

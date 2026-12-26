@@ -166,8 +166,14 @@ pub fn fire(vm: &mut Vm, h: &Rc<Host>, change: Change) -> JsResult<()> {
 /// The Storage object (`id`: 0 local, 1 session), made once.
 fn storage_object(vm: &mut Vm, local: bool) -> JsResult<Value> {
     let h = host(vm)?;
-    // Opaque origins (about:blank, data:, file: in some browsers) can't have storage; we
-    // allow file: pages theirs, like the major engines.
+    // Storage §4.2: an opaque origin has no storage key. file: pages get theirs, like in the
+    // major engines, and so do an embedder's about: pages.
+    let opaque = matches!(crate::frames::origin(&h), crate::frames::FrameOrigin::Opaque(_));
+    let local_page = matches!(h.url.borrow().scheme(), "file" | "about")
+        && !crate::sandbox::has(&h, crate::sandbox::ORIGIN);
+    if opaque && !local_page {
+        return crate::exception::throw(vm, "SecurityError", "an opaque origin has no storage");
+    }
     let key = if local { "localStorage" } else { "sessionStorage" };
     if let Some(o) = h.misc.borrow().get(key) {
         return Ok(Value::Object(*o));
@@ -313,6 +319,14 @@ pub fn install(vm: &mut Vm, g: ObjRef) {
     attr(vm, g, "sessionStorage", |vm, _| storage_object(vm, false), None);
 }
 
+/// HTML §3.1.5: `document.cookie` throws in a document sandboxed into an opaque origin.
+fn cookies_allowed(vm: &mut Vm, h: &Host) -> JsResult<()> {
+    if crate::sandbox::has(h, crate::sandbox::ORIGIN) {
+        return crate::exception::throw(vm, "SecurityError", "a sandboxed document has no cookies");
+    }
+    Ok(())
+}
+
 /// document.cookie (HTML §3.1.5): the embedder's cookie jar, as a non-HTTP API.
 pub fn setup_document_cookie(vm: &mut Vm, proto: ObjRef) {
     attr(
@@ -321,12 +335,17 @@ pub fn setup_document_cookie(vm: &mut Vm, proto: ObjRef) {
         "cookie",
         |vm, c| {
             let (h, n) = this_node(vm, &c.this, C::Document)?;
-            Ok(js(&if n.doc == h.main() { h.embedder.cookie() } else { String::new() }))
+            if n.doc != h.main() {
+                return Ok(js(""));
+            }
+            cookies_allowed(vm, &h)?;
+            Ok(js(&h.embedder.cookie()))
         },
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
             let (h, n) = this_node(vm, &c.this, C::Document)?;
             if n.doc == h.main() {
+                cookies_allowed(vm, &h)?;
                 h.embedder.set_cookie(&v);
             }
             Ok(Value::Undefined)

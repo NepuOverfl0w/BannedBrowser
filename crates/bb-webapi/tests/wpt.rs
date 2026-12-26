@@ -95,6 +95,10 @@ const DIRS: &[&str] = &[
     "html/browsers/browsing-the-web/navigating-across-documents/refresh",
     "html/browsers/origin/api",
     "content-security-policy/nonce-hiding",
+    "html/browsers/sandboxing",
+    "html/semantics/embedded-content/the-iframe-element",
+    "content-security-policy/sandbox",
+    "html/browsers/origin/relaxing-the-same-origin-restriction",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

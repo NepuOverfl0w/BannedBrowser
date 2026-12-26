@@ -1540,6 +1540,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             attr(vm, proto, "contentDocument", crate::frames::content_document, None);
             if c == C::HTMLIFrameElement {
                 op(vm, proto, "getSVGDocument", 0, crate::frames::get_svg_document);
+                crate::collections::setup_sandbox(vm, proto);
             }
             reflect(vm, proto, "src", "src", Url);
             s(

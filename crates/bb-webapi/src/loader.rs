@@ -326,7 +326,7 @@ pub fn give_up(h: &Host) {
 /// fire, once subresources are in (`fire_load`).
 pub fn load(vm: &mut Vm, h: &Host, html: &str) {
     let mut tb = TreeBuilder::new(html);
-    tb.set_scripting(true);
+    tb.set_scripting(crate::sandbox::scripting(h));
     tb.set_allow_declarative_shadow_roots(true);
     *h.parser.borrow_mut() = Some(Box::new(tb));
     h.ready_state.set(ReadyState::Loading);
@@ -751,6 +751,10 @@ const JS_TYPES: &[&str] = &[
 
 /// HTML §4.12.1.1 "prepare the script element".
 pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) {
+    // "If scripting is disabled for el, then return."
+    if !crate::sandbox::scripting(h) {
+        return;
+    }
     if h.started_scripts.borrow().contains(&s.pack()) {
         return;
     }
@@ -1342,7 +1346,12 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     if h.doc_types.borrow().get(doc as usize).map(String::as_str) != Some("text/html") {
         return crate::exception::throw(vm, "InvalidStateError", "document.open needs an HTML document");
     }
-    // Step 3: not while the parser is constructing a custom element.
+    // Step 3: not from another origin (one that `document.domain` lets in).
+    let entry = vm.realm_host::<Host>(vm.entry_realm());
+    if entry.is_some_and(|e| !crate::frames::same_origin(&e, h)) {
+        return crate::exception::throw(vm, "SecurityError", "document.open from another origin");
+    }
+    // Not while the parser is constructing a custom element.
     if doc == h.main() && h.throw_on_dynamic_markup.get() > 0 {
         return crate::exception::throw(
             vm,
@@ -1385,7 +1394,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     crate::tree::replace_all(vm, h, None, NodeRef { doc: h.main(), id: Document::ROOT })?;
     // Steps 15–18: a new script-created parser, readiness "loading".
     let mut tb = TreeBuilder::new("");
-    tb.set_scripting(true);
+    tb.set_scripting(crate::sandbox::scripting(h));
     tb.set_allow_declarative_shadow_roots(true);
     *h.parser.borrow_mut() = Some(Box::new(tb));
     h.frames.borrow_mut().script_parser = true;

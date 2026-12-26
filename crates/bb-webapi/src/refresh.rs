@@ -89,7 +89,8 @@ pub fn due(h: &Host) -> Option<f64> {
     h.refresh.borrow().as_ref().filter(|r| !r.done).and_then(|r| r.due)
 }
 
-/// Navigate if the refresh has come due.
+/// Navigate if the refresh has come due (unless the document's sandbox has the sandboxed
+/// automatic features browsing context flag).
 pub fn run(vm: &Vm, h: &Rc<Host>) -> bool {
     if due(h).is_none_or(|t| t > h.embedder.now_ms()) {
         return false;
@@ -98,7 +99,7 @@ pub fn run(vm: &Vm, h: &Rc<Host>) -> bool {
         r.done = true;
         r.url.clone()
     });
-    if let Some(url) = url {
+    if let Some(url) = url.filter(|_| !crate::sandbox::has(h, crate::sandbox::AUTOMATIC_FEATURES)) {
         crate::frames::navigate_with(vm, h, h, url, true, false);
     }
     true

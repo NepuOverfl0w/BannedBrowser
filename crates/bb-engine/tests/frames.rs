@@ -189,3 +189,78 @@ fn frame_urls_snapshot_and_restore() {
     assert!(p.restore_frames(&client, &after));
     assert_eq!(titles(&p)[2], "Links");
 }
+
+/// A page with one sandboxed frame (`sandbox`), filled by `body`.
+fn sandboxed(sandbox: &str, body: &str, scripting: bool) -> Page {
+    let html = format!(
+        "<!doctype html><body style='margin:0'><iframe name=f sandbox='{sandbox}' srcdoc=\"\
+         <body style='margin:0'>{body}\" width=300 height=200 style='border:0'></iframe>"
+    );
+    let url = Url::parse("https://example.test/").unwrap();
+    let config = PageConfig { viewport: (400.0, 300.0), scripting, ..Default::default() };
+    Page::from_html(&new_client(Vec::new()), &html, &url, config, 200, true)
+}
+
+#[test]
+fn a_sandbox_limits_where_links_go() {
+    use bb_webapi::sandbox::parse;
+    let client = new_client(Vec::new());
+    let link = |target: &str| format!("<a href='https://a.test/' target='{target}'>link link</a>");
+    for scripting in [true, false] {
+        let follow = |sandbox: &str, target: &str| {
+            let mut p = sandboxed(sandbox, &link(target), scripting);
+            let hit = p.link_hit_at(5.0, 8.0).expect("the frame's link");
+            p.follow_link(&client, hit)
+        };
+        for target in ["_top", "_parent", "_blank", "elsewhere"] {
+            assert_eq!(follow("allow-scripts", target), LinkDisposition::Blocked, "{target}");
+        }
+        // A new tab keeps the sandbox, unless it may escape.
+        let popups = ["allow-popups", "allow-popups allow-popups-to-escape-sandbox"];
+        for (tokens, flags) in popups.into_iter().zip([parse("allow-popups"), 0]) {
+            match follow(tokens, "_blank") {
+                LinkDisposition::NewTab(r) => assert_eq!(r.sandbox, flags, "{tokens}"),
+                other => panic!("{tokens}: {other:?}"),
+            }
+        }
+        assert!(matches!(follow("allow-top-navigation", "_top"), LinkDisposition::Top(r) if r.sandbox == 0));
+        // A download is blocked before anything is fetched.
+        let p = sandboxed("allow-scripts", "<a download href='https://a.test/'>link link</a>", scripting);
+        assert!(p.link_hit_at(5.0, 8.0).is_none());
+    }
+}
+
+#[test]
+fn a_sandbox_turns_off_forms_and_scripts() {
+    let body = "<form action='https://a.test/'><button style='width:100px;height:40px'>Go</button></form>\
+                <noscript>no scripts here</noscript><script>document.title = 'ran'</script>";
+    for scripting in [true, false] {
+        let mut p = sandboxed("", body, scripting);
+        assert!(p.click(20.0, 20.0).submit.is_none(), "scripting {scripting}");
+        assert_eq!(p.frames[0].page.title, "");
+        let mut p = sandboxed("allow-forms allow-scripts", body, scripting);
+        assert!(p.click(20.0, 20.0).submit.is_some(), "scripting {scripting}");
+        assert_eq!(p.frames[0].page.title, if scripting { "ran" } else { "" });
+    }
+    // noscript is shown where scripts can't run.
+    let height = |sandbox: &str| {
+        sandboxed(sandbox, "<noscript><p style='height:250px'>", true).frames[0].page.content_height()
+    };
+    assert!(height("") >= 250.0);
+    assert!(height("allow-scripts") < 250.0);
+}
+
+#[test]
+fn a_tab_opened_from_a_sandbox_is_sandboxed() {
+    use bb_webapi::sandbox::parse;
+    let client = new_client(Vec::new());
+    let url = Url::parse("https://example.test/").unwrap();
+    let html = "<!doctype html><title>-</title><script>document.title = origin</script>";
+    let title = |sandbox| {
+        let config = PageConfig { sandbox, ..Default::default() };
+        Page::from_html(&client, html, &url, config, 200, true).title
+    };
+    assert_eq!(title(0), "https://example.test");
+    assert_eq!(title(parse("allow-scripts")), "null");
+    assert_eq!(title(parse("allow-same-origin")), "-");
+}

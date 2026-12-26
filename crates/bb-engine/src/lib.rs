@@ -45,6 +45,9 @@ pub struct PageConfig {
     pub container_margins: (Option<f32>, Option<f32>),
     /// Run page scripts (HTML's "scripting is enabled").
     pub scripting: bool,
+    /// Sandboxing flags of the page's tab (`NavRequest::sandbox`), or of a frame that has no
+    /// window (one of a page without scripts).
+    pub sandbox: bb_webapi::sandbox::Flags,
 }
 
 impl Default for PageConfig {
@@ -58,6 +61,7 @@ impl Default for PageConfig {
             frame_depth: 0,
             container_margins: (None, None),
             scripting: true,
+            sandbox: 0,
         }
     }
 }
@@ -860,9 +864,11 @@ impl Page {
                 _ => "navigate",
             };
             w.set_navigation(nav, kind);
+            bb_webapi::sandbox::restrict(&w.host, config.sandbox);
             if !policies.is_empty() {
                 bb_webapi::integrity_policy::declare(&w.host, &policies);
             }
+            layout_ctx.borrow_mut().scripting = bb_webapi::sandbox::scripting(&w.host);
             if let Some(r) = refresh {
                 bb_webapi::refresh::declare(&w.host, &r);
             }
@@ -878,6 +884,7 @@ impl Page {
         };
         doc.url = url.href();
         doc.encoding = encoding;
+        let scripting = scripting && layout_ctx.borrow().scripting;
         Self::assemble(
             client, doc, url, config, status, secure, window, None, layout_ctx, stats, t0, scripting,
         )
@@ -910,6 +917,9 @@ impl Page {
         if url.scheme() == "about" {
             layout_ctx.borrow_mut().base = base_url(&doc, parent_base);
         }
+        // (A sandbox can turn its scripts off.)
+        let scripting = bb_webapi::sandbox::scripting(&host);
+        layout_ctx.borrow_mut().scripting = scripting;
         let stats = LoadStats::default();
         let mut page = Self::assemble(
             client,
@@ -923,7 +933,7 @@ impl Page {
             layout_ctx,
             stats,
             t0,
-            true,
+            scripting,
         );
         if url.scheme() == "about" {
             page.base_url = base_url(&page.doc, parent_base);
@@ -1126,7 +1136,9 @@ impl Page {
                 collect_stylesheets(&self.client, &self.doc, &self.base_url, &media, deadline, &policies)
             };
             let mut sheets = bb_style::ua_sheets(self.doc.quirks_mode == bb_dom::QuirksMode::Quirks);
-            sheets.push(bb_style::ua_scripting_sheet());
+            if self.layout_ctx.borrow().scripting {
+                sheets.push(bb_style::ua_scripting_sheet());
+            }
             sheets.extend(author);
             self.sheets = sheets;
         }
@@ -1181,10 +1193,19 @@ impl Page {
         self.with_window(|w| w.traverse_history(delta));
     }
 
-    /// URLs the page's scripts opened with window.open, for the browser to show in new tabs.
-    pub fn take_script_popups(&mut self) -> Vec<Url> {
+    /// What the page's scripts opened with window.open, for the browser to show in new tabs.
+    pub fn take_script_popups(&mut self) -> Vec<NavRequest> {
         let Some(w) = self.script.as_ref() else { return Vec::new() };
-        std::mem::take(&mut *w.host.pending_popups.borrow_mut())
+        let popups = std::mem::take(&mut *w.host.pending_popups.borrow_mut());
+        popups.into_iter().map(|(url, sandbox)| NavRequest { sandbox, ..NavRequest::get(url) }).collect()
+    }
+
+    /// The active sandboxing flag set of the page's document (HTML §7.1.5).
+    pub(crate) fn sandbox(&self) -> bb_webapi::sandbox::Flags {
+        match self.page_host() {
+            Some(h) => bb_webapi::sandbox::flags(&h),
+            None => self.config.sandbox | self.layout_ctx.borrow().policies.sandbox,
+        }
     }
 
     /// Recompute styles (e.g. after a viewport or color-scheme change), then lay out.

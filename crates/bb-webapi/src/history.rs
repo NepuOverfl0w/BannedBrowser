@@ -50,6 +50,8 @@ pub struct Entry {
     pub doc: u64,
     /// The scroll restoration mode is "manual".
     pub manual_scroll: bool,
+    /// The document itself, for one that isn't fetched again (a blob URL's or a `srcdoc`).
+    pub document: Option<frames::BlobDocument>,
 }
 
 /// A top-level traversable's joint session history (HTML §7.4.1.2).
@@ -98,6 +100,11 @@ fn entry_at(nav: &Nav, step: usize) -> Option<usize> {
     nav.entries.borrow().iter().rposition(|e| e.step <= step)
 }
 
+/// Window `h`'s document, if a traversal to it shows it from memory.
+fn document_of(h: &Host) -> Option<frames::BlobDocument> {
+    h.frames.borrow().blob_document.as_ref().map(|(_, d)| d.clone())
+}
+
 /// Record window `h`'s document in its navigable's session history when the window is
 /// made: a new navigable's first entry (at the current step), or the entry its navigation
 /// replaced, pushed or traversed to.
@@ -106,6 +113,7 @@ pub fn document_shown(h: &Rc<Host>, handling: Handling) {
     let joint = joint(h);
     let doc = h.frames.borrow().doc_id;
     let url = h.url.borrow().clone();
+    let document = document_of(h);
     if nav.entries.borrow().is_empty() {
         let mut navs = joint.navs.borrow_mut();
         navs.retain(|n| n.strong_count() > 0);
@@ -114,7 +122,7 @@ pub fn document_shown(h: &Rc<Host>, handling: Handling) {
             joint.steps.set(1);
         }
         let step = joint.current.get();
-        nav.entries.borrow_mut().push(Entry { step, url, state: None, doc, manual_scroll: false });
+        nav.entries.borrow_mut().push(Entry { step, url, state: None, doc, manual_scroll: false, document });
         return;
     }
     match handling {
@@ -122,9 +130,10 @@ pub fn document_shown(h: &Rc<Host>, handling: Handling) {
             if let Some(e) = nav.entries.borrow_mut().iter_mut().find(|e| e.step == step) {
                 e.doc = doc;
                 e.url = url;
+                e.document = document;
             }
         }
-        Handling::Replace => replace_entry(&nav, &joint, url, None, doc),
+        Handling::Replace => replace_entry(h, &nav, url, None, doc),
         Handling::Push => push_entry(h, &nav, url, None, doc),
     }
 }
@@ -138,12 +147,14 @@ fn push_entry(h: &Rc<Host>, nav: &Rc<Nav>, url: Url, state: Option<Rc<Serialized
     }
     let manual_scroll = entry_at(nav, cur).is_some_and(|i| nav.entries.borrow()[i].manual_scroll);
     let step = cur + 1;
-    nav.entries.borrow_mut().push(Entry { step, url, state, doc, manual_scroll });
+    nav.entries.borrow_mut().push(Entry { step, url, state, doc, manual_scroll, document: document_of(h) });
     joint.current.set(step);
     joint.steps.set(step + 1);
 }
 
-fn replace_entry(nav: &Nav, joint: &Joint, url: Url, state: Option<Rc<Serialized>>, doc: u64) {
+fn replace_entry(h: &Rc<Host>, nav: &Nav, url: Url, state: Option<Rc<Serialized>>, doc: u64) {
+    let joint = joint(h);
+    let document = document_of(h);
     let cur = joint.current.get();
     let i = entry_at(nav, cur);
     let mut entries = nav.entries.borrow_mut();
@@ -153,8 +164,9 @@ fn replace_entry(nav: &Nav, joint: &Joint, url: Url, state: Option<Rc<Serialized
             e.url = url;
             e.state = state;
             e.doc = doc;
+            e.document = document;
         }
-        None => entries.push(Entry { step: cur, url, state, doc, manual_scroll: false }),
+        None => entries.push(Entry { step: cur, url, state, doc, manual_scroll: false, document }),
     }
 }
 
@@ -187,7 +199,7 @@ pub fn fragment_navigate(h: &Rc<Host>, url: Url, replace: bool) {
     let nav = h.frames.borrow().nav.clone();
     let doc = h.frames.borrow().doc_id;
     if replace {
-        replace_entry(&nav, &joint(h), url.clone(), None, doc);
+        replace_entry(h, &nav, url.clone(), None, doc);
     } else {
         push_entry(h, &nav, url.clone(), None, doc);
     }
@@ -214,14 +226,19 @@ pub fn is_fragment_navigation(h: &Host, url: &Url) -> bool {
 }
 
 /// HTML §7.4.6.1 "traverse the history by a delta", queued for window `h`'s top-level
-/// traversable.
-pub fn traverse(h: &Rc<Host>, delta: i64) {
+/// traversable. `source`: the window whose code asks for it (None: the user does).
+pub fn traverse(h: &Rc<Host>, delta: i64, source: Option<&Host>) {
     let top = frames::top_of(h);
-    top.tasks.borrow_mut().push_back(Task::Traverse(delta));
+    top.tasks.borrow_mut().push_back(Task::Traverse(delta, source.map(crate::sandbox::Source::of)));
 }
 
 /// Run a `Task::Traverse` of window `h`'s top-level traversable.
-pub fn traverse_now(vm: &mut Vm, h: &Rc<Host>, delta: i64) -> JsResult<()> {
+pub fn traverse_now(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    delta: i64,
+    source: Option<crate::sandbox::Source>,
+) -> JsResult<()> {
     let joint = joint(h);
     let cur = joint.current.get() as i64;
     let target = cur + delta;
@@ -239,6 +256,10 @@ pub fn traverse_now(vm: &mut Vm, h: &Rc<Host>, delta: i64) -> JsResult<()> {
         let Some(w) = nav.host() else { continue };
         let entry = nav.entries.borrow()[to].clone();
         changes.push((nav, w, entry));
+    }
+    // "apply the history step" step 3: all the navigables that change, or none.
+    if source.is_some_and(|s| changes.iter().any(|(_, w, _)| !s.may_navigate(w))) {
+        return Ok(());
     }
     joint.current.set(target);
     for (nav, w, entry) in changes {
@@ -284,10 +305,15 @@ fn restore(vm: &mut Vm, w: &Rc<Host>, entry: &Entry) -> JsResult<()> {
 
 /// A traversal to another document of navigable `nav`: a frame loads the entry's URL again.
 fn reload_entry(vm: &mut Vm, nav: &Rc<Nav>, w: &Rc<Host>, entry: &Entry) {
-    let target = frames::navigation_target(vm, w, entry.url.clone());
+    let target = match &entry.document {
+        Some(d) => frames::NavTarget::Blob { url: entry.url.clone(), document: Some(d.clone()) },
+        None => frames::navigation_target(vm, w, entry.url.clone()),
+    };
     match frames::parent_of(w) {
         Some((p, container)) => {
-            p.tasks.borrow_mut().push_back(Task::Navigate(container, target, Handling::Traverse(entry.step)))
+            let sandbox = crate::sandbox::creation_flags(&p, container);
+            let handling = Handling::Traverse(entry.step);
+            p.tasks.borrow_mut().push_back(Task::Navigate(container, target, handling, sandbox))
         }
         None if nav.auxiliary.get() => {
             w.tasks.borrow_mut().push_back(Task::NavigateTop(target, Handling::Traverse(entry.step)))
@@ -391,18 +417,18 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
             let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
             frames::reload(vm, &source, &h);
         } else {
-            traverse(&h, delta);
+            traverse(&h, delta, Some(&h));
         }
         Ok(Value::Undefined)
     });
     op(vm, proto, "back", 0, |vm, c| {
         let h = active(vm, &c)?;
-        traverse(&h, -1);
+        traverse(&h, -1, Some(&h));
         Ok(Value::Undefined)
     });
     op(vm, proto, "forward", 0, |vm, c| {
         let h = active(vm, &c)?;
-        traverse(&h, 1);
+        traverse(&h, 1, Some(&h));
         Ok(Value::Undefined)
     });
     op(vm, proto, "pushState", 2, |vm, c| update(vm, c, true));
@@ -434,7 +460,7 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
     if push {
         push_entry(&h, &nav, new_url.clone(), Some(state.clone()), doc);
     } else {
-        replace_entry(&nav, &joint(&h), new_url.clone(), Some(state.clone()), doc);
+        replace_entry(&h, &nav, new_url.clone(), Some(state.clone()), doc);
     }
     set_document_url(&h, &new_url);
     notify(&h, push);

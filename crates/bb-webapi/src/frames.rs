@@ -15,8 +15,7 @@
 //! else. Same origin is an equivalence relation, so a getter may decide by its own realm's
 //! origin: code can only call a realm's functions if it is same origin with that realm.
 //!
-//! Not done yet: `document.domain`, sandboxing, and frames in documents other than the
-//! window's.
+//! Not done yet: frames in documents other than the window's.
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -33,6 +32,7 @@ use bb_url::{Origin, Url};
 use crate::exception::throw;
 use crate::host::*;
 use crate::idl::{attr, op};
+use crate::sandbox::Source;
 
 type R = JsResult<Value>;
 
@@ -104,6 +104,42 @@ impl FrameOrigin {
     }
 }
 
+/// The domain of an origin (HTML §7.1.1), which `document.domain` sets: None is null. The
+/// documents an origin object is shared by, a document and its `srcdoc` and `about:blank`
+/// frames, share it.
+pub type Domain = Rc<RefCell<Option<String>>>;
+
+/// What a document gets from the one that made or navigated it: the origin and the policies
+/// of an `about:blank` or `srcdoc` document (HTML §7.4.2.1, a document state's initiator
+/// origin and history policy container).
+#[derive(Clone, Debug)]
+pub struct Initiator {
+    pub origin: FrameOrigin,
+    pub domain: Domain,
+    pub policies: Rc<crate::integrity_policy::Policies>,
+}
+
+impl Initiator {
+    pub fn of(h: &Host) -> Initiator {
+        let f = h.frames.borrow();
+        Initiator {
+            origin: f.origin.clone(),
+            domain: f.domain.clone(),
+            policies: h.integrity_policies.borrow().clone(),
+        }
+    }
+
+    /// Of a document with `origin` and policies of its own.
+    pub(crate) fn own(origin: FrameOrigin) -> Initiator {
+        Initiator { origin, domain: Domain::default(), policies: Rc::default() }
+    }
+
+    /// The same policies, for a document with another origin.
+    fn with_origin(self, origin: FrameOrigin) -> Initiator {
+        Initiator { origin, domain: Domain::default(), policies: self.policies }
+    }
+}
+
 /// A navigable (HTML §7.3.1): the window currently shown in it.
 pub struct Nav {
     pub active: RefCell<Weak<Host>>,
@@ -132,6 +168,10 @@ pub struct Nav {
     pub entries: RefCell<Vec<crate::history::Entry>>,
     /// A top-level traversable's joint session history (unused for a frame's).
     pub joint: Rc<crate::history::Joint>,
+    /// HTML §7.1.5 a top-level browsing context's popup sandboxing flag set.
+    pub sandbox: Cell<crate::sandbox::Flags>,
+    /// HTML §7.3.2 a popup's one permitted sandboxed navigator.
+    pub permitted_navigator: RefCell<Weak<Nav>>,
     /// Its next document comes from a reload (Navigation Timing's "reload" type).
     pub reloading: Cell<bool>,
     /// A top-level traversable's session storage, by storage key (HTML §12.2.3), when the
@@ -159,6 +199,8 @@ impl Nav {
             size: Cell::new((None, None)),
             position: Cell::new((0.0, 0.0)),
             popup: Cell::new(false),
+            sandbox: Cell::new(0),
+            permitted_navigator: RefCell::new(Weak::new()),
             entries: RefCell::default(),
             joint: Rc::default(),
             reloading: Cell::new(false),
@@ -197,6 +239,10 @@ pub struct FrameState {
     /// Its realm in the page's VM.
     pub realm: u32,
     pub origin: FrameOrigin,
+    /// The origin's domain (`document.domain`).
+    pub domain: Domain,
+    /// Its document's active sandboxing flag set (HTML §7.1.5).
+    pub sandbox: crate::sandbox::Flags,
     /// The navigable it is shown in.
     pub nav: Rc<Nav>,
     /// The parent window and the container element in its document (None for the top).
@@ -214,7 +260,7 @@ pub struct FrameState {
     pub script_parser: bool,
     /// Whether the embedder gives this page nested browsing contexts.
     pub nested: bool,
-    /// The active document's resolved Blob URL entry, retained for reload.
+    /// The active document's resolved Blob URL entry or `srcdoc`, retained for reload.
     pub blob_document: Option<(Url, BlobDocument)>,
     /// The auxiliary top-level windows the page's scripts opened (shared by the family,
     /// which they join): this keeps them alive.
@@ -244,6 +290,8 @@ impl Default for FrameState {
         FrameState {
             realm: 0,
             origin: FrameOrigin::opaque(),
+            domain: Domain::default(),
+            sandbox: 0,
             nav: Nav::new(),
             parent: None,
             children: Vec::new(),
@@ -452,7 +500,7 @@ pub fn proxy_target(vm: &mut Vm, id: u64) -> Option<ObjRef> {
         return target.window.get();
     }
     let acc = host(vm).ok()?;
-    if same_origin(&acc, &target) {
+    if same_origin_domain(&acc, &target) {
         return target.window.get();
     }
     match remote_window(vm, &acc, &nav) {
@@ -630,32 +678,45 @@ fn remote_location_set(vm: &mut Vm, c: NativeCall) -> R {
     navigate_from(vm, &acc, t, &href)
 }
 
+/// Whether code of window `source` may navigate window `target`, sandboxing aside. HTML lets
+/// it navigate any window it can name. As other browsers do, this allows only windows of
+/// its own origin, its descendants, the windows the page opened, its top-level window's
+/// opener and its top-level window, after user input or if a sandbox allows it explicitly (no
+/// navigation of siblings of another origin, and no frame that takes the tab away by itself).
+fn reachable(source: &Rc<Host>, target: &Rc<Host>) -> bool {
+    if same_origin(source, target) {
+        return true;
+    }
+    let mut up = parent_of(target);
+    if up.is_none() {
+        let top = top_of(source);
+        return target.frames.borrow().nav.auxiliary.get()
+            || Rc::ptr_eq(&top, source) && Rc::ptr_eq(source, target)
+            || crate::auxiliary::opener_of(&top).is_some_and(|o| Rc::ptr_eq(&o, target))
+            || Rc::ptr_eq(&top, target)
+                && (crate::auxiliary::has_transient(source) || crate::sandbox::flags(source) != 0);
+    }
+    while let Some((p, _)) = up {
+        if Rc::ptr_eq(&p, source) {
+            return true;
+        }
+        up = parent_of(&p);
+    }
+    false
+}
+
 /// HTML §7.4.2.2 "navigate" `target` to `href` (parsed against `acc`'s document), asked by
-/// `acc` through a cross-origin Location. Only the window's own descendants, the windows the
-/// page opened and its top-level window's opener may be navigated this way (no sibling
-/// navigation by another origin, and a frame doesn't navigate its own top-level window).
+/// `acc` through a cross-origin Location, if it may (`reachable`).
 fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &str) -> R {
     let Some(t) = target else { return Ok(Value::Undefined) };
     let base = base_url(acc, acc.main());
     let Ok(url) = Url::parse_with_base(href, Some(&base)) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };
-    let mut cur = parent_of(&t);
-    let mut descendant = false;
-    while let Some((p, _)) = cur {
-        if Rc::ptr_eq(&p, acc) {
-            descendant = true;
-            break;
-        }
-        cur = parent_of(&p);
+    if !Source::of(acc).may_navigate(&t) {
+        return crate::sandbox::refuse_navigation(vm);
     }
-    // A top-level window this page opened, and the opener of the accessor's top-level
-    // window, may be navigated too (HTML §7.4.2.2: without sandboxing, a top-level
-    // traversable may be navigated by any window familiar with it).
-    let popup_or_opener = parent_of(&t).is_none()
-        && (t.frames.borrow().nav.auxiliary.get()
-            || crate::auxiliary::opener_of(&top_of(acc)).is_some_and(|o| Rc::ptr_eq(&o, &t)));
-    if !descendant && !popup_or_opener {
+    if !reachable(acc, &t) {
         acc.console.borrow_mut().push(format!(
             "navigation of a cross-origin window that isn't a descendant was blocked ({})",
             url.href()
@@ -703,6 +764,11 @@ fn start_navigation(
     if t.frames.borrow().destroyed {
         return;
     }
+    // Step 3. (The APIs that throw for this have checked it already.)
+    if !Source::of(source).may_navigate(t) {
+        source.console.borrow_mut().push(format!("the sandbox blocked a navigation to {}", url.href()));
+        return;
+    }
     // "auto" becomes "replace" while the document isn't completely loaded, and for its own
     // URL (§7.4.2.2 steps 11 and 13).
     let replace = replace
@@ -733,7 +799,8 @@ fn start_navigation(
             if std::ptr::eq(source, &*p) {
                 crate::perf::container_navigation(&p, container);
             }
-            p.tasks.borrow_mut().push_back(Task::Navigate(container, for_client(target), handling))
+            let sandbox = crate::sandbox::creation_flags(&p, container);
+            p.tasks.borrow_mut().push_back(Task::Navigate(container, for_client(target), handling, sandbox))
         }
         None if t.frames.borrow().nav.auxiliary.get() => {
             let target = navigation_target(vm, source, url);
@@ -755,6 +822,7 @@ pub fn stop_loading(vm: &mut Vm, h: &Rc<Host>) {
     h.tasks.borrow_mut().retain(|t| !matches!(t, Task::NavigateTop(..)));
     if let Some((p, container)) = parent_of(h) {
         p.tasks.borrow_mut().retain(|t| !matches!(t, Task::Navigate(c, ..) if *c == container));
+        crate::loader::wake(&p);
     }
     abort_document(vm, h);
 }
@@ -781,10 +849,12 @@ pub fn reload(vm: &Vm, source: &Host, target: &Rc<Host>) {
     target.frames.borrow().nav.reloading.set(true);
     let snapshot = target.frames.borrow().blob_document.clone();
     if let (Some((parent, container)), Some((url, document))) = (parent_of(target), snapshot) {
+        let sandbox = crate::sandbox::creation_flags(&parent, container);
         parent.tasks.borrow_mut().push_back(Task::Navigate(
             container,
             NavTarget::Blob { url, document: Some(document) },
             crate::history::Handling::Replace,
+            sandbox,
         ));
     } else {
         navigate_with(vm, source, target, target.url.borrow().clone(), true, true);
@@ -817,24 +887,26 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
         }));
     }
     if url.scheme() != "blob" {
-        return NavTarget::Url(url);
+        return NavTarget::Url(url, Initiator::of(source));
     }
     let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin)| {
         let (bytes, content_type, _) = crate::blob::blob_data(vm, &entry)?;
-        Some(BlobDocument { bytes: bytes.into(), content_type, origin })
+        let initiator = Initiator::of(source).with_origin(origin);
+        Some(BlobDocument { bytes: bytes.into(), content_type, initiator })
     });
     NavTarget::Blob { url, document }
 }
 
+/// A document that is shown from memory: a blob URL's or a `srcdoc` attribute's.
 #[derive(Clone, Debug)]
 pub struct BlobDocument {
     bytes: std::sync::Arc<[u8]>,
     content_type: String,
-    origin: FrameOrigin,
+    initiator: Initiator,
 }
 
-/// HTML §7.3.2: resolve an existing target navigable. Auxiliary contexts and
-/// sandbox/user-activation navigation rules are still separate unfinished work.
+/// The window `name` stands for as the target of window `source`'s hyperlink or form, if it
+/// is there and `source` may navigate it (HTML §7.3.1.7).
 pub(crate) fn existing_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>> {
     let target = match name.to_ascii_lowercase().as_str() {
         "" | "_self" => Some(source.clone()),
@@ -843,16 +915,7 @@ pub(crate) fn existing_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>>
         "_blank" => None,
         _ => family(source).into_iter().find(|host| host.misc_str("window.name") == name),
     }?;
-    // Do not expand cross-origin navigation privileges while sandbox/navigation
-    // authorization is incomplete. Same-origin and descendant targets are safe.
-    let mut ancestor = Some(target.clone());
-    while let Some(host) = ancestor {
-        if Rc::ptr_eq(&host, source) {
-            return Some(target);
-        }
-        ancestor = parent_of(&host).map(|(parent, _)| parent);
-    }
-    same_origin(source, &target).then_some(target)
+    (Source::of(source).may_navigate(&target) && reachable(source, &target)).then_some(target)
 }
 
 /// HTML §4.10.21.3 "plan to navigate": a second submission of this form
@@ -934,17 +997,22 @@ pub fn submit_now(
             site_for_cookies: None,
         }))
     } else {
-        NavTarget::Url(submission.url)
+        NavTarget::Url(submission.url, Initiator::of(source))
     };
     let realm = parent.frames.borrow().realm;
-    vm.try_in_realm(realm, |vm| navigate_now(vm, &parent, container, request, crate::history::Handling::Push))
-        .unwrap_or(Ok(()))
+    let sandbox = crate::sandbox::creation_flags(&parent, container);
+    vm.try_in_realm(realm, |vm| {
+        navigate_now(vm, &parent, container, request, crate::history::Handling::Push, sandbox)
+    })
+    .unwrap_or(Ok(()))
 }
 
 /// What a frame navigates to.
 #[derive(Debug)]
 pub enum NavTarget {
-    Url(Url),
+    /// Any other URL, with who asked for it.
+    Url(Url, Initiator),
+    /// An iframe's `srcdoc` attribute.
     Srcdoc(String),
     Request(Box<crate::net::HttpRequest>),
     Blob {
@@ -961,6 +1029,23 @@ impl NavTarget {
         match self {
             NavTarget::ForClient(t, reply) => (*t, Some(reply)),
             t => (t, None),
+        }
+    }
+
+    /// What a reload of the document in a frame of `h` shows again without a fetch: a blob
+    /// URL's or a `srcdoc` attribute's document (HTML §7.4.1.1, a document state's resource).
+    pub(crate) fn snapshot(&self, h: &Host) -> Option<(Url, BlobDocument)> {
+        match self {
+            NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
+            NavTarget::Srcdoc(s) => {
+                let document = BlobDocument {
+                    bytes: s.as_bytes().into(),
+                    content_type: "text/html;charset=UTF-8".into(),
+                    initiator: Initiator::of(h),
+                };
+                Some((Url::parse("about:srcdoc").ok()?, document))
+            }
+            _ => None,
         }
     }
 }
@@ -1079,7 +1164,7 @@ pub fn length_getter(vm: &mut Vm, _c: NativeCall) -> R {
 pub fn frame_element_getter(vm: &mut Vm, _c: NativeCall) -> R {
     let h = host(vm)?;
     match parent_of(&h) {
-        Some((p, container)) if same_origin(&h, &p) => {
+        Some((p, container)) if same_origin_domain(&h, &p) => {
             let realm = p.frames.borrow().realm;
             vm.try_in_realm(realm, |vm| wrap(vm, &p, NodeRef { doc: p.main(), id: container }))
                 .unwrap_or(Ok(Value::Null))
@@ -1128,6 +1213,26 @@ pub fn child_names(h: &Host) -> Vec<String> {
     children(h).into_iter().map(|(_, k)| k.misc_str("window.name")).filter(|n| !n.is_empty()).collect()
 }
 
+/// HTML §7.1.1 "same origin-domain": whether code of one window may reach into the other
+/// (their documents' origins, and the domains `document.domain` gave them).
+pub fn same_origin_domain(a: &Host, b: &Host) -> bool {
+    if std::ptr::eq(a, b) {
+        return true;
+    }
+    let (a, b) = (a.frames.borrow(), b.frames.borrow());
+    let (da, db) = (a.domain.borrow(), b.domain.borrow());
+    match (&a.origin, &b.origin, &*da, &*db) {
+        (
+            FrameOrigin::Tuple(Origin::Tuple(x, ..)),
+            FrameOrigin::Tuple(Origin::Tuple(y, ..)),
+            Some(dx),
+            Some(dy),
+        ) => x == y && dx == dy,
+        (x, y, None, None) => x.same(y),
+        _ => false,
+    }
+}
+
 /// Swap a frame window's document with `doc` (an embedder lends documents to the windows
 /// while scripts run, and takes them back for layout).
 pub fn swap_document(h: &Host, doc: &mut Document) {
@@ -1173,7 +1278,7 @@ pub fn content_document(vm: &mut Vm, c: NativeCall) -> R {
         return Ok(Value::Null);
     }
     match child_of(&h, n.id) {
-        Some(k) if same_origin(&h, &k) => {
+        Some(k) if same_origin_domain(&h, &k) => {
             let realm = k.frames.borrow().realm;
             vm.try_in_realm(realm, |vm| wrap(vm, &k, NodeRef { doc: k.main(), id: Document::ROOT }))
                 .unwrap_or(Ok(Value::Null))
@@ -1191,7 +1296,7 @@ pub fn get_svg_document(vm: &mut Vm, c: NativeCall) -> R {
         return Ok(Value::Null);
     }
     match child_of(&h, n.id) {
-        Some(k) if same_origin(&h, &k) => {
+        Some(k) if same_origin_domain(&h, &k) => {
             let svg = k.doc_types.borrow().get(k.main() as usize).is_some_and(|t| t == "image/svg+xml");
             if !svg {
                 return Ok(Value::Null);
@@ -1352,14 +1457,23 @@ impl Embedder for FrameEmbedder {
 
 /// A new window shown in `nav`, with a new realm: for `container` in `parent`'s document,
 /// or, with no container, a top-level window `parent`'s page opened (an auxiliary one).
+/// `sandbox`: the document's sandboxing flags but for its policies' (HTML §7.1.5); an
+/// opaque origin of its own can be one of them.
 pub(crate) fn create_host(
     vm: &mut Vm,
     parent: &Rc<Host>,
     container: Option<NodeId>,
     nav: Rc<Nav>,
     url: Url,
-    origin: FrameOrigin,
+    initiator: Initiator,
+    sandbox: crate::sandbox::Flags,
 ) -> Option<Rc<Host>> {
+    let sandbox = sandbox | initiator.policies.sandbox;
+    let Initiator { origin, domain, policies } = if sandbox & crate::sandbox::ORIGIN != 0 {
+        initiator.with_origin(FrameOrigin::opaque())
+    } else {
+        initiator
+    };
     let (family, popups, depth) = {
         let f = parent.frames.borrow();
         (f.family.clone(), f.popups.clone(), if container.is_some() { f.depth + 1 } else { 0 })
@@ -1403,6 +1517,8 @@ pub(crate) fn create_host(
         let mut f = child.frames.borrow_mut();
         f.realm = realm;
         f.origin = origin;
+        f.domain = domain;
+        f.sandbox = sandbox;
         f.nav = nav.clone();
         f.parent = container.map(|c| (Rc::downgrade(parent), c));
         f.family = family.clone();
@@ -1410,14 +1526,7 @@ pub(crate) fn create_host(
         f.depth = depth;
         f.nested = page.frames.borrow().nested;
     }
-    // HTML §7.1.7: a document without a response of its own from the network (about:, data:,
-    // blob:) has its creator's policy container.
-    let inherited = if matches!(child.url.borrow().scheme(), "about" | "blob" | "data") {
-        parent.integrity_policies.borrow().clone()
-    } else {
-        Default::default()
-    };
-    crate::integrity_policy::set(&child, inherited);
+    crate::integrity_policy::set(&child, policies);
     crate::ce::window_created(&child);
     *nav.active.borrow_mut() = Rc::downgrade(&child);
     family.borrow_mut().push(Rc::downgrade(&child));
@@ -1454,7 +1563,10 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
     }
     let url = Url::parse("about:blank").expect("about:blank parses");
     let nav = Nav::new();
-    let Some(child) = create_host(vm, h, Some(container), nav.clone(), url, origin(h)) else { return Ok(()) };
+    let sandbox = crate::sandbox::creation_flags(h, container);
+    let Some(child) = create_host(vm, h, Some(container), nav.clone(), url, Initiator::of(h), sandbox) else {
+        return Ok(());
+    };
     child.frames.borrow_mut().initial_blank = true;
     // HTML §7.3.1.3 "create a new browsing context": the referrer is the creator's URL.
     child.set_misc_str("document.referrer", &h.url.borrow().href());
@@ -1478,9 +1590,8 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
     let target = match info {
         (Some(s), _) => Some(NavTarget::Srcdoc(s)),
         (None, Some(src)) if !src.trim().is_empty() => {
-            let base = base_url(h, h.main());
-            match Url::parse_with_base(src.trim(), Some(&base)) {
-                Ok(u) if u.href() != "about:blank" => Some(navigation_target(vm, h, u)),
+            match crate::host::encoding_parse_url(h, h.main(), src.trim()) {
+                Some(u) if u.href() != "about:blank" => Some(navigation_target(vm, h, u)),
                 _ => None,
             }
         }
@@ -1489,15 +1600,21 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
     match target {
         Some(t) => {
             crate::perf::container_navigation(h, container);
-            h.tasks.borrow_mut().push_back(Task::Navigate(container, t, crate::history::Handling::Push))
+            h.tasks.borrow_mut().push_back(Task::Navigate(
+                container,
+                t,
+                crate::history::Handling::Push,
+                crate::sandbox::creation_flags(h, container),
+            ))
         }
         // "If url matches about:blank and initialInsertion is true, run the iframe load
         // event steps"; later changes navigate to about:blank.
         None if initial => load_event(vm, h, container),
         None => h.tasks.borrow_mut().push_back(Task::Navigate(
             container,
-            NavTarget::Url(Url::parse("about:blank").expect("about:blank parses")),
+            NavTarget::Url(Url::parse("about:blank").expect("about:blank parses"), Initiator::of(h)),
             crate::history::Handling::Push,
+            crate::sandbox::creation_flags(h, container),
         )),
     }
     Ok(())
@@ -1616,21 +1733,21 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
 
 /// Run a frame navigation task: fetch the document, make a new window for it in place of
 /// the frame's current one, parse it (running its scripts), and fire the load events.
+/// `sandbox`: the frame's sandboxing flags when the navigation was asked for.
 pub fn navigate_now(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
     target: NavTarget,
     handling: crate::history::Handling,
+    sandbox: crate::sandbox::Flags,
 ) -> JsResult<()> {
     if child_of(h, container).is_none() {
+        crate::loader::wake(h);
         return Ok(());
     }
     let (target, reply) = target.split();
-    let snapshot = match &target {
-        NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
-        _ => None,
-    };
+    let snapshot = target.snapshot(h);
     let destination = if with_doc_quiet(h, |d| d.is_html(container, "frame")).unwrap_or(false) {
         "frame"
     } else {
@@ -1639,45 +1756,60 @@ pub fn navigate_now(
     // The new document's time origin is now, as its navigation starts.
     crate::perf::begin_navigation(h);
     let url = match &target {
-        NavTarget::Url(u) => Some(u.clone()),
+        NavTarget::Url(u, _) => Some(u.clone()),
         NavTarget::Request(r) => Some(r.url.clone()),
         _ => None,
     };
     crate::perf::begin_frame_navigation(h, container, url.as_ref(), destination);
-    let (document, controller) = load(vm, h, target, destination);
-    let shown = install_document(vm, h, container, document, snapshot, controller, handling);
+    let Some((document, controller)) = load(vm, h, target, destination, sandbox) else {
+        // No load event comes to report the fetch (Resource Timing §4.3).
+        crate::perf::frame_load_fallback(vm, h, container);
+        crate::loader::wake(h);
+        return Ok(());
+    };
+    let shown = install_document(vm, h, container, document, snapshot, controller, handling, sandbox);
     if let (Some(reply), Some(w)) = (reply, shown) {
         reply.finish(&w);
     }
     Ok(())
 }
 
-/// Show a fetched document in the frame of `container` (the embedder's own frame
-/// navigations use this too): a new window replaces the frame's current one, the document is
+/// Show a document that the embedder fetched in the frame of `container` (`policies`: its
+/// response's `integrity_policy::headers`): a new window replaces the frame's current one, the document is
 /// parsed with its scripts, and the load events fire. Returns the new window.
+#[allow(clippy::too_many_arguments)]
 pub fn install(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
     url: Url,
     content_type: &str,
+    policies: Vec<(String, String)>,
     body: Vec<u8>,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
+    let initiator = if url.scheme() == "about" {
+        Initiator::of(h)
+    } else {
+        let policies = Rc::new(crate::integrity_policy::Policies::from_headers(&policies));
+        Initiator { policies, ..Initiator::own(origin) }
+    };
+    let headers = FromHeaders { policies, ..Default::default() };
     install_document(
         vm,
         h,
         container,
-        (url, content_type.to_string(), body, origin, FromHeaders::default()),
+        (url, content_type.to_string(), body, initiator, headers),
         None,
         None,
         crate::history::Handling::Push,
+        crate::sandbox::creation_flags(h, container),
     )
 }
 
-/// A document to show: its URL, Content-Type, bytes, origin, and the referrer policy of
-/// its response's Referrer-Policy header (its policy container's, until a `<meta>`).
-pub(crate) type LoadedDocument = (Url, String, Vec<u8>, FrameOrigin, FromHeaders);
+/// A document to show: its URL, Content-Type, bytes, origin and policies, and what else its
+/// response's headers say.
+pub(crate) type LoadedDocument = (Url, String, Vec<u8>, Initiator, FromHeaders);
 
 /// What a document's response headers say about it.
 #[derive(Default)]
@@ -1708,14 +1840,16 @@ impl FromHeaders {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn install_document(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
-    (url, content_type, body, origin, headers): LoadedDocument,
+    (url, content_type, body, initiator, headers): LoadedDocument,
     snapshot: Option<(Url, BlobDocument)>,
     controller: Controller,
     handling: crate::history::Handling,
+    sandbox: crate::sandbox::Flags,
 ) -> Option<Rc<Host>> {
     let nav = h.frames.borrow().children.iter().find(|c| c.container == container).map(|c| c.nav.clone())?;
     let content_type = content_type.to_ascii_lowercase();
@@ -1725,11 +1859,14 @@ fn install_document(
         _ if nav.reloading.replace(false) => "reload",
         _ => "navigate",
     };
-    let child = create_host(vm, h, Some(container), nav, url, origin)?;
+    let child = create_host(vm, h, Some(container), nav, url, initiator, sandbox)?;
     crate::perf::adopt_navigation(h, &child, kind);
     headers.apply(&child);
     if let Some((worker, client_id)) = controller {
         crate::service_worker::set_initial_controller(&child, worker, client_id);
+    }
+    if child.url.borrow().href_without_fragment() == "about:srcdoc" {
+        crate::service_worker::inherit_controller(h, &child);
     }
     crate::service_worker::document_created(&child);
     child.frames.borrow_mut().blob_document = snapshot;
@@ -1767,8 +1904,12 @@ fn install_document(
     Some(child)
 }
 
-/// Whether a child navigable's document is still loading (it delays its parent's load event).
+/// Whether a child navigable's document is still loading, or its navigation has yet to start
+/// (it delays its parent's load event).
 pub(crate) fn loading_children(h: &Host) -> bool {
+    if h.tasks.borrow().iter().any(|t| matches!(t, Task::Navigate(..))) {
+        return true;
+    }
     h.frames.borrow().children.iter().any(|c| c.host.loading.container_waiting.get())
 }
 
@@ -1900,48 +2041,60 @@ pub fn origin_for(h: &Host, url: &Url) -> FrameOrigin {
 /// (if one did) and the client id reserved for it.
 pub(crate) type Controller = Option<(Option<u64>, String)>;
 
-/// Fetch a frame's document: (URL, content type, body, origin), and its controller.
+/// The origin of an error page's document: its own.
+fn failed() -> Initiator {
+    Initiator::own(FrameOrigin::opaque())
+}
+
+/// Fetch a frame's document, whose sandboxing flags (but for its policies') are `sandbox`:
+/// the document, and its controller. None: the response makes no document, and the navigable
+/// keeps the one it has.
 pub(crate) fn load(
     vm: &mut Vm,
     h: &Host,
     target: NavTarget,
     destination: &str,
-) -> (LoadedDocument, Controller) {
+    sandbox: crate::sandbox::Flags,
+) -> Option<(LoadedDocument, Controller)> {
     let html = "text/html".to_string();
     let doc = match target {
-        NavTarget::ForClient(t, _) => return load(vm, h, *t, destination),
+        NavTarget::ForClient(t, _) => return load(vm, h, *t, destination, sandbox),
         NavTarget::Blob { url, document: Some(document) } => {
-            (url, document.content_type, document.bytes.to_vec(), document.origin, FromHeaders::default())
+            (url, document.content_type, document.bytes.to_vec(), document.initiator, FromHeaders::default())
         }
-        NavTarget::Blob { url, document: None } => {
-            (url, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default())
-        }
+        NavTarget::Blob { url, document: None } => (url, html, Vec::new(), failed(), FromHeaders::default()),
         NavTarget::Srcdoc(s) => (
             Url::parse("about:srcdoc").expect("about:srcdoc parses"),
             "text/html;charset=UTF-8".into(),
             s.into_bytes(),
-            origin(h),
+            Initiator::of(h),
             FromHeaders::default(),
         ),
-        NavTarget::Url(u) if u.scheme() == "about" => {
-            (u, html, Vec::new(), origin(h), FromHeaders::default())
+        // Only a srcdoc attribute makes an about:srcdoc document.
+        NavTarget::Url(u, _) if u.scheme() == "about" && u.pathname() == "srcdoc" => {
+            (u, html, Vec::new(), failed(), FromHeaders::default())
         }
-        NavTarget::Url(u) if u.scheme() == "javascript" => {
+        NavTarget::Url(u, initiator) if u.scheme() == "about" => {
+            (u, html, Vec::new(), initiator, FromHeaders::default())
+        }
+        NavTarget::Url(u, initiator) if u.scheme() == "javascript" => {
             // javascript: URLs in frames aren't run yet; the frame shows an empty document.
             log::debug!("javascript: URL in a frame not run");
             (
                 Url::parse("about:blank").expect("about:blank parses"),
                 html,
                 Vec::new(),
-                origin(h),
+                initiator,
                 FromHeaders::default(),
             )
         }
-        NavTarget::Url(u) if u.scheme() == "data" => match data_url(&u) {
-            Some((ty, body)) => (u, ty, body, FrameOrigin::opaque(), FromHeaders::default()),
-            None => (u, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default()),
+        NavTarget::Url(u, initiator) if u.scheme() == "data" => match data_url(&u) {
+            Some((ty, body)) => {
+                (u, ty, body, initiator.with_origin(FrameOrigin::opaque()), FromHeaders::default())
+            }
+            None => (u, html, Vec::new(), failed(), FromHeaders::default()),
         },
-        NavTarget::Url(u) => {
+        NavTarget::Url(u, _) => {
             let req = crate::net::HttpRequest {
                 method: "GET".into(),
                 url: u.clone(),
@@ -1956,11 +2109,11 @@ pub(crate) fn load(
                 keepalive: false,
                 site_for_cookies: None,
             };
-            return load_request(vm, h, req, destination);
+            return load_request(vm, h, req, destination, sandbox);
         }
-        NavTarget::Request(req) => return load_request(vm, h, *req, destination),
+        NavTarget::Request(req) => return load_request(vm, h, *req, destination, sandbox),
     };
-    (doc, None)
+    Some((doc, None))
 }
 
 fn load_request(
@@ -1968,7 +2121,8 @@ fn load_request(
     h: &Host,
     mut req: crate::net::HttpRequest,
     destination: &str,
-) -> (LoadedDocument, Controller) {
+    sandbox: crate::sandbox::Flags,
+) -> Option<(LoadedDocument, Controller)> {
     use crate::service_worker::FetchOutcome;
     let html = "text/html".to_string();
     // A top-level navigation is its own site for cookies; a frame's is its parent's top.
@@ -2000,12 +2154,18 @@ fn load_request(
         // The Sec-Fetch-* headers are the network's (forbidden request headers): a
         // FetchEvent's request doesn't have them.
         offered.headers.retain(|(k, _)| !k.to_ascii_lowercase().starts_with("sec-fetch-"));
-        let outcome = crate::service_worker::handle_navigation(
-            &h.embedder.storage_partition(),
-            &offered,
-            destination,
-            reserved.clone(),
-        );
+        // A frame sandboxed into an opaque origin has a storage key of its own, which no
+        // registration has.
+        let outcome = if sandbox & crate::sandbox::ORIGIN != 0 {
+            None
+        } else {
+            crate::service_worker::handle_navigation(
+                &h.embedder.storage_partition(),
+                &offered,
+                destination,
+                reserved.clone(),
+            )
+        };
         let kept = reserved.clone().map(|id| (None, id));
         break match outcome {
             Some((_, client, FetchOutcome::Respond(r, Some(ty)))) if ty == "opaqueredirect" => {
@@ -2058,12 +2218,27 @@ fn load_request(
             None => (crate::net::fetch_now_navigate(vm, h, req), kept),
         };
     };
-    // A navigation that ends up at another origin doesn't make the worker's client there.
+    // A navigation that ends up at another origin (one that the response's policies made
+    // opaque too) doesn't make the worker's client there.
     let controller = match &result {
-        Ok(r) if r.url.origin() == u.origin() => controller,
+        Ok(r)
+            if r.url.origin() == u.origin()
+                && crate::sandbox::csp_flags(&r.headers) & crate::sandbox::ORIGIN == 0 =>
+        {
+            controller
+        }
         _ => None,
     };
     let doc = match result {
+        // HTML §7.4.5 "attempt to populate the history entry's document" step 5: a response
+        // without content, or a download, ends the navigation.
+        Ok(r) if matches!(r.status, 204 | 205) => return None,
+        Ok(r) if is_attachment(&r.headers) => {
+            let blocked = sandbox & crate::sandbox::DOWNLOADS != 0;
+            let why = if blocked { "the sandbox blocked it" } else { "windows can't start one yet" };
+            h.console.borrow_mut().push(format!("{} is a download ({why})", r.url.href()));
+            return None;
+        }
         Ok(r) => {
             let ty = r
                 .headers
@@ -2071,7 +2246,11 @@ fn load_request(
                 .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
                 .map(|(_, v)| v.to_ascii_lowercase())
                 .unwrap_or_else(|| html.clone());
-            let origin = if r.url.scheme() == "blob" { origin(h) } else { FrameOrigin::of_url(&r.url) };
+            let policies = crate::integrity_policy::headers(&r.headers);
+            let initiator = Initiator {
+                policies: Rc::new(crate::integrity_policy::Policies::from_headers(&policies)),
+                ..Initiator::own(FrameOrigin::of_url(&r.url))
+            };
             let refresh: Vec<&str> = r
                 .headers
                 .iter()
@@ -2081,7 +2260,7 @@ fn load_request(
             let headers = FromHeaders {
                 referrer_policy: crate::worker::referrer_policy_header(&r.headers),
                 refresh: (!refresh.is_empty()).then(|| refresh.join(", ")),
-                policies: crate::integrity_policy::headers(&r.headers),
+                policies,
                 referrer: referrer.and_then(|(source, policy)| {
                     bb_url::referrer::determine(
                         &source,
@@ -2090,14 +2269,22 @@ fn load_request(
                     )
                 }),
             };
-            (r.url, ty, r.body, origin, headers)
+            (r.url, ty, r.body, initiator, headers)
         }
         Err(e) => {
             log::debug!("frame {}: {e}", u.href());
-            (u, html, Vec::new(), FrameOrigin::opaque(), FromHeaders::default())
+            (u, html, Vec::new(), failed(), FromHeaders::default())
         }
     };
-    (doc, controller)
+    Some((doc, controller))
+}
+
+/// Whether a response's `Content-Disposition` makes it a download (RFC 6266 §4.2: any type
+/// but `inline`).
+pub(crate) fn is_attachment(headers: &[(String, String)]) -> bool {
+    let value = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-disposition"));
+    let ty = value.map(|(_, v)| v.split(';').next().unwrap_or("").trim());
+    ty.is_some_and(|t| !t.is_empty() && !t.contains('=') && !t.eq_ignore_ascii_case("inline"))
 }
 
 /// Fetch §4.2 "data: URL processor": (MIME type, body).

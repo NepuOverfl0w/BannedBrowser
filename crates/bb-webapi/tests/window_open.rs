@@ -257,7 +257,7 @@ fn the_embedder_places_windows_and_blocks_popups_without_activation() {
     // A trusted mousedown gives the window transient activation; one popup consumes it.
     w.dispatch_ui(bb_webapi::class::C::MouseEvent, "mousedown", None, true, true, &[]);
     assert_eq!(eval(&mut w, "[open('titled.html'), open('popup.html')].map(String).join(' ')"), "null null");
-    let shown: Vec<String> = w.host.pending_popups.borrow().iter().map(Url::href).collect();
+    let shown: Vec<String> = w.host.pending_popups.borrow().iter().map(|(u, _)| u.href()).collect();
     assert_eq!(shown, ["https://example.test/titled.html"]);
     assert_eq!(
         *pages.asked.borrow(),

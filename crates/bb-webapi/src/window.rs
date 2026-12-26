@@ -104,7 +104,9 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     op(vm, g, "alert", 0, |vm, c| {
         let m = if c.args.is_empty() { String::new() } else { rstr(vm, &c.arg(0))? };
         let h = host(vm)?;
-        h.console.borrow_mut().push(format!("[alert] {m}"));
+        if simple_dialogs(&h) {
+            h.console.borrow_mut().push(format!("[alert] {m}"));
+        }
         Ok(Value::Undefined)
     });
     op(vm, g, "confirm", 0, |_, _| Ok(Value::Bool(false)));
@@ -499,8 +501,7 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef, on: ObjRef) {
         "isSecureContext",
         |vm, _| {
             let h = host(vm)?;
-            let s = h.url.borrow().scheme().to_string();
-            Ok(Value::Bool(matches!(s.as_str(), "https" | "file" | "about")))
+            Ok(Value::Bool(crate::service_worker::secure_context(&h)))
         },
         None,
     );
@@ -665,6 +666,13 @@ fn install_factories(vm: &mut Vm, g: ObjRef) {
     }
 }
 
+/// Whether window `h` can show simple dialogs (HTML §8.9.1 "cannot show simple dialogs",
+/// negated): not from a sandbox without `allow-modals`, nor from a frame of another origin.
+fn simple_dialogs(h: &std::rc::Rc<Host>) -> bool {
+    !crate::sandbox::has(h, crate::sandbox::MODALS)
+        && crate::frames::same_origin_domain(h, &crate::frames::top_of(h))
+}
+
 fn viewport(vm: &mut Vm, i: usize) -> R {
     let h = host(vm)?;
     let (w, ht) = h.embedder.viewport();
@@ -775,6 +783,20 @@ fn url_part(vm: &mut Vm, part: &str) -> R {
     Ok(js(&s))
 }
 
+/// A Location member's `this`. HTML §7.2.4: code that kept the object can use it only while
+/// it is same origin-domain with its document (`document.domain` can change that).
+fn this_location(vm: &mut Vm, c: &NativeCall) -> JsResult<()> {
+    this_of(vm, &c.this, C::Location)?;
+    if vm.caller_realm != vm.cur_realm {
+        let h = host(vm)?;
+        let caller = vm.realm_host::<Host>(vm.caller_realm);
+        if caller.is_some_and(|w| !crate::frames::same_origin_domain(&w, &h)) {
+            throw(vm, "SecurityError", "the location of another origin's document")?;
+        }
+    }
+    Ok(())
+}
+
 /// Ask the embedder to navigate (HTML §7.4.2 "navigate"), resolving `to` first.
 fn navigate(vm: &mut Vm, to: &str) -> R {
     navigate_location(vm, to, false)
@@ -786,6 +808,9 @@ fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
     let h = host(vm)?;
     let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
     match crate::host::encoding_parse_url(&source, source.main(), to).ok_or(()) {
+        Ok(_) if !crate::sandbox::Source::of(&source).may_navigate(&h) => {
+            crate::sandbox::refuse_navigation(vm)
+        }
         Ok(u) => {
             crate::frames::navigate_with(vm, &source, &h, u, replace, false);
             Ok(Value::Undefined)
@@ -798,12 +823,12 @@ fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
 /// navigate to it.
 /// A Location getter: `this` must be a Location ([LegacyUnforgeable] members still check).
 fn location_get(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
-    this_of(vm, &c.this, C::Location)?;
+    this_location(vm, c)?;
     url_part(vm, part)
 }
 
 fn set_location_part(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
-    this_of(vm, &c.this, C::Location)?;
+    this_location(vm, c)?;
     let value = rstr(vm, &c.arg(0))?;
     let h = host(vm)?;
     let current = h.url.borrow().clone();
@@ -832,6 +857,11 @@ fn set_location_part(vm: &mut Vm, c: &NativeCall, part: &str) -> R {
         "search" => copy.set_search(&value),
         _ => {
             copy.set_hash(&value);
+            // Its fragment was the empty string before the value was parsed into it. (A URL
+            // without a fragment stays one, as in other browsers.)
+            if copy.fragment().is_none() && current.fragment().is_some() {
+                copy.set_fragment(Some(""));
+            }
             // "If copyURL's fragment is this's url's fragment, then return."
             if copy.fragment() == current.fragment() {
                 return Ok(Value::Undefined);
@@ -869,7 +899,7 @@ fn unforgeable(vm: &mut Vm, loc: ObjRef) {
 /// ancestors, nearest first, fixed when the Location was made. From a frame whose
 /// container had `referrerpolicy="no-referrer"` up, they read "null".
 fn ancestor_origins(vm: &mut Vm, c: NativeCall) -> R {
-    this_of(vm, &c.this, C::Location)?;
+    this_location(vm, &c)?;
     let h = host(vm)?;
     if let Some(o) = h.misc.borrow().get("ancestorOrigins").copied() {
         return Ok(Value::Object(o));
@@ -960,27 +990,30 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
         "href",
         |vm, c| location_get(vm, &c, "href"),
         Some(|vm, c| {
-            this_of(vm, &c.this, C::Location)?;
+            this_location(vm, &c)?;
             let to = rstr(vm, &c.arg(0))?;
             navigate(vm, &to)
         }),
     );
     op(vm, loc, "assign", 1, |vm, c| {
         crate::idl::require(vm, &c, 1)?;
-        this_of(vm, &c.this, C::Location)?;
+        this_location(vm, &c)?;
         let to = rstr(vm, &c.arg(0))?;
         navigate(vm, &to)
     });
     op(vm, loc, "replace", 1, |vm, c| {
         crate::idl::require(vm, &c, 1)?;
-        this_of(vm, &c.this, C::Location)?;
+        this_location(vm, &c)?;
         let to = rstr(vm, &c.arg(0))?;
         navigate_location(vm, &to, true)
     });
     op(vm, loc, "reload", 0, |vm, c| {
-        this_of(vm, &c.this, C::Location)?;
+        this_location(vm, &c)?;
         let h = host(vm)?;
         let source = vm.realm_host::<Host>(vm.caller_realm).unwrap_or_else(|| h.clone());
+        if !crate::sandbox::Source::of(&source).may_navigate(&h) {
+            return crate::sandbox::refuse_navigation(vm);
+        }
         crate::frames::reload(vm, &source, &h);
         Ok(Value::Undefined)
     });

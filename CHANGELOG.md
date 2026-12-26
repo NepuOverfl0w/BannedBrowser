@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/browsers/sandboxing/`, `content-security-policy/sandbox/`,
+  `html/browsers/origin/relaxing-the-same-origin-restriction/` and
+  `html/semantics/embedded-content/the-iframe-element/`; `bb-webapi`'s `sandbox` test and
+  `bb-engine`'s `frames` test cover sandboxed frames, popups, links and forms.
 - WPT now covers `html/browsers/origin/api/` and `content-security-policy/nonce-hiding/`;
   `bb-webapi`'s `origin` test covers origins, SVG and MathML links, nonces and enumerated
   ARIA attributes, and `bb-css`'s `color` tests CSS Color 4 and 5's functions.
@@ -150,6 +154,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Sandboxing (HTML §7.1.5): the `sandbox` attribute of iframes, `iframe.sandbox` and
+  Content-Security-Policy's `sandbox` directive. Without the matching `allow-…` keyword, a
+  sandboxed document has an opaque origin (no storage, cookies or service workers), runs no
+  scripts, and can't submit forms, open popups, navigate the page around it, show dialogs or
+  start downloads. Popups and tabs it opens stay sandboxed unless
+  `allow-popups-to-escape-sandbox` is there.
+- `document.domain` (HTML §7.1.1.1): subdomains that both set it can script each other.
 - CSS Color 4 and 5: `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` with its colour
   spaces, relative colours (`rgb(from …)`), `color-mix()` and `contrast-color()`. Colours
   are painted in sRGB, and computed styles hold them as 8-bit sRGB.
@@ -1193,6 +1204,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A frame can't navigate the page around it on its own any more: it needs the user to have
+  just clicked or typed in it, the page's origin, or a sandbox that allows it.
+- A link that script clicks opens a window for `target=_blank` and unknown names.
+- A page's load event waits for frames whose navigation has yet to start.
+- Reloading a frame shows its `srcdoc` again, and going back to one does too.
+- A frame keeps its document when a response has no content (204, 205) or is an attachment.
+- An iframe's `src` is parsed with its document's encoding.
+- `isSecureContext` is false for `about:blank` and `srcdoc` documents of insecure pages, and
+  `localhost` is secure.
 - `performance.now()`, `timeOrigin` and the other high-resolution times move in steps of
   125 µs instead of 100 µs, which floats hold exactly: a worker's time origin could come out
   a fraction of a microsecond before its creator's `timeOrigin + now()`.

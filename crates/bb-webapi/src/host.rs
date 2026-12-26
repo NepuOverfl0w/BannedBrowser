@@ -298,8 +298,8 @@ pub enum Task {
     /// sender's navigable).
     Message(Value, Box<bb_js::vm::clone::Serialized>, String, Option<Rc<crate::frames::Nav>>),
     /// Navigate the frame of this container element of the window's document (HTML §7.4.2.2), with
-    /// its history handling.
-    Navigate(NodeId, crate::frames::NavTarget, crate::history::Handling),
+    /// its history handling and the frame's sandboxing flags.
+    Navigate(NodeId, crate::frames::NavTarget, crate::history::Handling, crate::sandbox::Flags),
     /// A planned form navigation, with a captured native entry-list encoding.
     Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
@@ -320,8 +320,9 @@ pub enum Task {
     NavigateTop(crate::frames::NavTarget, crate::history::Handling),
     /// HTML §7.3.1.6 "definitely close" this window's top-level traversable (window.close).
     Close,
-    /// Traverse this top-level traversable's history by a delta (HTML §7.4.6.1).
-    Traverse(i64),
+    /// Traverse this top-level traversable's history by a delta (HTML §7.4.6.1), for a
+    /// script (or the user).
+    Traverse(i64, Option<crate::sandbox::Source>),
     /// Fire a hashchange event at the window: (old URL, new URL).
     HashChange(String, String),
     /// A `storage` event for a change another window made.
@@ -402,6 +403,8 @@ pub enum CollKind {
     HtmlFor(NodeRef),
     /// HTMLLinkElement.sizes (HTML §4.2.4: DOMTokenList over `sizes`).
     Sizes(NodeRef),
+    /// The `sandbox` tokens of an iframe.
+    Sandbox(NodeRef),
     /// A labelable element's `labels` NodeList (HTML §4.10.4).
     Labels(NodeRef),
     /// HTMLElement.dataset.
@@ -527,7 +530,7 @@ pub struct Host {
     pub refresh: RefCell<Option<crate::refresh::Refresh>>,
     /// URLs the page's scripts asked the embedder to show in windows of its own
     /// (`Embedder::open_auxiliary` answered `Elsewhere`).
-    pub pending_popups: RefCell<Vec<Url>>,
+    pub pending_popups: RefCell<Vec<(Url, crate::sandbox::Flags)>>,
     /// Shared objects made once (e.g. the isTrusted getter), by name.
     pub misc: RefCell<HashMap<&'static str, ObjRef>>,
     /// The HTML streaming methods' parsers, by id (HTML §8.5.3).

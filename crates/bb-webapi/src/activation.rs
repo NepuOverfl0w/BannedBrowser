@@ -125,7 +125,8 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
         Changed,
         Submit(NodeId),
         Reset(NodeId),
-        Link(String),
+        /// Its target, its link types and whether it has a `download` attribute.
+        Link(String, String, bool),
         Label,
         Summary(NodeId),
         Nothing,
@@ -159,7 +160,11 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
                         .filter(|&x| d.is_html(x, "base"))
                         .find_map(|x| d.attr(x, "target"))
                 };
-                What::Link(d.attr(n, "target").or_else(base).unwrap_or("").to_string())
+                What::Link(
+                    d.attr(n, "target").or_else(base).unwrap_or("").to_string(),
+                    d.attr(n, "rel").unwrap_or("").to_string(),
+                    d.attr(n, "download").is_some(),
+                )
             }
             // HTML §4.10.4: for events targeted at interactive content descendants of the
             // label (or their descendants) the label does nothing.
@@ -200,14 +205,19 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
                 crate::forms::reset(vm, h, t.with(form))?;
             }
         }
-        What::Link(target) => {
-            // §4.6.4 "follow the hyperlink" in the window it targets, if there is one (a name
-            // no window has opens nothing yet): navigate it (§7.4.2.2), which does a fragment
-            // navigation at once.
+        What::Link(target, rel, download) => {
+            // §4.6.4 "follow the hyperlink". A fragment navigation is done at once.
+            // TODO(HTML §4.6.5): "download the hyperlink"; it is followed like any other,
+            // unless the sandboxed downloads browsing context flag stops the download.
             let window = crate::frames::doc_window(h, t.doc);
-            if let Some(w) = window.and_then(|w| crate::frames::existing_target(&w, &target)) {
+            if download && window.as_ref().is_some_and(|w| crate::sandbox::has(w, crate::sandbox::DOWNLOADS))
+            {
+                h.console.borrow_mut().push("the sandbox blocked a download".into());
+                return Ok(());
+            }
+            if let Some(w) = window {
                 if let Some(u) = crate::html::link_url(vm, h, t)?.0.filter(|u| u.scheme() != "javascript") {
-                    crate::frames::navigate(vm, h, &w, u);
+                    crate::auxiliary::follow_hyperlink(vm, &w, u, &target, &rel);
                 }
             }
         }

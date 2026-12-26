@@ -366,7 +366,8 @@ fn rendered_in(h: &Host, d: &bb_dom::Document, n: NodeId) -> bool {
 /// HTML §6.6.7 "flush autofocus candidates": process once a focusable candidate is
 /// available. An existing focus or fragment target consumes autofocus without stealing it.
 pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
-    if h.autofocus_processed.get() {
+    // §6.6.7 step 3: the sandboxed automatic features browsing context flag.
+    if h.autofocus_processed.get() || crate::sandbox::has(h, crate::sandbox::AUTOMATIC_FEATURES) {
         return Ok(());
     }
     let top = {

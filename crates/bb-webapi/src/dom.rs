@@ -1275,6 +1275,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+    attr(vm, proto, "domain", domain_get, Some(domain_set));
     for name in ["URL", "documentURI"] {
         attr(
             vm,
@@ -2392,4 +2393,67 @@ fn create_element_with_definitions(
         with_doc(vm, h, doc, |d| crate::ce::set_registry_in(h, d, n, registry))?;
     }
     wrap(vm, h, n)
+}
+
+// ---- document.domain (HTML §7.1.1.1) ----
+
+/// An origin's effective domain (HTML §7.1.1; None for an opaque origin).
+fn effective_domain(h: &Host) -> Option<String> {
+    let f = h.frames.borrow();
+    let domain = f.domain.borrow().clone();
+    match &f.origin {
+        crate::frames::FrameOrigin::Tuple(bb_url::Origin::Tuple(_, host, _)) => {
+            domain.or_else(|| Some(host.serialize()))
+        }
+        _ => None,
+    }
+}
+
+/// The domain getter. (Every document has its window's origin here.)
+fn domain_get(vm: &mut Vm, c: NativeCall) -> R {
+    let (h, _) = doc_this(vm, &c)?;
+    Ok(js(&effective_domain(&h).unwrap_or_default()))
+}
+
+/// The domain setter: documents of two hosts of a site that both set the same one can reach
+/// into each other (HTML §7.1.1 "same origin-domain").
+fn domain_set(vm: &mut Vm, c: NativeCall) -> R {
+    let value = rstr(vm, &c.arg(0))?;
+    let (h, n) = doc_this(vm, &c)?;
+    let refuse = |vm: &mut Vm, why: &str| crate::exception::throw(vm, "SecurityError", why);
+    if n.doc != h.main() || h.frames.borrow().destroyed {
+        return refuse(vm, "the document has no browsing context");
+    }
+    if crate::sandbox::has(&h, crate::sandbox::DOCUMENT_DOMAIN) {
+        return refuse(vm, "a sandboxed document can't set document.domain");
+    }
+    let Some(effective) = effective_domain(&h) else {
+        return refuse(vm, "the document's origin has no domain");
+    };
+    let Some(domain) = registrable_suffix(&h, &value, &effective) else {
+        return refuse(vm, &format!("'{value}' isn't '{effective}' or a parent domain of it"));
+    };
+    *h.frames.borrow().domain.borrow_mut() = Some(domain);
+    Ok(Value::Undefined)
+}
+
+/// HTML §7.1.1.1 "is a registrable domain suffix of or is equal to" host `original`: the host
+/// `input` parses to, if it is one.
+fn registrable_suffix(h: &Host, input: &str, original: &str) -> Option<String> {
+    if input.is_empty() || input.contains(['/', '\\', '?', '#', '@', ':']) && !input.starts_with('[') {
+        return None;
+    }
+    let suffix = bb_url::Url::parse(&format!("https://{input}/")).ok()?;
+    let host = suffix.hostname();
+    if host == original {
+        return Some(host);
+    }
+    // "If hostSuffix or originalHost is not a domain": an address has no parent domains.
+    let address = original.starts_with('[') || original.rsplit('.').next()?.parse::<u32>().is_ok();
+    if address || !original.strip_suffix(host.as_str())?.ends_with('.') {
+        return None;
+    }
+    // Neither a public suffix nor part of one: then the two have the same registrable domain.
+    let original = bb_url::Url::parse(&format!("https://{original}/")).ok()?;
+    h.embedder.same_site(&suffix, &original).then_some(host)
 }

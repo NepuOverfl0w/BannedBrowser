@@ -34,7 +34,8 @@ pub fn collection(vm: &mut Vm, h: &Host, kind: CollKind, cache: Option<(u8, u64)
         | CollKind::Blocking(_)
         | CollKind::RelList(_)
         | CollKind::HtmlFor(_)
-        | CollKind::Sizes(_) => C::DOMTokenList,
+        | CollKind::Sizes(_)
+        | CollKind::Sandbox(_) => C::DOMTokenList,
         CollKind::Dataset(_) => C::DOMStringMap,
         CollKind::InlineStyle(_) | CollKind::Computed(..) | CollKind::RuleStyle(_) => C::CSSStyleDeclaration,
         CollKind::Options(_) => C::HTMLOptionsCollection,
@@ -246,6 +247,7 @@ pub fn items(h: &Host, kind: &CollKind) -> Vec<NodeRef> {
         | CollKind::RelList(_)
         | CollKind::HtmlFor(_)
         | CollKind::Sizes(_)
+        | CollKind::Sandbox(_)
         | CollKind::Dataset(_)
         | CollKind::InlineStyle(_)
         | CollKind::Computed(..)
@@ -733,6 +735,7 @@ fn token_this(vm: &mut Vm, c: &NativeCall) -> JsResult<(std::rc::Rc<Host>, NodeR
         (h, CollKind::RelList(n)) => Ok((h, n, "rel")),
         (h, CollKind::HtmlFor(n)) => Ok((h, n, "for")),
         (h, CollKind::Sizes(n)) => Ok((h, n, "sizes")),
+        (h, CollKind::Sandbox(n)) => Ok((h, n, "sandbox")),
         _ => vm.type_error("Illegal invocation"),
     }
 }
@@ -870,6 +873,9 @@ pub fn setup_token_list(vm: &mut Vm, proto: ObjRef) {
         if a == "blocking" {
             return Ok(Value::Bool(t == "render"));
         }
+        if a == "sandbox" {
+            return Ok(Value::Bool(crate::sandbox::supports(&t)));
+        }
         let link = with_doc(vm, &h, n.doc, |d| d.is_html(n.id, "link"))?;
         const LINK: &[&str] = &[
             "alternate",
@@ -964,6 +970,7 @@ impl Exotic {
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").len(),
                 CollKind::HtmlFor(n) => tokens_in(h, *n, "for").len(),
                 CollKind::Sizes(n) => tokens_in(h, *n, "sizes").len(),
+                CollKind::Sandbox(n) => tokens_in(h, *n, "sandbox").len(),
                 _ => 0,
             },
             C::NamedNodeMap => crate::attr::map_len(h, kind),
@@ -998,6 +1005,7 @@ impl Exotic {
                 CollKind::RelList(n) => tokens_in(h, *n, "rel").get(i).map(|s| js(s)),
                 CollKind::HtmlFor(n) => tokens_in(h, *n, "for").get(i).map(|s| js(s)),
                 CollKind::Sizes(n) => tokens_in(h, *n, "sizes").get(i).map(|s| js(s)),
+                CollKind::Sandbox(n) => tokens_in(h, *n, "sandbox").get(i).map(|s| js(s)),
                 _ => None,
             },
             C::NamedNodeMap => crate::attr::map_item(vm, h, kind, i)?,
@@ -1570,6 +1578,17 @@ pub fn setup_sizes(vm: &mut Vm, proto: ObjRef) {
         "sizes",
         |vm, c| token_list_attr(vm, &c, CollKind::Sizes, 20),
         Some(|vm, c| put_forwards_value(vm, &c, "sizes")),
+    );
+}
+
+/// HTMLIFrameElement.sandbox (HTML §4.8.5: [SameObject, PutForwards=value] over `sandbox`).
+pub fn setup_sandbox(vm: &mut Vm, proto: ObjRef) {
+    attr(
+        vm,
+        proto,
+        "sandbox",
+        |vm, c| token_list_attr(vm, &c, CollKind::Sandbox, 21),
+        Some(|vm, c| put_forwards_value(vm, &c, "sandbox")),
     );
 }
 

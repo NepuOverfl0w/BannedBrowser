@@ -1309,9 +1309,22 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
     }
 }
 
+/// HTML §4.10.21.3 step 4: the sandboxed forms browsing context flag stops a submission,
+/// before its validation and submit event.
+fn sandboxed(h: &Host) -> bool {
+    let sandboxed = crate::sandbox::has(h, crate::sandbox::FORMS);
+    if sandboxed {
+        h.console.borrow_mut().push("the sandbox blocked a form submission".into());
+    }
+    sandboxed
+}
+
 /// HTML §4.10.21.3: interactive validation and the cancelable submit event.
 /// No RefCell borrow survives a callback, including recursive requestSubmit().
 pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+    if sandboxed(h) {
+        return Ok(());
+    }
     if !with_doc(vm, h, form.doc, |doc| doc.is_connected(form.id))?
         || !h.submitting_forms.borrow_mut().insert(form)
     {
@@ -1336,8 +1349,11 @@ pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<No
 
 /// HTML §4.10.21.3: capture the entry list now; navigate an existing frame in a
 /// later task, or hand a top-level navigation to the embedder. New auxiliary
-/// contexts, sandbox policy and dialog submission are not implemented here yet.
+/// contexts are not implemented here yet.
 pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+    if sandboxed(h) {
+        return Ok(());
+    }
     // The dialog method closes the form's dialog (the submitter's formmethod wins).
     let method = with_doc(vm, h, form.doc, |d| {
         submitter

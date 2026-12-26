@@ -102,15 +102,22 @@ pub struct HistoryEntry {
     /// The page made this entry from the one before it (`pushState()`, a fragment
     /// navigation): moving between them is a traversal within the page's document.
     pub in_page: bool,
+    /// See `NavRequest::sandbox`.
+    pub sandbox: u32,
 }
 
 impl HistoryEntry {
     pub fn new(url: Url) -> Self {
-        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false }
+        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false, sandbox: 0 }
+    }
+
+    /// The entry of navigation `req`.
+    pub fn of(req: &NavRequest) -> Self {
+        HistoryEntry { post: req.post.clone(), sandbox: req.sandbox, ..HistoryEntry::new(req.url.clone()) }
     }
 
     pub fn request(&self) -> NavRequest {
-        NavRequest { url: self.url.clone(), post: self.post.clone(), cache_mode: Default::default() }
+        NavRequest { post: self.post.clone(), sandbox: self.sandbox, ..NavRequest::get(self.url.clone()) }
     }
 }
 
@@ -351,14 +358,16 @@ fn after_script_event(
         notify(id, TabEvent::HistoryChanged { url, push });
     }
     for u in p.take_script_popups() {
-        notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open: LinkOpen::ForegroundTab });
+        notify(id, TabEvent::Clicked { link: Some(u), open: LinkOpen::ForegroundTab });
     }
     if let Some((u, replace)) = p.take_script_navigation() {
         let open = if replace { LinkOpen::Replace } else { LinkOpen::Current };
-        notify(id, TabEvent::Clicked { link: Some(NavRequest::get(u)), open });
+        let link = NavRequest { sandbox: p.config.sandbox, ..NavRequest::get(u) };
+        notify(id, TabEvent::Clicked { link: Some(link), open });
     } else if let Some(s) = p.take_script_submission() {
         // A script's form.submit(): the whole tab navigates (its target isn't followed yet).
-        notify(id, TabEvent::Clicked { link: Some(s.request), open: LinkOpen::Current });
+        let link = NavRequest { sandbox: p.config.sandbox, ..s.request };
+        notify(id, TabEvent::Clicked { link: Some(link), open: LinkOpen::Current });
     }
 }
 
@@ -468,6 +477,7 @@ fn follow(
         Ok(bb_engine::LinkDisposition::Frame) => {
             notify(id, TabEvent::FrameNavigated { frames: p.frame_urls() })
         }
+        Ok(bb_engine::LinkDisposition::Blocked) => {}
         Err(_) => log::error!("tab {id}: frame navigation panicked"),
     }
     if frame_target {
@@ -492,7 +502,8 @@ fn handle(
             notify(id, TabEvent::Started);
             let url = req.url.clone();
             let (vw, vh, scale, _, dark) = last_render.unwrap_or((1280.0, 720.0, 1.0, 0.0, false));
-            let cfg = PageConfig { viewport: (vw, vh), prefers_dark: dark, ..Default::default() };
+            let sandbox = req.sandbox;
+            let cfg = PageConfig { viewport: (vw, vh), prefers_dark: dark, sandbox, ..Default::default() };
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 Page::load_request(client, &req, cfg)
             }));

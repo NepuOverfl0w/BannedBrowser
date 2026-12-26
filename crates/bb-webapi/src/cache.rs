@@ -282,8 +282,13 @@ pub fn install(vm: &mut Vm, g: ObjRef) {
     );
 }
 
-fn storage_key(h: &Host) -> String {
-    crate::service_worker::storage_key_of(h)
+/// The storage key of window or worker `h`'s caches, or a SecurityError: an opaque origin has
+/// none (Storage §4.2).
+fn storage_key(vm: &mut Vm, h: &Host) -> JsResult<String> {
+    if matches!(crate::frames::origin(h), crate::frames::FrameOrigin::Opaque(_)) {
+        return crate::exception::throw(vm, "SecurityError", "an opaque origin has no caches");
+    }
+    Ok(crate::service_worker::storage_key_of(h))
 }
 
 fn cache_object(vm: &mut Vm, h: &Host, id: u64) -> Value {
@@ -312,7 +317,7 @@ pub fn setup_cache_storage(vm: &mut Vm, proto: ObjRef) {
                 Value::Undefined => None,
                 v => Some(rstr(vm, &v)?),
             };
-            let key = storage_key(&h);
+            let key = storage_key(vm, &h)?;
             let ids: Vec<u64> = match cache_name {
                 Some(n) => named(&key, &n).into_iter().collect(),
                 None => with_store(|s| {
@@ -339,7 +344,7 @@ pub fn setup_cache_storage(vm: &mut Vm, proto: ObjRef) {
             this_of(vm, &c.this, C::CacheStorage)?;
             let h = host(vm)?;
             let name = rstr(vm, &c.arg(0))?;
-            let found = named(&storage_key(&h), &name).is_some();
+            let found = named(&storage_key(vm, &h)?, &name).is_some();
             resolve_later(vm, &h, Value::Bool(found))
         })
     });
@@ -350,7 +355,7 @@ pub fn setup_cache_storage(vm: &mut Vm, proto: ObjRef) {
             this_of(vm, &c.this, C::CacheStorage)?;
             let h = host(vm)?;
             let name = rstr(vm, &c.arg(0))?;
-            let key = storage_key(&h);
+            let key = storage_key(vm, &h)?;
             let id = with_store(|s| {
                 let l = s.names.entry(key).or_default();
                 if let Some((_, id)) = l.iter().find(|(n, _)| *n == name) {
@@ -372,7 +377,7 @@ pub fn setup_cache_storage(vm: &mut Vm, proto: ObjRef) {
             this_of(vm, &c.this, C::CacheStorage)?;
             let h = host(vm)?;
             let name = rstr(vm, &c.arg(0))?;
-            let key = storage_key(&h);
+            let key = storage_key(vm, &h)?;
             let removed = with_store(|s| {
                 let Some(l) = s.names.get_mut(&key) else { return false };
                 let before = l.len();
@@ -387,11 +392,9 @@ pub fn setup_cache_storage(vm: &mut Vm, proto: ObjRef) {
         promised(vm, |vm| {
             this_of(vm, &c.this, C::CacheStorage)?;
             let h = host(vm)?;
+            let key = storage_key(vm, &h)?;
             let names: Vec<String> = with_store(|s| {
-                s.names
-                    .get(&storage_key(&h))
-                    .map(|l| l.iter().map(|x| x.0.clone()).collect())
-                    .unwrap_or_default()
+                s.names.get(&key).map(|l| l.iter().map(|x| x.0.clone()).collect()).unwrap_or_default()
             });
             let values: Vec<Value> = names.iter().map(|n| js(n)).collect();
             let a = vm.new_array(values);

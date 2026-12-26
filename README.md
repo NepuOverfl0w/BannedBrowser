@@ -26,7 +26,7 @@
 > cache, HTTP/2 and its own JavaScript engine (passing all of test262), which runs page scripts
 > with a growing set of Web APIs: the DOM, events, timers, fetch/XHR, storage, workers, Canvas 2D
 > (98 % of the Web Platform Tests it runs pass, not yet 100 %).
-> It has no bookmarks or sandboxing yet. See [PROGRESS.md](PROGRESS.md) for the honest details.
+> It has no bookmarks or process isolation yet. See [PROGRESS.md](PROGRESS.md) for the honest details.
 
 ## 📑 Contents
 
@@ -370,7 +370,7 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 
 **Why not use Servo / a WebView?** Because then it would be someone else's browser. The whole point is to build the platform ourselves.
 
-**Is it safe for daily browsing?** Not yet. There is no sandboxing or process isolation, and pages' scripts run in the same process as everything else. Treat it as an experiment.
+**Is it safe for daily browsing?** Not yet. There is no process isolation, and pages' scripts run in the same process as everything else. Treat it as an experiment.
 
 **Does it run JavaScript?** Yes, with our own engine (`bb-js`, passing all of test262) and Web APIs (`bb-webapi`): scripts can change the DOM, listen to clicks and keys, use timers and `document.write`. `fetch`, XMLHttpRequest, localStorage, cookies, MutationObserver, Range, DOMParser, Blob/FormData, dedicated and shared workers, service workers (with fetch interception for `fetch`/XHR and frames) and the Cache API, MessageChannel, Canvas 2D and the History API work too, as does the Fullscreen API for scripts (the browser window can't go fullscreen yet). Frames run their own scripts in their own windows, reachable from the page when same origin, and `window.open` opens windows the page can script (in the browser window, popups open as tabs of their own for now). Import maps, Subresource Integrity and CORS for `fetch`/XHR work too. Many Web APIs are still missing (WebAssembly modules, WebGL, Content Security Policy), so script-heavy sites may not work yet.
 

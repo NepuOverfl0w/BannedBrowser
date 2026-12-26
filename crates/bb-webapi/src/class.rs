@@ -767,7 +767,7 @@ pub fn install_scope(vm: &mut Vm, h: &Host, scope: Scope) {
         vm.heap.obj_mut(proto).props.insert(PropKey::lit("constructor"), Prop::method(Value::Object(ctor)));
         realm::to_string_tag(vm, proto, name(c));
         let exposed = if worker { exposed_in_worker(c, scope) } else { exposed_in_window(c) }
-            && (!secure_context_only(c) || crate::service_worker::potentially_trustworthy(&h.url.borrow()));
+            && (!secure_context_only(c) || crate::service_worker::secure_context(h));
         if exposed {
             realm::value(vm, g, name(c), Value::Object(ctor));
         }

@@ -1210,7 +1210,7 @@ pub fn end_frame_navigation(vm: &mut Vm, h: &Host, resp: Option<&crate::net::Htt
     // doesn't render to external software) isn't reported at all.
     if let Some(resp) = resp {
         let content_type = header_values(&resp.headers, "content-type");
-        if !crate::frames::renders_as_document(&content_type) {
+        if !crate::frames::renders_as_document(&content_type) || crate::frames::is_attachment(&resp.headers) {
             let mut p = h.perf.borrow_mut();
             p.records.remove(&id);
             p.frame_navs.remove(&container);
