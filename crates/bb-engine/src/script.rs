@@ -99,7 +99,8 @@ impl LayoutCtx {
             bb_layout::layout(&mut tree);
             self.cache = Some((key, styles, tree, stylist));
         }
-        let c = self.cache.as_ref().expect("filled above");
+        let c = self.cache.as_mut().expect("filled above");
+        c.2.sync_scroll(doc);
         (&c.1, &c.2)
     }
 
@@ -675,6 +676,8 @@ impl bb_webapi::Embedder for PageEmbedder {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
             fixed: b.fixed,
             contains_fixed: b.contains_fixed,
+            range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),
+            scrolled: (b.scrolled.0.into(), b.scrolled.1.into()),
             client: b.client.map(f64::from),
             scroll: (b.scroll.0.into(), b.scroll.1.into()),
         })
@@ -689,6 +692,11 @@ impl bb_webapi::Embedder for PageEmbedder {
         let mut ctx = self.layout.try_borrow_mut().ok()?;
         let (_, tree) = ctx.ensure(doc);
         Some((self.viewport.get().0, bb_layout::document_size(tree).1.into()))
+    }
+    fn scroll_containers(&self, doc: &Document, node: NodeId) -> Vec<NodeId> {
+        self.sync_viewport();
+        let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Vec::new() };
+        bb_layout::scroll_containers(ctx.ensure(doc).1, node)
     }
     fn element_at(&self, doc: &Document, (x, y): (f64, f64), scroll: (f64, f64)) -> Option<NodeId> {
         self.sync_viewport();

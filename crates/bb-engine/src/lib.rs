@@ -10,6 +10,7 @@ mod frames;
 pub mod interact;
 mod internal;
 pub mod script;
+mod scroll;
 
 pub use forms::{FormSubmission, Landing, NavRequest, PostBody};
 pub use frames::{runs_script, ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
@@ -111,6 +112,8 @@ pub struct Page {
     /// Find in page: the query, its matches (rects per match) and the active one.
     pub find_query: String,
     pub find_matches: Vec<Vec<bb_paint::Rect>>,
+    /// The boxes whose lines the matches begin in.
+    find_boxes: Vec<bb_layout::BoxId>,
     pub find_active: Option<usize>,
     /// The document's character encoding (form submissions use it).
     pub encoding: &'static encoding_rs::Encoding,
@@ -1064,17 +1067,7 @@ impl Page {
             sheets,
             images,
             styles,
-            layout: LayoutTree {
-                boxes: Vec::new(),
-                root: 0,
-                quirks: false,
-                viewport: config.viewport,
-                canvas_background: bb_css::Rgba::WHITE,
-                scroll: (0.0, 0.0),
-                has_fixed: false,
-                viewport_overflow: None,
-                node_box: Default::default(),
-            },
+            layout: LayoutTree::empty(config.viewport),
             display_list: DisplayList::default(),
             favicon_url,
             config,
@@ -1085,6 +1078,7 @@ impl Page {
             frameset,
             find_query: String::new(),
             find_matches: Vec::new(),
+            find_boxes: Vec::new(),
             find_active: None,
             encoding,
             focus: interact::FocusState { window_focus: true, ..Default::default() },
@@ -1118,6 +1112,7 @@ impl Page {
         if let Part::Element(n) = part {
             self.doc.set_target(Some(n));
             self.restyle();
+            self.reveal_node_in_elements(n, true);
             // (What doesn't scroll is in view already.)
             to = bb_layout::element_box(&self.layout, &self.doc, n)
                 .filter(|b| !b.fixed)
@@ -1159,6 +1154,8 @@ impl Page {
         self.script = Some(w);
         if dirty {
             self.after_script_mutation();
+            self.script_repaint = true;
+        } else if self.follow_element_scrolls() {
             self.script_repaint = true;
         }
         if self.sync_script_frames() {
@@ -1409,10 +1406,11 @@ impl Page {
         bb_layout::layout(&mut tree);
         self.layout = tree;
         self.layout.scroll = (0.0, self.scroll_y);
+        self.layout.sync_scroll(&self.doc);
         self.rebuild_display();
         self.sync_frames();
         if !self.find_query.is_empty() {
-            self.find_matches = bb_layout::find::find_text(&self.layout, &self.find_query);
+            self.find_again();
             self.find_active = self.find_active.map(|a| a.min(self.find_matches.len().saturating_sub(1)));
             if self.find_matches.is_empty() {
                 self.find_active = None;
@@ -1442,21 +1440,19 @@ impl Page {
             Some(fs) => frames::layout_frameset(&self.doc, fs, self.config.viewport),
             None => bb_layout::paint::build_display_list(&self.layout),
         };
-        let (ring, fixed) = (self.focus_ring(), self.focus_is_fixed());
-        let up = if fixed { self.scroll_y } else { 0.0 };
-        if fixed {
-            self.display_list.items.push(bb_paint::display::Item::PushFixed);
-        }
-        for r in ring {
+        let (id, up) = match self.focus.node.and_then(|n| self.layout.node_box.get(&n)) {
+            Some(&id) if self.layout.is_fixed(id) => (id, self.scroll_y),
+            Some(&id) => (id, 0.0),
+            None => return,
+        };
+        let ring = self.focus_ring().into_iter().map(|r| {
             let ring = bb_paint::Rect::new(r.x - 2.0, r.y - 2.0 - up, r.w + 4.0, r.h + 4.0);
-            self.display_list.items.push(bb_paint::display::Item::Path {
+            bb_paint::display::Item::Path {
                 path: bb_paint::Path::rounded_rect(ring, bb_paint::Radii::uniform(3.0)).stroke(2.0),
                 paint: bb_paint::Paint::Solid(bb_paint::Color::rgba(0x7c, 0x5c, 0xff, 0xd0)),
-            });
-        }
-        if fixed {
-            self.display_list.items.push(bb_paint::display::Item::PopFixed);
-        }
+            }
+        });
+        bb_layout::paint::paint_with(&self.layout, &mut self.display_list, id, ring.collect());
     }
 
     /// Change the viewport; restyles (media queries, vw/vh) and relayouts.
@@ -1614,12 +1610,14 @@ impl Page {
     /// Returns (number of matches, active index).
     pub fn find(&mut self, query: &str, from_y: f32) -> (usize, Option<usize>) {
         self.find_query = query.to_string();
-        self.find_matches = bb_layout::find::find_text(&self.layout, query);
+        (self.find_boxes, self.find_matches) =
+            bb_layout::find::find_text(&self.layout, query).into_iter().unzip();
         self.find_active = if self.find_matches.is_empty() {
             None
         } else {
             Some(self.find_matches.iter().position(|m| m.first().is_some_and(|r| r.y >= from_y)).unwrap_or(0))
         };
+        self.show_match();
         (self.find_matches.len(), self.find_active)
     }
 
@@ -1632,6 +1630,7 @@ impl Page {
                 Some(a) => (a + n - 1) % n,
                 None => 0,
             });
+            self.show_match();
         }
         (n, self.find_active)
     }
@@ -1640,6 +1639,7 @@ impl Page {
     pub fn find_clear(&mut self) {
         self.find_query.clear();
         self.find_matches.clear();
+        self.find_boxes.clear();
         self.find_active = None;
     }
 

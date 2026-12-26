@@ -1,0 +1,30 @@
+<!doctype html>
+<title>Boxes</title>
+<style>
+  body { margin: 0 }
+  #box { position: relative; width: 300px; height: 200px; margin: 20px; overflow: auto; border: 1px solid }
+  #box div { height: 400px }
+  #code { width: 300px; margin: 20px; overflow-x: auto; background: #eee }
+  #code pre { width: 900px; margin: 0 }
+  :target { background: yellow }
+</style>
+<p><a id="link" href="#there">There</a> <button id="top">Top</button></p>
+<div id="box">
+  <div></div>
+  <h2 id="there">There</h2>
+  <button id="inner">Inner</button>
+  <div></div>
+  needle
+</div>
+<div id="code"><pre>one long line of code that goes on and on</pre></div>
+<div style="height: 2000px"></div>
+<script>
+  let clicks = 0;
+  const report = () => {
+    document.title = `Boxes: ${Math.round(box.scrollTop)} ${Math.round(code.scrollLeft)} ${clicks}`;
+  };
+  box.addEventListener("scroll", report);
+  code.addEventListener("scroll", report);
+  document.getElementById("top").onclick = () => box.scrollTo(0, 0);
+  inner.onclick = () => { clicks++; report(); };
+</script>

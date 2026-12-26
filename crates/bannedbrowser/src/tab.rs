@@ -44,10 +44,11 @@ pub enum TabCmd {
     /// Back/Forward between history entries of the same document: bring the frames to this
     /// snapshot (only frames whose URL differs are reloaded).
     RestoreFrames(FrameState),
-    /// Wheel over a child frame (page coordinates).
+    /// The wheel over one of the page's `Frame::scrollers` (page coordinates).
     Wheel {
         x: f32,
         y: f32,
+        dx: f32,
         dy: f32,
     },
     /// A key for the focused element in the page.
@@ -78,8 +79,11 @@ pub struct Frame {
     /// Some of the page doesn't scroll with it.
     pub fixed: bool,
     pub content_height: f32,
-    /// Child frame rects in page coordinates (wheel events over them go to the tab).
-    pub frames: Vec<bb_paint::Rect>,
+    /// How many child frames there are.
+    pub frames: usize,
+    /// Where child frames and elements that scroll are, in page coordinates (wheel events over
+    /// them go to the tab).
+    pub scrollers: Vec<bb_paint::Rect>,
     /// For internal pages (about:, error pages): rects of elements with an `id`, in page
     /// coordinates, so the GUI tests can find the page's buttons. Empty for web pages.
     pub targets: Vec<(String, [f32; 4])>,
@@ -220,7 +224,7 @@ pub enum TabEvent {
         active: Option<usize>,
         rect: Option<bb_paint::Rect>,
     },
-    /// No frame could scroll; the main page should.
+    /// Nothing in the page could scroll (that far); the page itself should.
     WheelUnconsumed {
         dy: f32,
     },
@@ -326,7 +330,7 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
             let internal = page.error.is_some() || page.url.scheme() == "about";
             let targets = if internal || under_test() { page.element_rects_by_id() } else { Vec::new() };
             let content_height = page.content_height();
-            let frames = page.frame_rects();
+            let scrollers = page.wheel_rects();
             Some(Frame {
                 pixels: Arc::new(c.pixels),
                 w,
@@ -334,7 +338,8 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
                 scroll_y: sy,
                 fixed: page.has_fixed(),
                 content_height,
-                frames,
+                frames: page.frames.len(),
+                scrollers,
                 targets,
             })
         };
@@ -777,12 +782,14 @@ fn handle(
             p.find_clear();
             rerender(id, notify, p, last_render, render);
         }
-        TabCmd::Wheel { x, y, dy } => {
+        TabCmd::Wheel { x, y, dx, dy } => {
             let Some(p) = page.as_mut() else { return };
-            if p.scroll_frame_at(x, y, dy) {
+            let left = p.scroll_at(x, y, dx, dy);
+            if left != (dx, dy) {
                 rerender(id, notify, p, last_render, render);
-            } else {
-                notify(id, TabEvent::WheelUnconsumed { dy });
+            }
+            if left.1 != 0.0 {
+                notify(id, TabEvent::WheelUnconsumed { dy: left.1 });
             }
         }
         TabCmd::Shutdown => {}

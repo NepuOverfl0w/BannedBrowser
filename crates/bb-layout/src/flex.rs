@@ -196,8 +196,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
             Align::SpaceEvenly => (free / (n + 1.0), free / (n + 1.0)),
             _ => (0.0, 0.0),
         };
-        let order: Vec<usize> = if reverse { line.iter().rev().copied().collect() } else { line.clone() };
-        for &i in &order {
+        for &i in line {
             let k = items[i].id;
             let (m0, m1) = items[i].margin_cross;
             let item_cross = if row { l.tree.boxes[k].h } else { l.tree.boxes[k].w };
@@ -236,6 +235,29 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
         }
         cross_pos += line_cross + if li + 1 < lines.len() { cross_gap } else { 0.0 };
         total_cross += line_cross + if li + 1 < lines.len() { cross_gap } else { 0.0 };
+    }
+    // All that was from the left and the top. Where an axis goes the other way (§5.1, §5.2, and
+    // the direction of the text), it is from the other end of the container.
+    let rtl = style.direction_rtl;
+    let back = style.flex_wrap == FlexWrap::WrapReverse;
+    let (flip_x, flip_y) = if row { (reverse != rtl, back) } else { (rtl != back, reverse) };
+    if flip_x || flip_y {
+        let high = match (row, ch) {
+            (true, h) => h.unwrap_or(total_cross),
+            (false, _) if main_size.is_finite() => main_size,
+            (false, _) => items.iter().fold(0.0, |max: f32, it| {
+                let b = &l.tree.boxes[it.id];
+                max.max(b.y + b.h + b.margin[2] - cy)
+            }),
+        };
+        for it in &items {
+            let b = &l.tree.boxes[it.id];
+            // The other side of the item's margin box is as far from the other end.
+            let dx = 2.0 * cx + cw - 2.0 * b.x - b.w + b.margin[3] - b.margin[1];
+            let dy = 2.0 * cy + high - 2.0 * b.y - b.h + b.margin[0] - b.margin[2];
+            let to = (if flip_x { dx } else { 0.0 }, if flip_y { dy } else { 0.0 });
+            crate::translate(l.tree, it.id, to.0, to.1);
+        }
     }
     if row {
         total_cross

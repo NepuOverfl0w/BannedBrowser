@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-layout`'s own tests, two reftests, `bb-engine`'s `scrolling` test and
+  `tests/gui/element_scrolling.sh` cover boxes that scroll: the wheel, scripts, fragments, focus,
+  find in page, clipping and right-to-left and reversed boxes.
 - Windows that a WPT test opens fetch in the background in the runner, as frames do; their
   requests used to block the page that opened them, so tests that watch a window load failed or
   not depending on the machine.
@@ -176,6 +179,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- Boxes with `overflow: auto` or `scroll` scroll: with the wheel or touchpad (the innermost box
+  under the pointer that can still go that way, then the page), sideways too (or with Shift and
+  the wheel), and with the arrow and page keys in a page that doesn't scroll itself. They clip
+  what is positioned in them and show a thin bar for how far they are. Fragments, focus and find
+  in page scroll to what is in them, also with scripts off.
+- Scripts can scroll elements, `overflow: hidden` ones too: `scrollTop`, `scrollLeft`,
+  `scroll()`, `scrollTo()` and `scrollBy()`, with promises, smooth scrolling and `scroll` and
+  `scrollend` events at the element. `scrollIntoView()` and `focus()` scroll all that is around
+  an element.
 - `position: fixed`: headers, bars and dialogs stay where they are in the window or frame while
   the page scrolls, and can be clicked, focused and searched there. They don't make the page
   longer, and showing one doesn't scroll the page. Inside a transformed box they are fixed to
@@ -1259,6 +1271,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Reversed flex containers (`row-reverse`, `column-reverse`, `wrap-reverse`) and right-to-left
+  ones begin at the end they should, so a chat pane made with `column-reverse` is at its last
+  message.
+- A block wider than a right-to-left container lines up with its right edge.
+- `overflow-x: auto` with `overflow-y: visible` (or the other way around) computes to `auto` for
+  both.
 - Absolutely positioned boxes in a shifted `position: relative` box (or in one with a
   translation) were shifted twice.
 - `overflow: hidden` clips absolutely positioned boxes if the box is their containing block, and

@@ -868,6 +868,16 @@ fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) {
 
 /// CSS 2 §9.7 relationships between display, position and float.
 fn fixup(style: &mut ComputedStyle, is_root: bool, _parent: &ComputedStyle) {
+    use crate::computed::Overflow;
+    // CSS Overflow 3 §3.1: a box that scrolls one way clips the other way too.
+    let scrolls = |o| matches!(o, Overflow::Hidden | Overflow::Scroll | Overflow::Auto);
+    let with = |own, other| match own {
+        Overflow::Visible if scrolls(other) => Overflow::Auto,
+        Overflow::Clip if scrolls(other) => Overflow::Hidden,
+        _ => own,
+    };
+    (style.overflow_x, style.overflow_y) =
+        (with(style.overflow_x, style.overflow_y), with(style.overflow_y, style.overflow_x));
     if style.display == Display::None {
         return;
     }

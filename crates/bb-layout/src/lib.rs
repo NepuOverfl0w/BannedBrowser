@@ -9,6 +9,7 @@ pub mod flex;
 pub mod inline;
 pub mod intrinsic;
 pub mod paint;
+pub mod scroll;
 pub mod table;
 pub mod tree;
 
@@ -108,6 +109,7 @@ pub fn layout(tree: &mut LayoutTree) {
         stack.extend(&b.children);
     }
     l.tree.boxes[root].content_bottom = bottom;
+    tree.find_scrollers();
 }
 
 /// The topmost box/DOM node at page point (x, y).
@@ -211,6 +213,7 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         if tree.clips(id) {
             clipped |= !within(b.padding_rect());
         }
+        let o = tree.contents(id, o);
         for line in b.lines.iter().filter(|l| !clipped && y >= l.y + o.1 && y < l.y + l.h + o.1) {
             for it in &line.items {
                 if let LineItem::Text { x: tx, width, node: Some(n), style, .. } = it {
@@ -296,9 +299,12 @@ pub struct ElementBox {
     /// The padding box within it: (left border, top border, width, height); none for an inline
     /// box.
     pub client: [f32; 4],
-    /// The scrolling area: the padding box, and what overflows it to the right and the bottom
-    /// (CSSOM View §2).
+    /// The size of the scrolling area: the padding box, and what overflows it to where its
+    /// contents go on, which is mostly the right and the bottom (CSSOM View §2).
     pub scroll: (f32, f32),
+    /// How far it is scrolled, and how far that can go, if it is a scroll container.
+    pub scrolled: (f32, f32),
+    pub range: Option<scroll::ScrollRange>,
     /// It doesn't scroll with the document (see [`LayoutTree::scroll`]).
     pub fixed: bool,
     /// It is the containing block of all positioned boxes in it, fixed ones too.
@@ -315,13 +321,18 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
         let (dx, dy) = tree.offset(id);
         let client = b.padding_rect();
         let (left, top) = (client.0 - b.x, client.1 - b.y);
-        let (right, bottom) = overflow(tree, id);
+        let e = tree.overflow(id);
+        let (to_left, to_top) = tree.scrolls_back(id);
+        let wide = if to_left { client.0 + client.2 - e.left } else { e.right - client.0 };
+        let high = if to_top { client.1 + client.3 - e.top } else { e.bottom - client.1 };
         return Some(ElementBox {
             border: Rect::new(b.x + dx, b.y + dy, b.w, b.h),
             client: [left, top, client.2, client.3],
             fixed: tree.is_fixed(id),
             contains_fixed: tree.boxes[id].is_transformed(),
-            scroll: ((right - client.0).max(client.2), (bottom - client.1).max(client.3)),
+            scroll: (wide.max(client.2), high.max(client.3)),
+            scrolled: b.scroll,
+            range: b.scroll_range,
         });
     }
     // The nearest box around it that has been laid out holds its lines.
@@ -331,7 +342,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
     }
     let p = parent?;
     let border = node_rects(tree, doc, node).into_iter().reduce(|a, b| a.union(&b)).unwrap_or_else(|| {
-        let (dx, dy) = tree.offset(p);
+        let (dx, dy) = tree.contents(p, tree.offset(p));
         let line = tree.boxes[p].lines.iter().find_map(|line| {
             line.items.iter().find_map(|it| match it {
                 LineItem::Span { id: s, x0, top, bottom, .. } if *s == id => {
@@ -346,37 +357,10 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
     Some(ElementBox { border, fixed: tree.is_fixed(id), ..ElementBox::default() })
 }
 
-/// The right and bottom edges of what is in box `id`, as far as nothing in it clips that.
-fn overflow(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
-    let (mut right, mut bottom) = (f32::MIN, f32::MIN);
-    let mut stack = vec![(id, 0.0, 0.0)];
-    while let Some((i, dx, dy)) = stack.pop() {
-        let b = &tree.boxes[i];
-        for it in b.lines.iter().flat_map(|l| &l.items) {
-            if let LineItem::Text { x, width, .. } = it {
-                right = right.max(x + width + dx);
-            }
-        }
-        for line in &b.lines {
-            bottom = bottom.max(line.y + line.h + dy);
-        }
-        for &c in &b.children {
-            let c_box = &tree.boxes[c];
-            // (What is fixed to the viewport isn't scrolled to.)
-            if c_box.fixed {
-                continue;
-            }
-            let (dx, dy) = (dx + c_box.rel_offset.0, dy + c_box.rel_offset.1);
-            if c_box.laid_out && !matches!(c_box.kind, BoxKind::Inline | BoxKind::Text(_)) {
-                right = right.max(c_box.x + c_box.w + dx);
-                bottom = bottom.max(c_box.y + c_box.h + dy);
-            }
-            if !tree.clips(c) {
-                stack.push((c, dx, dy));
-            }
-        }
-    }
-    (right, bottom)
+/// The elements whose scrolling moves element `node`, the innermost first.
+pub fn scroll_containers(tree: &LayoutTree, node: bb_dom::NodeId) -> Vec<bb_dom::NodeId> {
+    let Some(&id) = tree.node_box.get(&node) else { return Vec::new() };
+    tree.scrollers_around(id).filter_map(|i| tree.boxes[i].node).collect()
 }
 
 /// The used `width` and `height` of `node`, if it has a box they apply to: a non-replaced inline
@@ -391,8 +375,10 @@ pub fn used_size(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<(f32, f32)> 
 /// and at least the viewport.
 pub fn document_size(tree: &LayoutTree) -> (f32, f32) {
     let root = &tree.boxes[tree.root];
-    let (right, _) = overflow(tree, tree.root);
-    (right.max(tree.viewport.0), root.content_bottom.max(root.h).max(tree.viewport.1))
+    (
+        tree.overflow(tree.root).right.max(tree.viewport.0),
+        root.content_bottom.max(root.h).max(tree.viewport.1),
+    )
 }
 
 /// Page rects (CSS px) covering a DOM element: its boxes' border boxes, or for an inline
@@ -413,6 +399,7 @@ pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeI
         {
             out.push(Rect::new(b.x + o.0, b.y + o.1, b.w, b.h));
         }
+        let o = tree.contents(id, o);
         for line in &b.lines {
             for it in &line.items {
                 match it {
@@ -627,5 +614,112 @@ mod tests {
         }
         assert_eq!(seen, [(1, vec![0.0]), (2, vec![]), (3, vec![]), (4, vec![])]);
         assert!(clips.is_empty());
+    }
+
+    /// CSS Overflow 3 §2, §3: a scroll container moves what is in it, but neither what is
+    /// positioned outside of it nor what is fixed, and its padding is after its contents.
+    #[test]
+    fn scroll_containers_move_their_contents() {
+        let html = "<!doctype html><style>body{margin:0} div{width:50px;height:50px}\
+             #s{overflow:auto;width:100px;height:100px;padding:10px} #long{height:300px;width:200px}\
+             #r{position:relative} .a{position:absolute;top:0;left:150px} .f{position:fixed;left:300px;top:0}\
+             #m{overflow:hidden;height:30px;width:40px}</style>\
+             <div id=s><div id=r><div id=in class=a></div></div><div id=out class=a></div><div id=f class=f></div>\
+             <div id=long>text</div></div>\
+             <div id=m><div id=deep></div></div>";
+        let (mut doc, mut tree) = laid_out(html);
+        let id = |doc: &bb_dom::Document, id: &str| doc.get_element_by_id(id).unwrap();
+        let s = id(&doc, "s");
+        let b = element_box(&tree, &doc, s).unwrap();
+        // 10 of padding, 50 and 300 of contents, 10 of padding; the positioned box in #r is the
+        // furthest to the right, and #out isn't in it.
+        assert_eq!((b.client[2], b.client[3], b.scroll), (120.0, 120.0, (220.0, 370.0)));
+        let range = b.range.unwrap();
+        assert_eq!((range.min, range.max), ((0.0, 0.0), (100.0, 250.0)));
+        assert_eq!(tree.user_scrolls(tree.node_box[&s]), (true, true));
+        assert_eq!(tree.user_scrolls(tree.node_box[&id(&doc, "m")]), (false, false));
+        assert!(!tree.sync_scroll(&doc));
+        doc.set_element_scroll(s, (30.0, 100.0));
+        assert!(tree.sync_scroll(&doc) && !tree.sync_scroll(&doc));
+        let at = |n: &str| rect(element_box(&tree, &doc, id(&doc, n)));
+        assert_eq!(at("s"), [0.0, 0.0, 120.0, 120.0]);
+        assert_eq!(at("long"), [-20.0, -40.0, 200.0, 300.0]);
+        assert_eq!(at("in"), [130.0, -90.0, 50.0, 50.0]);
+        assert_eq!(at("out"), [150.0, 0.0, 50.0, 50.0]);
+        assert_eq!(at("f"), [300.0, 0.0, 50.0, 50.0]);
+        let hit = |x, y| element_at(&tree, &doc, x, y).and_then(|n| doc.attr(n, "id"));
+        assert_eq!(hit(5.0, 5.0), Some("long"));
+        assert_eq!(hit(5.0, 115.0), Some("long"));
+        assert_ne!(hit(125.0, 5.0), Some("long"));
+        assert_eq!(hit(160.0, 5.0), Some("out"));
+        assert_eq!(scroll_containers(&tree, id(&doc, "r")), [s]);
+        assert_eq!(scroll_containers(&tree, id(&doc, "in")), [s]);
+        assert!(scroll_containers(&tree, id(&doc, "out")).is_empty());
+        // It goes no further than its end, also when that comes closer.
+        doc.set_element_scroll(s, (0.0, 9999.0));
+        tree.sync_scroll(&doc);
+        assert_eq!(rect(element_box(&tree, &doc, id(&doc, "long")))[1], -190.0);
+        // The body's own is the window's to scroll; so nothing else here makes the page longer.
+        assert_eq!(document_size(&tree), (800.0, 600.0));
+    }
+
+    #[test]
+    fn right_to_left_boxes_scroll_to_the_left() {
+        let html =
+            "<!doctype html><div id=s style='direction:rtl;overflow-x:scroll;width:100px;height:50px'>\
+             <div style='width:250px;height:10px'></div></div>";
+        let (doc, tree) = laid_out(html);
+        let s = doc.get_element_by_id("s").unwrap();
+        let b = element_box(&tree, &doc, s).unwrap();
+        assert_eq!(b.scroll, (250.0, 50.0));
+        assert_eq!(b.range.map(|r| (r.min.0, r.max.0)), Some((-150.0, 0.0)));
+    }
+
+    /// A chat pane as many sites have it: the last message is at the bottom, and what is above
+    /// it is before the beginning.
+    #[test]
+    fn reversed_columns_scroll_to_the_top() {
+        let html = "<!doctype html><style>#s{display:flex;flex-direction:column-reverse;overflow:auto;\
+             width:100px;height:100px} p{margin:0;height:80px;flex:none}</style>\
+             <div id=s><p id=last></p><p></p><p id=first></p></div>";
+        let (mut doc, mut tree) = laid_out(html);
+        let id = |doc: &bb_dom::Document, id: &str| doc.get_element_by_id(id).unwrap();
+        let s = id(&doc, "s");
+        let b = element_box(&tree, &doc, s).unwrap();
+        assert_eq!(b.scroll, (100.0, 240.0));
+        assert_eq!(b.range.map(|r| (r.min.1, r.max.1)), Some((-140.0, 0.0)));
+        let top = |tree: &LayoutTree, doc: &bb_dom::Document, n: &str| {
+            rect(element_box(tree, doc, id(doc, n)))[1] - rect(element_box(tree, doc, s))[1]
+        };
+        assert_eq!((top(&tree, &doc, "first"), top(&tree, &doc, "last")), (-140.0, 20.0));
+        doc.set_element_scroll(s, (0.0, -500.0));
+        tree.sync_scroll(&doc);
+        assert_eq!((top(&tree, &doc, "first"), top(&tree, &doc, "last")), (0.0, 160.0));
+    }
+
+    /// CSS Flexbox 1 §5.1, §5.2: reversed axes, and those of right-to-left containers, begin at
+    /// the other end.
+    #[test]
+    fn flex_axes_begin_where_their_directions_say() {
+        let at = |css: &str| {
+            let html = format!(
+                "<!doctype html><style>body{{margin:0}} #f{{display:flex;width:100px;height:60px;{css}}} \
+                 #a{{width:30px;height:20px;margin-left:5px}} #b{{width:40px;height:10px}}</style>\
+                 <div id=f><div id=a></div><div id=b></div></div>"
+            );
+            let (doc, tree) = laid_out(&html);
+            ["a", "b"].map(|n| {
+                let [x, y, ..] = rect(element_box(&tree, &doc, doc.get_element_by_id(n).unwrap()));
+                (x, y)
+            })
+        };
+        assert_eq!(at(""), [(5.0, 0.0), (35.0, 0.0)]);
+        assert_eq!(at("flex-direction:row-reverse"), [(70.0, 0.0), (25.0, 0.0)]);
+        assert_eq!(at("direction:rtl"), [(70.0, 0.0), (25.0, 0.0)]);
+        assert_eq!(at("direction:rtl;flex-direction:row-reverse"), [(5.0, 0.0), (35.0, 0.0)]);
+        assert_eq!(at("flex-direction:row-reverse;justify-content:flex-end"), [(45.0, 0.0), (0.0, 0.0)]);
+        assert_eq!(at("flex-direction:column-reverse"), [(5.0, 40.0), (0.0, 30.0)]);
+        assert_eq!(at("flex-direction:column-reverse;height:auto"), [(5.0, 10.0), (0.0, 0.0)]);
+        assert_eq!(at("flex-wrap:wrap-reverse"), [(5.0, 40.0), (35.0, 50.0)]);
     }
 }

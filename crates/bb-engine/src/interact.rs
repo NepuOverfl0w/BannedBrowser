@@ -306,6 +306,9 @@ impl Page {
     }
 
     fn request_focus_scroll(&mut self) {
+        if let Some(n) = self.focus.node {
+            self.reveal_node_in_elements(n, false);
+        }
         self.focus_scroll = self.focus.node.and_then(|n| {
             bb_layout::node_rects(&self.layout, &self.doc, n).into_iter().reduce(|a, b| a.union(&b))
         });
@@ -368,12 +371,6 @@ impl Page {
             }
             _ => Vec::new(),
         }
-    }
-
-    /// Whether the focused element doesn't scroll with the page.
-    pub(crate) fn focus_is_fixed(&self) -> bool {
-        let b = self.focus.node.and_then(|n| self.layout.node_box.get(&n));
-        b.is_some_and(|&b| self.layout.is_fixed(b))
     }
 
     /// Store the editor's text as the control's value and repaint the control.

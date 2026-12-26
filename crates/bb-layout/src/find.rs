@@ -25,8 +25,9 @@ fn fold(c: char) -> char {
 }
 
 /// All matches of `query` (case-insensitive, whitespace runs match any
-/// whitespace), each as one rect per text run it covers, in document order.
-pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<Rect>> {
+/// whitespace), in document order: each as one rect per text run it covers, with the box whose
+/// lines it begins in.
+pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
     let q: Vec<char> = query.split_whitespace().collect::<Vec<_>>().join(" ").chars().map(fold).collect();
     if q.is_empty() || tree.boxes.is_empty() {
         return Vec::new();
@@ -36,7 +37,7 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<Rect>> {
     let mut stack: Vec<(BoxId, (f32, f32))> = vec![(tree.root, (0.0, 0.0))];
     while let Some((id, off)) = stack.pop() {
         let b = &tree.boxes[id];
-        let o = tree.offset_in(id, off);
+        let o = tree.contents(id, tree.offset_in(id, off));
         if b.style.visibility == bb_style::Visibility::Visible {
             for (li, line) in b.lines.iter().enumerate() {
                 for it in &line.items {
@@ -103,7 +104,8 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<Rect>> {
                 }
             }
             flush(cur, &mut rects);
-            out.push(rects);
+            let first = flat[i..i + q.len()].iter().find(|f| f.1 != usize::MAX);
+            out.push((first.map_or(tree.root, |f| runs[f.1].line_key.0), rects));
             i += q.len();
         } else {
             i += 1;

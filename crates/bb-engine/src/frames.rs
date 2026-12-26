@@ -256,7 +256,7 @@ fn lay_set(doc: &Document, set: NodeId, r: Rect, border: f32, on: bool, dl: &mut
 // Page integration
 
 /// Top-level sub-document rects in a display list (nested lists excluded).
-fn subdocuments(dl: &DisplayList, scroll_y: f32) -> Vec<(NodeId, Rect)> {
+pub(crate) fn subdocuments(dl: &DisplayList, scroll_y: f32) -> Vec<(NodeId, Rect)> {
     let (mut out, mut fixed) = (Vec::new(), 0usize);
     for item in &dl.items {
         match item {
@@ -353,14 +353,7 @@ impl Page {
         if !self.layout.has_fixed {
             return;
         }
-        for (n, rect) in subdocuments(&self.display_list, self.scroll_y) {
-            if let Some(f) = self.frames.iter_mut().find(|f| f.node == n) {
-                f.rect = rect;
-            }
-        }
-        if !self.find_query.is_empty() {
-            self.find_matches = bb_layout::find::find_text(&self.layout, &self.find_query);
-        }
+        self.place_contents();
     }
 
     /// Load documents for frames that appear in the display list but have no page yet.
@@ -557,6 +550,8 @@ impl Page {
                 if cur.take_dirty() {
                     f.page.after_script_mutation();
                     changed = true;
+                } else {
+                    changed |= f.page.follow_element_scrolls();
                 }
                 changed |= f.page.sync_script_frames();
                 changed |= f.follow_scroll();
@@ -878,27 +873,6 @@ impl Page {
         true
     }
 
-    /// Scroll the innermost scrollable frame under a page point. Returns
-    /// whether a frame consumed the scroll (otherwise the parent scrolls).
-    pub fn scroll_frame_at(&mut self, x: f32, y: f32, dy: f32) -> bool {
-        let Some((i, lx, ly)) = self.frame_at(x, y) else { return false };
-        let f = &mut self.frames[i];
-        if f.page.scroll_frame_at(lx, ly, dy) {
-            return true;
-        }
-        if !f.scrolling {
-            return false;
-        }
-        let max = (f.page.content_height() - f.rect.h).max(0.0);
-        let ny = (f.scroll_y + dy).clamp(0.0, max);
-        if (ny - f.scroll_y).abs() > 0.01 {
-            f.scroll_y = ny;
-            f.page.set_scroll_offset(0.0, ny);
-            return true;
-        }
-        false
-    }
-
     /// Paint this page (and its frames, recursively), scrolled down by `scroll_y`, onto `c`, with
     /// the point `origin` of its viewport in the corner.
     pub(crate) fn paint_into(
@@ -918,7 +892,12 @@ impl Page {
             } else {
                 Color::rgba(0x7C, 0x5C, 0xFF, 0x55)
             };
-            for r in m {
+            // (What clips the text clips its highlight.)
+            let seen = |r: &Rect| match self.find_boxes.get(i) {
+                Some(&id) => self.layout.visible_part(id, *r),
+                None => Some(*r),
+            };
+            for r in m.iter().filter_map(seen) {
                 let d =
                     Rect::new((r.x - scroll.0) * scale, (r.y - scroll.1) * scale, r.w * scale, r.h * scale);
                 if d.bottom() >= 0.0 && d.y <= c.height() as f32 {

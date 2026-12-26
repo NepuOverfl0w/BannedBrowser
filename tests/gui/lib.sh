@@ -191,12 +191,16 @@ state_num() {
   "$PY" -c "import os,sys; exec(os.environ['BB_STATE_PY']); print(int(round(load_state(sys.argv[1])[sys.argv[2]])))" "$STATE" "$1"
 }
 
-# click_target <id>: click the centre of an element with that id on an internal page (the
-# browser reports their positions in the state file as .targets).
+# target_xy <id>: the centre of an element with that id on the page (the browser reports their
+# positions in the state file as .targets).
+target_xy() {
+  "$PY" -c "import os,sys; exec(os.environ['BB_STATE_PY']); t=load_state(sys.argv[1])['targets'][sys.argv[2]]; print(int(t[0]), int(t[1]))" "$STATE" "$1"
+}
+
+# click_target <id>: click the centre of an element.
 click_target() {
   local xy
-  xy=$("$PY" -c "import os,sys; exec(os.environ['BB_STATE_PY']); t=load_state(sys.argv[1])['targets'][sys.argv[2]]; print(int(t[0]), int(t[1]))" "$STATE" "$1") \
-    || fail "no target #$1 on the page"
+  xy=$(target_xy "$1") || fail "no target #$1 on the page"
   # shellcheck disable=SC2086 # two numbers
   click_at $xy
 }

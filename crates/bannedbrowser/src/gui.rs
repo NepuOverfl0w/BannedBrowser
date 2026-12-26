@@ -613,7 +613,7 @@ impl App {
                 v["find_open"] = serde_json::json!(w.find.is_some());
                 v["find_total"] = serde_json::json!(w.find.as_ref().map_or(0, |f| f.total));
                 v["find_active"] = serde_json::json!(w.find.as_ref().and_then(|f| f.active));
-                v["frames"] = serde_json::json!(t.frame.as_ref().map_or(0, |f| f.frames.len()));
+                v["frames"] = serde_json::json!(t.frame.as_ref().map_or(0, |f| f.frames));
                 v["frame_titles"] = serde_json::json!(t.frame_titles);
                 v["frame_renders"] = serde_json::json!(t.frame_renders);
                 v["scrollbar_visible"] = serde_json::json!(w.scrollbar().is_some() && w.scrollbar_visible());
@@ -829,24 +829,24 @@ impl BrowserWindow {
         }
     }
 
-    /// Scroll from the wheel or keyboard: child frames under the pointer
+    /// Scroll from the wheel or keyboard: child frames and scrolling elements under the pointer
     /// get the scroll first (the tab worker hands it back if they can't).
-    fn scroll_content(&mut self, dy: f32, wheel: bool) {
+    fn scroll_content(&mut self, (dx, dy): (f32, f32), wheel: bool) {
         let (mx, my) = self.mouse;
         let vh = self.viewport().1;
         let Some(t) = self.tab() else { return };
-        let frames = t.frame.as_ref().map(|f| f.frames.as_slice()).unwrap_or(&[]);
-        if frames.is_empty() || (!wheel && t.content_height > vh + 0.5) {
+        let scrollers = t.frame.as_ref().map(|f| f.scrollers.as_slice()).unwrap_or(&[]);
+        if scrollers.is_empty() || (!wheel && t.content_height > vh + 0.5) {
             self.scroll_by(dy);
             return;
         }
         let (px, py) = (mx, my - CHROME_H + t.scroll_y);
         let over = |r: &Rect| px >= r.x && py >= r.y && px < r.right() && py < r.bottom();
-        let point = if my >= CHROME_H && frames.iter().any(over) {
+        let point = if my >= CHROME_H && scrollers.iter().any(over) {
             Some((px, py))
         } else if !wheel {
-            // Keyboard in a frameset: scroll the largest frame.
-            frames
+            // The keyboard in a page that doesn't scroll itself: the largest thing that does.
+            scrollers
                 .iter()
                 .max_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)))
                 .map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0))
@@ -855,7 +855,7 @@ impl BrowserWindow {
         };
         match point {
             Some((x, y)) => {
-                let _ = t.tx.send(TabCmd::Wheel { x, y, dy });
+                let _ = t.tx.send(TabCmd::Wheel { x, y, dx, dy });
             }
             None => self.scroll_by(dy),
         }
@@ -2005,11 +2005,15 @@ impl ApplicationHandler<UserEvent> for App {
                 if bw.validation.take().is_some() {
                     bw.dirty = true;
                 }
-                let dy = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => -y * 48.0,
-                    MouseScrollDelta::PixelDelta(PhysicalPosition { y, .. }) => -(y as f32) / bw.scale(),
+                let (dx, dy) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (-x * 48.0, -y * 48.0),
+                    MouseScrollDelta::PixelDelta(PhysicalPosition { x, y }) => {
+                        (-(x as f32) / bw.scale(), -(y as f32) / bw.scale())
+                    }
                 };
-                bw.scroll_content(dy, true);
+                // Shift turns a wheel that only goes up and down.
+                let turned = bw.modifiers.shift_key() && dx == 0.0;
+                bw.scroll_content(if turned { (dy, 0.0) } else { (dx, dy) }, true);
                 state_changed = true;
             }
             WindowEvent::Ime(Ime::Commit(s))
@@ -2598,12 +2602,12 @@ impl App {
         // Page scrolling.
         let vh = bw.viewport().1;
         match key {
-            Key::Named(NamedKey::ArrowDown) => bw.scroll_content(48.0, false),
-            Key::Named(NamedKey::ArrowUp) => bw.scroll_content(-48.0, false),
-            Key::Named(NamedKey::PageDown) => bw.scroll_content(vh * 0.85, false),
-            Key::Named(NamedKey::PageUp) => bw.scroll_content(-vh * 0.85, false),
+            Key::Named(NamedKey::ArrowDown) => bw.scroll_content((0.0, 48.0), false),
+            Key::Named(NamedKey::ArrowUp) => bw.scroll_content((0.0, -48.0), false),
+            Key::Named(NamedKey::PageDown) => bw.scroll_content((0.0, vh * 0.85), false),
+            Key::Named(NamedKey::PageUp) => bw.scroll_content((0.0, -vh * 0.85), false),
             Key::Named(NamedKey::Space) => {
-                bw.scroll_content(if shift { -vh * 0.85 } else { vh * 0.85 }, false)
+                bw.scroll_content((0.0, if shift { -vh * 0.85 } else { vh * 0.85 }), false)
             }
             Key::Named(NamedKey::Home) => bw.scroll_to(0.0),
             Key::Named(NamedKey::End) => bw.scroll_to(f32::MAX / 4.0),

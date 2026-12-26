@@ -35,7 +35,7 @@ so the next frame restyles and relays it out.
 | `bb-text` | Font discovery (fontdb), CSS font matching + aliases, web fonts in `FontScope`s (one per document or worker; WOFF 1.0 unwrapped in `woff.rs`), per-character fallback (each face's `cmap` is read once and kept), shaping (rustybuzz), outlines, UAX #14/#9 helpers, the text editing model shared by the chrome and page form controls (`edit.rs`) |
 | `bb-image` | PNG/JPEG/GIF/WebP via allowed codecs; own BMP/ICO decoders; premultiplied RGBA. `color.rs`: colour management (ICC matrix/TRC profiles, the canvas's predefined colour spaces, conversions through XYZ D50); `decode` converts to sRGB, `decode_tagged` keeps an image's profile |
 | `bb-paint` | Paths, exact-area anti-aliased rasterizer (nonzero and even-odd), gradients, clips, layers, blur shadows, glyph cache, display list renderer; `canvas2d.rs`: the canvas 2D context's drawing model (state stack, stroker, gradients, patterns, compositing and blending, shadows, images, text, SVG path data; a bitmap in the context's colour space, with an extended-range float layer for float16 contexts) |
-| `bb-layout` | Box tree, block/inline/float/table/flex/positioned layout, list markers, replaced elements, display-list generation, hit testing |
+| `bb-layout` | Box tree, block/inline/float/table/flex/positioned layout, list markers, replaced elements, scroll containers, display-list generation, hit testing |
 | `bb-engine` | Page pipeline (fetch → … → display list), parallel subresources, internal `about:` pages, error pages, frames (`frames.rs`; a scripted page's frames render their frame windows' documents, lent back to the windows while scripts run), focus and interaction with page content (`interact.rs`), form submission (`forms.rs`), the page's script host (`script.rs`: the `bb-webapi` Embedder that fetches scripts, answers style and layout queries, loads script-inserted images and scripts, and turns input into DOM events), canvas bitmaps handed to layout as replaced content |
 | `bb-profile` | The profile directory's SQLite database (schema version 2; version 1 files are migrated on open): persistent cookies (keyed with their CHIPS partition) and `localStorage` (saved by a background thread shortly after changes and at exit), prefs (window size); an exclusive lock per session, damaged files moved aside, newer schemas left alone |
 | `bb-ui` | Chrome toolkit: theme, original vector icons, text helpers, text-field model |
@@ -131,6 +131,11 @@ have to agree: `Page::set_scroll_offset` tells the page what the user did, and
 as a numbered `TabEvent::ScrollTo`. `TabCmd::Render` carries the last number that the UI has
 seen; a position from before the page's latest one is ignored. The UI keeps the position in the
 session history entry it leaves; `NavRequest::landing` says where a loaded page starts.
+
+Elements scroll the same way, but only the page knows their positions. Scripts set them in the
+document; `Page::follow_element_scrolls` repaints afterwards. The shell sends the wheel to the tab
+over the rects in `Frame::scrollers`; `Page::scroll_at` moves the innermost frame or element that
+can go that way, and what is left over comes back for the page itself.
 
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
@@ -323,6 +328,11 @@ caught and replaced with the "BannedBrowser hit a snag" page.
   offset.
 * **Clipping** follows containing blocks (`LayoutTree::clipped_by`), so each stacking context
   pushes the clips that apply to it, and none are open around it.
+* **Scroll containers** are laid out as if they weren't scrolled, too. The positions of elements
+  are DOM state (`Document::element_scroll`), since boxes don't outlive a layout and pages without
+  scripts scroll as well. `LayoutTree::sync_scroll` takes them on, clamped to each box's
+  `ScrollRange`, without a relayout; `offset`/`offset_in` follow the containing blocks and
+  subtract what each is scrolled by. After that the display list is rebuilt.
 * **Spec fidelity.** Algorithms cite their spec sections in comments. Partial
   implementations carry `TODO(spec §x)` comments and are listed in `PROGRESS.md`.
 * **Incremental later.** DOM nodes carry style/layout dirty flags; today every

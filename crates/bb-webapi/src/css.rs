@@ -932,6 +932,8 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
                 let mut v = b.border[i];
                 if i < 2 {
                     v -= offset_origin(vm, &h, n)?.map_or(v, |o| o[i]);
+                    let (x, y) = scrolled_from(vm, &h, n)?;
+                    v += [x, y][i];
                 }
                 Ok(Value::Number(v.round()))
             },
@@ -1010,6 +1012,24 @@ fn offset_origin(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<[f64; 2]>
             .map_or([0.0; 2], |b| [b.border[0] + b.client[0], b.border[1] + b.client[1]]),
         _ => [0.0; 2],
     }))
+}
+
+/// How far element `n` is scrolled in its `offsetParent`, which its offsets don't tell.
+fn scrolled_from(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<(f64, f64)> {
+    let parent = offset_parent(vm, h, n)?;
+    let around = with_doc(vm, h, n.doc, |d| {
+        let beyond = parent.map_or(Vec::new(), |p| h.embedder.scroll_containers(d, p));
+        let mut around = h.embedder.scroll_containers(d, n.id);
+        around.retain(|c| !beyond.contains(c));
+        around
+    })?;
+    let (mut x, mut y) = (0.0, 0.0);
+    for c in around {
+        if let Some(b) = box_info(vm, h, n.with(c))? {
+            (x, y) = (x + b.scrolled.0, y + b.scrolled.1);
+        }
+    }
+    Ok((x, y))
 }
 
 /// The topmost element of window `h`'s document at a point of its viewport.

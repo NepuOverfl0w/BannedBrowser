@@ -135,7 +135,7 @@ fn what_is_fixed_stays_in_view_and_can_be_used() {
     }
     assert_eq!(text(&p, "out"), "20,20,0,b,false;20,1020,0,b,false;");
     // The frame scrolls under what is fixed in it.
-    p.scroll_frame_at(150.0, 1030.0, 200.0);
+    p.scroll_at(150.0, 1030.0, 0.0, 200.0);
     assert_eq!(p.frames[0].scroll_y, 200.0);
     assert_eq!(pixel(&p, 110, 20), [0, 255, 0]);
     // Focus doesn't scroll the page to what is in view already; its ring is drawn there.
@@ -153,4 +153,121 @@ fn a_fragment_in_a_fixed_box_does_not_scroll_the_page() {
         assert_eq!(p.take_scroll(), None);
         assert_eq!(p.doc.target(), p.doc.get_element_by_id("f"));
     }
+}
+
+/// A page that has a box of 200x100 with lines of 20 px in it, with another one further down in it,
+/// which logs their scroll events.
+const BOXES: &str = "<!doctype html><style>body{margin:0;font:16px/20px sans-serif} p,h1{margin:0}\
+     #s{overflow:auto;width:200px;height:100px;background:rgb(0,0,255)} #far{height:20px;background:lime}\
+     #t{overflow:auto;height:50px;width:100px} #wide{width:300px;height:80px;background:red}</style>\
+     <div id=s><div style='height:300px'></div><div id=t><div id=wide></div></div><div id=far>needle</div>\
+     <button id=b>B</button><div style='height:300px'></div></div>\
+     <div style='height:2000px'></div><p id=log></p>\
+     <script>const log = []; for (const e of [s, t]) for (const n of ['scroll', 'scrollend'])\
+     e.addEventListener(n, () => log.push(n + e.id + e.scrollLeft + '/' + e.scrollTop));</script>";
+
+#[test]
+fn elements_scroll_with_the_wheel_and_scripts() {
+    let mut p = page("https://example.test/", BOXES, PageConfig::default());
+    assert_eq!(p.wheel_rects().len(), 1, "#t doesn't show yet");
+    assert_eq!(pixel(&p, 5, 50), [0, 0, 255]);
+    // Beside it, only the page can scroll.
+    assert_eq!(p.scroll_at(400.0, 50.0, 0.0, 30.0), (0.0, 30.0));
+    assert_eq!(p.scroll_at(5.0, 5.0, 10.0, 290.0), (10.0, 0.0));
+    assert_eq!(pixel(&p, 5, 50), [255, 0, 0]);
+    assert_eq!(pixel(&p, 5, 70), [0, 255, 0]);
+    assert_eq!(pixel(&p, 5, 105), [255, 255, 255]);
+    let r = p.wheel_rects();
+    assert_eq!((r.len(), r[1].y, r[1].h), (2, 10.0, 50.0));
+    // The inner one goes as far as it can, then the outer one, then the page.
+    assert_eq!(p.scroll_at(5.0, 20.0, 40.0, 100.0), (0.0, 0.0));
+    let at = |p: &Page, id| p.doc.element_scroll(p.doc.get_element_by_id(id).unwrap());
+    assert_eq!((at(&p, "t"), at(&p, "s")), ((40.0, 30.0), (0.0, 290.0)));
+    p.scroll_at(5.0, 20.0, 0.0, 10.0);
+    assert_eq!((at(&p, "t"), at(&p, "s")), ((40.0, 30.0), (0.0, 300.0)));
+    p.scroll_at(5.0, 20.0, 0.0, 5000.0);
+    assert_eq!(p.scroll_at(5.0, 20.0, 0.0, 10.0), (0.0, 10.0));
+    // Scripts see and hear of that; the page shows what they do.
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    script(&mut p, "");
+    script(&mut p, "document.getElementById('log').textContent = log.join(' ') + '|'; s.scrollTo(0, 320); s.scrollTop -= 20");
+    let log = text(&p, "log");
+    assert!(log.starts_with("scrolls") || log.starts_with("scrollt"), "{log}");
+    assert!(log.contains("scrollendt40/30"), "{log}");
+    assert_eq!(pixel(&p, 105, 5), [0, 0, 255]);
+    assert_eq!(pixel(&p, 5, 60), [0, 255, 0]);
+    assert_eq!(p.take_scroll(), None);
+}
+
+#[test]
+fn focus_and_matches_are_shown_in_the_elements_they_are_in() {
+    for scripting in [true, false] {
+        let config = PageConfig { scripting, ..Default::default() };
+        let mut p = page("https://example.test/", BOXES, config);
+        let id = |p: &Page, id| p.doc.get_element_by_id(id).unwrap();
+        let s = id(&p, "s");
+        assert_eq!(p.find("needle", 0.0), (1, Some(0)));
+        let r = p.find_active_rect().unwrap();
+        assert!(r.y > 0.0 && r.bottom() < 100.0, "{r:?}");
+        assert_eq!(pixel(&p, 150, 50), [0, 255, 0]);
+        p.doc.set_element_scroll(s, (0.0, 0.0));
+        let b = id(&p, "b");
+        p.focus_node(Some(b));
+        let (_, r) = p.focused().unwrap();
+        assert!(r.y >= 0.0 && r.bottom() <= 100.0, "{r:?}");
+        assert_eq!(p.focus_scroll, Some(r));
+    }
+}
+
+#[test]
+fn a_fragment_is_shown_in_the_element_it_is_in() {
+    for scripting in [true, false] {
+        let config = PageConfig { scripting, ..Default::default() };
+        let mut p = page("https://example.test/#far", BOXES, config);
+        assert_eq!(p.doc.element_scroll(p.doc.get_element_by_id("s").unwrap()), (0.0, 350.0));
+        assert!(p.take_scroll().is_none_or(|y| y == 0.0));
+        assert_eq!(pixel(&p, 150, 5), [0, 255, 0]);
+    }
+}
+
+#[test]
+fn scripts_scroll_elements_and_wait_for_them() {
+    let mut p = page("https://example.test/", BOXES, PageConfig::default());
+    let out = |p: &mut Page, src: &str| {
+        script(p, &format!("document.getElementById('log').textContent = {src}"));
+        text(p, "log")
+    };
+    // What is there doesn't depend on whether the element is seen.
+    assert_eq!(out(&mut p, "[s.scrollHeight, s.clientHeight, t.scrollWidth].join()"), "696,100,300");
+    assert_eq!(
+        out(
+            &mut p,
+            "(s.scrollTop = 1e6, t.scrollLeft = 50.4, [Math.round(s.scrollTop), Math.round(t.scrollLeft)].join())"
+        ),
+        "596,50"
+    );
+    // offsetTop doesn't tell of scrolling, getBoundingClientRect does.
+    assert_eq!(
+        out(&mut p, "(s.scrollTop = 100, [t.offsetTop, t.getBoundingClientRect().top].join())"),
+        "300,200"
+    );
+    // Both boxes scroll for what is in the inner one, and the page, which it is in already, doesn't.
+    let into = "(s.scrollTop = t.scrollTop = 0, wide.scrollIntoView({block: 'end'}), \
+                [s.scrollTop, t.scrollTop, scrollY].join())";
+    assert_eq!(out(&mut p, into), "250,30,0");
+    let smooth = "(s.scrollTo({top: 0, behavior: 'smooth'}).then(r => document.title = [r.interrupted, s.scrollTop].join()), s.scrollTop)";
+    assert_eq!(out(&mut p, smooth), "250");
+    for _ in 0..100 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        script(&mut p, "");
+        if !p.doc.title().is_empty() {
+            break;
+        }
+    }
+    assert_eq!(p.doc.title(), "false,0");
+    // An element that leaves the document forgets where it was.
+    assert_eq!(
+        out(&mut p, "(e => (e.scrollTop = 50, e.remove(), document.body.prepend(e), e.scrollTop))(s)"),
+        "0"
+    );
 }

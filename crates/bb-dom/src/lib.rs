@@ -14,6 +14,7 @@ mod focus;
 pub mod form_data;
 mod forms;
 mod headings;
+mod scroll;
 mod select;
 mod shadow;
 mod step;
@@ -298,6 +299,8 @@ pub struct Document {
     focus_visible: bool,
     /// The sequential focus navigation starting point (see `focus.rs`).
     focus_start: Option<NodeId>,
+    /// How far elements are scrolled (see `scroll.rs`).
+    scroll_state: scroll::ScrollState,
     /// The target element (see [`Document::target`]).
     target: Option<NodeId>,
     /// HTML §6.3 the modal dialog that blocks the document (its topmost modal dialog).
@@ -348,6 +351,7 @@ impl Document {
             focus_visible: false,
             focus_start: None,
             target: None,
+            scroll_state: Default::default(),
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),
@@ -663,6 +667,7 @@ impl Document {
         if self.parent(id).is_none() {
             return;
         }
+        self.scrolls_after_remove(id);
         self.detach_links(id);
         self.select_after_remove(id);
         self.forms_after_remove(id);

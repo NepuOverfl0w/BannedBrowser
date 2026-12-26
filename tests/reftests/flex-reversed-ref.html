@@ -1,0 +1,12 @@
+<!doctype html>
+<title>reversed flex containers begin at the other end</title>
+<style>
+  body { margin: 0 }
+  div { position: absolute; left: 0; width: 200px; height: 60px; background: silver }
+  div div { width: 40px; height: 20px; background: green }
+  div div + div { width: 30px; height: 10px; background: blue }
+</style>
+<div style="top: 0px"><div style="left: 160px; top: 0px"></div><div style="left: 130px; top: 0px"></div></div>
+<div style="top: 70px"><div style="left: 0px; top: 40px"></div><div style="left: 0px; top: 30px"></div></div>
+<div style="top: 140px"><div style="left: 0px; top: 40px"></div><div style="left: 40px; top: 50px"></div></div>
+<div style="top: 210px"><div style="left: 160px; top: 0px"></div><div style="left: 130px; top: 0px"></div></div>

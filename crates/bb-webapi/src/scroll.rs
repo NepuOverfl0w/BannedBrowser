@@ -1,14 +1,15 @@
-//! Scrolling the viewport of a window (CSSOM View §3.1, §4, §6 and §13.2): the methods and
-//! attributes that scripts scroll with, `scroll` and `scrollend` events, and "scroll to the
-//! fragment" with the document's target element (HTML §7.4.6.4).
+//! Scrolling the viewport of a window, and elements with overflow of their own (CSSOM View §3.1,
+//! §4, §6 and §13.2): the methods and attributes that scripts scroll with, `scroll` and
+//! `scrollend` events, and "scroll to the fragment" with the document's target element (HTML
+//! §7.4.6.4).
 //!
-//! A window's position is kept here ([`Scroll`]); the embedder says how far the document
-//! reaches ([`Embedder::scroll_size`](crate::host::Embedder::scroll_size)), follows
-//! [`position`], and reports what the user scrolled with [`scrolled_by_user`].
+//! A window's position is kept here ([`Scroll`]) and an element's in its document
+//! ([`Document::element_scroll`]). The embedder says how far they go
+//! ([`Embedder::scroll_size`](crate::host::Embedder::scroll_size) and
+//! [`BoxInfo::range`](crate::host::BoxInfo)), follows [`position`], and reports what the user
+//! scrolled with [`scrolled_by_user`] and [`element_scrolled_by_user`].
 //!
 //! Not done yet:
-//! - elements that scroll their own overflow: only a viewport scrolls, so their `scrollTop`
-//!   stays 0;
 //! - the `scroll-behavior`, `scroll-margin` and `scroll-padding` properties, scroll snapping and
 //!   scroll anchoring.
 
@@ -32,14 +33,29 @@ const USER_QUIET_MS: f64 = 100.0;
 /// Positions closer than this are the same (the browser keeps its own in single precision).
 const SAME: f64 = 0.05;
 
-/// The scroll state of a window's viewport.
+/// The scroll state of a window.
 #[derive(Default)]
 pub struct Scroll {
-    /// The position, as last set (the document may have become shorter: see [`position`]).
+    /// The viewport's position, as last set (the document may have become shorter: see
+    /// [`position`]).
     offset: Cell<(f64, f64)>,
-    /// How often the position changed.
+    /// How often that changed.
     count: Cell<u64>,
-    /// "Pending scroll events" (CSSOM View §13.2): a `scroll` event at the document.
+    viewport: Rc<Motion>,
+    /// The elements that have been scrolled of late.
+    elements: RefCell<Vec<(NodeId, Rc<Motion>)>>,
+    /// The promises of `scrollIntoView()`, which can scroll several of these.
+    joint: RefCell<Vec<ObjRef>>,
+    /// Another scroll interrupted one of those.
+    joint_interrupted: Cell<bool>,
+    /// Where the document goes once it has loaded.
+    landing: Cell<Landing>,
+}
+
+/// What is going on with something that scrolls.
+#[derive(Default)]
+struct Motion {
+    /// It is one of the "pending scroll event targets" (CSSOM View §13.2).
     pending: Cell<bool>,
     /// When the `scrollend` event is due, on the embedder's clock.
     end_due: Cell<Option<f64>>,
@@ -47,14 +63,51 @@ pub struct Scroll {
     smooth: Cell<Option<Smooth>>,
     /// "Pending scroll promises".
     promises: RefCell<Vec<ObjRef>>,
-    /// Where the document goes once it has loaded.
-    landing: Cell<Landing>,
+}
+
+impl Motion {
+    fn moves(&self) -> bool {
+        self.end_due.get().is_some() || self.smooth.get().is_some()
+    }
+
+    fn has_work(&self) -> bool {
+        self.moves() || self.pending.get() || !self.promises.borrow().is_empty()
+    }
 }
 
 impl Scroll {
     pub fn trace(&self, out: &mut Vec<ObjRef>) {
-        out.extend(self.promises.borrow().iter().copied());
+        out.extend(self.joint.borrow().iter().copied());
+        out.extend(self.viewport.promises.borrow().iter().copied());
+        for (_, m) in self.elements.borrow().iter() {
+            out.extend(m.promises.borrow().iter().copied());
+        }
     }
+
+    fn has_motion(&self, s: Scroller) -> bool {
+        match s {
+            Scroller::Viewport => true,
+            Scroller::Element(n) => self.elements.borrow().iter().any(|(e, _)| *e == n),
+        }
+    }
+
+    fn motion(&self, s: Scroller) -> Rc<Motion> {
+        let Scroller::Element(n) = s else { return self.viewport.clone() };
+        let mut elements = self.elements.borrow_mut();
+        if let Some((_, m)) = elements.iter().find(|(e, _)| *e == n) {
+            return m.clone();
+        }
+        let m = Rc::new(Motion::default());
+        elements.push((n, m.clone()));
+        m
+    }
+}
+
+/// What scrolls in a window: a "scrolling box" of an element, or the viewport.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Scroller {
+    Viewport,
+    Element(NodeId),
 }
 
 #[derive(Clone, Copy)]
@@ -93,6 +146,8 @@ pub enum Align {
     Center,
     End,
     Nearest,
+    /// Nowhere if all of it shows, else to the middle.
+    IfNeeded,
 }
 
 // ---- the position ----
@@ -135,46 +190,91 @@ pub fn count(h: &Host) -> u64 {
     h.scroll.count.get()
 }
 
-fn clamped(h: &Host, (x, y): (f64, f64)) -> (f64, f64) {
-    let (mx, my) = limits(h);
-    (x.clamp(0.0, mx), y.clamp(0.0, my))
+/// The box of element `n` of window `h`'s document.
+fn box_of(h: &Host, n: NodeId) -> Option<BoxInfo> {
+    let docs = h.docs.try_borrow().ok()?;
+    h.embedder.box_info(docs.get(h.main() as usize)?, n)
 }
 
-/// Move the viewport, whose document needs a `scroll` event then (CSSOM View §13.2).
-fn place(h: &Host, to: (f64, f64)) -> bool {
-    let s = &h.scroll;
-    if s.offset.replace(to) == to {
-        return false;
+/// How far `s` goes: the least and the greatest position.
+fn range(h: &Host, s: Scroller) -> [(f64, f64); 2] {
+    match s {
+        Scroller::Viewport => [(0.0, 0.0), limits(h)],
+        Scroller::Element(n) => box_of(h, n).and_then(|b| b.range).unwrap_or_default(),
     }
-    s.count.set(s.count.get() + 1);
-    s.pending.set(true);
-    true
 }
 
-/// "Perform a scroll" of window `h`'s viewport to `to` (CSSOM View §3.1), which is within
-/// `limits`. Returns whether that changes the position, now or in time.
-fn perform(vm: &mut Vm, h: &Host, to: (f64, f64), behavior: Behavior) -> bool {
-    let s = &h.scroll;
-    if s.smooth.take().is_some() {
-        settle(vm, h, true);
+fn clamped(h: &Host, s: Scroller, (x, y): (f64, f64)) -> (f64, f64) {
+    let [min, max] = range(h, s);
+    (x.clamp(min.0, max.0), y.clamp(min.1, max.1))
+}
+
+/// Where element `n` of window `h`'s document was last scrolled to.
+fn element_offset(h: &Host, n: NodeId) -> (f64, f64) {
+    let Ok(docs) = h.docs.try_borrow() else { return (0.0, 0.0) };
+    docs.get(h.main() as usize).map_or((0.0, 0.0), |d| d.element_scroll(n))
+}
+
+/// The position of `s`: how far it is scrolled to the right and down.
+fn position_of(h: &Host, s: Scroller) -> (f64, f64) {
+    match s {
+        Scroller::Viewport => position(h),
+        Scroller::Element(n) => match element_offset(h, n) {
+            (0.0, 0.0) => (0.0, 0.0),
+            at => clamped(h, s, at),
+        },
     }
-    let from = position(h);
-    if from == to {
-        // The document has become shorter than where it was scrolled to: it is here for good.
-        if s.offset.get() != to {
-            place(h, to);
+}
+
+/// Move `s`, which needs a `scroll` event then (CSSOM View §13.2).
+fn place(h: &Host, s: Scroller, to: (f64, f64)) -> bool {
+    let moved = match s {
+        Scroller::Viewport => {
+            let moved = h.scroll.offset.replace(to) != to;
+            h.scroll.count.set(h.scroll.count.get() + u64::from(moved));
+            moved
         }
-        return false;
+        Scroller::Element(n) => match h.docs.try_borrow_mut() {
+            Ok(mut docs) => docs.get_mut(h.main() as usize).is_some_and(|d| d.set_element_scroll(n, to)),
+            Err(_) => false,
+        },
+    };
+    if moved {
+        h.scroll.motion(s).pending.set(true);
+    }
+    moved
+}
+
+/// `s` is at `to`, for good even if what it shows has become shorter than where it was scrolled
+/// to and gets longer again.
+fn keep(h: &Host, s: Scroller, to: (f64, f64)) -> bool {
+    place(h, s, to);
+    false
+}
+
+/// "Perform a scroll" of `s` to `to` (CSSOM View §3.1), which is within its range. Returns
+/// whether that changes the position, now or in time.
+fn perform(vm: &mut Vm, h: &Host, s: Scroller, to: (f64, f64), behavior: Behavior) -> bool {
+    let from = position_of(h, s);
+    if from == to && !h.scroll.has_motion(s) {
+        return keep(h, s, to);
+    }
+    let m = h.scroll.motion(s);
+    if m.smooth.take().is_some() {
+        settle(vm, h, &m, true);
+    }
+    if from == to {
+        return keep(h, s, to);
     }
     let now = h.embedder.now_ms();
     match behavior {
         Behavior::Smooth => {
-            s.smooth.set(Some(Smooth { from, to, start: now }));
-            s.end_due.set(None);
+            m.smooth.set(Some(Smooth { from, to, start: now }));
+            m.end_due.set(None);
         }
         Behavior::Instant => {
-            place(h, to);
-            s.end_due.set(Some(now));
+            place(h, s, to);
+            m.end_due.set(Some(now));
         }
     }
     true
@@ -183,13 +283,19 @@ fn perform(vm: &mut Vm, h: &Host, to: (f64, f64), behavior: Behavior) -> bool {
 /// Scroll window `h`'s viewport to `to`, for a script or a navigation.
 fn scroll_to(vm: &mut Vm, h: &Host, to: (f64, f64), behavior: Behavior) -> bool {
     h.scroll.landing.set(Landing::Done);
-    let to = clamped(h, to);
-    perform(vm, h, to, behavior)
+    let to = clamped(h, Scroller::Viewport, to);
+    perform(vm, h, Scroller::Viewport, to, behavior)
 }
 
 /// Resolve the pending scroll promises with a ScrollResult (CSSOM View §3.1).
-fn settle(vm: &mut Vm, h: &Host, interrupted: bool) {
-    let promises = std::mem::take(&mut *h.scroll.promises.borrow_mut());
+fn settle(vm: &mut Vm, h: &Host, m: &Motion, interrupted: bool) {
+    if interrupted && !h.scroll.joint.borrow().is_empty() {
+        h.scroll.joint_interrupted.set(true);
+    }
+    settle_all(vm, std::mem::take(&mut *m.promises.borrow_mut()), interrupted);
+}
+
+fn settle_all(vm: &mut Vm, promises: Vec<ObjRef>, interrupted: bool) {
     let kept: Vec<Value> = promises.iter().copied().map(Value::Object).collect();
     vm.with_roots(kept, |vm| {
         for p in promises {
@@ -211,10 +317,18 @@ pub fn scrolled_by_user(h: &Host, x: f64, y: f64) {
     if (ox - x).abs() < SAME && (oy - y).abs() < SAME {
         return;
     }
-    h.scroll.smooth.set(None);
     h.scroll.landing.set(Landing::Done);
-    place(h, (x, y));
-    h.scroll.end_due.set(Some(h.embedder.now_ms() + USER_QUIET_MS));
+    place(h, Scroller::Viewport, (x, y));
+    h.scroll.viewport.smooth.set(None);
+    h.scroll.viewport.end_due.set(Some(h.embedder.now_ms() + USER_QUIET_MS));
+}
+
+/// The user scrolled element `n` of window `h`'s document, which has its position already.
+pub fn element_scrolled_by_user(h: &Host, n: NodeId) {
+    let m = h.scroll.motion(Scroller::Element(n));
+    m.smooth.set(None);
+    m.pending.set(true);
+    m.end_due.set(Some(h.embedder.now_ms() + USER_QUIET_MS));
 }
 
 // ---- the events ----
@@ -222,40 +336,58 @@ pub fn scrolled_by_user(h: &Host, x: f64, y: f64) {
 /// Whether window `h` has scroll steps to run in its next rendering update.
 pub fn has_work(h: &Host) -> bool {
     let s = &h.scroll;
-    s.pending.get()
-        || s.end_due.get().is_some()
-        || s.smooth.get().is_some()
-        || !s.promises.borrow().is_empty()
+    s.viewport.has_work()
+        || s.elements.borrow().iter().any(|(_, m)| m.has_work())
+        || !s.joint.borrow().is_empty()
 }
 
-/// CSSOM View §13.2 "run the scroll steps" for window `h`'s document, after taking an ongoing
-/// smooth scroll on.
+/// CSSOM View §13.2 "run the scroll steps" for window `h`'s document, after taking ongoing
+/// smooth scrolls on.
 pub fn run_steps(vm: &mut Vm, h: &Host) -> JsResult<()> {
-    let s = &h.scroll;
+    let mut all = vec![(Scroller::Viewport, h.scroll.viewport.clone())];
+    all.extend(h.scroll.elements.borrow().iter().map(|(n, m)| (Scroller::Element(*n), m.clone())));
+    for (s, m) in all {
+        run_steps_of(vm, h, s, &m)?;
+    }
+    h.scroll.elements.borrow_mut().retain(|(_, m)| m.has_work());
+    if !h.scroll.viewport.moves() && !h.scroll.elements.borrow().iter().any(|(_, m)| m.moves()) {
+        let promises = std::mem::take(&mut *h.scroll.joint.borrow_mut());
+        settle_all(vm, promises, h.scroll.joint_interrupted.take());
+    }
+    Ok(())
+}
+
+fn run_steps_of(vm: &mut Vm, h: &Host, s: Scroller, m: &Motion) -> JsResult<()> {
     let now = h.embedder.now_ms();
-    if let Some(m) = s.smooth.get() {
-        let t = ((now - m.start) / SMOOTH_MS).clamp(0.0, 1.0);
+    if let Some(sm) = m.smooth.get() {
+        let t = ((now - sm.start) / SMOOTH_MS).clamp(0.0, 1.0);
         // Fast at first, then slower.
         let eased = 1.0 - (1.0 - t).powi(3);
         let at = |a: f64, b: f64| if t >= 1.0 { b } else { (a + (b - a) * eased).round() };
-        place(h, clamped(h, (at(m.from.0, m.to.0), at(m.from.1, m.to.1))));
+        let to = clamped(h, s, (at(sm.from.0, sm.to.0), at(sm.from.1, sm.to.1)));
+        place(h, s, to);
         if t >= 1.0 {
-            s.smooth.set(None);
-            s.end_due.set(Some(now));
+            m.smooth.set(None);
+            m.end_due.set(Some(now));
         }
     }
-    let document = NodeRef { doc: h.main(), id: Document::ROOT };
-    if s.pending.replace(false) {
-        let target = wrap(vm, h, document)?;
-        crate::events::fire(vm, h, target, "scroll", true, false)?;
+    // The events bubble from the document, but not from an element.
+    let (id, bubbles) = match s {
+        Scroller::Viewport => (Document::ROOT, true),
+        Scroller::Element(n) => (n, false),
+    };
+    let target = NodeRef { doc: h.main(), id };
+    if m.pending.replace(false) {
+        let target = wrap(vm, h, target)?;
+        crate::events::fire(vm, h, target, "scroll", bubbles, false)?;
     }
-    if s.end_due.get().is_some_and(|due| due <= now) {
-        s.end_due.set(None);
-        let target = wrap(vm, h, document)?;
-        crate::events::fire(vm, h, target, "scrollend", true, false)?;
+    if m.end_due.get().is_some_and(|due| due <= now) {
+        m.end_due.set(None);
+        let target = wrap(vm, h, target)?;
+        crate::events::fire(vm, h, target, "scrollend", bubbles, false)?;
     }
-    if s.smooth.get().is_none() && s.end_due.get().is_none() {
-        settle(vm, h, false);
+    if !m.moves() {
+        settle(vm, h, m, false);
     }
     Ok(())
 }
@@ -270,39 +402,54 @@ fn aligned(align: Align, pos: f64, view: f64, start: f64, len: f64) -> f64 {
         Align::Start => start,
         Align::End => end - view,
         Align::Center => start - (view - len) / 2.0,
+        Align::IfNeeded if start >= pos && end <= bottom => pos,
+        Align::IfNeeded => aligned(Align::Center, pos, view, start, len),
         Align::Nearest if start >= pos && end <= bottom || start < pos && end > bottom => pos,
         Align::Nearest if (start < pos) == (len <= view) => start,
         Align::Nearest => end - view,
     }
 }
 
-/// "Scroll an element into view" (CSSOM View §6.1): the viewport of window `h`, which shows
-/// element `n`, and (unless `nearest_only`) those of the frames around it that are of its origin.
-/// Returns whether there was something to scroll to.
+/// "Scroll an element into view" (CSSOM View §6.1): everything that scrolls around element `n` of
+/// window `h`'s document, its viewport, and those of the frames around it that are of its origin
+/// (`nearest_only`: just the innermost of these). Returns whether there was something to scroll
+/// to.
 pub fn into_view(
     vm: &mut Vm,
     h: &Host,
     n: NodeId,
     behavior: Behavior,
-    (block, inline): (Align, Align),
+    align: (Align, Align),
     nearest_only: bool,
 ) -> JsResult<bool> {
     let Some(b) = crate::css::box_info_of(vm, h, NodeRef { doc: h.main(), id: n })? else { return Ok(false) };
-    let (mut rect, mut fixed) = (b.border, b.fixed);
+    let (mut rect, mut element, mut fixed) = (b.border, n, b.fixed);
     let mut window: Option<Rc<Host>> = None;
     h.scroll.landing.set(Landing::Done);
     loop {
         let w = window.as_deref().unwrap_or(h);
-        let (pos, view) = (position(w), w.embedder.viewport());
+        let around = w
+            .docs
+            .try_borrow()
+            .ok()
+            .and_then(|docs| docs.get(w.main() as usize).map(|d| w.embedder.scroll_containers(d, element)))
+            .unwrap_or_default();
+        for c in around {
+            let Some(b) = crate::css::box_info_of(vm, w, NodeRef { doc: w.main(), id: c })? else { continue };
+            // (Smooth scrolls take their time: this is where the element will be.)
+            let port = [b.border[0] + b.client[0], b.border[1] + b.client[1], b.client[2], b.client[3]];
+            let (dx, dy) = show(vm, w, Scroller::Element(c), port, rect, align, behavior);
+            (rect[0], rect[1]) = (rect[0] - dx, rect[1] - dy);
+            if nearest_only {
+                return Ok(true);
+            }
+        }
         // (Scrolling the viewport doesn't move what is fixed to it.)
-        let mut to = pos;
+        let (mut to, view) = (position(w), w.embedder.viewport());
         if !fixed {
-            to = (
-                aligned(inline, pos.0, view.0, rect[0], rect[2]),
-                aligned(block, pos.1, view.1, rect[1], rect[3]),
-            );
-            to = clamped(w, to);
-            perform(vm, w, to, behavior);
+            let port = [to.0, to.1, view.0, view.1];
+            let (dx, dy) = show(vm, w, Scroller::Viewport, port, rect, align, behavior);
+            to = (to.0 + dx, to.1 + dy);
         }
         if nearest_only {
             return Ok(true);
@@ -314,22 +461,38 @@ pub fn into_view(
         // Its place in the parent's document, as far as the frame shows it.
         let at = NodeRef { doc: parent.main(), id: container };
         let Some(b) = crate::css::box_info_of(vm, &parent, at)? else { return Ok(true) };
-        fixed = b.fixed;
+        (fixed, element) = (b.fixed, container);
         let (left, top) = (b.border[0] + b.client[0], b.border[1] + b.client[1]);
         rect = [left + rect[0] - to.0, top + rect[1] - to.1, rect[2].min(view.0), rect[3].min(view.1)];
         window = Some(parent);
     }
 }
 
-/// Scroll window `h`'s viewport, and the frames around it, so that all of element `n` shows: to
-/// the middle if it doesn't already.
+/// Scroll `s`, whose scrollport is `port`, for `rect` to be in that where `align` says. Both are in
+/// the document's coordinates. Returns how far it goes.
+fn show(
+    vm: &mut Vm,
+    h: &Host,
+    s: Scroller,
+    port: [f64; 4],
+    rect: [f64; 4],
+    (block, inline): (Align, Align),
+    behavior: Behavior,
+) -> (f64, f64) {
+    let pos = position_of(h, s);
+    let to = (
+        pos.0 + aligned(inline, port[0], port[2], rect[0], rect[2]) - port[0],
+        pos.1 + aligned(block, port[1], port[3], rect[1], rect[3]) - port[1],
+    );
+    let to = clamped(h, s, to);
+    perform(vm, h, s, to, behavior);
+    (to.0 - pos.0, to.1 - pos.1)
+}
+
+/// Scroll what is around element `n` of window `h`'s document, so that all of it shows: to the
+/// middle if it doesn't already.
 pub fn reveal(vm: &mut Vm, h: &Host, n: NodeId) -> JsResult<()> {
-    let Some(b) = crate::css::box_info_of(vm, h, NodeRef { doc: h.main(), id: n })? else { return Ok(()) };
-    let (pos, view, r) = (position(h), h.embedder.viewport(), b.border);
-    let shows = |start: f64, len: f64, pos: f64, view: f64| start >= pos && start + len <= pos + view;
-    let align = |shown: bool| if shown { Align::Nearest } else { Align::Center };
-    let block = align(shows(r[1], r[3], pos.1, view.1));
-    into_view(vm, h, n, Behavior::Instant, (block, Align::Nearest), false).map(|_| ())
+    into_view(vm, h, n, Behavior::Instant, (Align::IfNeeded, Align::Nearest), false).map(|_| ())
 }
 
 // ---- fragments and session history ----
@@ -456,12 +619,16 @@ pub fn land(vm: &mut Vm, h: &Host, loaded: bool) {
 
 // ---- the APIs ----
 
+/// What a script has scrolled: something in a window, or (None) all that shows an element there.
+type Moving = (Rc<Host>, Option<Scroller>);
+
 /// The outcome of an operation that returns a promise: what goes wrong rejects it.
-fn promised(vm: &mut Vm, r: JsResult<Option<Rc<Host>>>) -> R {
+fn promised(vm: &mut Vm, r: JsResult<Option<Moving>>) -> R {
     let p = vm.new_promise(None);
     match r {
         // The scroll that this window has begun, or a rendering update for one just done.
-        Ok(Some(h)) => h.scroll.promises.borrow_mut().push(p),
+        Ok(Some((h, Some(s)))) => h.scroll.motion(s).promises.borrow_mut().push(p),
+        Ok(Some((h, None))) => h.scroll.joint.borrow_mut().push(p),
         Ok(None) => {
             let result = vm.with_roots(vec![Value::Object(p)], |vm| result(vm, false));
             vm.fulfill_promise(p, result);
@@ -534,18 +701,31 @@ enum Method {
     By,
 }
 
-/// `scroll()`, `scrollTo()` or `scrollBy()` of window `h`'s viewport.
-fn scroll_window(vm: &mut Vm, h: &Rc<Host>, c: &NativeCall, how: Method) -> JsResult<Option<Rc<Host>>> {
+/// `scroll()`, `scrollTo()` or `scrollBy()` of `s`.
+fn scroll_method(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    s: Scroller,
+    c: &NativeCall,
+    how: Method,
+) -> JsResult<Option<Moving>> {
     let ((x, y), behavior) = arguments(vm, c)?;
     if h.frames.borrow().destroyed {
         return Ok(None);
     }
-    let now = position(h);
+    let now = position_of(h, s);
     let to = match how {
         Method::To => (x.unwrap_or(now.0), y.unwrap_or(now.1)),
         Method::By => (now.0 + x.unwrap_or(0.0), now.1 + y.unwrap_or(0.0)),
     };
-    Ok(scroll_to(vm, h, to, behavior).then(|| h.clone()))
+    let moving = match s {
+        Scroller::Viewport => scroll_to(vm, h, to, behavior),
+        Scroller::Element(_) => {
+            let to = clamped(h, s, to);
+            perform(vm, h, s, to, behavior)
+        }
+    };
+    Ok(moving.then(|| (h.clone(), Some(s))))
 }
 
 /// Whether element `n` stands for its window's viewport in the scrolling APIs: the root
@@ -587,17 +767,25 @@ fn element(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
     this_node(vm, &c.this, C::Element)
 }
 
-fn scroll_element(vm: &mut Vm, c: &NativeCall, how: Method) -> JsResult<Option<Rc<Host>>> {
-    let (h, n) = element(vm, c)?;
-    if is_viewport(vm, &h, n)? {
-        return scroll_window(vm, &h, c, how);
+/// What element `n` scrolls: itself or its window's viewport, or nothing if its document isn't
+/// shown.
+fn scroller_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<Scroller>> {
+    if is_viewport(vm, h, n)? {
+        return Ok(Some(Scroller::Viewport));
     }
-    arguments(vm, c)?;
-    Ok(None)
+    Ok((n.doc == h.main() && !h.frames.borrow().destroyed).then_some(Scroller::Element(n.id)))
+}
+
+fn scroll_element(vm: &mut Vm, c: &NativeCall, how: Method) -> JsResult<Option<Moving>> {
+    let (h, n) = element(vm, c)?;
+    match scroller_of(vm, &h, n)? {
+        Some(s) => scroll_method(vm, &h, s, c, how),
+        None => arguments(vm, c).map(|_| None),
+    }
 }
 
 /// `Element.scrollIntoView()`.
-fn scroll_into_view(vm: &mut Vm, c: &NativeCall) -> JsResult<Option<Rc<Host>>> {
+fn scroll_into_view(vm: &mut Vm, c: &NativeCall) -> JsResult<Option<Moving>> {
     let (h, n) = element(vm, c)?;
     let arg = c.arg(0);
     let (mut how, mut align, mut nearest) = (Behavior::Instant, (Align::Start, Align::Nearest), false);
@@ -619,7 +807,7 @@ fn scroll_into_view(vm: &mut Vm, c: &NativeCall) -> JsResult<Option<Rc<Host>>> {
         return Ok(None);
     }
     into_view(vm, &h, n.id, how, align, nearest)?;
-    Ok(has_work(&h).then_some(h))
+    Ok(has_work(&h).then_some((h, None)))
 }
 
 /// `scrollLeft` (0) or `scrollTop` (1): the callee's slot says which.
@@ -640,7 +828,7 @@ pub fn setup_window(vm: &mut Vm, g: ObjRef) {
     }
     fn run(vm: &mut Vm, c: &NativeCall, how: Method) -> R {
         let h = host(vm)?;
-        let r = scroll_window(vm, &h, c, how);
+        let r = scroll_method(vm, &h, Scroller::Viewport, c, how);
         promised(vm, r)
     }
     for name in ["scroll", "scrollTo"] {
@@ -658,19 +846,20 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
             name,
             |vm, c| {
                 let (h, n) = element(vm, &c)?;
-                if !is_viewport(vm, &h, n)? {
-                    return Ok(Value::Number(0.0));
-                }
-                let (x, y) = position(&h);
+                let (x, y) = scroller_of(vm, &h, n)?.map_or((0.0, 0.0), |s| position_of(&h, s));
                 Ok(Value::Number(if axis(vm, &c) == 0 { x } else { y }))
             },
             Some(|vm, c| {
                 let (h, n) = element(vm, &c)?;
                 let to = finite(vm.to_number(&c.arg(0))?);
-                if is_viewport(vm, &h, n)? {
-                    let (x, y) = position(&h);
+                if let Some(s) = scroller_of(vm, &h, n)? {
+                    let (x, y) = position_of(&h, s);
                     let to = if axis(vm, &c) == 0 { (to, y) } else { (x, to) };
-                    scroll_to(vm, &h, to, Behavior::Instant);
+                    if s == Scroller::Viewport {
+                        h.scroll.landing.set(Landing::Done);
+                    }
+                    let to = clamped(&h, s, to);
+                    perform(vm, &h, s, to, Behavior::Instant);
                 }
                 Ok(Value::Undefined)
             }),

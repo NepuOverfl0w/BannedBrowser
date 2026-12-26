@@ -128,6 +128,39 @@ pub fn lpa(v: &LPA, base: f32) -> Option<f32> {
     v.resolve(base)
 }
 
+impl LayoutTree {
+    /// Whether `id` establishes a new block formatting context (CSS 2 §9.4.1).
+    pub fn is_bfc_root(&self, id: BoxId) -> bool {
+        let b = &self.boxes[id];
+        let s = &b.style;
+        b.parent.is_none()
+            || s.float != Float::None
+            || matches!(s.position, Position::Absolute | Position::Fixed)
+            || !matches!(s.overflow_x, Overflow::Visible | Overflow::Clip)
+                && self.viewport_overflow != Some(id)
+            || matches!(
+                s.display,
+                Display::FlowRoot
+                    | Display::InlineBlock
+                    | Display::TableCell
+                    | Display::TableCaption
+                    | Display::Flex
+                    | Display::InlineFlex
+                    | Display::Grid
+            )
+            || matches!(
+                b.kind,
+                BoxKind::InlineBlock
+                    | BoxKind::TableCell { .. }
+                    | BoxKind::TableCaption
+                    | BoxKind::Table
+                    | BoxKind::Flex
+                    | BoxKind::Replaced(_)
+            )
+            || self.boxes[b.parent.unwrap_or(0)].parent.is_none() // the root element
+    }
+}
+
 impl<'a> Layout<'a> {
     pub fn style(&self, id: BoxId) -> &ComputedStyle {
         &self.tree.boxes[id].style
@@ -211,35 +244,8 @@ impl<'a> Layout<'a> {
         })
     }
 
-    /// Whether `id` establishes a new block formatting context (CSS 2 §9.4.1).
     pub fn is_bfc_root(&self, id: BoxId) -> bool {
-        let b = &self.tree.boxes[id];
-        let s = &b.style;
-        b.parent.is_none()
-            || s.float != Float::None
-            || matches!(s.position, Position::Absolute | Position::Fixed)
-            || !matches!(s.overflow_x, Overflow::Visible | Overflow::Clip)
-                && self.tree.viewport_overflow != Some(id)
-            || matches!(
-                s.display,
-                Display::FlowRoot
-                    | Display::InlineBlock
-                    | Display::TableCell
-                    | Display::TableCaption
-                    | Display::Flex
-                    | Display::InlineFlex
-                    | Display::Grid
-            )
-            || matches!(
-                b.kind,
-                BoxKind::InlineBlock
-                    | BoxKind::TableCell { .. }
-                    | BoxKind::TableCaption
-                    | BoxKind::Table
-                    | BoxKind::Flex
-                    | BoxKind::Replaced(_)
-            )
-            || self.tree.boxes[b.parent.unwrap_or(0)].parent.is_none() // the root element
+        self.tree.is_bfc_root(id)
     }
 
     /// Does this block container hold inline-level content?
@@ -316,14 +322,17 @@ impl<'a> Layout<'a> {
             w = w.max(min);
         }
         let remaining = cb_w - w;
-        let (ml, mr) = if ml_auto && mr_auto {
-            let half = (remaining / 2.0).max(0.0);
-            (half, half)
-        } else if ml_auto {
-            ((remaining - mr).max(0.0), mr)
-        } else {
-            // margin-right auto, or over-constrained: margin-right absorbs (ltr).
-            (ml, remaining - ml)
+        // The margin at the end of the line (as the containing block has it) takes what is left
+        // over, or missing.
+        let rtl = self.tree.boxes[id].parent.is_some_and(|p| self.tree.boxes[p].style.direction_rtl);
+        let (ml, mr) = match (ml_auto, mr_auto) {
+            (true, true) if remaining >= 0.0 => (remaining / 2.0, remaining / 2.0),
+            (true, true) if rtl => (remaining, 0.0),
+            (true, true) => (0.0, 0.0),
+            (true, false) if !rtl => ((remaining - mr).max(0.0), mr),
+            (false, true) if rtl => (ml, (remaining - ml).max(0.0)),
+            _ if rtl => (remaining - mr, mr),
+            _ => (ml, remaining - ml),
         };
         (w, ml, mr)
     }
@@ -580,6 +589,7 @@ impl<'a> Layout<'a> {
             cb = b.parent;
         }
         self.tree.boxes[id].container = cb;
+        self.tree.has_absolute = true;
         if cb.is_none() && s.position == Position::Fixed {
             self.tree.boxes[id].fixed = true;
             self.tree.has_fixed = true;

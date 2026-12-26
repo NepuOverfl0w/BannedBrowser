@@ -1,0 +1,26 @@
+<!doctype html>
+<title>scrolled boxes show their contents from there on, and what isn't positioned in them stays</title>
+<link rel="match" href="element-scrolling-ref.html">
+<style>
+  body { margin: 0 }
+  .box { overflow: hidden; width: 100px; height: 100px; margin-bottom: 10px }
+  .box div { height: 50px }
+  .outside { position: absolute; left: 60px; top: 70px; width: 60px; background: blue }
+  .inside { position: absolute; left: 60px; top: 70px; width: 60px; background: purple }
+</style>
+<div class="box" id="a">
+  <div style="background: red"></div>
+  <div style="background: green; width: 300px"></div>
+  <div style="background: orange; width: 150px; position: relative; z-index: 1"></div>
+  <div style="background: gray"></div>
+  <div class="outside"></div>
+</div>
+<div class="box" id="b" style="position: relative">
+  <div style="background: green"></div>
+  <div class="inside"></div>
+  <div style="background: red; height: 200px"></div>
+</div>
+<script>
+  a.scrollTo(100, 50);
+  b.scrollTop = 20;
+</script>

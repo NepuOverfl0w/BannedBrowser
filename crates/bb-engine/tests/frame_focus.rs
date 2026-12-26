@@ -256,7 +256,7 @@ fn scrolled_frame_geometry_hit_testing_and_mouse_coordinates_are_viewport_relati
          <p id=log></p><div style='height:1000px'></div>",
     );
     let r = p.frames[0].rect;
-    assert!(p.scroll_frame_at(r.x + 10.0, r.y + 10.0, 450.0));
+    assert_eq!(p.scroll_at(r.x + 10.0, r.y + 10.0, 0.0, 450.0), (0.0, 0.0));
     p.with_window(|w| {
         w.run_script(
             "var w=document.getElementById('f').contentWindow, b=w.document.getElementById('b');\

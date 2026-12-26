@@ -31,6 +31,8 @@ impl Embedder for Tall {
             client: [0.0, 0.0, 100.0, 50.0],
             scroll: (100.0, 50.0),
             contains_fixed: false,
+            range: None,
+            scrolled: (0.0, 0.0),
             fixed: doc.attr(node, "class") == Some("fixed"),
         })
     }

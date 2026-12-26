@@ -84,10 +84,6 @@ content-security-policy/sandbox/iframe-self-blocks-cross-origin.sub.html	Expecti
 css/cssom-view/DOMRectList.html	Range getClientRects()
 css/cssom-view/Element-currentCSSZoom.html	Element.currentCSSZoom basic test
 css/cssom-view/Element-currentCSSZoom.html	Element.currentCSSZoom reacts to style changes
-css/cssom-view/HTMLBody-ScrollArea_quirksmode.html	When body potentially scrollable, document.body.scrollHeight changes when changing the height of the body content in quirks.
-css/cssom-view/HTMLBody-ScrollArea_quirksmode.html	scrollingElement in quirks should be null when body is potentially scrollable.
-css/cssom-view/background-change-during-smooth-scroll.html	*
-css/cssom-view/background-change-during-smooth-scroll.html	background change during smooth scroll
 css/cssom-view/checkVisibility.html	checkVisibility on content of a closed details element.
 css/cssom-view/checkVisibility.html	checkVisibility on content of an open details element nested in a closed one.
 css/cssom-view/checkVisibility.html	checkVisibility on content-visibility:auto element which is outside the viewport.
@@ -265,8 +261,6 @@ css/cssom-view/cssom-view-img-attributes-001.html	test x with display false
 css/cssom-view/cssom-view-img-attributes-001.html	test x with display true
 css/cssom-view/cssom-view-img-attributes-001.html	test y with display false
 css/cssom-view/cssom-view-img-attributes-001.html	test y with display true
-css/cssom-view/dom-element-scroll.html	Element test for having overflow
-css/cssom-view/dom-element-scroll.html	Element test for having scrolling box
 css/cssom-view/element-scroll-promise-after-removal.html	*
 css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollBy promise after iframe removal
 css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollBy promise after scroller removal
@@ -342,18 +336,6 @@ css/cssom-view/elementFromPosition.html	test some point of the element: bottom l
 css/cssom-view/elementFromPosition.html	test some point of the element: bottom right corner
 css/cssom-view/elementFromPosition.html	test some point of the element: right line
 css/cssom-view/elementFromPosition.html	test some point of the element: top right corner
-css/cssom-view/elementScroll-002.html	simple scroll with style: 'margin' and 'overflow: hidden'
-css/cssom-view/elementScroll-002.html	simple scroll with style: 'margin' and 'overflow: scroll'
-css/cssom-view/elementScroll-002.html	simple scroll with style: 'padding' and 'overflow: hidden'
-css/cssom-view/elementScroll-002.html	simple scroll with style: 'padding' and 'overflow: scroll'
-css/cssom-view/elementScroll.html	Element scroll maximum test
-css/cssom-view/elementScroll.html	Element scroll test (one argument)
-css/cssom-view/elementScroll.html	Element scroll test (two arguments)
-css/cssom-view/elementScroll.html	Element scrollBy test (one argument)
-css/cssom-view/elementScroll.html	Element scrollBy test (two arguments)
-css/cssom-view/elementScroll.html	Element scrollTo test (one argument)
-css/cssom-view/elementScroll.html	Element scrollTo test (two arguments)
-css/cssom-view/elementScroll.html	Element scrollTop/Left getter/setter test
 css/cssom-view/elementsFromPoint-iframes.html	elementsFromPoint on inner documents
 css/cssom-view/elementsFromPoint-iframes.html	elementsFromPoint on the root document for points in iframe elements
 css/cssom-view/elementsFromPoint-inline-self-painting.html	elementsFromPoint includes an inline at its own text that follows a position: relative child
@@ -389,10 +371,6 @@ css/cssom-view/elementsFromPoint.html	transformed element at x,y
 css/cssom-view/getBoundingClientRect-content-visibility-hidden.html	*
 css/cssom-view/getBoundingClientRect-empty-inline.html	getBoundingClientRect-empty-inline
 css/cssom-view/getBoundingClientRect-newline.html	Range.getBoundingClientRect() should return the first position of the next line when the collapsed range is a newline character
-css/cssom-view/getBoundingClientRect-scroll.html	getBoundingClientRect for a scrolled display content box
-css/cssom-view/getBoundingClientRect-scroll.html	getBoundingClientRect for a scrolled scroll container
-css/cssom-view/getBoundingClientRect-scroll.html	getBoundingClientRect for absolute element inside scroll container
-css/cssom-view/getBoundingClientRect-scroll.html	getBoundingClientRect for element inside scroll container
 css/cssom-view/getBoundingClientRect-scroll.html	getBoundingClientRect for fixed element inside scroll container
 css/cssom-view/getBoundingClientRect-shy.html	Collapsed soft-hyphen in a span should be 0 width.
 css/cssom-view/getBoundingClientRect-shy.html	Collapsed soft-hyphen should be 0 width.
@@ -588,9 +566,7 @@ css/cssom-view/image-x-y-zoom.html	x and y properties for image elements with cs
 css/cssom-view/image-x-y-zoom.html	x and y properties for image elements with css zoom 1
 css/cssom-view/inheritance.html	Property scroll-behavior does not inherit
 css/cssom-view/inheritance.html	Property scroll-behavior has initial value auto
-css/cssom-view/interrupt-hidden-smooth-scroll.html	*
 css/cssom-view/interrupt-hidden-smooth-scroll.html	Make sure the page is ready for animation.
-css/cssom-view/interrupt-hidden-smooth-scroll.html	scrollTop should be updated after a mid-scroll scrollTop change
 css/cssom-view/mouseEvent-offsetXY-svg.html	rect offsetX/Y is relative to the root svg
 css/cssom-view/mouseEvent-offsetXY-svg.html	tspan offsetX/Y is relative to the root svg
 css/cssom-view/negativeMargins.html	cssom-view - elementFromPoint and elementsFromPoint dealing with negative margins 1
@@ -624,46 +600,17 @@ css/cssom-view/range-bounding-client-rect-with-shadow-dom.html	ranges entirely i
 css/cssom-view/range-bounding-client-rect-with-shadow-dom.html	ranges in a detached tree return empty rects
 css/cssom-view/range-client-rects-surrogate-indexing.html	Range.getClientRects should correct indexing into trailing surrogates
 css/cssom-view/screen-detached-frame.html	Window.screen on detached frame
-css/cssom-view/scroll-behavior-default-css.html	Instant scrolling of an element with default scroll-behavior
 css/cssom-view/scroll-behavior-default-css.html	Make sure the page is ready for animation.
-css/cssom-view/scroll-behavior-default-css.html	Smooth scrolling of an element with default scroll-behavior
-css/cssom-view/scroll-behavior-element.html	Aborting an ongoing smooth scrolling on an element with another smooth scrolling
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scroll() with auto behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scroll() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scroll() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scroll() with smooth behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollBy() with auto behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollBy() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollBy() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollBy() with smooth behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollIntoView() with auto behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollIntoView() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollIntoView() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollIntoView() with smooth behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollTo() with auto behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollTo() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with auto scroll-behavior ; scrollTo() with smooth behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scroll() with smooth behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollBy() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollBy() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollBy() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollBy() with smooth behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollIntoView() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollIntoView() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollIntoView() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollIntoView() with smooth behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with auto behavior
 css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with default behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with instant behavior
-css/cssom-view/scroll-behavior-element.html	Element with smooth scroll-behavior ; scrollTo() with smooth behavior
 css/cssom-view/scroll-behavior-element.html	Make sure the page is ready for animation.
-css/cssom-view/scroll-behavior-element.html	Set scrollLeft to element with auto scroll-behavior
 css/cssom-view/scroll-behavior-element.html	Set scrollLeft to element with smooth scroll-behavior
-css/cssom-view/scroll-behavior-element.html	Set scrollTop to element with auto scroll-behavior
 css/cssom-view/scroll-behavior-element.html	Set scrollTop to element with smooth scroll-behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scroll() with auto behavior
 css/cssom-view/scroll-behavior-main-frame-root.html	Main frame with smooth scroll-behavior ; scroll() with default behavior
@@ -689,28 +636,6 @@ css/cssom-view/scroll-behavior-smooth-after-hiding-iframe.html	Smooth scroll fin
 css/cssom-view/scroll-behavior-smooth-navigation.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-behavior-smooth-navigation.html	Smooth scrolling while doing history navigation.
 css/cssom-view/scroll-behavior-smooth-positions.html	Make sure the page is ready for animation.
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when aborting a smooth scrolling with an instant scrolling
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when aborting a smooth scrolling with another smooth scrolling
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scroll() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollBy() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollIntoView() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollTo() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scroll() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollBy() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollIntoView() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollTo() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scroll() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollBy() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollIntoView() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollTo() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scroll() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollBy() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollIntoView() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollTo() 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from 0 to 250 by setting scrollTop 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from 0 to 500 by setting scrollLeft 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from 1000 to 500 by setting scrollLeft 
-css/cssom-view/scroll-behavior-smooth-positions.html	Scroll positions when performing smooth scrolling from 500 to 250 by setting scrollTop 
 css/cssom-view/scroll-behavior-smooth.html	*
 css/cssom-view/scroll-behavior-smooth.html	BODY element scroll-behavior should not propagate to viewport
 css/cssom-view/scroll-behavior-smooth.html	HTML element scroll-behavior should propagate to viewport
@@ -734,102 +659,22 @@ css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scrol
 css/cssom-view/scroll-behavior-subframe-window.html	Main frame with smooth scroll-behavior ; scrollTo() with default behavior
 css/cssom-view/scroll-behavior-subframe-window.html	Make sure the page is ready for animation.
 css/cssom-view/scroll-clamp-after-transform-shrinks-overflow.html	Scroll offset is clamped when a transform animation shrinks scrollable overflow
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 0.75'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 0.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 1'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 1.13'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 1.25'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 1.5'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 1.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 2'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(13, 61) with 'zoom: 3.33'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 0.75'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 0.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 1'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 1.13'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 1.25'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 1.5'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 1.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 2'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollLeft after scrollTo(75, 100) with 'zoom: 3.33'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 0.75'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 0.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 1'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 1.13'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 1.25'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 1.5'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 1.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 2'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(1, 2) with 'zoom: 3.33'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 0.75'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 0.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 1'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 1.13'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 1.25'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 1.5'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 1.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 2'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(13, 61) with 'zoom: 3.33'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 0.75'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 0.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 1'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 1.13'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 1.25'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 1.5'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 1.9'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 2'
-css/cssom-view/scroll-offsets-fractional-zoom.html	scrollTop after scrollTo(75, 100) with 'zoom: 3.33'
 css/cssom-view/scroll-target-into-view-fragment-in-same-origin-subframe.html	*
-css/cssom-view/scroll-width-with-over-constrained-block-in-inline.html	A block level box on a line still adds an end margin that is actually used
-css/cssom-view/scroll-zoom.html	scroll{Top, Left}
 css/cssom-view/scroll-zoom.html	scroll{Width, Height}
-css/cssom-view/scrollIntoView-align-scrollport-covering-child.html	scrollIntoView scrolls scrollport-covering child in both axes
-css/cssom-view/scrollIntoView-container.html	scrollIntoView() defaults to scrolling ancestors
-css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'all'}) scrolls ancestors
-css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'nearest'}) doesn't stop at itself
-css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'nearest'}) only scrolls nearest scroll container
 css/cssom-view/scrollIntoView-fixed-outside-of-viewport.html	Element.scrollIntoView doesn't scroll a position:fixed element outside of the layout viewport
-css/cssom-view/scrollIntoView-fixed.html	[Box C] scrollIntoView from scrollable position:fixed
 css/cssom-view/scrollIntoView-fixed.html	[Box D] scrollIntoView from scrollable position:fixed in iframe
-css/cssom-view/scrollIntoView-horizontal-partially-visible.html	scrollIntoView scrolls partially-visible child in both axes
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"center"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"end"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"start"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"end","inline":"center"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"end","inline":"end"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"end","inline":"start"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"center"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"end"})
 css/cssom-view/scrollIntoView-horizontal-tb-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"start"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"center","inline":"center"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"center","inline":"end"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"center","inline":"start"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"end","inline":"center"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"end","inline":"end"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"end","inline":"start"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"start","inline":"center"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"start","inline":"end"})
-css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html	scrollIntoView({"block":"start","inline":"start"})
-css/cssom-view/scrollIntoView-iframes.html	scrollIntoView in same-origin iframe can scroll in parent window
-css/cssom-view/scrollIntoView-multiple-nested.html	*
-css/cssom-view/scrollIntoView-multiple-nested.html	Simultaneous instant scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple-nested.html	Simultaneous instant,smooth scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple-nested.html	Simultaneous smooth scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple-nested.html	Simultaneous smooth,instant scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple.html	*
-css/cssom-view/scrollIntoView-multiple.html	Simultaneous instant scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple.html	Simultaneous instant,smooth scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple.html	Simultaneous smooth scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-multiple.html	Simultaneous smooth,instant scrollIntoViews run to completion
-css/cssom-view/scrollIntoView-nearest-oversized-element.html	scrollIntoView nearest aligns an oversized target before the scrollport to its closest (right/bottom) edge
-css/cssom-view/scrollIntoView-nearest-visible-element.html	scrollIntoView with `nearest` block and inline option shouldn't scroll a completely visible element
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "center", inline: "center"})
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "end", inline: "end"})
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "start", inline: "start"})
 css/cssom-view/scrollIntoView-scrollPadding.html	scrollIntoView({block: "center", inline: "center"})
 css/cssom-view/scrollIntoView-scrollPadding.html	scrollIntoView({block: "end", inline: "end"})
 css/cssom-view/scrollIntoView-scrollPadding.html	scrollIntoView({block: "start", inline: "start"})
-css/cssom-view/scrollIntoView-scrolling-box-with-large-border.html	scrollIntoView takes into account the border of the scroller
 css/cssom-view/scrollIntoView-scrolling-container.html	scrollIntoView on a scrolling container should scroll its outer scrollers into view but not scroll itself.
 css/cssom-view/scrollIntoView-sideways-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"center"})
 css/cssom-view/scrollIntoView-sideways-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"center","inline":"end"})
@@ -885,15 +730,12 @@ css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	sc
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html	scrollIntoView({"block":"start","inline":"start"})
-css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"center","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"center","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"center","inline":"start"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"end","inline":"center"})
-css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"end","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"end","inline":"start"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"start","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"start","inline":"end"})
-css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html	scrollIntoView({"block":"start","inline":"start"})
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"center","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"center","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"center","inline":"start"})
@@ -903,10 +745,6 @@ css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"blo
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"start","inline":"center"})
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"start","inline":"end"})
 css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html	scrollIntoView({"block":"start","inline":"start"})
-css/cssom-view/scrollLeft-of-scroller-with-wider-scrollbar.html	Test the maxmium value of scrollLeft
-css/cssom-view/scrollLeftTop.html	writing-mode:horizontal-tb; direction:ltr
-css/cssom-view/scrollLeftTop.html	writing-mode:horizontal-tb; direction:rtl
-css/cssom-view/scrollLeftTop.html	writing-mode:vertical-lr; direction:ltr
 css/cssom-view/scrollLeftTop.html	writing-mode:vertical-lr; direction:rtl
 css/cssom-view/scrollLeftTop.html	writing-mode:vertical-rl; direction:ltr
 css/cssom-view/scrollLeftTop.html	writing-mode:vertical-rl; direction:rtl
@@ -927,155 +765,93 @@ css/cssom-view/scrollParent.html	scrollParent of root is null.
 css/cssom-view/scrollParent.html	scrollParent of scrolling element is null.
 css/cssom-view/scrollParent.html	scrollParent returns the nearest scroll container.
 css/cssom-view/scrollParent.html	scrollParent skips ancestors with `display: contents`.
-css/cssom-view/scrollWidthHeight-child-border-within-padding.tentative.html	Container with overflow:both — child border crossing content edge extends scrollable area by inline/block padding
-css/cssom-view/scrollWidthHeight-child-border-within-padding.tentative.html	Container with overflow:clip-x — child border crossing content edge extends scrollable area by inline/block padding
-css/cssom-view/scrollWidthHeight-child-border-within-padding.tentative.html	Container with overflow:clip-y — child border crossing content edge extends scrollable area by inline/block padding
-css/cssom-view/scrollWidthHeight-child-border-within-padding.tentative.html	Container with overflow:x-only — child border crossing content edge extends scrollable area by inline/block padding
-css/cssom-view/scrollWidthHeight-child-border-within-padding.tentative.html	Container with overflow:y-only — child border crossing content edge extends scrollable area by inline/block padding
-css/cssom-view/scrollWidthHeight-flex-column-padding-001.html	flex-direction:column scrollHeight includes block-axis padding around overflowing items
-css/cssom-view/scrollWidthHeight-flex-column-padding-001.html	flex-direction:column-reverse scrollHeight includes block-axis padding around overflowing items
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollHeight with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: column;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flex; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flow-root; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flow-root; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flow-root; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flow-root; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: flow-root; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: auto; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: clip; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (body table)
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (root table)
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (root table, body table)
-css/cssom-view/scrollintoview-containingblock-chain.html	scrollIntoView should not scroll ancestor overflow:scroll elements that are not containing block ancestors
 css/cssom-view/scrollintoview-zero-height-item.html	scrollIntoView on zero height item
-css/cssom-view/smooth-scroll-nonstop.html	*
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollIntoView doesn't interrupt ongoing smooth scroll.
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollTo doesn't interrupt ongoing smooth scroll.
-css/cssom-view/smooth-scrollIntoView-with-smooth-fragment-scroll.html	*
-css/cssom-view/smooth-scrollIntoView-with-smooth-fragment-scroll.html	Smooth scroll to hash fragment (on click) alongside smooth scrollIntoView runs to completion.
-css/cssom-view/smooth-scrollIntoView-with-smooth-fragment-scroll.html	Smooth scroll to hash fragment (on pageload) alongside smooth scrollIntoView runs to completion.
 css/cssom-view/smooth-scrollIntoView-with-unrelated-gesture-scroll.html	*
 css/cssom-view/smooth-scrollIntoView-with-unrelated-gesture-scroll.html	scrollIntoView is not interrupted by unrelated gesture scroll
 css/cssom-view/subpixel-sizes-and-offsets.tentative.html	clientLeft and clientTop don't round 44.1
@@ -2628,12 +2404,6 @@ dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	Scroll e
 dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html	Scroll event fired for <textarea> element.
 dom/events/scrolling/scroll-cross-origin-iframes.html	*
 dom/events/scrolling/scroll-cross-origin-iframes.html	Verify sibling cross-origin iframes can wheel-scroll.
-dom/events/scrolling/scroll-event-fired-to-element.html	scrollTop and scrollLeft should fire scroll event.
-dom/events/scrolling/scroll-event-fired-to-element.html	scrollTop and scrollLeft when scrolling above maximum offset.
-dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html	*
-dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html	Setting and removing 'overflow' on an ancestor fires no scroll event.
-dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html	Only one scroll event fires when scrolling, toggling display: none, and scrolling again in the same frame
-dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html	Only one scrollend event fires when scrolling, toggling display: none, and scrolling again in the same frame
 dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html	scrollend event fires when layout clamps scroll offset
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move down, up and down again, receive scrollend event only once
 dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html	Move right, left and right again, receive scrollend event only once
@@ -2641,19 +2411,10 @@ dom/events/scrolling/scrollend-event-fired-after-snap.html	*
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after fling snap animation completion.
 dom/events/scrolling/scrollend-event-fired-after-snap.html	Tests that scrollend is fired after scroll snap animation completion.
 dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html	scrollend event fired after load for mandatory snap point
-dom/events/scrolling/scrollend-event-fired-for-programmatic-scroll.html?include=subframe-scrollBy-auto	Tests scrollend event for calling scrollBy with behavior 'auto' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-programmatic-scroll.html?include=subframe-scrollBy-smooth	Tests scrollend event for calling scrollBy with behavior 'smooth' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-programmatic-scroll.html?include=subframe-scrollTo-auto	Tests scrollend event for calling scrollTo with behavior 'auto' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-programmatic-scroll.html?include=subframe-scrollTo-smooth	Tests scrollend event for calling scrollTo with behavior 'smooth' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scroll-attr-change.html?include=subframe-scrollLeft-auto	Tests scrollend event for [scrollLeft] behavior:'auto' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scroll-attr-change.html?include=subframe-scrollLeft-smooth	Tests scrollend event for [scrollLeft] behavior:'smooth' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scroll-attr-change.html?include=subframe-scrollTop-auto	Tests scrollend event for [scrollTop] behavior:'auto' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scroll-attr-change.html?include=subframe-scrollTop-smooth	Tests scrollend event for [scrollTop] behavior:'smooth' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scrollIntoView.html?include=nested-scrollIntoView	*
-dom/events/scrolling/scrollend-event-fired-for-scrollIntoView.html?include=subframe-inline-end-block-end-behavior-auto	Tests scrollend event for scrollIntoView with behavior 'auto' on subframe.
-dom/events/scrolling/scrollend-event-fired-for-scrollIntoView.html?include=subframe-inline-start-block-start-behavior-smooth	Tests scrollend event for scrollIntoView with behavior 'smooth' on subframe.
+dom/events/scrolling/scrollend-event-fired-to-document.html	*
 dom/events/scrolling/scrollend-event-fired-to-document.html	testing, horizontal
 dom/events/scrolling/scrollend-event-fired-to-document.html	testing, vertical
+dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	*
 dom/events/scrolling/scrollend-event-fired-to-element-with-overscroll-behavior.html	Tests that the scroll is not propagated beyond div with non-auto overscroll-behavior.
 dom/events/scrolling/scrollend-event-fired-to-window.html	*
 dom/events/scrolling/scrollend-event-fired-to-window.html	testing, vertical
@@ -2668,15 +2429,6 @@ dom/events/scrolling/scrollend-event-fires-to-iframe-window.html	scrollend fires
 dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when mouse wheel scrolling.
 dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when sending DOWN key to the target.
 dom/events/scrolling/scrollend-event-for-user-scroll.html	Tests that the target_div gets scrollend event when touch dragging.
-dom/events/scrolling/scrollend-event-handler-content-attributes.html	*
-dom/events/scrolling/scrollend-event-handler-content-attributes.html	Tests scrollend event is fired to document event handler property
-dom/events/scrolling/scrollend-event-handler-content-attributes.html	Tests scrollend event is fired to element event handler property
-dom/events/scrolling/scrollend-event-handler-content-attributes.html	Tests scrollend event is handled by event handler content attribute.
-dom/events/scrolling/scrollend-event-handler-content-attributes.html	Tests scrollend event is not fired to document body event handler content attribute.
-dom/events/scrolling/scrollend-event-not-fired-after-removing-scroller.tentative.html	*
-dom/events/scrolling/scrollend-event-not-fired-after-removing-scroller.tentative.html	No scrollend is received after removing parent div
-dom/events/scrolling/scrollend-event-not-fired-after-removing-scroller.tentative.html	No scrollend is received after removing scrolling element
-dom/events/scrolling/scrollend-event-not-fired-after-removing-scroller.tentative.html	scrollend is received after removing descendant div
 dom/events/scrolling/scrollend-fires-to-text-input.html	*
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend when setting scrollLeft.
 dom/events/scrolling/scrollend-fires-to-text-input.html	scrolled input field should receive scrollend with scrollBy({ behavior: 'instant' }).
@@ -8894,8 +8646,6 @@ navigation-timing/secure-connection-start-non-zero.https.html	Test that secureCo
 navigation-timing/test-performance-attributes-exist-in-object.html	*
 navigation-timing/test-performance-attributes.sub.html	Check that performance.timing has reasonable values for secureConnectionStart and other attributes
 navigation-timing/test-timing-attributes-dependent-on-document-load.html	Navigation Timing 2 WPT
-paint-timing/fcp-only/fcp-after-scroll.html	*
-paint-timing/fcp-only/fcp-after-scroll.html	First contentful paint is reported even though a scroll event was dispatched before it.
 paint-timing/fcp-only/fcp-background-size.html	First contentful paint fires due to background size.
 paint-timing/fcp-only/fcp-bg-image-set.html	*
 paint-timing/fcp-only/fcp-bg-image-set.html	First contentful paint fires due to background image in image-set.

@@ -287,6 +287,10 @@ pub struct LBox {
     /// The containing block of an absolutely positioned or fixed box, unless it is the initial one
     /// or the viewport.
     pub container: Option<BoxId>,
+    /// How far what is in it is scrolled, if it is a scroll container.
+    pub scroll: (f32, f32),
+    /// How far that can go.
+    pub scroll_range: Option<crate::scroll::ScrollRange>,
     pub baseline: Option<f32>,
     /// Cached (min-content, max-content) border-box widths.
     pub intrinsic: Option<(f32, f32)>,
@@ -320,6 +324,8 @@ impl LBox {
             rel_offset: (0.0, 0.0),
             fixed: false,
             container: None,
+            scroll: (0.0, 0.0),
+            scroll_range: None,
             baseline: None,
             intrinsic: None,
             content_bottom: 0.0,
@@ -400,72 +406,33 @@ pub struct LayoutTree {
     /// The box (of the root element or the body) whose `overflow` applies to the viewport instead
     /// of to itself (CSS Overflow 3 §3.3).
     pub viewport_overflow: Option<BoxId>,
+    /// Some box is absolutely positioned (or fixed).
+    pub has_absolute: bool,
+    /// The scroll containers, in the tree's order (see `scroll.rs`).
+    pub scrollers: Vec<BoxId>,
+    /// The changes of elements' scroll positions that `sync_scroll` has seen.
+    pub(crate) scrolls_seen: Option<u64>,
     /// Box for each element node that generated one.
     pub node_box: rustc_hash::FxHashMap<NodeId, BoxId>,
 }
 
 impl LayoutTree {
-    /// How far box `id` is in the page from where it was laid out, if its parent is by `off`.
-    pub fn offset_in(&self, id: BoxId, off: (f32, f32)) -> (f32, f32) {
-        let b = &self.boxes[id];
-        let from = if b.fixed { self.scroll } else { off };
-        (from.0 + b.rel_offset.0, from.1 + b.rel_offset.1)
-    }
-
-    /// The same, from the boxes around it.
-    pub fn offset(&self, id: BoxId) -> (f32, f32) {
-        self.offset_scrolled(id, self.scroll)
-    }
-
-    /// The same, if the document is scrolled by `scroll`.
-    pub fn offset_scrolled(&self, id: BoxId, scroll: (f32, f32)) -> (f32, f32) {
-        let (mut x, mut y) = (0.0, 0.0);
-        let mut at = Some(id);
-        while let Some(b) = at.map(|i| &self.boxes[i]) {
-            (x, y) = (x + b.rel_offset.0, y + b.rel_offset.1);
-            if b.fixed {
-                return (x + scroll.0, y + scroll.1);
-            }
-            at = b.parent;
+    /// A tree without boxes.
+    pub fn empty(viewport: (f32, f32)) -> LayoutTree {
+        LayoutTree {
+            boxes: Vec::new(),
+            root: 0,
+            quirks: false,
+            viewport,
+            canvas_background: bb_css::Rgba::WHITE,
+            scroll: (0.0, 0.0),
+            has_fixed: false,
+            viewport_overflow: None,
+            has_absolute: false,
+            scrollers: Vec::new(),
+            scrolls_seen: None,
+            node_box: Default::default(),
         }
-        (x, y)
-    }
-
-    /// Whether box `id` clips what overflows it.
-    pub fn clips(&self, id: BoxId) -> bool {
-        let b = &self.boxes[id];
-        let visible = |o| matches!(o, bb_style::Overflow::Visible);
-        !(visible(b.style.overflow_x) && visible(b.style.overflow_y))
-            && !matches!(b.kind, BoxKind::Inline | BoxKind::Text(_) | BoxKind::LineBreak)
-            && self.viewport_overflow != Some(id)
-            && b.parent.is_some()
-    }
-
-    /// The boxes that clip box `id`, the outermost first: those among its containing block and
-    /// the containing blocks of that, not all that it is in (CSS Overflow 3 §3).
-    pub fn clipped_by(&self, id: BoxId) -> Vec<BoxId> {
-        let (mut out, mut at) = (Vec::new(), id);
-        loop {
-            let b = &self.boxes[at];
-            let absolute = matches!(b.style.position, Position::Absolute | Position::Fixed)
-                && !matches!(b.kind, BoxKind::Text(_) | BoxKind::LineBreak);
-            let Some(c) = (if absolute { b.container } else { b.parent }) else { break };
-            // (TODO: a scroll container clips it too. Until one can be scrolled, that would only
-            // make what is further along in it unreachable.)
-            let o = &self.boxes[c].style;
-            let scrolls = |o| matches!(o, bb_style::Overflow::Auto | bb_style::Overflow::Scroll);
-            if self.clips(c) && !scrolls(o.overflow_x) && !scrolls(o.overflow_y) {
-                out.push(c);
-            }
-            at = c;
-        }
-        out.reverse();
-        out
-    }
-
-    /// Whether the box is, or is in, one that doesn't scroll with the document.
-    pub fn is_fixed(&self, id: BoxId) -> bool {
-        std::iter::successors(Some(id), |&i| self.boxes[i].parent).any(|i| self.boxes[i].fixed)
     }
 
     pub fn add(&mut self, b: LBox, parent: Option<BoxId>) -> BoxId {
@@ -1086,18 +1053,12 @@ pub fn build_tree(
         styles,
         res,
         tree: LayoutTree {
-            boxes: Vec::new(),
-            root: 0,
             quirks: doc.quirks_mode == bb_dom::QuirksMode::Quirks,
-            viewport,
-            canvas_background: styles.canvas_background,
-            scroll: (0.0, 0.0),
-            has_fixed: false,
-            viewport_overflow: None,
-            node_box: Default::default(),
+            ..LayoutTree::empty(viewport)
         },
         counters: Vec::new(),
     };
+    b.tree.canvas_background = styles.canvas_background;
     // The initial containing block box.
     let icb_style = Rc::new({
         let mut s = ComputedStyle::initial();

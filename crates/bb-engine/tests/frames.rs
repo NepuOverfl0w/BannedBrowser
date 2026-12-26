@@ -96,13 +96,13 @@ fn targeted_links_navigate_frames() {
 fn frames_scroll_independently() {
     let mut p = load("index.html", 900.0, 500.0);
     let main = p.frames[2].rect;
-    assert!(p.scroll_frame_at(main.x + 10.0, main.y + 10.0, 200.0));
+    assert_eq!(p.scroll_at(main.x + 10.0, main.y + 10.0, 0.0, 200.0), (0.0, 0.0));
     assert_eq!(p.frames[2].scroll_y, 200.0);
     // scrolling="no" banner doesn't consume the wheel.
-    assert!(!p.scroll_frame_at(10.0, 10.0, 100.0));
+    assert_eq!(p.scroll_at(10.0, 10.0, 0.0, 100.0), (0.0, 100.0));
     // Scrolling up past the top is not consumed.
-    assert!(p.scroll_frame_at(main.x + 10.0, main.y + 10.0, -1000.0));
-    assert!(!p.scroll_frame_at(main.x + 10.0, main.y + 10.0, -10.0));
+    assert_eq!(p.scroll_at(main.x + 10.0, main.y + 10.0, 0.0, -1000.0), (0.0, 0.0));
+    assert_eq!(p.scroll_at(main.x + 10.0, main.y + 10.0, 0.0, -10.0), (0.0, -10.0));
     // The rendered frame shows the scrolled content (no panic, right size).
     let c = p.render(0.0, 1.0, 900, 500);
     assert_eq!(c.to_rgba().len(), 900 * 500 * 4);

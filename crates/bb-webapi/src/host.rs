@@ -186,6 +186,11 @@ pub trait Embedder {
     fn scroll_size(&self, _doc: &Document) -> Option<(f64, f64)> {
         None
     }
+    /// The elements whose scrolling moves element `_node`, the innermost first (CSS Overflow 3
+    /// §3.1 scroll containers).
+    fn scroll_containers(&self, _doc: &Document, _node: NodeId) -> Vec<NodeId> {
+        Vec::new()
+    }
     /// The topmost element at a point of the document, which is scrolled to `_scroll` (CSSOM View
     /// §5 elementFromPoint).
     fn element_at(&self, _doc: &Document, _at: (f64, f64), _scroll: (f64, f64)) -> Option<NodeId> {
@@ -252,6 +257,10 @@ pub struct BoxInfo {
     /// It is the containing block of all positioned elements in it, fixed ones too (CSS
     /// `transform`).
     pub contains_fixed: bool,
+    /// The least and the greatest position it can be scrolled to, if it is a scroll container.
+    pub range: Option<[(f64, f64); 2]>,
+    /// The position that `border` of what is in it was measured at.
+    pub scrolled: (f64, f64),
     /// The padding box relative to the border box: (left border, top border, width, height).
     pub client: [f64; 4],
     /// The scrollable overflow size (width, height).

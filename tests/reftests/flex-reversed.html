@@ -1,0 +1,13 @@
+<!doctype html>
+<title>reversed flex containers begin at the other end</title>
+<link rel="match" href="flex-reversed-ref.html">
+<style>
+  body { margin: 0 }
+  .f { display: flex; width: 200px; height: 60px; margin-bottom: 10px; background: silver }
+  .f div { width: 40px; height: 20px; background: green }
+  .f div + div { width: 30px; height: 10px; background: blue }
+</style>
+<div class="f" style="flex-direction: row-reverse"><div></div><div></div></div>
+<div class="f" style="flex-direction: column-reverse"><div></div><div></div></div>
+<div class="f" style="flex-wrap: wrap-reverse"><div></div><div></div></div>
+<div class="f" style="direction: rtl"><div></div><div></div></div>

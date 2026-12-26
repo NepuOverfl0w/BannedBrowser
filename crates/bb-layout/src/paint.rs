@@ -41,10 +41,33 @@ struct Painter<'a> {
     dl: DisplayList,
     /// Box whose background was propagated to the canvas (not painted again).
     propagated: Option<BoxId>,
+    /// Boxes that need scroll indicators once the stacking context is painted.
+    scrollers: Vec<BoxId>,
+}
+
+/// Paint `items`, which belong to box `id` and are where it is on an unscrolled page, over all that
+/// is in `dl`: clipped like the box, and staying in place if it does.
+pub fn paint_with(tree: &LayoutTree, dl: &mut DisplayList, id: BoxId, items: Vec<Item>) {
+    if items.is_empty() {
+        return;
+    }
+    let fixed = tree.is_fixed(id);
+    let mut p = Painter { tree, dl: std::mem::take(dl), propagated: None, scrollers: Vec::new() };
+    if fixed {
+        p.dl.push(Item::PushFixed);
+    }
+    let clips = tree.clipped_by(id);
+    p.push_clips(&clips);
+    p.dl.items.extend(items);
+    p.pop_clips(clips.len());
+    if fixed {
+        p.dl.push(Item::PopFixed);
+    }
+    *dl = p.dl;
 }
 
 pub fn build_display_list(tree: &LayoutTree) -> DisplayList {
-    let mut p = Painter { tree, dl: DisplayList::default(), propagated: None };
+    let mut p = Painter { tree, dl: DisplayList::default(), propagated: None, scrollers: Vec::new() };
     p.dl.background = color(tree.canvas_background);
     let root = tree.root;
     let rb = &tree.boxes[root];
@@ -68,7 +91,7 @@ pub fn build_display_list(tree: &LayoutTree) -> DisplayList {
             p.paint_bg_images(src, area, area, Radii::default());
         }
     }
-    p.stacking_context(root, (0.0, 0.0));
+    p.stacking_context(root);
     p.dl
 }
 
@@ -82,15 +105,15 @@ impl<'a> Painter<'a> {
         self.tree.boxes[id].is_stacking()
     }
 
-    fn stacking_context(&mut self, id: BoxId, off: (f32, f32)) {
+    fn stacking_context(&mut self, id: BoxId) {
         let b = &self.tree.boxes[id];
         let opacity = b.style.opacity;
         if opacity <= 0.0 {
             return;
         }
         // The list has what is fixed where it is on an unscrolled page.
-        let off = if b.fixed { (0.0, 0.0) } else { off };
-        let off = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+        let off = self.tree.offset_scrolled(id, (0.0, 0.0));
+        let bars = self.scrollers.len();
         if b.fixed {
             self.dl.push(Item::PushFixed);
         }
@@ -103,21 +126,24 @@ impl<'a> Painter<'a> {
             self.bg_border(id, off);
         }
         let mut positioned = Vec::new();
-        self.collect_positioned(id, off, &mut positioned);
-        positioned.sort_by_key(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0));
-        let above = positioned.partition_point(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0) < 0);
+        self.collect_positioned(id, &mut positioned);
+        positioned.sort_by_key(|&c| self.tree.boxes[c].style.z_index.unwrap_or(0));
+        let above = positioned.partition_point(|&c| self.tree.boxes[c].style.z_index.unwrap_or(0) < 0);
         // (They aren't all clipped by what clips this box, so each sees to its own clips.)
         if above > 0 {
             self.pop_clips(clips.len());
-            for &(c, o) in &positioned[..above] {
-                self.stacking_context(c, o);
+            for &c in &positioned[..above] {
+                self.stacking_context(c);
             }
             self.push_clips(&clips);
         }
         self.paint_contents(id, off);
         self.pop_clips(clips.len());
-        for &(c, o) in &positioned[above..] {
-            self.stacking_context(c, o);
+        for &c in &positioned[above..] {
+            self.stacking_context(c);
+        }
+        for s in self.scrollers.split_off(bars) {
+            self.scroll_indicators(s);
         }
         if opacity < 1.0 {
             self.dl.push(Item::PopOpacity);
@@ -137,6 +163,7 @@ impl<'a> Painter<'a> {
     /// What is in box `id` and in its flow, clipped to it if it clips.
     fn paint_contents(&mut self, id: BoxId, off: (f32, f32)) {
         let clip = self.push_overflow_clip(id, off);
+        let off = self.enter(id, off);
         self.walk_blocks(id, off);
         self.walk_floats(id, off);
         self.paint_own_inline(id, off);
@@ -158,15 +185,58 @@ impl<'a> Painter<'a> {
         }
     }
 
-    fn collect_positioned(&self, id: BoxId, off: (f32, f32), out: &mut Vec<(BoxId, (f32, f32))>) {
+    /// How far the contents of box `id` are, if the box is by `off`. A box that the user can scroll
+    /// shows how far it is, above all that is in its stacking context.
+    fn enter(&mut self, id: BoxId, off: (f32, f32)) -> (f32, f32) {
+        if self.tree.user_scrolls(id) != (false, false) {
+            self.scrollers.push(id);
+        }
+        self.tree.contents(id, off)
+    }
+
+    /// Thin scrollbars over the edges of box `id`, like those of frames.
+    fn scroll_indicators(&mut self, id: BoxId) {
+        const WIDE: f32 = 4.0;
+        const GAP: f32 = 2.0;
+        let b = &self.tree.boxes[id];
+        let Some(range) = b.scroll_range else { return };
+        if b.style.visibility != Visibility::Visible {
+            return;
+        }
+        let (sideways, down) = self.tree.user_scrolls(id);
+        let ((x, y, w, h), (dx, dy)) = (b.padding_rect(), self.tree.offset_scrolled(id, (0.0, 0.0)));
+        let (x, y) = (x + dx, y + dy);
+        // Where the thumb begins and how long it is, for `len` of a scrolling area that is
+        // `beyond` longer.
+        let thumb = |len: f32, beyond: f32, at: f32| {
+            let size = (len * len / (len + beyond)).max(16.0).min(len);
+            ((len - size) * (at / beyond).clamp(0.0, 1.0), size)
+        };
+        let clips = self.tree.clipped_by(id);
+        self.push_clips(&clips);
+        let mut bars = Vec::new();
+        if down {
+            let (at, len) = thumb(h, range.max.1 - range.min.1, b.scroll.1 - range.min.1);
+            bars.push(Rect::new(x + w - WIDE - GAP, y + at, WIDE, len));
+        }
+        if sideways {
+            let (at, len) = thumb(w, range.max.0 - range.min.0, b.scroll.0 - range.min.0);
+            bars.push(Rect::new(x + at, y + h - WIDE - GAP, len, WIDE));
+        }
+        for rect in bars.into_iter().filter(|_| w > WIDE + GAP && h > WIDE + GAP) {
+            let paint = Paint::Solid(Color::rgba(0, 0, 0, 0x60));
+            self.dl.push(Item::RoundedRect { rect, radii: Radii::uniform(WIDE / 2.0), paint });
+        }
+        self.pop_clips(clips.len());
+    }
+
+    fn collect_positioned(&self, id: BoxId, out: &mut Vec<BoxId>) {
         for &c in &self.tree.boxes[id].children {
             if self.creates_stacking(c) {
-                out.push((c, off));
+                out.push(c);
                 continue;
             }
-            let b = &self.tree.boxes[c];
-            let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
-            self.collect_positioned(c, o, out);
+            self.collect_positioned(c, out);
         }
     }
 
@@ -201,7 +271,7 @@ impl<'a> Painter<'a> {
                 self.bg_border(c, o);
             }
             let clip = self.push_overflow_clip(c, o);
-            self.walk_blocks(c, o);
+            self.walk_blocks(c, self.tree.contents(c, o));
             if clip {
                 self.dl.push(Item::PopClip);
             }
@@ -221,7 +291,7 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let clip = self.push_overflow_clip(c, o);
-            self.walk_floats(c, o);
+            self.walk_floats(c, self.tree.contents(c, o));
             if clip {
                 self.dl.push(Item::PopClip);
             }
@@ -237,6 +307,7 @@ impl<'a> Painter<'a> {
             let b = &self.tree.boxes[c];
             let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
             let clip = self.push_overflow_clip(c, o);
+            let o = self.enter(c, o);
             self.paint_own_inline(c, o);
             self.walk_inline(c, o);
             if clip {
