@@ -318,10 +318,12 @@ fn now(h: &Host) -> f64 {
     coarsen(h.now())
 }
 
-/// High Resolution Time §7.1 "coarsen time": 100 µs steps, as no global here is
-/// cross-origin isolated.
+/// High Resolution Time §7.1 "coarsen time": steps of at least 100 µs, as no global here is
+/// cross-origin isolated. They are 1/8 ms, which floats hold exactly also as times since the
+/// epoch: with 0.1 ms, `timeOrigin + now()` could round to more than a time origin taken
+/// later in the same step (a worker's).
 pub fn coarsen(t: f64) -> f64 {
-    (t * 10.0).floor() / 10.0
+    (t * 8.0).floor() / 8.0
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -2147,7 +2149,22 @@ pub fn setup_paint_timing(vm: &mut Vm, proto: ObjRef) {
 
 #[cfg(test)]
 mod tests {
-    use super::{minimize_mime_type, parse_server_timing};
+    use super::{coarsen, minimize_mime_type, parse_server_timing};
+
+    /// A worker's time origin is never before its creator's `timeOrigin + now()` taken just
+    /// before, also when all fall in one step.
+    #[test]
+    fn coarsened_times_add_up() {
+        let origin = 1_798_240_215_000.0;
+        for i in 0..2_000 {
+            let start = origin + f64::from(i) * 0.37;
+            for j in 0..50 {
+                let now = f64::from(j) * 0.043;
+                assert!(coarsen(start) + coarsen(now) <= coarsen(start + now), "{start} {now}");
+            }
+        }
+        assert_eq!([coarsen(0.1), coarsen(0.13), coarsen(7.99)], [0.0, 0.125, 7.875]);
+    }
 
     #[test]
     fn mime_types_are_minimized() {

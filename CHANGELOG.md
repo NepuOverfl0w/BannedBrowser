@@ -1193,6 +1193,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `performance.now()`, `timeOrigin` and the other high-resolution times move in steps of
+  125 µs instead of 100 µs, which floats hold exactly: a worker's time origin could come out
+  a fraction of a microsecond before its creator's `timeOrigin + now()`.
 - Worker global scopes' members are on WorkerGlobalScope and its subclasses' prototypes, with
   brand checks, and `self.location` and `self.navigator` are WorkerLocation and
   WorkerNavigator objects.

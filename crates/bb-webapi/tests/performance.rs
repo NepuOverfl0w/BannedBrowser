@@ -1,5 +1,5 @@
 //! High Resolution Time, the Performance Timeline and User Timing: performance.now() and
-//! timeOrigin (coarsened to 100 µs), mark()/measure() and their argument rules, the entry
+//! timeOrigin (coarsened to 125 µs), mark()/measure() and their argument rules, the entry
 //! buffer's getters, and PerformanceObserver (entryTypes, type with buffered, takeRecords,
 //! disconnect, supportedEntryTypes).
 use std::cell::Cell;
@@ -67,9 +67,9 @@ fn now_marks_and_measures() {
          log.push(new PerformanceMark('c', {startTime: 2}).startTime, performance.getEntriesByName('c').length);");
     assert_eq!(
         got,
-        "10.1|1700000000123.4|{\"timeOrigin\":1700000000123.4,\"navigation\":{\"type\":0,\"redirectCount\":0}}|true|true|\
-         true|mark|10.1|0||4|1|{\"name\":\"b\",\"entryType\":\"mark\",\"startTime\":4,\"duration\":0}|\
-         4,6.1,4,1.5,7,0,10.1|\
+        "10|1700000000123.375|{\"timeOrigin\":1700000000123.375,\"navigation\":{\"type\":0,\"redirectCount\":0}}|true|true|\
+         true|mark|10|0||4|1|{\"name\":\"b\",\"entryType\":\"mark\",\"startTime\":4,\"duration\":0}|\
+         4,6,4,1.5,7,0,10|\
          SyntaxError|TypeError|TypeError|TypeError|SyntaxError|TypeError|InvalidAccessError|\
          https://example.test/,m3,b,m1,m2,a|3|1|https://example.test/,b|2|0"
     );
