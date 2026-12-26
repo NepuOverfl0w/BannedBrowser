@@ -112,7 +112,7 @@ a layout: those and about 110 others in directories that gained had passed only 
 box was empty.
 
 **Web API WPT: 1,382,348 / 1,393,558 subtests (99.2 %), 11,073 / 14,520 files fully passing**
-(11,631 known failures on Linux). The runner answers `getComputedStyle` from
+(11,627 known failures on Linux). The runner answers `getComputedStyle` from
 bb-style's cascade and lays documents out with bb-layout (it doesn't paint them). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in

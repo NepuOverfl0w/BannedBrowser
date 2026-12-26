@@ -164,6 +164,8 @@ struct TestEmbedder {
     layout: RefCell<Option<bb_layout::LayoutTree>>,
     /// A frame's parent window and its container element there, which sizes its viewport.
     container: RefCell<Option<(std::rc::Weak<bb_webapi::Host>, bb_dom::NodeId)>>,
+    /// The viewport of a top-level window.
+    size: Cell<(f64, f64)>,
 }
 
 /// A test file's cookies, as a fresh browser profile has them: one jar for its windows and
@@ -233,6 +235,7 @@ impl TestEmbedder {
             top: RefCell::new(None),
             layout: RefCell::new(None),
             container: RefCell::new(None),
+            size: Cell::new(VIEWPORT),
         }
     }
 
@@ -657,9 +660,8 @@ impl Embedder for TestEmbedder {
     }
     fn viewport(&self) -> (f64, f64) {
         let container = self.container.borrow();
-        let Some((parent, node)) = &*container else { return VIEWPORT };
-        // The content box of its container, whose window is laid out by an embedder like this
-        // one, but for a popup's (which has no layout).
+        let Some((parent, node)) = &*container else { return self.size.get() };
+        // The content box of its container, whose window is laid out by an embedder like this one.
         let Some(parent) = parent.upgrade() else { return (300.0, 150.0) };
         match parent.embedder.as_any().and_then(|e| e.downcast_ref::<TestEmbedder>()) {
             Some(e) => {
@@ -685,6 +687,16 @@ impl Embedder for TestEmbedder {
         *frame.top.borrow_mut() = self.top.borrow().clone().or_else(|| self.url.borrow().clone());
         *frame.container.borrow_mut() = Some((Rc::downgrade(parent), container));
         Some(Rc::new(frame))
+    }
+    fn auxiliary_embedder(
+        &self,
+        url: &Url,
+        (width, height): (Option<f64>, Option<f64>),
+    ) -> Option<Rc<dyn Embedder>> {
+        let window = Self::new(self.clock.clone(), self.start, self.partition.clone(), self.cookies.clone());
+        *window.url.borrow_mut() = Some(url.clone());
+        window.size.set((width.unwrap_or(VIEWPORT.0), height.unwrap_or(VIEWPORT.1)));
+        Some(Rc::new(window))
     }
     /// Real time counts so that CPU-heavy tests (a long synchronous loop) meet the
     /// harness's timeouts as on a typical machine: on one WPT_TIMEOUT_MULTIPLIER times

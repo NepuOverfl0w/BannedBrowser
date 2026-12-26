@@ -3573,10 +3573,6 @@ html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_cal
 html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_calls.optional.html	rate-limited navigations cancel pending lazy-load iframe navigations
 html/browsers/browsing-the-web/navigating-across-documents/plugin-document.historical.html	Same-origin PDFs must not create accessible Document objects
 html/browsers/browsing-the-web/navigating-across-documents/refresh/subresource.any.js	Refresh does not affect Image.
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	*
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	No replace before load, triggered by window.open() on a non-_self window
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-pageshow.html	*
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-pageshow.html	No replace before load, triggered by window.open() on a non-_self window
 html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function-parent-then-fragment.html	   Set location from a parent, then do a fragment navigation from within the   frame. 
 html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function-parent-then-fragment.html	*
 html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function.html	Set location from a function called from a parent

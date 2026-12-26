@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- Windows that a WPT test opens fetch in the background in the runner, as frames do; their
+  requests used to block the page that opened them, so tests that watch a window load failed or
+  not depending on the machine.
 - `bb-layout`'s own tests, two reftests, `bb-engine`'s and `bb-webapi`'s `scrolling` tests and
   `tests/gui/scrolling.sh` cover fixed boxes in scrolled pages and frames, containing blocks and
   what clips a positioned box.

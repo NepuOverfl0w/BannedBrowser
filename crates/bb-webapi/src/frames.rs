@@ -1758,7 +1758,7 @@ pub(crate) fn create_host(
     let page = family.borrow().iter().find_map(Weak::upgrade).unwrap_or_else(|| top.clone());
     let own = match container {
         Some(c) => parent.embedder.frame_embedder(&url, parent, c),
-        None => None,
+        None => page.embedder.auxiliary_embedder(&url, nav.size.get()),
     };
     let embedder = own.unwrap_or_else(|| {
         Rc::new(FrameEmbedder {

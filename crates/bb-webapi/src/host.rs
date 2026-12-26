@@ -201,6 +201,10 @@ pub trait Embedder {
     fn frame_embedder(&self, _url: &Url, _parent: &Rc<Host>, _container: NodeId) -> Option<Rc<dyn Embedder>> {
         None
     }
+    /// The same for a window of the page that a script opened. (None makes its requests block.)
+    fn auxiliary_embedder(&self, _url: &Url, _size: (Option<f64>, Option<f64>)) -> Option<Rc<dyn Embedder>> {
+        None
+    }
     /// window.open (HTML §7.2.2.1) needs a new top-level window for `url`; `activated` says
     /// whether the opening window has transient activation (HTML §6.4.3). `Window` makes it
     /// a window of this page, which its opener can script; `Elsewhere` leaves it to the
