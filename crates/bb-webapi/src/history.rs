@@ -191,6 +191,17 @@ fn set_document_url(h: &Host, url: &Url) {
     }
 }
 
+/// The "URL and history update steps" (HTML §7.4.4.2) for `document.open()` called from another
+/// document, whose URL is `url`: window `h`'s document and its session history entry get it.
+pub fn opened_at(h: &Rc<Host>, url: Url) {
+    let nav = h.frames.borrow().nav.clone();
+    let doc = h.frames.borrow().doc_id;
+    // (The entry keeps its state.)
+    let state = entry_at(&nav, joint(h).current.get()).and_then(|i| nav.entries.borrow()[i].state.clone());
+    set_document_url(h, &url);
+    replace_entry(h, &nav, url, state, doc);
+}
+
 /// HTML §7.4.2.3.3 "navigate to a fragment": window `h`'s document moves to `url` (its URL
 /// but for the fragment) at once, in a new entry (or the current one), with a null state.
 /// A hashchange event follows in a task.

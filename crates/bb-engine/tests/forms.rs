@@ -289,10 +289,30 @@ fn form_attribute_and_targets() {
     let mut p =
         page(r#"<form action="/p?old=1#frag"><input name=n value="é"><input type=submit id=go></form>"#);
     assert_eq!(submitted_url(&click(&mut p, "go")), "http://example.test/p?n=%C3%A9#frag");
-    // Unsupported schemes (mailto:, javascript:) and method=dialog don't navigate.
-    for action in [r#"action="mailto:a@b.c""#, r#"action="javascript:void(0)""#, r#"method=dialog"#] {
+    // Unsupported schemes (mailto:) and method=dialog don't navigate.
+    for action in [r#"action="mailto:a@b.c""#, r#"method=dialog"#] {
         let mut p = page(&format!(r#"<form {action}><input type=submit id=go></form>"#));
         assert!(click(&mut p, "go").submit.is_none(), "{action}");
+    }
+}
+
+#[test]
+fn a_javascript_action_runs_in_the_page() {
+    let client = new_client(Vec::new());
+    let html = r#"<title>T</title><form method=post action="javascript:void(document.title += '!')">
+        <input name=n value=1><input type=submit id=go></form>"#;
+    let url = Url::parse("http://example.test/dir/page.html").unwrap();
+    for (scripting, did, title) in
+        [(true, LinkDisposition::Script, "T!"), (false, LinkDisposition::Blocked, "T")]
+    {
+        let config = PageConfig { viewport: (800.0, 600.0), scripting, ..Default::default() };
+        let mut p = Page::from_html(&client, html, &url, config, 200, false);
+        let (s, frame_path) = click(&mut p, "go").submit.expect("a submission");
+        let r = s.request;
+        let hit = bb_engine::LinkHit { url: r.url, target: s.target, frame_path, post: r.post };
+        assert_eq!(p.follow_link(&client, hit), did);
+        assert_eq!(p.title, title);
+        assert!(p.take_script_navigation().is_none());
     }
 }
 

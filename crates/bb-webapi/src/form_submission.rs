@@ -121,7 +121,7 @@ pub fn submission_of(
                 body: urlencode(&entries, enc).into_bytes(),
             },
         }),
-        ("data", "post") => None,
+        ("data", "post") | ("javascript", _) => None,
         _ => return None,
     };
     Some(FormSubmission { url, post, target })

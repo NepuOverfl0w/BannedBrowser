@@ -2191,20 +2191,22 @@ impl App {
                 let image = t.hover_image.as_deref().and_then(|l| Url::parse(l).ok());
                 let mut e = Vec::new();
                 if let Some(u) = &link {
-                    e.push(Entry::item("Open Link in New Tab", None, Action::OpenInNewTab(u.clone()), true));
+                    // (A javascript: link runs in its page, nowhere else.)
+                    let opens = !bb_engine::runs_script(u);
+                    e.push(Entry::item("Open Link in New Tab", None, Action::OpenInNewTab(u.clone()), opens));
                     if !bw.private {
                         e.push(Entry::item(
                             "Open Link in New Window",
                             None,
                             Action::OpenInNewWindow(u.clone()),
-                            true,
+                            opens,
                         ));
                     }
                     e.push(Entry::item(
                         "Open Link in New Private Window",
                         None,
                         Action::OpenInPrivateWindow(u.clone()),
-                        true,
+                        opens,
                     ));
                     e.push(Entry::Separator);
                     e.push(Entry::item("Copy Link", None, Action::CopyText(u.href()), true));

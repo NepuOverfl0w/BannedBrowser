@@ -9,6 +9,10 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers all of `html/browsers/browsing-the-web/navigating-across-documents/`,
+  `html/browsers/origin/inheritance/` and `html/semantics/embedded-content/the-frame-element/`;
+  `bb-webapi`'s `javascript_urls` test, `bb-engine`'s `frames` test and
+  `tests/gui/script-links.sh` cover `javascript:` URLs in frames, opened windows and the tab.
 - WPT now covers `html/browsers/sandboxing/`, `content-security-policy/sandbox/`,
   `html/browsers/origin/relaxing-the-same-origin-restriction/` and
   `html/semantics/embedded-content/the-iframe-element/`; `bb-webapi`'s `sandbox` test and
@@ -154,6 +158,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `javascript:` URLs (HTML §7.4.2.3.2) run: links, `location`, iframes' `src`, `window.open()`
+  and forms. The script runs in the page or frame that is navigated, if the one that asks may
+  script it; a string it completes with becomes the new document, at the same address and
+  without a new history entry. "Open Link in New Tab" is off for such links.
 - Sandboxing (HTML §7.1.5): the `sandbox` attribute of iframes, `iframe.sandbox` and
   Content-Security-Policy's `sandbox` directive. Without the matching `allow-…` keyword, a
   sandboxed document has an opaque origin (no storage, cookies or service workers), runs no
@@ -1204,6 +1212,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- An opened window gets its `pagehide` and `unload` events when it navigates, and a frame gets
+  them before its new document is created rather than after.
+- An `about:blank` document takes its base URL from the page that navigated to it, and keeps
+  its origin and base URL when the session history returns to it. `about:` addresses with a
+  query or fragment have the right base URL too.
+- `document.open()` stops a navigation that is under way, with the document's own requests, and
+  gives a frame's document the address of the page that opened it.
+- When a page is stopped (`window.stop()`), its XMLHttpRequests end with `abort` rather than
+  `error`, and images that were yet to load don't.
+- `window.open()` sends the referrer that the page's referrer policy asks for.
 - A frame can't navigate the page around it on its own any more: it needs the user to have
   just clicked or typed in it, the page's origin, or a sandbox that allows it.
 - A link that script clicks opens a window for `target=_blank` and unknown names.

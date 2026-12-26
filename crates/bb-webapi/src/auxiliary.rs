@@ -384,6 +384,11 @@ fn open_new(
     let page = page_of(source);
     match page.embedder.open_auxiliary(&shown, activated) {
         OpenDisposition::Window => {}
+        OpenDisposition::Elsewhere if crate::script_url::is(&shown) => {
+            // The script would run in the opener's page, which the new window isn't part of.
+            source.console.borrow_mut().push("a javascript: URL can't run in a new tab yet".into());
+            return None;
+        }
         OpenDisposition::Elsewhere => {
             if activated {
                 consume(source);
@@ -402,24 +407,13 @@ fn open_new(
     let name = if target.eq_ignore_ascii_case("_blank") { "" } else { target };
     let w = create(vm, source, name, noopener, features)?;
     if let Some(u) = url.filter(|u| u.href() != "about:blank") {
-        let t = if matches!(u.scheme(), "http" | "https") {
-            NavTarget::Request(Box::new(crate::net::HttpRequest {
-                method: "GET".into(),
-                url: u,
-                headers: Vec::new(),
-                body: None,
-                credentials: crate::net::Credentials::Include,
-                allowed_origin: None,
-                redirect: crate::net::RedirectMode::Follow,
-                cache: crate::net::CacheMode::Default,
-                referrer: (!noreferrer).then(|| source.url.borrow().clone()),
-                referrer_policy: if noreferrer { "no-referrer".into() } else { String::new() },
-                keepalive: false,
-                site_for_cookies: None,
-            }))
-        } else {
-            frames::navigation_target(vm, source, u)
-        };
+        let mut t = frames::navigation_target(vm, source, u);
+        if let NavTarget::Request(r) = &mut t {
+            if noreferrer {
+                r.referrer = None;
+                r.referrer_policy = "no-referrer".into();
+            }
+        }
         w.tasks.borrow_mut().push_back(Task::NavigateTop(t, crate::history::Handling::Push));
     }
     Some(w)
@@ -482,15 +476,23 @@ pub fn navigate_now(
     handling: crate::history::Handling,
 ) -> JsResult<()> {
     let nav = h.frames.borrow().nav.clone();
-    if h.frames.borrow().destroyed || nav.closing.get() || !nav.auxiliary.get() {
+    let (target, reply) = target.split();
+    let script = target.is_script();
+    if h.frames.borrow().destroyed || nav.closing.get() || !nav.auxiliary.get() && !script {
         return Ok(());
     }
-    let (target, reply) = target.split();
-    let snapshot = target.snapshot(h);
-    let sandbox = nav.sandbox.get();
-    let Some(((url, content_type, body, initiator, headers), controller)) =
-        frames::load(vm, h, target, "document", sandbox)
-    else {
+    let (snapshot, sandbox) = if script {
+        (h.frames.borrow().blob_document.clone(), crate::sandbox::flags(h))
+    } else {
+        (target.snapshot(h), nav.sandbox.get())
+    };
+    let loaded = match target {
+        NavTarget::Script { url, by, .. } => {
+            crate::script_url::navigate_top(vm, h, &url, by.as_ref()).map(|doc| (doc, None))
+        }
+        target => frames::load(vm, h, target, "document", sandbox),
+    };
+    let Some(((url, content_type, body, initiator, headers), controller)) = loaded else {
         return Ok(());
     };
     // The fetch ran script-free, but check again: a nested event loop isn't run here.
@@ -498,6 +500,13 @@ pub fn navigate_now(
         return Ok(());
     }
     let has_opener = nav.opener.borrow().upgrade().is_some();
+    // HTML §7.4.6.1 "unload a document" (the initial about:blank's window may be taken over).
+    if !h.frames.borrow().initial_blank {
+        unload(vm, h);
+        if h.frames.borrow().destroyed || nav.closing.get() {
+            return Ok(());
+        }
+    }
     let Some(w) = frames::create_host(vm, h, None, nav, url, initiator, sandbox) else { return Ok(()) };
     headers.apply(&w);
     if let Some((worker, client_id)) = controller {
@@ -575,6 +584,7 @@ pub fn close_now(vm: &mut Vm, h: &Rc<Host>) {
 pub(crate) fn unload(vm: &mut Vm, h: &Rc<Host>) {
     let Some(w) = h.window.get() else { return };
     let realm = h.frames.borrow().realm;
+    h.frames.borrow_mut().unloading = true;
     vm.try_in_realm(realm, |vm| {
         let e = crate::events::trusted_event(
             vm,
@@ -591,6 +601,7 @@ pub(crate) fn unload(vm: &mut Vm, h: &Rc<Host>) {
             crate::events::report_exception(vm, err);
         }
     });
+    h.frames.borrow_mut().unloading = false;
 }
 
 /// The opener getter (HTML §7.2.2.1).

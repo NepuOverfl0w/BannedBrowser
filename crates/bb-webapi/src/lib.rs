@@ -76,6 +76,7 @@ pub mod render_blocking;
 pub mod reporting;
 pub mod sandbox;
 pub mod sanitizer;
+pub mod script_url;
 pub mod selection;
 pub mod service_worker;
 pub mod shadow;
@@ -471,25 +472,17 @@ impl Window {
         for _ in 0..=8 {
             let mut any = false;
             for h in frames::family(&self.host) {
-                let navs: Vec<(bb_dom::NodeId, frames::NavTarget, history::Handling, sandbox::Flags)> = {
-                    let mut tasks = h.tasks.borrow_mut();
-                    let mut out = Vec::new();
-                    let mut rest = std::collections::VecDeque::new();
-                    for t in tasks.drain(..) {
-                        match t {
-                            host::Task::Navigate(c, n, how, flags) => out.push((c, n, how, flags)),
-                            other => rest.push_back(other),
-                        }
-                    }
-                    *tasks = rest;
-                    out
-                };
-                if navs.is_empty() {
-                    continue;
-                }
-                any = true;
+                let navigates = |t: &host::Task| matches!(t, host::Task::Navigate(..));
+                let waiting = h.tasks.borrow().iter().filter(|t| navigates(t)).count();
+                any |= waiting > 0;
                 let realm = h.frames.borrow().realm;
-                for (c, t, how, flags) in navs {
+                // (One can drop those after it.)
+                for _ in 0..waiting {
+                    let next = {
+                        let mut tasks = h.tasks.borrow_mut();
+                        tasks.iter().position(navigates).and_then(|i| tasks.remove(i))
+                    };
+                    let Some(host::Task::Navigate(c, t, how, flags)) = next else { break };
                     self.vm.try_in_realm(realm, |vm| {
                         begin_task(vm);
                         let r = frames::navigate_now(vm, &h, c, t, how, flags);

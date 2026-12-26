@@ -12,7 +12,7 @@ mod internal;
 pub mod script;
 
 pub use forms::{FormSubmission, NavRequest, PostBody};
-pub use frames::{ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
+pub use frames::{runs_script, ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
 pub use interact::{FocusKind, KeyMods, Outcome, PageKey, PopupItem, SelectPopup};
 pub use internal::{about_handler, cert_error_page_html, error_page_html, snag_page_html};
 
@@ -182,6 +182,8 @@ thread_local! {
     /// The headers of the integrity policies and reporting endpoints of the document being
     /// loaded.
     static POLICIES: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The window whose document it replaces, if a `javascript:` URL made it.
+    static REPLACED: std::cell::RefCell<Option<Rc<bb_webapi::Host>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Milliseconds since the epoch now.
@@ -868,6 +870,9 @@ impl Page {
             if !policies.is_empty() {
                 bb_webapi::integrity_policy::declare(&w.host, &policies);
             }
+            if let Some(old) = REPLACED.with(|r| r.borrow_mut().take()) {
+                bb_webapi::script_url::replace_page(&old, &w.host);
+            }
             layout_ctx.borrow_mut().scripting = bb_webapi::sandbox::scripting(&w.host);
             if let Some(r) = refresh {
                 bb_webapi::refresh::declare(&w.host, &r);
@@ -1174,6 +1179,23 @@ impl Page {
         let w = self.script.as_ref()?;
         let (to, replace) = w.host.pending_navigation.borrow_mut().take()?;
         Some((Url::parse(&to).ok()?, replace))
+    }
+
+    /// The document that a `javascript:` URL made from its script's string, in place of the
+    /// page's (HTML §7.4.2.3.2): a page at the same URL, to show without a new session history
+    /// entry. None if there is none, or the page navigates elsewhere.
+    pub fn take_script_document(&mut self) -> Option<Page> {
+        let host = self.script.as_ref()?.host.clone();
+        let html = host.pending_document.borrow_mut().take()?;
+        if host.pending_navigation.borrow().is_some() || self.script_submission.is_some() {
+            return None;
+        }
+        REPLACED.with(|r| *r.borrow_mut() = Some(host));
+        let mut page = Page::from_html(&self.client, &html, &self.url, self.config, self.status, self.secure);
+        // (Unused if the page's scripts are off.)
+        REPLACED.with(|r| r.borrow_mut().take());
+        page.focus.window_focus = self.focus.window_focus;
+        Some(page)
     }
 
     /// Changes the page's scripts made to its session history (`pushState()`,

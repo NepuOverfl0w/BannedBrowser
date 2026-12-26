@@ -92,13 +92,15 @@ const DIRS: &[&str] = &[
     "css/cssom-view",
     "webstorage",
     "subresource-integrity",
-    "html/browsers/browsing-the-web/navigating-across-documents/refresh",
+    "html/browsers/browsing-the-web/navigating-across-documents",
     "html/browsers/origin/api",
     "content-security-policy/nonce-hiding",
     "html/browsers/sandboxing",
     "html/semantics/embedded-content/the-iframe-element",
     "content-security-policy/sandbox",
     "html/browsers/origin/relaxing-the-same-origin-restriction",
+    "html/browsers/origin/inheritance",
+    "html/semantics/embedded-content/the-frame-element",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

@@ -117,6 +117,10 @@ pub struct Initiator {
     pub origin: FrameOrigin,
     pub domain: Domain,
     pub policies: Rc<crate::integrity_policy::Policies>,
+    /// The origin is the new document's as it is: its sandbox doesn't give it one of its own.
+    pub settled: bool,
+    /// An `about:blank` document's about base URL (HTML §7.4.1.2), unless it is its parent's.
+    pub base: Option<Url>,
 }
 
 impl Initiator {
@@ -126,17 +130,25 @@ impl Initiator {
             origin: f.origin.clone(),
             domain: f.domain.clone(),
             policies: h.integrity_policies.borrow().clone(),
+            settled: false,
+            base: None,
         }
     }
 
     /// Of a document with `origin` and policies of its own.
     pub(crate) fn own(origin: FrameOrigin) -> Initiator {
-        Initiator { origin, domain: Domain::default(), policies: Rc::default() }
+        Initiator { origin, domain: Domain::default(), policies: Rc::default(), settled: false, base: None }
     }
 
     /// The same policies, for a document with another origin.
     fn with_origin(self, origin: FrameOrigin) -> Initiator {
-        Initiator { origin, domain: Domain::default(), policies: self.policies }
+        Initiator { origin, domain: Domain::default(), policies: self.policies, settled: false, base: None }
+    }
+
+    /// Whether it may reach into window `h`: see [`same_origin_domain`].
+    pub fn same_origin_domain(&self, h: &Host) -> bool {
+        let f = h.frames.borrow();
+        reaches((&self.origin, &self.domain), (&f.origin, &f.domain))
     }
 }
 
@@ -267,6 +279,9 @@ pub struct FrameState {
     pub popups: Rc<RefCell<Vec<Rc<Host>>>>,
     /// HTML §6.4.3 "last activation timestamp" (+∞: never activated).
     pub last_activation: f64,
+    /// HTML §7.4.6.1 the document's unload counter is above 0: its navigable can't be
+    /// navigated.
+    pub unloading: bool,
     /// The global is a Window (not a worker's global scope): script sees it through the
     /// navigable's WindowProxy.
     pub window_scope: bool,
@@ -305,6 +320,7 @@ impl Default for FrameState {
             blob_document: None,
             popups: Rc::default(),
             last_activation: f64::INFINITY,
+            unloading: false,
             window_scope: false,
             initial_blank: false,
             doc_id: new_doc_id(),
@@ -761,13 +777,16 @@ fn start_navigation(
     reload: bool,
     reply: Option<crate::service_worker::NavigateReply>,
 ) {
-    if t.frames.borrow().destroyed {
+    if t.frames.borrow().destroyed || t.frames.borrow().unloading {
         return;
     }
     // Step 3. (The APIs that throw for this have checked it already.)
     if !Source::of(source).may_navigate(t) {
         source.console.borrow_mut().push(format!("the sandbox blocked a navigation to {}", url.href()));
         return;
+    }
+    if crate::script_url::is(&url) {
+        return crate::script_url::navigate(source, t, url, reply);
     }
     // "auto" becomes "replace" while the document isn't completely loaded, and for its own
     // URL (§7.4.2.2 steps 11 and 13).
@@ -816,15 +835,19 @@ pub fn stop_loading(vm: &mut Vm, h: &Rc<Host>) {
     if h.frames.borrow().destroyed {
         return;
     }
-    // The ongoing navigation: a top-level window's own, an auxiliary window's queued one,
-    // a frame's queued in its parent.
+    drop_navigation(h);
+    abort_document(vm, h);
+}
+
+/// Drop the ongoing navigation of window `h`'s navigable: a top-level window's own, an
+/// auxiliary window's queued one, a frame's queued in its parent.
+pub(crate) fn drop_navigation(h: &Rc<Host>) {
     h.pending_navigation.borrow_mut().take();
     h.tasks.borrow_mut().retain(|t| !matches!(t, Task::NavigateTop(..)));
     if let Some((p, container)) = parent_of(h) {
         p.tasks.borrow_mut().retain(|t| !matches!(t, Task::Navigate(c, ..) if *c == container));
         crate::loader::wake(&p);
     }
-    abort_document(vm, h);
 }
 
 /// HTML "abort a document": its frames' documents first, then its own fetches (the fetch
@@ -835,6 +858,7 @@ fn abort_document(vm: &mut Vm, h: &Rc<Host>) {
     }
     let realm = h.frames.borrow().realm;
     let _ = vm.try_in_realm(realm, |vm| {
+        crate::image::stop_queued(h);
         crate::net::terminate_fetch_group(vm, h);
         crate::eventsource::stop_all(h);
     });
@@ -886,8 +910,14 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
             site_for_cookies: None,
         }));
     }
+    if crate::script_url::is(&url) {
+        return crate::script_url::target(source, url);
+    }
     if url.scheme() != "blob" {
-        return NavTarget::Url(url, Initiator::of(source));
+        // An about:blank document's fallback base URL is its initiator's base URL.
+        let blank = url.scheme() == "about" && url.pathname() == "blank";
+        let base = blank.then(|| base_url(source, source.main()));
+        return NavTarget::Url(url, Initiator { base, ..Initiator::of(source) });
     }
     let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin)| {
         let (bytes, content_type, _) = crate::blob::blob_data(vm, &entry)?;
@@ -923,6 +953,9 @@ pub(crate) fn existing_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>>
 pub fn submit_form(source: &Rc<Host>, form: NodeRef, submission: crate::form_submission::FormSubmission) {
     source.tasks.borrow_mut().retain(|task| !matches!(task, Task::Submit(previous, ..) if *previous == form));
     let Some(target) = existing_target(source, &submission.target) else { return };
+    if crate::script_url::is(&submission.url) {
+        return crate::script_url::navigate(source, &target, submission.url, None);
+    }
     if parent_of(&target).is_none() {
         *target.pending_submit.borrow_mut() = Some(submission);
     } else {
@@ -1012,6 +1045,14 @@ pub fn submit_now(
 pub enum NavTarget {
     /// Any other URL, with who asked for it.
     Url(Url, Initiator),
+    /// A `javascript:` URL, and whether a container's `src` attribute asked for it as the
+    /// container was inserted.
+    Script {
+        url: Url,
+        /// Who asks (none may, if its own scripts are off).
+        by: Option<Initiator>,
+        initial: bool,
+    },
     /// An iframe's `srcdoc` attribute.
     Srcdoc(String),
     Request(Box<crate::net::HttpRequest>),
@@ -1032,8 +1073,15 @@ impl NavTarget {
         }
     }
 
+    pub(crate) fn is_script(&self) -> bool {
+        match self {
+            NavTarget::ForClient(t, _) => t.is_script(),
+            t => matches!(t, NavTarget::Script { .. }),
+        }
+    }
+
     /// What a reload of the document in a frame of `h` shows again without a fetch: a blob
-    /// URL's or a `srcdoc` attribute's document (HTML §7.4.1.1, a document state's resource).
+    /// URL's, a `srcdoc` attribute's or an about:blank document (HTML §7.4.1.1, a document state's resource).
     pub(crate) fn snapshot(&self, h: &Host) -> Option<(Url, BlobDocument)> {
         match self {
             NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
@@ -1044,6 +1092,15 @@ impl NavTarget {
                     initiator: Initiator::of(h),
                 };
                 Some((Url::parse("about:srcdoc").ok()?, document))
+            }
+            // Another traversal to it gives it the same origin and base URL.
+            NavTarget::Url(url, initiator) if url.scheme() == "about" && url.pathname() == "blank" => {
+                let document = BlobDocument {
+                    bytes: Vec::new().into(),
+                    content_type: "text/html".into(),
+                    initiator: initiator.clone(),
+                };
+                Some((url.clone(), document))
             }
             _ => None,
         }
@@ -1220,8 +1277,11 @@ pub fn same_origin_domain(a: &Host, b: &Host) -> bool {
         return true;
     }
     let (a, b) = (a.frames.borrow(), b.frames.borrow());
-    let (da, db) = (a.domain.borrow(), b.domain.borrow());
-    match (&a.origin, &b.origin, &*da, &*db) {
+    reaches((&a.origin, &a.domain), (&b.origin, &b.domain))
+}
+
+fn reaches(a: (&FrameOrigin, &Domain), b: (&FrameOrigin, &Domain)) -> bool {
+    match (a.0, b.0, &*a.1.borrow(), &*b.1.borrow()) {
         (
             FrameOrigin::Tuple(Origin::Tuple(x, ..)),
             FrameOrigin::Tuple(Origin::Tuple(y, ..)),
@@ -1469,11 +1529,13 @@ pub(crate) fn create_host(
     sandbox: crate::sandbox::Flags,
 ) -> Option<Rc<Host>> {
     let sandbox = sandbox | initiator.policies.sandbox;
-    let Initiator { origin, domain, policies } = if sandbox & crate::sandbox::ORIGIN != 0 {
-        initiator.with_origin(FrameOrigin::opaque())
-    } else {
-        initiator
-    };
+    let base = initiator.base.clone();
+    let Initiator { origin, domain, policies, .. } =
+        if sandbox & crate::sandbox::ORIGIN != 0 && !initiator.settled {
+            initiator.with_origin(FrameOrigin::opaque())
+        } else {
+            initiator
+        };
     let (family, popups, depth) = {
         let f = parent.frames.borrow();
         (f.family.clone(), f.popups.clone(), if container.is_some() { f.depth + 1 } else { 0 })
@@ -1525,6 +1587,9 @@ pub(crate) fn create_host(
         f.popups = popups;
         f.depth = depth;
         f.nested = page.frames.borrow().nested;
+    }
+    if let Some(base) = base {
+        child.inherited_base.borrow_mut().insert(main, base);
     }
     crate::integrity_policy::set(&child, policies);
     crate::ce::window_created(&child);
@@ -1598,7 +1663,10 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
         _ => None,
     };
     match target {
-        Some(t) => {
+        Some(mut t) => {
+            if let NavTarget::Script { initial: first, .. } = &mut t {
+                *first = initial;
+            }
             crate::perf::container_navigation(h, container);
             h.tasks.borrow_mut().push_back(Task::Navigate(
                 container,
@@ -1621,7 +1689,7 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
 }
 
 /// HTML §4.8.5 "iframe load event steps": a load event at the container.
-fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
+pub(crate) fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
     crate::perf::frame_load_fallback(vm, h, container);
     if let Ok(t) = wrap(vm, h, NodeRef { doc: h.main(), id: container }) {
         if let Err(e) = crate::events::fire(vm, h, t, "load", false, false) {
@@ -1747,6 +1815,9 @@ pub fn navigate_now(
         return Ok(());
     }
     let (target, reply) = target.split();
+    if let NavTarget::Script { url, by, initial } = target {
+        return crate::script_url::navigate_frame(vm, h, container, (url, by, initial), reply);
+    }
     let snapshot = target.snapshot(h);
     let destination = if with_doc_quiet(h, |d| d.is_html(container, "frame")).unwrap_or(false) {
         "frame"
@@ -1822,9 +1893,16 @@ pub(crate) struct FromHeaders {
     policies: Vec<(String, String)>,
     /// Not the response's but its request's: the referrer, for `document.referrer`.
     referrer: Option<Url>,
+    /// The window whose document a `javascript:` URL's replaces.
+    replaces: Option<Rc<Host>>,
 }
 
 impl FromHeaders {
+    /// None: the document takes the place of window `old`'s, whose response it is from.
+    pub(crate) fn replacing(old: &Rc<Host>) -> FromHeaders {
+        FromHeaders { replaces: Some(old.clone()), ..Default::default() }
+    }
+
     /// Give them to the document's window, before the document is parsed.
     pub(crate) fn apply(self, h: &Host) {
         *h.header_referrer_policy.borrow_mut() = self.referrer_policy;
@@ -1837,11 +1915,14 @@ impl FromHeaders {
         if let Some(r) = self.refresh {
             crate::refresh::declare(h, &r);
         }
+        if let Some(old) = self.replaces {
+            crate::script_url::inherit(&old, h);
+        }
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn install_document(
+pub(crate) fn install_document(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
@@ -1859,6 +1940,15 @@ fn install_document(
         _ if nav.reloading.replace(false) => "reload",
         _ => "navigate",
     };
+    // HTML §7.4.6.1 "unload a document": the previous document's pagehide and unload events
+    // (not for the initial about:blank, whose window the new document may take over).
+    let unloaded = child_of(h, container).filter(|old| !old.frames.borrow().initial_blank).map(|old| {
+        let start = crate::perf::epoch_now(&old);
+        crate::auxiliary::unload(vm, &old);
+        (start, crate::perf::epoch_now(&old))
+    });
+    // (Their listeners may have removed the frame.)
+    child_of(h, container)?;
     let child = create_host(vm, h, Some(container), nav, url, initiator, sandbox)?;
     crate::perf::adopt_navigation(h, &child, kind);
     headers.apply(&child);
@@ -1879,14 +1969,9 @@ fn install_document(
     };
     if let Some(old) = old {
         crate::history::document_shown(&child, crate::history::handling_for(&old, handling));
-        // HTML §7.4.6.1 "unload a document": the previous document's pagehide and unload
-        // events (not for the initial about:blank, whose window the new document may
-        // take over). Their times are the new document's unload timing when the two are
+        // The unload events' times are the new document's unload timing when the two are
         // same origin (Navigation Timing §7.1 unloadEventStart).
-        if !old.frames.borrow().initial_blank && !old.frames.borrow().destroyed {
-            let start = crate::perf::epoch_now(&old);
-            crate::auxiliary::unload(vm, &old);
-            let end = crate::perf::epoch_now(&old);
+        if let Some((start, end)) = unloaded {
             let same_chain = child.perf.borrow().nav.fetch.as_ref().is_none_or(|f| f.same_origin);
             if same_origin(&old, &child) && same_chain {
                 let origin = child.time_origin();
@@ -2077,17 +2162,8 @@ pub(crate) fn load(
         NavTarget::Url(u, initiator) if u.scheme() == "about" => {
             (u, html, Vec::new(), initiator, FromHeaders::default())
         }
-        NavTarget::Url(u, initiator) if u.scheme() == "javascript" => {
-            // javascript: URLs in frames aren't run yet; the frame shows an empty document.
-            log::debug!("javascript: URL in a frame not run");
-            (
-                Url::parse("about:blank").expect("about:blank parses"),
-                html,
-                Vec::new(),
-                initiator,
-                FromHeaders::default(),
-            )
-        }
+        // (Run by `navigate_now`.)
+        NavTarget::Script { .. } => return None,
         NavTarget::Url(u, initiator) if u.scheme() == "data" => match data_url(&u) {
             Some((ty, body)) => {
                 (u, ty, body, initiator.with_origin(FrameOrigin::opaque()), FromHeaders::default())
@@ -2268,6 +2344,7 @@ fn load_request(
                         bb_url::referrer::Policy::parse(&policy).unwrap_or_default(),
                     )
                 }),
+                replaces: None,
             };
             (r.url, ty, r.body, initiator, headers)
         }

@@ -264,3 +264,61 @@ fn a_tab_opened_from_a_sandbox_is_sandboxed() {
     assert_eq!(title(parse("allow-scripts")), "null");
     assert_eq!(title(parse("allow-same-origin")), "-");
 }
+
+/// A page that `html` makes, in a small window.
+fn page_of(html: &str, scripting: bool) -> Page {
+    let url = Url::parse("https://example.test/dir/page.html").unwrap();
+    let config = PageConfig { viewport: (400.0, 300.0), scripting, ..Default::default() };
+    Page::from_html(&new_client(Vec::new()), html, &url, config, 200, true)
+}
+
+#[test]
+fn clicked_javascript_links_run_in_their_target() {
+    let client = new_client(Vec::new());
+    let page = |target: &str, code: &str| {
+        format!(
+            "<!doctype html><title>Old</title><body style='margin:0'><a target='{target}' \
+             href=\"javascript:{code}\">link link</a><br><iframe name=f srcdoc='<title>F</title>'></iframe>"
+        )
+    };
+    let click = |p: &mut Page| {
+        assert!(p.script_click(5.0, 8.0));
+        let hit = p.link_hit_at(5.0, 8.0).expect("the link");
+        p.follow_link(&client, hit)
+    };
+    // It runs once, and the page stays.
+    let mut p = page_of(&page("", "void(document.title += '!')"), true);
+    assert_eq!(click(&mut p), LinkDisposition::Script);
+    assert_eq!(p.title, "Old!");
+    assert!(p.take_script_navigation().is_none() && p.take_script_document().is_none());
+    // A string is the page's new document, at the same URL and with the same base.
+    let code = "'<title>New</title><a href=x>link link</a><script>document.title += document.URL</script>'";
+    let mut p = page_of(&page("", code), true);
+    assert_eq!(click(&mut p), LinkDisposition::Script);
+    let new = p.take_script_document().expect("a document");
+    assert_eq!(new.title, "Newhttps://example.test/dir/page.html");
+    assert_eq!((new.url.href(), new.secure), (p.url.href(), true));
+    // In a frame, by name.
+    let mut p = page_of(&page("f", "'<title>' + parent.document.title + '</title>'"), true);
+    assert_eq!(click(&mut p), LinkDisposition::Script);
+    assert_eq!(titles(&p), ["Old"]);
+    // A new window or one without scripting has nothing to run it.
+    for (target, scripting) in [("_blank", true), ("elsewhere", true), ("", false)] {
+        let mut p = page_of(&page(target, "'x'"), scripting);
+        assert_eq!(click(&mut p), LinkDisposition::Blocked, "{target}");
+        assert!(p.take_script_popups().is_empty() && p.take_script_document().is_none());
+    }
+}
+
+#[test]
+fn a_javascript_links_document_keeps_the_sandbox() {
+    let mut p = sandboxed(
+        "allow-scripts",
+        "<a href='javascript:&quot;<title>&quot; + origin + &quot;</title><script>\
+         document.title += origin</script>&quot;'>link link</a>",
+        true,
+    );
+    let hit = p.link_hit_at(5.0, 8.0).expect("the frame's link");
+    assert_eq!(p.follow_link(&new_client(Vec::new()), hit), LinkDisposition::Script);
+    assert_eq!(titles(&p), ["nullnull"]);
+}

@@ -2884,8 +2884,6 @@ custom-elements/upgrading/upgrade-custom-element-error-event.html	customized bui
 custom-elements/upgrading/upgrade-custom-element-error-event.html	customized built-in: exception thrown in constructor is reported to definition's global
 dom/abort/abort-signal-any.any.js	Abort events for AbortSignal.any() signals fire in the right order (using AbortController)
 dom/abort/abort-signal-any.any.js#worker	Abort events for AbortSignal.any() signals fire in the right order (using AbortController)
-dom/events/Event-dispatch-click.html	*
-dom/events/Event-dispatch-click.html	pick the first with activation behavior <a href>
 dom/events/Event-dispatch-on-disabled-elements.html	*
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.
 dom/events/Event-dispatch-single-activation-behavior.html	When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.
@@ -3120,7 +3118,6 @@ dom/nodes/Document-cloneNode-srcdoc-base-url.window.js	Clone of an about:srcdoc 
 dom/nodes/Document-contentType/contentType/contenttype_bmp.html	BMP document.contentType === 'image/bmp'
 dom/nodes/Document-contentType/contentType/contenttype_css.html	CSS document.contentType === 'text/css'
 dom/nodes/Document-contentType/contentType/contenttype_gif.html	GIF document.contentType === 'image/gif'
-dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html	Javascript URI document.contentType === 'text/html'
 dom/nodes/Document-contentType/contentType/contenttype_jpg.html	JPG document.contentType === 'image/jpeg'
 dom/nodes/Document-contentType/contentType/contenttype_png.html	PNG document.contentType === 'image/png'
 dom/nodes/Document-contentType/contentType/contenttype_txt.html	TXT document.contentType === 'text/plain'
@@ -3675,8 +3672,6 @@ domparsing/stream-insertion-logic.html	streamPrependHTMLUnsafe: adoption agency 
 domparsing/stream-insertion-logic.html	streamPrependHTMLUnsafe: child of replaceWithChildrenElements as first token after ref_node displacement is created in an inert document
 domparsing/stream-insertion-logic.html	streamReplaceWithHTMLUnsafe: adoption agency at the root after ref_node displacement keeps existing nodes and errors the stream
 domparsing/stream-insertion-logic.html	streamReplaceWithHTMLUnsafe: child of replaceWithChildrenElements as first token after ref_node displacement is created in an inert document
-domparsing/stream-tokenizer-context.html	streamHTML on <noscript> in sandboxed iframe initializes tokenizer in Data state
-domparsing/stream-tokenizer-context.html	streamHTMLUnsafe on <noscript> in sandboxed iframe initializes tokenizer in Data state
 domparsing/style_attribute_html.html	Parsing of invalid style attribute
 domparsing/unsafe-and-trusted-types-external-scripts-async.html	*
 encoding/encodeInto-tail-unmodified.any.js	*
@@ -3915,7 +3910,149 @@ hr-time/idlharness.any.js#serviceworker	Partial interface AudioWorkletGlobalScop
 hr-time/idlharness.any.js#sharedworker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/idlharness.any.js#worker	Partial interface AudioWorkletGlobalScope: original interface defined
 hr-time/raf-coarsened-time.https.html	*
+html/browsers/browsing-the-web/navigating-across-documents/005.html	Link with onclick navigation and href navigation 
+html/browsers/browsing-the-web/navigating-across-documents/012.html	Link with onclick navigation to javascript url with delayed document.write and href navigation 
+html/browsers/browsing-the-web/navigating-across-documents/abort-document-load.html	Aborting a Document load
+html/browsers/browsing-the-web/navigating-across-documents/abort-document-window-stop.sub.window.js	abort-document-window-stop
+html/browsers/browsing-the-web/navigating-across-documents/about-srcdoc-navigation-blocked.window.js	Navigations to about:srcdoc via window.open() must be blocked
+html/browsers/browsing-the-web/navigating-across-documents/child-navigates-parent-cross-origin.window.js	Child document attempts to navigate cross-origin parent via location
+html/browsers/browsing-the-web/navigating-across-documents/child-navigates-parent-cross-origin.window.js	Child document attempts to navigate cross-origin parent via location.href
+html/browsers/browsing-the-web/navigating-across-documents/child-navigates-parent-cross-origin.window.js	Child document attempts to navigate cross-origin parent via location.replace()
+html/browsers/browsing-the-web/navigating-across-documents/cross-origin-top-navigation-with-user-activation-in-parent.window.js	Cross-origin top navigation is blocked without user activation, even if the parent has user activation
+html/browsers/browsing-the-web/navigating-across-documents/cross-origin-top-navigation-without-user-activation-nested.window.js	Cross-origin top navigation is blocked without user activation, even if iframe is nested and its direct parent is same-site
+html/browsers/browsing-the-web/navigating-across-documents/cross-origin-top-navigation-without-user-activation.window.js	Cross-origin top navigation is blocked without user activation
+html/browsers/browsing-the-web/navigating-across-documents/failure-check-sequence.https.html	COEP check precedes X-Frame-Options check
+html/browsers/browsing-the-web/navigating-across-documents/failure-check-sequence.https.html	CSP check precedes COEP check - COEP header first
+html/browsers/browsing-the-web/navigating-across-documents/failure-check-sequence.https.html	CSP check precedes COEP check - CSP header first
+html/browsers/browsing-the-web/navigating-across-documents/failure-check-sequence.https.html	CSP check precedes X-Frame-Options check
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	*
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	cross-origin grandparent sets location in same-doc navigation
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	cross-origin grandparent sets location to about:srcdoc
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	cross-origin grandparent with sandboxed srcdoc grandchild that self navigate
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	same-origin grandparent sets location in same-doc navigation
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	same-origin grandparent sets location to about:srcdoc
+html/browsers/browsing-the-web/navigating-across-documents/grandparent_location_aboutsrcdoc.sub.window.js	same-origin grandparent with sandboxed srcdoc grandchild that self navigates
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-nosrc.html	*
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-nosrc.html	form submission
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-nosrc.html	initial about:blank => non-initial about:blank (via location.href) => normal HTTP navigation
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-nosrc.html	link click
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-nosrc.html	window.open
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-fragment.html	link click
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-fragment.html	location.assign
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-fragment.html	location.href
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-fragment.html	src
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-fragment.html	window.open
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204-pushState-replaceState.html	history.pushState
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204.html	*
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204.html	Navigating to a different document with form submission
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204.html	Navigating to a different document with link click
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204.html	Navigating to a different document with window.open
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-204.html	about:blank on top of 204 loads async
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-navigate-immediately.html	*
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-navigate-immediately.html	Navigating to a different document with form submission
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-navigate-immediately.html	Navigating to a different document with link click
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-navigate-immediately.html	Navigating to a different document with window.open
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-wait-for-load.html	*
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-wait-for-load.html	Navigating to a different document with form submission
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-wait-for-load.html	Navigating to a different document with link click
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/iframe-src-aboutblank-wait-for-load.html	Navigating to a different document with window.open
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/initial-content-replacement.html	Content synchronously added to <iframe> with src='about:blank#foo' won't get replaced
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/initial-content-replacement.html	Content synchronously added to <iframe> with src='about:blank?foo' won't get replaced
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/initial-content-replacement.html	Content synchronously added to window.open('about:blank#foo')-ed document won't get replaced
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/initial-content-replacement.html	Content synchronously added to window.open('about:blank?foo')-ed document won't get replaced
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-event-iframe-element.html	load event fires synchronously on <iframe> element created with src='about:blank#foo'
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-event-iframe-element.html	load event fires synchronously on <iframe> element created with src='about:blank?foo'
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-pageshow-events-iframe-contentWindow.html	load & pageshow events do not fire on contentWindow of <iframe> element created with src='about:blank#foo'
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-pageshow-events-iframe-contentWindow.html	load & pageshow events do not fire on contentWindow of <iframe> element created with src='about:blank?foo'
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-pageshow-events-window-open.html	load event does not fire on window.open('about:blank#foo')
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/load-pageshow-events-window-open.html	load event does not fire on window.open('about:blank?foo')
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/window-open-204-fragment.html	location.assign
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/window-open-204-fragment.html	location.href
+html/browsers/browsing-the-web/navigating-across-documents/initial-empty-document/window-open-204-pushState-replaceState.html	history.pushState
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-abort/javascript-url-abort-return-value-string.tentative.html	Aborting fetch for javascript:string navigation
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-abort/javascript-url-abort-return-value-undefined.tentative.html	*
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-abort/javascript-url-abort-return-value-undefined.tentative.html	Not aborting fetch for javascript:undefined navigation
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-object-embed-history.html	*
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-object-embed-history.html	A javascript: URL navigation in the document an <embed> loaded for its element replaces its session history entry
+html/browsers/browsing-the-web/navigating-across-documents/javascript-url-object-embed-history.html	A javascript: URL navigation in the document an <object> loaded for its element replaces its session history entry
+html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location-assign.html	Fetch client and URL resolution for location.assign()
+html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location-href.html	Fetch client and URL resolution for location.href setter
+html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location.html	Fetch client and URL resolution for location setter
+html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	*
+html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a cross-origin iframe that is same origin-domain to its current URL pushes
+html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a cross-origin iframe that is same origin-domain to its current URL with a fragment pushes
+html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a same-origin iframe that is not same origin-domain to its current URL replaces
+html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a same-origin iframe that is not same origin-domain to its current URL with a fragment replaces
+html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_calls.optional.html	fragment navigations through navigate are ignored after too many calls
+html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_calls.optional.html	rate-limited navigations cancel pending lazy-load iframe navigations
+html/browsers/browsing-the-web/navigating-across-documents/plugin-document.historical.html	Same-origin PDFs must not create accessible Document objects
 html/browsers/browsing-the-web/navigating-across-documents/refresh/subresource.any.js	Refresh does not affect Image.
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-click-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-click-during-pageshow.html	aElement.click() during the pageshow event must NOT replace
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-click.html	aElement.click() before the load event must NOT replace
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-fragment-click-during-load.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-fragment-click-during-load.html	anchor.click() on a fragment href during onload does a push navigation and is synchronous
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-user-click-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-user-click-during-pageshow.html	User click on <a> during the pageshow event must NOT replace
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-user-click.html	User click on <a> before the load event must NOT replace
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-requestsubmit-during-load.html	Replace during the load event, triggered by formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-requestsubmit-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-requestsubmit-during-pageshow.html	Replace during the pageshow event, triggered by formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-requestsubmit.html	Replace before load, triggered by formElement.requestSubmit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-button-click-during-load.html	Replace during load, triggered by submitButton.click()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-button-click-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-button-click-during-pageshow.html	Replace during pageshow, triggered by submitButton.click()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-button-click.html	Replace before load, triggered by submitButton.click()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-cross-frame.html	No replace before load, triggered by cross-iframe formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-during-load.html	Replace during the load event, triggered by formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-during-pageshow.html	Replace during the pageshow event, triggered by formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-popup-crossorigin.sub.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-popup-crossorigin.sub.html	No replace before load, triggered by formElement.submit() in the opener window, after the opener has loaded [window is cross-origin]
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit-popup.html	No replace before load, triggered by formElement.submit() in the opener window, after the opener has loaded
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/form-submit.html	Replace before load, triggered by same-document formElement.submit()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/history-pushstate-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/history-pushstate-during-pageshow.html	history.pushState() during the pageshow event must NOT replace
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/iframe-src-during-load.html	Replace during the load event, triggered by setting iframeElement.src
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/iframe-src-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/iframe-src-during-pageshow.html	Replace during the pageshow event, triggered by setting iframeElement.src
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-assign-during-load.html	Replace during the load event, triggered by location.assign()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-assign-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-assign-during-pageshow.html	Replace during the pageshow event, triggered by location.assign()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-assign-user-click.html	NO replace before load, triggered by location.assign()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-assign.html	Replace before load, triggered by location.assign()
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-load.html	hash
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-load.html	href
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-load.html	search
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-pageshow.html	hash
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-pageshow.html	href
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-during-pageshow.html	search
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-click.html	hash
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-click.html	href
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-click.html	search
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-mouseup.html	hash
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-mouseup.html	href
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter-user-mouseup.html	search
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter.html	href
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/location-setter.html	search
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	No replace before load, triggered by window.open() on a non-_self window
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-pageshow.html	No replace before load, triggered by window.open() on a non-_self window
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup.html	No replace before load, triggered by window.open() on a non-_self window
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-self-during-pageshow.html	*
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-self-during-pageshow.html	No replace during pageshow, triggered by window.open(_self) on an iframe
+html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-self.html	No replace before load, triggered by window.open(_self) on an iframe
+html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function-parent-then-fragment.html	   Set location from a parent, then do a fragment navigation from within the   frame. 
+html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function-parent-then-fragment.html	*
+html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-function.html	Set location from a function called from a parent
+html/browsers/browsing-the-web/navigating-across-documents/source/navigate-child-src-about-blank.html	Set the src attribute to about:blank and check referrer
+html/browsers/browsing-the-web/navigating-across-documents/top-level-data-url.window.js	Navigating a popup using window.open("data:text/html,...", "", "opener")
+html/browsers/browsing-the-web/navigating-across-documents/top-level-data-url.window.js	Navigating a popup using window.open("data:text/html,...", "", "undefined")
+html/browsers/browsing-the-web/navigating-across-documents/top-level-data-url.window.js	Navigating a popup using window.open("resources/redirect.py?location=data%3Atext%2Fhtml%2C...", "", "opener")
+html/browsers/browsing-the-web/navigating-across-documents/top-level-data-url.window.js	Navigating a popup using window.open("resources/redirect.py?location=data%3Atext%2Fhtml%2C...", "", "undefined")
+html/browsers/browsing-the-web/navigating-across-documents/window-stop-in-image-load-handler.html	window.stop() in an image load handler suppresses the document load event
 html/browsers/history/the-history-interface/001.html	pushState must not remove tasks queued by the history traversal task source
 html/browsers/history/the-history-interface/history-state-after-bfcache.window.js	history-state-after-bfcache
 html/browsers/history/the-history-interface/history_go_too_many_calls.optional.html	history go too many calls
@@ -3944,8 +4081,6 @@ html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/
 html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate.html	history.replaceState() with an empty string URL
 html/browsers/history/the-history-interface/traverse_the_history_1.html	*
 html/browsers/history/the-history-interface/traverse_the_history_1.html	Multiple history traversals from the same task
-html/browsers/history/the-history-interface/traverse_the_history_unload_1.html	*
-html/browsers/history/the-history-interface/traverse_the_history_unload_1.html	Traversing the history, unload event is fired on doucment
 html/browsers/history/the-history-interface/traverse_the_history_write_after_load_1.html	*
 html/browsers/history/the-history-interface/traverse_the_history_write_after_load_1.html	Traverse the history after document.write after the load event
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	cross-origin, but joined via document.domain, location cycle
@@ -3997,7 +4132,6 @@ html/browsers/history/the-location-interface/location-replace-cross-site.html	lo
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by the cross-site popup it opened
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a same-origin iframe to a cross-site URL
 html/browsers/history/the-location-interface/location_hash.html	Setting location.hash on srcdoc iframe
-html/browsers/history/the-location-interface/location_reload_javascript_url.html	location_reload_javascript_url
 html/browsers/history/the-location-interface/location_replace_session_history.html	*
 html/browsers/history/the-location-interface/location_replace_session_history.html	location.replace replaces the active session history entry
 html/browsers/history/the-location-interface/location_search.html	location.search on about:blank
@@ -4025,19 +4159,28 @@ html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onl
 html/browsers/history/the-session-history-of-browsing-contexts/navigation-in-onload.html	Navigation in onload handler
 html/browsers/origin/api/origin-from-messageevent-opaque.window.js	*
 html/browsers/origin/api/origin-from-messageevent-opaque.window.js	Origin.from(MessageEvent) returns distinct opaque origins for each message from a reloaded sandboxed frame.
+html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?cross-site	Navigation API state of an about:blank document stays with the initiator's origin after traversal
+html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?cross-site	history.state of an about:blank document stays with the initiator's origin after traversal
+html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?same-site	Navigation API state of an about:blank document stays with the initiator's origin after traversal
+html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?same-site	history.state of an about:blank document stays with the initiator's origin after traversal
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?cross-site&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?same-origin&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?same-site&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-itself.window.js?cross-site&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-itself.window.js?same-origin&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-iframe-navigated-by-itself.window.js?same-site&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-popup-navigated-by-non-opener.window.js?cross-site&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-popup-navigated-by-non-opener.window.js?same-origin&1-4	about:blank gets the initiator's CSP
+html/browsers/origin/inheritance/about-blank-popup-navigated-by-non-opener.window.js?same-site&1-4	about:blank gets the initiator's CSP
 html/browsers/origin/relaxing-the-same-origin-restriction/document_domain_access_details.sub.html	*
-html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	*
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	about:blank
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	blob URL
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	cross-origin
-html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	data-url
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	initial empty document
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	same-origin
 html/browsers/sandboxing/sandbox-inherited-from-required-csp.html	srcdoc
 html/browsers/sandboxing/sandbox-initial-empty-document-toward-same-origin.html	   Check sandbox-flags inheritance in case of javascript window reuse. 
 html/browsers/sandboxing/sandbox-initial-empty-document-toward-same-origin.html	*
-html/browsers/sandboxing/sandbox-javascript-window-open.html	*
-html/browsers/sandboxing/sandbox-javascript-window-open.html	window.open in sandbox iframe
 html/browsers/sandboxing/window-open-blank-from-different-initiator.html	*
 html/browsers/the-window-object/BarProp.window.js	BarProp objects of an auxiliary Window
 html/browsers/the-window-object/accessing-other-browsing-contexts/indexed-browsing-contexts-01.html	The window's length must return the number of child browsing contexts(in iframe)
@@ -6018,7 +6161,6 @@ html/dom/aria-element-reflection-labelledby.html	Setting ariaLabelledByElements 
 html/dom/aria-element-reflection-labelledby.html	Setting ariaLabelledByElements on an element before inserting it in the document should cause the label to be updated once the element is inserted
 html/dom/aria-element-reflection-labelledby.html	Setting ariaLabelledByElements should determine the computed label for the labelled element
 html/dom/documents/dom-tree-accessors/Document.currentScript.html	*
-html/dom/documents/dom-tree-accessors/Document.currentScript.html	Script iframe-src
 html/dom/documents/dom-tree-accessors/Document.currentScript.html	Script script-svg
 html/dom/documents/dom-tree-accessors/document.title-09.html	No title element in SVG document
 html/dom/documents/dom-tree-accessors/document.title-09.html	Root element not named "svg"
@@ -7192,16 +7334,11 @@ html/infrastructure/urls/base-url/base-url-detached-document-blank.https.window.
 html/infrastructure/urls/base-url/base-url-detached-document-blank.https.window.js	about:blank
 html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	*
 html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.js	about:srcdoc
-html/infrastructure/urls/base-url/base-url-javascript-nav.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html	document-base-url-changes-about-srcdoc-2
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/base-url/document-base-url-changes-after-nav-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
-html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-origin with its parent
-html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document cross-site with its parent
-html/infrastructure/urls/base-url/document-base-url-initiated-grand-parent.https.window.js	Check the baseURL of an about:blank document same-origin with its parent
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	*
 html/infrastructure/urls/base-url/document-base-url-window-initiator-is-not-opener.https.window.js	window.open() gets base url from initiator not opener.
-html/infrastructure/urls/base-url/matches-about-blank-base-url.window.js	about:blank and about:blank?foo#bar both 'match about:blank'
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <body background>
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <table background>
 html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html?encoding=utf8	getComputedStyle <tbody background>
@@ -7359,9 +7496,6 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xml	<?xml-stylesheet?> (CSS)
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
-html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	*
-html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc navigated via a `javascript:` URL is treated like a normal about:srcdoc document
-html/infrastructure/urls/terminology-0/nontraditional-about-srcdoc.html	about:srcdoc with URL changed by history.replaceState() is treated like a normal about:srcdoc document
 html/semantics/disabled-elements/disabled-checkbox-click.html	Disabled checkbox does not change state when clicked
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled my-control.
@@ -8090,13 +8224,6 @@ html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Belo
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport iframes load lazily
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy.html	Below-viewport srcdoc iframes load lazily
 html/semantics/embedded-content/the-iframe-element/iframe-network-error.sub.html	*
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_form_submission.html	javascript: URL in form submission, initial src is not about:blank
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_initial_insertion.html	javascript: URL in iframe src, initial insertion check
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_not_about_blank.html	javascript: URL in iframe src, initial src is not about:blank
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_remove_srcdoc.html	javascript: URL in iframe src, removing srcdoc
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	*
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	Image load should not trigger load event for non-initial javascript URL load
-html/semantics/embedded-content/the-iframe-element/iframe_javascript_url_xhr.html	Load event for initial javascript URL load should be fired after script execution
 html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html	iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture
 html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_allow_downloads.tentative.html	<a  download> triggered download in sandbox is allowed by allow-downloads.
 html/semantics/embedded-content/the-iframe-element/iframe_sandbox_anchor_download_block_downloads.tentative.html	<a > triggered download in sandbox is blocked.
@@ -8139,9 +8266,6 @@ html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	
 html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html	Verifies that one form used to target multiple frames in succession navigates all of them.
 html/semantics/forms/form-submission-0/implicit-submission.optional.html	Submit event with a submit button
 html/semantics/forms/form-submission-0/implicit-submission.optional.html	Submit event with no submit button
-html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html	*
-html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html	Verifies that form submissions scheduled inside javascript: urls take precedence over the javascript: url's return value.
-html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html	Verifies that form submissions cancel javascript navigations to prevent duplicate load events.
 html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html	*
 html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html	reparent-form-during-planned-navigation-task
 html/semantics/forms/form-submission-target/form-target-blank-useractivation-multi-globals.html	*
@@ -9347,8 +9471,6 @@ html/user-activation/message-event-activation-api-iframe-cross-origin.sub.tentat
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation not set
 html/user-activation/message-event-init.tentative.html	MessageEventInit user activation set
 html/user-activation/navigate-sameorigin-chain.html	User activation propagation across a chain of same-origin navigations and a reload
-html/user-activation/navigate-to-javascript-url.html	*
-html/user-activation/navigate-to-javascript-url.html	User activation propagation across a navigation to a javascript: URL
 html/user-activation/navigate-to-sameorigin-redirect.html	User activation propagation across a same-origin redirection
 html/user-activation/navigate-to-sameorigin.html	User activation propagation across a same-origin navigation
 html/user-activation/navigate-with-coop-group-switch.https.html	User activation propagation across a same-origin navigation that switches the browsing context group
@@ -9417,35 +9539,21 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through <meta> refresh with timeout 0 (fetch())
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (XMLHttpRequest)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-refresh-immediate.window.js	document.open() aborts documents that are queued for navigation through Refresh header with timeout 0 (fetch())
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	*
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (XMLHttpRequest)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through Location (fetch())
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through iframe loading (XMLHttpRequest)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are navigating through iframe loading (fetch())
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are queued for navigation through .click() (XMLHttpRequest)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/abort-while-navigating.window.js	document.open() aborts documents that are queued for navigation through .click() (fetch())
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/aborted-parser.window.js	async document.open() after parser is aborted
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; DOMParser)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; XMLHttpRequest)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/active.window.js	document.open() removes the document's children (non-active document without an associated Window object; createHTMLDocument)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during beforeunload event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during pagehide event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw a SecurityError with cross-origin document even when the ignore-opens-during-unload counter is greater than 0 (during unload event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError when the throw-on-dynamic-markup-insertion counter is incremented even if the document is cross-origin
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-origin.sub.window.js	document.open should throw an InvalidStateError with XML document even if it is cross-origin
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during beforeunload event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during pagehide event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when the ignore-opens-during-unload counter is greater than 0 (during unload event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-exception-vs-return-xml.window.js	document.open should throw an InvalidStateError with XML document even when there is an active parser executing script
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during beforeunload event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during pagehide event)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/bailout-side-effects-ignore-opens-during-unload.window.js	document.open bailout should not have any side effects (ignore-opens-during-unload is greater than 0 during unload event)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	*
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/crbug-583445-regression.window.js	Regression test for crbug.com/583445
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document-open-cancels-javascript-url-navigation.html	document-open-cancels-javascript-url-navigation
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-02.html	document.open should redirect to window.open when called with three arguments
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/document.open-02.html	document.open should throw when it has no window and is called with three arguments
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/event-listeners.window.js	Content attribute event handlers are to be deactivated
@@ -9475,7 +9583,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode (write old doctype)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/quirks.window.js	document.open() sets document to no-quirks mode, not limited-quirks mode
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/reload.window.js	Reloading a document.open()'d page should reload the URL of the entry realm's responsible document
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/remove-initial-about-blankness.window.js	document.open() removes the initial about:blank-ness of the document
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	*
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	document.open() and tasks (Promise rejection)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/tasks.window.js	tasks without document.open() (Promise rejection)
@@ -9487,12 +9594,6 @@ html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: replace (type argument is supposed to be ignored)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: text/plain (type argument is supposed to be ignored)
 html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.js	document.open() on plaintext document with type set to: text/xml (type argument is supposed to be ignored)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.open() changes document's URL to the entry global object's associate document's (sync call)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.write() changes document's URL to the entry global object's associate document's (sync call)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.js	document.writeln() changes document's URL to the entry global object's associate document's (sync call)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document.window.js	document.open() changes document's URL to the entry settings object's responsible document's (through timeouts)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-fragment.window.js	document.open() and document's URL containing a fragment (entry is not relevant)
-html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url.window.js	document.open() changes document's URL (fully active document)
 html/webappapis/dynamic-markup-insertion/the-innerhtml-property/annotation-xml-fragment-parsing.html	HTML parsing does apply in <annotation-xml encoding="application/xhtml+xml">
 html/webappapis/microtask-queuing/queue-microtask-cross-realm-callback-report-exception.html	queueMicrotask() reports the exception from its callback in the callback's global object
 html/webappapis/microtask-queuing/queue-microtask.any.js	It does not pass any arguments
@@ -11206,13 +11307,6 @@ subresource-integrity/signatures/tentative/inline.html	multiple `signature`, no 
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, invalid `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, no `integrity` => blocked
 url/data-uri-fragment.html	Data URI parsing of fragments
-url/javascript-urls.window.js	*
-url/javascript-urls.window.js	javascript: URL containing a JavaScript string split over path and query
-url/javascript-urls.window.js	javascript: URL containing a JavaScript string split over path and query and has a U+000A in scheme
-url/javascript-urls.window.js	javascript: URL that fails to parse due to invalid host
-url/javascript-urls.window.js	javascript: URL that fails to parse due to invalid host and has a U+0009 in scheme
-url/javascript-urls.window.js	javascript: URL with extra slashes at the start
-url/javascript-urls.window.js	javascript: URL without an opaque path
 url/urlsearchparams-constructor.any.js	Construct with 2 unpaired surrogates (no trailing)
 url/urlsearchparams-constructor.any.js	Construct with 3 unpaired surrogates (no leading)
 url/urlsearchparams-constructor.any.js#worker	Construct with 2 unpaired surrogates (no trailing)

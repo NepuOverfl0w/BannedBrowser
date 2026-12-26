@@ -1206,8 +1206,9 @@ pub enum RunKind {
 }
 
 /// Run script text, reporting what it throws; then a microtask checkpoint if no other
-/// script is running (HTML §8.1.4.4 "clean up after running script").
-pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) {
+/// script is running (HTML §8.1.4.4 "clean up after running script"). Returns the string a
+/// classic script completed with, if it did.
+pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) -> Option<String> {
     vm.terminated = false;
     vm.fuel = Some(crate::SCRIPT_FUEL);
     let r = match kind {
@@ -1234,6 +1235,10 @@ pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) {
             vm.perform_then(*p, Value::Undefined, Value::Object(report), None);
         }
     }
+    let completion = match &r {
+        Ok(Value::String(s)) if matches!(kind, RunKind::Classic) => Some(bb_js::vm::to_rust(s)),
+        _ => None,
+    };
     if let Err(e) = r {
         if vm.terminated {
             log::warn!("script at {key} ran too long and was stopped");
@@ -1247,6 +1252,7 @@ pub fn run_source(vm: &mut Vm, source: &str, key: &str, kind: RunKind) {
     if let Ok(h) = crate::host::host(vm) {
         crate::events::track_rejections(vm, &h);
     }
+    completion
 }
 
 fn fire_at(vm: &mut Vm, h: &Host, n: NodeRef, ty: &str) {
@@ -1348,7 +1354,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     }
     // Step 3: not from another origin (one that `document.domain` lets in).
     let entry = vm.realm_host::<Host>(vm.entry_realm());
-    if entry.is_some_and(|e| !crate::frames::same_origin(&e, h)) {
+    if entry.as_ref().is_some_and(|e| !crate::frames::same_origin(e, h)) {
         return crate::exception::throw(vm, "SecurityError", "document.open from another origin");
     }
     // Not while the parser is constructing a custom element.
@@ -1379,6 +1385,14 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
             h.prepared_scripts.borrow_mut().remove(&s.pack());
         }
     }
+    // Steps 8–9: "if the navigable's ongoing navigation is non-null, stop loading it".
+    if let Some(w) = crate::frames::doc_window(h, doc) {
+        if crate::script_url::navigating(&w) {
+            crate::frames::stop_loading(vm, &w);
+        } else {
+            crate::frames::drop_navigation(&w); // (To a javascript: URL.)
+        }
+    }
     // Step 11: erase the document's and the window's event listeners and handlers.
     let doc_obj = wrap(vm, h, NodeRef { doc: h.main(), id: Document::ROOT })?;
     let mut targets: Vec<bb_js::vm::heap::ObjRef> = Vec::new();
@@ -1392,6 +1406,16 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
     }
     // Step 12: replace all with null.
     crate::tree::replace_all(vm, h, None, NodeRef { doc: h.main(), id: Document::ROOT })?;
+    // Steps 13–14: a frame's document takes the URL of the document that opens it (a page's
+    // own keeps the one the browser shows), and isn't an initial about:blank one any more.
+    if let Some(w) = crate::frames::doc_window(h, doc) {
+        if let Some(e) = entry.filter(|e| !std::ptr::eq(&**e, h) && crate::frames::parent_of(&w).is_some()) {
+            let mut url = e.url.borrow().clone();
+            url.set_fragment(None);
+            crate::history::opened_at(&w, url);
+        }
+        w.frames.borrow_mut().initial_blank = false;
+    }
     // Steps 15–18: a new script-created parser, readiness "loading".
     let mut tb = TreeBuilder::new("");
     tb.set_scripting(crate::sandbox::scripting(h));

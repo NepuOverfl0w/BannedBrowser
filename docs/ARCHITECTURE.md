@@ -213,6 +213,21 @@ tab keeps them in its history entries; an address the user types starts without 
 This is the web platform's sandboxing of documents. It isn't process isolation: every page
 runs in the browser's own process.
 
+## `javascript:` URLs
+
+`bb-webapi/src/script_url.rs` runs them (HTML §7.4.2.3.2). A navigation to one becomes a
+`NavTarget::Script` task whoever asks for it: `src`, `location`, `window.open()`, a form or a
+link. The task keeps the origin that asked, and runs the script in the window it navigates only
+if the two are same origin-domain and scripting is on there. If the script completes with a
+string, that is the HTML of a new document in place of the old one, which passes on its URL,
+origin, base URL, sandbox, policies, referrer and service worker; there is no new session
+history entry. A navigation that the script started itself wins over its string.
+
+The page's own window belongs to the embedder, so its string waits in
+`Host::pending_document`, and the tab shows the `Page` that `Page::take_script_document` makes
+of it. A link the user clicks runs through `Page::follow_link`. New tabs are pages of their
+own, without an opener, so a `javascript:` link or `window.open()` to one does nothing.
+
 ## Structured clone
 
 ImageData's implemented RGBA8 pixel view is a managed child field in structured

@@ -526,6 +526,9 @@ pub struct Host {
     /// A navigation scripts asked for (location.href = …).
     /// (The URL, and whether it replaces the current session history entry.)
     pub pending_navigation: RefCell<Option<(String, bool)>>,
+    /// The HTML of a document that replaces the page's (the string a `javascript:` URL made),
+    /// at its URL, for the embedder to show.
+    pub pending_document: RefCell<Option<String>>,
     /// The document's declarative refresh.
     pub refresh: RefCell<Option<crate::refresh::Refresh>>,
     /// URLs the page's scripts asked the embedder to show in windows of its own
@@ -937,6 +940,7 @@ impl Host {
             errors: RefCell::default(),
             pending_submit: RefCell::new(None),
             pending_navigation: RefCell::new(None),
+            pending_document: RefCell::new(None),
             refresh: RefCell::new(None),
             pending_popups: RefCell::default(),
             misc: RefCell::default(),
@@ -1173,7 +1177,9 @@ pub fn base_url(h: &Host, doc: u32) -> Url {
     // document's base URL.
     let doc_url = match crate::frames::parent_of(h) {
         Some((p, _))
-            if doc == h.main() && matches!(doc_url.href().as_str(), "about:srcdoc" | "about:blank") =>
+            if doc == h.main()
+                && doc_url.scheme() == "about"
+                && matches!(doc_url.pathname().as_str(), "srcdoc" | "blank") =>
         {
             base_url(&p, p.main())
         }

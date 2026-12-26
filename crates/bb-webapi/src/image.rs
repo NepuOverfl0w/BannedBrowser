@@ -199,6 +199,19 @@ fn reject_decodes(vm: &mut Vm, decodes: Vec<(Value, Value)>) {
     }
 }
 
+/// The document is aborted (HTML §7.4.2.4): the image requests that wait to start fail, like
+/// those in flight.
+pub fn stop_queued(h: &Host) {
+    let mut images = h.images.borrow_mut();
+    for t in h.tasks.borrow().iter() {
+        if let Task::ImageLoad(n, generation) = t {
+            if let Some(r) = images.requests.get_mut(&n.pack()).filter(|r| r.generation == *generation) {
+                r.failure.get_or_insert(true);
+            }
+        }
+    }
+}
+
 /// The image load task: start fetching the request's URL (an image the embedder already
 /// decoded, such as one the page's layout loaded, is used as it is).
 pub fn run_load(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, generation: u64) -> JsResult<()> {

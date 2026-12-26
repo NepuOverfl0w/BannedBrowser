@@ -57,8 +57,23 @@ pub enum LinkDisposition {
     NewTab(crate::NavRequest),
     /// A frame inside the page was navigated; re-render.
     Frame,
-    /// The sandbox of the link's document doesn't allow it.
+    /// A `javascript:` URL: its script ran in a window of the page.
+    Script,
+    /// The sandbox of the link's document doesn't allow it, or it's a `javascript:` URL that
+    /// has no window to run in.
     Blocked,
+}
+
+/// Whether following a link to `url` runs a script in the page instead of loading anything.
+pub fn runs_script(url: &Url) -> bool {
+    bb_webapi::script_url::is(url)
+}
+
+/// A `javascript:` link to a new window: its script would run in that window with the page as
+/// its opener, but new tabs aren't part of the page that opens them.
+fn no_window_for_script() -> LinkDisposition {
+    log::info!("a javascript: link can't open a new tab");
+    LinkDisposition::Blocked
 }
 
 // ---------------------------------------------------------------------------
@@ -641,6 +656,7 @@ impl Page {
             sandbox: 0,
         };
         let source = hit.frame_path.clone();
+        let script = bb_webapi::script_url::is(&hit.url);
         let path = match t.as_str() {
             "" | "_self" => hit.frame_path,
             "_parent" => {
@@ -649,10 +665,14 @@ impl Page {
                 p
             }
             "_top" => Vec::new(),
+            "_blank" if script => return no_window_for_script(),
             "_blank" => return self.new_tab(&source, req),
             _ => {
                 let mut p = Vec::new();
                 if !self.find_frame_named(&hit.target, &mut p) {
+                    if script {
+                        return no_window_for_script();
+                    }
                     return self.new_tab(&source, req);
                 }
                 p
@@ -662,11 +682,27 @@ impl Page {
             log::info!("a sandbox blocked a navigation to {}", req.url);
             return LinkDisposition::Blocked;
         }
+        if script {
+            return self.run_script_url(&source, &path, req.url);
+        }
         if path.is_empty() {
             return LinkDisposition::Top(crate::NavRequest { sandbox: self.config.sandbox, ..req });
         }
         self.navigate_frame_request(client, &path, &req);
         LinkDisposition::Frame
+    }
+
+    /// Navigate the frame at `target` (or the page itself) to `javascript:` URL `url`, which the
+    /// document at `source` links to: its script runs there.
+    fn run_script_url(&mut self, source: &[usize], target: &[usize], url: Url) -> LinkDisposition {
+        let host = |path: &[usize]| self.page_at(path).and_then(Page::page_host);
+        let (Some(from), Some(to), true) = (host(source), host(target), self.script.is_some()) else {
+            return LinkDisposition::Blocked; // Scripting is off.
+        };
+        // (With the windows' own documents in them.)
+        self.with_window(|_| bb_webapi::script_url::navigate(&from, &to, url, None));
+        self.run_scripts();
+        LinkDisposition::Script
     }
 
     /// The URL of every child frame, recursively, as (path of indices into `frames`, URL),

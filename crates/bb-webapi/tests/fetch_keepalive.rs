@@ -190,7 +190,7 @@ fn transport_failures_release_quota_and_keepalive_init_resets_referrer_state() {
 }
 
 /// HTML "stop loading" (window.stop()) terminates the document's fetch group: fetch()
-/// rejects and XHR errors at once, but a keepalive fetch goes on, and what the network
+/// rejects and XHR is aborted at once (WPT's opening-the-input-stream/abort-*.window.js), but a keepalive fetch goes on, and what the network
 /// answers later for the stopped fetches is dropped.
 #[test]
 fn window_stop_terminates_all_but_keepalive_fetches() {
@@ -203,7 +203,8 @@ fn window_stop_terminates_all_but_keepalive_fetches() {
         fetch('/k',{keepalive:true}).then(function(r){log.push('k '+r.status)},function(){log.push('k failed')});
         var xhr=new XMLHttpRequest();
         xhr.open('GET','/x');
-        xhr.onerror=function(){log.push('xhr error '+xhr.readyState)};
+        xhr.onerror=function(){log.push('xhr error')};
+        xhr.onabort=function(){log.push('xhr abort '+xhr.readyState)};
         xhr.onload=function(){log.push('xhr load')};
         xhr.send();
         window.stop();
@@ -216,5 +217,5 @@ fn window_stop_terminates_all_but_keepalive_fetches() {
     window.run_tasks();
     window.vm.run_jobs();
     let got = window.vm.run_script("log.join()").map(|v| format!("{v:?}"));
-    assert_eq!(got.unwrap(), "String(\"xhr error 4,a TypeError,k 200\")");
+    assert_eq!(got.unwrap(), "String(\"xhr abort 4,a TypeError,k 200\")");
 }

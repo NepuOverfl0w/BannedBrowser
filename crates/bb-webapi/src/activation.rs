@@ -216,7 +216,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
                 return Ok(());
             }
             if let Some(w) = window {
-                if let Some(u) = crate::html::link_url(vm, h, t)?.0.filter(|u| u.scheme() != "javascript") {
+                if let Some(u) = crate::html::link_url(vm, h, t)?.0 {
                     crate::auxiliary::follow_hyperlink(vm, &w, u, &target, &rel);
                 }
             }

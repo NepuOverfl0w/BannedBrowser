@@ -2470,9 +2470,9 @@ fn record_navigation(
 }
 
 /// Fetch §2.4 "fetch group terminate" for window `h`'s document (window.stop()): each
-/// fetch in flight that isn't keepalive ends as a network error (fetch() rejects, XHR
-/// fires `error`, an image or script fails), and what the network answers later is
-/// dropped (its id is no longer pending).
+/// fetch in flight that isn't keepalive ends as a network error (fetch() rejects, an image or
+/// script fails; an XHR is aborted, as its abort() does), and what the network answers later
+/// is dropped (its id is no longer pending).
 pub fn terminate_fetch_group(vm: &mut Vm, h: &Rc<Host>) {
     let ids: Vec<u64> = {
         let keepalive = h.keepalive_bytes.borrow();
@@ -2483,7 +2483,15 @@ pub fn terminate_fetch_group(vm: &mut Vm, h: &Rc<Host>) {
     };
     for id in ids {
         h.preflights.borrow_mut().retain(|_, (actual, _)| *actual != id);
-        if let Err(e) = complete(vm, h, id, Err("the document's fetches were stopped".into())) {
+        let xhr = match h.pending.borrow().get(&id) {
+            Some(Pending::Xhr(o)) => Some(*o),
+            _ => None,
+        };
+        let r = match xhr {
+            Some(o) => xhr_abort(vm, h, o),
+            None => complete(vm, h, id, Err("the document's fetches were stopped".into())),
+        };
+        if let Err(e) = r {
             crate::events::report_exception(vm, e);
         }
     }
@@ -3844,6 +3852,29 @@ fn xhr_complete(vm: &mut Vm, h: &Rc<Host>, o: ObjRef, result: Result<HttpRespons
     Ok(())
 }
 
+/// XHR §3.5.7 abort(): the request, if one was sent, ends with `abort` and `loadend`.
+fn xhr_abort(vm: &mut Vm, h: &Rc<Host>, o: ObjRef) -> JsResult<()> {
+    let id = match vm.host_data(&Value::Object(o)) {
+        Some((_, id)) => id as usize,
+        None => return Ok(()),
+    };
+    h.pending.borrow_mut().retain(|_, p| !matches!(p, Pending::Xhr(x) if *x == o));
+    let sent = match h.xhrs.borrow_mut().get_mut(id) {
+        Some(x) => {
+            x.generation += 1;
+            x.response = None;
+            std::mem::take(&mut x.send_flag)
+        }
+        None => false,
+    };
+    if sent {
+        set_ready_state(vm, h, o, id, 4)?;
+        fire_progress(vm, h, Value::Object(o), "abort", 0, None)?;
+        fire_progress(vm, h, Value::Object(o), "loadend", 0, None)?;
+    }
+    Ok(())
+}
+
 /// XHR §3.6.6 "the response MIME type"'s charset-free essence, from Content-Type.
 fn response_type_is_json(x: &XhrState) -> bool {
     x.response_type == "json"
@@ -3980,18 +4011,7 @@ pub fn setup_xhr(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     });
     op(vm, proto, "abort", 0, |vm, c| {
         let (h, o, id) = xhr_of(vm, &c)?;
-        let sent = h.xhrs.borrow().get(id).is_some_and(|x| x.send_flag);
-        h.pending.borrow_mut().retain(|_, p| !matches!(p, Pending::Xhr(x) if *x == o));
-        if let Some(x) = h.xhrs.borrow_mut().get_mut(id) {
-            x.generation += 1;
-            x.send_flag = false;
-            x.response = None;
-        }
-        if sent {
-            set_ready_state(vm, &h, o, id, 4)?;
-            fire_progress(vm, &h, Value::Object(o), "abort", 0, None)?;
-            fire_progress(vm, &h, Value::Object(o), "loadend", 0, None)?;
-        }
+        xhr_abort(vm, &h, o)?;
         if let Some(x) = h.xhrs.borrow_mut().get_mut(id) {
             x.state = 0;
         }

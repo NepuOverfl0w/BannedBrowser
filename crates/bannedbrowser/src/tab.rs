@@ -360,6 +360,17 @@ fn after_script_event(
     for u in p.take_script_popups() {
         notify(id, TabEvent::Clicked { link: Some(u), open: LinkOpen::ForegroundTab });
     }
+    // A javascript: URL made a new document for the tab.
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.take_script_document())) {
+        Ok(Some(new)) => {
+            *p = new;
+            notify(id, loaded_event(p));
+            rerender(id, notify, p, last_render, render);
+            notify(id, TabEvent::Focus { kind: p.focused().map(|f| f.0), rect: p.focus_scroll.take() });
+        }
+        Ok(None) => {}
+        Err(_) => log::error!("tab {id}: showing a javascript: URL's document panicked"),
+    }
     if let Some((u, replace)) = p.take_script_navigation() {
         let open = if replace { LinkOpen::Replace } else { LinkOpen::Current };
         let link = NavRequest { sandbox: p.config.sandbox, ..NavRequest::get(u) };
@@ -460,8 +471,10 @@ fn follow(
     render: RenderFn,
     hit: bb_engine::LinkHit,
 ) {
-    // Frame targets are resolved here; only top-level navigations go to the UI.
-    let frame_target = !hit.frame_path.is_empty() || !hit.target.is_empty();
+    // Frame targets are resolved here; only top-level navigations go to the UI. (A javascript:
+    // URL loads nothing, and what its script does is handled like any script's work.)
+    let script = bb_engine::runs_script(&hit.url);
+    let frame_target = !script && (!hit.frame_path.is_empty() || !hit.target.is_empty());
     if frame_target {
         notify(id, TabEvent::Started);
     }
@@ -477,6 +490,7 @@ fn follow(
         Ok(bb_engine::LinkDisposition::Frame) => {
             notify(id, TabEvent::FrameNavigated { frames: p.frame_urls() })
         }
+        Ok(bb_engine::LinkDisposition::Script) => after_script_event(id, notify, p, last_render, render),
         Ok(bb_engine::LinkDisposition::Blocked) => {}
         Err(_) => log::error!("tab {id}: frame navigation panicked"),
     }
@@ -595,6 +609,9 @@ fn handle(
                 return;
             }
             if new_tab {
+                if bb_engine::runs_script(&hit.url) {
+                    return; // Its script has no page to run in there.
+                }
                 notify(id, TabEvent::Clicked { link: Some(hit.url.into()), open: LinkOpen::BackgroundTab });
                 return;
             }
