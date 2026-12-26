@@ -741,6 +741,7 @@ impl BrowserWindow {
             // history (popstate, hashchange) instead of loading anything.
             let (lo, hi) = (t.index.min(ni as usize), t.index.max(ni as usize));
             if !t.loading && t.history[lo + 1..=hi].iter().all(|e| e.in_page) {
+                t.history[t.index].scroll_y = t.scroll_y;
                 t.index = ni as usize;
                 t.url = Some(t.history[t.index].url.clone());
                 let _ = t.tx.send(TabCmd::Traverse(delta as i64));
@@ -1535,6 +1536,9 @@ impl ApplicationHandler<UserEvent> for App {
                     let t = &mut bw.tabs[ti];
                     if push {
                         let sandbox = t.history.get(t.index).map_or(0, |e| e.sandbox);
+                        if let Some(e) = t.history.get_mut(t.index) {
+                            e.scroll_y = t.scroll_y;
+                        }
                         let frames = t.history.get(t.index).map(|e| e.frames.clone()).unwrap_or_default();
                         t.history.truncate(t.index + 1);
                         t.history.push(HistoryEntry {
@@ -1552,6 +1556,17 @@ impl ApplicationHandler<UserEvent> for App {
                         bw.sync_url_field();
                     }
                     state_changed = true;
+                }
+                TabEvent::Traversed => {
+                    let t = &mut bw.tabs[ti];
+                    if let Some(y) = t.history.get(t.index).map(|e| e.scroll_y) {
+                        if is_active {
+                            bw.scroll_to(y);
+                        } else {
+                            t.scroll_y = y.min(t.content_height);
+                        }
+                        state_changed = true;
+                    }
                 }
                 TabEvent::FrameNavigated { frames } => {
                     let t = &mut bw.tabs[ti];

@@ -46,6 +46,9 @@ pub fn update(vm: &mut Vm, h: &Host, doc: u32, old: Option<NodeId>, new: Option<
         }
     }
     with_doc_mut(vm, h, doc, |d| d.set_focused(new))?;
+    if doc == h.main() {
+        crate::navigation::focus_changed(h);
+    }
     h.mark_dirty();
     // HTML §6.6.4: focus in a child navigable makes its container the focused area
     // in the parent. The parent's listeners run in its own realm, not the child's.
@@ -397,6 +400,31 @@ pub fn autofocus(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
             break;
         }
     }
+    Ok(())
+}
+
+/// HTML §7.2.6.10.5 "potentially reset the focus": to the document's autofocus delegate, or
+/// to its viewport.
+pub fn reset(vm: &mut Vm, h: &Rc<Host>) -> JsResult<()> {
+    let candidates = with_doc(vm, h, h.main(), |d| {
+        d.descendants(bb_dom::Document::ROOT)
+            .filter(|&n| d.attr(n, "autofocus").is_some())
+            .filter_map(|n| d.focus_target(n))
+            .collect::<Vec<_>>()
+    })?;
+    let mut target = None;
+    for n in candidates {
+        if rendered(vm, h, NodeRef { doc: h.main(), id: n })? {
+            target = Some(n);
+            break;
+        }
+    }
+    let old = with_doc(vm, h, h.main(), |d| d.focused())?;
+    if old == target {
+        return Ok(());
+    }
+    update(vm, h, h.main(), old, target)?;
+    request(h, with_doc(vm, h, h.main(), |d| d.focused())?, true);
     Ok(())
 }
 

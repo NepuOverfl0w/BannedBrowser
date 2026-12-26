@@ -10,6 +10,7 @@ use crate::class::C;
 use crate::collections::{collection, CollKind};
 use crate::host::*;
 use crate::idl::{attr, op};
+use crate::navigation::Initiation;
 
 type R = JsResult<Value>;
 
@@ -1273,7 +1274,7 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
     // submits unless it is canceled (HTML §4.10.18.4). The embedder does the submission.
     op(vm, proto, "submit", 0, |vm, c| {
         let (h, n) = el(vm, &c, C::HTMLFormElement)?;
-        submit(vm, &h, n, None)?;
+        submit(vm, &h, n, None, false)?;
         Ok(Value::Undefined)
     });
     op(vm, proto, "requestSubmit", 0, |vm, c| {
@@ -1298,7 +1299,7 @@ pub fn setup_form(vm: &mut Vm, proto: ObjRef) {
                 Some(s)
             }
         };
-        request_submit(vm, &h, n, submitter)?;
+        request_submit(vm, &h, n, submitter, false)?;
         Ok(Value::Undefined)
     });
     for name in ["checkValidity", "reportValidity"] {
@@ -1321,7 +1322,14 @@ fn sandboxed(h: &Host) -> bool {
 
 /// HTML §4.10.21.3: interactive validation and the cancelable submit event.
 /// No RefCell borrow survives a callback, including recursive requestSubmit().
-pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+/// `trusted`: the user submits it, rather than a script.
+pub fn request_submit(
+    vm: &mut Vm,
+    h: &Host,
+    form: NodeRef,
+    submitter: Option<NodeRef>,
+    trusted: bool,
+) -> JsResult<()> {
     if sandboxed(h) {
         return Ok(());
     }
@@ -1339,7 +1347,7 @@ pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<No
             return Ok(());
         }
         if crate::events::fire_submit(vm, h, form, submitter)? {
-            submit(vm, h, form, submitter)?;
+            submit(vm, h, form, submitter, trusted)?;
         }
         Ok(())
     })();
@@ -1350,7 +1358,13 @@ pub fn request_submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<No
 /// HTML §4.10.21.3: capture the entry list now; navigate an existing frame in a
 /// later task, or hand a top-level navigation to the embedder. New auxiliary
 /// contexts are not implemented here yet.
-pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) -> JsResult<()> {
+pub fn submit(
+    vm: &mut Vm,
+    h: &Host,
+    form: NodeRef,
+    submitter: Option<NodeRef>,
+    trusted: bool,
+) -> JsResult<()> {
     if sandboxed(h) {
         return Ok(());
     }
@@ -1393,10 +1407,12 @@ pub fn submit(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeRef>) 
             doc.encoding,
         )
     })?;
-    let Some(submission) = submission else { return Ok(()) };
+    let Some(mut submission) = submission else { return Ok(()) };
     if let Some(source) = crate::frames::family(h).into_iter().find(|source| std::ptr::eq(source.as_ref(), h))
     {
-        crate::frames::submit_form(&source, form, submission);
+        let mut by = Initiation::by_element(submitter.unwrap_or(form), trusted);
+        by.form = submission.source.entries.take();
+        crate::frames::submit_form(&source, form, submission, by);
     }
     Ok(())
 }

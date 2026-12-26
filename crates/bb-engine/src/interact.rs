@@ -588,7 +588,7 @@ impl Page {
         if !self.script_submit(form, submitter.filter(|&s| s != form)) {
             return None;
         }
-        forms::submission(&self.doc, form, submitter, point, &self.url, &self.base_url, self.encoding)
+        forms::submission(&self.doc, form, submitter, point, &self.url, &self.link_base(), self.encoding)
     }
 
     /// §4.10.21.2 implicit submission from a text control in `form`.
@@ -844,7 +844,7 @@ impl Page {
             return None;
         }
         let href = self.doc.attr(link, "href")?;
-        let url = self.base_url.join(href.trim()).ok()?;
+        let url = self.link_base().join(href.trim()).ok()?;
         let target = self
             .doc
             .attr(link, "target")
@@ -852,7 +852,8 @@ impl Page {
             .unwrap_or("")
             .trim()
             .to_string();
-        Some(LinkHit { url, target, frame_path: Vec::new(), post: None })
+        let source = crate::forms::NavSource { element: Some(link), entries: None };
+        Some(LinkHit { url, target, frame_path: Vec::new(), post: None, source })
     }
 
     fn edit_key(&mut self, n: NodeId, kind: FocusKind, key: PageKey, m: KeyMods) -> Outcome {

@@ -1433,7 +1433,7 @@ pub fn document_open(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<()> {
         if let Some(e) = entry.filter(|e| !std::ptr::eq(&**e, h) && crate::frames::parent_of(&w).is_some()) {
             let mut url = e.url.borrow().clone();
             url.set_fragment(None);
-            crate::history::opened_at(&w, url);
+            crate::history::opened_at(vm, &w, url);
         }
         w.frames.borrow_mut().initial_blank = false;
     }

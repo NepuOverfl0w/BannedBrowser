@@ -301,7 +301,12 @@ pub enum Task {
     /// its history handling and the frame's sandboxing flags.
     Navigate(NodeId, crate::frames::NavTarget, crate::history::Handling, crate::sandbox::Flags),
     /// A planned form navigation, with a captured native entry-list encoding.
-    Submit(NodeRef, std::rc::Weak<crate::frames::Nav>, crate::form_submission::FormSubmission),
+    Submit(
+        NodeRef,
+        std::rc::Weak<crate::frames::Nav>,
+        crate::form_submission::FormSubmission,
+        Box<crate::navigation::Initiation>,
+    ),
     /// A details element's toggle event task (HTML §4.11.1), with its number.
     Toggle(NodeRef, u64),
     /// A popover's toggle event task (HTML §6.12), with its number.
@@ -320,9 +325,9 @@ pub enum Task {
     NavigateTop(crate::frames::NavTarget, crate::history::Handling),
     /// HTML §7.3.1.6 "definitely close" this window's top-level traversable (window.close).
     Close,
-    /// Traverse this top-level traversable's history by a delta (HTML §7.4.6.1), for a
-    /// script (or the user).
-    Traverse(i64, Option<crate::sandbox::Source>),
+    /// Traverse this top-level traversable's history (HTML §7.4.6.1), for a script (or the
+    /// user).
+    Traverse(crate::history::Jump, Option<crate::sandbox::Source>),
     /// Fire a hashchange event at the window: (old URL, new URL).
     HashChange(String, String),
     /// A `storage` event for a change another window made.
@@ -637,6 +642,8 @@ pub struct Host {
     pub dialogs: RefCell<crate::dialog::State>,
     /// The window's last close watcher number (dialogs and popovers, HTML §6.9).
     pub close_watchers: RefCell<crate::close_watcher::Manager>,
+    /// The window's Navigation API state (HTML §7.2.6).
+    pub navigation: RefCell<crate::navigation::State>,
     /// Text controls with a `select` event task queued.
     pub select_scheduled: RefCell<HashSet<u64>>,
     /// A focus change scripts made in the window's document, including its scroll policy.
@@ -993,6 +1000,7 @@ impl Host {
             popovers: RefCell::default(),
             dialogs: RefCell::default(),
             close_watchers: RefCell::default(),
+            navigation: RefCell::default(),
             select_scheduled: RefCell::default(),
             focus_request: Cell::new(None),
             autofocus_processed: Cell::new(false),
@@ -1021,6 +1029,7 @@ impl Host {
         out.extend(self.rejections_outstanding.borrow().iter());
         out.extend(self.misc.borrow().values());
         self.close_watchers.borrow().trace(out);
+        self.navigation.borrow().trace(out);
         for t in self.timers.borrow().iter() {
             push(&t.callback, out);
             for a in &t.args {

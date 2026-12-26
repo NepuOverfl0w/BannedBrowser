@@ -29,6 +29,7 @@ pub fn setup_window(vm: &mut Vm, _proto: ObjRef) {
     attr(vm, g, "parent", crate::frames::parent_getter, None);
     attr(vm, g, "opener", crate::auxiliary::opener_get, Some(crate::auxiliary::opener_set));
     attr(vm, g, "history", crate::history::history_getter, None);
+    attr(vm, g, "navigation", crate::navigation::getter, None);
     attr(vm, g, "frameElement", crate::frames::frame_element_getter, None);
     attr(vm, g, "closed", crate::frames::closed_getter, None);
     attr(vm, g, "length", crate::frames::length_getter, None);
@@ -361,6 +362,7 @@ const REPLACEABLE: &[&str] = &[
     "outerHeight",
     "devicePixelRatio",
     "performance",
+    "navigation",
 ];
 
 /// WebIDL §3.7.6 shapes of the Window's attributes: each is an accessor on the global object;
@@ -813,7 +815,7 @@ fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
         }
         Ok(u) => {
             let replace = replace || crate::history::location_replaces(&source, &h);
-            crate::frames::navigate_with(vm, &source, &h, u, replace, false);
+            crate::frames::navigate_with(vm, &source, &h, u, replace);
             Ok(Value::Undefined)
         }
         Err(_) => throw(vm, "SyntaxError", &format!("'{to}' is not a valid URL")),
@@ -1015,7 +1017,7 @@ fn install_location(vm: &mut Vm, g: ObjRef) {
         if !crate::sandbox::Source::of(&source).may_navigate(&h) {
             return crate::sandbox::refuse_navigation(vm);
         }
-        crate::frames::reload(vm, &source, &h);
+        crate::frames::reload(vm, &source, &h, Default::default());
         Ok(Value::Undefined)
     });
     op(vm, loc, "toString", 0, |vm, c| location_get(vm, &c, "href"));

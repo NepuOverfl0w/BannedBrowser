@@ -166,6 +166,14 @@ interfaces! {
     External: None;
     BarProp: None;
     CloseWatcher: EventTarget;
+    Navigation: EventTarget;
+    NavigationHistoryEntry: EventTarget;
+    NavigationTransition: None;
+    NavigationActivation: None;
+    NavigationDestination: None;
+    NavigationPrecommitController: None;
+    NavigateEvent: Event;
+    NavigationCurrentEntryChangeEvent: Event;
     MediaQueryList: EventTarget;
     MediaError: None;
     TimeRanges: None;
@@ -540,6 +548,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::FormDataEvent => (crate::events::event_ctor, 2),
         C::SubmitEvent => (crate::events::event_ctor, 1),
         C::ToggleEvent => (crate::events::event_ctor, 1),
+        C::NavigateEvent | C::NavigationCurrentEntryChangeEvent => (crate::events::event_ctor, 2),
         C::CommandEvent => (crate::events::event_ctor, 1),
         C::PageTransitionEvent => (crate::events::event_ctor, 1),
         C::PopStateEvent
@@ -918,6 +927,14 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::External => crate::navigator::setup_external(vm, proto),
         C::BarProp => crate::window::setup_bar_prop(vm, proto),
         C::CloseWatcher => crate::close_watcher::setup(vm, proto),
+        C::Navigation => crate::navigation::setup(vm, proto),
+        C::NavigationHistoryEntry => crate::navigation::setup_entry(vm, proto),
+        C::NavigationTransition => crate::navigation::setup_transition(vm, proto),
+        C::NavigationActivation => crate::navigation::setup_activation(vm, proto),
+        C::NavigationDestination => crate::navigation::setup_destination(vm, proto),
+        C::NavigationPrecommitController => crate::navigation::setup_controller(vm, proto),
+        C::NavigateEvent => crate::navigation::setup_navigate_event(vm, proto),
+        C::NavigationCurrentEntryChangeEvent => crate::events::setup_simple_event(vm, proto, c),
         C::TimeRanges => crate::media::setup_time_ranges(vm, proto),
         C::AudioTrackList => crate::media::setup_track_list(vm, proto, false),
         C::VideoTrackList => crate::media::setup_track_list(vm, proto, true),

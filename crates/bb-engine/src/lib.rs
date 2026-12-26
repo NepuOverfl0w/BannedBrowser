@@ -81,7 +81,11 @@ pub struct LoadStats {
 
 /// A loaded page: DOM, styles, layout and display list.
 pub struct Page {
+    /// The document's URL, which its scripts may change (`pushState()`, `location.hash`).
     pub url: Url,
+    /// The URL it was loaded from.
+    pub loaded_url: Url,
+    /// The base of the images and style sheets that came with it. (Links: `Page::link_base`.)
     pub base_url: Url,
     pub doc: Document,
     pub title: String,
@@ -1037,6 +1041,7 @@ impl Page {
             canvas_images: HashMap::new(),
             canvas_gen: u64::MAX,
             url: url.clone(),
+            loaded_url: url.clone(),
             base_url: base,
             title,
             status,
@@ -1093,6 +1098,8 @@ impl Page {
         self.lend_frame_documents();
         w.swap_document(&mut self.doc);
         let dirty = w.take_dirty();
+        self.url.clone_from(&w.host.url.borrow());
+        self.sync_frame_urls();
         // form.submit(): a submission without a submit event (HTML §4.10.21.3 step 6).
         if let Some(submission) = w.take_form_submission() {
             self.script_submission = Some(submission.into());
@@ -1117,6 +1124,25 @@ impl Page {
             self.apply_script_focus(request);
             self.script_repaint = true;
         }
+    }
+
+    /// The URLs that the frames' scripts gave their documents.
+    fn sync_frame_urls(&mut self) {
+        for f in &mut self.frames {
+            if let Some(h) = f.page.page_host() {
+                f.page.url.clone_from(&h.url.borrow());
+            }
+            f.page.sync_frame_urls();
+        }
+    }
+
+    /// The document's base URL (HTML §2.4.3) for its links and forms, which follow the URL its
+    /// scripts gave it; what has been loaded keeps the base it had.
+    pub(crate) fn link_base(&self) -> Url {
+        if self.url == self.loaded_url || self.url.scheme() == "about" {
+            return self.base_url.clone();
+        }
+        base_url(&self.doc, &self.url)
     }
 
     /// Scripts changed the DOM: pick up new stylesheets, then restyle and lay out.
@@ -1183,7 +1209,7 @@ impl Page {
     pub fn has_script_requests(&self) -> bool {
         let Some(w) = self.script.as_ref() else { return false };
         self.script_submission.is_some()
-            || w.host.pending_navigation.borrow().is_some()
+            || (w.host.pending_navigation.borrow().is_some() && !bb_webapi::frames::plans_submission(&w.host))
             || w.host.pending_document.borrow().is_some()
             || !w.host.pending_popups.borrow().is_empty()
     }
@@ -1192,6 +1218,9 @@ impl Page {
     /// whether it replaces the page's session history entry.
     pub fn take_script_navigation(&mut self) -> Option<(Url, bool)> {
         let w = self.script.as_ref()?;
+        if bb_webapi::frames::plans_submission(&w.host) {
+            return None;
+        }
         let (to, replace) = w.host.pending_navigation.borrow_mut().take()?;
         Some((Url::parse(&to).ok()?, replace))
     }
@@ -1228,6 +1257,12 @@ impl Page {
     /// entries its scripts made): HTML §7.4.6.1 "traverse the history by a delta".
     pub fn traverse_history(&mut self, delta: i64) {
         self.with_window(|w| w.traverse_history(delta));
+    }
+
+    /// Whether the browser restores the scroll position after `traverse_history`; the page may
+    /// see to it itself (`history.scrollRestoration`).
+    pub fn restores_scroll(&self) -> bool {
+        self.page_host().is_some_and(|h| bb_webapi::history::restores_scroll(&h))
     }
 
     /// What the page's scripts opened with window.open, for the browser to show in new tabs.
@@ -1415,7 +1450,7 @@ impl Page {
             if let Some(e) = doc.element(n) {
                 if e.ns == bb_dom::Namespace::Html {
                     if (e.name == "a" || e.name == "area") && e.has_attr("href") {
-                        return self.base_url.join(e.attr("href")?.trim()).ok().map(|u| (u, n));
+                        return self.link_base().join(e.attr("href")?.trim()).ok().map(|u| (u, n));
                     }
                     if e.name == "img" {
                         if let Some(hit) = self.image_map_link(n, x, y) {
@@ -1477,7 +1512,7 @@ impl Page {
             };
             if inside {
                 if let Some(h) = doc.attr(area, "href") {
-                    return self.base_url.join(h.trim()).ok().map(|u| (u, area));
+                    return self.link_base().join(h.trim()).ok().map(|u| (u, area));
                 }
                 return None;
             }

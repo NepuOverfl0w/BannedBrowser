@@ -18,9 +18,8 @@
 //!
 //! Not done yet:
 //! - a top-level traversal across documents goes to the embedder (`Embedder::traverse_history`);
-//! - the Navigation API;
 //! - bfcache;
-//! - scroll position restoration (`scrollRestoration` is kept, not applied).
+//! - scroll positions of frames: the browser restores the page's own (`restores_scroll`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -32,26 +31,77 @@ use bb_url::Url;
 
 use crate::class::C;
 use crate::exception::throw;
-use crate::frames::{self, Nav};
+use crate::frames::{self, FrameOrigin, Nav};
 use crate::host::*;
 use crate::idl::{attr, op};
+use crate::navigation::{Initiation, Kind};
 
 type R = JsResult<Value>;
 
-/// A session history entry (HTML §7.4.1.1).
-#[derive(Clone)]
+/// A session history entry (HTML §7.4.1.1). The navigable's list and the Navigation API's
+/// objects share it: its identity is the `Rc`'s. A reload or a traversal shows another
+/// document in the same entry; a replacing navigation makes a new entry at the same step.
 pub struct Entry {
     /// The step that made it.
     pub step: usize,
-    pub url: Url,
+    pub url: RefCell<Url>,
     /// The classic history API state, serialized (None: null).
-    pub state: Option<Rc<Serialized>>,
+    pub state: RefCell<Option<Rc<Serialized>>>,
     /// The document it shows (`FrameState::doc_id`).
-    pub doc: u64,
+    pub doc: Cell<u64>,
     /// The scroll restoration mode is "manual".
-    pub manual_scroll: bool,
+    pub manual_scroll: Cell<bool>,
     /// The document itself, for one that isn't fetched again (a blob URL's or a `srcdoc`).
-    pub document: Option<frames::BlobDocument>,
+    pub document: RefCell<Option<frames::BlobDocument>>,
+    /// Its document's origin.
+    pub origin: RefCell<FrameOrigin>,
+    /// The document is its navigable's initial about:blank document.
+    pub initial_blank: Cell<bool>,
+    /// The navigation API key and ID (random UUIDs).
+    pub key: String,
+    pub id: String,
+    /// The navigation API state, serialized (None: undefined).
+    pub nav_state: RefCell<Option<Rc<Serialized>>>,
+    /// The document's referrer policy hides its URL from other documents.
+    pub hides_url: Cell<bool>,
+}
+
+impl Entry {
+    /// An entry at step `step` for what window `h` shows now, but for its URL and states.
+    fn new(h: &Host, step: usize, url: Url, states: States, key: Option<String>) -> Rc<Entry> {
+        let f = h.frames.borrow();
+        Rc::new(Entry {
+            step,
+            url: RefCell::new(url),
+            state: RefCell::new(states.classic),
+            doc: Cell::new(f.doc_id),
+            manual_scroll: Cell::new(false),
+            document: RefCell::new(f.blob_document.as_ref().map(|(_, d)| d.clone())),
+            origin: RefCell::new(f.origin.clone()),
+            initial_blank: Cell::new(f.initial_blank),
+            key: key.unwrap_or_else(crate::blob::uuid),
+            id: crate::blob::uuid(),
+            nav_state: RefCell::new(states.navigation),
+            hides_url: Cell::new(false),
+        })
+    }
+
+    /// The document of window `h` is shown in it now (after a reload or a traversal).
+    fn shows(&self, h: &Host) {
+        let f = h.frames.borrow();
+        self.doc.set(f.doc_id);
+        *self.url.borrow_mut() = h.url.borrow().clone();
+        *self.document.borrow_mut() = f.blob_document.as_ref().map(|(_, d)| d.clone());
+        *self.origin.borrow_mut() = f.origin.clone();
+        self.initial_blank.set(f.initial_blank);
+    }
+}
+
+/// The states of an entry: the classic history API's and the Navigation API's.
+#[derive(Default, Clone)]
+pub struct States {
+    pub classic: Option<Rc<Serialized>>,
+    pub navigation: Option<Rc<Serialized>>,
 }
 
 /// A top-level traversable's joint session history (HTML §7.4.1.2).
@@ -69,6 +119,8 @@ pub struct Joint {
 pub enum Handling {
     Push,
     Replace,
+    /// The entry stays, with a new document.
+    Reload,
     /// A traversal to the entry made at this step: its document loads again.
     Traverse(usize),
 }
@@ -110,73 +162,126 @@ fn entry_at(nav: &Nav, step: usize) -> Option<usize> {
     nav.entries.borrow().iter().rposition(|e| e.step <= step)
 }
 
-/// Window `h`'s document, if a traversal to it shows it from memory.
-fn document_of(h: &Host) -> Option<frames::BlobDocument> {
-    h.frames.borrow().blob_document.as_ref().map(|(_, d)| d.clone())
+/// The entry window `h`'s navigable is at.
+pub fn current_entry(h: &Rc<Host>) -> Option<Rc<Entry>> {
+    let nav = h.frames.borrow().nav.clone();
+    let i = entry_at(&nav, joint(h).current.get())?;
+    let entry = nav.entries.borrow()[i].clone();
+    Some(entry)
+}
+
+/// Whether the scroll position is to be restored for the entry that window `h` shows, after a
+/// traversal to it ("scroll restoration mode", HTML §7.4.1.1).
+pub fn restores_scroll(h: &Rc<Host>) -> bool {
+    current_entry(h).is_some_and(|e| !e.manual_scroll.get()) && !crate::navigation::scrolls_itself(h)
 }
 
 /// Record window `h`'s document in its navigable's session history when the window is
 /// made: a new navigable's first entry (at the current step), or the entry its navigation
-/// replaced, pushed or traversed to.
-pub fn document_shown(h: &Rc<Host>, handling: Handling) {
+/// replaced, pushed, reloaded or traversed to. `old`: the window it takes the place of.
+pub fn document_shown(vm: &mut Vm, h: &Rc<Host>, old: Option<&Rc<Host>>, handling: Handling) {
     let nav = h.frames.borrow().nav.clone();
     let joint = joint(h);
-    let doc = h.frames.borrow().doc_id;
     let url = h.url.borrow().clone();
-    let document = document_of(h);
     if nav.entries.borrow().is_empty() {
-        let mut navs = joint.navs.borrow_mut();
-        navs.retain(|n| n.strong_count() > 0);
-        navs.push(Rc::downgrade(&nav));
+        {
+            let mut navs = joint.navs.borrow_mut();
+            navs.retain(|n| n.strong_count() > 0);
+            navs.push(Rc::downgrade(&nav));
+        }
         if joint.steps.get() == 0 {
             joint.steps.set(1);
         }
-        let step = joint.current.get();
-        nav.entries.borrow_mut().push(Entry { step, url, state: None, doc, manual_scroll: false, document });
+        let entry = Entry::new(h, joint.current.get(), url, States::default(), None);
+        nav.entries.borrow_mut().push(entry.clone());
+        crate::navigation::document_shown(h, &entry, None);
         return;
     }
-    match handling {
-        Handling::Traverse(step) => {
-            if let Some(e) = nav.entries.borrow_mut().iter_mut().find(|e| e.step == step) {
-                e.doc = doc;
-                e.url = url;
-                e.document = document;
-            }
+    let handling = old.map_or(handling, |old| handling_for(old, handling));
+    let previous = old.and_then(crate::navigation::latest_entry).or_else(|| current_entry(h));
+    if let (Some(old), Some(previous)) = (old, &previous) {
+        // HTML §7.2.6.5 the url getter: "no-referrer" and "origin" hide it from the others.
+        let policy = crate::net::document_referrer_policy(old).unwrap_or_default();
+        let hides = matches!(policy.as_str(), "no-referrer" | "origin");
+        for e in nav.entries.borrow().iter().filter(|e| e.doc.get() == previous.doc.get()) {
+            e.hides_url.set(hides);
         }
-        Handling::Replace => replace_entry(h, &nav, url, None, doc),
-        Handling::Push => push_entry(h, &nav, url, None, doc),
     }
+    let kept = match handling {
+        Handling::Traverse(step) => nav.entries.borrow().iter().find(|e| e.step == step).cloned(),
+        Handling::Reload => current_entry(h),
+        _ => None,
+    };
+    let entry = match (kept, handling) {
+        (Some(entry), _) => {
+            // The entries that shared its document share the new one.
+            let was = entry.doc.get();
+            for e in nav.entries.borrow().iter().filter(|e| e.doc.get() == was) {
+                e.doc.set(h.frames.borrow().doc_id);
+            }
+            entry.shows(h);
+            // "Restore the history object state".
+            let state = entry.state.borrow().clone();
+            restore_state(vm, h, state.as_deref());
+            entry
+        }
+        (None, Handling::Push) => push_entry(h, &nav, url, States::default()),
+        (None, _) => replace_entry(h, &nav, url, States::default()),
+    };
+    let kind = match handling {
+        Handling::Push => Kind::Push,
+        Handling::Replace => Kind::Replace,
+        Handling::Reload => Kind::Reload,
+        Handling::Traverse(_) => Kind::Traverse,
+    };
+    crate::navigation::document_shown(h, &entry, previous.map(|p| (p, kind)));
+    if handling == Handling::Push {
+        crate::navigation::entries_pruned(vm, h);
+    }
+}
+
+/// The navigables of window `h`'s top-level traversable that have entries.
+pub fn navigables(h: &Rc<Host>) -> Vec<Rc<Nav>> {
+    joint(h).navs.borrow().iter().filter_map(Weak::upgrade).collect()
 }
 
 /// Add a step for navigable `nav`'s new entry, dropping the steps after the current one.
-fn push_entry(h: &Rc<Host>, nav: &Rc<Nav>, url: Url, state: Option<Rc<Serialized>>, doc: u64) {
+fn push_entry(h: &Rc<Host>, nav: &Rc<Nav>, url: Url, states: States) -> Rc<Entry> {
     let joint = joint(h);
     let cur = joint.current.get();
-    for n in joint.navs.borrow().iter().filter_map(Weak::upgrade) {
+    for n in navigables(h) {
         n.entries.borrow_mut().retain(|e| e.step <= cur);
     }
-    let manual_scroll = entry_at(nav, cur).is_some_and(|i| nav.entries.borrow()[i].manual_scroll);
+    let manual_scroll = entry_at(nav, cur).is_some_and(|i| nav.entries.borrow()[i].manual_scroll.get());
     let step = cur + 1;
-    nav.entries.borrow_mut().push(Entry { step, url, state, doc, manual_scroll, document: document_of(h) });
+    let entry = Entry::new(h, step, url, states, None);
+    entry.manual_scroll.set(manual_scroll);
+    nav.entries.borrow_mut().push(entry.clone());
     joint.current.set(step);
     joint.steps.set(step + 1);
+    entry
 }
 
-fn replace_entry(h: &Rc<Host>, nav: &Nav, url: Url, state: Option<Rc<Serialized>>, doc: u64) {
-    let joint = joint(h);
-    let document = document_of(h);
-    let cur = joint.current.get();
+/// Put a new entry in the place of navigable `nav`'s current one, whose navigation API key it
+/// keeps if both are of one origin (HTML §7.4.6.2 "finalize a cross-document navigation").
+fn replace_entry(h: &Rc<Host>, nav: &Nav, url: Url, states: States) -> Rc<Entry> {
+    let cur = joint(h).current.get();
     let i = entry_at(nav, cur);
     let mut entries = nav.entries.borrow_mut();
     match i {
         Some(i) => {
-            let e = &mut entries[i];
-            e.url = url;
-            e.state = state;
-            e.doc = doc;
-            e.document = document;
+            let old = entries[i].clone();
+            let same = old.origin.borrow().same(&h.frames.borrow().origin);
+            let entry = Entry::new(h, old.step, url, states, same.then(|| old.key.clone()));
+            entry.manual_scroll.set(old.manual_scroll.get());
+            entries[i] = entry.clone();
+            entry
         }
-        None => entries.push(Entry { step: cur, url, state, doc, manual_scroll: false, document }),
+        None => {
+            let entry = Entry::new(h, cur, url, states, None);
+            entries.push(entry.clone());
+            entry
+        }
     }
 }
 
@@ -201,42 +306,94 @@ fn set_document_url(h: &Host, url: &Url) {
     }
 }
 
-/// The "URL and history update steps" (HTML §7.4.4.2) for `document.open()` called from another
-/// document, whose URL is `url`: window `h`'s document and its session history entry get it.
-pub fn opened_at(h: &Rc<Host>, url: Url) {
+/// The "URL and history update steps" (HTML §7.4.4): window `h`'s document gets URL `url`, in
+/// a new entry (`push`) or in the current one's place. `state` is the entry's classic history
+/// API state (None: the current entry's).
+pub fn update_entry(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    url: Url,
+    state: Option<Option<Rc<Serialized>>>,
+    push: bool,
+) -> JsResult<()> {
     let nav = h.frames.borrow().nav.clone();
-    let doc = h.frames.borrow().doc_id;
-    // (The entry keeps its state.)
-    let state = entry_at(&nav, joint(h).current.get()).and_then(|i| nav.entries.borrow()[i].state.clone());
+    // They never add an entry after the initial about:blank document's.
+    let push = push && !h.frames.borrow().initial_blank;
+    let classic = match &state {
+        Some(s) => s.clone(),
+        None => current_entry(h).and_then(|e| e.state.borrow().clone()),
+    };
+    let states = States { classic, navigation: None };
+    let entry = if push {
+        push_entry(h, &nav, url.clone(), states)
+    } else {
+        replace_entry(h, &nav, url.clone(), states)
+    };
+    // "Set history's state to StructuredDeserialize(serializedData, this's relevant realm)."
+    let restored = match &state {
+        Some(s) => try_restore_state(vm, h, s.as_deref()),
+        None => Ok(()),
+    };
     set_document_url(h, &url);
-    replace_entry(h, &nav, url, state, doc);
+    notify(h, push);
+    crate::navigation::entry_changed(vm, h, &entry, if push { Kind::Push } else { Kind::Replace });
+    if push {
+        crate::navigation::entries_pruned(vm, h);
+    }
+    restored
 }
 
-/// The same steps for a new navigable whose initial about:blank document stays, for a URL that
-/// matches about:blank (`about:blank?a#b`; HTML §4.8.5 "shared attribute processing steps",
-/// §7.2.2.1 "window open steps").
-pub fn initial_url(h: &Rc<Host>, url: Url) {
-    opened_at(h, url)
+/// The same steps for `document.open()` called from another document, whose URL is `url`, and
+/// for a new navigable whose initial about:blank document stays, for a URL that matches
+/// about:blank (`about:blank?a#b`; HTML §4.8.5 "shared attribute processing steps", §7.2.2.1
+/// "window open steps").
+pub fn opened_at(vm: &mut Vm, h: &Rc<Host>, url: Url) {
+    let _ = update_entry(vm, h, url, None, false);
+}
+
+/// "Restore the history object state": `history.state` is what `state` holds, null if it can't
+/// be read.
+fn restore_state(vm: &mut Vm, h: &Rc<Host>, state: Option<&Serialized>) {
+    if try_restore_state(vm, h, state).is_err() {
+        h.frames.borrow_mut().history_state = Value::Null;
+    }
+}
+
+fn try_restore_state(vm: &mut Vm, h: &Rc<Host>, state: Option<&Serialized>) -> JsResult<()> {
+    let realm = h.frames.borrow().realm;
+    let value = match state {
+        Some(s) => {
+            vm.try_in_realm(realm, |vm| vm.structured_deserialize(copy(s))).unwrap_or(Ok(Value::Null))?
+        }
+        None => Value::Null,
+    };
+    h.frames.borrow_mut().history_state = value;
+    Ok(())
 }
 
 /// HTML §7.4.2.3.3 "navigate to a fragment": window `h`'s document moves to `url` (its URL
-/// but for the fragment) at once, in a new entry (or the current one), with a null state.
-/// A hashchange event follows in a task.
-pub fn fragment_navigate(h: &Rc<Host>, url: Url, replace: bool) {
-    let old = h.url.borrow().clone();
+/// but for the fragment) at once, in a new entry (or the current one's place), with a null
+/// state, unless a `navigate` event's listener has something else in mind.
+/// Returns whether it moved.
+pub fn fragment_navigate(vm: &mut Vm, h: &Rc<Host>, url: Url, replace: bool, by: Initiation) -> bool {
     let nav = h.frames.borrow().nav.clone();
-    let doc = h.frames.borrow().doc_id;
-    if replace {
-        replace_entry(h, &nav, url.clone(), None, doc);
-    } else {
-        push_entry(h, &nav, url.clone(), None, doc);
+    // The Navigation API state goes on with the document unless the navigation has another.
+    let navigation = match &by.state {
+        Some(state) => state.clone(),
+        None => current_entry(h).and_then(|e| e.nav_state.borrow().clone()),
+    };
+    let kind = if replace { Kind::Replace } else { Kind::Push };
+    let by = Initiation { state: Some(navigation.clone()), ..by };
+    if !crate::navigation::fire_navigate(vm, h, kind, &url, true, by) || h.frames.borrow().destroyed {
+        return false;
     }
-    set_document_url(h, &url);
-    h.frames.borrow_mut().history_state = Value::Null;
-    notify(h, !replace);
-    if old.fragment() != url.fragment() {
-        h.tasks.borrow_mut().push_back(Task::HashChange(old.href(), url.href()));
+    let states = States { classic: None, navigation };
+    let entry = if replace { replace_entry(h, &nav, url, states) } else { push_entry(h, &nav, url, states) };
+    show_entry(vm, h, &entry, kind);
+    if !replace {
+        crate::navigation::entries_pruned(vm, h);
     }
+    true
 }
 
 /// Whether a navigation of window `h` to `url` is one to a fragment of its document (HTML
@@ -253,46 +410,136 @@ pub fn is_fragment_navigation(h: &Host, url: &Url) -> bool {
     a.href() == b.href()
 }
 
+/// Where a traversal goes.
+pub enum Jump {
+    /// So many steps forward, or back (HTML §7.4.6.1 "traverse the history by a delta").
+    By(i64),
+    /// To the entry with this navigation API key of the window's navigable (HTML §7.2.6.7
+    /// "perform a navigation API traversal").
+    To(Weak<Host>, String),
+    /// To this step, after a `navigate` event's listener intercepted the traversal (HTML
+    /// §7.4.6.1 "resume applying the traverse history step").
+    Resume(usize),
+}
+
 /// HTML §7.4.6.1 "traverse the history by a delta", queued for window `h`'s top-level
 /// traversable. `source`: the window whose code asks for it (None: the user does).
 pub fn traverse(h: &Rc<Host>, delta: i64, source: Option<&Host>) {
-    let top = frames::top_of(h);
-    top.tasks.borrow_mut().push_back(Task::Traverse(delta, source.map(crate::sandbox::Source::of)));
+    queue_traversal(h, Jump::By(delta), source);
 }
 
-/// Run a `Task::Traverse` of window `h`'s top-level traversable.
+/// Queue a traversal of window `h`'s top-level traversable.
+pub fn queue_traversal(h: &Rc<Host>, jump: Jump, source: Option<&Host>) {
+    let top = frames::top_of(h);
+    top.tasks.borrow_mut().push_back(Task::Traverse(jump, source.map(crate::sandbox::Source::of)));
+}
+
+/// Run a `Task::Traverse` of window `h`'s top-level traversable (HTML §7.4.6.1 "apply the
+/// traverse history step").
 pub fn traverse_now(
     vm: &mut Vm,
     h: &Rc<Host>,
-    delta: i64,
+    jump: Jump,
     source: Option<crate::sandbox::Source>,
 ) -> JsResult<()> {
+    use crate::navigation::{Outcome, UserInvolvement};
     let joint = joint(h);
-    let cur = joint.current.get() as i64;
-    let target = cur + delta;
-    if delta == 0 || target < 0 || target >= joint.steps.get() as i64 {
+    let cur = joint.current.get();
+    // What a traversal that doesn't happen does to the promises `navigation.traverseTo()` gave.
+    let fail = |vm: &mut Vm, name: &str, message: &str| {
+        if let Jump::To(w, key) = &jump {
+            if let Some(w) = w.upgrade() {
+                crate::navigation::reject_traversal(vm, &w, key, name, message);
+            }
+        }
+    };
+    let target = match &jump {
+        Jump::By(delta) => match i64::try_from(cur).ok().and_then(|c| c.checked_add(*delta)) {
+            Some(t) if t >= 0 => t as usize,
+            _ => return Ok(()),
+        },
+        Jump::Resume(step) => *step,
+        Jump::To(w, key) => {
+            let Some(w) = w.upgrade().filter(|w| !w.frames.borrow().destroyed) else { return Ok(()) };
+            let nav = w.frames.borrow().nav.clone();
+            // The nearest step that shows the entry: it lasts until the next one's.
+            let step = {
+                let entries = nav.entries.borrow();
+                entries.iter().position(|e| e.key == *key).map(|i| match entries.get(i + 1) {
+                    Some(next) if next.step <= cur => next.step - 1,
+                    _ => entries[i].step,
+                })
+            };
+            let here = entry_at(&nav, cur).map(|i| nav.entries.borrow()[i].step);
+            match step {
+                Some(step) if here.is_none_or(|here| step < here || step > cur) => step,
+                _ => {
+                    fail(vm, "AbortError", "there is no such entry to go to any more");
+                    return Ok(());
+                }
+            }
+        }
+    };
+    if target == cur || target >= joint.steps.get() {
         return Ok(());
     }
-    let target = target as usize;
-    let navs: Vec<Rc<Nav>> = joint.navs.borrow().iter().filter_map(Weak::upgrade).collect();
     let mut changes = Vec::new();
-    for nav in navs {
-        let (Some(from), Some(to)) = (entry_at(&nav, cur as usize), entry_at(&nav, target)) else { continue };
+    for nav in navigables(h) {
+        let (Some(from), Some(to)) = (entry_at(&nav, cur), entry_at(&nav, target)) else { continue };
         if from == to {
             continue;
         }
         let Some(w) = nav.host() else { continue };
-        let entry = nav.entries.borrow()[to].clone();
-        changes.push((nav, w, entry));
+        let (from, to) = (nav.entries.borrow()[from].clone(), nav.entries.borrow()[to].clone());
+        let same_origin = from.origin.borrow().same(&to.origin.borrow());
+        changes.push((nav, w, to, same_origin));
     }
-    // "apply the history step" step 3: all the navigables that change, or none.
-    if source.is_some_and(|s| changes.iter().any(|(_, w, _)| !s.may_navigate(w))) {
-        return Ok(());
+    let involvement = match source {
+        None => UserInvolvement::BrowserUi,
+        Some(_) => UserInvolvement::None,
+    };
+    if !matches!(jump, Jump::Resume(_)) {
+        // "Apply the history step" step 3: all the navigables that change, or none.
+        if source.is_some_and(|s| changes.iter().any(|(_, w, ..)| !s.may_navigate(w))) {
+            fail(vm, "SecurityError", "the sandbox doesn't let this document navigate another");
+            return Ok(());
+        }
+        // "Check if unloading is canceled": the top-level window's navigate event, which can
+        // stop the traversal of every navigable.
+        let top = changes.iter().find(|(_, w, _, same_origin)| Rc::ptr_eq(w, h) && *same_origin);
+        if let Some((_, w, entry, _)) = top {
+            match crate::navigation::fire_traverse(vm, w, entry, involvement) {
+                Outcome::Continue => {}
+                // It resumes once the event's handlers let it.
+                Outcome::Intercepted => return Ok(()),
+                Outcome::Canceled => {
+                    fail(vm, "AbortError", "the traversal was canceled");
+                    return Ok(());
+                }
+            }
+            if joint.current.get() != cur || h.frames.borrow().destroyed {
+                return Ok(());
+            }
+        }
     }
     joint.current.set(target);
-    for (nav, w, entry) in changes {
-        if entry.doc == w.frames.borrow().doc_id {
-            restore(vm, &w, &entry)?;
+    for (nav, w, entry, same_origin) in changes {
+        let gone = |w: &Host| w.frames.borrow().destroyed;
+        if gone(&w) {
+            continue;
+        }
+        let same_document = entry.doc.get() == w.frames.borrow().doc_id;
+        if !same_document {
+            crate::navigation::leaving(&w);
+        }
+        if same_origin && !Rc::ptr_eq(&w, h) {
+            crate::navigation::fire_traverse(vm, &w, &entry, involvement);
+            if gone(&w) {
+                continue;
+            }
+        }
+        if same_document {
+            show_entry(vm, &w, &entry, Kind::Traverse);
         } else {
             reload_entry(vm, &nav, &w, &entry);
         }
@@ -300,42 +547,45 @@ pub fn traverse_now(
     Ok(())
 }
 
-/// HTML §7.4.6.4 "update document for history step application" for a same-document
-/// entry: the URL and state come back, then popstate (and hashchange) fire.
-fn restore(vm: &mut Vm, w: &Rc<Host>, entry: &Entry) -> JsResult<()> {
+/// HTML §7.4.6.4 "update document for history step application" for entry `entry` of window
+/// `w`'s document: the entry's URL and state are the document's, then popstate (and
+/// hashchange) fire.
+fn show_entry(vm: &mut Vm, w: &Rc<Host>, entry: &Rc<Entry>, kind: Kind) {
     let old = w.url.borrow().clone();
-    set_document_url(w, &entry.url);
-    notify(w, false);
-    let realm = w.frames.borrow().realm;
-    let state = match &entry.state {
-        Some(s) => vm
-            .try_in_realm(realm, |vm| vm.structured_deserialize(copy(s)))
-            .unwrap_or(Ok(Value::Null))
-            .unwrap_or(Value::Null),
-        None => Value::Null,
-    };
-    w.frames.borrow_mut().history_state = state.clone();
-    let Some(g) = w.window.get() else { return Ok(()) };
-    vm.try_in_realm(realm, |vm| -> JsResult<()> {
-        let e = crate::events::trusted_event(vm, w, C::PopStateEvent, "popstate", false, false);
-        crate::events::set_field(vm, e, "state", state.clone());
-        if let Err(err) = crate::events::dispatch(vm, w, e, Value::Object(g)) {
-            crate::events::report_exception(vm, err);
-        }
-        Ok(())
-    })
-    .unwrap_or(Ok(()))?;
-    if old.fragment() != entry.url.fragment() {
-        w.tasks.borrow_mut().push_back(Task::HashChange(old.href(), entry.url.href()));
+    let url = entry.url.borrow().clone();
+    set_document_url(w, &url);
+    let state = entry.state.borrow().clone();
+    restore_state(vm, w, state.as_deref());
+    notify(w, kind == Kind::Push);
+    crate::navigation::entry_changed(vm, w, entry, kind);
+    if w.frames.borrow().destroyed {
+        return;
     }
-    Ok(())
+    if let Some(g) = w.window.get() {
+        let realm = w.frames.borrow().realm;
+        let state = w.frames.borrow().history_state.clone();
+        vm.try_in_realm(realm, |vm| {
+            let e = crate::events::trusted_event(vm, w, C::PopStateEvent, "popstate", false, false);
+            crate::events::set_field(vm, e, "state", state);
+            if let Err(err) = crate::events::dispatch(vm, w, e, Value::Object(g)) {
+                crate::events::report_exception(vm, err);
+            }
+        });
+    }
+    if old.fragment() != url.fragment() {
+        w.tasks.borrow_mut().push_back(Task::HashChange(old.href(), url.href()));
+    }
+    if vm.stack_empty() {
+        vm.run_jobs();
+    }
 }
 
 /// A traversal to another document of navigable `nav`: a frame loads the entry's URL again.
 fn reload_entry(vm: &mut Vm, nav: &Rc<Nav>, w: &Rc<Host>, entry: &Entry) {
-    let target = match &entry.document {
-        Some(d) => frames::NavTarget::Blob { url: entry.url.clone(), document: Some(d.clone()) },
-        None => frames::navigation_target(vm, w, entry.url.clone()),
+    let url = entry.url.borrow().clone();
+    let target = match &*entry.document.borrow() {
+        Some(d) => frames::NavTarget::Blob { url: url.clone(), document: Some(d.clone()) },
+        None => frames::navigation_target(vm, w, url.clone()),
     };
     match frames::parent_of(w) {
         Some((p, container)) => {
@@ -346,12 +596,12 @@ fn reload_entry(vm: &mut Vm, nav: &Rc<Nav>, w: &Rc<Host>, entry: &Entry) {
         None if nav.auxiliary.get() => {
             w.tasks.borrow_mut().push_back(Task::NavigateTop(target, Handling::Traverse(entry.step)))
         }
-        None => w.embedder.traverse_history(entry.url.clone()),
+        None => w.embedder.traverse_history(url),
     }
 }
 
 /// A copy of a serialized state without transfers (StructuredSerializeForStorage keeps none).
-fn copy(s: &Serialized) -> Serialized {
+pub(crate) fn copy(s: &Serialized) -> Serialized {
     Serialized { root: s.root.clone(), transferred: Vec::new(), host_transferred: Vec::new() }
 }
 
@@ -406,9 +656,7 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
         "scrollRestoration",
         |vm, c| {
             let h = active(vm, &c)?;
-            let nav = h.frames.borrow().nav.clone();
-            let cur = joint(&h).current.get();
-            let manual = entry_at(&nav, cur).is_some_and(|i| nav.entries.borrow()[i].manual_scroll);
+            let manual = current_entry(&h).is_some_and(|e| e.manual_scroll.get());
             Ok(js(if manual { "manual" } else { "auto" }))
         },
         Some(|vm, c| {
@@ -418,10 +666,8 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
             if v != "auto" && v != "manual" {
                 return Ok(Value::Undefined);
             }
-            let nav = h.frames.borrow().nav.clone();
-            let cur = joint(&h).current.get();
-            if let Some(i) = entry_at(&nav, cur) {
-                nav.entries.borrow_mut()[i].manual_scroll = v == "manual";
+            if let Some(e) = current_entry(&h) {
+                e.manual_scroll.set(v == "manual");
             }
             Ok(Value::Undefined)
         }),
@@ -443,7 +689,7 @@ pub fn setup(vm: &mut Vm, proto: ObjRef) {
         if delta == 0 {
             // "reload".
             let source = vm.realm_host::<Host>(vm.entry_realm()).unwrap_or_else(|| h.clone());
-            frames::reload(vm, &source, &h);
+            frames::reload(vm, &source, &h, Initiation::default());
         } else {
             traverse(&h, delta, Some(&h));
         }
@@ -469,7 +715,7 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
     let data = c.arg(0);
     // The second argument is unused (a DOMString, converted all the same).
     rstr(vm, &c.arg(1))?;
-    let serialized = vm.structured_serialize(&data, &[])?;
+    let serialized = vm.structured_serialize_for_storage(&data)?;
     let mut new_url = h.url.borrow().clone();
     let url_arg = c.arg(2);
     if !url_arg.is_nullish() {
@@ -483,26 +729,21 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
         new_url = u;
     }
     let state = Rc::new(serialized);
-    let nav = h.frames.borrow().nav.clone();
-    let doc = h.frames.borrow().doc_id;
-    // The URL and history update steps (§7.4.4.2) never add an entry after the initial
-    // about:blank document's.
     let push = push && !h.frames.borrow().initial_blank;
-    if push {
-        push_entry(&h, &nav, new_url.clone(), Some(state.clone()), doc);
-    } else {
-        replace_entry(&h, &nav, new_url.clone(), Some(state.clone()), doc);
+    let kind = if push { Kind::Push } else { Kind::Replace };
+    let by = Initiation { classic: Some(state.clone()), ..Default::default() };
+    if crate::navigation::exhausted(&h) {
+        return throw(vm, "SecurityError", "navigate events led to too many navigations");
     }
-    set_document_url(&h, &new_url);
-    notify(&h, push);
-    // "Set history's state to StructuredDeserialize(serializedData, this's relevant realm)."
-    let value = vm.structured_deserialize(copy(&state))?;
-    h.frames.borrow_mut().history_state = value;
+    if !crate::navigation::fire_navigate(vm, &h, kind, &new_url, true, by) || h.frames.borrow().destroyed {
+        return Ok(Value::Undefined);
+    }
+    update_entry(vm, &h, new_url, Some(Some(state)), push)?;
     Ok(Value::Undefined)
 }
 
 /// HTML §7.4.4.3 "can have its URL rewritten".
-fn can_rewrite(doc: &Url, target: &Url) -> bool {
+pub fn can_rewrite(doc: &Url, target: &Url) -> bool {
     if doc.scheme() != target.scheme()
         || doc.username() != target.username()
         || doc.password() != target.password()

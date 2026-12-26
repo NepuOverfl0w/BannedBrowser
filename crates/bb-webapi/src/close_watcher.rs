@@ -125,7 +125,7 @@ fn fully_active(w: &Host) -> bool {
 
 /// Whether the window has history-action activation: its last activation timestamp differs
 /// from its last history-action activation timestamp.
-fn has_history_action_activation(w: &Host) -> bool {
+pub(crate) fn has_history_action_activation(w: &Host) -> bool {
     let last = w.frames.borrow().last_activation;
     last != f64::INFINITY && last != w.close_watchers.borrow().history_action_activation
 }
@@ -133,7 +133,7 @@ fn has_history_action_activation(w: &Host) -> bool {
 /// "Consume history-action user activation" (HTML §6.4.3): every window of `w`'s top-level
 /// traversable's tree gets its last activation timestamp as its last history-action
 /// activation timestamp.
-fn consume_history_action_activation(w: &Rc<Host>) {
+pub(crate) fn consume_history_action_activation(w: &Rc<Host>) {
     let mut stack = vec![crate::frames::top_of(w)];
     while let Some(x) = stack.pop() {
         let last = x.frames.borrow().last_activation;

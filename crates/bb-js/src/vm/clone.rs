@@ -119,6 +119,8 @@ fn key_units(k: &PropKey) -> Option<Vec<u16>> {
 }
 
 struct SerState {
+    /// StructuredSerializeForStorage.
+    for_storage: bool,
     memory: HashMap<ObjRef, u32>,
     next: u32,
     transfer: Vec<ObjRef>,
@@ -137,7 +139,17 @@ impl Vm {
     /// HTML §2.7.4 StructuredSerializeWithTransfer (ArrayBuffers in the transfer list are
     /// detached here and travel in [`Serialized::transferred`]).
     pub fn structured_serialize(&mut self, v: &Value, transfer: &[ObjRef]) -> JsResult<Serialized> {
+        self.serialize_with(v, transfer, false)
+    }
+
+    /// StructuredSerializeForStorage (HTML §2.7.5): shared memory can't be stored.
+    pub fn structured_serialize_for_storage(&mut self, v: &Value) -> JsResult<Serialized> {
+        self.serialize_with(v, &[], true)
+    }
+
+    fn serialize_with(&mut self, v: &Value, transfer: &[ObjRef], for_storage: bool) -> JsResult<Serialized> {
         let mut st = SerState {
+            for_storage,
             memory: HashMap::new(),
             next: 0,
             transfer: Vec::new(),
@@ -266,6 +278,9 @@ impl Vm {
                 let Kind::ArrayBuffer(b) = &self.heap.obj(o).kind else {
                     return self.clone_error("not an ArrayBuffer");
                 };
+                if b.shared && st.for_storage {
+                    return self.clone_error("a SharedArrayBuffer can't be stored");
+                }
                 if b.shared {
                     match &b.block {
                         Some(blk) => SerObj::Shared(blk.clone(), b.max, b.wasm_len),

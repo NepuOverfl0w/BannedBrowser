@@ -378,7 +378,7 @@ fn id_of(vm: &mut Vm, v: &Value, class: C) -> JsResult<(Rc<Host>, usize)> {
 
 /// Serialize `v` for storage (§4.5 "clone a value": a DataCloneError when it can't be).
 fn clone_value(vm: &mut Vm, v: &Value) -> JsResult<Ser> {
-    Ok(vm.structured_serialize(v, &[])?.root)
+    Ok(vm.structured_serialize_for_storage(v)?.root)
 }
 
 fn deserialize(vm: &mut Vm, ser: &Ser) -> R {

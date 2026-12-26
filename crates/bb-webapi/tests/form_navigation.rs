@@ -137,6 +137,9 @@ fn top_level_submission_exposes_the_captured_plan_to_the_embedder() {
       document.getElementById('text').value='late';form.action='/late';
     "#,
     );
+    // It is planned in a task (HTML §4.10.22.3 "plan to navigate").
+    assert!(window.take_form_submission().is_none());
+    window.run_tasks();
     let plan = window.take_form_submission().unwrap();
     assert_eq!(plan.url.href(), "https://example.test/echo");
     assert_eq!(plan.post.unwrap().body, b"text=original&upload=");

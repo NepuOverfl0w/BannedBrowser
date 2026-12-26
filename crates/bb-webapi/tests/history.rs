@@ -143,7 +143,7 @@ fn a_hash_change_is_a_fragment_navigation_at_once_with_hashchange_after() {
         "var log = [], result;\
          onhashchange = function (e) {\
            log.push(e.oldURL.split('/').pop() + '>' + e.newURL.split('/').pop());\
-           if (log.length == 5) result = log.join(' ');\
+           if (log.length == 6) result = log.join(' ');\
          };\
          onpopstate = function () { log.push('popstate'); };\
          location.hash = 'one';\
@@ -152,8 +152,12 @@ fn a_hash_change_is_a_fragment_navigation_at_once_with_hashchange_after() {
          log.push(history.length);\
          history.back();",
     );
-    // Setting the same hash again does nothing; going back fires popstate, then hashchange.
-    assert_eq!(wait(&mut w, "result"), "#one 2 2 page.html>page.html#one popstate page.html#one>page.html");
+    // It fires popstate at once. Setting the same hash again does nothing; going back fires
+    // popstate, then hashchange.
+    assert_eq!(
+        wait(&mut w, "result"),
+        "popstate #one 2 2 page.html>page.html#one popstate page.html#one>page.html"
+    );
 }
 
 #[test]

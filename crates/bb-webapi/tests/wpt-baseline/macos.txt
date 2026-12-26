@@ -3940,17 +3940,10 @@ html/browsers/browsing-the-web/navigating-across-documents/javascript-url-object
 html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location-assign.html	Fetch client and URL resolution for location.assign()
 html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location-href.html	Fetch client and URL resolution for location.href setter
 html/browsers/browsing-the-web/navigating-across-documents/multiple-globals/context-for-location.html	Fetch client and URL resolution for location setter
-html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	*
-html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a cross-origin iframe that is same origin-domain to its current URL pushes
-html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a cross-origin iframe that is same origin-domain to its current URL with a fragment pushes
-html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a same-origin iframe that is not same origin-domain to its current URL replaces
-html/browsers/browsing-the-web/navigating-across-documents/navigate-iframe-to-same-url-with-document-domain.html	Navigating a same-origin iframe that is not same origin-domain to its current URL with a fragment replaces
 html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_calls.optional.html	fragment navigations through navigate are ignored after too many calls
 html/browsers/browsing-the-web/navigating-across-documents/navigate_too_many_calls.optional.html	rate-limited navigations cancel pending lazy-load iframe navigations
 html/browsers/browsing-the-web/navigating-across-documents/plugin-document.historical.html	Same-origin PDFs must not create accessible Document objects
 html/browsers/browsing-the-web/navigating-across-documents/refresh/subresource.any.js	Refresh does not affect Image.
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-fragment-click-during-load.html	*
-html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/a-fragment-click-during-load.html	anchor.click() on a fragment href during onload does a push navigation and is synchronous
 html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	*
 html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-load.html	No replace before load, triggered by window.open() on a non-_self window
 html/browsers/browsing-the-web/navigating-across-documents/replace-before-load/window-open-popup-during-pageshow.html	*
@@ -3991,7 +3984,6 @@ html/browsers/history/the-history-interface/traverse_the_history_write_after_loa
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	cross-origin, but joined via document.domain, location cycle
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, different-window location cycle
 html/browsers/history/the-location-interface/allow_prototype_cycle_through_location.sub.html	same-origin, same-window location cycle
-html/browsers/history/the-location-interface/create-script-set-location.html	*
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list after iframe is removed and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-inactive-document.sub.html	location.ancestorOrigins returns empty list when iframe navigated away and referenced Location's relevant document is null
 html/browsers/history/the-location-interface/location-ancestor-origins-new-object.html	location.ancestorOrigins new object semantics
@@ -4028,13 +4020,10 @@ html/browsers/history/the-location-interface/location-replace-cross-site.html	*
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site iframe that is not completely loaded
 html/browsers/history/the-location-interface/location-replace-cross-site.html	Setting location.href of a cross-site popup
-html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe by its sibling
-html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site iframe to a same-origin URL
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a cross-site popup
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by its cross-site child
 html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a popup by the cross-site popup it opened
-html/browsers/history/the-location-interface/location-replace-cross-site.html	location.replace() of a same-origin iframe to a cross-site URL
 html/browsers/history/the-location-interface/location_hash.html	Setting location.hash on srcdoc iframe
 html/browsers/history/the-location-interface/location_replace_session_history.html	*
 html/browsers/history/the-location-interface/location_replace_session_history.html	location.replace replaces the active session history entry
@@ -4058,12 +4047,6 @@ html/browsers/history/the-location-interface/same-hash.html	Using location.href 
 html/browsers/history/the-location-interface/same-hash.html	Using location.href = "about:srcdoc#te%3cst" must reset scroll position
 html/browsers/history/the-location-interface/same-hash.html	Using location.href = "about:srcdoc#te<st" must reset scroll position
 html/browsers/history/the-location-interface/scripted_click_location_assign_during_load.html	location.assign with click during load
-html/browsers/origin/api/origin-from-messageevent-opaque.window.js	*
-html/browsers/origin/api/origin-from-messageevent-opaque.window.js	Origin.from(MessageEvent) returns distinct opaque origins for each message from a reloaded sandboxed frame.
-html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?cross-site	Navigation API state of an about:blank document stays with the initiator's origin after traversal
-html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?cross-site	history.state of an about:blank document stays with the initiator's origin after traversal
-html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?same-site	Navigation API state of an about:blank document stays with the initiator's origin after traversal
-html/browsers/origin/inheritance/about-blank-history-state-after-traversal.window.js?same-site	history.state of an about:blank document stays with the initiator's origin after traversal
 html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?cross-site&1-4	about:blank gets the initiator's CSP
 html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?same-origin&1-4	about:blank gets the initiator's CSP
 html/browsers/origin/inheritance/about-blank-iframe-navigated-by-ancestor.window.js?same-site&1-4	about:blank gets the initiator's CSP
@@ -6891,108 +6874,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: attribute pixelFormat
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: new ImageData(10, 10) must inherit property "pixelFormat" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: stringifier
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute canIntercept
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute destination
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute downloadRequest
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute formData
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute hasUAVisualTransition
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute hashChange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute info
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute navigationType
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute signal
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute sourceElement
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: attribute userInitiated
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: operation intercept(optional NavigationInterceptOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigateEvent interface: operation scroll()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute activation
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute canGoBack
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute canGoForward
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute currentEntry
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute oncurrententrychange
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute onnavigate
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute onnavigateerror
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute onnavigatesuccess
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: attribute transition
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation back(optional NavigationOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation entries()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation forward(optional NavigationOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation navigate(USVString, optional NavigationNavigateOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation reload(optional NavigationReloadOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation traverseTo(DOMString, optional NavigationOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Navigation interface: operation updateCurrentEntry(NavigationUpdateCurrentEntryOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: attribute entry
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: attribute from
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: attribute navigationType
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationActivation interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: attribute from
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: attribute navigationType
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationCurrentEntryChangeEvent interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: attribute id
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: attribute index
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: attribute key
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: attribute sameDocument
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: attribute url
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationDestination interface: operation getState()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute id
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute index
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute key
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute ondispose
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute sameDocument
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: attribute url
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationHistoryEntry interface: operation getState()
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: existence and properties of interface prototype object's @@unscopables property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: operation addHandler(NavigationInterceptHandler)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationPrecommitController interface: operation redirect(USVString, optional NavigationNavigateOptions)
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface object length
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface object name
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: attribute committed
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: attribute finished
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: attribute from
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: attribute navigationType
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: attribute to
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object's "constructor" property
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NavigationTransition interface: existence and properties of interface prototype object's @@unscopables property
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface object length
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface object name
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	NotRestoredReasonDetails interface: attribute reason
@@ -7073,9 +6954,7 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interfac
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Worklet interface: operation addModule(USVString, optional WorkletOptions)
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTML(DOMString, optional SetHTMLOptions) on iframe.contentDocument with too few arguments must throw TypeError
 html/dom/idlharness.https.html?include=(Document|Window)	Document interface: calling parseHTMLUnsafe((TrustedHTML or DOMString), optional (ParseHTMLUnsafeOptions or TrustedHTMLParserOptions)) on iframe.contentDocument with too few arguments must throw TypeError
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute navigation
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attribute originAgentCluster
-html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "navigation" with the proper type
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "accessKeyLabel" with the proper type
@@ -7166,14 +7045,6 @@ html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer constructor does not exist without COOP+COEP
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer over BroadcastChannel without COOP+COEP
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/no-coop-coep.https.any.js#worker	SharedArrayBuffer over MessageChannel without COOP+COEP
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.pushState(): is interleaved correctly
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.pushState(): simple case
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.replaceState(): is interleaved correctly
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-history.https.html	history.replaceState(): simple case
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js	SharedArrayBuffer cloning via IndexedDB: basic case
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js	SharedArrayBuffer cloning via the IndexedDB: is interleaved correctly
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js#worker	SharedArrayBuffer cloning via IndexedDB: basic case
-html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-idb.any.js#worker	SharedArrayBuffer cloning via the IndexedDB: is interleaved correctly
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js	SharedArrayBuffer cloning via the Notifications API's data member: basic case
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js	SharedArrayBuffer cloning via the Notifications API's data member: is interleaved correctly
 html/infrastructure/safe-passing-of-structured-data/shared-array-buffers/serialization-via-notifications-api.any.js#worker	SharedArrayBuffer cloning via the Notifications API's data member: basic case
@@ -8110,7 +7981,6 @@ html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-load-even
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-load-event.html	In-viewport loading=lazy visibility:hidden iframe does not block the load event
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-link-click-fragment.html	Navigating iframe loading='lazy' before it is loaded: link click (fragment)
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-meta-refresh.optional.html	Navigating iframe loading='lazy' before it is loaded: meta refresh
-html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-navigation-navigate.html	Navigating iframe loading='lazy' before it is loaded: navigation.navigate
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-referrerpolicy-change.sub.html	Test that when a deferred iframe is fetched, it uses the `referrerpolicy` specified at parse-time
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-location-reload.html	Reloading iframe loading='lazy' before it is loaded: location.reload
 html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-navigation-reload.html	Reloading iframe loading='lazy' before it is loaded: navigation.reload
@@ -9610,6 +9480,107 @@ import-maps/csp/applied-to-target.sub.html	The URL before mapping violates CSP (
 import-maps/csp/hash-failure.html	Importmap should not be accepted due to wrong hash
 import-maps/csp/nonce-failure.html	Importmap should be rejected due to nonce
 import-maps/multiple-import-maps/resolution-consistency-in-module-tree-inline.html	Module tree that started to download before a new import map should still take it into account
+navigation-api/navigate-event/dangling-navigate-event-after-bfcache-restore.html	navigateerror should not fire when calling pushState after restoring from bfcache
+navigation-api/navigate-event/defer/tentative/defer-after-dispatch.html	event.deferPageSwap() throws if used after the dispatch phase
+navigation-api/navigate-event/defer/tentative/defer-cross-origin.html	*
+navigation-api/navigate-event/defer/tentative/defer-cross-origin.html	navigateEvent.deferPageSwap: deferring is not allowed for cross-origin navigations
+navigation-api/navigate-event/defer/tentative/defer-restore-callback-abort.html	   navigateEvent.deferPageSwap: deferring method should complete before   committing 
+navigation-api/navigate-event/defer/tentative/defer-restore-callback-abort.html	*
+navigation-api/navigate-event/defer/tentative/defer-same-document.html	   navigateEvent.deferPageSwap: deferring is not allowed for same-document navigations 
+navigation-api/navigate-event/defer/tentative/defer-same-document.html	*
+navigation-api/navigate-event/defer/tentative/defer-with-multiple-handlers-and-single-reject.html	   navigateEvent.deferPageSwap: rejecting a single handler resumes navigation and ignores   other handlers 
+navigation-api/navigate-event/defer/tentative/defer-with-multiple-handlers-and-single-reject.html	*
+navigation-api/navigate-event/defer/tentative/defer-with-multiple-handlers.html	   navigateEvent.deferPageSwap: multiple deferring methods should complete before   committing 
+navigation-api/navigate-event/defer/tentative/defer-with-single-handler-reject.html	navigateEvent.deferPageSwap: rejecting a handler does not stop navigation
+navigation-api/navigate-event/defer/tentative/defer-with-single-handler.html	navigateEvent.deferPageSwap: deferring method should complete before committing
+navigation-api/navigate-event/defer/tentative/restore-after-bfcache.html	entries() must contain the forward-history page after navigating back to a bfcached page
+navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	*
+navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	Navigation API intercept() focus reset should work if navigation was user-initiated
+navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	Navigation API intercept() focus reset shouldn't bypass focus-without-user-activation permissions policy
+navigation-api/navigate-event/intercept-handler-throws.html	event.intercept() should abort if the handler throws
+navigation-api/navigate-event/intercept-multiple-times-reject.html	event.intercept() is called multiple times and one of the promises rejects
+navigation-api/navigate-event/intercept-reject.html	event.intercept() should abort if the given promise rejects
+navigation-api/navigate-event/intercept-stops-ongoing-cross-document-navigation.html	*
+navigation-api/navigate-event/intercept-stops-ongoing-cross-document-navigation.html	navigate() whose navigate event is intercepted stops the cross-document navigation it replaces
+navigation-api/navigate-event/intercepted-navigation-after-bfcache-restore.html	An intercepted navigation that is ongoing when entering the BFCache should finish after restoring
+navigation-api/navigate-event/navigate-history-back-bfcache.html	navigate event should fire when traversing to a bfcache hit
+navigation-api/navigate-event/navigate-navigation-back-cross-document.html	navigate event for navigation.back() - cross-document
+navigation-api/navigate-event/replaceState-inside-back-handler-infinite.optional.html	*
+navigation-api/navigate-event/replaceState-inside-back-handler-infinite.optional.html	infinite replaceState inside a navigate event for navigation.back()
+navigation-api/navigate-event/signal-abort-window-stop-after-intercept.html	window.stop() cancels the navigate event's intercept() and signals event.signal
+navigation-api/navigate-event/sourceElement-shadow-tree.html	*
+navigation-api/navigate-event/sourceElement-shadow-tree.html	sourceElement for an <a> in a closed shadow root is the shadow host
+navigation-api/navigate-event/sourceElement-shadow-tree.html	sourceElement for an <a> in a open shadow root is the shadow host
+navigation-api/navigate-event/sourceElement-shadow-tree.html	sourceElement for an <svg:a> in a <use> shadow tree is the <use> element
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop&to=coop-coep	navigation.activation.from after same-origin coop to coop-coep and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop&to=coop-coep&cross-origin	navigation.activation.from after cross-origin coop to coop-coep and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop&to=none	navigation.activation.from after same-origin coop to none and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop&to=none&cross-origin	navigation.activation.from after cross-origin coop to none and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop-coep&to=coop	navigation.activation.from after same-origin coop-coep to coop and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop-coep&to=coop&cross-origin	navigation.activation.from after cross-origin coop-coep to coop and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop-coep&to=none	navigation.activation.from after same-origin coop-coep to none and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=coop-coep&to=none&cross-origin	navigation.activation.from after cross-origin coop-coep to none and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=none&to=coop	navigation.activation.from after same-origin none to coop and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=none&to=coop&cross-origin	navigation.activation.from after cross-origin none to coop and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=none&to=coop-coep	navigation.activation.from after same-origin none to coop-coep and back
+navigation-api/navigation-activation/activation-after-bfcache-coop-coep.https.html?from=none&to=coop-coep&cross-origin	navigation.activation.from after cross-origin none to coop-coep and back
+navigation-api/navigation-activation/activation-after-bfcache-cross-origin-clears-from.html	navigation.activation.from must be cleared on cross-origin bfcache restoration when it was previously non-null
+navigation-api/navigation-activation/activation-after-bfcache-cross-origin.html	navigation.activation must be updated when restored from bfcache
+navigation-api/navigation-activation/activation-after-bfcache.html	navigation.activation must be updated when restored from bfcache
+navigation-api/navigation-history-entry/entries-after-bfcache-in-iframe.html	entries() in an iframe must be updated after navigating back to a bfcached page
+navigation-api/navigation-history-entry/entries-after-bfcache.html	entries() must contain the forward-history page after navigating back to a bfcached page
+navigation-api/navigation-methods/navigate-same-document.html	navigate() navigates same-document and fires onnavigate (async)
+navigation-api/navigation-methods/navigate-same-document.html	navigate() navigates same-document and fires onnavigate (sync)
+navigation-api/navigation-methods/reload-service-worker-fetch-event.html	reload() appears as a reload to service worker fetch event handlers
+navigation-api/navigation-methods/return-value/back-beforeunload.html	back() inside onbeforeunload
+navigation-api/navigation-methods/return-value/forward-beforeunload.html	forward() inside onbeforeunload
+navigation-api/navigation-methods/return-value/navigate-beforeunload.html	navigate() inside onbeforeunload
+navigation-api/navigation-methods/return-value/navigate-rejection-order-beforeunload-unserializablestate.html	navigate() with an unserializable state inside onbeforeunload "DataCloneError", not "InvalidStateError"
+navigation-api/navigation-methods/return-value/navigate-rejection-order-invalidurl-beforeunload.html	navigate() with an invalid URL inside onbeforeunload throws "SyntaxError", not "InvalidStateError"
+navigation-api/navigation-methods/return-value/reload-beforeunload.html	reload() inside onbeforeunload
+navigation-api/navigation-methods/return-value/reload-rejection-order-beforeunload-unserializablestate.html	reload() with an unserializable state inside onbeforeunload throws "DataCloneError", not "InvalidStateError"
+navigation-api/navigation-methods/return-value/traverseTo-beforeunload.html	traverseTo() inside onbeforeunload
+navigation-api/navigation-methods/traverseTo-detach-between-navigate-and-navigatesuccess.html	Detach a window between when a traverseTo() fires navigate and navigatesuccess
+navigation-api/ordering-and-transition/anchor-download.html	<a download> fires navigate and navigateerror, but not navigatesuccess, when not intercepted by intercept()
+navigation-api/ordering-and-transition/back-cross-document-event-order-with-pagehide.html	back() event ordering for cross-document traversal
+navigation-api/ordering-and-transition/back-cross-document-event-order.html	back() event ordering for cross-document traversal
+navigation-api/ordering-and-transition/currententrychange-before-popstate-intercept.html	currententrychange fires before popstate for navigation.back() and navigation.forward()
+navigation-api/ordering-and-transition/navigate-cross-document-event-order-with-pagehide.html	navigate() event ordering for cross-document navigation
+navigation-api/ordering-and-transition/navigate-cross-document-event-order.html	navigate() event ordering for cross-document navigation
+navigation-api/per-entry-events/dispose-after-bfcache.html	entries() must contain the forward-history page after navigating back to a bfcached page
+navigation-api/per-entry-events/dispose-for-full-session-history.tentative.html	*
+navigation-api/per-entry-events/dispose-for-full-session-history.tentative.html	Dispose should fire when an entry is removed from session history due to too many entries
+navigation-api/scroll-behavior/after-transition-basic.html	scroll: after-transition should scroll when back completes
+navigation-api/scroll-behavior/after-transition-change-history-scroll-restoration-during-promise.html	scroll: after-transition should ignore history.scrollRestoration even if it changes in the middle of the navigation
+navigation-api/scroll-behavior/after-transition-explicit-scroll.html	scroll: scroll() should preempt after-transition
+navigation-api/scroll-behavior/after-transition-intercept-handler-modifies.html	scroll: state should be saved before intercept handlers run
+navigation-api/scroll-behavior/after-transition-push.html	scroll: after-transition should work on a push navigation
+navigation-api/scroll-behavior/after-transition-reject.html	scroll: after-transition should not scroll when the intercept() handler rejects
+navigation-api/scroll-behavior/after-transition-reload-after-traverse.html	scroll: after-transition on a reload of a traversed-to fragment entry scrolls to the fragment
+navigation-api/scroll-behavior/after-transition-reload-no-fragment.html	scroll: after-transition on a reload without a fragment scrolls to the beginning of the document
+navigation-api/scroll-behavior/after-transition-reload-no-scroll-anchoring.html	scroll: after-transition should work on a reload navigation
+navigation-api/scroll-behavior/after-transition-reload.html	scroll: after-transition should work on a reload navigation
+navigation-api/scroll-behavior/after-transition-replace.html	scroll: after-transition should work on a replace navigation
+navigation-api/scroll-behavior/after-transition-skips-restore-when-scrolled.html	scroll: after-transition should not restore scroll if the document was scrolled during the navigation
+navigation-api/scroll-behavior/after-transition-timing.html	scroll: after-transition should scroll when back completes, just before navigatesuccess
+navigation-api/scroll-behavior/after-transition-traverse-no-fragment.html	scroll: after-transition on a traverse to an entry without a fragment restores the scroll position
+navigation-api/scroll-behavior/after-transition-traverse-to-fragment.html	scroll: after-transition on a traverse to an entry with a fragment restores the scroll position
+navigation-api/scroll-behavior/manual-basic.html	scroll: manual should prevent auto scroll on back.
+navigation-api/scroll-behavior/manual-immediate-scroll.html	scroll: scroll() should not work inside a navigate event handler
+navigation-api/scroll-behavior/manual-scroll-after-dispatch.html	scroll: scroll() should work after a navigate event dispatch
+navigation-api/scroll-behavior/manual-scroll-after-resolve.html	scroll: scroll() should throw after a navigation finished promise fulfills
+navigation-api/scroll-behavior/manual-scroll-clears-target-when-fragment-does-not-exist.html	scroll: scroll() should clear the CSS :target element when the fragment does not exist
+navigation-api/scroll-behavior/manual-scroll-clears-target-when-no-fragment.html	scroll: scroll() should clear the CSS :target element when the destination url contains no fragment
+navigation-api/scroll-behavior/manual-scroll-fragment-does-not-exist.html	scroll: scroll() should scroll to beginning of document when the fragment does not exist
+navigation-api/scroll-behavior/manual-scroll-in-precommit-handler.html	scroll: scroll() in precommitHandler throws
+navigation-api/scroll-behavior/manual-scroll-push.html	scroll: scroll() should work on a push navigation
+navigation-api/scroll-behavior/manual-scroll-reload-no-scroll-anchoring.html	scroll: scroll() should work on a reload navigation
+navigation-api/scroll-behavior/manual-scroll-reload.html	scroll: scroll() should work on a reload navigation
+navigation-api/scroll-behavior/manual-scroll-repeated.html	scroll: scroll() should throw if called a second time
+navigation-api/scroll-behavior/manual-scroll-replace.html	scroll: scroll() should work on a replace navigation
+navigation-api/scroll-behavior/manual-scroll-resets-when-no-fragment.html	scroll: scroll() should reset scroll position when the destination url contains no fragment
+navigation-api/updateCurrentEntry-method/reentrancy-on-serialize.html	 
+navigation-api/updateCurrentEntry-method/reentrancy-on-serialize.html	*
 navigation-timing/idlharness.window.js	Partial interface AudioWorkletGlobalScope: original interface defined
 navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: attribute confidence
 navigation-timing/idlharness.window.js	PerformanceNavigationTiming interface: default toJSON operation on performance.getEntriesByType("navigation")[0]

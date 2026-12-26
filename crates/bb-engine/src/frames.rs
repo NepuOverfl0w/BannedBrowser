@@ -46,6 +46,8 @@ pub struct LinkHit {
     pub frame_path: Vec<usize>,
     /// A form POST's body (form submissions navigate like links).
     pub post: Option<crate::PostBody>,
+    /// The link or form it comes from, for the page's `navigate` event.
+    pub source: crate::forms::NavSource,
 }
 
 /// What following a link did.
@@ -596,7 +598,8 @@ impl Page {
             .unwrap_or("")
             .trim()
             .to_string();
-        Some(LinkHit { url, target, frame_path: Vec::new(), post: None })
+        let source = crate::forms::NavSource { element: Some(el), entries: None };
+        Some(LinkHit { url, target, frame_path: Vec::new(), post: None, source })
     }
 
     /// The page of the frame at `path` (this one's, for an empty path).
@@ -685,11 +688,66 @@ impl Page {
         if script {
             return self.run_script_url(&source, &path, req.url);
         }
+        if !self.page_lets_navigate(&source, &path, &req, hit.source) {
+            return LinkDisposition::Script;
+        }
         if path.is_empty() {
             return LinkDisposition::Top(crate::NavRequest { sandbox: self.config.sandbox, ..req });
         }
         self.navigate_frame_request(client, &path, &req);
         LinkDisposition::Frame
+    }
+
+    /// The part of a navigation that the user started in the document at `source` which the
+    /// scripts of the page at `target` have a say in: a link to a fragment stays in the
+    /// document, and a `navigate` event's listener may cancel or handle any (HTML §7.4.2.2).
+    /// Returns whether the page is still to be loaded.
+    fn page_lets_navigate(
+        &mut self,
+        source: &[usize],
+        target: &[usize],
+        req: &crate::NavRequest,
+        by: crate::forms::NavSource,
+    ) -> bool {
+        use bb_webapi::navigation::UserNavigation;
+        let host = |path: &[usize]| self.page_at(path).and_then(Page::page_host);
+        let (Some(from), Some(to), true) = (host(source), host(target), self.script.is_some()) else {
+            return true;
+        };
+        let mut outcome = UserNavigation::Continue;
+        self.with_window(|w| outcome = w.user_navigates(&from, &to, &req.url, req.post.is_some(), by));
+        match outcome {
+            UserNavigation::Continue => return true,
+            UserNavigation::Fragment => self.scroll_to_fragment(target),
+            UserNavigation::Handled => {}
+        }
+        self.run_scripts();
+        false
+    }
+
+    /// Bring what the fragment of the URL of the page at `path` names into view (HTML §7.4.6.3
+    /// "scroll to the fragment").
+    fn scroll_to_fragment(&mut self, path: &[usize]) {
+        if let Some((&i, rest)) = path.split_first() {
+            if let Some(f) = self.frames.get_mut(i) {
+                f.page.scroll_to_fragment(rest);
+                self.scroll_focused_frame(i);
+            }
+            return;
+        }
+        let Some(fragment) = self.page_host().and_then(|h| h.url.borrow().fragment().map(str::to_string))
+        else {
+            return;
+        };
+        self.focus_scroll = match bb_webapi::render_blocking::indicated(&self.doc, &fragment) {
+            Some(n) => {
+                bb_layout::node_rects(&self.layout, &self.doc, n).into_iter().reduce(|a, b| a.union(&b))
+            }
+            None if fragment.is_empty() || fragment.eq_ignore_ascii_case("top") => {
+                Some(Rect::new(0.0, 0.0, 1.0, 1.0))
+            }
+            None => None,
+        };
     }
 
     /// Navigate the frame at `target` (or the page itself) to `javascript:` URL `url`, which the

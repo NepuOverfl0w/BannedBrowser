@@ -304,6 +304,24 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ("elapsedTime", 'd', Value::Number(0.0)),
             ("pseudoElement", 's', js("")),
         ],
+        // HTML §7.2.6.10.1 NavigateEventInit.
+        C::NavigateEvent => vec![
+            ("canIntercept", 'b', Value::Bool(false)),
+            ("destination", 'I', Value::Undefined),
+            ("downloadRequest", 'S', Value::Null),
+            ("formData", 'i', Value::Null),
+            ("hasUAVisualTransition", 'b', Value::Bool(false)),
+            ("hashChange", 'b', Value::Bool(false)),
+            ("info", 'a', Value::Undefined),
+            ("navigationType", 'y', js("push")),
+            ("signal", 'I', Value::Undefined),
+            ("sourceElement", 'E', Value::Null),
+            ("userInitiated", 'b', Value::Bool(false)),
+        ],
+        // HTML §7.2.7.1 NavigationCurrentEntryChangeEventInit.
+        C::NavigationCurrentEntryChangeEvent => {
+            vec![("from", 'I', Value::Undefined), ("navigationType", 'Y', Value::Null)]
+        }
         C::ToggleEvent => {
             vec![("newState", 's', js("")), ("oldState", 's', js("")), ("source", 'E', Value::Null)]
         }
@@ -431,7 +449,30 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 }
                 v
             }
+            // A member of an interface type: required (I), or nullable (i).
+            ('i', Value::Undefined | Value::Null) => Value::Null,
+            ('I' | 'i', _) => {
+                let interface = match name {
+                    "destination" => C::NavigationDestination,
+                    "signal" => C::AbortSignal,
+                    "from" => C::NavigationHistoryEntry,
+                    _ => C::FormData,
+                };
+                if !vm.host_data(&v).is_some_and(|(k, _)| class::implements(k, interface)) {
+                    return vm.type_error(&format!("{name} must be a {}", class::name(interface)));
+                }
+                v
+            }
             (_, Value::Undefined) => def,
+            // HTML §7.2.6 NavigationType (Y: nullable).
+            ('Y', Value::Null) => Value::Null,
+            ('y' | 'Y', _) => {
+                let kind = rstr(vm, &v)?;
+                if !matches!(kind.as_str(), "push" | "replace" | "reload" | "traverse") {
+                    return vm.type_error(&format!("'{kind}' is not a NavigationType"));
+                }
+                js(&kind)
+            }
             ('b', _) => Value::Bool(vm.to_boolean(&v)),
             ('l', _) => Value::Number(vm.to_int32(&v)? as f64),
             // WebIDL unsigned short: ToUint16.
@@ -743,6 +784,25 @@ fn cancel(vm: &mut Vm, o: ObjRef) {
     if f & CANCELABLE != 0 && f & IN_PASSIVE == 0 {
         set_flags(vm, o, f | CANCELED);
     }
+}
+
+/// Set the canceled flag of event `o` if it is being dispatched, though it may not be
+/// cancelable (HTML §7.2.6.8 "abort the ongoing navigation").
+pub fn cancel_dispatched(vm: &mut Vm, o: ObjRef) {
+    if is_dispatching(vm, o) {
+        flag_on(vm, o, CANCELED, true);
+    }
+}
+
+/// Give ErrorEvent `e` the error information of `err` (HTML §8.1.4.6 "extract error
+/// information").
+pub fn set_error(vm: &mut Vm, h: &Host, e: ObjRef, err: &Value) {
+    let msg = vm.describe(err);
+    set_field(vm, e, "message", js(&format!("Uncaught {msg}")));
+    set_field(vm, e, "filename", js(&h.url.borrow().href()));
+    set_field(vm, e, "lineno", Value::Number(0.0));
+    set_field(vm, e, "colno", Value::Number(0.0));
+    set_field(vm, e, "error", err.clone());
 }
 
 /// A subclass field getter (its name and default in the callee's slots).
@@ -1471,7 +1531,7 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
                 crate::activation::canceled(vm, h, t, &saved)?;
             } else {
                 let origin = node_of(vm, &target);
-                crate::activation::activate(vm, h, t, &saved, origin)?;
+                crate::activation::activate(vm, h, t, &saved, origin, is_trusted(vm, e))?;
             }
         }
         return Ok(f & CANCELED == 0);
@@ -2304,11 +2364,7 @@ pub fn report_exception(vm: &mut Vm, err: Value) {
     let mut handled = false;
     if let Some(w) = h.window.get().filter(|_| !nested) {
         let e = new_event(vm, &h, C::ErrorEvent, None, "error", INITIALIZED | TRUSTED | CANCELABLE);
-        set_field(vm, e, "message", js(&format!("Uncaught {msg}")));
-        set_field(vm, e, "filename", js(&h.url.borrow().href()));
-        set_field(vm, e, "lineno", Value::Number(0.0));
-        set_field(vm, e, "colno", Value::Number(0.0));
-        set_field(vm, e, "error", err);
+        set_error(vm, &h, e, &err);
         handled = matches!(dispatch(vm, &h, e, Value::Object(w)), Ok(false));
     }
     if !nested {

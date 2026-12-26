@@ -104,11 +104,13 @@ pub struct HistoryEntry {
     pub in_page: bool,
     /// See `NavRequest::sandbox`.
     pub sandbox: u32,
+    /// Where the page was scrolled when it went on to another entry.
+    pub scroll_y: f32,
 }
 
 impl HistoryEntry {
     pub fn new(url: Url) -> Self {
-        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false, sandbox: 0 }
+        HistoryEntry { url, frames: Vec::new(), post: None, in_page: false, sandbox: 0, scroll_y: 0.0 }
     }
 
     /// The entry of navigation `req`.
@@ -143,6 +145,8 @@ pub enum TabEvent {
         url: Url,
         push: bool,
     },
+    /// The page has gone to the entry of `TabCmd::Traverse`, and doesn't keep its scroll position.
+    Traversed,
     Favicon(bb_paint::ImageData),
     Frame(Frame),
     Hover {
@@ -188,8 +192,12 @@ pub enum TabEvent {
 pub type Notify = Box<dyn Fn(u64, TabEvent) + Send>;
 
 fn loaded_event(p: &Page) -> TabEvent {
+    loaded_event_at(p, &p.url)
+}
+
+fn loaded_event_at(p: &Page, url: &Url) -> TabEvent {
     TabEvent::Loaded {
-        url: p.url.clone(),
+        url: url.clone(),
         title: p.title.clone(),
         content_height: p.content_height(),
         secure: p.secure,
@@ -349,6 +357,10 @@ fn after_script_event(
     last_render: &Option<(f32, f32, f32, f32, bool)>,
     render: RenderFn,
 ) {
+    // Before what scrolls the page: its current entry keeps the position it had.
+    for (url, push) in p.take_script_history() {
+        notify(id, TabEvent::HistoryChanged { url, push });
+    }
     let focus = p.focused();
     notify(id, TabEvent::Focus { kind: focus.map(|f| f.0), rect: p.focus_scroll.take() });
     if std::mem::take(&mut p.script_title_changed) {
@@ -356,9 +368,6 @@ fn after_script_event(
     }
     if std::mem::take(&mut p.script_repaint) {
         rerender(id, notify, p, last_render, render);
-    }
-    for (url, push) in p.take_script_history() {
-        notify(id, TabEvent::HistoryChanged { url, push });
     }
     for u in p.take_script_popups() {
         notify(id, TabEvent::Clicked { link: Some(u), open: LinkOpen::ForegroundTab });
@@ -458,6 +467,7 @@ fn apply_outcome(
             target: s.target,
             frame_path: path,
             post: s.request.post,
+            source: s.source,
         })
         .or(out.follow);
     if let Some(hit) = hit {
@@ -533,7 +543,8 @@ fn handle(
                 }
             };
             p.set_window_focus(*window_focus);
-            notify(id, loaded_event(&p));
+            // (Where its scripts went from there while it loaded follows with their other changes.)
+            notify(id, loaded_event_at(&p, &p.loaded_url));
             if let Some(f) = render(&mut p, (vw, vh), scale, 0.0, dark) {
                 notify(id, TabEvent::Frame(f));
             }
@@ -695,6 +706,9 @@ fn handle(
             let Some(p) = page.as_mut() else { return };
             p.traverse_history(delta);
             run_page_scripts(id, notify, p, last_render, render);
+            if p.restores_scroll() {
+                notify(id, TabEvent::Traversed);
+            }
         }
         TabCmd::FindClose => {
             let Some(p) = page.as_mut() else { return };

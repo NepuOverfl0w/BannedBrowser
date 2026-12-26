@@ -55,7 +55,7 @@ pub(crate) fn superseded(target: &Host) -> bool {
     let nav = target.frames.borrow().nav.clone();
     let submitted = frames::family(target).iter().any(|w| {
         w.tasks.borrow().iter().any(|t| {
-            matches!(t, Task::Submit(_, planned, _) if planned.upgrade().is_some_and(|p| Rc::ptr_eq(&p, &nav)))
+            matches!(t, Task::Submit(_, planned, ..) if planned.upgrade().is_some_and(|p| Rc::ptr_eq(&p, &nav)))
         })
     });
     submitted

@@ -12,6 +12,7 @@ use bb_dom::{InputType, NodeId};
 use bb_js::{JsResult, Vm};
 
 use crate::host::*;
+use crate::navigation::Initiation;
 
 /// What legacy-pre-activation changed, to undo if the click is canceled.
 pub enum Saved {
@@ -120,13 +121,20 @@ fn interactive(d: &bb_dom::Document, n: NodeId) -> bool {
 }
 
 /// Activation behavior of `t` for an event whose target was `origin`.
-pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option<NodeRef>) -> JsResult<()> {
+pub fn activate(
+    vm: &mut Vm,
+    h: &Host,
+    t: NodeRef,
+    saved: &Saved,
+    origin: Option<NodeRef>,
+    trusted: bool,
+) -> JsResult<()> {
     enum What {
         Changed,
         Submit(NodeId),
         Reset(NodeId),
-        /// Its target, its link types and whether it has a `download` attribute.
-        Link(String, String, bool),
+        /// Its target, its link types and its `download` attribute.
+        Link(String, String, Option<String>),
         Label,
         Summary(NodeId),
         Nothing,
@@ -163,7 +171,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
                 What::Link(
                     d.attr(n, "target").or_else(base).unwrap_or("").to_string(),
                     d.attr(n, "rel").unwrap_or("").to_string(),
-                    d.attr(n, "download").is_some(),
+                    d.attr(n, "download").map(str::to_string),
                 )
             }
             // HTML §4.10.4: for events targeted at interactive content descendants of the
@@ -197,7 +205,7 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
             // HTML §4.10.21.3 "submit" from a submitter: the submit event, then the embedder
             // submits (only the window's document submits).
             if t.doc == h.main() {
-                crate::forms::request_submit(vm, h, t.with(form), Some(t))?;
+                crate::forms::request_submit(vm, h, t.with(form), Some(t), trusted)?;
             }
         }
         What::Reset(form) => {
@@ -210,14 +218,16 @@ pub fn activate(vm: &mut Vm, h: &Host, t: NodeRef, saved: &Saved, origin: Option
             // TODO(HTML §4.6.5): "download the hyperlink"; it is followed like any other,
             // unless the sandboxed downloads browsing context flag stops the download.
             let window = crate::frames::doc_window(h, t.doc);
-            if download && window.as_ref().is_some_and(|w| crate::sandbox::has(w, crate::sandbox::DOWNLOADS))
+            if download.is_some()
+                && window.as_ref().is_some_and(|w| crate::sandbox::has(w, crate::sandbox::DOWNLOADS))
             {
                 h.console.borrow_mut().push("the sandbox blocked a download".into());
                 return Ok(());
             }
             if let Some(w) = window {
                 if let Some(u) = crate::html::link_url(vm, h, t)?.0 {
-                    crate::auxiliary::follow_hyperlink(vm, &w, u, &target, &rel);
+                    let by = Initiation { download, ..Initiation::by_element(t, trusted) };
+                    crate::auxiliary::follow_hyperlink(vm, &w, u, &target, &rel, by);
                 }
             }
         }

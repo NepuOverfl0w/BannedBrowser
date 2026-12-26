@@ -327,7 +327,7 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
             if !crate::sandbox::Source::of(&source).may_navigate(&w) {
                 return crate::sandbox::refuse_navigation(vm);
             }
-            frames::navigate(vm, &source, &w, u);
+            frames::navigate_with(vm, &source, &w, u, false);
         }
         return if noopener { Ok(Value::Null) } else { frames::proxy_for(vm, &here, &w) };
     }
@@ -350,10 +350,17 @@ fn choose(source: &Rc<Host>, target: &str) -> Chosen {
 
 /// HTML §4.6.4 "follow the hyperlink" to `url` in the window of `source` that `target` names,
 /// or in a new one. `rel`: the link's link types.
-pub(crate) fn follow_hyperlink(vm: &mut Vm, source: &Rc<Host>, url: Url, target: &str, rel: &str) {
+pub(crate) fn follow_hyperlink(
+    vm: &mut Vm,
+    source: &Rc<Host>,
+    url: Url,
+    target: &str,
+    rel: &str,
+    by: crate::navigation::Initiation,
+) {
     if matches!(choose(source, target), Chosen::Existing(_)) {
         if let Some(w) = frames::existing_target(source, target) {
-            frames::navigate(vm, source, &w, url);
+            frames::navigate_by(vm, source, &w, url, None, by);
         }
         return;
     }
@@ -408,7 +415,7 @@ fn open_new(
     let name = if target.eq_ignore_ascii_case("_blank") { "" } else { target };
     let w = create(vm, source, name, noopener, features)?;
     if let Some(u) = url.as_ref().filter(|u| frames::matches_blank(u)) {
-        crate::history::initial_url(&w, u.clone());
+        crate::history::opened_at(vm, &w, u.clone());
     } else if let Some(u) = url {
         let mut t = frames::navigation_target(vm, source, u);
         if let NavTarget::Request(r) = &mut t {
@@ -458,7 +465,7 @@ fn create(
         w.inherited_base.borrow_mut().insert(w.main(), base);
         w.set_misc_str("document.referrer", &source.url.borrow().href());
     }
-    crate::history::document_shown(&w, crate::history::Handling::Push);
+    crate::history::document_shown(vm, &w, None, crate::history::Handling::Push);
     w.set_misc_str("window.name", name);
     let popups = source.frames.borrow().popups.clone();
     popups.borrow_mut().push(w.clone());
@@ -501,6 +508,7 @@ pub fn navigate_now(
     if h.frames.borrow().destroyed || nav.closing.get() {
         return Ok(());
     }
+    crate::navigation::leaving(h);
     let has_opener = nav.opener.borrow().upgrade().is_some();
     // HTML §7.4.6.1 "unload a document" (the initial about:blank's window may be taken over).
     if !h.frames.borrow().initial_blank {
@@ -527,7 +535,7 @@ pub fn navigate_now(
             *p = w.clone();
         }
     }
-    crate::history::document_shown(&w, crate::history::handling_for(h, handling));
+    crate::history::document_shown(vm, &w, Some(h), handling);
     frames::carry_over(vm, h, &w);
     frames::destroy(vm, h);
     frames::show_document(vm, &w, &content_type.to_ascii_lowercase(), body, None);

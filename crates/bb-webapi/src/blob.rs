@@ -767,6 +767,22 @@ pub fn new_form_data(vm: &mut Vm, h: &Host, list: Vec<(String, Value)>, proto: O
     o
 }
 
+/// The value of a FormData entry: a string, or a File.
+fn entry_value(vm: &mut Vm, h: &Host, v: bb_dom::form_data::EntryValue) -> Value {
+    match v {
+        bb_dom::form_data::EntryValue::Text(t) => js(&t),
+        bb_dom::form_data::EntryValue::File { name, content_type, bytes } => {
+            Value::Object(new_blob(vm, h, bytes, &content_type, Some((&name, 0.0)), None))
+        }
+    }
+}
+
+/// A FormData object with the entries of a form's submission.
+pub fn form_data_of(vm: &mut Vm, h: &Host, entries: Vec<(String, bb_dom::form_data::EntryValue)>) -> ObjRef {
+    let list = entries.into_iter().map(|(name, v)| (name, entry_value(vm, h, v))).collect();
+    new_form_data(vm, h, list, None)
+}
+
 /// XHR §5 "create an entry": a string, or a File (a Blob becomes a File named "blob"; a
 /// filename names a new File).
 fn create_entry(vm: &mut Vm, h: &Host, value: &Value, filename: Option<String>) -> JsResult<Value> {
@@ -882,13 +898,7 @@ fn construct_entries(
                 crate::file_list::at(vm, list, file_index as u32)
                     .ok_or_else(|| vm.error(bb_js::vm::ErrorKind::Type, "selected file is missing"))?
             } else {
-                match v {
-                    bb_dom::form_data::EntryValue::Text(t) => js(&t),
-                    bb_dom::form_data::EntryValue::File { name: fname, content_type, bytes } => {
-                        let fname = if fname.is_empty() { String::new() } else { fname };
-                        Value::Object(new_blob(vm, h, bytes, &content_type, Some((&fname, 0.0)), None))
-                    }
-                }
+                entry_value(vm, h, v)
             };
             list.push((name, value));
         }

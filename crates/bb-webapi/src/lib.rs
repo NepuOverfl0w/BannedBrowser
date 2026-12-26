@@ -58,6 +58,7 @@ pub mod media_query;
 mod message_signatures;
 mod multipart;
 pub mod mutation;
+pub mod navigation;
 pub mod navigator;
 pub mod net;
 pub mod nonce;
@@ -222,7 +223,7 @@ impl Window {
         vm.window_proxy_target = Some(frames::proxy_target);
         if scope == class::Scope::Window {
             frames::attach_proxy(&mut vm, &host);
-            history::document_shown(&host, history::Handling::Push);
+            history::document_shown(&mut vm, &host, None, history::Handling::Push);
         }
         class::install_scope(&mut vm, &host, scope);
         Window { vm, host }
@@ -238,6 +239,7 @@ impl Window {
         if let Some(f) = &fetch {
             self.host.time_offset.set(f.start - self.host.embedder.time_origin_ms());
         }
+        navigation::page_activated(&self.host, kind);
         let mut p = self.host.perf.borrow_mut();
         p.nav.fetch = fetch;
         p.nav.kind = kind;
@@ -578,6 +580,36 @@ impl Window {
         out
     }
 
+    /// The user follows a link or submits a form of window `source` (`by`: which) that navigates
+    /// window `target` to `url`; `post`: with a POST request. The page may handle it itself
+    /// (HTML §7.4.2.2 "navigate").
+    pub fn user_navigates(
+        &mut self,
+        source: &Rc<Host>,
+        target: &Rc<Host>,
+        url: &bb_url::Url,
+        post: bool,
+        by: form_submission::NavSource,
+    ) -> navigation::UserNavigation {
+        let element = by.element.map(|id| NodeRef { doc: source.main(), id });
+        let download = element.and_then(|n| {
+            let docs = source.docs.try_borrow().ok()?;
+            let d = docs.get(n.doc as usize)?;
+            html::is_hyperlink(d, n.id).then(|| d.attr(n.id, "download").map(str::to_string))?
+        });
+        let by = navigation::Initiation {
+            involvement: navigation::UserInvolvement::Activation,
+            element,
+            form: by.entries,
+            download,
+            ..Default::default()
+        };
+        self.begin_task();
+        let outcome = frames::user_navigates(&mut self.vm, source, target, url, post, by);
+        self.end_task(Ok(()));
+        outcome
+    }
+
     /// A focus change scripts made (`focus()`, `blur()`, the focused element removed): the
     /// element now focused (None: the viewport), once.
     pub fn take_focus_request(&self) -> Option<focus::FocusRequest> {
@@ -723,7 +755,7 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
         let to = h.pending_navigation.borrow_mut().take();
         if let Some((url, replace)) = to {
             if let Ok(url) = bb_url::Url::parse(&url) {
-                frames::navigate_with(vm, h, h, url, replace, false);
+                frames::navigate_with(vm, h, h, url, replace);
             }
         }
     }
@@ -746,7 +778,17 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             break;
         }
         budget -= 1;
-        let task = h.tasks.borrow_mut().pop_front();
+        let task = {
+            let mut tasks = h.tasks.borrow_mut();
+            // The hashchange event of one traversal comes before the next one.
+            let hash_change = match tasks.front() {
+                Some(host::Task::Traverse(..)) => {
+                    tasks.iter().position(|t| matches!(t, host::Task::HashChange(..)))
+                }
+                _ => None,
+            };
+            tasks.remove(hash_change.unwrap_or(0))
+        };
         let Some(task) = task else { break };
         if matches!(task, host::Task::Navigate(..) | host::Task::NavigateTop(..)) {
             if navigated {
@@ -754,6 +796,12 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
                 break;
             }
             navigated = true;
+        }
+        // A traversal takes a moment too: what the tasks before it told other windows arrives
+        // first.
+        if ran && matches!(task, host::Task::Traverse(..)) {
+            h.tasks.borrow_mut().push_front(task);
+            break;
         }
         ran = true;
         begin_task(vm);
@@ -778,8 +826,8 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Navigate(container, target, how, flags) => {
                 frames::navigate_now(vm, h, container, target, how, flags)
             }
-            host::Task::Submit(form, target, submission) => {
-                frames::submit_now(vm, h, form, target, submission)
+            host::Task::Submit(form, target, submission, by) => {
+                frames::submit_now(vm, h, form, target, submission, *by)
             }
             host::Task::Toggle(n, seq) => details::run_toggle(vm, h, n, seq),
             host::Task::PopoverToggle(n, seq) => popover::run_toggle(vm, h, n, seq),
@@ -788,7 +836,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Select(n) => forms::run_select(vm, h, n),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
-            host::Task::Traverse(delta, source) => history::traverse_now(vm, h, delta, source),
+            host::Task::Traverse(jump, source) => history::traverse_now(vm, h, jump, source),
             host::Task::Storage(change) => storage::fire(vm, h, *change),
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
             host::Task::Parser => {

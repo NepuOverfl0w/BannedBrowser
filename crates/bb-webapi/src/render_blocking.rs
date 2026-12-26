@@ -178,7 +178,7 @@ fn document_base(h: &Host, d: &Document) -> bb_url::Url {
 
 /// HTML §7.4.6.3 "select the indicated part": the element a fragment names, by its id, then
 /// (for an `a` element) its name; the fragment as it is, then percent-decoded.
-fn indicated(d: &Document, fragment: &str) -> Option<NodeId> {
+pub fn indicated(d: &Document, fragment: &str) -> Option<NodeId> {
     let named = |name: &str| {
         d.descendants(Document::ROOT).find(|&n| d.attr(n, "id") == Some(name)).or_else(|| {
             d.descendants(Document::ROOT).find(|&n| d.is_html(n, "a") && d.attr(n, "name") == Some(name))

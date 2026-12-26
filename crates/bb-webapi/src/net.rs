@@ -3445,7 +3445,7 @@ pub fn start_script(vm: &mut Vm, h: &Host, url: Url, s: NodeRef, cors: Option<&s
 
 // ---- AbortController / AbortSignal (DOM §3.1–3.2) ----
 
-fn new_signal(vm: &mut Vm, h: &Host) -> ObjRef {
+pub(crate) fn new_signal(vm: &mut Vm, h: &Host) -> ObjRef {
     new_obj(vm, h, C::AbortSignal, None, vec![Value::Bool(false), Value::Undefined])
 }
 

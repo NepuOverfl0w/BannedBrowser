@@ -99,6 +99,7 @@ const DIRS: &[&str] = &[
     "html/semantics/embedded-content/the-iframe-element",
     "content-security-policy/sandbox",
     "html/browsers/origin/relaxing-the-same-origin-restriction",
+    "navigation-api",
     "html/browsers/origin/inheritance",
     "html/semantics/embedded-content/the-frame-element",
 ];

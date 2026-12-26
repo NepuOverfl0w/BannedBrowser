@@ -84,6 +84,7 @@ fn targeted_links_navigate_frames() {
         target: String::new(),
         frame_path: vec![1],
         post: None,
+        source: Default::default(),
     });
     h.target = "_blank".into();
     assert!(matches!(p.follow_link(&client, h.clone()), LinkDisposition::NewTab(_)));
@@ -321,4 +322,53 @@ fn a_javascript_links_document_keeps_the_sandbox() {
     let hit = p.link_hit_at(5.0, 8.0).expect("the frame's link");
     assert_eq!(p.follow_link(&new_client(Vec::new()), hit), LinkDisposition::Script);
     assert_eq!(titles(&p), ["nullnull"]);
+}
+
+#[test]
+fn clicked_links_go_through_the_pages_navigate_event() {
+    let client = new_client(Vec::new());
+    let page = |href: &str| {
+        let html = format!(
+            "<!doctype html><title>T</title><body style='margin:0'><a href='{href}'>link link</a>\
+             <div style='height: 2000px'></div><p id=far>far</p><script>\
+             navigation.onnavigate = e => {{ document.title += e.userInitiated + e.sourceElement.localName;\
+               if (e.destination.url.endsWith('app')) e.intercept(); }}</script>"
+        );
+        page_of(&html, true)
+    };
+    let click = |p: &mut Page| {
+        assert!(p.script_click(5.0, 8.0));
+        let hit = p.link_hit_at(5.0, 8.0).expect("the link");
+        p.follow_link(&client, hit)
+    };
+    // One the page doesn't handle is the tab's to load.
+    let mut p = page("next.html");
+    assert!(matches!(click(&mut p), LinkDisposition::Top(r) if r.url.pathname() == "/dir/next.html"));
+    assert_eq!(p.title, "Ttruea");
+    assert!(p.take_script_history().is_empty());
+    // One it handles only changes the URL.
+    let mut p = page("app");
+    assert_eq!(click(&mut p), LinkDisposition::Script);
+    let changes: Vec<_> = p.take_script_history().into_iter().map(|(u, push)| (u.href(), push)).collect();
+    assert_eq!(changes, [("https://example.test/dir/app".to_string(), true)]);
+    assert!(p.take_script_navigation().is_none());
+    // A fragment is a place in the page, which comes into view.
+    let mut p = page("#far");
+    assert_eq!(click(&mut p), LinkDisposition::Script);
+    assert_eq!(p.take_script_history().len(), 1);
+    assert!(p.focus_scroll.take().is_some_and(|r| r.y > 1900.0));
+}
+
+#[test]
+fn links_follow_the_url_that_scripts_gave_the_page() {
+    let client = new_client(Vec::new());
+    let html = "<!doctype html><body style='margin:0'><a href='next.html'>link link</a>\
+        <script>history.pushState(null, '', '/other/place')</script>";
+    let mut p = page_of(html, true);
+    assert_eq!(p.url.pathname(), "/other/place");
+    assert_eq!(p.loaded_url.pathname(), "/dir/page.html");
+    let hit = p.link_hit_at(5.0, 8.0).expect("the link");
+    assert!(
+        matches!(p.follow_link(&client, hit), LinkDisposition::Top(r) if r.url.pathname() == "/other/next.html")
+    );
 }

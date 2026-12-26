@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `navigation-api/`; `bb-webapi`'s `navigation` test and `bb-engine`'s `frames`
+  test cover entries, handled, canceled and aborted navigations, frames, and clicked links;
+  `tests/gui/navigation.sh` covers clicks, Back and Forward in a page that handles them.
 - `bb-webapi`'s `history` test, `bb-engine`'s `forms` test and `tests/gui/refresh.sh` cover
   which navigations replace a session history entry, and the page transition events.
 - WPT now covers all of `html/browsers/browsing-the-web/navigating-across-documents/`,
@@ -160,6 +163,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The Navigation API (HTML §7.2.6): `window.navigation` with its entries, `navigate()`,
+  `reload()`, `traverseTo()`, `back()` and `forward()`, transitions and activation, and the
+  `navigate` event, which lets a page cancel a navigation or handle it itself with
+  `intercept()` (and precommit handlers, which can redirect it). Links the user clicks and
+  forms the user submits go through it too, in the tab and in frames.
+- Clicking a link to a place in the same page brings that place into view and adds a history
+  entry, instead of loading the page again (while scripts are on). Back and Forward between
+  the entries of one page return to where it was scrolled, unless the page sets
+  `history.scrollRestoration` to `"manual"`.
 - The `pageshow` event, after a page's or a frame's `load`. `pagehide` now comes only to a
   document that was showing.
 - `javascript:` URLs (HTML §7.4.2.3.2) run: links, `location`, iframes' `src`, `window.open()`
@@ -1216,6 +1228,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- After `pushState()`, a change of the page's title no longer puts its first URL back into the
+  address bar and the tab's history, and clicked links are resolved against the new URL.
+- `popstate` now also comes with a fragment navigation, and `history.back()` and the like take
+  their turn after messages sent before them. `location.replace()` on a frame of another origin
+  replaces its history entry. Going back to a frame's earlier document restores the entries
+  that belonged to it.
+- A page from the network can't navigate to `file:` URLs. `history.pushState()` and IndexedDB
+  refuse SharedArrayBuffers, as the standard's serialization for storage does.
+- A `<meta http-equiv=refresh>` to the page itself counts as a reload.
 - A page that sends itself elsewhere before it has finished loading, through `location` or its
   own form, no longer leaves an entry in the history that Back returns to, `load` and
   `pageshow` listeners included. The same goes for a frame and its `src`. A link,

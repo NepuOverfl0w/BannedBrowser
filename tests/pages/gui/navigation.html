@@ -1,0 +1,21 @@
+<!doctype html>
+<title>App: home</title>
+<p><a id="view" href="app/view">View</a> <a id="far" href="#there">Far</a>
+<a id="away" href="landed.html">Away</a></p>
+<p id="seen"></p>
+<div style="height: 3000px"></div>
+<p id="there">There</p>
+<div style="height: 2000px"></div>
+<script>
+  let seen = "";
+  navigation.onnavigate = e => {
+    seen += " " + e.navigationType + (e.userInitiated ? "!" : "");
+    const name = new URL(e.destination.url).pathname.split("/").pop();
+    if (name == "view" || name == "navigation.html" && !e.hashChange)
+      e.intercept({ async handler() {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        document.title = "App: " + name + seen;
+      } });
+    else document.title = "App:" + seen;
+  };
+</script>

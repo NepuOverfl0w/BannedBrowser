@@ -40,6 +40,13 @@ impl Vm {
         matches!(&self.heap.obj(p).kind, Kind::Promise(d) if d.handled)
     }
 
+    /// "Mark as handled" (WebIDL §3.2.23): the promise's rejection is never reported.
+    pub fn mark_promise_handled(&mut self, p: ObjRef) {
+        if let Some(d) = self.promise_data(p) {
+            d.handled = true;
+        }
+    }
+
     pub fn is_promise(&self, v: &Value) -> bool {
         matches!(v, Value::Object(o) if matches!(self.heap.obj(*o).kind, Kind::Promise(_)))
     }
@@ -237,6 +244,29 @@ impl Vm {
     /// Whether no script is running (the JavaScript execution context stack is empty).
     pub fn stack_empty(&self) -> bool {
         self.frames.is_empty() && self.nested == 0
+    }
+
+    /// Run `f` as if a script were running (HTML §8.1.4.4 "prepare to run script"): the
+    /// callbacks it calls end in no microtask checkpoint. The caller does one after it if
+    /// [`Vm::stack_empty`].
+    pub fn with_script_running<T>(&mut self, f: impl FnOnce(&mut Vm) -> T) -> T {
+        self.nested += 1;
+        let r = f(self);
+        self.nested -= 1;
+        r
+    }
+
+    /// Run `f` while `values` are garbage collection roots.
+    pub fn with_roots<T>(
+        &mut self,
+        values: impl IntoIterator<Item = Value>,
+        f: impl FnOnce(&mut Vm) -> T,
+    ) -> T {
+        let base = self.roots.len();
+        self.roots.extend(values);
+        let r = f(self);
+        self.roots.truncate(base);
+        r
     }
 
     /// Run queued jobs until the queue is empty (a microtask checkpoint).

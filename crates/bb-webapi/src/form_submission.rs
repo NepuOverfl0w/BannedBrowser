@@ -3,7 +3,7 @@ use bb_dom::{Document, InputType, NodeId};
 use bb_url::Url;
 use encoding_rs::Encoding;
 
-use bb_dom::form_data::{entry_list, multipart, text_plain, urlencode};
+use bb_dom::form_data::{entry_list, multipart, text_plain, urlencode, EntryValue};
 
 /// Encoded form POST data, independent of a transport implementation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,12 +12,22 @@ pub struct PostBody {
     pub body: Vec<u8>,
 }
 
+/// What a navigation comes from, for the page's `navigate` event (HTML §7.2.6.10).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NavSource {
+    /// The link, submit button or form, in its document.
+    pub element: Option<NodeId>,
+    /// The entry list of a form that is submitted with POST.
+    pub entries: Option<Vec<(String, EntryValue)>>,
+}
+
 /// A snapshot of the form's entry list, action, method and target.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FormSubmission {
     pub url: Url,
     pub post: Option<PostBody>,
     pub target: String,
+    pub source: NavSource,
     /// The navigation replaces the session history entry.
     pub replace: bool,
 }
@@ -70,7 +80,7 @@ pub fn submission_of(
     doc: &Document,
     form: NodeId,
     submitter: Option<NodeId>,
-    entries: Vec<(String, bb_dom::form_data::EntryValue)>,
+    entries: Vec<(String, EntryValue)>,
     document_url: &Url,
     base_url: &Url,
     doc_encoding: &'static Encoding,
@@ -126,5 +136,7 @@ pub fn submission_of(
         ("data", "post") | ("javascript", _) => None,
         _ => return None,
     };
-    Some(FormSubmission { url, post, target, replace: false })
+    let entries = post.is_some().then_some(entries);
+    let source = NavSource { element: Some(submitter.unwrap_or(form)), entries };
+    Some(FormSubmission { url, post, target, source, replace: false })
 }

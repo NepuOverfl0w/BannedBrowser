@@ -309,7 +309,8 @@ fn a_javascript_action_runs_in_the_page() {
         let mut p = Page::from_html(&client, html, &url, config, 200, false);
         let (s, frame_path) = click(&mut p, "go").submit.expect("a submission");
         let r = s.request;
-        let hit = bb_engine::LinkHit { url: r.url, target: s.target, frame_path, post: r.post };
+        let hit =
+            bb_engine::LinkHit { url: r.url, target: s.target, frame_path, post: r.post, source: s.source };
         assert_eq!(p.follow_link(&client, hit), did);
         assert_eq!(p.title, title);
         assert!(p.take_script_navigation().is_none());
@@ -419,7 +420,13 @@ fn forms_in_frames_submit_into_the_frame() {
     assert_eq!(s.request.url.href(), "http://example.test/inner?q=in+frame");
     // Following it with the frame path navigates the frame, not the tab.
     let client = new_client(Vec::new());
-    let hit = bb_engine::LinkHit { url: s.request.url, target: s.target, frame_path: path, post: None };
+    let hit = bb_engine::LinkHit {
+        url: s.request.url,
+        target: s.target,
+        frame_path: path,
+        post: None,
+        source: s.source,
+    };
     assert!(matches!(p.follow_link(&client, hit), LinkDisposition::Frame));
 }
 
@@ -518,6 +525,7 @@ fn form_events_reach_scripts() {
     );
     // form.submit() asks the page for a submission, without a submit event.
     p.with_window(|w| w.run_script("f.submit()"));
+    p.run_scripts();
     let s = p.take_script_submission().expect("form.submit() submits");
     assert!(s.request.url.href().starts_with("http://example.test/go?t=kept"));
 }
@@ -535,7 +543,10 @@ fn a_form_submitted_while_the_page_loads_takes_its_history_entry() {
         ("onload = () => setTimeout(() => { f.action = ''; f.method = 'post'; f.submit() })", false),
     ] {
         let mut p = page(&format!("{form}<script>{script}</script>"));
-        p.run_scripts();
+        // (A submission is a task of its own.)
+        for _ in 0..3 {
+            p.run_scripts();
+        }
         // The tab looks for it, though the page has no tasks left.
         assert!(p.has_script_requests() && p.script_wakeup().is_none(), "{script}");
         let s = p.take_script_submission().unwrap_or_else(|| panic!("no submission: {script}"));
@@ -550,6 +561,11 @@ fn a_form_submitted_while_the_page_loads_takes_its_history_entry() {
         ("location = '/x'; onload = () => f.submit()", true),
     ] {
         let mut p = page(&format!("{form}<script>{script}</script>"));
+        if submits {
+            // The tab doesn't leave for the earlier one while the submission's task waits.
+            assert!(p.take_script_navigation().is_none(), "{script}");
+        }
+        p.run_scripts();
         assert_eq!(p.take_script_navigation().is_some(), !submits, "{script}");
         assert_eq!(p.take_script_submission().is_some(), submits, "{script}");
     }

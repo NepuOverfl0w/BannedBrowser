@@ -14,7 +14,7 @@ pub use bb_dom::form_data::{
 use bb_url::Url;
 use encoding_rs::Encoding;
 
-pub use bb_webapi::form_submission::{form_encoding, is_submit_button, new_boundary, PostBody};
+pub use bb_webapi::form_submission::{form_encoding, is_submit_button, new_boundary, NavSource, PostBody};
 
 /// A navigation: a URL, and for form POSTs a body.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,6 +47,7 @@ impl From<Url> for NavRequest {
 pub struct FormSubmission {
     pub request: NavRequest,
     pub target: String,
+    pub source: NavSource,
     /// The navigation replaces the session history entry.
     pub replace: bool,
 }
@@ -61,6 +62,7 @@ impl From<bb_webapi::form_submission::FormSubmission> for FormSubmission {
                 sandbox: 0,
             },
             target: submission.target,
+            source: submission.source,
             replace: submission.replace,
         }
     }

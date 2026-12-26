@@ -231,6 +231,32 @@ While a navigation of a frame or opened window waits, its document has no load e
 aborts that document. Here `loader::fire_load` holds the event back, and it fires after
 all if no other document comes (a download, a 204 response, `window.stop()`).
 
+## The Navigation API
+
+`history.rs` keeps each navigable's session history entries as `Rc<Entry>`, whose identity is
+the entry's: a reload or a traversal shows another document in the same entry, a replacing
+navigation makes a new one at the same step. `navigation.rs` holds a window's view of them
+(`Host::navigation`): the entries around the current one with documents of its origin. The
+Navigation object and the NavigationHistoryEntry objects are made when script first asks for
+them; a page that never does pays only for the lists.
+
+Whatever navigates a window asks `navigation::fire_navigate` or `fire_traverse` first:
+
+- `frames::start_navigation`, `submit_now` and `reload` for scripts, frames and refreshes;
+- `history::update` and `fragment_navigate`, which stay in the document;
+- `history::traverse_now`, whose event at the top window can stop the traversal of all frames;
+- `Window::user_navigates` for a link or form of the user's, which bb-engine asks before it
+  hands the navigation to the tab (`Page::follow_link`).
+
+If a listener called `intercept()`, the navigation ends there. `navigation::commit` changes the
+entry (a traversal's is queued again as `Jump::Resume`), `entry_changed` runs the handlers, and
+`settled` finishes when their promises have. Those steps run as if a script were running
+(`Vm::with_script_running`), so that events, handlers and promise reactions come in the same
+order whoever navigates.
+
+`Jump::To` finds a traversal's step only when its task runs: the nearest one that shows the
+entry with that key.
+
 ## `javascript:` URLs
 
 `bb-webapi/src/script_url.rs` runs them (HTML §7.4.2.3.2). A navigation to one becomes a
