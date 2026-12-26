@@ -288,18 +288,22 @@ pub fn into_view(
     nearest_only: bool,
 ) -> JsResult<bool> {
     let Some(b) = crate::css::box_info_of(vm, h, NodeRef { doc: h.main(), id: n })? else { return Ok(false) };
-    let mut rect = b.border;
+    let (mut rect, mut fixed) = (b.border, b.fixed);
     let mut window: Option<Rc<Host>> = None;
     h.scroll.landing.set(Landing::Done);
     loop {
         let w = window.as_deref().unwrap_or(h);
         let (pos, view) = (position(w), w.embedder.viewport());
-        let to = (
-            aligned(inline, pos.0, view.0, rect[0], rect[2]),
-            aligned(block, pos.1, view.1, rect[1], rect[3]),
-        );
-        let to = clamped(w, to);
-        perform(vm, w, to, behavior);
+        // (Scrolling the viewport doesn't move what is fixed to it.)
+        let mut to = pos;
+        if !fixed {
+            to = (
+                aligned(inline, pos.0, view.0, rect[0], rect[2]),
+                aligned(block, pos.1, view.1, rect[1], rect[3]),
+            );
+            to = clamped(w, to);
+            perform(vm, w, to, behavior);
+        }
         if nearest_only {
             return Ok(true);
         }
@@ -310,6 +314,7 @@ pub fn into_view(
         // Its place in the parent's document, as far as the frame shows it.
         let at = NodeRef { doc: parent.main(), id: container };
         let Some(b) = crate::css::box_info_of(vm, &parent, at)? else { return Ok(true) };
+        fixed = b.fixed;
         let (left, top) = (b.border[0] + b.client[0], b.border[1] + b.client[1]);
         rect = [left + rect[0] - to.0, top + rect[1] - to.1, rect[2].min(view.0), rect[3].min(view.1)];
         window = Some(parent);

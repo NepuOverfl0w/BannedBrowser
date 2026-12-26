@@ -75,6 +75,8 @@ pub struct Frame {
     pub w: u32,
     pub h: u32,
     pub scroll_y: f32,
+    /// Some of the page doesn't scroll with it.
+    pub fixed: bool,
     pub content_height: f32,
     /// Child frame rects in page coordinates (wheel events over them go to the tab).
     pub frames: Vec<bb_paint::Rect>,
@@ -325,7 +327,16 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
             let targets = if internal || under_test() { page.element_rects_by_id() } else { Vec::new() };
             let content_height = page.content_height();
             let frames = page.frame_rects();
-            Some(Frame { pixels: Arc::new(c.pixels), w, h, scroll_y: sy, content_height, frames, targets })
+            Some(Frame {
+                pixels: Arc::new(c.pixels),
+                w,
+                h,
+                scroll_y: sy,
+                fixed: page.has_fixed(),
+                content_height,
+                frames,
+                targets,
+            })
         };
     loop {
         // Wait for a command, or until the page's scripts are due (timers, animation frames).

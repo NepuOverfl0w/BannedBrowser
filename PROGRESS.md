@@ -153,10 +153,10 @@ directories count more subtests than before. The failures are in
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
 | `streams/` | 5,669 / 5,756 | 87 (readable streams 64 (the tentative `owning` type, async iteration in workers, realm checks), transform streams 12, transferable streams 7 (`WebAssembly.Module` chunks, AudioWorklet, the pull count before a cancel), piping 4) |
 | `html/user-activation/` | 75 / 114 | 39 (activation carried over a navigation, back/forward cache, touch and pen) |
-| `fullscreen/` | 227 / 248 | 21 (`::backdrop`, SVG interfaces, `position: fixed` boxes) |
+| `fullscreen/` | 227 / 248 | 21 (`::backdrop`, SVG interfaces) |
 | `html/semantics/popovers/` | 3,815 / 3,919 | 104 (anchor positioning, `:modal` and dialogs, showing another popover while a stack is hiding) |
 | `html/semantics/the-button-element/` | 728 / 812 | 84 (tentative media, scroll, details and fullscreen commands 68, `valueAsNumber`, named access to SVG elements, anchor positioning) |
-| `html/semantics/interactive-elements/` | 449 / 559 | 110 (`position: fixed` dialogs in a scrolled page, the coordinates of an image button that closes a dialog, `::backdrop`, `closedby` with nested popovers, focus into shadow trees with `delegatesFocus`, dialog initial focus choosing only keyboard-focusable areas, the CSS `overlay` property, summary interactive content) |
+| `html/semantics/interactive-elements/` | 449 / 559 | 110 (the coordinates of an image button that closes a dialog, `::backdrop`, `closedby` with nested popovers, focus into shadow trees with `delegatesFocus`, dialog initial focus choosing only keyboard-focusable areas, the CSS `overlay` property, summary interactive content) |
 | `html/semantics/` metadata, grouping, text, sections, links, selectors, disabled elements | 1,300 / 1,669 | 369 (tentative link and style element features 144, stylesheet Content-Type checks and `@import` errors, the CSSOM (`document.styleSheets`, `cssRules`), `color-scheme`, `<base>` with data:/javascript: URLs, tentative disabled-element event dispatch, `noopener` links and user activation, referrer headers of downloads) |
 | `html/semantics/embedded-content/the-iframe-element/` | 123 / 180 | 57 (`loading=lazy`, the `csp` and `allow` attributes, SVG documents in `<embed>`) |
 | `html/semantics/embedded-content/media-elements/` | 599 / 921 | 322 (playback: no media format is supported yet (milestone I), so tests that wait for `canplay`, `playing` or `timeupdate` time out, and `play()` rejects with NotSupportedError (with them the cue timing and `cuechange` tests); the permission-policy tests 152, CORS `<track>` loads in the runner, MediaSource, in-band tracks) |
@@ -236,7 +236,8 @@ full. The main gaps behind the failures above:
     formatting element aren't sanitized. No Trusted Types.
 * **Scrolling and layout queries:** only viewports scroll, not elements with their own overflow
   (`scrollTop`, `scrollIntoView()`, focus), and the browser window scrolls only up and down.
-  `position: fixed` boxes scroll with the page. No `scroll-behavior`, `scroll-margin`,
+  What is positioned in an `overflow: auto` or `scroll` box isn't clipped by it until such boxes
+  scroll; `position: sticky` acts like `relative`. No `scroll-behavior`, `scroll-margin`,
   `scroll-padding`, scroll snapping or anchoring. `:target` is lost when its element moves to
   another document and back. No inline `getClientRects`. Dialog/popover autofocus scopes and CSS reading-flow order.
 * **Images:** SVG images don't decode yet (bb-image has no SVG rasterizer; milestone G), so
@@ -310,7 +311,7 @@ full. The main gaps behind the failures above:
 * **JS:** no hidden classes or JIT; weak collections retain entries strongly and
   FinalizationRegistry never calls back. Temporal is ISO-calendar-only; time-zone
   data is embedded IANA tzdata 2026e, and local-zone changes need a restart.
-* **Layout/style/text:** Grid, fixed/sticky, complete flex/table/inline behavior,
+* **Layout/style/text:** Grid, sticky, complete flex/table/inline behavior,
   transforms, full bidi, font-face loading, counters, layer/nesting ordering and
   modern color functions remain for F. Textareas do not wrap yet.
 * **Paint:** SVG, animation, filters and GPU rendering remain for G.
@@ -340,7 +341,7 @@ and SteamDB on the Steam store. No borrowed browser engines/web-spec crates.
 |---|---|
 | E | Finish Web API breadth and conformance gaps above |
 | E2 | Our JIT in bb-js-jit; suites pass with and without it |
-| F | CSS/layout/text gaps, Grid/transforms/fixed/sticky, fonts/full bidi, ≥150 reftests |
+| F | CSS/layout/text gaps, Grid/transforms/sticky, fonts/full bidi, ≥150 reftests |
 | G | SVG/animation/filters and wgpu rendering; full WebGPU and WebGL 1+2 |
 | H | Our QUIC, HTTP/3/QPACK and Alt-Svc; no quinn/quiche/h3 |
 | I | Our MP4/WebM demuxing/codecs, cpal output, video/audio/MSE and OS hardware decode |

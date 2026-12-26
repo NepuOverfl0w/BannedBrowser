@@ -755,6 +755,7 @@ fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
         "left" => cp!(left),
         "inset" => cp!(top, right, bottom, left),
         "width" => cp!(width, fit_width),
+        "transform" => cp!(translate, transformed),
         "height" => cp!(height, fit_height),
         "min-width" => cp!(min_width),
         "min-height" => cp!(min_height),
@@ -1494,7 +1495,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             // Only translate() is supported so far (TODO(css-transforms-1): full 2D matrices).
             let it = items(v);
             if it.len() == 1 && it[0].is_ident("none") {
-                s.translate = (LP::ZERO, LP::ZERO);
+                (s.translate, s.transformed) = ((LP::ZERO, LP::ZERO), false);
                 return Some(());
             }
             let mut tx = LP::ZERO;
@@ -1518,7 +1519,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                     _ => {}
                 }
             }
-            s.translate = (tx, ty);
+            (s.translate, s.transformed) = ((tx, ty), true);
         }
         _ => {
             for (i, side) in SIDES.iter().enumerate() {

@@ -1070,6 +1070,9 @@ impl Page {
                 quirks: false,
                 viewport: config.viewport,
                 canvas_background: bb_css::Rgba::WHITE,
+                scroll: (0.0, 0.0),
+                has_fixed: false,
+                viewport_overflow: None,
                 node_box: Default::default(),
             },
             display_list: DisplayList::default(),
@@ -1115,7 +1118,10 @@ impl Page {
         if let Part::Element(n) = part {
             self.doc.set_target(Some(n));
             self.restyle();
-            to = bb_layout::element_box(&self.layout, &self.doc, n).map_or(0.0, |b| b.border.y);
+            // (What doesn't scroll is in view already.)
+            to = bb_layout::element_box(&self.layout, &self.doc, n)
+                .filter(|b| !b.fixed)
+                .map_or(0.0, |b| b.border.y);
         }
         match self.config.landing {
             Landing::Fragment => {}
@@ -1123,6 +1129,7 @@ impl Page {
             Landing::Stay => return,
         }
         self.scroll_y = to.clamp(0.0, self.max_scroll());
+        self.place_fixed();
         self.scrolled = self.scroll_y > 0.0;
     }
 
@@ -1401,6 +1408,7 @@ impl Page {
         let mut tree = bb_layout::build_tree(&self.doc, &self.styles, &res, self.config.viewport);
         bb_layout::layout(&mut tree);
         self.layout = tree;
+        self.layout.scroll = (0.0, self.scroll_y);
         self.rebuild_display();
         self.sync_frames();
         if !self.find_query.is_empty() {
@@ -1434,12 +1442,20 @@ impl Page {
             Some(fs) => frames::layout_frameset(&self.doc, fs, self.config.viewport),
             None => bb_layout::paint::build_display_list(&self.layout),
         };
-        for r in self.focus_ring() {
-            let ring = bb_paint::Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, r.h + 4.0);
+        let (ring, fixed) = (self.focus_ring(), self.focus_is_fixed());
+        let up = if fixed { self.scroll_y } else { 0.0 };
+        if fixed {
+            self.display_list.items.push(bb_paint::display::Item::PushFixed);
+        }
+        for r in ring {
+            let ring = bb_paint::Rect::new(r.x - 2.0, r.y - 2.0 - up, r.w + 4.0, r.h + 4.0);
             self.display_list.items.push(bb_paint::display::Item::Path {
                 path: bb_paint::Path::rounded_rect(ring, bb_paint::Radii::uniform(3.0)).stroke(2.0),
                 paint: bb_paint::Paint::Solid(bb_paint::Color::rgba(0x7c, 0x5c, 0xff, 0xd0)),
             });
+        }
+        if fixed {
+            self.display_list.items.push(bb_paint::display::Item::PopFixed);
         }
     }
 
@@ -1459,6 +1475,7 @@ impl Page {
     /// they who scrolled there.
     pub fn set_scroll_offset(&mut self, x: f32, y: f32) {
         self.scroll_y = y;
+        self.place_fixed();
         if let Some(host) = self.page_host() {
             bb_webapi::scroll::scrolled_by_user(&host, x as f64, y as f64);
         }
@@ -1478,9 +1495,15 @@ impl Page {
             moved |= (y - self.scroll_y).abs() > 0.05;
             if moved {
                 self.scroll_y = y;
+                self.place_fixed();
             }
         }
         moved.then_some(self.scroll_y)
+    }
+
+    /// Whether some of the page stays in place when it is scrolled (`position: fixed`).
+    pub fn has_fixed(&self) -> bool {
+        self.layout.has_fixed
     }
 
     /// How far down the page can be scrolled.
@@ -1538,9 +1561,10 @@ impl Page {
             doc.is_html(n, "map")
                 && (doc.attr(n, "name") == Some(&usemap) || doc.attr(n, "id") == Some(&usemap))
         })?;
-        let b = &self.layout.boxes[*self.layout.node_box.get(&img)?];
-        let (cx, cy, _, _) = b.content_rect();
-        let (lx, ly) = (x - cx - b.rel_offset.0, y - cy - b.rel_offset.1);
+        let &b = self.layout.node_box.get(&img)?;
+        let (cx, cy, _, _) = self.layout.boxes[b].content_rect();
+        let (dx, dy) = self.layout.offset(b);
+        let (lx, ly) = (x - cx - dx, y - cy - dy);
         for area in doc.descendants(map).filter(|&n| doc.is_html(n, "area")) {
             let coords: Vec<f32> = doc
                 .attr(area, "coords")
@@ -1630,10 +1654,11 @@ impl Page {
         let mut out = Vec::new();
         for n in self.doc.descendants(Document::ROOT) {
             let Some(id) = self.doc.attr(n, "id") else { continue };
-            if let Some(&b) = self.layout.node_box.get(&n) {
-                let b = &self.layout.boxes[b];
+            if let Some(&i) = self.layout.node_box.get(&n) {
+                let b = &self.layout.boxes[i];
                 if b.w > 0.0 && b.h > 0.0 {
-                    out.push((id.to_string(), [b.x + b.rel_offset.0, b.y + b.rel_offset.1, b.w, b.h]));
+                    let (dx, dy) = self.layout.offset(i);
+                    out.push((id.to_string(), [b.x + dx, b.y + dy, b.w, b.h]));
                     continue;
                 }
             }
@@ -1694,7 +1719,7 @@ impl Page {
     pub fn render_into(&self, c: &mut bb_paint::SoftwareCanvas, scroll_y: f32, scale: f32) {
         use bb_paint::Canvas;
         c.clear(self.display_list.background);
-        self.paint_into(c, (0.0, scroll_y), scale);
+        self.paint_into(c, (0.0, 0.0), scroll_y, scale);
     }
 }
 

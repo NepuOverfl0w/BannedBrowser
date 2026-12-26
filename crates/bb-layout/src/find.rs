@@ -36,7 +36,7 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<Rect>> {
     let mut stack: Vec<(BoxId, (f32, f32))> = vec![(tree.root, (0.0, 0.0))];
     while let Some((id, off)) = stack.pop() {
         let b = &tree.boxes[id];
-        let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+        let o = tree.offset_in(id, off);
         if b.style.visibility == bb_style::Visibility::Visible {
             for (li, line) in b.lines.iter().enumerate() {
                 for it in &line.items {

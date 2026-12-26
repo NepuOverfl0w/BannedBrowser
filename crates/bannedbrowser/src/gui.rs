@@ -1416,11 +1416,13 @@ impl BrowserWindow {
         }
         let scale = self.scale();
         self.canvas.clear(self.theme.toolbar);
-        // Content frame (shifted for scroll offsets not yet re-rendered).
+        // Content frame (shifted for scroll offsets not yet re-rendered, unless some of it stays in
+        // place: that would jump).
         let content = self.content_rect().scale(scale);
         if let Some(t) = self.tabs.get(self.active) {
             if let Some(f) = &t.frame {
-                let dy = ((f.scroll_y - t.scroll_y) * scale).round() as i32;
+                let ahead = if f.fixed { 0.0 } else { f.scroll_y - t.scroll_y };
+                let dy = (ahead * scale).round() as i32;
                 blit(&mut self.canvas, f, content.x as i32, content.y as i32 + dy, content);
             } else {
                 self.canvas

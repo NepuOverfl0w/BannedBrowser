@@ -370,6 +370,12 @@ impl Page {
         }
     }
 
+    /// Whether the focused element doesn't scroll with the page.
+    pub(crate) fn focus_is_fixed(&self) -> bool {
+        let b = self.focus.node.and_then(|n| self.layout.node_box.get(&n));
+        b.is_some_and(|&b| self.layout.is_fixed(b))
+    }
+
     /// Store the editor's text as the control's value and repaint the control.
     fn commit_editor(&mut self) {
         let (Some(n), Some(ed)) = (self.focus.node, self.focus.editor.as_ref()) else { return };
@@ -484,7 +490,8 @@ impl Page {
                 let point = if self.doc.input_type(el) == InputType::Image {
                     self.layout.node_box.get(&el).map(|&b| {
                         let (cx, cy, _, _) = self.layout.boxes[b].content_rect();
-                        ((x - cx).max(0.0) as i32, (y - cy).max(0.0) as i32)
+                        let (dx, dy) = self.layout.offset(b);
+                        ((x - cx - dx).max(0.0) as i32, (y - cy - dy).max(0.0) as i32)
                     })
                 } else {
                     None

@@ -1,0 +1,19 @@
+<!doctype html>
+<title>The viewport is the containing block of a fixed box, unless an ancestor is transformed</title>
+<link rel="match" href="fixed-containing-block-ref.html">
+<style>
+  body { margin: 0 }
+  .in { position: relative; left: 50px; top: 30px; width: 200px; height: 100px }
+  .in > div { width: 20px; height: 20px }
+  .fixed { position: fixed; background: green }
+  .absolute { position: absolute; left: 10px; top: 60px; background: blue }
+</style>
+<div class="in">
+  <div class="fixed"></div>
+  <div class="fixed" style="left: 5px; top: 5px"></div>
+  <div class="absolute"></div>
+</div>
+<div class="in" style="position: static; transform: translate(100px, 50px)">
+  <div class="fixed" style="right: 0; top: 0"></div>
+  <div class="absolute"></div>
+</div>

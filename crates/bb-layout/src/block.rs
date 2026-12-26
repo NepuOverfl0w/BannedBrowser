@@ -219,6 +219,7 @@ impl<'a> Layout<'a> {
             || s.float != Float::None
             || matches!(s.position, Position::Absolute | Position::Fixed)
             || !matches!(s.overflow_x, Overflow::Visible | Overflow::Clip)
+                && self.tree.viewport_overflow != Some(id)
             || matches!(
                 s.display,
                 Display::FlowRoot
@@ -568,21 +569,23 @@ impl<'a> Layout<'a> {
     /// CSS 2 §10.3.7 / §10.6.4: absolutely positioned boxes.
     pub fn layout_absolute(&mut self, id: BoxId) {
         let s = self.tree.boxes[id].style.clone();
-        // Containing block: nearest positioned ancestor's padding box, else the ICB.
-        let mut cb = None;
-        let mut p = self.tree.boxes[id].parent;
-        while let Some(pp) = p {
-            if self.tree.boxes[pp].style.position != Position::Static && s.position != Position::Fixed {
-                cb = Some(pp);
+        // The containing block (CSS Positioned Layout §2.1): the padding box of the nearest ancestor
+        // that is positioned or transformed (only the latter for a fixed box), else the initial
+        // containing block, which is the viewport for a fixed box.
+        let mut cb = self.tree.boxes[id].parent;
+        while let Some(b) = cb.map(|p| &self.tree.boxes[p]) {
+            if b.is_transformed() || b.style.position != Position::Static && s.position != Position::Fixed {
                 break;
             }
-            p = self.tree.boxes[pp].parent;
+            cb = b.parent;
+        }
+        self.tree.boxes[id].container = cb;
+        if cb.is_none() && s.position == Position::Fixed {
+            self.tree.boxes[id].fixed = true;
+            self.tree.has_fixed = true;
         }
         let (cbx, cby, cbw, cbh) = match cb {
-            Some(c) => {
-                let (x, y, w, h) = self.tree.boxes[c].padding_rect();
-                (x + self.tree.boxes[c].rel_offset.0, y + self.tree.boxes[c].rel_offset.1, w, h)
-            }
+            Some(c) => self.tree.boxes[c].padding_rect(),
             None => (0.0, 0.0, self.tree.viewport.0, self.tree.viewport.1),
         };
         self.resolve_box_model(id, cbw);
@@ -655,15 +658,31 @@ impl<'a> Layout<'a> {
         }
     }
 
-    /// Relative positioning offsets (CSS 2 §9.4.3), applied at paint time.
+    /// Relative positioning offsets (CSS 2 §9.4.3) and translations, applied at paint time. All
+    /// boxes have been laid out.
     pub fn compute_relative_offsets(&mut self) {
-        for i in 0..self.tree.boxes.len() {
-            let s = self.tree.boxes[i].style.clone();
-            if !matches!(s.position, Position::Relative | Position::Sticky)
-                && s.translate == (LP::ZERO, LP::ZERO)
-            {
-                continue;
+        let mut stack = vec![(self.tree.root, (0.0, 0.0))];
+        while let Some((i, off)) = stack.pop() {
+            self.compute_relative_offset(i);
+            let b = &mut self.tree.boxes[i];
+            let s = &b.style;
+            // A box that is fixed at its static position is there with what moves the boxes around
+            // it, although it doesn't otherwise follow them.
+            if b.fixed && s.left.is_auto() && s.right.is_auto() {
+                b.rel_offset.0 += off.0;
             }
+            if b.fixed && s.top.is_auto() && s.bottom.is_auto() {
+                b.rel_offset.1 += off.1;
+            }
+            let off = self.tree.offset_in(i, off);
+            stack.extend(self.tree.boxes[i].children.iter().map(|&c| (c, off)));
+        }
+    }
+
+    fn compute_relative_offset(&mut self, i: BoxId) {
+        let s = self.tree.boxes[i].style.clone();
+        if matches!(s.position, Position::Relative | Position::Sticky) || s.translate != (LP::ZERO, LP::ZERO)
+        {
             let cb_w = self.tree.boxes[i]
                 .parent
                 .map(|p| self.tree.boxes[p].content_rect_with_w().2)

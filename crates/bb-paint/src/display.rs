@@ -103,6 +103,10 @@ pub enum Item {
     PopClip,
     PushOpacity(f32),
     PopOpacity,
+    /// What follows, up to the matching `PopFixed`, doesn't scroll with the document (CSS
+    /// `position: fixed`): it is where it would be if that weren't scrolled.
+    PushFixed,
+    PopFixed,
     /// A nested document (iframe / frame) drawn by the caller of
     /// [`render_with`]; `id` identifies the frame to its owner.
     SubDocument {
@@ -134,7 +138,7 @@ fn shade(c: Color, f: f32) -> Color {
 /// Replay `list` onto `canvas`: CSS px → device px with `scale`, after
 /// translating by `(-scroll_x, -scroll_y)`. Sub-documents are skipped.
 pub fn render<C: Canvas + ?Sized>(list: &DisplayList, canvas: &mut C, scroll: (f32, f32), scale: f32) {
-    render_with(list, canvas, scroll, scale, &mut |_, _| {});
+    render_with(list, canvas, (0.0, 0.0), scroll, scale, &mut |_, _| {});
 }
 
 /// Where a nested document should be drawn: the clip is already pushed.
@@ -143,21 +147,47 @@ pub struct SubDocumentPlacement {
     pub id: u32,
     /// The frame's rect in device px (already clipped to by the canvas).
     pub device_rect: Rect,
-    /// Scroll offset to pass to the nested document's own `render` so that
-    /// its origin lands on the frame's top-left corner.
-    pub scroll: (f32, f32),
+    /// The origin to pass to the nested document's own `render_with`: it puts the top-left
+    /// corner of its viewport on the frame's.
+    pub origin: (f32, f32),
     pub scale: f32,
 }
 
-/// Like [`render`], calling `sub` for each [`Item::SubDocument`] in paint order.
+/// Like [`render`], with the point `origin` of the viewport (CSS px) in the canvas's corner, and
+/// calling `sub` for each [`Item::SubDocument`] in paint order.
 pub fn render_with<C: Canvas + ?Sized>(
     list: &DisplayList,
     canvas: &mut C,
+    origin: (f32, f32),
     scroll: (f32, f32),
     scale: f32,
     sub: &mut dyn FnMut(&mut C, SubDocumentPlacement),
 ) {
-    let (sx, sy) = scroll;
+    let scrolled = (origin.0 + scroll.0, origin.1 + scroll.1);
+    // Runs of items that scroll, and of items that don't.
+    let mut depth = 0usize;
+    let mut items = &list.items[..];
+    while !items.is_empty() {
+        let end = items.iter().position(|i| matches!(i, Item::PushFixed | Item::PopFixed));
+        let (run, rest) = items.split_at(end.unwrap_or(items.len()));
+        render_items(run, canvas, if depth > 0 { origin } else { scrolled }, scale, sub);
+        match rest.first() {
+            Some(Item::PushFixed) => depth += 1,
+            Some(_) => depth = depth.saturating_sub(1),
+            None => {}
+        }
+        items = rest.get(1..).unwrap_or_default();
+    }
+}
+
+/// Replay `items` with the page's point (sx, sy) in the canvas's corner.
+fn render_items<C: Canvas + ?Sized>(
+    items: &[Item],
+    canvas: &mut C,
+    (sx, sy): (f32, f32),
+    scale: f32,
+    sub: &mut dyn FnMut(&mut C, SubDocumentPlacement),
+) {
     let tr = |r: &Rect| Rect::new((r.x - sx) * scale, (r.y - sy) * scale, r.w * scale, r.h * scale);
     let rad = |r: &Radii| Radii {
         tl: (r.tl.0 * scale, r.tl.1 * scale),
@@ -193,7 +223,7 @@ pub fn render_with<C: Canvas + ?Sized>(
         let y0 = r.y.round();
         Rect::new(x0, y0, (r.right().round() - x0).max(0.0), (r.bottom().round() - y0).max(0.0))
     };
-    for item in &list.items {
+    for item in items {
         match item {
             Item::Rect { rect, color } => {
                 let r = tr(rect);
@@ -333,6 +363,7 @@ pub fn render_with<C: Canvas + ?Sized>(
             Item::PopClip => canvas.pop_clip(),
             Item::PushOpacity(o) => canvas.push_layer(*o),
             Item::PopOpacity => canvas.pop_layer(),
+            Item::PushFixed | Item::PopFixed => {} // (`render_with` splits the list there.)
             Item::SubDocument { rect, id } => {
                 let r = snap(tr(rect));
                 if r.w > 0.0 && r.h > 0.0 && r.intersects(&view) {
@@ -340,7 +371,7 @@ pub fn render_with<C: Canvas + ?Sized>(
                     let placement = SubDocumentPlacement {
                         id: *id,
                         device_rect: r,
-                        scroll: (sx - rect.x, sy - rect.y),
+                        origin: (sx - rect.x, sy - rect.y),
                         scale,
                     };
                     sub(canvas, placement);

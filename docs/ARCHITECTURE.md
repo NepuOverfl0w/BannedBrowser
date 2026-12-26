@@ -316,6 +316,13 @@ caught and replaced with the "BannedBrowser hit a snag" page.
   renderer kept as the reference.
 * **Coordinates.** Layout runs in absolute CSS px; relative offsets are applied
   at paint/hit-test time; the renderer applies scroll and device scale.
+* **Fixed boxes** are laid out for an unscrolled page and flagged (`LBox::fixed`), so scrolling
+  needs no relayout. Page coordinates come from `LayoutTree::offset_in`/`offset`, which put a
+  fixed box at `LayoutTree::scroll` instead of adding its ancestors' offsets. In the display list
+  they are between `PushFixed` and `PopFixed`, which `render_with` replays without the scroll
+  offset.
+* **Clipping** follows containing blocks (`LayoutTree::clipped_by`), so each stacking context
+  pushes the clips that apply to it, and none are open around it.
 * **Spec fidelity.** Algorithms cite their spec sections in comments. Partial
   implementations carry `TODO(spec §x)` comments and are listed in `PROGRESS.md`.
 * **Incremental later.** DOM nodes carry style/layout dirty flags; today every

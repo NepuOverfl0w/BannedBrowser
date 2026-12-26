@@ -673,6 +673,8 @@ impl bb_webapi::Embedder for PageEmbedder {
         let b = bb_layout::element_box(tree, doc, node)?;
         Some(bb_webapi::BoxInfo {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
+            fixed: b.fixed,
+            contains_fixed: b.contains_fixed,
             client: b.client.map(f64::from),
             scroll: (b.scroll.0.into(), b.scroll.1.into()),
         })
@@ -688,11 +690,15 @@ impl bb_webapi::Embedder for PageEmbedder {
         let (_, tree) = ctx.ensure(doc);
         Some((self.viewport.get().0, bb_layout::document_size(tree).1.into()))
     }
-    fn element_at(&self, doc: &Document, x: f64, y: f64) -> Option<NodeId> {
+    fn element_at(&self, doc: &Document, (x, y): (f64, f64), scroll: (f64, f64)) -> Option<NodeId> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
-        let (_, tree) = ctx.ensure(doc);
-        bb_layout::element_at(tree, doc, x as f32, y as f32)
+        ctx.ensure(doc);
+        let (_, _, tree, _) = ctx.cache.as_mut()?;
+        tree.scroll = (scroll.0 as f32, scroll.1 as f32);
+        let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
+        tree.scroll = (0.0, 0.0);
+        hit
     }
 }
 

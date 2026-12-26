@@ -540,6 +540,8 @@ pub struct ComputedStyle {
     pub counter_increment: Vec<(String, i32)>,
     /// `transform: translate(...)` subset (px, px).
     pub translate: (LP, LP),
+    /// `transform` isn't `none`, whatever its functions are.
+    pub transformed: bool,
 }
 
 impl ComputedStyle {
@@ -627,6 +629,7 @@ impl ComputedStyle {
             counter_reset: Vec::new(),
             counter_increment: Vec::new(),
             translate: (LP::ZERO, LP::ZERO),
+            transformed: false,
         }
     }
 

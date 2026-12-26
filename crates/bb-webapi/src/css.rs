@@ -798,12 +798,19 @@ pub fn rect_list_len(vm: &Vm, o: ObjRef) -> usize {
     vm.host_obj(o).map_or(0, |h| h.slots.len())
 }
 
-/// The box facts for an element of the window's document.
-/// The layout box of `n`, when it is rendered.
+/// The layout box of `n`, an element of the window's document, when it is rendered, and where it
+/// is in the document now.
 pub(crate) fn box_info_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
-    box_info(vm, h, n)
+    let mut info = box_info(vm, h, n)?;
+    if let Some(b) = info.as_mut().filter(|b| b.fixed) {
+        let (x, y) = crate::scroll::position(h);
+        b.border[0] += x;
+        b.border[1] += y;
+    }
+    Ok(info)
 }
 
+/// The same, if the document isn't scrolled.
 fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
     if n.doc != h.main() {
         return Ok(None);
@@ -823,7 +830,7 @@ fn el(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
 pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef) {
     op(vm, el_proto, "getBoundingClientRect", 0, |vm, c| {
         let (h, n) = el(vm, &c)?;
-        let b = box_info(vm, &h, n)?.map_or([0.0; 4], |b| {
+        let b = box_info_of(vm, &h, n)?.map_or([0.0; 4], |b| {
             let mut r = b.border;
             let (x, y) = crate::scroll::position(&h);
             r[0] -= x;
@@ -834,7 +841,7 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
     });
     op(vm, el_proto, "getClientRects", 0, |vm, c| {
         let (h, n) = el(vm, &c)?;
-        let rects = match box_info(vm, &h, n)? {
+        let rects = match box_info_of(vm, &h, n)? {
             Some(b) => {
                 let mut r = b.border;
                 let (x, y) = crate::scroll::position(&h);
@@ -944,19 +951,19 @@ fn offset_parent(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<bb_dom::N
         let is = |style: &[(String, String)], name: &str, value: &str| {
             style.iter().any(|(k, v)| k == name && v == value)
         };
-        // Only positions make containing blocks here (the layout knows no others), so what is
-        // fixed is so to the viewport.
+        let contains_fixed = |id| h.embedder.box_info(d, id).is_some_and(|b| b.contains_fixed);
         let own = style(n.id);
-        if is(&own, "position", "fixed") {
-            return None;
-        }
+        let fixed = is(&own, "position", "fixed");
         let in_flow = is(&own, "position", "static");
         let mut at = d.flat_parent(n.id);
         while let Some(a) = at {
             // What is in a shadow tree that `n` isn't in stays hidden.
             if d.node(a).is_element() && !hidden_from(d, a, n.id) {
                 let cell = ["td", "th", "table"].iter().any(|t| d.is_html(a, t));
-                if d.is_html(a, "body") || in_flow && cell || !is(&style(a), "position", "static") {
+                // What is fixed is in the viewport, or in an ancestor that contains such boxes.
+                let contains = !fixed
+                    && (d.is_html(a, "body") || in_flow && cell || !is(&style(a), "position", "static"));
+                if contains || contains_fixed(a) {
                     return Some(a);
                 }
             } else if d.node(a).is_element() && is(&style(a), "position", "fixed") {
@@ -1013,7 +1020,7 @@ fn element_at(h: &Host, x: f64, y: f64) -> Option<bb_dom::NodeId> {
     }
     let (sx, sy) = crate::scroll::position(h);
     let docs = h.docs.try_borrow().ok()?;
-    h.embedder.element_at(docs.get(h.main() as usize)?, x + sx, y + sy)
+    h.embedder.element_at(docs.get(h.main() as usize)?, (x + sx, y + sy), (sx, sy))
 }
 
 /// document.elementFromPoint / elementsFromPoint (CSSOM View §5).

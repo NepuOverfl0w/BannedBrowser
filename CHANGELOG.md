@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-layout`'s own tests, two reftests, `bb-engine`'s and `bb-webapi`'s `scrolling` tests and
+  `tests/gui/scrolling.sh` cover fixed boxes in scrolled pages and frames, containing blocks and
+  what clips a positioned box.
 - The WPT runner lays documents out with bb-layout, so geometry, hit testing, used sizes and
   scrolling have real answers there. Some `css/cssom-view/` tests that had passed only because
   every box was empty now fail (elements that scroll their own overflow, vertical writing
@@ -170,6 +173,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- `position: fixed`: headers, bars and dialogs stay where they are in the window or frame while
+  the page scrolls, and can be clicked, focused and searched there. They don't make the page
+  longer, and showing one doesn't scroll the page. Inside a transformed box they are fixed to
+  that box, which `offsetParent` tells scripts (CSS Transforms 1 §3).
 - Scripts can scroll a page or a frame (CSSOM View): `scroll()`, `scrollTo()`, `scrollBy()`,
   `scrollIntoView()`, `scrollTop` and `scrollLeft` of the root element,
   `document.scrollingElement`, smooth scrolling, the promises these methods return, and the
@@ -1249,6 +1256,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Absolutely positioned boxes in a shifted `position: relative` box (or in one with a
+  translation) were shifted twice.
+- `overflow: hidden` clips absolutely positioned boxes if the box is their containing block, and
+  no others; before, a positioned box's own children weren't clipped, and those in floats and
+  inline blocks were clipped by any box around them. `overflow` on `<html>` or `<body>` applies to
+  the window.
+- What is positioned in a float or an inline block takes its place among the other positioned
+  boxes by `z-index`, and `transform` makes a stacking context even when it moves nothing.
 - Clicking something inside a positioned box hit the box rather than what is in it, and could hit
   what an ancestor clips away; hit testing now follows the painting order. What `inert` or a
   modal dialog makes inert can't be clicked, and a click on a modal dialog's backdrop is at

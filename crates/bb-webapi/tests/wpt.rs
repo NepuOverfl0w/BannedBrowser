@@ -392,7 +392,7 @@ impl TestEmbedder {
     fn with_layout<R: Default>(
         &self,
         doc: &bb_dom::Document,
-        f: impl FnOnce(&bb_layout::LayoutTree) -> R,
+        f: impl FnOnce(&mut bb_layout::LayoutTree) -> R,
     ) -> R {
         let (w, h) = self.viewport();
         self.with_styles(doc, |styles, _| {
@@ -606,6 +606,8 @@ impl Embedder for TestEmbedder {
         let b = self.with_layout(doc, |tree| bb_layout::element_box(tree, doc, node))?;
         Some(bb_webapi::BoxInfo {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
+            fixed: b.fixed,
+            contains_fixed: b.contains_fixed,
             client: b.client.map(f64::from),
             scroll: (b.scroll.0.into(), b.scroll.1.into()),
         })
@@ -614,8 +616,18 @@ impl Embedder for TestEmbedder {
         let (w, h) = self.with_layout(doc, |tree| Some(bb_layout::document_size(tree)))?;
         Some((w.into(), h.into()))
     }
-    fn element_at(&self, doc: &bb_dom::Document, x: f64, y: f64) -> Option<bb_dom::NodeId> {
-        self.with_layout(doc, |tree| bb_layout::element_at(tree, doc, x as f32, y as f32))
+    fn element_at(
+        &self,
+        doc: &bb_dom::Document,
+        (x, y): (f64, f64),
+        scroll: (f64, f64),
+    ) -> Option<bb_dom::NodeId> {
+        self.with_layout(doc, |tree| {
+            tree.scroll = (scroll.0 as f32, scroll.1 as f32);
+            let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
+            tree.scroll = (0.0, 0.0);
+            hit
+        })
     }
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)

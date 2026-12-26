@@ -11,7 +11,7 @@ use bb_paint::{
     Stop,
 };
 use bb_style::{
-    BgRepeat, BgSize, BorderStyle, ComputedStyle, Float, Image, ListStyleType, Overflow, Position, Visibility,
+    BgRepeat, BgSize, BorderStyle, ComputedStyle, Float, Image, ListStyleType, Position, Visibility,
 };
 
 pub fn color(c: Rgba) -> Color {
@@ -79,29 +79,63 @@ fn radii_for(s: &ComputedStyle, w: f32, h: f32) -> Radii {
 
 impl<'a> Painter<'a> {
     fn creates_stacking(&self, id: BoxId) -> bool {
-        let s = &self.tree.boxes[id].style;
-        s.position != Position::Static || s.opacity < 1.0
+        self.tree.boxes[id].is_stacking()
     }
 
     fn stacking_context(&mut self, id: BoxId, off: (f32, f32)) {
         let b = &self.tree.boxes[id];
-        let off = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
         let opacity = b.style.opacity;
         if opacity <= 0.0 {
             return;
         }
+        // The list has what is fixed where it is on an unscrolled page.
+        let off = if b.fixed { (0.0, 0.0) } else { off };
+        let off = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+        if b.fixed {
+            self.dl.push(Item::PushFixed);
+        }
         if opacity < 1.0 {
             self.dl.push(Item::PushOpacity(opacity));
         }
+        let clips = self.tree.clipped_by(id);
+        self.push_clips(&clips);
         if !matches!(b.kind, BoxKind::Inline) {
             self.bg_border(id, off);
         }
         let mut positioned = Vec::new();
         self.collect_positioned(id, off, &mut positioned);
         positioned.sort_by_key(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0));
-        for &(c, o) in positioned.iter().filter(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0) < 0) {
+        let above = positioned.partition_point(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0) < 0);
+        // (They aren't all clipped by what clips this box, so each sees to its own clips.)
+        if above > 0 {
+            self.pop_clips(clips.len());
+            for &(c, o) in &positioned[..above] {
+                self.stacking_context(c, o);
+            }
+            self.push_clips(&clips);
+        }
+        self.paint_contents(id, off);
+        self.pop_clips(clips.len());
+        for &(c, o) in &positioned[above..] {
             self.stacking_context(c, o);
         }
+        if opacity < 1.0 {
+            self.dl.push(Item::PopOpacity);
+        }
+        if self.tree.boxes[id].fixed {
+            self.dl.push(Item::PopFixed);
+        }
+    }
+
+    /// A float or an inline-level box: painted at once like a stacking context, but what is
+    /// positioned in it belongs to the one around it (CSS 2 Appendix E).
+    fn paint_atomically(&mut self, id: BoxId, off: (f32, f32)) {
+        self.bg_border(id, off);
+        self.paint_contents(id, off);
+    }
+
+    /// What is in box `id` and in its flow, clipped to it if it clips.
+    fn paint_contents(&mut self, id: BoxId, off: (f32, f32)) {
         let clip = self.push_overflow_clip(id, off);
         self.walk_blocks(id, off);
         self.walk_floats(id, off);
@@ -110,12 +144,17 @@ impl<'a> Painter<'a> {
         if clip {
             self.dl.push(Item::PopClip);
         }
-        for &(c, o) in positioned.iter().filter(|(c, _)| self.tree.boxes[*c].style.z_index.unwrap_or(0) >= 0)
-        {
-            self.stacking_context(c, o);
+    }
+
+    fn push_clips(&mut self, clips: &[BoxId]) {
+        for &c in clips {
+            self.push_overflow_clip(c, self.tree.offset_scrolled(c, (0.0, 0.0)));
         }
-        if opacity < 1.0 {
-            self.dl.push(Item::PopOpacity);
+    }
+
+    fn pop_clips(&mut self, n: usize) {
+        for _ in 0..n {
+            self.dl.push(Item::PopClip);
         }
     }
 
@@ -126,23 +165,16 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let b = &self.tree.boxes[c];
-            if b.style.float != Float::None || b.is_atomic_inline() {
-                continue; // painted atomically
-            }
             let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
             self.collect_positioned(c, o, out);
         }
     }
 
     fn push_overflow_clip(&mut self, id: BoxId, off: (f32, f32)) -> bool {
+        if !self.tree.clips(id) {
+            return false;
+        }
         let b = &self.tree.boxes[id];
-        if matches!(b.style.overflow_x, Overflow::Visible) && matches!(b.style.overflow_y, Overflow::Visible)
-        {
-            return false;
-        }
-        if b.parent.is_none() {
-            return false;
-        }
         let (x, y, w, h) = b.padding_rect();
         let radii = radii_for(&b.style, b.w, b.h).shrink(b.border[0], b.border[1], b.border[2], b.border[3]);
         self.dl.push(Item::PushClip {
@@ -185,7 +217,7 @@ impl<'a> Painter<'a> {
             }
             let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
             if b.style.float != Float::None {
-                self.stacking_context(c, off);
+                self.paint_atomically(c, o);
                 continue;
             }
             let clip = self.push_overflow_clip(c, o);
@@ -293,7 +325,7 @@ impl<'a> Painter<'a> {
                     LineItem::Atomic { id: aid } => {
                         let ab = &self.tree.boxes[*aid];
                         if !self.creates_stacking(*aid) && ab.style.float == Float::None {
-                            self.stacking_context(*aid, off);
+                            self.paint_atomically(*aid, off);
                         }
                     }
                 }
@@ -896,7 +928,8 @@ pub fn text_control_offset_at(tree: &LayoutTree, node: bb_dom::NodeId, x: f32, y
     let lb = &tree.boxes[b];
     let BoxKind::Replaced(Replaced::Control(c)) = &lb.kind else { return None };
     let (cx, cy, cw, ch) = lb.content_rect();
-    let content = Rect::new(cx + lb.rel_offset.0, cy + lb.rel_offset.1, cw, ch);
+    let (dx, dy) = tree.offset(b);
+    let content = Rect::new(cx + dx, cy + dy, cw, ch);
     match c {
         Control::TextField { value, placeholder, password, edit, .. } => {
             if *placeholder {

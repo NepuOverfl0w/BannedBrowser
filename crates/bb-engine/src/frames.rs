@@ -256,13 +256,20 @@ fn lay_set(doc: &Document, set: NodeId, r: Rect, border: f32, on: bool, dl: &mut
 // Page integration
 
 /// Top-level sub-document rects in a display list (nested lists excluded).
-fn subdocuments(dl: &DisplayList) -> Vec<(NodeId, Rect)> {
-    dl.items
-        .iter()
-        .filter_map(
-            |i| if let Item::SubDocument { rect, id } = i { Some((NodeId(*id), *rect)) } else { None },
-        )
-        .collect()
+fn subdocuments(dl: &DisplayList, scroll_y: f32) -> Vec<(NodeId, Rect)> {
+    let (mut out, mut fixed) = (Vec::new(), 0usize);
+    for item in &dl.items {
+        match item {
+            Item::PushFixed => fixed += 1,
+            Item::PopFixed => fixed = fixed.saturating_sub(1),
+            Item::SubDocument { rect, id } => {
+                let rect = if fixed > 0 { rect.translate(0.0, scroll_y) } else { *rect };
+                out.push((NodeId(*id), rect));
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 impl Page {
@@ -326,7 +333,7 @@ impl Page {
 
     /// Update frame rects after a relayout (resizing child viewports).
     pub(crate) fn sync_frames(&mut self) {
-        let subs = subdocuments(&self.display_list);
+        let subs = subdocuments(&self.display_list, self.scroll_y);
         for f in &mut self.frames {
             let rect = subs.iter().find(|(n, _)| *n == f.node).map(|(_, r)| *r).unwrap_or_default();
             f.rect = rect;
@@ -340,12 +347,28 @@ impl Page {
         }
     }
 
+    /// The page has been scrolled: what is fixed to its viewport is at another place in it.
+    pub(crate) fn place_fixed(&mut self) {
+        self.layout.scroll = (0.0, self.scroll_y);
+        if !self.layout.has_fixed {
+            return;
+        }
+        for (n, rect) in subdocuments(&self.display_list, self.scroll_y) {
+            if let Some(f) = self.frames.iter_mut().find(|f| f.node == n) {
+                f.rect = rect;
+            }
+        }
+        if !self.find_query.is_empty() {
+            self.find_matches = bb_layout::find::find_text(&self.layout, &self.find_query);
+        }
+    }
+
     /// Load documents for frames that appear in the display list but have no page yet.
     pub(crate) fn load_frames(&mut self, client: &Client) {
         if self.config.frame_depth >= MAX_FRAME_DEPTH {
             return;
         }
-        let subs = subdocuments(&self.display_list);
+        let subs = subdocuments(&self.display_list, self.scroll_y);
         // A scripted page's frames show its Window's frame windows.
         if let Some(ph) = self.page_host() {
             for &(node, rect) in &subs {
@@ -876,10 +899,18 @@ impl Page {
         false
     }
 
-    /// Paint this page (and its frames, recursively) onto `c`.
-    pub(crate) fn paint_into(&self, c: &mut bb_paint::SoftwareCanvas, scroll: (f32, f32), scale: f32) {
+    /// Paint this page (and its frames, recursively), scrolled down by `scroll_y`, onto `c`, with
+    /// the point `origin` of its viewport in the corner.
+    pub(crate) fn paint_into(
+        &self,
+        c: &mut bb_paint::SoftwareCanvas,
+        origin: (f32, f32),
+        scroll_y: f32,
+        scale: f32,
+    ) {
         use bb_paint::Canvas;
-        self.paint_document(c, scroll, scale);
+        self.paint_document(c, origin, scroll_y, scale);
+        let scroll = (origin.0, origin.1 + scroll_y);
         // Find-in-page highlights over the text (active match in the glitch cyan).
         for (i, m) in self.find_matches.iter().enumerate() {
             let col = if Some(i) == self.find_active {
@@ -897,12 +928,18 @@ impl Page {
         }
     }
 
-    fn paint_document(&self, c: &mut bb_paint::SoftwareCanvas, scroll: (f32, f32), scale: f32) {
+    fn paint_document(
+        &self,
+        c: &mut bb_paint::SoftwareCanvas,
+        origin: (f32, f32),
+        scroll_y: f32,
+        scale: f32,
+    ) {
         use bb_paint::Canvas;
-        bb_paint::render_with(&self.display_list, c, scroll, scale, &mut |canvas, p| {
+        bb_paint::render_with(&self.display_list, c, origin, (0.0, scroll_y), scale, &mut |canvas, p| {
             let Some(f) = self.frames.iter().find(|f| f.node.0 == p.id) else { return };
             canvas.fill_rect(p.device_rect, f.page.display_list.background);
-            f.page.paint_into(canvas, (p.scroll.0, p.scroll.1 + f.scroll_y), p.scale);
+            f.page.paint_into(canvas, p.origin, f.scroll_y, p.scale);
             // A thin scroll indicator for frames with overflowing content.
             let ch = f.page.content_height();
             if f.scrolling && ch > f.rect.h + 0.5 && f.rect.h > 0.0 {

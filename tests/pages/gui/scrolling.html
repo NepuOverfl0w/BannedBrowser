@@ -1,6 +1,10 @@
 <!doctype html>
 <title>Scrolling</title>
-<style>:target { background: yellow }</style>
+<style>
+  :target { background: yellow }
+  #bar { position: fixed; right: 0; bottom: 0; width: 200px; padding: 10px; background: lightblue }
+</style>
+<div id="bar"><button id="fixed">Fixed</button></div>
 <p><a id="far" href="#there">There</a> <button id="lower">Lower</button>
 <a id="away" href="landing.html">Away</a></p>
 <div style="height: 3000px"></div>
@@ -14,6 +18,9 @@
   };
   addEventListener("scroll", report);
   addEventListener("popstate", report);
+  let clicks = 0;
+  document.getElementById("fixed").onclick = e =>
+    document.title = `Fixed: ${++clicks} ${Math.round(scrollY)} ${e.clientY < innerHeight ? "seen" : "beyond"}`;
   lower.onclick = () => scrollTo(0, 500);
   // It gets longer, and is scrolled to its new end at once.
   more.onclick = () => {

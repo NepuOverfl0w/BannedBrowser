@@ -30,6 +30,8 @@ impl Embedder for Tall {
             border: [0.0, y, 100.0, 50.0],
             client: [0.0, 0.0, 100.0, 50.0],
             scroll: (100.0, 50.0),
+            contains_fixed: false,
+            fixed: doc.attr(node, "class") == Some("fixed"),
         })
     }
     fn fetch_script(&self, _: &Url) -> Result<String, String> {
@@ -141,4 +143,21 @@ fn fragments_have_a_target_and_history_a_position() {
     frames(&mut w, &e, 3);
     assert_eq!(eval(&mut w, state), "1000,y2900");
     assert_eq!(eval(&mut w, &format!("(location.hash = '', {state})")), "0,");
+}
+
+/// `position: fixed`: scrolling the viewport doesn't move the element in it, so there is nothing
+/// to scroll to either; its offsets are measured from the viewport.
+#[test]
+fn what_is_fixed_stays_in_the_viewport() {
+    let (mut w, _) = window("https://example.test/");
+    let at = "[f.getBoundingClientRect().top, f.offsetTop, scrollY].join()";
+    eval(
+        &mut w,
+        "(f = document.body.appendChild(document.createElement('p')), f.id = 'y40', f.className = 'fixed')",
+    );
+    assert_eq!(eval(&mut w, at), "40,40,0");
+    eval(&mut w, "scrollTo(0, 700)");
+    assert_eq!(eval(&mut w, at), "40,40,700");
+    eval(&mut w, "f.scrollIntoView()");
+    assert_eq!(eval(&mut w, at), "40,40,700");
 }

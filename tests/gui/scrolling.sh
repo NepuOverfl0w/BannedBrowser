@@ -12,6 +12,10 @@ key Return
 wait_state '.title == "Scrolling" and .loading == false and .history_len == 2'
 click_target lower
 wait_state '.scroll_y == 500 and .title == "Scrolling: 500 none"'
+# What is fixed to the viewport stays there, and can be clicked there.
+click_target fixed
+wait_state '.scroll_y == 500 and .title == "Fixed: 1 500 seen"'
+shot scrolling-fixed
 key_until Home '.scroll_y == 0 and .title == "Scrolling: 0 none"'
 click_target far
 wait_state '.scroll_y > 3000 and .title.endswith(" there") and .history_len == 3'

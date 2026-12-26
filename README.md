@@ -162,7 +162,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Block, inline, floats, margin collapsing | ✅ |
 | HTML tables (colspan/rowspan, auto + fixed) | ✅ |
 | Flexbox | 🚧 basic |
-| Positioning (relative/absolute) | ✅ · fixed/sticky 🚧 |
+| Positioning (relative/absolute/fixed) | ✅ · sticky 🚧 |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |
 | Fonts: system fonts, fallback (CJK, Thai, Arabic, emoji) | ✅ · `@font-face` 📋 |
 | Bidi text | 🚧 basic reordering |

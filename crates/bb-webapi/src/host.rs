@@ -186,8 +186,9 @@ pub trait Embedder {
     fn scroll_size(&self, _doc: &Document) -> Option<(f64, f64)> {
         None
     }
-    /// The topmost element at a point of the document (CSSOM View §5 elementFromPoint).
-    fn element_at(&self, _doc: &Document, _x: f64, _y: f64) -> Option<NodeId> {
+    /// The topmost element at a point of the document, which is scrolled to `_scroll` (CSSOM View
+    /// §5 elementFromPoint).
+    fn element_at(&self, _doc: &Document, _at: (f64, f64), _scroll: (f64, f64)) -> Option<NodeId> {
         None
     }
     /// Whether iframes and frames get windows of their own (`frames.rs`): their documents
@@ -239,8 +240,14 @@ pub enum OpenDisposition {
 /// Layout facts about an element's box, in CSS px.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BoxInfo {
-    /// The border box (x, y, width, height) in document coordinates.
+    /// The border box (x, y, width, height) in document coordinates, if that isn't scrolled.
     pub border: [f64; 4],
+    /// It doesn't scroll with the document (CSS `position: fixed`): it is as much further along
+    /// in it as that is scrolled.
+    pub fixed: bool,
+    /// It is the containing block of all positioned elements in it, fixed ones too (CSS
+    /// `transform`).
+    pub contains_fixed: bool,
     /// The padding box relative to the border box: (left border, top border, width, height).
     pub client: [f64; 4],
     /// The scrollable overflow size (width, height).

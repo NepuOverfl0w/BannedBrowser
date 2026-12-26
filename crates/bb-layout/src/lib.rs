@@ -92,14 +92,20 @@ pub fn layout(tree: &mut LayoutTree) {
         l.tree.boxes[root].content_bottom = l.tree.boxes[root].content_bottom.max(cb).max(y);
     }
     l.tree.boxes[root].h = y.max(vh);
-    l.compute_relative_offsets();
     l.drain_abs();
-    // Document extent includes positioned descendants and floats.
+    l.compute_relative_offsets();
+    // Document extent includes positioned descendants and floats, but not what doesn't scroll.
     let mut bottom = l.tree.boxes[root].content_bottom.max(bfc.bottom());
-    for b in &l.tree.boxes {
+    let mut stack = vec![root];
+    while let Some(i) = stack.pop() {
+        let b = &l.tree.boxes[i];
+        if b.fixed {
+            continue;
+        }
         if b.laid_out {
             bottom = bottom.max(b.y + b.h + b.margin[2]);
         }
+        stack.extend(&b.children);
     }
     l.tree.boxes[root].content_bottom = bottom;
 }
@@ -133,13 +139,15 @@ const POSITIONED: u8 = 3;
 
 /// Hit test at page coordinates (CSS px); inert nodes aren't there for it (HTML §6.3.1).
 pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hit {
-    use bb_style::{Float, Overflow, Position, Visibility};
+    use bb_style::{Float, Visibility};
     struct Visit {
         id: BoxId,
         off: (f32, f32),
-        /// The stacking context it is in.
+        /// The stacking context it is in, or the float or inline-level box that is painted like one.
         context: std::rc::Rc<Depth>,
-        /// The point is outside of what an ancestor in that context clips to.
+        /// The stacking context, which positioned boxes are painted in (CSS 2 Appendix E).
+        stacking: std::rc::Rc<Depth>,
+        /// The point is outside of what an ancestor clips to.
         clipped: bool,
     }
     let mut best: Option<(bb_dom::NodeId, bb_style::Cursor, Depth)> = None;
@@ -154,15 +162,20 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
             best = Some((n, cursor, depth));
         }
     };
-    let mut stack =
-        vec![Visit { id: tree.root, off: (0.0, 0.0), context: Default::default(), clipped: false }];
+    let mut stack = vec![Visit {
+        id: tree.root,
+        off: (0.0, 0.0),
+        context: Default::default(),
+        stacking: Default::default(),
+        clipped: false,
+    }];
     let mut order = 0usize;
-    while let Some(Visit { id, off, context, clipped }) = stack.pop() {
+    while let Some(Visit { id, off, mut context, mut stacking, mut clipped }) = stack.pop() {
         let b = &tree.boxes[id];
         let s = &b.style;
-        let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+        let o = tree.offset_in(id, off);
         order += 1;
-        let place = if s.position != Position::Static || s.opacity < 1.0 {
+        let place = if b.is_stacking() {
             Some((s.z_index.unwrap_or(0), POSITIONED, order))
         } else if s.float != Float::None {
             Some((0, FLOATS, order))
@@ -171,27 +184,31 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         } else {
             None
         };
-        // (Positioned boxes are painted after their stacking context's clips have ended.)
-        let mut clipped = clipped && !matches!(place, Some((_, POSITIONED, _)));
-        let within = |(bx, by, w, h): (f32, f32, f32, f32)| {
+        let inside = |(bx, by, w, h): (f32, f32, f32, f32), o: (f32, f32)| {
             x >= bx + o.0 && x < bx + o.0 + w && y >= by + o.1 && y < by + o.1 + h
         };
+        let within = |r| inside(r, o);
+        if b.is_stacking() {
+            context = stacking.clone();
+            // Not all that is around it clips it.
+            clipped =
+                tree.clipped_by(id).iter().any(|&c| !inside(tree.boxes[c].padding_rect(), tree.offset(c)));
+        }
         let visible = s.visibility == Visibility::Visible;
         if !clipped && visible && within((b.x, b.y, b.w, b.h)) {
             if let Some(n) = b.node {
                 hit(n, s.cursor, &context, place.unwrap_or((0, BLOCKS, order)));
             }
         }
-        let context = match place {
-            Some(p) => {
-                let mut depth = (*context).clone();
-                depth.push(p);
-                std::rc::Rc::new(depth)
+        if let Some(p) = place {
+            let mut depth = (*context).clone();
+            depth.push(p);
+            context = std::rc::Rc::new(depth);
+            if b.is_stacking() {
+                stacking = context.clone();
             }
-            None => context,
-        };
-        let clips = !matches!((s.overflow_x, s.overflow_y), (Overflow::Visible, Overflow::Visible));
-        if clips && b.parent.is_some() {
+        }
+        if tree.clips(id) {
             clipped |= !within(b.padding_rect());
         }
         for line in b.lines.iter().filter(|l| !clipped && y >= l.y + o.1 && y < l.y + l.h + o.1) {
@@ -204,7 +221,13 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
             }
         }
         for &c in b.children.iter().rev() {
-            stack.push(Visit { id: c, off: o, context: context.clone(), clipped });
+            stack.push(Visit {
+                id: c,
+                off: o,
+                context: context.clone(),
+                stacking: stacking.clone(),
+                clipped,
+            });
         }
     }
     match best {
@@ -276,6 +299,10 @@ pub struct ElementBox {
     /// The scrolling area: the padding box, and what overflows it to the right and the bottom
     /// (CSSOM View §2).
     pub scroll: (f32, f32),
+    /// It doesn't scroll with the document (see [`LayoutTree::scroll`]).
+    pub fixed: bool,
+    /// It is the containing block of all positioned boxes in it, fixed ones too.
+    pub contains_fixed: bool,
 }
 
 /// The box of element `node`, if it has one. An inline box's is around all of its fragments; one
@@ -285,13 +312,15 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
     let &id = tree.node_box.get(&node)?;
     let b = &tree.boxes[id];
     if !matches!(b.kind, BoxKind::Inline) {
-        let (dx, dy) = shift(tree, id);
+        let (dx, dy) = tree.offset(id);
         let client = b.padding_rect();
         let (left, top) = (client.0 - b.x, client.1 - b.y);
         let (right, bottom) = overflow(tree, id);
         return Some(ElementBox {
             border: Rect::new(b.x + dx, b.y + dy, b.w, b.h),
             client: [left, top, client.2, client.3],
+            fixed: tree.is_fixed(id),
+            contains_fixed: tree.boxes[id].is_transformed(),
             scroll: ((right - client.0).max(client.2), (bottom - client.1).max(client.3)),
         });
     }
@@ -302,7 +331,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
     }
     let p = parent?;
     let border = node_rects(tree, doc, node).into_iter().reduce(|a, b| a.union(&b)).unwrap_or_else(|| {
-        let (dx, dy) = shift(tree, p);
+        let (dx, dy) = tree.offset(p);
         let line = tree.boxes[p].lines.iter().find_map(|line| {
             line.items.iter().find_map(|it| match it {
                 LineItem::Span { id: s, x0, top, bottom, .. } if *s == id => {
@@ -314,24 +343,11 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
         let (x, y, ..) = tree.boxes[p].content_rect();
         line.unwrap_or(Rect::new(x + dx, y + dy, 0.0, 0.0))
     });
-    Some(ElementBox { border, ..ElementBox::default() })
-}
-
-/// How far relative positioning moves box `id`, with the boxes around it.
-fn shift(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
-    let (mut dx, mut dy) = (0.0, 0.0);
-    let mut cur = Some(id);
-    while let Some(b) = cur.map(|i| &tree.boxes[i]) {
-        dx += b.rel_offset.0;
-        dy += b.rel_offset.1;
-        cur = b.parent;
-    }
-    (dx, dy)
+    Some(ElementBox { border, fixed: tree.is_fixed(id), ..ElementBox::default() })
 }
 
 /// The right and bottom edges of what is in box `id`, as far as nothing in it clips that.
 fn overflow(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
-    use bb_style::Overflow;
     let (mut right, mut bottom) = (f32::MIN, f32::MIN);
     let mut stack = vec![(id, 0.0, 0.0)];
     while let Some((i, dx, dy)) = stack.pop() {
@@ -346,13 +362,16 @@ fn overflow(tree: &LayoutTree, id: BoxId) -> (f32, f32) {
         }
         for &c in &b.children {
             let c_box = &tree.boxes[c];
+            // (What is fixed to the viewport isn't scrolled to.)
+            if c_box.fixed {
+                continue;
+            }
             let (dx, dy) = (dx + c_box.rel_offset.0, dy + c_box.rel_offset.1);
             if c_box.laid_out && !matches!(c_box.kind, BoxKind::Inline | BoxKind::Text(_)) {
                 right = right.max(c_box.x + c_box.w + dx);
                 bottom = bottom.max(c_box.y + c_box.h + dy);
             }
-            let s = &c_box.style;
-            if matches!(s.overflow_x, Overflow::Visible) && matches!(s.overflow_y, Overflow::Visible) {
+            if !tree.clips(c) {
                 stack.push((c, dx, dy));
             }
         }
@@ -386,7 +405,7 @@ pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeI
     let mut stack: Vec<(BoxId, (f32, f32))> = vec![(tree.root, (0.0, 0.0))];
     while let Some((id, off)) = stack.pop() {
         let b = &tree.boxes[id];
-        let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+        let o = tree.offset_in(id, off);
         if b.node == Some(node)
             && !matches!(b.kind, BoxKind::Inline | BoxKind::Text(_))
             && b.w > 0.0
@@ -443,7 +462,8 @@ mod tests {
     }
 
     /// Lay out `html` in an 800x600 viewport and run `f` with the boxes of its elements.
-    fn boxes(html: &str, f: impl Fn(&dyn Fn(&str) -> Option<ElementBox>, &LayoutTree)) {
+    /// The document of `html`, laid out in a viewport of 800×600.
+    fn laid_out(html: &str) -> (bb_dom::Document, LayoutTree) {
         let doc = bb_html::parse_document(html);
         let mut sheets = bb_style::ua_sheets(false);
         sheets.extend(doc.elements_by_tag("style").into_iter().map(|n| bb_style::Sheet {
@@ -458,6 +478,11 @@ mod tests {
         let styles = bb_style::Stylist::new(&sheets, media).compute(&doc, &env);
         let mut tree = build_tree(&doc, &styles, &NoImages, (800.0, 600.0));
         layout(&mut tree);
+        (doc, tree)
+    }
+
+    fn boxes(html: &str, f: impl Fn(&dyn Fn(&str) -> Option<ElementBox>, &LayoutTree)) {
+        let (doc, tree) = laid_out(html);
         f(&|id| element_box(&tree, &doc, doc.get_element_by_id(id)?), &tree);
     }
 
@@ -518,5 +543,89 @@ mod tests {
             assert!(i[0] > 0.0 && i[1] >= 700.0 && i[2] > 0.0 && i[3] > 0.0, "{i:?}");
             assert!(document_size(tree).1 > 700.0);
         });
+    }
+
+    #[test]
+    fn positioned_boxes_are_where_their_containing_blocks_say() {
+        let html = "<!doctype html><style>body{margin:0} div{width:10px;height:10px}\
+             #r{position:relative;left:50px;top:20px;width:200px;height:100px}\
+             #a{position:absolute;left:5px;top:5px} #s{position:absolute}\
+             #b{position:absolute;left:50%;top:50%;width:100px;height:60px;transform:translate(-50%,-50%)}\
+             </style><div id=r><div id=a></div><div id=s></div></div><div id=b></div>";
+        boxes(html, |b, _| {
+            assert_eq!(rect(b("a")), [55.0, 25.0, 10.0, 10.0]);
+            assert_eq!(rect(b("s")), [50.0, 20.0, 10.0, 10.0]);
+            assert_eq!(rect(b("b")), [350.0, 270.0, 100.0, 60.0]);
+        });
+    }
+
+    /// CSS Positioned Layout §2.1: the viewport contains fixed boxes, so they stay where they are
+    /// in it when the document scrolls, and don't make that longer; a transformed ancestor is
+    /// their containing block instead (CSS Transforms §3).
+    #[test]
+    fn fixed_boxes_do_not_scroll() {
+        let html = "<!doctype html><style>body{margin:0} div{width:10px;height:10px} .f{position:fixed}\
+             #long{height:2000px} #low{top:5000px} #r{position:relative;left:30px;top:20px}\
+             #t{position:absolute;top:100px;transform:translateX(7px)}</style>\
+             <div id=top class=f style='top:0;left:0;width:300px'><div id=in></div></div>\
+             <div id=r><div id=s class=f></div></div><div id=t><div id=c class=f style='top:3px;left:0'></div></div>\
+             <div id=long></div><div id=low class=f></div>";
+        boxes(html, |b, tree| {
+            assert_eq!(rect(b("in")), [0.0, 0.0, 10.0, 10.0]);
+            assert_eq!(rect(b("s")), [30.0, 20.0, 10.0, 10.0]);
+            assert_eq!(rect(b("c")), [7.0, 103.0, 10.0, 10.0]);
+            assert_eq!(document_size(tree).1, 2010.0);
+        });
+        let (doc, mut tree) = laid_out(html);
+        tree.scroll = (0.0, 500.0);
+        let at = |id| rect(element_box(&tree, &doc, doc.get_element_by_id(id).unwrap()));
+        assert_eq!(at("in"), [0.0, 500.0, 10.0, 10.0]);
+        assert_eq!(at("s"), [30.0, 520.0, 10.0, 10.0]);
+        assert_eq!(at("c"), [7.0, 103.0, 10.0, 10.0]);
+        assert_eq!(at("long"), [0.0, 10.0, 10.0, 2000.0]);
+        let hit = |x, y| element_at(&tree, &doc, x, y).and_then(|n| doc.attr(n, "id"));
+        assert_eq!(hit(5.0, 505.0), Some("in"));
+        assert_eq!(hit(5.0, 515.0), Some("long"));
+        assert_ne!(hit(200.0, 5.0), Some("top"));
+    }
+
+    /// CSS Overflow 3 §3: a box clips what it is the containing block of, however far in, and not
+    /// all that is in it. CSS 2 Appendix E: floats aren't stacking contexts. The body's `overflow`
+    /// is the viewport's.
+    #[test]
+    fn containing_blocks_clip() {
+        let html = "<!doctype html><style>body{margin:0;overflow:hidden;height:300px} div{width:50px;height:50px}\
+             .c{overflow:hidden} .r{position:relative} .f{float:left} .a{position:absolute;left:0;height:80px}\
+             #a{background:rgb(1,0,0)} #b{background:rgb(2,0,0)} #c{background:rgb(3,0,0)}\
+             #fixed{position:fixed;left:200px;top:0;background:rgb(4,0,0)} #end{margin-top:400px}</style>\
+             <div class='c r'><div id=a class=a></div></div>\
+             <div class=r><div class=c><div class=f><div id=b class=a></div></div></div></div>\
+             <div class=r><div id=c class=a></div></div>\
+             <div class=c><div class=f><div id=fixed></div></div></div><div id=end></div>";
+        let (doc, tree) = laid_out(html);
+        let hit = |x, y| element_at(&tree, &doc, x, y).and_then(|n| doc.attr(n, "id"));
+        // It is cut off at its positioned parent's edge,
+        assert_eq!(hit(10.0, 45.0), Some("a"));
+        // but not at that of a box between it and its containing block.
+        assert_eq!(hit(10.0, 55.0), Some("b"));
+        // The next one is above it, float or not.
+        assert_eq!(hit(10.0, 110.0), Some("c"));
+        assert_eq!(hit(210.0, 10.0), Some("fixed"));
+        assert_eq!(hit(10.0, 620.0), Some("end"));
+        // Painting agrees: what clips each box.
+        use bb_paint::Item;
+        let (mut clips, mut seen) = (Vec::new(), Vec::new());
+        for item in &paint::build_display_list(&tree).items {
+            match item {
+                Item::PushClip { rect, .. } => clips.push(rect.y),
+                Item::PopClip => drop(clips.pop()),
+                Item::RoundedRect { paint: bb_paint::Paint::Solid(c), .. } if (1..5).contains(&c.r) => {
+                    seen.push((c.r, clips.clone()));
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(seen, [(1, vec![0.0]), (2, vec![]), (3, vec![]), (4, vec![])]);
+        assert!(clips.is_empty());
     }
 }
