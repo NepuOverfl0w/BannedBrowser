@@ -323,8 +323,11 @@ fn now(h: &Host) -> f64 {
 /// epoch: with 0.1 ms, `timeOrigin + now()` could round to more than a time origin taken
 /// later in the same step (a worker's).
 pub fn coarsen(t: f64) -> f64 {
-    (t * 8.0).floor() / 8.0
+    (t / CLOCK_STEP).floor() * CLOCK_STEP
 }
+
+/// The clocks' resolution in milliseconds (see [`coarsen`]).
+const CLOCK_STEP: f64 = 0.125;
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
     vm.host_obj(o).and_then(|h| h.slots.get(i).cloned()).unwrap_or(Value::Undefined)
@@ -1606,9 +1609,10 @@ pub fn adopt_navigation(parent: &Host, child: &Host, kind: &'static str) {
 }
 
 /// Record load timing mark `m` as now on `h`'s clock (or `at`, on it). A document's
-/// marks are set once: `document.open()` and `close()` don't move them.
+/// marks are set once: `document.open()` and `close()` don't move them. A mark of 0 says that
+/// it didn't happen, so what happened within the clock's first step is one step in.
 pub fn mark(h: &Host, m: Mark, at: Option<f64>) {
-    let t = coarsen(at.unwrap_or_else(|| h.now())).max(0.0);
+    let t = coarsen(at.unwrap_or_else(|| h.now())).max(CLOCK_STEP);
     let Ok(mut p) = h.perf.try_borrow_mut() else { return };
     let slot = &mut p.nav.marks[m as usize];
     if *slot == 0.0 {

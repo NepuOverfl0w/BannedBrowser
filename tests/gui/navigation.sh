@@ -12,8 +12,9 @@ key Return
 wait_state '.title == "App: home" and .loading == false and .history_len == 2'
 click_target view
 wait_state '.title == "App: view push!" and .history_len == 3 and .loading == false'
-# (The title comes later than the URL, which stays.)
-wait_state '.url.endswith("/gui/app/view")'
+# (The title comes later than the URL, which stays. No path that starts with a slash here: Git
+# Bash on Windows rewrites those in the arguments of native programs.)
+wait_state '.url.endswith("gui/app/view")'
 shot navigation-01
 key_until alt+Left '.title == "App: navigation.html push! traverse!" and .history_index == 1'
 click_target far

@@ -248,6 +248,9 @@ pub struct FontSystem {
     by_db_id: FxHashMap<fontdb::ID, FontId>,
     list_cache: FxHashMap<(Vec<String>, u16, bool), FontList>,
     fallback_cache: FxHashMap<(char, u16, bool), Option<FontId>>,
+    /// The `cmap` tables of the faces that fallback has looked at (None: the face has none or
+    /// can't be read). Opening every font file again for each character would take far longer.
+    cmaps: FxHashMap<fontdb::ID, Option<Arc<[u8]>>>,
     shape_cache: FxHashMap<(String, Arc<[FontId]>, u32, u16, bool), Arc<ShapedText>>,
     outline_cache: FxHashMap<(FontId, u16), Arc<Outline>>,
     /// Families registered from web fonts (`@font-face`), name → faces.
@@ -360,6 +363,7 @@ impl FontSystem {
             by_db_id: FxHashMap::default(),
             list_cache: FxHashMap::default(),
             fallback_cache: FxHashMap::default(),
+            cmaps: FxHashMap::default(),
             shape_cache: FxHashMap::default(),
             outline_cache: FxHashMap::default(),
             web_fonts: FxHashMap::default(),
@@ -616,6 +620,33 @@ impl FontSystem {
         self.faces.get(f.0 as usize).is_some_and(|face| face.hb.glyph_index(c).is_some_and(|g| g.0 != 0))
     }
 
+    /// Whether installed face `id` has a glyph for `c`, by its `cmap` table (OpenType, "cmap").
+    fn covers(&mut self, id: fontdb::ID, c: char) -> bool {
+        let cmap = match self.cmaps.get(&id) {
+            Some(cmap) => cmap.clone(),
+            None => {
+                let cmap = self
+                    .db
+                    .with_face_data(id, |data, index| {
+                        let face = ttf_parser::Face::parse(data, index).ok()?;
+                        let table = face.raw_face().table(ttf_parser::Tag::from_bytes(b"cmap"))?;
+                        Some(Arc::<[u8]>::from(table))
+                    })
+                    .flatten();
+                // The faces of a collection, and a family's styles, often have the same one.
+                let cmap = cmap.map(|new| {
+                    let same = self.cmaps.values().flatten().find(|old| ***old == *new);
+                    same.cloned().unwrap_or(new)
+                });
+                self.cmaps.insert(id, cmap.clone());
+                cmap
+            }
+        };
+        let Some(table) = cmap.as_deref().and_then(ttf_parser::cmap::Table::parse) else { return false };
+        let mut unicode = table.subtables.into_iter().filter(|s| s.is_unicode());
+        unicode.find_map(|s| s.glyph_index(u32::from(c))).is_some_and(|g| g.0 != 0)
+    }
+
     /// Search every installed face for one that covers `c`.
     fn fallback_for(&mut self, c: char, weight: u16, italic: bool) -> Option<FontId> {
         let key = (c, weight, italic);
@@ -658,13 +689,7 @@ impl FontSystem {
                 .collect();
             ordered.sort_by_key(|(_, sc)| *sc);
             for (id, _) in ordered {
-                let covers = self.db.with_face_data(id, |data, index| {
-                    ttf_parser::Face::parse(data, index)
-                        .ok()
-                        .and_then(|f| f.glyph_index(c))
-                        .is_some_and(|g| g.0 != 0)
-                });
-                if covers == Some(true) {
+                if self.covers(id, c) {
                     found = self.load(id);
                     if found.is_some() {
                         break;
@@ -922,6 +947,26 @@ mod tests {
         }
         let o = fs.outline(s.glyphs[0].font, s.glyphs[0].id, 16.0);
         assert!(o.is_some());
+    }
+
+    /// Fallback reads each face's `cmap` once; what it says is what the font file says.
+    #[test]
+    fn kept_character_maps_say_what_the_fonts_do() {
+        let mut fs = FontSystem::new();
+        let ids: Vec<_> = fs.db.faces().map(|f| f.id).collect();
+        // Latin, Greek, Hebrew, Thai, CJK, an emoji, a private use and an unassigned character.
+        let chars = ['a', 'λ', 'ש', 'ไ', '漢', '한', '𠀋', '😀', '\u{e000}', '\u{378}'];
+        for id in ids {
+            let expected = fs.db.with_face_data(id, |data, index| {
+                let face = ttf_parser::Face::parse(data, index).ok();
+                chars.map(|c| face.as_ref().and_then(|f| f.glyph_index(c)).is_some_and(|g| g.0 != 0))
+            });
+            let got = chars.map(|c| fs.covers(id, c));
+            assert_eq!(got, expected.unwrap_or_default(), "{id}");
+        }
+        for c in chars {
+            assert_eq!(fs.fallback_for(c, 400, false).is_some(), fs.any_face_covers(c), "{c:?}");
+        }
     }
 
     #[test]

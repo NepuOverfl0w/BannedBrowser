@@ -1261,6 +1261,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 - A dialog that a page has open from the start, or puts back open, closes with Escape and
   clicks outside of it as its `closedby` says.
 - Clicking a `commandfor` button of an open popover doesn't close and reopen it.
+- Text with many characters that its fonts don't have no longer blocks the browser for a minute or
+  more: fallback opened every installed font again for each of them.
+- `unloadEventStart` and `unloadEventEnd` aren't 0 ("didn't happen") when the frame's next
+  document arrives within the clock's first step.
 - After `pushState()`, a change of the page's title no longer puts its first URL back into the
   address bar and the tab's history, and clicked links are resolved against the new URL.
 - `popstate` now also comes with a fragment navigation, and `history.back()` and the like take

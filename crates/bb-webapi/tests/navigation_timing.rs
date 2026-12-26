@@ -22,6 +22,9 @@ impl Embedder for Page {
     fn now_ms(&self) -> f64 {
         self.now.get()
     }
+    fn nested_browsing(&self) -> bool {
+        true
+    }
     fn time_origin_ms(&self) -> f64 {
         1_700_000_000_000.0
     }
@@ -72,6 +75,7 @@ fn run(nav: Option<NavFetch>, kind: &'static str, src: &str) -> String {
     now.set(4.0);
     for _ in 0..4 {
         w.run_tasks();
+        w.settle_frames();
     }
     match w.vm.run_script("log.join('|')") {
         Ok(Value::String(s)) => bb_js::vm::to_rust(&s),
@@ -162,4 +166,22 @@ fn server_timing_on_the_navigation_entry() {
         "true|true|2|true|db|12.5|query|{\"name\":\"cache\",\"duration\":0,\"description\":\"\"}|\
          {\"name\":\"db\",\"duration\":12.5,\"description\":\"query\"}"
     );
+}
+
+/// A frame's next document can be there before the clock has moved on; the unload times of the
+/// one before it are exposed all the same.
+#[test]
+fn a_frame_unloaded_at_once_has_unload_times() {
+    let got = run(
+        None,
+        "navigate",
+        "var f = document.createElement('iframe'); f.srcdoc = 'one';\
+         f.onload = () => {\
+           var e = f.contentWindow.performance.getEntriesByType('navigation')[0];\
+           log.push(f.contentDocument.body.textContent, e.unloadEventStart > 0, e.unloadEventEnd >= e.unloadEventStart);\
+           if (f.srcdoc == 'one') f.srcdoc = 'two';\
+         };\
+         document.body.append(f);",
+    );
+    assert_eq!(got, "one|false|true|two|true|true");
 }
