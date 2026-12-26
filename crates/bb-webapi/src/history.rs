@@ -73,17 +73,27 @@ pub enum Handling {
     Traverse(usize),
 }
 
-/// The history handling of a navigation away from window `old`'s document (HTML §7.4.2.2
-/// step 11): the initial about:blank document, and one not completely loaded, are replaced.
+/// "The navigation must be a replace" (HTML §7.4.2.1): a navigation away from window `old`'s
+/// document replaces its entry if that is the initial about:blank document.
 pub fn handling_for(old: &Host, handling: Handling) -> Handling {
     match handling {
-        Handling::Push
-            if old.frames.borrow().initial_blank || old.ready_state.get() != ReadyState::Complete =>
-        {
-            Handling::Replace
-        }
+        Handling::Push if old.frames.borrow().initial_blank => Handling::Replace,
         h => h,
     }
+}
+
+/// Whether a navigation of window `t` to `url` that code of window `source` asks for, with the
+/// history handling "auto", replaces the session history entry (HTML §7.4.2.2 "navigate"):
+/// to the document's own URL, or away from the initial about:blank document.
+pub fn auto_replaces(source: &Host, t: &Host, url: &Url) -> bool {
+    t.frames.borrow().initial_blank || *t.url.borrow() == *url && frames::same_origin(source, t)
+}
+
+/// Whether a navigation of window `t` through its Location by code of window `source`
+/// replaces the session history entry (HTML §7.2.4 "Location-object navigate"): while
+/// the document isn't completely loaded, unless a user's input is behind it.
+pub fn location_replaces(source: &Host, t: &Host) -> bool {
+    !t.loading.completed.get() && !crate::auxiliary::has_transient(source)
 }
 
 /// The top-level traversable's navigable of window `h`.
@@ -200,6 +210,13 @@ pub fn opened_at(h: &Rc<Host>, url: Url) {
     let state = entry_at(&nav, joint(h).current.get()).and_then(|i| nav.entries.borrow()[i].state.clone());
     set_document_url(h, &url);
     replace_entry(h, &nav, url, state, doc);
+}
+
+/// The same steps for a new navigable whose initial about:blank document stays, for a URL that
+/// matches about:blank (`about:blank?a#b`; HTML §4.8.5 "shared attribute processing steps",
+/// §7.2.2.1 "window open steps").
+pub fn initial_url(h: &Rc<Host>, url: Url) {
+    opened_at(h, url)
 }
 
 /// HTML §7.4.2.3.3 "navigate to a fragment": window `h`'s document moves to `url` (its URL
@@ -468,6 +485,9 @@ fn update(vm: &mut Vm, c: NativeCall, push: bool) -> R {
     let state = Rc::new(serialized);
     let nav = h.frames.borrow().nav.clone();
     let doc = h.frames.borrow().doc_id;
+    // The URL and history update steps (§7.4.4.2) never add an entry after the initial
+    // about:blank document's.
+    let push = push && !h.frames.borrow().initial_blank;
     if push {
         push_entry(&h, &nav, new_url.clone(), Some(state.clone()), doc);
     } else {

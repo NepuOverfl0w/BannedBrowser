@@ -220,3 +220,149 @@ fn following_a_fragment_link_is_a_fragment_navigation() {
     assert_eq!(eval(&mut w, "now"), "#there");
     assert_eq!(wait(&mut w, "result"), "page.html#there 2");
 }
+
+/// Load `frame.html` in a frame of a page that has loaded, run `code` in the frame's window
+/// `when` (one of its events), and tell how many entries that added, and where the frame is.
+fn added(when: &str, code: &str) -> String {
+    let mut w = window_with(Rc::new(Pages::default()));
+    eval(
+        &mut w,
+        "var f = document.createElement('iframe'), n; f.src = 'frame.html'; document.body.append(f); ''",
+    );
+    eval(
+        &mut w,
+        &format!(
+            "function go(w) {{ n = history.length; with (w) {{ {code} }} }}\
+             function link(w, href) {{\
+               var a = w.document.createElement('a'); a.href = href; w.document.body.append(a); a.click(); }}\
+             function submit(w, action, method) {{\
+               var m = w.document.createElement('form'); m.action = action; m.method = method || 'get';\
+               w.document.body.append(m); m.submit(); }}\
+             if ('{when}' == 'loaded') f.onload = () => setTimeout(() => {{ f.onload = null; go(f.contentWindow) }});\
+             else f.contentWindow.addEventListener('{when}', () => go(f.contentWindow), {{once: true}}); ''"
+        ),
+    );
+    for _ in 0..20 {
+        w.run_tasks();
+    }
+    eval(&mut w, "(history.length - n) + ' ' + f.contentWindow.location.href.split('/').pop()")
+}
+
+#[test]
+fn a_document_that_is_not_completely_loaded_is_replaced() {
+    // By its own location, its own form and its frame's src; not once it is loaded.
+    for (code, end) in [
+        ("w.location.href = 'x.html'", "x.html"),
+        ("w.location.assign('x.html')", "x.html"),
+        ("w.location.hash = 'x'", "frame.html#x"),
+        ("submit(w, 'x.html')", "x.html?"),
+        ("f.src = 'x.html'", "x.html"),
+        ("f.srcdoc = 'x'", "about:srcdoc"),
+    ] {
+        for when in ["DOMContentLoaded", "load", "pageshow"] {
+            assert_eq!(added(when, code), format!("0 {end}"), "{when}: {code}");
+        }
+        assert_eq!(added("loaded", code), format!("1 {end}"), "{code}");
+    }
+    // A link, window.open and pushState() add an entry all the same.
+    for (code, end) in [
+        ("link(w, 'x.html')", "x.html"),
+        ("link(w, '#x')", "frame.html#x"),
+        ("w.open('x.html', '_self')", "x.html"),
+        ("w.history.pushState(0, '', 'x.html')", "x.html"),
+    ] {
+        for when in ["DOMContentLoaded", "load", "pageshow", "loaded"] {
+            assert_eq!(added(when, code), format!("1 {end}"), "{when}: {code}");
+        }
+    }
+}
+
+#[test]
+fn a_navigation_to_the_documents_own_url_replaces_it() {
+    for (code, count) in [
+        ("w.location.href = 'frame.html'", 0),
+        ("link(w, 'frame.html')", 0),
+        ("f.src = 'frame.html'", 0),
+        // (Its URL has a query then.)
+        ("submit(w, 'frame.html')", 1),
+        ("submit(w, 'frame.html', 'post')", 1),
+        // Of two navigations at once, only the last one happens.
+        ("w.location.href = 'x.html'; w.location.href = 'y.html'", 1),
+    ] {
+        let out = added("loaded", code);
+        assert_eq!(out.split(' ').next(), Some(&*count.to_string()), "{code}: {out}");
+    }
+}
+
+#[test]
+fn the_initial_blank_document_is_always_replaced() {
+    let mut w = window_with(Rc::new(Pages::default()));
+    let out = eval(
+        &mut w,
+        "var f = document.createElement('iframe'), log = [], loads = 0;\
+         f.onload = () => loads++;\
+         f.src = 'about:blank?a#b';\
+         document.body.append(f);\
+         var d = f.contentDocument, l = f.contentWindow.location;\
+         log.push(loads, l.href);\
+         l.hash = 'c'; log.push(l.href, history.length);\
+         f.contentWindow.history.pushState(1, '', 'about:blank?a#d'); log.push(l.href, history.length);\
+         f.src = 'about:blank?a#e'; log.push(l.href, history.length, d === f.contentDocument);\
+         f.src = 'x.html'; log.join(' ')",
+    );
+    assert_eq!(out, "1 about:blank?a#b about:blank?a#c 1 about:blank?a#d 1 about:blank?a#e 1 true");
+    let out = wait(&mut w, "loads == 2 ? history.length + f.contentWindow.location.pathname : undefined");
+    assert_eq!(out, "1/x.html");
+}
+
+#[test]
+fn a_document_on_its_way_out_has_no_load_event() {
+    let mut w = window_with(Rc::new(Pages::default()));
+    // The frame goes elsewhere before it loads: only the other document's events fire, and
+    // pagehide only follows a pageshow.
+    eval(
+        &mut w,
+        "var log = [], f = document.createElement('iframe'); f.src = 'a.html';\
+         function watch(w, name) {\
+           for (let type of ['load', 'pageshow', 'pagehide', 'unload'])\
+             w.addEventListener(type, e => log.push(name + type + (e.persisted === false) + (e.target === w.document)));\
+           w.addEventListener('DOMContentLoaded', () => { w.location = 'b.html' }, {once: true}); }\
+         f.onload = () => log.push('frame ' + f.contentWindow.location.pathname);\
+         document.body.append(f); watch(f.contentWindow, ''); ''",
+    );
+    for _ in 0..20 {
+        w.run_tasks();
+    }
+    assert_eq!(eval(&mut w, "log.join()"), "unloadfalsetrue,frame /b.html");
+    // window.stop() keeps it: its load events come after all.
+    eval(
+        &mut w,
+        "log = []; f.remove(); f = document.createElement('iframe'); f.src = 'a.html';\
+         f.onload = () => log.push('frame ' + f.contentWindow.location.pathname);\
+         document.body.append(f); watch(f.contentWindow, '');\
+         f.contentWindow.addEventListener('DOMContentLoaded', () => f.contentWindow.stop()); ''",
+    );
+    for _ in 0..20 {
+        w.run_tasks();
+    }
+    let out = "loadfalsetrue,pageshowtruetrue,frame /a.html";
+    assert_eq!(eval(&mut w, "log.join()"), out);
+}
+
+#[test]
+fn only_a_frame_of_another_origin_loads_for_a_new_fragment() {
+    for (src, loads) in [("frame.html", 1), ("https://other.test/frame.html", 2)] {
+        let mut w = window_with(Rc::new(Pages::default()));
+        eval(
+            &mut w,
+            &format!(
+                "var f = document.createElement('iframe'), loads = 0; f.src = '{src}';\
+                 f.onload = () => {{ if (++loads == 1) f.src += '#x'; }}; document.body.append(f); ''"
+            ),
+        );
+        for _ in 0..20 {
+            w.run_tasks();
+        }
+        assert_eq!(eval(&mut w, "loads + ' ' + history.length"), format!("{loads} 2"), "{src}");
+    }
+}

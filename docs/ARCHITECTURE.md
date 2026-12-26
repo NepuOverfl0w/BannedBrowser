@@ -213,6 +213,24 @@ tab keeps them in its history entries; an address the user types starts without 
 This is the web platform's sandboxing of documents. It isn't process isolation: every page
 runs in the browser's own process.
 
+## Which navigations replace a history entry
+
+`bb-webapi/src/history.rs` decides it when a navigation starts, by who asks for it:
+
+- `location`, a document's own form and a frame's `src` replace the entry until the document is
+  "completely loaded" (`Loading::completed`, set after `load` and `pageshow`). For `location`,
+  recent user input makes it a new entry all the same.
+- Links, `window.open()` and `pushState()` add an entry.
+- Everything replaces a frame's or window's initial about:blank document, and a navigation to
+  the document's own URL replaces it (but for a POST).
+
+The answer goes along with the navigation: in its task for frames and opened windows, and to
+the tab in `Host::pending_navigation` or `FormSubmission::replace` for the page.
+
+While a navigation of a frame or opened window waits, its document has no load event: the standard
+aborts that document. Here `loader::fire_load` holds the event back, and it fires after
+all if no other document comes (a download, a 204 response, `window.stop()`).
+
 ## `javascript:` URLs
 
 `bb-webapi/src/script_url.rs` runs them (HTML §7.4.2.3.2). A navigation to one becomes a

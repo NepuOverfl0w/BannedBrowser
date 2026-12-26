@@ -1096,6 +1096,9 @@ impl Page {
         // form.submit(): a submission without a submit event (HTML §4.10.21.3 step 6).
         if let Some(submission) = w.take_form_submission() {
             self.script_submission = Some(submission.into());
+        } else if w.host.pending_navigation.borrow().is_some() {
+            // A navigation after it takes its place.
+            self.script_submission = None;
         }
         for line in w.take_console() {
             log::info!("console [{}]: {line}", self.url);
@@ -1171,6 +1174,18 @@ impl Page {
         let due = w.next_timer_due()?;
         let now = w.host.embedder.now_ms();
         Some(Duration::from_secs_f64(((due - now).max(0.0)) / 1000.0))
+    }
+
+    /// Whether the page's scripts asked something of the browser that hasn't been taken yet: to
+    /// go elsewhere (`take_script_navigation`, `take_script_submission`,
+    /// `take_script_document`) or a new tab (`take_script_popups`). They can ask while the page
+    /// loads, and leave no task behind (see `script_wakeup`).
+    pub fn has_script_requests(&self) -> bool {
+        let Some(w) = self.script.as_ref() else { return false };
+        self.script_submission.is_some()
+            || w.host.pending_navigation.borrow().is_some()
+            || w.host.pending_document.borrow().is_some()
+            || !w.host.pending_popups.borrow().is_empty()
     }
 
     /// A navigation the page asked for (`location.href = …`, a declarative refresh), and

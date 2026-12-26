@@ -282,6 +282,11 @@ pub struct Loading {
     load_waiting: Cell<bool>,
     /// A frame's window: its container's load event waits for the window's.
     pub container_waiting: Cell<bool>,
+    /// The document is "completely loaded" (HTML §7.5.8): its load and pageshow events have
+    /// fired, or it is an initial about:blank one.
+    pub completed: Cell<bool>,
+    /// The document's "page showing" (HTML §7.5.9): pageshow fired, and pagehide hasn't yet.
+    pub page_showing: Cell<bool>,
     /// A `Task::Parser` is queued.
     queued: Cell<bool>,
     /// How many `Task::Parser`s ran: how often something the load waited for has come.
@@ -299,6 +304,16 @@ impl Loading {
 fn awaiting(h: &Host, s: NodeRef) -> bool {
     h.loading.fetching.borrow().contains(&s.pack())
         && h.prepared_scripts.borrow().get(&s.pack()).is_some_and(|p| p.blob_source.is_none())
+}
+
+/// Window `h`'s new document is an initial about:blank one, which is loaded at once, without
+/// load or pageshow events (HTML §7.3.2.1 "create a new browsing context and document"). As in
+/// other browsers it counts as showing: a closing window has its pagehide event.
+pub fn load_initial(vm: &mut Vm, h: &Host) {
+    load(vm, h, "");
+    h.ready_state.set(ReadyState::Complete);
+    h.loading.completed.set(true);
+    h.loading.page_showing.set(true);
 }
 
 /// Something the document's load may be waiting for has come: go on in a task.
@@ -439,8 +454,10 @@ fn content_loaded(vm: &mut Vm, h: &Host) {
 /// The rest of "the end": readyState "complete" and the window's load event.
 pub fn fire_load(vm: &mut Vm, h: &Host) {
     // The parser is still at work, or a child navigable's document still loads: both delay
-    // the load event (HTML §13.2.7 step 8, §4.8.5).
-    if h.loading.busy() || crate::frames::loading_children(h) {
+    // the load event (HTML §13.2.7 step 8, §4.8.5). And a document whose navigable is on its
+    // way elsewhere is aborted, so it has no load event (HTML §7.4.2.2 "navigate"); here it goes
+    // on loading, in case no other document comes (a download, a 204 response).
+    if h.loading.busy() || crate::frames::loading_children(h) || crate::script_url::superseded(h) {
         h.loading.load_waiting.set(true);
         return;
     }
@@ -463,13 +480,17 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     crate::perf::mark(h, crate::perf::Mark::DomComplete, None);
     h.ready_state.set(ReadyState::Complete);
     let _ = fire_ready_state_change(vm, h);
-    if let Some(w) = h.window.get() {
+    if h.window.get().is_some() {
         crate::perf::mark(h, crate::perf::Mark::LoadStart, None);
-        if let Err(e) = crate::events::fire(vm, h, Value::Object(w), "load", false, false) {
-            crate::events::report_exception(vm, e);
-        }
+        crate::events::fire_at_window(vm, h, "load");
         crate::perf::mark(h, crate::perf::Mark::LoadEnd, None);
+        // (A document that document.open() loaded once more is showing already.)
+        if !h.frames.borrow().destroyed && !h.loading.page_showing.replace(true) {
+            vm.run_jobs();
+            crate::events::fire_page_transition(vm, h, "pageshow");
+        }
     }
+    h.loading.completed.set(true);
     vm.run_jobs();
     crate::refresh::loaded(h);
     crate::perf::navigation_done(vm, h);

@@ -18,6 +18,8 @@ pub struct FormSubmission {
     pub url: Url,
     pub post: Option<PostBody>,
     pub target: String,
+    /// The navigation replaces the session history entry.
+    pub replace: bool,
 }
 
 pub fn is_submit_button(doc: &Document, el: NodeId) -> bool {
@@ -124,5 +126,5 @@ pub fn submission_of(
         ("data", "post") | ("javascript", _) => None,
         _ => return None,
     };
-    Some(FormSubmission { url, post, target })
+    Some(FormSubmission { url, post, target, replace: false })
 }

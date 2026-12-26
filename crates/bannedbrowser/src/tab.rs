@@ -286,7 +286,10 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
     };
     loop {
         // Wait for a command, or until the page's scripts are due (timers, animation frames).
-        let wakeup = page.as_ref().and_then(Page::script_wakeup);
+        let wakeup = page.as_ref().and_then(|p| match p.has_script_requests() {
+            true => Some(std::time::Duration::ZERO),
+            false => p.script_wakeup(),
+        });
         // A long wait when nothing is due: a worker's message wakes it earlier.
         let wait = wakeup.unwrap_or(std::time::Duration::from_secs(3600));
         let got = crossbeam_channel::select! {
@@ -378,7 +381,8 @@ fn after_script_event(
     } else if let Some(s) = p.take_script_submission() {
         // A script's form.submit(): the whole tab navigates (its target isn't followed yet).
         let link = NavRequest { sandbox: p.config.sandbox, ..s.request };
-        notify(id, TabEvent::Clicked { link: Some(link), open: LinkOpen::Current });
+        let open = if s.replace { LinkOpen::Replace } else { LinkOpen::Current };
+        notify(id, TabEvent::Clicked { link: Some(link), open });
     }
 }
 

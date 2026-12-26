@@ -15,9 +15,8 @@
 //! that can't show it can open the URL in a tab of its own (window.open then returns null,
 //! as for `noopener`) or block it.
 //!
-//! Not done yet: the `unload` and `pagehide` events when a window closes (frames don't fire
-//! them either), the opener policy, popup window features (size and position), and
-//! script-closing the page's own top-level window when its session history has one entry.
+//! Not done yet: the opener policy, and script-closing the page's own top-level window when
+//! its session history has one entry.
 
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -321,7 +320,9 @@ pub fn open(vm: &mut Vm, c: NativeCall) -> R {
     // Both are removed before the popup check.
     tokenized.retain(|(n, _)| n != "noopener" && n != "noreferrer");
 
-    if let Chosen::Existing(w) = choose(&source, &target) {
+    // (The standard chooses from the entry global's navigable. As in other browsers, a name
+    // such as `_self` is this window's: `frame.open(url, "_self")` navigates the frame.)
+    if let Chosen::Existing(w) = choose(&here, &target) {
         if let Some(u) = url_record {
             if !crate::sandbox::Source::of(&source).may_navigate(&w) {
                 return crate::sandbox::refuse_navigation(vm);
@@ -406,7 +407,9 @@ fn open_new(
     }
     let name = if target.eq_ignore_ascii_case("_blank") { "" } else { target };
     let w = create(vm, source, name, noopener, features)?;
-    if let Some(u) = url.filter(|u| u.href() != "about:blank") {
+    if let Some(u) = url.as_ref().filter(|u| frames::matches_blank(u)) {
+        crate::history::initial_url(&w, u.clone());
+    } else if let Some(u) = url {
         let mut t = frames::navigation_target(vm, source, u);
         if let NavTarget::Request(r) = &mut t {
             if noreferrer {
@@ -460,10 +463,7 @@ fn create(
     let popups = source.frames.borrow().popups.clone();
     popups.borrow_mut().push(w.clone());
     let realm = w.frames.borrow().realm;
-    vm.try_in_realm(realm, |vm| {
-        crate::loader::load(vm, &w, "");
-        w.ready_state.set(ReadyState::Complete);
-    });
+    vm.try_in_realm(realm, |vm| crate::loader::load_initial(vm, &w));
     Some(w)
 }
 
@@ -493,6 +493,8 @@ pub fn navigate_now(
         target => frames::load(vm, h, target, "document", sandbox),
     };
     let Some(((url, content_type, body, initiator, headers), controller)) = loaded else {
+        // The document stays: its load event may have waited for another one.
+        crate::loader::wake(h);
         return Ok(());
     };
     // The fetch ran script-free, but check again: a nested event loop isn't run here.
@@ -582,24 +584,13 @@ pub fn close_now(vm: &mut Vm, h: &Rc<Host>) {
 /// HTML §7.4.6.1 "unload a document" (its pagehide and unload events, not persisted)
 /// for window `h`, before it is discarded. Runs in `h`'s realm.
 pub(crate) fn unload(vm: &mut Vm, h: &Rc<Host>) {
-    let Some(w) = h.window.get() else { return };
     let realm = h.frames.borrow().realm;
     h.frames.borrow_mut().unloading = true;
     vm.try_in_realm(realm, |vm| {
-        let e = crate::events::trusted_event(
-            vm,
-            h,
-            crate::class::C::PageTransitionEvent,
-            "pagehide",
-            false,
-            false,
-        );
-        if let Err(err) = crate::events::dispatch(vm, h, e, Value::Object(w)) {
-            crate::events::report_exception(vm, err);
+        if h.loading.page_showing.replace(false) {
+            crate::events::fire_page_transition(vm, h, "pagehide");
         }
-        if let Err(err) = crate::events::fire(vm, h, Value::Object(w), "unload", false, false) {
-            crate::events::report_exception(vm, err);
-        }
+        crate::events::fire_at_window(vm, h, "unload");
     });
     h.frames.borrow_mut().unloading = false;
 }

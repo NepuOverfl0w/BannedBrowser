@@ -523,6 +523,39 @@ fn form_events_reach_scripts() {
 }
 
 #[test]
+fn a_form_submitted_while_the_page_loads_takes_its_history_entry() {
+    let form = "<form id=f action=/go><input name=q></form>";
+    for (script, replace) in [
+        ("f.submit()", true),
+        ("onload = () => f.submit()", true),
+        ("onpageshow = () => f.submit()", true),
+        ("onload = () => setTimeout(() => f.submit())", false),
+        // Its own URL again: only a POST is another page.
+        ("onload = () => setTimeout(() => { f.action = '?q='; f.submit() })", false),
+        ("onload = () => setTimeout(() => { f.action = ''; f.method = 'post'; f.submit() })", false),
+    ] {
+        let mut p = page(&format!("{form}<script>{script}</script>"));
+        p.run_scripts();
+        // The tab looks for it, though the page has no tasks left.
+        assert!(p.has_script_requests() && p.script_wakeup().is_none(), "{script}");
+        let s = p.take_script_submission().unwrap_or_else(|| panic!("no submission: {script}"));
+        assert_eq!(s.replace, replace, "{script}");
+        assert!(!p.has_script_requests(), "nothing is left: {script}");
+    }
+    // Of a navigation and a submission, the later one counts.
+    for (script, submits) in [
+        ("f.submit(); location = '/x'", false),
+        ("location = '/x'; f.submit()", true),
+        ("f.submit(); onload = () => { location = '/x' }", false),
+        ("location = '/x'; onload = () => f.submit()", true),
+    ] {
+        let mut p = page(&format!("{form}<script>{script}</script>"));
+        assert_eq!(p.take_script_navigation().is_some(), !submits, "{script}");
+        assert_eq!(p.take_script_submission().is_some(), submits, "{script}");
+    }
+}
+
+#[test]
 fn script_clicks_have_activation_behavior() {
     let mut p = page(
         r#"<input id=c type=checkbox><label id=l for=r>R</label><input id=r type=radio name=g>

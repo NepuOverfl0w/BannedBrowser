@@ -47,6 +47,8 @@ impl From<Url> for NavRequest {
 pub struct FormSubmission {
     pub request: NavRequest,
     pub target: String,
+    /// The navigation replaces the session history entry.
+    pub replace: bool,
 }
 
 impl From<bb_webapi::form_submission::FormSubmission> for FormSubmission {
@@ -59,6 +61,7 @@ impl From<bb_webapi::form_submission::FormSubmission> for FormSubmission {
                 sandbox: 0,
             },
             target: submission.target,
+            replace: submission.replace,
         }
     }
 }

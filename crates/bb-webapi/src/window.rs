@@ -812,6 +812,7 @@ fn navigate_location(vm: &mut Vm, to: &str, replace: bool) -> R {
             crate::sandbox::refuse_navigation(vm)
         }
         Ok(u) => {
+            let replace = replace || crate::history::location_replaces(&source, &h);
             crate::frames::navigate_with(vm, &source, &h, u, replace, false);
             Ok(Value::Undefined)
         }

@@ -13,6 +13,15 @@ wait_state '.title == "Landed refresh" and .history_len == 2 and .loading == fal
 # Back skips the page that redirected.
 key_until alt+Left '.title == "GUI Start" and .history_index == 0'
 
+# So it does for a page whose script submits its form or sets its location while it loads.
+for page in submits:form moves:location; do
+  key accel+l
+  type_text "$BASE/gui/${page%%:*}.html"
+  key Return
+  wait_state ".url.endswith('landing.html?by=${page##*:}') and .history_len == 2 and .loading == false"
+  key_until alt+Left '.title == "GUI Start" and .history_index == 0'
+done
+
 # In the background: the redirect comes due while another tab is shown.
 key accel+l
 type_text "$BASE/gui/refresh.html?5"

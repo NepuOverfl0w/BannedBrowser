@@ -739,7 +739,7 @@ fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &s
         ));
         return Ok(Value::Undefined);
     }
-    navigate(vm, acc, &t, url);
+    navigate_with(vm, acc, &t, url, crate::history::location_replaces(acc, &t), false);
     Ok(Value::Undefined)
 }
 
@@ -788,12 +788,7 @@ fn start_navigation(
     if crate::script_url::is(&url) {
         return crate::script_url::navigate(source, t, url, reply);
     }
-    // "auto" becomes "replace" while the document isn't completely loaded, and for its own
-    // URL (§7.4.2.2 steps 11 and 13).
-    let replace = replace
-        || reload
-        || t.ready_state.get() != ReadyState::Complete
-        || (*t.url.borrow() == url && same_origin(source, t));
+    let replace = replace || reload || crate::history::auto_replaces(source, t, &url);
     if !reload && crate::history::is_fragment_navigation(t, &url) {
         crate::history::fragment_navigate(t, url, replace);
         if let Some(reply) = reply {
@@ -814,6 +809,7 @@ fn start_navigation(
             source.tasks.borrow_mut().retain(
                 |task| !matches!(task, Task::Submit(_, planned, _) if planned.ptr_eq(&Rc::downgrade(&nav))),
             );
+            drop_queued(&p, container);
             let target = navigation_target(vm, source, url);
             if std::ptr::eq(source, &*p) {
                 crate::perf::container_navigation(&p, container);
@@ -823,10 +819,42 @@ fn start_navigation(
         }
         None if t.frames.borrow().nav.auxiliary.get() => {
             let target = navigation_target(vm, source, url);
+            drop_queued_top(t);
             t.tasks.borrow_mut().push_back(Task::NavigateTop(for_client(target), handling))
         }
-        None => *t.pending_navigation.borrow_mut() = Some((url.href(), replace)),
+        None => {
+            // (Here too, the later of a navigation and a form submission counts.)
+            t.pending_submit.borrow_mut().take();
+            *t.pending_navigation.borrow_mut() = Some((url.href(), replace));
+        }
     }
+}
+
+/// Whether a waiting navigation is given up when another starts: that one is the navigable's
+/// "ongoing navigation" then (HTML §7.4.2.2 "navigate"). A `javascript:` URL still runs, as in
+/// other browsers, and a traversal goes on.
+fn dropped_by_another(target: &NavTarget, handling: crate::history::Handling) -> bool {
+    !target.is_script() && !matches!(handling, crate::history::Handling::Traverse(_))
+}
+
+/// Drop the navigations of the frame of `container` that wait in its parent `p`, as another
+/// starts.
+fn drop_queued(p: &Host, container: NodeId) {
+    p.tasks.borrow_mut().retain(
+        |t| !matches!(t, Task::Navigate(c, to, how, _) if *c == container && dropped_by_another(to, *how)),
+    );
+}
+
+/// The same for the navigations of an auxiliary window `t`, which wait in its own tasks.
+fn drop_queued_top(t: &Host) {
+    t.tasks
+        .borrow_mut()
+        .retain(|task| !matches!(task, Task::NavigateTop(to, how) if dropped_by_another(to, *how)));
+}
+
+/// Whether `url` "matches about:blank" (URL §4.6): whatever its query and fragment.
+pub(crate) fn matches_blank(url: &Url) -> bool {
+    url.scheme() == "about" && url.pathname() == "blank"
 }
 
 /// HTML §7.4.2.4 "stop loading" navigable of window `h` (`window.stop()`): its ongoing
@@ -848,6 +876,8 @@ pub(crate) fn drop_navigation(h: &Rc<Host>) {
         p.tasks.borrow_mut().retain(|t| !matches!(t, Task::Navigate(c, ..) if *c == container));
         crate::loader::wake(&p);
     }
+    // Its load event may have waited for the other document.
+    crate::loader::wake(h);
 }
 
 /// HTML "abort a document": its frames' documents first, then its own fetches (the fetch
@@ -915,8 +945,7 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
     }
     if url.scheme() != "blob" {
         // An about:blank document's fallback base URL is its initiator's base URL.
-        let blank = url.scheme() == "about" && url.pathname() == "blank";
-        let base = blank.then(|| base_url(source, source.main()));
+        let base = matches_blank(&url).then(|| base_url(source, source.main()));
         return NavTarget::Url(url, Initiator { base, ..Initiator::of(source) });
     }
     let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin)| {
@@ -950,17 +979,39 @@ pub(crate) fn existing_target(source: &Rc<Host>, name: &str) -> Option<Rc<Host>>
 
 /// HTML §4.10.21.3 "plan to navigate": a second submission of this form
 /// replaces its previous planned task. The request bytes were captured already.
-pub fn submit_form(source: &Rc<Host>, form: NodeRef, submission: crate::form_submission::FormSubmission) {
-    source.tasks.borrow_mut().retain(|task| !matches!(task, Task::Submit(previous, ..) if *previous == form));
+pub fn submit_form(source: &Rc<Host>, form: NodeRef, mut submission: crate::form_submission::FormSubmission) {
+    drop_submissions(source, |previous| previous == form);
     let Some(target) = existing_target(source, &submission.target) else { return };
     if crate::script_url::is(&submission.url) {
         return crate::script_url::navigate(source, &target, submission.url, None);
     }
-    if parent_of(&target).is_none() {
+    // §4.10.21.3 "submit": a document's own form replaces it until it is completely loaded.
+    // (A POST to the document's own URL adds an entry, as in other browsers: it is another
+    // page's request.)
+    submission.replace = Rc::ptr_eq(source, &target) && !target.loading.completed.get()
+        || submission.post.is_none() && crate::history::auto_replaces(source, &target, &submission.url);
+    if parent_of(&target).is_none() && !target.frames.borrow().nav.auxiliary.get() {
+        target.pending_navigation.borrow_mut().take();
         *target.pending_submit.borrow_mut() = Some(submission);
     } else {
         let nav = Rc::downgrade(&target.frames.borrow().nav);
         source.tasks.borrow_mut().push_back(Task::Submit(form, nav, submission));
+    }
+}
+
+/// Drop window `h`'s planned submissions of the forms that `which` chooses. The documents they
+/// would have replaced may go on to their load events.
+fn drop_submissions(h: &Host, which: impl Fn(NodeRef) -> bool) {
+    let mut targets = Vec::new();
+    h.tasks.borrow_mut().retain(|task| match task {
+        Task::Submit(form, nav, _) if which(*form) => {
+            targets.push(nav.clone());
+            false
+        }
+        _ => true,
+    });
+    for t in targets.iter().filter_map(|nav| nav.upgrade()?.host()) {
+        crate::loader::wake(&t);
     }
 }
 
@@ -994,11 +1045,11 @@ pub fn submit_now(
     target: Weak<Nav>,
     submission: crate::form_submission::FormSubmission,
 ) -> JsResult<()> {
+    let Some(target) = target.upgrade().and_then(|nav| nav.host()) else { return Ok(()) };
     if !with_doc(vm, source, form.doc, |doc| doc.is_connected(form.id))? {
+        crate::loader::wake(&target);
         return Ok(());
     }
-    let Some(target) = target.upgrade().and_then(|nav| nav.host()) else { return Ok(()) };
-    let Some((parent, container)) = parent_of(&target) else { return Ok(()) };
     let request = if matches!(submission.url.scheme(), "http" | "https") {
         let (method, mut headers, body) = match submission.post {
             Some(post) => (
@@ -1032,12 +1083,23 @@ pub fn submit_now(
     } else {
         NavTarget::Url(submission.url, Initiator::of(source))
     };
+    let handling = match submission.replace {
+        true => crate::history::Handling::Replace,
+        false => crate::history::Handling::Push,
+    };
+    let Some((parent, container)) = parent_of(&target) else {
+        // A window that script opened.
+        drop_queued_top(&target);
+        let realm = target.frames.borrow().realm;
+        return vm
+            .try_in_realm(realm, |vm| crate::auxiliary::navigate_now(vm, &target, request, handling))
+            .unwrap_or(Ok(()));
+    };
     let realm = parent.frames.borrow().realm;
     let sandbox = crate::sandbox::creation_flags(&parent, container);
-    vm.try_in_realm(realm, |vm| {
-        navigate_now(vm, &parent, container, request, crate::history::Handling::Push, sandbox)
-    })
-    .unwrap_or(Ok(()))
+    drop_queued(&parent, container);
+    vm.try_in_realm(realm, |vm| navigate_now(vm, &parent, container, request, handling, sandbox))
+        .unwrap_or(Ok(()))
 }
 
 /// What a frame navigates to.
@@ -1094,7 +1156,7 @@ impl NavTarget {
                 Some((Url::parse("about:srcdoc").ok()?, document))
             }
             // Another traversal to it gives it the same origin and base URL.
-            NavTarget::Url(url, initiator) if url.scheme() == "about" && url.pathname() == "blank" => {
+            NavTarget::Url(url, initiator) if matches_blank(url) => {
                 let document = BlobDocument {
                     bytes: Vec::new().into(),
                     content_type: "text/html".into(),
@@ -1638,52 +1700,59 @@ pub fn container_connected(vm: &mut Vm, h: &Rc<Host>, container: NodeId) -> JsRe
     crate::history::document_shown(&child, crate::history::Handling::Push);
     h.frames.borrow_mut().children.push(Child { container, nav, host: child.clone() });
     let realm = child.frames.borrow().realm;
-    vm.try_in_realm(realm, |vm| {
-        crate::loader::load(vm, &child, "");
-        child.ready_state.set(ReadyState::Complete);
-    });
+    vm.try_in_realm(realm, |vm| crate::loader::load_initial(vm, &child));
     process_attributes(vm, h, container, true)
 }
 
-/// HTML §4.8.5 "process the iframe attributes".
+/// HTML §4.8.5 "process the iframe attributes" (`initial`: as the container is inserted).
 pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial: bool) -> JsResult<()> {
-    let info = with_doc(vm, h, h.main(), |d| {
+    use crate::history::Handling;
+    let (srcdoc, src) = with_doc(vm, h, h.main(), |d| {
         let iframe = d.is_html(container, "iframe");
         let srcdoc = if iframe { d.attr(container, "srcdoc").map(str::to_string) } else { None };
         (srcdoc, d.attr(container, "src").map(str::to_string))
     })?;
-    let target = match info {
-        (Some(s), _) => Some(NavTarget::Srcdoc(s)),
-        (None, Some(src)) if !src.trim().is_empty() => {
-            match crate::host::encoding_parse_url(h, h.main(), src.trim()) {
-                Some(u) if u.href() != "about:blank" => Some(navigation_target(vm, h, u)),
-                _ => None,
-            }
+    let Some(child) = child_of(h, container) else { return Ok(()) };
+    // "Navigate an iframe or frame" step 2: a document that isn't completely loaded is replaced.
+    let replace = !child.loading.completed.get();
+    if let Some(s) = srcdoc {
+        // (Another srcdoc document has the same URL, `history::auto_replaces`.)
+        let again = child.url.borrow().href_without_fragment() == "about:srcdoc" && same_origin(h, &child);
+        let handling = if replace || again { Handling::Replace } else { Handling::Push };
+        drop_queued(h, container);
+        crate::perf::container_navigation(h, container);
+        let sandbox = crate::sandbox::creation_flags(h, container);
+        h.tasks.borrow_mut().push_back(Task::Navigate(container, NavTarget::Srcdoc(s), handling, sandbox));
+        return Ok(());
+    }
+    // The "shared attribute processing steps for iframe and frame elements".
+    let url = src
+        .filter(|src| !src.trim().is_empty())
+        .and_then(|src| crate::host::encoding_parse_url(h, h.main(), src.trim()))
+        .unwrap_or_else(|| Url::parse("about:blank").expect("about:blank parses"));
+    if initial && matches_blank(&url) {
+        // The initial about:blank document stays; the container's load event fires at once.
+        crate::history::initial_url(&child, url);
+        load_event(vm, h, container);
+        return Ok(());
+    }
+    if crate::script_url::is(&url) {
+        let mut target = navigation_target(vm, h, url);
+        if let NavTarget::Script { initial: first, .. } = &mut target {
+            *first = initial;
         }
-        _ => None,
-    };
-    match target {
-        Some(mut t) => {
-            if let NavTarget::Script { initial: first, .. } = &mut t {
-                *first = initial;
-            }
-            crate::perf::container_navigation(h, container);
-            h.tasks.borrow_mut().push_back(Task::Navigate(
-                container,
-                t,
-                crate::history::Handling::Push,
-                crate::sandbox::creation_flags(h, container),
-            ))
-        }
-        // "If url matches about:blank and initialInsertion is true, run the iframe load
-        // event steps"; later changes navigate to about:blank.
-        None if initial => load_event(vm, h, container),
-        None => h.tasks.borrow_mut().push_back(Task::Navigate(
-            container,
-            NavTarget::Url(Url::parse("about:blank").expect("about:blank parses"), Initiator::of(h)),
-            crate::history::Handling::Push,
-            crate::sandbox::creation_flags(h, container),
-        )),
+        crate::perf::container_navigation(h, container);
+        let sandbox = crate::sandbox::creation_flags(h, container);
+        h.tasks.borrow_mut().push_back(Task::Navigate(container, target, Handling::Replace, sandbox));
+        return Ok(());
+    }
+    // The container has a load event even if only the fragment of another origin's document
+    // changes, as in other browsers: whether it does would tell that document's URL.
+    let hidden = !same_origin(h, &child) && crate::history::is_fragment_navigation(&child, &url);
+    navigate_with(vm, h, &child, url, replace, false);
+    if hidden {
+        let target = wrap(vm, h, NodeRef { doc: h.main(), id: container })?;
+        h.tasks.borrow_mut().push_back(Task::Event(target, "load".into(), false, false));
     }
     Ok(())
 }
@@ -1789,6 +1858,7 @@ pub fn destroy(vm: &mut Vm, h: &Host) {
     vm.detach_realm(realm);
     h.timers.borrow_mut().clear();
     h.refresh.borrow_mut().take();
+    drop_submissions(h, |_| true);
     h.tasks.borrow_mut().clear();
     h.prepared_scripts.borrow_mut().clear();
     h.frame_callbacks.borrow_mut().clear();
@@ -1836,6 +1906,10 @@ pub fn navigate_now(
         // No load event comes to report the fetch (Resource Timing §4.3).
         crate::perf::frame_load_fallback(vm, h, container);
         crate::loader::wake(h);
+        // The frame's document stays: its load event may have waited for another one.
+        if let Some(child) = child_of(h, container) {
+            crate::loader::wake(&child);
+        }
         return Ok(());
     };
     let shown = install_document(vm, h, container, document, snapshot, controller, handling, sandbox);

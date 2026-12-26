@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-webapi`'s `history` test, `bb-engine`'s `forms` test and `tests/gui/refresh.sh` cover
+  which navigations replace a session history entry, and the page transition events.
 - WPT now covers all of `html/browsers/browsing-the-web/navigating-across-documents/`,
   `html/browsers/origin/inheritance/` and `html/semantics/embedded-content/the-frame-element/`;
   `bb-webapi`'s `javascript_urls` test, `bb-engine`'s `frames` test and
@@ -158,6 +160,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- The `pageshow` event, after a page's or a frame's `load`. `pagehide` now comes only to a
+  document that was showing.
 - `javascript:` URLs (HTML §7.4.2.3.2) run: links, `location`, iframes' `src`, `window.open()`
   and forms. The script runs in the page or frame that is navigated, if the one that asks may
   script it; a string it completes with becomes the new document, at the same address and
@@ -1212,6 +1216,22 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A page that sends itself elsewhere before it has finished loading, through `location` or its
+  own form, no longer leaves an entry in the history that Back returns to, `load` and
+  `pageshow` listeners included. The same goes for a frame and its `src`. A link,
+  `window.open()` or something the user did still adds an entry.
+- A page that submits a form or sets `location` as it loads, and does nothing else, goes there at
+  once. The tab used to wait until something woke the page. When a page does both, the later
+  one counts.
+- A frame's or opened window's initial blank document never leaves a history entry, also after
+  `pushState()` or a new fragment. `about:blank?…` and `about:blank#…` are such a document too.
+- A frame or opened window that goes elsewhere while it loads has no `load` event of its own
+  in between, and of several navigations started at once only the last one happens.
+- `frame.contentWindow.open(url, '_self')` navigates the frame, not the page that calls it.
+- A form that a script submits into a window it opened loads there.
+- `event.target` of a window's `load` and `unload` events is the document.
+- A new fragment in the `src` of another origin's frame fires the frame's `load` event, so a page
+  can't find out that way which document the frame shows.
 - An opened window gets its `pagehide` and `unload` events when it navigates, and a frame gets
   them before its new document is created rather than after.
 - An `about:blank` document takes its base URL from the page that navigated to it, and keeps

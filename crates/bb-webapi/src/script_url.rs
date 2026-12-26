@@ -51,7 +51,7 @@ pub(crate) fn navigating(target: &Rc<Host>) -> bool {
 /// Whether a task waits that navigates window `target` elsewhere: the navigable's ongoing
 /// navigation is that one then, and a script's outcome no longer counts. (A second
 /// `javascript:` URL doesn't take the place of the first: as in other browsers, both run.)
-fn superseded(target: &Rc<Host>) -> bool {
+pub(crate) fn superseded(target: &Host) -> bool {
     let nav = target.frames.borrow().nav.clone();
     let submitted = frames::family(target).iter().any(|w| {
         w.tasks.borrow().iter().any(|t| {

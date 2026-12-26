@@ -109,8 +109,8 @@ about 550,000 subtests: the legacy multi-byte form tests submit into frames and 
 `contentWindow` across the navigation, so 583 whole-file failures there now run (and pass)
 in full. No directory's pass count went down.
 
-**Web API WPT: 1,380,826 / 1,392,893 subtests (99.1 %), 10,424 / 13,969 files fully passing**
-(12,539 known failures on Linux). The runner now answers `getComputedStyle` from
+**Web API WPT: 1,380,932 / 1,392,903 subtests (99.1 %), 10,482 / 13,969 files fully passing**
+(12,406 known failures on Linux). The runner now answers `getComputedStyle` from
 bb-style's cascade (no layout). Nodes now move between frames' documents, so
 `Range-insertNode` and `Range-surroundContents` pass in full and tests that build their trees in frames run further
 (and count more subtests). `fullscreen/` joined the run earlier. The runner now fills in
@@ -136,7 +136,7 @@ directories count more subtests than before. The failures are in
 | `navigation-timing/` | 429 / 463 | 34 (redirect and fetch times a test expects after the time origin, which comes too close to the fetch here to tell apart at 1/8 ms; `<object>` documents; prefetch; COOP browsing context group switches; TLS phases in the runner; the test document's own content encoding; the tentative `confidence`; a popup's nested unload timing) |
 | `html/semantics/tabular-data/` | 159 / 163 | 4 (column widths and heights: no layout here) |
 | `preload/` | 639 / 747 | 108 (`Link` header preloads; CSP; `imagesrcset`; preconnect) |
-| `html/dom/` | 71,322 / 72,424 | 1,102 (idlharness about 240 (the Navigation API and others not implemented yet), `innerText`/`outerText` (needs layout) 629, the tentative ARIA test's defaults for missing attributes, which another test contradicts, `lang` in shadow trees, tentative partial updates) |
+| `html/dom/` | 71,325 / 72,424 | 1,099 (idlharness about 240 (the Navigation API and others not implemented yet), `innerText`/`outerText` (needs layout) 629, the tentative ARIA test's defaults for missing attributes, which another test contradicts, `lang` in shadow trees, tentative partial updates) |
 | `html/semantics/forms/` | 5,054 / 5,434 | 380 (customizable select (`appearance: base-select`, its picker, listbox and combobox forms) 243, select popup UI and layout, layout-dependent input image sizes and pointer selection, the checkbox `switch` attribute, form targets with `rel` and `_blank` user activation 34, tentative controls inside links 35, textarea hard wrapping, e-mail IDN domains, keyboard caret movement) |
 | `event-timing/` | 173 / 184 | 11 (hit testing into shadow trees and frames (no layout here), typing into text controls in the runner, label-forwarded clicks, fling and selection autoscroll, a modal `alert()` as the end of an event's duration) |
 | `paint-timing/` | 49 / 77 | 28 (positions, transforms and scale (no layout here), pseudo-elements, border and mask images, SVG images, video frames, frames' own paints, Largest Contentful Paint) |
@@ -146,11 +146,11 @@ directories count more subtests than before. The failures are in
 | `hr-time/` | 148 / 162 | 14 (AudioWorklet, cross-origin isolation, DocumentTimeline) |
 | `eventsource/` | 135 / 135 | 0 |
 | `websockets/` | 1,561 / 2,390 | 829 (WebSockets over HTTP/2 368 and HTTP/3, WebSocketStream (tentative) 428, `targetAddressSpace` 20, back/forward cache 9 (three passed only while sessionStorage was lost on navigation), a cross-site Set-Cookie without SameSite (Lax by default here), navigations that discard the document, the blocked-port test's PAC proxy) |
-| `html/browsers/history/` | 435 / 533 | 98 (scrolling to fragments, rate limits, `<object>` documents) |
-| `html/browsers/` (others) | 1,402 / 1,556 | 154 (popup window features, named access, window reuse, `matchMedia`, frames fetched while their page's script goes on, `beforeunload`) |
+| `html/browsers/history/` | 444 / 533 | 89 (scrolling to fragments, rate limits, `<object>` documents) |
+| `html/browsers/` (others) | 1,403 / 1,556 | 153 (popup window features, named access, window reuse, `matchMedia`, frames fetched while their page's script goes on, `beforeunload`) |
 | `encoding/` | 1,152,383 / 1,152,410 | 27 (stream realms, CPU-bound `encodeInto` tests, a JSON document test) |
 | `streams/` | 5,669 / 5,756 | 87 (readable streams 64 (the tentative `owning` type, async iteration in workers, realm checks), transform streams 12, transferable streams 7 (`WebAssembly.Module` chunks, AudioWorklet, the pull count before a cancel), piping 4) |
-| `html/user-activation/` | 70 / 115 | 45 (Navigation API, back/forward cache) |
+| `html/user-activation/` | 75 / 114 | 39 (Navigation API, back/forward cache) |
 | `fullscreen/` | 225 / 248 | 23 (`::backdrop`, SVG interfaces, layout in the runner) |
 | `html/semantics/popovers/` | 3,568 / 3,919 | 351 (visibility read from layout (`offsetWidth`, client rects) 202, clicks at coordinates (hit testing needs layout), anchor positioning, `:modal` and dialogs, showing another popover while a stack is hiding) |
 | `html/semantics/the-button-element/` | 728 / 812 | 84 (tentative media, scroll, details and fullscreen commands 68, `valueAsNumber`, named access to SVG elements, anchor positioning) |
@@ -164,10 +164,10 @@ directories count more subtests than before. The failures are in
 | `css/cssom-view/` | 919 / 2,293 | 1,374 (layout: element and range geometry, scrolling, `elementFromPoint()`, offset and client sizes; the runner has none) |
 | `webstorage/` | 1,279 / 1,291 | 12 (lone surrogates in items: areas hold UTF-8) |
 | `html/browsers/browsing-the-web/` `refresh/` | 9 / 10 | 1 (an SVG image response with a `Refresh` header) |
-| `html/browsers/browsing-the-web/navigating-across-documents/` (others) | 158 / 276 | 118 (replacing the history entry before the load event 42 or on an initial document 33, blocking top-level navigations and data: URLs without user activation, CSP and COEP checks, `<object>`, `beforeunload`; popups' requests block their opener in the runner) |
+| `html/browsers/browsing-the-web/navigating-across-documents/` (others) | 233 / 276 | 43 (blocking top-level navigations and data: URLs without user activation, CSP and COEP checks, `<object>`, `beforeunload`; popups' requests block their opener in the runner, which some tests lose a race to) |
 | `html/browsers/origin/inheritance/` | 65 / 78 | 13 (CSP, the Navigation API, the history state of a restored `about:blank`) |
 | `html/semantics/embedded-content/the-frame-element/` | 3 / 3 | 0 |
-| `html/webappapis/` | 3,455 / 3,656 | 201 (`document.open()` edge cases (unload, refreshes, the plaintext type) 69, `document.write()` with module scripts, tentative window controls overlay and `userAgentData`, the JavaScript job queue across realms, unhandled rejections from other realms) |
+| `html/webappapis/` | 3,456 / 3,656 | 200 (`document.open()` edge cases (unload, refreshes, the plaintext type) 68, `document.write()` with module scripts, tentative window controls overlay and `userAgentData`, the JavaScript job queue across realms, unhandled rejections from other realms) |
 | `html/infrastructure/` | 1,333 / 1,579 | 246 (URL query encoding in CSS (resources the runner loads only with layout), SVG and XML stylesheet URLs, structured clone error stacks, a srcdoc frame restored from history keeping its base URL) |
 | `url/` | 11,096 / 11,109 | 13 |
 | `urlpattern/` | 3,030 / 3,266 | 236 (the tentative `compareComponent()` 200 and `generate()` 36 proposals) |
@@ -205,9 +205,7 @@ full. The main gaps behind the failures above:
   (below) and Trusted Types; scoped registries in template contents (which share their
   document's arena here rather than having an inert document of their own); adopted style sheets
   that move with a node to another document, `@page` descriptors (CSSPageDescriptors), and namespace prefixes in attribute selectors.
-* **Frames:** a navigation before a frame's or window's load event, or while it still shows its
-  initial document, sometimes adds a session history entry instead of replacing one; a page can
-  navigate its tab to another site without user activation. Image requests and canvas contexts stay with
+* **Frames:** a page can navigate its tab to another site without user activation. Image requests and canvas contexts stay with
   the window whose script made them when their element moves to another frame's document.
 * **History:** a traversal to another top-level document goes to the browser, which
   reloads it (no bfcache); Back and Forward in the browser don't yet visit the steps a

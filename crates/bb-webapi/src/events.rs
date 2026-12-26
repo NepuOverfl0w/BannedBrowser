@@ -27,6 +27,8 @@ const INITIALIZED: u32 = 64;
 const DISPATCH: u32 = 128;
 const TRUSTED: u32 = 256;
 const IN_PASSIVE: u32 = 512;
+/// DOM §2.10 "legacy target override flag", for one dispatch.
+const TARGET_OVERRIDE: u32 = 1024;
 
 const S_TYPE: usize = 0;
 const S_FLAGS: usize = 1;
@@ -1371,7 +1373,13 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
     // Step 5.
     let same = |a: &Value, b: &Value| matches!((a, b), (Value::Object(x), Value::Object(y)) if x == y);
     if !same(&target, &related) || same(&target, &original_related) {
-        push(vm, &target, target.clone(), related.clone(), false)?;
+        // Step 2: a window's document stands for it as the event's target.
+        let shown = match flags(vm, e) & TARGET_OVERRIDE != 0 {
+            true => wrap(vm, h, NodeRef { doc: h.main(), id: bb_dom::Document::ROOT })?,
+            false => target.clone(),
+        };
+        flag_on(vm, e, TARGET_OVERRIDE, false);
+        push(vm, &target, shown, related.clone(), false)?;
         if is_activation {
             activation = has_activation(vm, &target)?;
         }
@@ -2101,6 +2109,28 @@ pub fn fire(
     }
     let e = new_event(vm, h, C::Event, None, ty, f);
     dispatch(vm, h, e, target)
+}
+
+/// HTML §7.2.6.4 "fire a page transition event" named `ty` at window `h`, whose page doesn't
+/// come from or go to a back/forward cache (`persisted` is false).
+pub fn fire_page_transition(vm: &mut Vm, h: &Host, ty: &str) {
+    let e = trusted_event(vm, h, C::PageTransitionEvent, ty, true, true);
+    dispatch_at_window(vm, h, e);
+}
+
+/// Fire an event named `ty` at window `h`, with the legacy target override flag set: its
+/// `target` is the document (`load`, HTML §13.2.7 "the end", and `unload`, §7.5.9).
+pub fn fire_at_window(vm: &mut Vm, h: &Host, ty: &str) {
+    let e = new_event(vm, h, C::Event, None, ty, INITIALIZED | TRUSTED);
+    dispatch_at_window(vm, h, e);
+}
+
+fn dispatch_at_window(vm: &mut Vm, h: &Host, e: ObjRef) {
+    let Some(w) = h.window.get() else { return };
+    flag_on(vm, e, TARGET_OVERRIDE, true);
+    if let Err(err) = dispatch(vm, h, e, Value::Object(w)) {
+        report_exception(vm, err);
+    }
 }
 
 /// Fire an event named `ty` that bubbles and is composed (Fullscreen §2 "run the
