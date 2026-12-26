@@ -789,8 +789,6 @@ css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'all'}) 
 css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'nearest'}) doesn't stop at itself
 css/cssom-view/scrollIntoView-container.html	scrollIntoView({container: 'nearest'}) only scrolls nearest scroll container
 css/cssom-view/scrollIntoView-fixed-outside-of-viewport.html	Element.scrollIntoView doesn't scroll a position:fixed element outside of the layout viewport
-css/cssom-view/scrollIntoView-fixed.html	[Box A] scrollIntoView from unscrollable position:fixed
-css/cssom-view/scrollIntoView-fixed.html	[Box B] scrollIntoView from unscrollable position:fixed in iframe
 css/cssom-view/scrollIntoView-fixed.html	[Box C] scrollIntoView from scrollable position:fixed
 css/cssom-view/scrollIntoView-fixed.html	[Box D] scrollIntoView from scrollable position:fixed in iframe
 css/cssom-view/scrollIntoView-horizontal-partially-visible.html	scrollIntoView scrolls partially-visible child in both axes
@@ -825,7 +823,6 @@ css/cssom-view/scrollIntoView-multiple.html	Simultaneous smooth scrollIntoViews 
 css/cssom-view/scrollIntoView-multiple.html	Simultaneous smooth,instant scrollIntoViews run to completion
 css/cssom-view/scrollIntoView-nearest-oversized-element.html	scrollIntoView nearest aligns an oversized target before the scrollport to its closest (right/bottom) edge
 css/cssom-view/scrollIntoView-nearest-visible-element.html	scrollIntoView with `nearest` block and inline option shouldn't scroll a completely visible element
-css/cssom-view/scrollIntoView-root-overflow-clip.html	scrollIntoView scrolls the viewport when overflow-x: clip is applied to the root element
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "center", inline: "center"})
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "end", inline: "end"})
 css/cssom-view/scrollIntoView-scrollMargin.html	scrollIntoView({block: "start", inline: "start"})
@@ -1067,22 +1064,12 @@ css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negat
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: hidden; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: scroll; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
 css/cssom-view/scrollWidthHeight-negative-margin-002.html	scrollWidth with negative margins: display: grid; overflow: visible; direction: rtl; writing-mode: horizontal-tb; flex-direction: row;
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scroll() on the HTML body element in quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scroll() on the root element in non-quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollBy() on the HTML body element in quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollBy() on the root element in non-quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollLeft/scrollTop on the HTML body element in quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollLeft/scrollTop on the root element in non-quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollWidth/scrollHeight on the HTML body element in quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollWidth/scrollHeight on the root element in non-quirks mode
-css/cssom-view/scrolling-quirks-vs-nonquirks.html	scrollWidth/scrollHeight on the root element in quirks mode
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (body table)
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (root table)
 css/cssom-view/scrollingElement.html	scrollingElement in quirks mode (root table, body table)
 css/cssom-view/scrollintoview-containingblock-chain.html	scrollIntoView should not scroll ancestor overflow:scroll elements that are not containing block ancestors
 css/cssom-view/scrollintoview-zero-height-item.html	scrollIntoView on zero height item
-css/cssom-view/smooth-scroll-in-load-event.html	Smooth scroll in load event handler
 css/cssom-view/smooth-scroll-nonstop.html	*
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollIntoView doesn't interrupt ongoing smooth scroll.
 css/cssom-view/smooth-scroll-nonstop.html	noop scrollTo doesn't interrupt ongoing smooth scroll.
@@ -8187,7 +8174,6 @@ html/semantics/interactive-elements/the-details-element/details-toggle-source.ht
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: details.open.
 html/semantics/interactive-elements/the-details-element/name-attribute.html	mutation event and toggle event order
-html/semantics/interactive-elements/the-dialog-element/abspos-dialog-layout.html	A tall dialog should be positioned at the top of the viewport.
 html/semantics/interactive-elements/the-dialog-element/abspos-dialog-layout.html	Centering should work when dialog is inside positioned containers.
 html/semantics/interactive-elements/the-dialog-element/abspos-dialog-layout.html	Dialog should be recentered if showModal() is called after close()
 html/semantics/interactive-elements/the-dialog-element/abspos-dialog-layout.html	Dialog should be recentered if showModal() is called after removing 'open'.
@@ -8272,10 +8258,8 @@ html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dial
 html/semantics/interactive-elements/the-dialog-element/inertness-with-modal-dialogs-and-iframes.html	Modal dialogs in the main document and outer iframe mark outer nodes as inert. Contents of the outer iframe aren't marked as inert.
 html/semantics/interactive-elements/the-dialog-element/modal-dialog-ancestor-is-inert.html	Test that ancestors of modal dialog are inert.
 html/semantics/interactive-elements/the-dialog-element/modal-dialog-in-visibility-hidden.html	Modal dialog should have visibility: visible by default in UA sheet
-html/semantics/interactive-elements/the-dialog-element/modal-dialog-scroll-height.html	dialogs should be centered before computing overflow.
 html/semantics/interactive-elements/the-dialog-element/modal-dialog-selection.html	By default, text inside a modal dialog can be selected
 html/semantics/interactive-elements/the-dialog-element/multiple-centered-dialogs.html	Test that multiple dialogs are centered properly.
-html/semantics/interactive-elements/the-dialog-element/non-modal-dialog-layout.html	Tests layout of non-modal dialogs.
 html/semantics/interactive-elements/the-dialog-element/show-modal-focusing-steps.html	focus when a modal dialog is opened
 html/semantics/interactive-elements/the-dialog-element/toggle-events.html	*
 html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should coalesce asynchronous toggle events.
