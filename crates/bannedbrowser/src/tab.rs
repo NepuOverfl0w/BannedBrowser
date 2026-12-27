@@ -22,11 +22,20 @@ pub enum TabCmd {
         scroll_seq: u64,
         dark: bool,
     },
-    Hover {
+    /// The mouse is at this page point, or no longer over the page.
+    Hover(Option<(f32, f32)>),
+    /// The primary button is pressed at a page point; `Click` or `Release` follows.
+    Press {
         x: f32,
         y: f32,
     },
-    /// `new_tab`: Ctrl/Cmd- or middle-click (open in a background tab).
+    /// The primary button is let go of, and that isn't a click on the page.
+    Release {
+        x: f32,
+        y: f32,
+    },
+    /// `new_tab`: Ctrl/Cmd- or middle-click (open in a background tab). Without a `Press` before
+    /// it, it is a middle-click.
     Click {
         x: f32,
         y: f32,
@@ -367,7 +376,11 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
             false => p.script_wakeup(),
         });
         // A long wait when nothing is due: a worker's message wakes it earlier.
-        let wait = wakeup.unwrap_or(std::time::Duration::from_secs(3600));
+        let mut wait = wakeup.unwrap_or(std::time::Duration::from_secs(3600));
+        // What is under the mouse now is looked at once the page rests for a moment.
+        if page.as_ref().is_some_and(|p| p.pointer_is_stale()) {
+            wait = wait.min(std::time::Duration::from_millis(80));
+        }
         let got = crossbeam_channel::select! {
             recv(rx) -> c => Some(c),
             recv(wake_rx) -> _ => None,
@@ -379,6 +392,7 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
             None => {
                 while wake_rx.try_recv().is_ok() {}
                 if let Some(p) = page.as_mut() {
+                    refresh_pointer(id, &notify, p, &last_render, &render);
                     run_page_scripts(id, &notify, p, &last_render, &render);
                 }
                 continue;
@@ -386,7 +400,7 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
         };
         // Coalesce queued render requests: only the newest matters.
         let mut cmd = cmd;
-        if matches!(cmd, TabCmd::Render { .. } | TabCmd::Hover { .. }) {
+        if matches!(cmd, TabCmd::Render { .. } | TabCmd::Hover(_)) {
             while let Ok(next) = rx.try_recv() {
                 let same = std::mem::discriminant(&next) == std::mem::discriminant(&cmd);
                 if same {
@@ -445,7 +459,9 @@ fn after_script_event(
     // A javascript: URL made a new document for the tab.
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.take_script_document())) {
         Ok(Some(new)) => {
+            let pointer = p.pointer();
             *p = new;
+            p.take_pointer(pointer);
             notify(id, loaded_event(p));
             rerender(id, notify, p, last_render, render);
             notify(id, TabEvent::Focus { kind: p.focused().map(|f| f.0), rect: p.focus_scroll.take() });
@@ -463,6 +479,34 @@ fn after_script_event(
         let open = if s.replace { LinkOpen::Replace } else { LinkOpen::Current };
         notify(id, TabEvent::Clicked { link: Some(link), open });
     }
+}
+
+/// See what is under the mouse now, if the page has changed or scrolled since that was looked at.
+fn refresh_pointer(
+    id: u64,
+    notify: &Notify,
+    p: &mut Page,
+    last_render: &Option<(f32, f32, f32, bool)>,
+    render: RenderFn,
+) {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.refresh_pointer())) {
+        Ok(Some((at, changed))) => {
+            tell_hover(id, notify, p, at);
+            if changed {
+                rerender(id, notify, p, last_render, render);
+            }
+        }
+        Ok(None) => {}
+        Err(_) => log::error!("tab {id}: looking at what is under the mouse panicked"),
+    }
+}
+
+/// Tell the UI what the mouse is over.
+fn tell_hover(id: u64, notify: &Notify, p: &Page, (x, y): (f32, f32)) {
+    let link = p.link_at(x, y).map(|u| u.href());
+    let image = p.image_at(x, y).map(|u| u.href());
+    let pointer = link.is_some() || matches!(p.cursor_at(x, y), Some(bb_style::Cursor::Pointer));
+    notify(id, TabEvent::Hover { link, image, pointer });
 }
 
 /// Run the page's due script tasks; repaint if they changed it, and follow a navigation
@@ -633,6 +677,7 @@ fn handle(
                 }
             };
             p.set_window_focus(*window_focus);
+            p.take_pointer(page.as_ref().and_then(|old| old.pointer()));
             // (Where its scripts went from there while it loaded follows with their other changes.)
             notify(id, loaded_event_at(&p, &p.loaded_url));
             // Where it has landed, or its beginning.
@@ -667,18 +712,30 @@ fn handle(
                 }
             }
         }
-        TabCmd::Hover { x, y } => {
-            if let Some(p) = page.as_ref() {
-                let link = p.link_at(x, y).map(|u| u.href());
-                let image = p.image_at(x, y).map(|u| u.href());
-                let pointer = link.is_some() || matches!(p.cursor_at(x, y), Some(bb_style::Cursor::Pointer));
-                notify(id, TabEvent::Hover { link, image, pointer });
+        TabCmd::Hover(at) => {
+            let Some(p) = page.as_mut() else { return };
+            let changed = p.hover(at);
+            if let Some(at) = at {
+                tell_hover(id, notify, p, at);
             }
+            if changed {
+                rerender(id, notify, p, last_render, render);
+            }
+        }
+        TabCmd::Press { x, y } => {
+            let Some(p) = page.as_mut() else { return };
+            p.press(x, y);
+            after_script_event(id, notify, p, last_render, render);
+        }
+        TabCmd::Release { x, y } => {
+            let Some(p) = page.as_mut() else { return };
+            p.release(x, y, false);
+            after_script_event(id, notify, p, last_render, render);
         }
         TabCmd::Click { x, y, new_tab } => {
             let Some(p) = page.as_mut() else { return };
             // The page's mouse and click listeners first; a canceled click has no default action.
-            if !new_tab && !p.script_click(x, y) {
+            if !p.release(x, y, !new_tab) && !new_tab {
                 after_script_event(id, notify, p, last_render, render);
                 notify(id, TabEvent::Clicked { link: None, open: LinkOpen::Current });
                 return;

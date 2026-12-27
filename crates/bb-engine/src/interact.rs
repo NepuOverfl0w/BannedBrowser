@@ -740,6 +740,9 @@ impl Page {
 
     /// A key press while the page has focus.
     pub fn key(&mut self, key: PageKey, m: KeyMods) -> Outcome {
+        if key == PageKey::Tab {
+            self.unpress();
+        }
         self.input_modality(true);
         if let Some(i) = self.focus.frame {
             let Some(container) = self.frames.get(i).map(|f| f.node) else {

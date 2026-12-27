@@ -118,6 +118,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Multiple windows, private windows | ✅ |
 | Back / forward / reload / home, URL bar with editing + IME | ✅ |
 | Link hover status + pointer cursor, click / Ctrl+click (background tab), `target=_blank` | ✅ |
+| `:hover` and `:active` styles | ✅ |
 | Wheel and keyboard scrolling, overlay scrollbar (drag, track paging), boxes that scroll (`overflow: auto`), `wheel` events | ✅ |
 | CSS transforms, 2D and 3D | ✅ |
 | CSS animations and transitions, `element.animate()` | ✅ |

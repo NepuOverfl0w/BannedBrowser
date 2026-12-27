@@ -9,6 +9,8 @@
 // bb-engine). Keys send key events:
 // they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
 // Space on a button and Enter on a link or button do click it (HTML's activation by key).
+// `:hover` and `:active` match what the mouse is over and presses (as bb-engine's pages do it; a
+// held Space key makes nothing `:active` there yet).
 // The browser doesn't pan by touch yet, and its keys scroll what is under the pointer rather than
 // the box that has the focus: input that should do so is rejected, and its test fails instead of
 // waiting for the scrolling until it times out.
@@ -98,6 +100,9 @@
   }
 
   async function pointerDown(target, button, pointerType) {
+    if (button === 0) {
+      dispatch(target, ":active", {});
+    }
     // A press elsewhere starts a new click count.
     if (state.lastClick && state.lastClick.target !== target) {
       state.lastClick = null;
@@ -168,6 +173,9 @@
 
   async function pointerUp(target, button, pointerType, downTarget, mouse) {
     state.buttons &= ~(BUTTON_MASK[button] || 0);
+    if (button === 0) {
+      dispatch(window, ":active", {});
+    }
     fire(target, "pointerup", pointerInit(target, button, state.buttons, pointerType, 0));
     await task();
     const init = {...state.at, bubbles: true, cancelable: true, composed: true, button,
@@ -195,6 +203,7 @@
   // WebDriver Element Click (§12.4.1) moves the pointer to the element first.
   async function click(element, button) {
     state.at = middle(element);
+    dispatch(element, ":hover", state.at);
     await boundary(state.target, element, "mouse");
     state.target = element;
     const mouse = await pointerDown(element, button, "mouse");
@@ -288,6 +297,9 @@
     setModifier(init.key, true);
     const target = keyTarget();
     const go = fire(target, "keydown", init);
+    if (go && init.key === "Tab") {
+      dispatch(window, ":active", {}); // As bb-engine does it.
+    }
     await task();
     // (Chromium and Gecko focus the scrolling box itself.)
     const from = state.keysTo || target;
@@ -378,6 +390,9 @@
             } else {
               state.at = {clientX: action.x, clientY: action.y};
               target = document.elementFromPoint(action.x, action.y) || document.body;
+            }
+            if (pointerType === "mouse") {
+              dispatch(target, ":hover", state.at);
             }
             await boundary(state.target, target, pointerType);
             state.target = target;

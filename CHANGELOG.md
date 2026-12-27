@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-dom`'s own tests, `bb-engine`'s `pointer` test and `tests/gui/hover.sh` cover `:hover`,
+  `:active` and clicks, and that a page that was only restyled looks as if laid out anew; the WPT
+  runner's mouse hovers and presses too.
 - WPT now covers `css/css-transforms/`; seven reftests, `bb-css`'s, `bb-style`'s, `bb-paint`'s and
   `bb-layout`'s own tests, `bb-engine`'s `transforms` test and `tests/gui/transforms.sh` cover them
   too.
@@ -184,6 +187,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   behind its page's.
 
 ### Performance
+- When new styles differ only in colors, backgrounds, shadows and the like (as most `:hover` rules
+  and many animations do), the page is painted again but no longer laid out.
 - Rules that need a class or an id above an element are ruled out without a walk up the tree, and
   animation frames compute only the styles of what is animated: a WPT page with hundreds of such
   rules runs in half the time.
@@ -200,6 +205,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **`:hover` and `:active` styles:** what the mouse is over and what it presses match them, with the
+  elements around them, through frames, shadow trees and labels; also after the page scrolls or
+  changes under a resting mouse. Pages without such rules aren't styled again when the mouse moves.
 - CSS transforms, in 2D and 3D: `transform` with all its functions, `translate`, `rotate` and
   `scale`, `transform-origin`, `transform-box`, `perspective`, `perspective-origin`,
   `transform-style: preserve-3d` and `backface-visibility`. Text, images, borders, shadows and
@@ -1326,6 +1334,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A click needs the button to go down and up on the same thing: letting go of the mouse elsewhere no
+  longer follows a link or presses a button there. `pointerdown` and `mousedown` come when the button
+  goes down, not together with the `click`.
 - The sides of a rounded border have their own colors, and a border with one side has only that
   one: all of it had the color of the first side. Borders of one color no longer show faint lines
   at their corners.

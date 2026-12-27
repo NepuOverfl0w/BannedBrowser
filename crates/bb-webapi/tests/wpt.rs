@@ -1477,6 +1477,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             // of the page's clock (which runs in real time here too).
             if (w.has_animation_frames() || w.has_new_styles()) && emb.now_ms() - last_frame >= 16.0 {
                 last_frame = emb.now_ms();
+                w.refresh_pointer();
                 w.run_animation_frames();
                 continue;
             }
@@ -1510,6 +1511,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
             let step = w.next_timer_due().map_or(16.0, |t| (t - now).clamp(0.0, 16.0));
             clock.set(clock.get() + step);
             last_frame = emb.now_ms();
+            w.refresh_pointer();
             w.run_animation_frames();
             if emb.now_ms() > 60_000.0 {
                 break;
@@ -1519,6 +1521,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         // Idle: a rendering update first (its steps besides animation frames, such as the
         // focus fixup rule, can queue work), then jump to the next timer (or give up after
         // a minute of virtual time).
+        w.refresh_pointer();
         if w.run_animation_frames() {
             continue;
         }

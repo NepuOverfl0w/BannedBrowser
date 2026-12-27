@@ -738,6 +738,8 @@ pub struct Nodes {
     pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
     /// Whether any of them is for the wheel (`wheel.rs`).
     pub hears_wheel: Cell<crate::wheel::Hears>,
+    /// Where in the viewport the test driver's mouse is, if in this window (see `pointing.rs`).
+    pub(crate) pointer: Cell<Option<(f64, f64)>>,
     /// The windows' animations.
     pub animations: RefCell<crate::animation::State>,
     /// Event handler attributes' compiled functions (target, "onclick" …).
@@ -959,6 +961,7 @@ impl Host {
             attr_ids: RefCell::default(),
             listeners: RefCell::default(),
             hears_wheel: Cell::default(),
+            pointer: Cell::default(),
             animations: RefCell::default(),
             handlers: RefCell::default(),
             started_scripts: RefCell::default(),

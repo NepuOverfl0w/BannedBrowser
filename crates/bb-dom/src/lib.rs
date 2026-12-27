@@ -15,6 +15,7 @@ mod focus;
 pub mod form_data;
 mod forms;
 mod headings;
+mod pointing;
 mod scroll;
 mod select;
 mod shadow;
@@ -207,9 +208,6 @@ bitflags! {
         const STYLE_DIRTY = 1;
         const DESCENDANT_STYLE_DIRTY = 2;
         const LAYOUT_DIRTY = 4;
-        /// `:hover` matches.
-        const HOVER = 8;
-        const ACTIVE = 16;
         const FOCUS = 32;
         const VISITED = 64;
         /// A Text node that is a CDATASection (DOM §4.12).
@@ -301,6 +299,8 @@ pub struct Document {
     focus_visible: bool,
     /// The sequential focus navigation starting point (see `focus.rs`).
     focus_start: Option<NodeId>,
+    /// What the mouse points at (see `pointing.rs`).
+    pointing: pointing::Pointing,
     /// How far elements are scrolled (see `scroll.rs`).
     scroll_state: scroll::ScrollState,
     /// What animations do to elements (see `animation.rs`).
@@ -355,6 +355,7 @@ impl Document {
             focus_visible: false,
             focus_start: None,
             target: None,
+            pointing: Default::default(),
             scroll_state: Default::default(),
             animations: Default::default(),
             blocking_modal: None,
@@ -673,6 +674,7 @@ impl Document {
             return;
         }
         self.scrolls_after_remove(id);
+        self.pointing_before_remove(id);
         self.animations.detached(id);
         self.detach_links(id);
         self.select_after_remove(id);

@@ -4,7 +4,9 @@ use crate::animate::{self, Stage};
 use crate::computed::{ComputedStyle, Display, Float, Position};
 use crate::properties::{self, contains_var, substitute_vars, Ctx};
 use bb_css::parser::Keyframes;
-use bb_css::selectors::{matches, Combinator, Element, PseudoClass, PseudoElement, Selector, Simple};
+use bb_css::selectors::{
+    matches, Combinator, Element, Pointed, PseudoClass, PseudoElement, Selector, Simple,
+};
 use bb_css::shorthands::{longhands, physical};
 use bb_css::{Declaration, MediaContext, MediaQueryList, Rule, Stylesheet};
 use bb_dom::{Document, Namespace, NodeData, NodeFlags, NodeId, QuirksMode};
@@ -138,6 +140,8 @@ pub struct Stylist {
     slotted_rules: Vec<usize>,
     /// The `@keyframes` rules, with the trees they are in.
     keyframes: Vec<(Option<NodeId>, Rc<Keyframes>)>,
+    /// What the rules with `:hover` and `:active` ask of the elements those are about.
+    pointed: Vec<Pointed>,
 }
 
 /// The rules of a sheet that apply.
@@ -257,6 +261,7 @@ impl Stylist {
             host_rules: Vec::new(),
             slotted_rules: Vec::new(),
             keyframes: Vec::new(),
+            pointed: Vec::new(),
         };
         let mut order = 1u32;
         for sheet in sheets {
@@ -275,6 +280,7 @@ impl Stylist {
                             st.pseudo_rules.push(pe);
                         }
                     }
+                    sel.pointed(&mut st.pointed);
                     let (kind, key) = bucket_key(&sel);
                     let host = sel.compounds[0].iter().any(|s| {
                         matches!(s, Simple::Pseudo(PseudoClass::Host(_) | PseudoClass::HostContext(_)))
@@ -318,6 +324,14 @@ impl Stylist {
             }
         }
         st
+    }
+
+    /// Whether styles can depend on `n` matching `:active` (or else `:hover`).
+    pub fn minds_pointer(&self, doc: &Document, n: NodeId, active: bool) -> bool {
+        let el = DomElement::new(doc, n);
+        self.pointed
+            .iter()
+            .any(|p| p.active == active && (!p.host || doc.shadow_root(n).is_some()) && p.matches(el))
     }
 
     pub fn rule_count(&self) -> usize {
@@ -527,8 +541,8 @@ impl<'a> Element for DomElement<'a> {
             PseudoClass::Link => self.is_link() && !flags.contains(NodeFlags::VISITED),
             PseudoClass::Visited => self.is_link() && flags.contains(NodeFlags::VISITED),
             PseudoClass::AnyLink => self.is_link(),
-            PseudoClass::Hover => flags.contains(NodeFlags::HOVER),
-            PseudoClass::Active => flags.contains(NodeFlags::ACTIVE),
+            PseudoClass::Hover => self.doc.is_hovered(self.id),
+            PseudoClass::Active => self.doc.is_active(self.id),
             PseudoClass::Focus => flags.contains(NodeFlags::FOCUS),
             PseudoClass::FocusVisible => flags.contains(NodeFlags::FOCUS_VISIBLE),
             PseudoClass::Fullscreen => flags.contains(NodeFlags::FULLSCREEN),
@@ -630,6 +644,29 @@ impl StyleMap {
         elements
             .filter_map(|(i, s)| Some(((NodeId(i as u32), None), s.as_ref()?)))
             .chain(self.pseudo.iter().map(|((id, k), s)| ((*id, Some(*k)), s)))
+    }
+
+    /// The styles here with those of the same elements and pseudo-elements in `o`, if it has just
+    /// these.
+    pub fn pairs<'a>(
+        &'a self,
+        o: &'a StyleMap,
+    ) -> Option<Vec<(&'a Rc<ComputedStyle>, &'a Rc<ComputedStyle>)>> {
+        if self.styles.len() != o.styles.len() || self.pseudo.len() != o.pseudo.len() {
+            return None;
+        }
+        let mut out = Vec::with_capacity(self.styles.len());
+        for (a, b) in self.styles.iter().zip(&o.styles) {
+            match (a, b) {
+                (Some(a), Some(b)) => out.push((a, b)),
+                (None, None) => {}
+                _ => return None,
+            }
+        }
+        for (k, a) in &self.pseudo {
+            out.push((a, o.pseudo.get(k)?));
+        }
+        Some(out)
     }
 
     pub fn len(&self) -> usize {

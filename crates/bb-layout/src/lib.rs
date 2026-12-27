@@ -10,6 +10,7 @@ pub mod inline;
 pub mod intrinsic;
 pub mod paint;
 pub mod place;
+mod restyle;
 pub mod scroll;
 pub mod table;
 pub mod tree;

@@ -140,6 +140,13 @@ impl LayoutCtx {
         self.stylist.get_or_insert_with(|| Rc::new(Stylist::new(&self.sheets, media))).clone()
     }
 
+    /// Whether the styles of `doc` can depend on whether one of `nodes` matches `:active` (or else
+    /// `:hover`).
+    pub(crate) fn minds_pointer(&mut self, doc: &Document, nodes: &[NodeId], active: bool) -> bool {
+        let stylist = self.stylist(doc);
+        nodes.iter().any(|&n| stylist.minds_pointer(doc, n, active))
+    }
+
     /// The styles of `doc` as it is now, without what animations do to more than `display`.
     fn base_styles(&mut self, doc: &Document) -> Rc<StyleMap> {
         let stylist = self.stylist(doc);
@@ -857,62 +864,8 @@ fn key_code(k: PageKey) -> f64 {
 
 impl Page {
     /// The element a point hits (text hits count as their parent element).
-    fn element_at(&self, x: f32, y: f32) -> Option<NodeId> {
+    pub(crate) fn element_at(&self, x: f32, y: f32) -> Option<NodeId> {
         bb_layout::element_at(&self.layout, &self.doc, x, y)
-    }
-
-    /// A primary click's events (Pointer Events §11, UI Events §3.5, HTML §6.5.3):
-    /// pointerdown, mousedown, pointerup, mouseup and click; a canceled pointerdown
-    /// suppresses the two compatibility mouse events but not the click. Returns false if
-    /// the page canceled the click (no default action then).
-    pub fn script_click(&mut self, x: f32, y: f32) -> bool {
-        self.input_modality(false);
-        if let Some((i, lx, ly)) = self.frame_at(x, y) {
-            return self.in_frame(i, |p| p.script_click(lx, ly));
-        }
-        if self.script.is_none() {
-            return true;
-        }
-        let Some(target) = self.element_at(x, y) else { return true };
-        let (sx, sy) = self.page_host().map_or((0.0, 0.0), |h| bb_webapi::scroll::offset(&h));
-        let coords = |buttons: f64| {
-            vec![
-                ("clientX", Value::Number(x as f64 - sx)),
-                ("clientY", Value::Number(y as f64 - sy)),
-                ("screenX", Value::Number(x.round() as f64)),
-                ("screenY", Value::Number(y.round() as f64)),
-                ("button", Value::Number(0.0)),
-                ("buttons", Value::Number(buttons)),
-                ("detail", Value::Number(1.0)),
-            ]
-        };
-        // The mouse is the primary pointer, with id 1 (Pointer Events §4.1.1); a pressed
-        // button has pressure 0.5, none 0.
-        let pointer = |buttons: f64| {
-            let mut f = coords(buttons);
-            f.extend([
-                ("pointerId", Value::Number(1.0)),
-                ("pointerType", Value::str("mouse")),
-                ("isPrimary", Value::Bool(true)),
-                ("pressure", Value::Number(if buttons > 0.0 { 0.5 } else { 0.0 })),
-                ("detail", Value::Number(0.0)),
-            ]);
-            f
-        };
-        let mut proceed = true;
-        self.with_window(|w| {
-            let mouse =
-                w.dispatch_ui(C::PointerEvent, "pointerdown", Some(target), true, true, &pointer(1.0));
-            if mouse {
-                w.dispatch_ui(C::MouseEvent, "mousedown", Some(target), true, true, &coords(1.0));
-            }
-            w.dispatch_ui(C::PointerEvent, "pointerup", Some(target), true, true, &pointer(0.0));
-            if mouse {
-                w.dispatch_ui(C::MouseEvent, "mouseup", Some(target), true, true, &coords(0.0));
-            }
-            proceed = w.dispatch_ui(C::MouseEvent, "click", Some(target), true, true, &coords(0.0));
-        });
-        proceed
     }
 
     /// The element key events go to: the focused element, else the body.

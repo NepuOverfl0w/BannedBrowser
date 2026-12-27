@@ -213,6 +213,7 @@ impl Page {
 
     /// Things in the page have moved without a new layout: the frames among them.
     pub(crate) fn place_contents(&mut self) {
+        self.moved_under_pointer();
         for (n, rect, plane) in crate::frames::subdocuments(&self.display_list, self.scroll_y) {
             if let Some(f) = self.frames.iter_mut().find(|f| f.node == n) {
                 (f.rect, f.plane) = (rect, plane);

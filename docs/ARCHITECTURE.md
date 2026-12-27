@@ -152,7 +152,7 @@ progress). bb-style's `animate` module applies the stacks in the cascade, betwee
 important declarations: it computes both keyframes' values in the element's context and mixes them,
 so relative units, `var()` and `inherit` follow the element. Easing functions are bb-css's. An
 animation that plays asks for frames (`animation::has_work`); a changed stack dirties the document
-as any mutation does, so each frame lays out the whole page.
+as any mutation does, so each frame lays out the whole page, unless only what is painted differs (below).
 
 CSS animations and transitions are Web Animations too, made by bb-webapi's `animation::css`.
 Whenever styles are looked at (a frame, `getComputedStyle()`, `getAnimations()`, an animation's
@@ -190,6 +190,17 @@ scaled or in perspective, the *space* that this is in: its matrix in the 3D rend
 the `Plane` on which it is seen in the page. Painting, hit testing, find in page, focus rings and the
 geometry that scripts ask for all go through it. `Place::local` is the way back, from a point of the
 page to one of the box.
+
+The document keeps the innermost element that the mouse is over (`Document::set_hovered`) and the one
+that it presses (`set_pressed`); whether an element is `:hover` or `:active` follows from that, along
+the flat tree and from labels to their controls. `Stylist::minds_pointer` says whether any rule could
+care, so that most mouse movements style nothing. `Page::hover` is told where the mouse is; after a
+layout or a scroll that place is stale, and the worker looks again (`Page::refresh_pointer`).
+
+When a page is styled again and nothing else in it has changed, `LayoutTree::restyle` compares the
+styles: if they differ only in what is painted (`ComputedStyle::same_layout`), the boxes take on the
+new ones where they are, and there is no layout. A property that is added to `ComputedStyle` counts
+as one that moves boxes unless `take_paint` copies it.
 
 In a display list, `Item::PushTransform` says on which plane (3×3 matrix) of the page what follows is
 until `PopTransform`. bb-paint's `Tilted` canvas draws on such a plane by mapping the outlines of

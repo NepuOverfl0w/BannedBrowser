@@ -159,6 +159,74 @@ pub struct Selector {
 
 pub type SelectorList = Vec<Selector>;
 
+/// What a selector asks of an element that it wants to match `:hover` or `:active`, besides that:
+/// where an element doesn't meet it, nothing changes when the mouse comes to it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pointed {
+    /// For `:active`, not `:hover`.
+    pub active: bool,
+    /// It has to be a shadow host.
+    pub host: bool,
+    also: Vec<Simple>,
+}
+
+impl Pointed {
+    /// Whether `el` meets it. (Selector lists in it aren't looked at: they can depend on `:hover`.)
+    pub fn matches<E: Element>(&self, el: E) -> bool {
+        match_compound(&self.also, el, 0)
+    }
+}
+
+impl Selector {
+    /// Add what it asks of the elements that its `:hover`s and `:active`s are about to `out`.
+    pub fn pointed(&self, out: &mut Vec<Pointed>) {
+        self.pointed_in(&[], false, out);
+    }
+
+    /// The same, where its subject also has to be `outer`, and a host if `host`.
+    fn pointed_in(&self, outer: &[Simple], host: bool, out: &mut Vec<Pointed>) {
+        use PseudoClass as P;
+        for (i, compound) in self.compounds.iter().enumerate() {
+            let mut also: Vec<Simple> = if i == 0 { outer.to_vec() } else { Vec::new() };
+            let host = (host && i == 0)
+                || compound.iter().any(|s| matches!(s, Simple::Pseudo(P::Host(_) | P::HostContext(_))));
+            let lists = |s: &Simple| match s {
+                Simple::Universal => true,
+                Simple::Pseudo(p) => matches!(
+                    p,
+                    P::Hover
+                        | P::Active
+                        | P::Not(_)
+                        | P::Is(_)
+                        | P::Where(_)
+                        | P::Has(_)
+                        | P::Host(_)
+                        | P::HostContext(_)
+                ),
+                _ => false,
+            };
+            also.extend(compound.iter().filter(|s| !lists(s)).cloned());
+            for s in compound {
+                let Simple::Pseudo(p) = s else { continue };
+                match p {
+                    P::Hover | P::Active => {
+                        let new = Pointed { active: *p == P::Active, host, also: also.clone() };
+                        if !out.contains(&new) {
+                            out.push(new);
+                        }
+                    }
+                    P::Not(l) | P::Is(l) | P::Where(l) => {
+                        l.iter().for_each(|s| s.pointed_in(&also, host, out));
+                    }
+                    P::Host(Some(l)) => l.iter().for_each(|s| s.pointed_in(&[], true, out)),
+                    P::Has(l) | P::HostContext(l) => l.iter().for_each(|s| s.pointed(out)),
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
 /// Element access needed for matching.
 pub trait Element: Copy {
     fn parent_element(&self) -> Option<Self>;

@@ -1199,7 +1199,7 @@ fn scrolled_from(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<(f64, f64)> {
 }
 
 /// The topmost element of window `h`'s document at a point of its viewport.
-fn element_at(h: &Host, x: f64, y: f64) -> Option<bb_dom::NodeId> {
+pub(crate) fn element_at(h: &Host, x: f64, y: f64) -> Option<bb_dom::NodeId> {
     let (w, height) = h.embedder.viewport();
     if !(x >= 0.0 && y >= 0.0 && x < w && y < height) {
         return None;

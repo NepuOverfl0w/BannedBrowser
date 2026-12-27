@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Hover</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  nav { background: #334; height: 40px; }
+  nav > div { position: relative; float: left; width: 160px; line-height: 40px; color: white; text-align: center; }
+  nav > div:hover { background: #7c5cff; }
+  .menu { display: none; position: absolute; top: 40px; left: 0; width: 160px; background: #eef; color: black; }
+  nav > div:hover .menu { display: block; }
+  .menu p { margin: 0; }
+  .menu p:hover { background: #ffd166; }
+  button { position: absolute; left: 400px; top: 200px; width: 200px; height: 60px; font: inherit;
+           background: #06d6a0; border: 0; transition: background-color .2s; }
+  button:hover { background: #118ab2; color: white; }
+  button:active { background: #ef476f; transform: translateY(4px); }
+  #under { height: 60px; background: #ddd; margin-top: 1000px; }
+  #under:hover { background: #06d6a0; }
+  footer { height: 1500px; }
+</style>
+<nav><div id="one">One<div class="menu"><p id="first">First</p><p id="second">Second</p></div></div>
+  <div id="two">Two</div></nav>
+<button id="button">Press me</button>
+<div id="under">Under the mouse after scrolling</div>
+<footer></footer>
+<script>
+  const tell = what => { document.title = "Hover: " + what; };
+  second.onclick = () => tell("second chosen");
+  button.onclick = () => tell("clicked");
+  // Tell what is hovered and pressed, as the page sees it.
+  setInterval(() => {
+    const ids = s => [...document.querySelectorAll(s)].map(e => e.id).filter(Boolean).join(" ") || "none";
+    document.body.dataset.state = ids(":hover") + "/" + ids(":active");
+    if (!/chosen|clicked/.test(document.title)) tell(document.body.dataset.state);
+  }, 50);
+</script>

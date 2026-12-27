@@ -607,6 +607,53 @@ impl ComputedStyle {
         }
     }
 
+    /// Take over from `o` what is inherited and only matters when boxes are painted, not for where
+    /// they are.
+    pub fn take_inherited_paint(&mut self, o: &ComputedStyle) {
+        self.color = o.color;
+        self.visibility = o.visibility;
+        self.cursor = o.cursor;
+        self.custom = o.custom.clone();
+    }
+
+    /// Take over from `o` all that only matters when boxes are painted (or for how the styles
+    /// themselves came to be), not for where they are.
+    pub fn take_paint(&mut self, o: &ComputedStyle) {
+        self.take_inherited_paint(o);
+        self.border_color = o.border_color;
+        self.current_colors = o.current_colors;
+        self.border_radius = o.border_radius.clone();
+        self.z_index = o.z_index;
+        self.opacity = o.opacity;
+        self.background_color = o.background_color;
+        self.background = o.background.clone();
+        self.box_shadow = o.box_shadow.clone();
+        self.text_decoration_line = o.text_decoration_line;
+        self.text_decoration_color = o.text_decoration_color;
+        self.outline_width = o.outline_width;
+        self.outline_style = o.outline_style;
+        self.outline_color = o.outline_color;
+        self.has_important = o.has_important;
+        self.unanimated_display = o.unanimated_display;
+        self.animation = o.animation.clone();
+        self.transition = o.transition.clone();
+    }
+
+    /// Whether boxes with this style are where they would be with `o`, and need nothing for it
+    /// that has to be fetched.
+    pub fn same_layout(&self, o: &ComputedStyle) -> bool {
+        if self == o {
+            return true;
+        }
+        let urls = |s: &ComputedStyle| s.background.iter().any(|l| matches!(l.image, Some(Image::Url(_))));
+        if self.background != o.background && (urls(self) || urls(o)) {
+            return false;
+        }
+        let mut with = self.clone();
+        with.take_paint(o);
+        with == *o
+    }
+
     /// A style that inherits inherited properties from `parent` and has
     /// initial values for the rest.
     pub fn inherit_from(parent: &ComputedStyle) -> ComputedStyle {

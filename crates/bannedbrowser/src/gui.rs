@@ -918,10 +918,31 @@ impl BrowserWindow {
     /// popup menu closes, since moves aren't passed to the page while it's open).
     fn refresh_hover(&mut self) {
         let (x, y) = self.mouse;
-        self.hover = self.target_at(x, y);
+        let to = self.target_at(x, y);
+        self.leave_page(to);
+        self.hover = to;
         if self.hover == Target::Content {
             if let Some(t) = self.tab() {
-                let _ = t.tx.send(TabCmd::Hover { x, y: y - CHROME_H + t.scroll_y });
+                let _ = t.tx.send(TabCmd::Hover(Some((x, y - CHROME_H + t.scroll_y))));
+            }
+        }
+    }
+
+    /// The mouse goes to `to`: tell the page if it was over it.
+    fn leave_page(&self, to: Target) {
+        if self.hover == Target::Content && to != Target::Content {
+            if let Some(t) = self.tab() {
+                let _ = t.tx.send(TabCmd::Hover(None));
+            }
+        }
+    }
+
+    /// What was pressed is let go of without doing anything.
+    fn let_go(&mut self) {
+        if std::mem::replace(&mut self.pressed, Target::None) == Target::Content {
+            let (x, y) = self.mouse;
+            if let Some(t) = self.tab() {
+                let _ = t.tx.send(TabCmd::Release { x, y: y - CHROME_H + t.scroll_y });
             }
         }
     }
@@ -1908,13 +1929,14 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 let tgt = bw.target_at(x, y);
                 if tgt != bw.hover {
+                    bw.leave_page(tgt);
                     bw.hover = tgt;
                     bw.dirty = true;
                 }
                 if tgt == Target::Content {
                     let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
                     if let Some(t) = bw.tab() {
-                        let _ = t.tx.send(TabCmd::Hover { x, y: y - CHROME_H + sy });
+                        let _ = t.tx.send(TabCmd::Hover(Some((x, y - CHROME_H + sy))));
                     }
                 } else {
                     let cur = if tgt == Target::UrlBar { CursorIcon::Text } else { CursorIcon::Default };
@@ -1927,6 +1949,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             WindowEvent::CursorLeft { .. } => {
+                bw.leave_page(Target::None);
                 bw.hover = Target::None;
                 bw.dirty = true;
             }
@@ -1950,7 +1973,7 @@ impl ApplicationHandler<UserEvent> for App {
                     (ElementState::Pressed, false) => bw.menu = None,
                     _ => {}
                 }
-                bw.pressed = Target::None;
+                bw.let_go();
                 if bw.menu.is_none() {
                     bw.refresh_hover();
                 }
@@ -1998,6 +2021,12 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                     (ElementState::Pressed, MouseButton::Left) => {
                         bw.pressed = tgt;
+                        if tgt == Target::Content {
+                            let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
+                            if let Some(t) = bw.tab() {
+                                let _ = t.tx.send(TabCmd::Press { x, y: y - CHROME_H + sy });
+                            }
+                        }
                         if tgt == Target::UrlBar {
                             if let Some(f) = bw.find.as_mut() {
                                 f.focused = false;
@@ -2026,8 +2055,10 @@ impl ApplicationHandler<UserEvent> for App {
                         bw.dirty = true;
                     }
                     (ElementState::Released, MouseButton::Left) => {
-                        let pressed = std::mem::replace(&mut bw.pressed, Target::None);
-                        if pressed == tgt {
+                        if bw.pressed != tgt {
+                            bw.let_go();
+                        } else {
+                            bw.pressed = Target::None;
                             state_changed |= self.activate(&mut bw, el, tgt);
                         }
                         bw.dirty = true;

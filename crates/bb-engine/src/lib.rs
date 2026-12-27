@@ -9,6 +9,7 @@ pub mod forms;
 mod frames;
 pub mod interact;
 mod internal;
+pub mod pointer;
 pub mod script;
 mod scroll;
 
@@ -84,6 +85,9 @@ pub struct LoadStats {
     pub images_failed: usize,
 }
 
+/// See `Page::layout_key`.
+type LayoutKey = (u64, usize, (f32, f32));
+
 /// A loaded page: DOM, styles, layout and display list.
 pub struct Page {
     /// The document's URL, which its scripts may change (`pushState()`, `location.hash`).
@@ -100,6 +104,8 @@ pub struct Page {
     pub images: HashMap<String, ImageState>,
     pub styles: Rc<StyleMap>,
     pub layout: LayoutTree,
+    /// What `layout` was made for, with `styles`.
+    laid_out: Option<LayoutKey>,
     pub display_list: DisplayList,
     pub favicon_url: Option<Url>,
     pub config: PageConfig,
@@ -119,6 +125,9 @@ pub struct Page {
     pub encoding: &'static encoding_rs::Encoding,
     /// Keyboard focus in this document (see `interact.rs`).
     pub focus: interact::FocusState,
+    /// Where the mouse is, if this is the top-level page, and what it presses.
+    pub(crate) pointer: pointer::Pointer,
+    pub(crate) press: Option<pointer::Press>,
     /// A newly focused area to reveal; absent for `focus({preventScroll:true})`.
     pub focus_scroll: Option<bb_paint::Rect>,
     /// A submission was blocked by an invalid control: its rect (page coordinates) and the
@@ -1074,6 +1083,7 @@ impl Page {
             images,
             styles: Rc::new(styles),
             layout: LayoutTree::empty(config.viewport),
+            laid_out: None,
             display_list: DisplayList::default(),
             favicon_url,
             config,
@@ -1088,6 +1098,8 @@ impl Page {
             encoding,
             focus: interact::FocusState { window_focus: true, ..Default::default() },
             focus_scroll: None,
+            pointer: Default::default(),
+            press: None,
             validation_report: None,
             script: window,
             frame_host,
@@ -1166,6 +1178,7 @@ impl Page {
         }
         if self.sync_script_frames() {
             self.script_repaint = true;
+            self.moved_under_pointer();
         }
         // Children are synchronized first, so the complete focus chain is available.
         if let Some(request) = focus {
@@ -1324,12 +1337,34 @@ impl Page {
             ctx.follow(&self.sheets, &self.style_signature, self.config);
         }
         self.update_animations();
-        self.styles = self.layout_ctx.borrow_mut().styles(&self.doc);
+        let styles = self.layout_ctx.borrow_mut().styles(&self.doc);
+        let before = std::mem::replace(&mut self.styles, styles);
         self.stats.style_ms = ts.elapsed().as_millis();
-        if self.page_host().is_some() {
-            self.load_new_images();
+        let new_images = self.page_host().is_some() && self.load_new_images();
+        // Where only colors and the like are others, everything stays where it is.
+        let still = !new_images && self.laid_out == Some(self.layout_key()) && !self.canvases_changed();
+        if still && self.layout.restyle(&before, &self.styles) {
+            self.moved_under_pointer();
+            self.rebuild_display();
+            self.sync_frames(); // (What is hidden shows no document.)
+            self.doc.clear_dirty();
+        } else {
+            self.relayout_styles_ready();
         }
-        self.relayout_styles_ready();
+    }
+
+    /// What the layout depends on besides the styles and images: the document (as
+    /// `Document::own_generation` has it, without what animations do) and the viewport.
+    fn layout_key(&self) -> LayoutKey {
+        (self.doc.own_generation(), self.doc.len(), self.config.viewport)
+    }
+
+    /// Mark the style of `n`, which matches `:hover` or the like now or no longer does: nothing
+    /// else in the document has changed by that.
+    pub(crate) fn mark_state_changed(&mut self, n: NodeId) {
+        let current = self.laid_out == Some(self.layout_key());
+        self.doc.mark_style_dirty(n);
+        self.laid_out = current.then(|| self.layout_key());
     }
 
     /// CSS animations and transitions start, stop and go by what the styles are now, before the
@@ -1348,16 +1383,17 @@ impl Page {
 
     /// Fetch images the page now uses that weren't loaded (scripts added `<img>` elements,
     /// changed `src`, or styles with new backgrounds).
-    fn load_new_images(&mut self) {
+    /// Returns whether there were any.
+    fn load_new_images(&mut self) -> bool {
         if !self.config.load_images {
-            return;
+            return false;
         }
         let urls: Vec<Url> = image_urls(&self.doc, &self.styles, &self.base_url)
             .into_iter()
             .filter(|u| !self.images.contains_key(&u.href()))
             .collect();
         if urls.is_empty() {
-            return;
+            return false;
         }
         let deadline = Instant::now() + self.config.subresource_timeout;
         for (k, v) in fetch_bytes(&self.client, &urls, deadline, &self.url) {
@@ -1367,6 +1403,12 @@ impl Page {
             };
             self.images.insert(k, st);
         }
+        true
+    }
+
+    /// Whether scripts drew on a canvas since `refresh_canvases`.
+    fn canvases_changed(&self) -> bool {
+        self.script.as_ref().is_some_and(|w| w.host.canvas.borrow().generation != self.canvas_gen)
     }
 
     /// The window's canvas bitmaps as images (rebuilt when scripts drew).
@@ -1402,6 +1444,8 @@ impl Page {
         let mut tree = bb_layout::build_tree(&self.doc, &self.styles, &res, self.config.viewport);
         bb_layout::layout(&mut tree);
         self.layout = tree;
+        self.laid_out = Some(self.layout_key());
+        self.moved_under_pointer();
         self.layout.scroll = (0.0, self.scroll_y);
         self.layout.sync_scroll(&self.doc);
         self.rebuild_display();
@@ -1463,6 +1507,9 @@ impl Page {
     /// The page is shown scrolled to (x, y): its scripts see that, and hear of it if it wasn't
     /// they who scrolled there.
     pub fn set_scroll_offset(&mut self, x: f32, y: f32) {
+        if y != self.scroll_y {
+            self.moved_under_pointer();
+        }
         self.scroll_y = y;
         self.place_fixed();
         if let Some(host) = self.page_host() {

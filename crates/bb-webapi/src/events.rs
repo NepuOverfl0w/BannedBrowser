@@ -2394,6 +2394,16 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
                 .unwrap_or_else(|| vm.type_error("the frame's window is gone"));
         }
     }
+    if ty == ":hover" || ty == ":active" {
+        let mut number = |name: &'static str| -> JsResult<f64> {
+            let v = dict_get(vm, &init, name)?;
+            vm.to_number(&v)
+        };
+        let at = (number("clientX")?, number("clientY")?);
+        let n = node_of(vm, &target);
+        crate::pointing::driver(&h, n, ty == ":active", at);
+        return Ok(Value::Undefined);
+    }
     let flag = |vm: &mut Vm, name: &'static str| -> JsResult<bool> {
         let v = dict_get(vm, &init, name)?;
         Ok(vm.to_boolean(&v))

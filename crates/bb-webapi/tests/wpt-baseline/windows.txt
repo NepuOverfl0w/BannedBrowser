@@ -3785,8 +3785,6 @@ dom/nodes/insertion-removing-steps/frame-post-connection-steps.html	A script aft
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore into a shadow host with no matching slot clears :focus-within on old ancestors
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of a slotted open non-modal dialog into its host's ShadowRoot clears :focus-within on the old slot
 dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open non-modal dialog into a slotted position updates :focus-within on the slot and host
-dom/nodes/moveBefore/hover-style-update.html	Element loses hover when moved to different position
-dom/nodes/moveBefore/hover-style-update.html	Hover works immediately after moved
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
 dom/nodes/moveBefore/moveBefore-image-map.html	An image moved into a shadow root uses a map in the shadow root
@@ -8641,12 +8639,6 @@ html/semantics/forms/the-button-element/controls-inside-link-activation.tentativ
 html/semantics/forms/the-form-element/form-nameditem.html	The form attribute should be taken into account for named getters (multiple elements)
 html/semantics/forms/the-input-element/change-set-value.html	Change event when restoring pre-focused value then setting it again
 html/semantics/forms/the-input-element/change-to-empty-value.html	Change event when clearing an input
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Checkboxes should clear :active when the user tabs away from them while pressing it with a pointing device
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Checkboxes should clear :active when the user tabs away from them while pressing the following label with a pointing device
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Checkboxes should clear :active when the user tabs away from them while pressing the parent label with a pointing device
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Radios should clear :active when the user tabs away from them while pressing it with a pointing device
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Radios should clear :active when the user tabs away from them while pressing the following label with a pointing device
-html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html	Radios should clear :active when the user tabs away from them while pressing the parent label with a pointing device
 html/semantics/forms/the-input-element/checkable-active-onblur.html	Checkboxes should clear :active when the user tabs away from them while holding spacebar.
 html/semantics/forms/the-input-element/checkable-active-onblur.html	Radios should clear :active when the user tabs away from them while holding spacebar.
 html/semantics/forms/the-input-element/checkbox-defaultIndeterminate.tentative.html	Canceling a click with preventDefault leaves indeterminateness dirty
@@ -8780,7 +8772,6 @@ html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts ac
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=url> should not cancel selection
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=week> should not cancel selection
 html/semantics/forms/the-input-element/type-change-in-keypress-listener.html	characters are not dropped when type changes to password during keypress
-html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html	Control should be :active on mousedown when clicking the label twice in succession.
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label.click() is not trusted
@@ -9242,9 +9233,6 @@ html/semantics/popovers/popover-hint-hierarchy.html	Hiding an auto popover close
 html/semantics/popovers/popover-hint-hierarchy.html	Opening a hint popover closes only other non-ancestor hint popovers.
 html/semantics/popovers/popover-hint-hierarchy.html	Opening a hint popover will not hide unrelated auto popovers.
 html/semantics/popovers/popover-hint-loseinterest-show-child.html	Showing a child hint popover in loseinterest should function
-html/semantics/popovers/popover-hover-active-ancestors.html	Hiding a popover restores :hover on the ancestors of slotted content it was showing.
-html/semantics/popovers/popover-hover-active-ancestors.html	Hover still applies after removing the hovered slotted content of a showing popover.
-html/semantics/popovers/popover-hover-active-ancestors.html	Removing pressed slotted content does not leave :active on the popover.
 html/semantics/popovers/popover-light-dismiss-command.html	Moving focus back to the invoker element should not dismiss the popover
 html/semantics/popovers/popover-light-dismiss-contextmenu.html	Popovers should not be light dismissed during contextmenu event.
 html/semantics/popovers/popover-light-dismiss-input-button.html	Moving focus back to the invoker element should not dismiss the popover
@@ -9311,11 +9299,6 @@ html/semantics/popovers/popover-types-with-hints.html	When showing an auto popov
 html/semantics/popovers/popover-types-with-hints.html	autos close hints but not manuals
 html/semantics/popovers/popover-types-with-hints.html	manuals do not close popovers
 html/semantics/popovers/toggleevent-interface.html	source retains legacy retargeting after dispatch in a shadow tree
-html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a child of a disabled button should make the button match the :active selector.
-html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled button should make it match the :active selector.
-html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled input should make it match the :active selector.
-html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking on a disabled textarea should make it match the :active selector.
-html/semantics/selectors/pseudo-classes/active-disabled.html	Clicking the label for a disabled button should make the button match the :active selector.
 html/semantics/selectors/pseudo-classes/autofill.html	":-webkit-autofill" should be a valid selector
 html/semantics/selectors/pseudo-classes/autofill.html	":autofill" should be a valid selector
 html/semantics/selectors/pseudo-classes/checked-002.html	The result of a previous query is invalidated when the selection changes
