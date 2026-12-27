@@ -16,6 +16,7 @@ pub mod form_data;
 mod forms;
 mod headings;
 mod pointing;
+pub use pointing::{Teller, Told};
 mod scroll;
 mod select;
 mod shadow;

@@ -160,6 +160,87 @@ pub fn get_field(vm: &Vm, o: ObjRef, name: &str) -> Option<Value> {
     }
 }
 
+/// The PointerEvent fields that are lists of other such events (absent if there are none).
+pub(crate) const COALESCED: &str = "coalescedEvents";
+const PREDICTED: &str = "predictedEvents";
+
+/// Members of init dictionaries that aren't attributes of the events.
+const HIDDEN: [&str; 4] = [COALESCED, PREDICTED, "modifierAltGraph", "modifierCapsLock"];
+
+/// Whether the coordinates of an event can have fractions (CSSOM View §10): only pointer events,
+/// but not those that were mouse events once.
+pub(crate) fn has_fractions(class: C, ty: &str) -> bool {
+    class == C::PointerEvent && !matches!(ty, "click" | "auxclick" | "contextmenu")
+}
+
+/// Pointer Events §4.1.4 "converting between tiltX / tiltY and altitudeAngle / azimuthAngle": what
+/// a new event's init dictionary has one pair of (at least a part) tells the other.
+fn convert_tilt(given: &[&str], fields: &mut [(&'static str, Value)]) {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    let number = |fields: &[(&'static str, Value)], name: &str| match fields.iter().find(|f| f.0 == name) {
+        Some((_, Value::Number(n))) => *n,
+        _ => 0.0,
+    };
+    let any = |a: &str, b: &str| given.contains(&a) || given.contains(&b);
+    let (a, b) = match (any("tiltX", "tiltY"), any("altitudeAngle", "azimuthAngle")) {
+        (true, false) => {
+            let (x, y) = (number(fields, "tiltX"), number(fields, "tiltY"));
+            let flat = |v: f64| v.abs() == 90.0;
+            let azimuth = if (x, y) == (0.0, 0.0) || (flat(x) && flat(y)) {
+                0.0 // (The pen stands upright, or that is undefined.)
+            } else if y == 0.0 || flat(x) {
+                if x > 0.0 {
+                    0.0
+                } else {
+                    PI
+                }
+            } else if x == 0.0 || flat(y) {
+                if y > 0.0 {
+                    FRAC_PI_2
+                } else {
+                    3.0 * FRAC_PI_2
+                }
+            } else {
+                let a = y.to_radians().tan().atan2(x.to_radians().tan());
+                if a < 0.0 {
+                    a + 2.0 * PI
+                } else {
+                    a
+                }
+            };
+            let altitude = if flat(x) || flat(y) {
+                0.0
+            } else if x == 0.0 {
+                FRAC_PI_2 - y.to_radians().abs()
+            } else if y == 0.0 {
+                FRAC_PI_2 - x.to_radians().abs()
+            } else {
+                (1.0 / (x.to_radians().tan().powi(2) + y.to_radians().tan().powi(2)).sqrt()).atan()
+            };
+            (("azimuthAngle", azimuth), ("altitudeAngle", altitude))
+        }
+        (false, true) => {
+            let (azimuth, altitude) = (number(fields, "azimuthAngle"), number(fields, "altitudeAngle"));
+            let (cos, sin) = (azimuth.cos(), azimuth.sin());
+            // (Along an axis, the other tilt is 0 however the sine is rounded.)
+            let axis = |v: f64| if v.abs() < 1e-9 { 0.0 } else { v };
+            let (x, y) = (axis(cos), axis(sin));
+            let tilt = |v: f64| match (v == 0.0, altitude == 0.0) {
+                (true, _) => 0.0,
+                (_, true) => v.signum() * 90.0,
+                _ => (v / altitude.tan()).atan().to_degrees().round() + 0.0,
+            };
+            (("tiltX", tilt(x)), ("tiltY", tilt(y)))
+        }
+        _ => return,
+    };
+    for (name, v) in [a, b] {
+        if let Some(f) = fields.iter_mut().find(|f| f.0 == name) {
+            f.1 = Value::Number(v);
+        }
+    }
+}
+
 /// The fields each interface's init dictionary adds, with their kinds (b = boolean, l =
 /// long, s = DOMString, a = any, n = Node/Window/EventTarget or null), in the order WebIDL
 /// reads them (inherited dictionaries first, then lexicographic).
@@ -169,6 +250,8 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         ("altKey", 'b', Value::Bool(false)),
         ("ctrlKey", 'b', Value::Bool(false)),
         ("metaKey", 'b', Value::Bool(false)),
+        ("modifierAltGraph", 'b', Value::Bool(false)),
+        ("modifierCapsLock", 'b', Value::Bool(false)),
         ("shiftKey", 'b', Value::Bool(false)),
     ];
     match c {
@@ -181,11 +264,14 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             vec![
                 ("button", 'l', Value::Number(0.0)),
                 ("buttons", 'l', Value::Number(0.0)),
-                ("clientX", 'l', Value::Number(0.0)),
-                ("clientY", 'l', Value::Number(0.0)),
+                ("clientX", 'D', Value::Number(0.0)),
+                ("clientY", 'D', Value::Number(0.0)),
+                // Pointer Lock §7.
+                ("movementX", 'D', Value::Number(0.0)),
+                ("movementY", 'D', Value::Number(0.0)),
                 ("relatedTarget", 'n', Value::Null),
-                ("screenX", 'l', Value::Number(0.0)),
-                ("screenY", 'l', Value::Number(0.0)),
+                ("screenX", 'D', Value::Number(0.0)),
+                ("screenY", 'D', Value::Number(0.0)),
             ],
         ]
         .concat(),
@@ -200,8 +286,7 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
             ],
         ]
         .concat(),
-        // Pointer Events §4.1.2 PointerEventInit (without coalescedEvents and predictedEvents:
-        // getCoalescedEvents() and getPredictedEvents() return empty lists).
+        // Pointer Events §4.1.2 PointerEventInit.
         C::PointerEvent => [
             init_fields(C::MouseEvent),
             vec![
@@ -213,10 +298,13 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
                 ("tiltX", 'l', Value::Number(0.0)),
                 ("tiltY", 'l', Value::Number(0.0)),
                 ("twist", 'l', Value::Number(0.0)),
+                ("persistentDeviceId", 'l', Value::Number(0.0)),
                 ("altitudeAngle", 'd', Value::Number(std::f64::consts::FRAC_PI_2)),
                 ("azimuthAngle", 'd', Value::Number(0.0)),
                 ("pointerType", 's', js("")),
                 ("isPrimary", 'b', Value::Bool(false)),
+                (COALESCED, 'C', Value::Undefined),
+                (PREDICTED, 'C', Value::Undefined),
             ],
         ]
         .concat(),
@@ -434,8 +522,12 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
         }
     }
     let mut fields = Vec::new();
+    let mut given = Vec::new();
     for (name, kind, def) in init_fields(class) {
         let v = dict_get(vm, &dict, name)?;
+        if !v.is_undefined() {
+            given.push(name);
+        }
         let v = match (kind, &v) {
             // sequence<MessagePort> as a FrozenArray.
             ('P', _) if v.is_undefined() => crate::worker::frozen_ports(vm, Vec::new()),
@@ -506,6 +598,17 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 let n = if n.is_finite() { n.trunc().rem_euclid(18446744073709551616.0) } else { 0.0 };
                 Value::Number(n)
             }
+            // sequence<PointerEvent>.
+            ('C', _) => {
+                let list = crate::host::sequence(vm, &v)?;
+                if list
+                    .iter()
+                    .any(|e| !vm.host_data(e).is_some_and(|(k, _)| class::implements(k, C::PointerEvent)))
+                {
+                    return vm.type_error(&format!("{name} must be a list of PointerEvents"));
+                }
+                Value::Object(vm.new_array(list))
+            }
             // WebIDL float: a finite number, rounded to single precision.
             ('f', _) => {
                 let n = vm.to_number(&v)?;
@@ -560,7 +663,20 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             }
             _ => v,
         };
+        // Coordinates are whole numbers, if they can't have fractions.
+        let v = match v {
+            Value::Number(n)
+                if matches!(name, "clientX" | "clientY" | "screenX" | "screenY")
+                    && !has_fractions(class, &ty) =>
+            {
+                Value::Number(n.floor())
+            }
+            v => v,
+        };
         fields.push((name, v));
+    }
+    if class == C::PointerEvent {
+        convert_tilt(&given, &mut fields);
     }
     let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
         Value::Object(p) => Some(p),
@@ -824,7 +940,7 @@ pub fn field_getter(vm: &mut Vm, c: NativeCall) -> R {
 
 pub(crate) fn define_fields(vm: &mut Vm, proto: ObjRef, c: C, skip: &[&str]) {
     for (name, _, def) in init_fields(c) {
-        if !skip.contains(&name) {
+        if !skip.contains(&name) && !HIDDEN.contains(&name) {
             attr_with(vm, proto, name, field_getter, None, vec![js(name), def]);
         }
     }
@@ -957,18 +1073,50 @@ pub fn setup_ui_event(vm: &mut Vm, proto: ObjRef) {
     );
 }
 
-/// Pointer Events §4.1 PointerEvent: the pointer's fields. Coalesced and predicted events
-/// aren't kept (the init dictionary's lists are ignored), so their getters return empty
-/// lists.
+/// Pointer Events §4.1 PointerEvent: the pointer's fields, and the lists of coalesced and
+/// predicted events (of real input, no move has any but itself, and none are predicted).
 pub fn setup_pointer_event(vm: &mut Vm, proto: ObjRef) {
     let inherited: Vec<&str> = init_fields(C::MouseEvent).into_iter().map(|f| f.0).collect();
     define_fields(vm, proto, C::PointerEvent, &inherited);
-    for name in ["getCoalescedEvents", "getPredictedEvents"] {
-        op(vm, proto, name, 0, |vm, c| {
-            event_obj(vm, &c.this)?;
-            Ok(Value::Object(vm.new_array(Vec::new())))
-        });
+    fn list(vm: &mut Vm, c: &NativeCall, name: &str) -> R {
+        let e = event_obj(vm, &c.this)?;
+        let events = match get_field(vm, e, name) {
+            Some(v @ Value::Object(_)) => crate::host::sequence(vm, &v)?,
+            _ => Vec::new(),
+        };
+        // Those events of a trusted event are at its target (§4.1.1.2).
+        if is_trusted(vm, e) {
+            let target = slot(vm, e, S_TARGET);
+            for x in &events {
+                if let Value::Object(x) = x {
+                    set_slot(vm, *x, S_TARGET, target.clone());
+                }
+            }
+        }
+        Ok(Value::Object(vm.new_array(events)))
     }
+    if host(vm).is_ok_and(|h| crate::service_worker::secure_context(&h)) {
+        op(vm, proto, "getCoalescedEvents", 0, |vm, c| list(vm, &c, COALESCED));
+    }
+    op(vm, proto, "getPredictedEvents", 0, |vm, c| list(vm, &c, PREDICTED));
+}
+
+/// EventModifierInit's modifiers (UI Events §3.3.2), as `getModifierState` knows them.
+fn modifier_state(vm: &mut Vm, proto: ObjRef) {
+    op(vm, proto, "getModifierState", 1, |vm, c| {
+        let k = rstr(vm, &c.arg(0))?;
+        let o = event_obj(vm, &c.this)?;
+        let f = match k.as_str() {
+            "Alt" => "altKey",
+            "AltGraph" => "modifierAltGraph",
+            "CapsLock" => "modifierCapsLock",
+            "Control" => "ctrlKey",
+            "Meta" => "metaKey",
+            "Shift" => "shiftKey",
+            _ => return Ok(Value::Bool(false)),
+        };
+        Ok(get_field(vm, o, f).unwrap_or(Value::Bool(false)))
+    });
 }
 
 /// UI Events §6.2 WheelEvent: the deltas and their mode, with the DOM_DELTA_* constants.
@@ -1132,22 +1280,12 @@ pub fn setup_mouse_event(vm: &mut Vm, proto: ObjRef) {
     }
     attr_with(vm, proto, "offsetX", offset_coordinate, None, vec![js("clientX"), Value::Bool(false)]);
     attr_with(vm, proto, "offsetY", offset_coordinate, None, vec![js("clientY"), Value::Bool(true)]);
-    op(vm, proto, "getModifierState", 1, |vm, c| {
-        let k = rstr(vm, &c.arg(0))?;
-        let o = event_obj(vm, &c.this)?;
-        let f = match k.as_str() {
-            "Alt" => "altKey",
-            "Control" => "ctrlKey",
-            "Meta" => "metaKey",
-            "Shift" => "shiftKey",
-            _ => return Ok(Value::Bool(false)),
-        };
-        Ok(get_field(vm, o, f).unwrap_or(Value::Bool(false)))
-    });
+    modifier_state(vm, proto);
 }
 
-pub fn setup_keyboard_event(vm: &mut Vm, proto: ObjRef) {
+pub fn setup_keyboard_event(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
     define_fields(vm, proto, C::KeyboardEvent, &["detail", "view"]);
+    modifier_state(vm, proto);
     op(vm, proto, "initKeyboardEvent", 1, |vm, c| {
         legacy_init(
             vm,
@@ -1170,6 +1308,7 @@ pub fn setup_keyboard_event(vm: &mut Vm, proto: ObjRef) {
         ("DOM_KEY_LOCATION_NUMPAD", 3),
     ] {
         constant(vm, proto, n, Value::Number(v as f64));
+        constant(vm, ctor, n, Value::Number(v as f64));
     }
 }
 
@@ -1281,6 +1420,7 @@ pub fn setup_event_target(vm: &mut Vm, proto: ObjRef) {
         }
         let passive = passive.unwrap_or_else(|| default_passive(vm, &h, &ty, t));
         crate::wheel::listened(&h, &ty, passive);
+        crate::pointer::listened(&h, &ty);
         let mut ls = h.listeners.borrow_mut();
         let list = ls.entry(t).or_default();
         if list
@@ -1465,7 +1605,7 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
     let driver = h.driver_click.replace(false);
     let is_activation = ty == "click"
         && (f0 & TRUSTED == 0 || driver)
-        && matches!(vm.host_data(&Value::Object(e)), Some((c, _)) if c == C::MouseEvent as u32);
+        && matches!(vm.host_data(&Value::Object(e)), Some((c, _)) if class::implements(c, C::MouseEvent));
     let mut activation: Option<NodeRef> = None;
     let has_activation = |vm: &mut Vm, v: &Value| -> JsResult<Option<NodeRef>> {
         let Some(n) = node_of(vm, v) else { return Ok(None) };
@@ -2012,12 +2152,21 @@ pub fn setup_event_handlers(vm: &mut Vm, proto: ObjRef) {
         let lenient = Value::Bool(LENIENT_HANDLERS.contains(&name));
         attr_with(vm, proto, name, handler_get, Some(handler_set), vec![js(name), lenient]);
     }
+    secure_handlers(vm, proto);
+}
+
+/// The GlobalEventHandlers that only secure contexts have (Pointer Events §7).
+fn secure_handlers(vm: &mut Vm, proto: ObjRef) {
+    if host(vm).is_ok_and(|h| crate::service_worker::secure_context(&h)) {
+        setup_named_handlers(vm, proto, &["onpointerrawupdate"]);
+    }
 }
 
 pub fn setup_window_handlers(vm: &mut Vm, proto: ObjRef) {
     for &name in HANDLERS.iter().chain(WINDOW_HANDLERS) {
         attr_with(vm, proto, name, handler_get, Some(handler_set), vec![js(name)]);
     }
+    secure_handlers(vm, proto);
 }
 
 /// HTML §8.1.8.2: body/frameset implement WindowEventHandlers too. The shared
@@ -2124,6 +2273,7 @@ fn set_handler(vm: &Vm, h: &Host, t: ObjRef, name: &str, v: Value) {
     let ty = handler_event_type(name);
     let passive = default_passive(vm, h, &ty, t);
     crate::wheel::listened(h, &ty, passive);
+    crate::pointer::listened(h, &ty);
     let mut ls = h.listeners.borrow_mut();
     let list = ls.entry(t).or_default();
     if !list.iter().any(|l| l.handler && l.ty == ty) {
@@ -2350,12 +2500,13 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
         let h = host(vm)?;
         return crate::wheel::driver(vm, &h, &init);
     }
+    if ty == ":pointer" {
+        let h = host(vm)?;
+        return crate::pointer::driver(vm, &h, &init);
+    }
     let class = match ty.as_str() {
-        t if t.starts_with("pointer") || t == "gotpointercapture" || t == "lostpointercapture" => {
-            C::PointerEvent
-        }
-        "click" | "auxclick" | "contextmenu" | "dblclick" | "mousedown" | "mouseup" | "mousemove"
-        | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => C::MouseEvent,
+        // (Of a key: the mouse's come from `pointer.rs`.)
+        "click" => C::PointerEvent,
         "keydown" | "keyup" | "keypress" => C::KeyboardEvent,
         "input" | "beforeinput" => C::InputEvent,
         "focus" | "blur" | "focusin" | "focusout" => C::FocusEvent,
@@ -2394,16 +2545,6 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
                 .unwrap_or_else(|| vm.type_error("the frame's window is gone"));
         }
     }
-    if ty == ":hover" || ty == ":active" {
-        let mut number = |name: &'static str| -> JsResult<f64> {
-            let v = dict_get(vm, &init, name)?;
-            vm.to_number(&v)
-        };
-        let at = (number("clientX")?, number("clientY")?);
-        let n = node_of(vm, &target);
-        crate::pointing::driver(&h, n, ty == ":active", at);
-        return Ok(Value::Undefined);
-    }
     let flag = |vm: &mut Vm, name: &'static str| -> JsResult<bool> {
         let v = dict_get(vm, &init, name)?;
         Ok(vm.to_boolean(&v))
@@ -2441,16 +2582,7 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     let r = r?;
     crate::popover::input_event(vm, &h, &ty, key.as_deref(), target_node, r)?;
     crate::fullscreen::key_event(vm, &h, &ty, key.as_deref())?;
-    // The runner is the browser here: an uncanceled primary-button mousedown focuses what was
-    // pressed; an uncanceled Tab moves focus (Shift+Tab backwards).
-    if ty == "mousedown" && r {
-        let button = dict_get(vm, &init, "button")?;
-        if matches!(button, Value::Undefined) || vm.to_number(&button)? == 0.0 {
-            if let Some(t) = target_node {
-                crate::focus::pointer_pressed(vm, &h, t)?;
-            }
-        }
-    }
+    // The runner is the browser here: an uncanceled Tab moves focus (Shift+Tab backwards).
     if ty == "keydown" && key.as_deref() == Some("Tab") && r {
         let shift = flag(vm, "shiftKey")?;
         crate::focus::sequential_navigation(vm, &h, !shift)?;
@@ -2458,12 +2590,14 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     Ok(Value::Bool(r))
 }
 
-/// HTMLElement.click (HTML §6.5.3): a synthetic, untrusted click.
+/// HTMLElement.click (HTML §6.5.3): a synthetic, untrusted click, of no pointer (Pointer Events
+/// §4.2.12.1).
 pub fn fire_synthetic_click(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
-    let e = new_event(vm, h, C::MouseEvent, None, "click", INITIALIZED | BUBBLES | CANCELABLE | COMPOSED);
-    for (name, _, d) in init_fields(C::MouseEvent) {
+    let e = new_event(vm, h, C::PointerEvent, None, "click", INITIALIZED | BUBBLES | CANCELABLE | COMPOSED);
+    for (name, _, d) in init_fields(C::PointerEvent) {
         set_field(vm, e, name, d);
     }
+    set_field(vm, e, "pointerId", Value::Number(-1.0));
     if let Some(w) = h.window.get() {
         let view = crate::frames::expose(vm, Value::Object(w));
         set_field(vm, e, "view", view);

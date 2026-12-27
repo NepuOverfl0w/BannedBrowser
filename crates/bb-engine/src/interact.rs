@@ -386,22 +386,77 @@ impl Page {
 
     // ----- mouse -----
 
-    /// A primary click at a page point that isn't on a link: focus, activation behaviour
-    /// (§6.5 / §4.10), `<summary>` toggling, label activation. `image_point` handling and form
-    /// submission are reported in the outcome.
+    /// A primary click at a page point that isn't on a link: what `focus_at` and then
+    /// `activate_at` do.
     pub fn click(&mut self, x: f32, y: f32) -> Outcome {
         self.input_modality(false);
+        let changed = self.focus_at(x, y);
+        let mut out = self.activate_at(x, y);
+        out.repaint |= changed;
+        out
+    }
+
+    /// The nearest thing around a page point (of this page itself) that a click there is for: a
+    /// control, a label, a summary, or a disabled control, which swallows it.
+    fn control_at(&self, x: f32, y: f32) -> Option<NodeId> {
+        let mut cur = bb_layout::hit_test(&self.layout, &self.doc, x, y).node;
+        while let Some(n) = cur {
+            if let Some(delegate) = self.doc.focus_target(n).filter(|&t| t != n && self.rendered(t)) {
+                return Some(delegate);
+            }
+            if focus_kind(&self.doc, n).is_some_and(|k| k != FocusKind::Link)
+                || self.doc.is_html(n, "label")
+                || (self.doc.is_disabled(n) && !self.doc.is_html(n, "fieldset"))
+            {
+                return Some(n);
+            }
+            cur = self.doc.flat_parent(n);
+        }
+        None
+    }
+
+    /// Give the focus to what a button is pressed over, or take it away (HTML §6.6.2 "click
+    /// focusable"), with the caret there. Returns whether the page looks different.
+    pub(crate) fn focus_at(&mut self, x: f32, y: f32) -> bool {
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
             let container = self.frames[i].node;
-            if self.focus.frame != Some(i) {
+            let mut changed = self.focus.frame != Some(i);
+            if changed {
                 self.focus_node(Some(container));
                 self.focus_scroll = None;
             }
-            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
-                return Outcome::default();
-            };
+            let Some(i) = self.frames.iter().position(|f| f.node == container) else { return changed };
             self.focus.frame = Some(i);
-            let mut out = self.in_frame(i, |p| p.click(lx, ly));
+            changed |= self.in_frame(i, |p| p.focus_at(lx, ly));
+            return changed;
+        }
+        let at = self.control_at(x, y);
+        let label = at.filter(|&n| self.doc.is_html(n, "label"));
+        if self.focus.node.is_some() && label.and_then(|l| labeled_control(&self.doc, l)) == self.focus.node {
+            return false; // (The click will be for what has it.)
+        }
+        let Some(el) = at.filter(|&n| focus_kind(&self.doc, n).is_some()) else { return self.blur() };
+        if self.focus.node != Some(el) {
+            self.focus_node(Some(el));
+            // What the user clicks shows already (and its scripts may have gone elsewhere).
+            self.focus_scroll = None;
+        }
+        if let Some(off) = bb_layout::paint::text_control_offset_at(&self.layout, el, x, y) {
+            if let Some(ed) = self.focus.editor.as_mut().filter(|_| self.focus.node == Some(el)) {
+                ed.move_caret(off, false);
+            }
+        }
+        self.rebuild_display();
+        true
+    }
+
+    /// What a primary click at a page point that isn't on a link does: activation behaviour
+    /// (§6.5 / §4.10), `<summary>` toggling, label activation. `image_point` handling and form
+    /// submission are reported in the outcome.
+    pub fn activate_at(&mut self, x: f32, y: f32) -> Outcome {
+        if let Some((i, lx, ly)) = self.frame_at(x, y) {
+            let container = self.frames[i].node;
+            let mut out = self.in_frame(i, |p| p.activate_at(lx, ly));
             let Some(i) = self.frames.iter().position(|f| f.node == container) else {
                 return Outcome::default();
             };
@@ -414,58 +469,23 @@ impl Page {
             }
             return out;
         }
-        let hit = bb_layout::hit_test(&self.layout, &self.doc, x, y).node;
-        // The nearest interactive element: a control, a label, a summary.
-        let mut target = None;
-        let mut cur = hit;
-        while let Some(n) = cur {
-            if let Some(delegate) = self.doc.focus_target(n).filter(|&t| t != n && self.rendered(t)) {
-                target = Some(delegate);
-                break;
-            }
-            if focus_kind(&self.doc, n).is_some_and(|k| k != FocusKind::Link) || self.doc.is_html(n, "label")
-            {
-                target = Some(n);
-                break;
-            }
-            // A disabled control swallows the click.
-            if self.doc.is_disabled(n) && self.doc.element(n).is_some_and(|e| e.name != "fieldset") {
-                return Outcome { repaint: self.blur(), consumed: true, ..Default::default() };
-            }
-            cur = self.doc.flat_parent(n);
-        }
-        let Some(mut el) = target else {
-            return Outcome { repaint: self.blur(), ..Default::default() };
-        };
-        let mut from_label = false;
+        let Some(mut el) = self.control_at(x, y) else { return Outcome::default() };
         if self.doc.is_html(el, "label") {
-            match labeled_control(&self.doc, el) {
-                Some(c) if focus_kind(&self.doc, c).is_some() => {
-                    el = c;
-                    from_label = true;
-                }
-                _ => return Outcome { repaint: self.blur(), ..Default::default() },
+            el = match labeled_control(&self.doc, el) {
+                Some(c) if focus_kind(&self.doc, c).is_some() => c,
+                _ => return Outcome::default(),
+            };
+            if self.focus.node != Some(el) {
+                self.focus_node(Some(el));
+                self.focus_scroll = None;
             }
         }
         let kind = focus_kind(&self.doc, el);
-        let was = self.focus.node;
-        if was != Some(el) {
-            self.focus_node(Some(el));
-            // What the user clicks shows already (and its scripts may have gone elsewhere).
-            self.focus_scroll = None;
+        if kind.is_none() {
+            return Outcome::used(); // (It is disabled.)
         }
         let mut out = Outcome::changed();
         match kind {
-            Some(FocusKind::Text) | Some(FocusKind::TextArea) => {
-                if !from_label {
-                    if let Some(off) = bb_layout::paint::text_control_offset_at(&self.layout, el, x, y) {
-                        if let Some(ed) = self.focus.editor.as_mut() {
-                            ed.move_caret(off, false);
-                        }
-                    }
-                }
-                self.rebuild_display();
-            }
             Some(FocusKind::Checkbox) => {
                 let c = self.doc.checkedness(el);
                 self.doc.set_checkedness(el, !c);
@@ -479,7 +499,8 @@ impl Page {
                     self.script_changed(el);
                 }
             }
-            Some(FocusKind::Select) => out.popup = self.select_popup(el),
+            // (Not if the page kept the press from giving it the focus.)
+            Some(FocusKind::Select) if self.focus.node == Some(el) => out.popup = self.select_popup(el),
             Some(FocusKind::Button) => {
                 // The click point inside an image button, for its x/y entries.
                 let point = if self.doc.input_type(el) == InputType::Image {

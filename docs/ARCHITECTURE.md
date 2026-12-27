@@ -194,8 +194,19 @@ page to one of the box.
 The document keeps the innermost element that the mouse is over (`Document::set_hovered`) and the one
 that it presses (`set_pressed`); whether an element is `:hover` or `:active` follows from that, along
 the flat tree and from labels to their controls. `Stylist::minds_pointer` says whether any rule could
-care, so that most mouse movements style nothing. `Page::hover` is told where the mouse is; after a
-layout or a scroll that place is stale, and the worker looks again (`Page::refresh_pointer`).
+care, so that most mouse movements style nothing. After a layout or a scroll the place of the mouse is
+stale, and the worker looks again (`Page::refresh_pointer`).
+
+What scripts hear of the mouse is bb-webapi's `pointer` module's business. The top window's host keeps
+the pointers that scripts know of, with what captured them (Pointer Events §4.1.3), what is pressed and
+the last click; each document keeps what scripts were told that a pointer is over
+(`Document::told_over`), less what is removed. For each input the module finds the way from the page's
+window through frames to what is hit, tells every window on the old and the new way of the difference
+(over, out, enter, leave), and then sends the event itself. All windows' documents are lent for that, so
+`Page::mouse_moved`, `press` and `release` pass on nothing but a point of the viewport, the button and
+the keys. bb-engine does what comes of the events: `:hover` and `:active`, the focus at an uncanceled
+press, and what a click activates at the release. The UI thread asks before it shows a context menu
+only if the page listens (`TabEvent::HearsMenu`), so that it is never kept waiting by one that doesn't.
 
 When a page is styled again and nothing else in it has changed, `LayoutTree::restyle` compares the
 styles: if they differ only in what is painted (`ComputedStyle::same_layout`), the boxes take on the
@@ -373,7 +384,7 @@ Tab worker thread × N ──── owns its Page (DOM/styles/layout are !Send) 
 ```
 
 The UI thread never blocks on network, parsing or layout: it sends `Navigate`,
-`Render`, `Hover`, `Click` messages and receives `Loaded`, `Frame`, `Hover`,
+`Render`, `Hover`, `Press`, `Release` messages and receives `Loaded`, `Frame`, `Hover`,
 `Clicked` events. Render requests are coalesced. Panics in a page pipeline are
 caught and replaced with the "BannedBrowser hit a snag" page.
 

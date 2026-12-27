@@ -4,7 +4,7 @@
 use crate::cli::{fixup_url, Args};
 use crate::menu::{primary_label, Action, Entry, Menu};
 use crate::tab::{self, Frame, HistoryEntry, LinkOpen, TabCmd, TabEvent};
-use bb_engine::{FocusKind, Hears, KeyMods, NavRequest, PageKey, SelectPopup, Wheel};
+use bb_engine::{FocusKind, Hears, KeyMods, Keys, Mouse, NavRequest, PageKey, SelectPopup, Wheel};
 use bb_net::cache::CacheMode;
 use bb_paint::{Canvas, Color, DisplayList, ImageData, Item, Rect, SoftwareCanvas};
 use bb_ui::icons::Icon;
@@ -39,6 +39,9 @@ pub enum UserEvent {
     Update(crate::about::UpdateStatus),
 }
 
+/// How long the mouse has to be away from a window to have left it.
+const GONE: Duration = Duration::from_millis(40);
+
 struct Tab {
     id: u64,
     tx: Sender<TabCmd>,
@@ -61,6 +64,8 @@ struct Tab {
     pointer: bool,
     /// Who listens to the wheel in the page.
     hears_wheel: Hears,
+    /// Whether the page is asked before its context menu is shown.
+    hears_menu: bool,
     /// Frames received from the worker (test hook for frame scrolling/navigation).
     frame_renders: u64,
     frame_titles: Vec<String>,
@@ -154,6 +159,15 @@ struct BrowserWindow {
     last_scroll: Instant,
     /// The wheel, while the page scrolls with it.
     page_wheel: Option<PageWheel>,
+    /// The buttons that were pressed over the page and are down, as bits.
+    page_buttons: u8,
+    /// And that page's tab.
+    page_tab: u64,
+    /// When the mouse left the window. X11 says so as well when the window manager looks at a
+    /// click first, so it counts once the mouse stays away (`GONE`).
+    gone_since: Option<Instant>,
+    /// The page was asked whether to show its context menu.
+    menu_waits: bool,
     started: Instant,
     /// Dragging the scrollbar thumb: grab offset within the thumb (logical px).
     drag_thumb: Option<f32>,
@@ -517,6 +531,10 @@ impl App {
             validation: None,
             last_scroll: Instant::now() - Duration::from_secs(10),
             page_wheel: None,
+            page_buttons: 0,
+            page_tab: 0,
+            gone_since: None,
+            menu_waits: false,
             started: Instant::now(),
             drag_thumb: None,
         };
@@ -570,6 +588,7 @@ impl App {
             hover_image: None,
             pointer: false,
             hears_wheel: Hears::Nobody,
+            hears_menu: false,
             frame_renders: 0,
             frame_titles: Vec::new(),
             focus: None,
@@ -923,27 +942,76 @@ impl BrowserWindow {
         self.hover = to;
         if self.hover == Target::Content {
             if let Some(t) = self.tab() {
-                let _ = t.tx.send(TabCmd::Hover(Some((x, y - CHROME_H + t.scroll_y))));
+                let _ = t.tx.send(self.page_hover(t, true));
             }
         }
     }
 
+    /// The mouse as the page is told of it, with `button`.
+    fn page_mouse(&self, button: i16) -> Mouse {
+        let (m, (x, y), k) = (self.modifiers, self.mouse, f64::from(self.scale()));
+        // (Wayland doesn't tell where windows are.)
+        let at = self.window.inner_position().map_or((0.0, 0.0), |p| (p.x.into(), p.y.into()));
+        Mouse {
+            button,
+            screen: (at.0 / k + f64::from(x), at.1 / k + f64::from(y)),
+            keys: Keys { shift: m.shift_key(), ctrl: m.control_key(), alt: m.alt_key(), meta: m.super_key() },
+            time: self.started.elapsed().as_secs_f64() * 1000.0,
+        }
+    }
+
+    /// The mouse, where it is, is over tab `t`'s page or not.
+    fn page_hover(&self, t: &Tab, over: bool) -> TabCmd {
+        let (x, y) = self.mouse;
+        TabCmd::Hover { x, y: y - CHROME_H + t.scroll_y, over, mouse: self.page_mouse(0) }
+    }
+
+    /// Button `button` is pressed over the page.
+    fn press_page(&mut self, button: i16) {
+        let ((x, y), mouse) = (self.mouse, self.page_mouse(button));
+        if let Some(t) = self.tab() {
+            let _ = t.tx.send(TabCmd::Press { x, y: y - CHROME_H + t.scroll_y, mouse });
+            let id = t.id;
+            if id != self.page_tab {
+                (self.page_buttons, self.page_tab) = (0, id);
+            }
+            self.page_buttons |= 1 << button;
+        }
+    }
+
+    /// Button `button` is let go of, which may be a click on the page. Returns whether it was
+    /// pressed over the page.
+    fn release_page(&mut self, button: i16, click: bool) -> bool {
+        if self.page_buttons & 1 << button == 0 {
+            return false;
+        }
+        self.page_buttons &= !(1 << button);
+        let ((x, y), mouse, new_tab) = (self.mouse, self.page_mouse(button), primary(self.modifiers));
+        if let Some(t) = self.tabs.iter().find(|t| t.id == self.page_tab) {
+            let y = y - CHROME_H + t.scroll_y;
+            let _ = t.tx.send(TabCmd::Release { x, y, mouse, click, new_tab });
+            // It stayed the page's until now.
+            if self.page_buttons == 0 && self.hover != Target::Content {
+                let _ = t.tx.send(self.page_hover(t, false));
+            }
+        }
+        true
+    }
+
     /// The mouse goes to `to`: tell the page if it was over it.
     fn leave_page(&self, to: Target) {
-        if self.hover == Target::Content && to != Target::Content {
+        if self.hover == Target::Content && to != Target::Content && self.page_buttons == 0 {
             if let Some(t) = self.tab() {
-                let _ = t.tx.send(TabCmd::Hover(None));
+                let _ = t.tx.send(self.page_hover(t, false));
             }
         }
     }
 
     /// What was pressed is let go of without doing anything.
     fn let_go(&mut self) {
-        if std::mem::replace(&mut self.pressed, Target::None) == Target::Content {
-            let (x, y) = self.mouse;
-            if let Some(t) = self.tab() {
-                let _ = t.tx.send(TabCmd::Release { x, y: y - CHROME_H + t.scroll_y });
-            }
+        self.pressed = Target::None;
+        for button in 0..3 {
+            self.release_page(button, false);
         }
     }
 
@@ -1151,7 +1219,8 @@ impl BrowserWindow {
                     return Target::Scrollbar;
                 }
             }
-            return Target::Content;
+            // (A drag goes on outside of the window.)
+            return if self.content_rect().contains(x, y) { Target::Content } else { Target::None };
         }
         for (i, r) in self.tab_rects().iter().enumerate() {
             if r.contains(x, y) {
@@ -1611,6 +1680,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
         };
         let mut state_changed = false;
+        let mut menu_for = None;
         for bw in self.windows.values_mut() {
             let Some(ti) = bw.tabs.iter().position(|t| t.id == tab) else { continue };
             let is_active = ti == bw.active;
@@ -1821,6 +1891,13 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                 }
                 TabEvent::HearsWheel(hears) => bw.tabs[ti].hears_wheel = hears,
+                TabEvent::HearsMenu(hears) => bw.tabs[ti].hears_menu = hears,
+                TabEvent::ContextMenu => {
+                    // (If the page was asked, the menu waited for it.)
+                    if is_active && std::mem::take(&mut bw.menu_waits) && bw.menu.is_none() {
+                        menu_for = Some(bw.window.id());
+                    }
+                }
                 TabEvent::WheelUnconsumed { dy } => {
                     if is_active {
                         bw.scroll_by(dy);
@@ -1857,6 +1934,12 @@ impl ApplicationHandler<UserEvent> for App {
                     self.windows.insert(id, bw);
                 }
             }
+        }
+        if let Some(mut bw) = menu_for.and_then(|id| self.windows.remove(&id)) {
+            bw.menu = self.context_menu(&bw, Target::Content, bw.mouse);
+            bw.window.request_redraw();
+            self.windows.insert(bw.window.id(), bw);
+            state_changed = true;
         }
         if state_changed {
             self.write_state();
@@ -1905,6 +1988,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let k = bw.scale();
                 let (x, y) = (position.x as f32 / k, position.y as f32 / k);
                 bw.mouse = (x, y);
+                bw.gone_since = None;
                 if let Some(m) = bw.menu.as_mut() {
                     let h = if m.contains(x, y) { m.item_at(x, y) } else { m.hover };
                     if h != m.hover {
@@ -1933,12 +2017,13 @@ impl ApplicationHandler<UserEvent> for App {
                     bw.hover = tgt;
                     bw.dirty = true;
                 }
-                if tgt == Target::Content {
-                    let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
-                    if let Some(t) = bw.tab() {
-                        let _ = t.tx.send(TabCmd::Hover(Some((x, y - CHROME_H + sy))));
+                // What is pressed in the page has the mouse until it is let go of, wherever that is.
+                if tgt == Target::Content || bw.page_buttons != 0 {
+                    if let Some(t) = bw.tab().filter(|t| bw.page_buttons == 0 || t.id == bw.page_tab) {
+                        let _ = t.tx.send(bw.page_hover(t, tgt == Target::Content));
                     }
-                } else {
+                }
+                if tgt != Target::Content {
                     let cur = if tgt == Target::UrlBar { CursorIcon::Text } else { CursorIcon::Default };
                     bw.window.set_cursor(cur);
                     if let Some(t) = bw.tab_mut() {
@@ -1948,11 +2033,7 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                 }
             }
-            WindowEvent::CursorLeft { .. } => {
-                bw.leave_page(Target::None);
-                bw.hover = Target::None;
-                bw.dirty = true;
-            }
+            WindowEvent::CursorLeft { .. } => bw.gone_since = Some(Instant::now()),
             WindowEvent::MouseInput { state, .. } if bw.menu.is_some() => {
                 let (x, y) = bw.mouse;
                 let inside = bw.menu.as_ref().is_some_and(|m| m.contains(x, y));
@@ -1997,7 +2078,17 @@ impl ApplicationHandler<UserEvent> for App {
                             bw.url_focused = true;
                             bw.url.select_all();
                         }
-                        bw.menu = self.context_menu(&bw, tgt, (x, y));
+                        // The page hears of it first, and can keep the menu from being shown,
+                        // but not with Shift held (as in Firefox).
+                        if tgt == Target::Content {
+                            bw.press_page(2);
+                        }
+                        let hears = tgt == Target::Content && bw.tab().is_some_and(|t| t.hears_menu);
+                        bw.menu_waits = hears && !bw.modifiers.shift_key();
+                        if !bw.menu_waits {
+                            bw.release_page(2, false);
+                            bw.menu = self.context_menu(&bw, tgt, (x, y));
+                        }
                         bw.dirty = true;
                         state_changed = true;
                     }
@@ -2022,10 +2113,7 @@ impl ApplicationHandler<UserEvent> for App {
                     (ElementState::Pressed, MouseButton::Left) => {
                         bw.pressed = tgt;
                         if tgt == Target::Content {
-                            let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
-                            if let Some(t) = bw.tab() {
-                                let _ = t.tx.send(TabCmd::Press { x, y: y - CHROME_H + sy });
-                            }
+                            bw.press_page(0);
                         }
                         if tgt == Target::UrlBar {
                             if let Some(f) = bw.find.as_mut() {
@@ -2055,23 +2143,24 @@ impl ApplicationHandler<UserEvent> for App {
                         bw.dirty = true;
                     }
                     (ElementState::Released, MouseButton::Left) => {
-                        if bw.pressed != tgt {
-                            bw.let_go();
-                        } else {
-                            bw.pressed = Target::None;
+                        let pressed = std::mem::replace(&mut bw.pressed, Target::None);
+                        if !bw.release_page(0, tgt == Target::Content) && pressed == tgt {
                             state_changed |= self.activate(&mut bw, el, tgt);
                         }
                         bw.dirty = true;
                     }
+                    (ElementState::Pressed, MouseButton::Middle) if tgt == Target::Content => {
+                        bw.press_page(1);
+                    }
+                    (ElementState::Released, MouseButton::Right) => {
+                        bw.release_page(2, tgt == Target::Content);
+                    }
                     (ElementState::Released, MouseButton::Middle) => {
-                        if let Target::Tab(i) | Target::TabClose(i) = tgt {
+                        if bw.release_page(1, tgt == Target::Content) {
+                            // (A link there opens in a new tab.)
+                        } else if let Target::Tab(i) | Target::TabClose(i) = tgt {
                             self.close_tab(&mut bw, i);
                             state_changed = true;
-                        } else if tgt == Target::Content {
-                            let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
-                            if let Some(t) = bw.tab() {
-                                let _ = t.tx.send(TabCmd::Click { x, y: y - CHROME_H + sy, new_tab: true });
-                            }
                         }
                         bw.dirty = true;
                     }
@@ -2169,7 +2258,18 @@ impl ApplicationHandler<UserEvent> for App {
         let mut animating = false;
         let mut wake: Option<Instant> = None;
         let now = Instant::now();
-        for bw in self.windows.values() {
+        for bw in self.windows.values_mut() {
+            if let Some(since) = bw.gone_since {
+                if since + GONE <= now {
+                    bw.gone_since = None;
+                    bw.leave_page(Target::None);
+                    bw.hover = Target::None;
+                    bw.dirty = true;
+                    bw.window.request_redraw();
+                } else {
+                    wake = Some(wake.map_or(since + GONE, |w| w.min(since + GONE)));
+                }
+            }
             if bw.tabs.iter().any(|t| t.loading) {
                 animating = true;
                 bw.window.request_redraw();
@@ -2251,15 +2351,6 @@ impl App {
                 let _ = el;
                 bw.menu = Some(self.app_menu(bw));
                 true
-            }
-            Target::Content => {
-                let (x, y) = bw.mouse;
-                let sy = bw.tab().map(|t| t.scroll_y).unwrap_or(0.0);
-                if let Some(t) = bw.tab() {
-                    let new_tab = primary(bw.modifiers);
-                    let _ = t.tx.send(TabCmd::Click { x, y: y - CHROME_H + sy, new_tab });
-                }
-                false
             }
             _ => false,
         }

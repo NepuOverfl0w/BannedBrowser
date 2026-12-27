@@ -107,6 +107,8 @@ const DIRS: &[&str] = &[
     "navigation-api",
     "html/browsers/origin/inheritance",
     "html/semantics/embedded-content/the-frame-element",
+    "pointerevents",
+    "uievents",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

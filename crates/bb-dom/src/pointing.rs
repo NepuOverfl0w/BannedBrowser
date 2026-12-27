@@ -9,10 +9,25 @@ use std::cell::RefCell;
 
 use crate::{Document, NodeFlags, NodeId};
 
+/// The pointer (by its id) that scripts are told about, by pointer events or (`true`) mouse events.
+pub type Teller = (i32, bool);
+
+/// What scripts were told that a pointer is over in a document, by the "boundary events": `over`
+/// and `enter`, and not yet `out` and `leave` (Pointer Events §5.2, UI Events §3.4).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Told {
+    /// The element that it is over, unless that was removed since.
+    pub over: Option<NodeId>,
+    /// The elements that it is in, the innermost first. Those that were removed are gone.
+    pub inside: Vec<NodeId>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Pointing {
     hovered: Option<NodeId>,
     pressed: Option<NodeId>,
+    /// What scripts were told that pointers are over.
+    told: Vec<(Teller, Told)>,
     /// The elements that match `:hover` and `:active`, in this generation of the document.
     chains: RefCell<Option<(u64, [Vec<NodeId>; 2])>>,
 }
@@ -96,8 +111,29 @@ impl Document {
         out
     }
 
+    /// What scripts were told that a pointer is over.
+    pub fn told_over(&self, by: Teller) -> Told {
+        self.pointing.told.iter().find(|(t, _)| *t == by).map(|(_, x)| x.clone()).unwrap_or_default()
+    }
+
+    pub fn set_told_over(&mut self, by: Teller, told: Told) {
+        self.pointing.told.retain(|(t, _)| *t != by);
+        if told != Told::default() {
+            self.pointing.told.push((by, told));
+        }
+    }
+
     /// `root` is about to be removed: what was pointed at in it is no longer, but its parent.
     pub(crate) fn pointing_before_remove(&mut self, root: NodeId) {
+        if !self.pointing.told.is_empty() {
+            let mut told = std::mem::take(&mut self.pointing.told);
+            let gone = |n: &NodeId| self.is_shadow_including_inclusive_ancestor(root, *n);
+            for (_, t) in &mut told {
+                t.over = t.over.filter(|n| !gone(n));
+                t.inside.retain(|n| !gone(n));
+            }
+            self.pointing.told = told;
+        }
         let p = &self.pointing;
         if p.hovered.is_none() && p.pressed.is_none() {
             return;
@@ -154,6 +190,17 @@ mod tests {
         d.detach(label);
         assert_eq!((d.hovered(), d.pressed()), (Some(body), Some(body)));
         assert!(!d.is_hovered(b) && !d.is_active(label) && d.is_active(body));
+    }
+
+    #[test]
+    fn what_is_removed_is_forgotten_of_what_scripts_were_told() {
+        let (mut d, [html, body, label, b, _]) = doc();
+        let told = Told { over: Some(b), inside: vec![b, label, body, html] };
+        d.set_told_over((1, true), told.clone());
+        assert_eq!(d.told_over((1, true)), told);
+        assert_eq!(d.told_over((1, false)), Told::default());
+        d.detach(label);
+        assert_eq!(d.told_over((1, true)), Told { over: None, inside: vec![body, html] });
     }
 
     #[test]

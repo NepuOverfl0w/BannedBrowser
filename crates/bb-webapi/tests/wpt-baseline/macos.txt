@@ -1666,7 +1666,6 @@ css/cssom-view/elementFromPoint-parameters.html	document.elementsFromPoint: Para
 css/cssom-view/elementFromPoint-parameters.html	document.elementsFromPoint: Parameters should be finite floating point values.
 css/cssom-view/elementFromPoint.html	Fieldsets
 css/cssom-view/elementFromPoint.html	First element to get mouse events with pointer-events css
-css/cssom-view/elementFromPoint.html	Image Maps
 css/cssom-view/elementFromPoint.html	no hit target at x,y
 css/cssom-view/elementFromPoint.html	transformed element at x,y
 css/cssom-view/elementFromPosition.html	test some point of the element: bottom left corner
@@ -3784,7 +3783,6 @@ dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html	moveBefore of an open no
 dom/nodes/moveBefore/iframe-document-preserve.window.js	window.frames ordering does not change due to moveBefore()
 dom/nodes/moveBefore/moveBefore-image-map.html	An area whose image was moved into a shadow root is no longer focusable
 dom/nodes/moveBefore/moveBefore-image-map.html	An image moved into a shadow root uses a map in the shadow root
-dom/nodes/moveBefore/moveBefore-image-map.html	An image stops using a map that is moved into a shadow root
 dom/nodes/moveBefore/moveBefore-size-query.html	moveBefore() between different size containers invalidates target
 dom/nodes/moveBefore/pointer-events.html	Pointer capture should not be released when moving
 dom/nodes/moveBefore/relevant-mutations.html	*
@@ -4244,7 +4242,6 @@ encoding/textdecoder-arguments.any.js#worker	TextDecoder decode() with array buf
 encoding/utf-32-from-win1252.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 encoding/utf-32.html	Expect resources/utf-32-little-endian-bom.xml to parse as UTF-16LE
 event-timing/TapToStopFling.html	Event Timing: test that the second pointerdown event that happens during fling does not have interaction id.
-event-timing/crossiframe.html	*
 event-timing/event-click-visibilitychange.html	*
 event-timing/event-retarget.html	Event Timing: target reports the last Event Target, i.e. nothing from shadow DOM.
 event-timing/first-input-shadow-dom.html	Event Timing: test first input on shadow DOM.
@@ -7801,7 +7798,6 @@ html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="file">, observed from <body>
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="file">, observed from <input>
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="image">, observed from <body>
-html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="image">, observed from <input>
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="month">, observed from <body>
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="month">, observed from <input>
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	Trusted click on <input disabled="" type="number">, observed from <body>
@@ -8706,11 +8702,6 @@ html/semantics/forms/the-input-element/image-width-height.html	width and height 
 html/semantics/forms/the-input-element/image-width-height.html	width attribute only
 html/semantics/forms/the-input-element/input-disabled-fieldset-dynamic.html	input-disabled-fieldset-dynamic
 html/semantics/forms/the-input-element/input-type-checkbox-switch-activation.window.js	A switch keeps its indeterminateness until a click resets it
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Changing the type during a drag stops the drag
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Dragging the thumb to the other end and back does not fire a click event
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Releasing outside the switch without reaching the other end does not fire a click event
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Removing the switch attribute during a drag stops the drag
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Setting checked during a drag stops the drag
 html/semantics/forms/the-input-element/input-whitespace.html	whitespace should not be eaten after parent style recalculation
 html/semantics/forms/the-input-element/maxlength-number.html	maxlength doesn't apply to input type=number
 html/semantics/forms/the-input-element/number-constraint-validation.html	Unparsable number user input triggers sanitization and causes badInput to be set.
@@ -8769,7 +8760,6 @@ html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts ac
 html/semantics/forms/the-input-element/type-change-in-keypress-listener.html	characters are not dropped when type changes to password during keypress
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
 html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
-html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label.click() is not trusted
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Base appearance listbox selects should not be focusable.
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select multiple>
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select size=4>
@@ -9103,9 +9093,6 @@ html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.ht
 html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	calling form.submit() in click handler of submit button should start the submission synchronously
 html/semantics/interactive-elements/the-dialog-element/dialog-form-submission.html	input image button should return the coordinates
 html/semantics/interactive-elements/the-dialog-element/dialog-inert.html	dialog-inert
-html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	*
-html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	Light dismiss on dialog with mouse input with pointer capture.
-html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-pointer-capture.html	Light dismiss on dialog with touch input with pointer capture.
 html/semantics/interactive-elements/the-dialog-element/dialog-open.html	On setting it to false, the close event should not be fired
 html/semantics/interactive-elements/the-dialog-element/dialog-overlay.html	Opening and closing a modal dialog changes computed overlay to 'auto' and back to 'none'
 html/semantics/interactive-elements/the-dialog-element/dialog-overlay.html	dialog computed overlay initially 'none'
@@ -9195,8 +9182,6 @@ html/semantics/links/downloading-resources/header-referrer-unsafe-url.html	Test 
 html/semantics/links/downloading-resources/header-referrer.html	*
 html/semantics/links/downloading-resources/header-referrer.html	Test referer header /html/semantics/links/downloading-resources/resources/
 html/semantics/links/hyperlink-auditing/headers.optional.html	headers
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	*
-html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html	<area target=_blank"> mouse click
 html/semantics/popovers/light-dismiss-event-ordering.tentative.html	Tests the order of pointer/mouse events during popover light dismiss.
 html/semantics/popovers/light-dismiss-remove-target.html	Light dismiss should still happen if the clicked element is removed during pointerdown.
 html/semantics/popovers/popover-anchor-display-none.tentative.html	Tests that a popover can be anchored to an unrendered element.
@@ -9679,7 +9664,6 @@ navigation-api/navigate-event/defer/tentative/defer-with-multiple-handlers.html	
 navigation-api/navigate-event/defer/tentative/defer-with-single-handler-reject.html	navigateEvent.deferPageSwap: rejecting a handler does not stop navigation
 navigation-api/navigate-event/defer/tentative/defer-with-single-handler.html	navigateEvent.deferPageSwap: deferring method should complete before committing
 navigation-api/navigate-event/defer/tentative/restore-after-bfcache.html	entries() must contain the forward-history page after navigating back to a bfcached page
-navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	*
 navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	Navigation API intercept() focus reset should work if navigation was user-initiated
 navigation-api/navigate-event/intercept-cross-origin-focus-without-user-activation.html	Navigation API intercept() focus reset shouldn't bypass focus-without-user-activation permissions policy
 navigation-api/navigate-event/intercept-handler-throws.html	event.intercept() should abort if the handler throws
@@ -9852,6 +9836,369 @@ performance-timeline/not-restored-reasons/redirect-on-history.window.js	redirect
 performance-timeline/not-restored-reasons/reload.window.js	reload
 performance-timeline/not-restored-reasons/same-origin-bfcache.window.js	same-origin-bfcache
 performance-timeline/not-restored-reasons/same-origin-replace.window.js	same-origin-replace
+pointerevents/bugs/drag_on_added_range_input.html	Drag on an added range input element.
+pointerevents/bugs/events_after_lostpointercapture_remove_setcapture_node.html	setPointerCapture target removed by lostpointercapture
+pointerevents/coalesced_events_attributes.https.html?touch	*
+pointerevents/coalesced_events_attributes.https.html?touch	Coalesced list in pointercancel event
+pointerevents/coalesced_events_attributes_under_load.https.optional.html?mouse	Coalesced pointermoves under load
+pointerevents/coalesced_events_attributes_under_load.https.optional.html?pen	Coalesced pointermoves under load
+pointerevents/coalesced_events_attributes_under_load.https.optional.html?touch	Coalesced pointermoves under load
+pointerevents/compat/pointerevent_mouse-on-object.html	Click and drag outside of object event sequence
+pointerevents/compat/pointerevent_mouse-pointer-on-scrollbar.html	Test point (103,136.4737548828125) is on the scrollbar
+pointerevents/compat/pointerevent_preventdefault_pointerdown_dblclick.html?touch	*
+pointerevents/compat/pointerevent_preventdefault_pointerdown_dblclick.html?touch	dblclick fires after cancelled pointerdown (touch)
+pointerevents/compat/pointerevent_touch-action-verification.html	explicit-invalid-14
+pointerevents/compat/pointerevent_touch-action-verification.html	explicit-pinch-zoom
+pointerevents/compat/pointerevent_touch-action-verification.html	explicit-pinch-zoom-pan-x-pan-up
+pointerevents/compat/pointerevent_touch-action-verification.html	explicit-pinch-zoom-pan-x-pan-y
+pointerevents/compat/pointerevent_touch-action_two-finger_interaction.html	touch two-finger pan on 'touch-action: pinch-zoom'
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener moves the target to different position, click event should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener moves the target to different position, touch events should be fired on the pointerdown target, but pointer events should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener removes but appends the target to same position again, click event should be fired on the pointerdown target
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener removes but appends the target to same position again, touch events and pointer events should be fired on the pointerdown target
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener removes its target, click event should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a pointerdown listener removes its target, touch events should be fired on the touchstart target even though an orphan and pointer events should be fired on the parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener moves the target to different position, click event should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener moves the target to different position, touch events should be fired on the pointerdown target, but pointer events should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener removes but appends the target to same position again, click event should be fired on the pointerdown target
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener removes but appends the target to same position again, touch events and pointer events should be fired on the pointerdown target
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener removes its target, click event should be fired on the pointerdown target parent
+pointerevents/compat/pointerevent_touch_target_after_pointerdown_target_removed.tentative.html	After a touchstart listener removes its target, touch events should be fired on the touchstart target even though an orphan and pointer events should be fired on the parent
+pointerevents/idlharness.https.window.js	MouseEvent interface: attribute layerX
+pointerevents/idlharness.https.window.js	MouseEvent interface: attribute layerY
+pointerevents/idlharness.https.window.js	MouseEvent interface: new PointerEvent("type") must inherit property "layerX" with the proper type
+pointerevents/idlharness.https.window.js	MouseEvent interface: new PointerEvent("type") must inherit property "layerY" with the proper type
+pointerevents/idlharness.https.window.js	WheelEvent interface: attribute momentum
+pointerevents/inheritance.html	Property touch-action does not inherit
+pointerevents/inheritance.html	Property touch-action has initial value auto
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'auto'
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'manipulation'
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'none'
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'pan-x pan-y'
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'pan-x'
+pointerevents/parsing/touch-action-computed.html	Property touch-action value 'pan-y'
+pointerevents/parsing/touch-action-invalid.html	e.style['touch-action'] = "auto none" should not set the property value
+pointerevents/parsing/touch-action-invalid.html	e.style['touch-action'] = "manipulation pan-x" should not set the property value
+pointerevents/parsing/touch-action-invalid.html	e.style['touch-action'] = "pan-y pan-x pan-y" should not set the property value
+pointerevents/parsing/touch-action-valid.html	e.style['touch-action'] = "pan-y pan-x" should set the property value
+pointerevents/persistentDeviceId/get-persistendeviceid-from-pointer-mouse-event.tentative.html	*
+pointerevents/pointer-events-none-skip-scroll-in-iframe.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointer-events-none-skip-scroll-scrollbar.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointer-events-none-skip-scroll-will-change-in-iframe.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointer-events-none-skip-scroll-will-change-scrollbar.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointer-events-none-skip-scroll-will-change.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointer-events-none-skip-scroll.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointerevent-drag-interaction.html	*
+pointerevents/pointerevent_after_target_appended.html?touch	mouse events from touch received before/after child attached at mousedown
+pointerevents/pointerevent_after_target_appended.html?touch	pointer events from touch received before/after child attached at pointerdown
+pointerevents/pointerevent_after_target_appended.html?touch	pointer events from touch received before/after child attached at pointerup
+pointerevents/pointerevent_after_target_appended.html?touch	pointer events from touch received before/after child moved at pointerdown
+pointerevents/pointerevent_after_target_appended.html?touch	pointer events from touch received before/after child moved at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?mouse	mouse events from mouse received before/after child attached at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?mouse	mouse events from mouse received before/after child attached at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?mouse	mouse events from mouse received before/after child moved at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?mouse	mouse events from mouse received before/after child moved at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?pen	mouse events from pen received before/after child attached at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?pen	mouse events from pen received before/after child attached at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?pen	mouse events from pen received before/after child moved at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?pen	mouse events from pen received before/after child moved at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?touch	mouse events from touch received before/after child attached at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?touch	mouse events from touch received before/after child attached at pointerup
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?touch	mouse events from touch received before/after child moved at pointerdown
+pointerevents/pointerevent_after_target_appended_interleaved.tentative.html?touch	mouse events from touch received before/after child moved at pointerup
+pointerevents/pointerevent_after_target_removed.html?touch	mouse events from touch received before/after child removal at mousedown
+pointerevents/pointerevent_after_target_removed_from_slot.html?mouse	mouse events with remove-filler at pointerdown
+pointerevents/pointerevent_after_target_removed_from_slot.html?mouse	mouse events with remove-filler at pointerup
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?mouse	mouse events from mouse received before/after child removal at pointerdown
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?mouse	mouse events from mouse received before/after child removal at pointerup
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?pen	mouse events from pen received before/after child removal at pointerdown
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?pen	mouse events from pen received before/after child removal at pointerup
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?touch	mouse events from touch received before/after child removal at pointerdown
+pointerevents/pointerevent_after_target_removed_interleaved.tentative.html?touch	mouse events from touch received before/after child removal at pointerup
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Inner-frame mouse pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse	Main-frame mouse pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Inner-frame mouse pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?mouse-right	Main-frame mouse pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Inner-frame pen pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen	Main-frame pen pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Inner-frame pen pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?pen-right	Main-frame pen pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Inner-frame touch pointerup.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerdown.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerdown.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerenter.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerenter.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerleave.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerleave.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointermove.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointermove.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerout.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerout.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerover.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerover.toElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerup.fromElement value is null
+pointerevents/pointerevent_attributes.optional.html?touch	Main-frame touch pointerup.toElement value is null
+pointerevents/pointerevent_change-touch-action-onpointerdown_touch.html	*
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=	Test in the iframe: all expected events should be fired
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=	Test in the topmost document: all expected events should be fired
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown	Test in the iframe: all expected events should be fired
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown	Test in the topmost document: all expected events should be fired
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart	Test in the iframe: all expected events should be fired
+pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart	Test in the topmost document: all expected events should be fired
+pointerevents/pointerevent_contextmenu_is_a_pointerevent.html?touch	*
+pointerevents/pointerevent_contextmenu_is_a_pointerevent.html?touch	contextmenu using touch is a PointerEvent with correct properties
+pointerevents/pointerevent_contextmenu_is_a_pointerevent.html?touch	contextmenu using touch is a PointerEvent with correct properties when no other PointerEvent listeners are present
+pointerevents/pointerevent_hit_test_scroll.html	Wheel-scroll over pointer-events: none scroller skips that scroller
+pointerevents/pointerevent_iframe-touch-action-none_touch.html	touch iframe received pointercancel
+pointerevents/pointerevent_multiple_pointerover_no_pointer_movement.html	Pointer boundary events should be fired per pointer
+pointerevents/pointerevent_pointercancel_touch.html	pointercancel event received
+pointerevents/pointerevent_pointercapture_in_frame.html?touch	Test touchpointer capture in same-origin frame: Pointer down at inner frame and set pointer capture to outer frame should not capture.
+pointerevents/pointerevent_pointercapture_in_frame.html?touch	Test touchpointer capture in same-origin frame: Pointer down at outer frame body and set pointer capture in inner frame should not capture.
+pointerevents/pointerevent_pointerleave_after_pointercancel_touch.html	pointerleave event received
+pointerevents/pointerevent_pointerout_after_pointercancel_touch.html	pointerout event received
+pointerevents/pointerevent_pointerrawupdate_after_adoption_from_child.https.html	`pointerrawupdate` events should be fired after the element is moved from the parent doc to a child doc
+pointerevents/pointerevent_pointerrawupdate_after_adoption_from_parent.https.html	`pointerrawupdate` events should be fired after the element is moved from a child doc to the parent doc
+pointerevents/pointerevent_range_input.html?mouse	Horizontal drag on a horizontal slider.
+pointerevents/pointerevent_range_input.html?mouse	Horizontal drag on a vertical slider.
+pointerevents/pointerevent_range_input.html?mouse	Vertical drag on a horizontal slider with touch-action:none.
+pointerevents/pointerevent_range_input.html?mouse	Vertical drag on a horizontal slider.
+pointerevents/pointerevent_range_input.html?mouse	Vertical drag on a vertical slider.
+pointerevents/pointerevent_range_input.html?touch	Horizontal drag on a horizontal slider.
+pointerevents/pointerevent_range_input.html?touch	Horizontal drag on a vertical slider.
+pointerevents/pointerevent_range_input.html?touch	Vertical drag on a horizontal slider with touch-action:none.
+pointerevents/pointerevent_range_input.html?touch	Vertical drag on a horizontal slider.
+pointerevents/pointerevent_range_input.html?touch	Vertical drag on a vertical slider.
+pointerevents/pointerevent_releasepointercapture_onpointercancel_touch.html	pointer capture is released on pointercancel
+pointerevents/pointerevent_root_computed_style.html	pointerevent_root_computed_style
+pointerevents/pointerevent_root_hit_test.html	pointerevent_root_hit_test
+pointerevents/pointerevent_sequence_at_implicit_release_on_drag.html	touch Event sequence at implicit release on drag
+pointerevents/pointerevent_touch-action-auto-css_touch.html	*
+pointerevents/pointerevent_touch-action-auto-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-button-none-test_touch.html	*
+pointerevents/pointerevent_touch-action-button-none-test_touch.html	touch-action attribute test in element
+pointerevents/pointerevent_touch-action-illegal.html	'auto none' is corrected properly
+pointerevents/pointerevent_touch-action-illegal.html	'pan-x none' is corrected properly
+pointerevents/pointerevent_touch-action-illegal.html	'pan-y none' is corrected properly
+pointerevents/pointerevent_touch-action-inherit_child-auto-child-none_touch.html	*
+pointerevents/pointerevent_touch-action-inherit_child-none_touch.html	*
+pointerevents/pointerevent_touch-action-inherit_child-none_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-x_touch.html	*
+pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html	*
+pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-inherit_highest-parent-none_touch.html	*
+pointerevents/pointerevent_touch-action-inherit_highest-parent-none_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-inherit_parent-none_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-keyboard.html	*
+pointerevents/pointerevent_touch-action-none-css_touch.html	*
+pointerevents/pointerevent_touch-action-none-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-overflow-hidden_touch.html	overflow: auto hidden re-enables touch panning only along x
+pointerevents/pointerevent_touch-action-overflow-hidden_touch.html	overflow: hidden auto re-enables touch panning only along y
+pointerevents/pointerevent_touch-action-overflow-hidden_touch.html	overflow: hidden does not re-enable touch panning along either axis
+pointerevents/pointerevent_touch-action-pan-down-css_touch.html	*
+pointerevents/pointerevent_touch-action-pan-down-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-left-css_touch.html	*
+pointerevents/pointerevent_touch-action-pan-left-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-right-css_touch.html	*
+pointerevents/pointerevent_touch-action-pan-up-css_touch.html	*
+pointerevents/pointerevent_touch-action-pan-up-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-x-css_touch.html	*
+pointerevents/pointerevent_touch-action-pan-x-css_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-x-pan-y-pan-y_touch.html	*
+pointerevents/pointerevent_touch-action-pan-x-pan-y-pan-y_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-x-pan-y_touch.html	*
+pointerevents/pointerevent_touch-action-pan-x-pan-y_touch.html	touch-action attribute test
+pointerevents/pointerevent_touch-action-pan-y-css_touch.html	*
+pointerevents/pointerevent_touch-action-single-axis_touch.html	A y-scroller re-enables touch panning only along y
+pointerevents/pointerevent_touch-action-single-axis_touch.html	An x-scroller re-enables touch panning only along x
+pointerevents/pointerevent_touch-action-span-none-test_touch.html	*
+pointerevents/pointerevent_touch-action-svg-none-test_touch.html	*
+pointerevents/pointerevent_touch-action-table-none-test_touch.html	*
+pointerevents/pointerevent_touch-action-verification.html	default
+pointerevents/pointerevent_touch-action-verification.html	explicit-auto
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-1
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-10
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-11
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-12
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-13
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-2
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-3
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-4
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-5
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-6
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-7
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-8
+pointerevents/pointerevent_touch-action-verification.html	explicit-invalid-9
+pointerevents/pointerevent_touch-action-verification.html	explicit-manipulation
+pointerevents/pointerevent_touch-action-verification.html	explicit-none
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-down
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-down-pan-left
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-down-pan-right
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-left
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-left-pan-down
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-left-pan-up
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-right
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-right-pan-down
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-right-pan-up
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-up
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-up-pan-left
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-up-pan-right
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-x
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-x-pan-y
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-y
+pointerevents/pointerevent_touch-action-verification.html	explicit-pan-y-pan-x
+pointerevents/pointerevent_touch-action-verification.html	inherit
+pointerevents/pointerevent_touch-action-verification.html	initial
+pointerevents/pointerevent_touch-action-verification.html	not-inherited
+pointerevents/pointerevent_touch-action-verification.html	stylesheet-none
+pointerevents/pointerevent_touch-propagates-when-target-is-video_touch.html	*
+pointerevents/pointerevent_touch-propagates-when-target-is-video_touch.html	Touch-generated events should propagate to the parent when a video element is the target
+pointerevents/pointerlock/pointerevent_coordinates_when_locked.html	*
+pointerevents/pointerlock/pointerevent_coordinates_when_locked.html	mouse Test pointerevent coordinates when pointer is locked
+pointerevents/pointerlock/pointerevent_getCoalescedEvents_when_pointerlocked.https.html	*
+pointerevents/pointerlock/pointerevent_getCoalescedEvents_when_pointerlocked.https.html	mouse pointermove getCoalescedEvents when lock test
+pointerevents/pointerlock/pointerevent_movementxy_with_pointerlock.html	*
+pointerevents/pointerlock/pointerevent_movementxy_with_pointerlock.html	mouse pointerevent movementX/Y with pointerlock test
+pointerevents/pointerlock/pointerevent_pointerlock_after_pointercapture.html	*
+pointerevents/pointerlock/pointerevent_pointerlock_after_pointercapture.html	mouse no pointercapture while pointerlock
+pointerevents/pointerlock/pointerevent_pointerlock_supercedes_capture.html	*
+pointerevents/pointerlock/pointerevent_pointerlock_supercedes_capture.html	mouse no pointercapture while pointerlock
+pointerevents/pointerlock/pointerevent_pointermove_in_pointerlock.html	*
+pointerevents/pointerlock/pointerevent_pointermove_in_pointerlock.html	pointermove event received
+pointerevents/pointerlock/pointerevent_pointermove_in_pointerlock.html	pointermove event received inner frame
+pointerevents/pointerlock/pointerevent_pointermove_on_chorded_mouse_button_when_locked.html	*
+pointerevents/pointerlock/pointerevent_pointermove_on_chorded_mouse_button_when_locked.html	pointer locked pointermove events received for button state changes
+pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html	*
+pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html	pointerrawupdate event received
+pointerevents/pointermove_after_pointerover_target_removed.tentative.html	"pointermove" should not be fired when the preceding "pointerover" caused removing its target
+pointerevents/predicted_events_attributes.html?touch	*
+pointerevents/predicted_events_attributes.html?touch	Predicted list in pointercancel event
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:auto with down,right swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:auto with right,down swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:none with down,right swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:none with right,down swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:pan-x with down,right swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:pan-x with right,down swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:pan-y with down,right swipe
+pointerevents/touch-action-with-swipe-dir-change.html?touch	touch-action:pan-y with right,down swipe
+pointerevents/touch-scroll-axis-lock-with-scroll-chain.html?touch	Horizontal-then-vertical swipe locks to horizontal: strip scrolls, page does not
+pointerevents/touch-scroll-axis-lock-with-scroll-chain.html?touch	Vertical-then-horizontal swipe locks to vertical: page scrolls, strip does not
 preload/dynamic-adding-preload-imagesrcset.html	Makes sure that a dynamically added preload with imagesrcset works
 preload/dynamic-adding-preload-nonce.html	link preload without nonce attribute
 preload/link-blob-url-revoked.window.js	rel=prefetch of a blob URL
@@ -11019,12 +11366,6 @@ shadow-dom/offsetParent-across-shadow-boundaries.html	offsetParent must skip off
 shadow-dom/offsetTop-offsetLeft-across-shadow-boundaries.html	Verifies that HTMLElement.offsetLeft accounts for shadow boundaries.
 shadow-dom/offsetTop-offsetLeft-across-shadow-boundaries.html	Verifies that HTMLElement.offsetTop accounts for shadow boundaries when nested in multiple shadow roots.
 shadow-dom/offsetTop-offsetLeft-across-shadow-boundaries.html	Verifies that HTMLElement.offsetTop accounts for shadow boundaries.
-shadow-dom/pointer-event-retargeting-leak.https.html	pointermove.getCoalescedEvents() does not leak closed shadow-dom nodes to host during bubbling
-shadow-dom/pointer-event-retargeting-leak.https.html	pointermove.getCoalescedEvents() does not leak closed shadow-dom nodes to host during capturing
-shadow-dom/pointer-event-retargeting-leak.https.html	pointerrawupdate.getCoalescedEvents() does not leak closed shadow-dom nodes to host during bubbling
-shadow-dom/pointer-event-retargeting-leak.https.html	pointerrawupdate.getCoalescedEvents() does not leak closed shadow-dom nodes to host during capturing
-shadow-dom/pointer-event-retargeting-leak.https.html	pointerrawupdate.getPredictedEvents() does not leak closed shadow-dom nodes to host during bubbling
-shadow-dom/pointer-event-retargeting-leak.https.html	pointerrawupdate.getPredictedEvents() does not leak closed shadow-dom nodes to host during capturing
 shadow-dom/reference-target/tentative/aria-labelledby.html	*
 shadow-dom/reference-target/tentative/commandfor.html	Shadow root reference target works with .commandForElement property.
 shadow-dom/reference-target/tentative/commandfor.html	Shadow root reference target works with commandfor attribute via options.
@@ -11270,6 +11611,54 @@ subresource-integrity/signatures/tentative/inline.html	multiple `signature`, inv
 subresource-integrity/signatures/tentative/inline.html	multiple `signature`, no `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, invalid `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, no `integrity` => blocked
+uievents/interface/keyboard-accesskey-click-event.html	*
+uievents/interface/keyboard-accesskey-click-event.html	Test that the Keyboard generated click does not fire pointer or mouse events for button
+uievents/interface/keyboard-accesskey-click-event.html	Test that the Keyboard generated click does not fire pointer or mouse events for inputbutton
+uievents/interface/keyboard-accesskey-click-event.html	Test that the Keyboard generated click does not fire pointer or mouse events for label
+uievents/keyboard/keydown-input-events.html	keyDown performs character insertion before completing
+uievents/mouse/layer-coords-transform.html	layer-coords-transform
+uievents/mouse/layer-coords-transform.html	layer-coords-transform 1
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After re-appending the last over element after mouseover, mouse boundary events should not be fired
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After re-appending the last over element at mouseenter, mouse boundary events should not be fired
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After re-appending the last over element at mouseover, mouse boundary events should be fired as just over on the target
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After re-appending the last over element to the deepest mouseenter target without the original parent after mouseover, mouse boundary events should not be fired
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After re-appending the last over element to the deepest mouseenter target without the original parent at mouseover, mouse boundary events should not be fired
+uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html	After removing and re-appending the last over element with flushing layout after mouseover, mouse boundary events should not be fired
+uievents/mouse/mousemove-action-interpolation.html	Mousemove should transition smoothly over specified duration
+uievents/mouse/mousemove_prevent_default_action.html	dragstart event firing when mousemove event is prevented
+uievents/mouse/mousemove_prevent_default_action.html	selectionchange event firing when mousemove event is prevented
+uievents/mouse/offset_and_page_after_dispatch.tentative.html	mousedown: offset and page points should not be changed after dispatch
+uievents/mouse/offset_and_page_after_dispatch.tentative.html	mousedown: offset point should not equal its page point
+uievents/mouse/offset_and_page_after_dispatch.tentative.html	mouseup: offset and page points should not be changed after dispatch
+uievents/mouse/offset_and_page_after_dispatch.tentative.html	mouseup: offset point should not equal its page point
+uievents/mouse/synthetic-mouse-enter-leave-over-out-button-state-after-target-removed.tentative.html?buttonType=LEFT&button=0&buttons=1	Removing an element at mousedown: mouseout and mouseleave should've been fired on the removed child
+uievents/mouse/synthetic-mouse-enter-leave-over-out-button-state-after-target-removed.tentative.html?buttonType=LEFT&button=0&buttons=1	Removing an element at mouseup: mouseout and mouseleave should've been fired on the removed child
+uievents/mouse/synthetic-mouse-enter-leave-over-out-button-state-after-target-removed.tentative.html?buttonType=MIDDLE&button=1&buttons=4	Removing an element at mousedown: mouseout and mouseleave should've been fired on the removed child
+uievents/mouse/synthetic-mouse-enter-leave-over-out-button-state-after-target-removed.tentative.html?buttonType=MIDDLE&button=1&buttons=4	Removing an element at mouseup: mouseout and mouseleave should've been fired on the removed child
+uievents/order-of-events/focus-events/focus-automated-blink-webkit.html	Focus-related events should fire in the correct order (different DocumentOwner)
+uievents/order-of-events/focus-events/focus-automated-blink-webkit.html	Focus-related events should fire in the correct order (same DocumentOwner)
+uievents/textInput/api.html	*
+uievents/textInput/api.html	execCommand('insertText', false, 'a'), <div contenteditable="">
+uievents/textInput/api.html	execCommand('insertText', false, 'a'), <input>
+uievents/textInput/api.html	execCommand('insertText', false, 'a'), <textarea>
+uievents/textInput/backspace.html	textInput: backspace, <div contenteditable="true">
+uievents/textInput/backspace.html	textInput: backspace, <input>
+uievents/textInput/backspace.html	textInput: backspace, <textarea>
+uievents/textInput/basic.html	*
+uievents/textInput/basic.html	textInput: basic, <div contenteditable="true">
+uievents/textInput/basic.html	textInput: basic, <input>
+uievents/textInput/basic.html	textInput: basic, <textarea>
+uievents/textInput/delete-selection.html	textInput: delete selection, <div contenteditable="true">
+uievents/textInput/delete-selection.html	textInput: delete selection, <input>
+uievents/textInput/delete-selection.html	textInput: delete selection, <textarea>
+uievents/textInput/delete.html	textInput: delete, <div contenteditable="true">
+uievents/textInput/delete.html	textInput: delete, <input>
+uievents/textInput/delete.html	textInput: delete, <textarea>
+uievents/textInput/enter-textarea-contenteditable.html	*
+uievents/textInput/enter-textarea-contenteditable.html	textInput: Enter key for textarea and contenteditable, <div contenteditable="true">
+uievents/textInput/enter-textarea-contenteditable.html	textInput: Enter key for textarea and contenteditable, <textarea>
+uievents/ui_event_pseudo_target.html	MouseEvent inherits pseudoTarget
+uievents/ui_event_pseudo_target.html	pseudoTarget on UIEvent.prototype
 url/data-uri-fragment.html	Data URI parsing of fragments
 url/urlsearchparams-constructor.any.js	Construct with 2 unpaired surrogates (no trailing)
 url/urlsearchparams-constructor.any.js	Construct with 3 unpaired surrogates (no leading)

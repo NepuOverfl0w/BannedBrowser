@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `pointerevents/` and `uievents/`; `bb-dom`'s own tests, `bb-engine`'s `pointer` test
+  and `tests/gui/mouse.sh` cover mouse and pointer events, focus and image maps. The WPT runner's
+  pointers go through the browser's own code now, with hit testing, instead of a script's.
 - `bb-dom`'s own tests, `bb-engine`'s `pointer` test and `tests/gui/hover.sh` cover `:hover`,
   `:active` and clicks, and that a page that was only restyled looks as if laid out anew; the WPT
   runner's mouse hovers and presses too.
@@ -205,6 +208,18 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Mouse and pointer events:** pages hear of the mouse as it moves (`mousemove`, `mouseover`,
+  `mouseout`, `mouseenter`, `mouseleave` and their pointer events, `pointerrawupdate` with coalesced
+  events), also when something else comes under it while it rests, through frames and shadow trees; of
+  the middle and the secondary button (`auxclick`, `contextmenu`), double clicks (`dblclick`,
+  `detail`), the keys that are held and the place on the screen. Tooltips, menus that scripts open,
+  sliders and canvas games work with it. What a button is pressed on keeps the mouse until that is
+  let go of, also outside of the page, and `setPointerCapture()` gives it to an element.
+- Pages can show a context menu of their own instead of the browser's. Shift+right-click always
+  shows the browser's.
+- A middle click or Ctrl+click tells the page, which can cancel it, before it opens a new tab.
+- The areas of image maps get the events of the mouse, and `elementFromPoint()` finds them.
+- Dragging the thumb of `<input type=checkbox switch>` toggles it.
 - **`:hover` and `:active` styles:** what the mouse is over and what it presses match them, with the
   elements around them, through frames, shadow trees and labels; also after the page scrolls or
   changes under a resting mouse. Pages without such rules aren't styled again when the mouse moves.
@@ -1334,6 +1349,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A press gives what is under the mouse the focus, not the release, unless the page cancels
+  `mousedown`; and what a page's click listener focuses keeps the focus.
+- `click`, `auxclick` and `contextmenu` are PointerEvents, and mouse events have fractions of pixels
+  only where the standard says so.
 - A click needs the button to go down and up on the same thing: letting go of the mouse elsewhere no
   longer follows a link or presses a button there. `pointerdown` and `mousedown` come when the button
   goes down, not together with the `click`.

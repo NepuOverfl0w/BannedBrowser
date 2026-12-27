@@ -79,22 +79,23 @@
   the runner lets a viewport scroll sideways.
 * **test_driver.** The runner serves its own `resources/testdriver-vendor.js`
   (`crates/bb-webapi/tests/support/`). It emulates WebDriver input with
-  `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event; bb-webapi
-  installs it only when `Embedder::test_driver` says so, never in the browser.
-  * `click`, action sequences (pointer moves, downs and ups, key downs and ups, pauses) and
-    `send_keys` send pointer, mouse and key events, each in a task of its own, with user
-    activation. Moving the pointer to another element (a click moves it first) sends the
-    boundary events (out, leave, over, enter); a second click on the same element soon
-    after sends `dblclick`; Space on a button or check box and Enter on a button or link
-    send a click. Pressed buttons stay pressed between action sequences.
-  * A click goes straight to the element it names, at its middle: no hit testing, no
-    scrolling into view. Pointer moves to coordinates do hit test. Input at an iframe goes to
-    the body of its document.
+  `__bbTestDriver(target, type, init)`, a native that dispatches a trusted UI event or, as
+  `:pointer`, moves, presses and releases a pointer; bb-webapi installs it only when
+  `Embedder::test_driver` says so, never in the browser.
+  * Pointers go through bb-webapi's `pointer` module, as the browser's mouse does: it finds what is
+    under them and sends the events. A test's mouse, pen or finger keeps its place and pressed buttons
+    between action sequences. Commands run one after the other, each step in a task of its own, with
+    user activation.
+  * A `click` goes to the element that it names, at its middle, without scrolling it into view and
+    whatever covers it. An action whose origin is an element goes to what is there, or to the element
+    if that is nothing (outside of the viewport).
+  * `send_keys` and key actions send key events; Space on a button or check box and Enter on a button
+    or link send a click.
   * An uncanceled Tab keydown moves focus along the document's sequential focus navigation
     order (Shift+Tab backwards; bb-dom's `Document::sequential_focus_order`, with open
     popovers after their invokers), and an uncanceled primary-button mousedown focuses the
-    nearest focusable flat tree ancestor of what was pressed, or else the viewport: the
-    browser does both itself.
+    nearest focusable flat tree ancestor of what was pressed, or else the viewport: in the
+    browser bb-engine does both.
   * Keys don't type into text controls, because editing is bb-engine's.
   * The other commands (cookies, permissions, window management, …) reject as
     unimplemented.

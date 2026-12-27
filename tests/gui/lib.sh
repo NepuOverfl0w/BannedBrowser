@@ -281,6 +281,11 @@ mouse_up() {
 }
 
 left_click() { case "$GUI_OS" in x11) xdotool click 1 ;; *) drv click left ;; esac; sleep 0.3; }
+# Quickly enough for both clicks to be one double click.
+double_click() {
+  case "$GUI_OS" in x11) xdotool click --repeat 2 --delay 80 1 ;; *) drv click left; drv click left ;; esac
+  sleep 0.3
+}
 right_click() { case "$GUI_OS" in x11) xdotool click 3 ;; *) drv click right ;; esac; sleep 0.3; }
 click_at() { mouse_move "$1" "$2"; left_click; }
 

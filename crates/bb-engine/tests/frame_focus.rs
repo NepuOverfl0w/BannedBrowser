@@ -66,7 +66,7 @@ fn frame_click_keys_and_form_events_reach_the_child_realm() {
     let (x, y) = point(child, "b");
     let f = &p.frames[0];
     assert!(!p.script_click(x + f.rect.x, y + f.rect.y));
-    assert_eq!(text(&p, "log"), "true:c");
+    assert_eq!(text(&p, "log"), "true:b", "the press gave it the focus");
 }
 
 #[test]
@@ -274,7 +274,7 @@ fn scrolled_frame_geometry_hit_testing_and_mouse_coordinates_are_viewport_relati
     let (x, y) = point(&p.frames[0].page, "b");
     p.script_click(r.x + x, r.y + y - 450.0);
     let client_y: f32 = text(&p.frames[0].page, "log").parse().unwrap();
-    assert!((client_y - (y - 450.0)).abs() < 0.001);
+    assert_eq!(client_y, (y - 450.0).floor(), "clicks tell whole pixels");
 }
 
 #[test]

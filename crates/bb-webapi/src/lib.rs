@@ -68,8 +68,8 @@ pub mod origin;
 pub mod paint;
 pub mod perf;
 mod pi_attrs;
-mod pointing;
-pub mod popover;
+pub mod pointer;
+mod popover;
 pub mod port;
 pub mod preload;
 pub mod promise_ops;
@@ -895,6 +895,10 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::Traverse(jump, source) => history::traverse_now(vm, h, jump, source),
             host::Task::Storage(change) => storage::fire(vm, h, *change),
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
+            host::Task::Pointer(act) => {
+                pointer::act(vm, h, *act);
+                Ok(())
+            }
             host::Task::Parser => {
                 loader::run_parser_task(vm, h);
                 Ok(())

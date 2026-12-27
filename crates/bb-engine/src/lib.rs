@@ -18,6 +18,7 @@ pub use forms::{FormSubmission, Landing, NavRequest, PostBody};
 pub use frames::{runs_script, ChildFrame, LinkDisposition, LinkHit, MAX_FRAMES, MAX_FRAME_DEPTH};
 pub use interact::{FocusKind, KeyMods, Outcome, PageKey, PopupItem, SelectPopup};
 pub use internal::{about_handler, cert_error_page_html, error_page_html, snag_page_html};
+pub use pointer::{Keys, Mouse};
 
 use bb_css::{MediaContext, MediaQueryList, Rule, Stylesheet};
 use bb_dom::{Document, NodeId};
@@ -127,7 +128,7 @@ pub struct Page {
     pub focus: interact::FocusState,
     /// Where the mouse is, if this is the top-level page, and what it presses.
     pub(crate) pointer: pointer::Pointer,
-    pub(crate) press: Option<pointer::Press>,
+    pub(crate) press: Vec<pointer::Press>,
     /// A newly focused area to reveal; absent for `focus({preventScroll:true})`.
     pub focus_scroll: Option<bb_paint::Rect>,
     /// A submission was blocked by an invalid control: its rect (page coordinates) and the
@@ -1099,7 +1100,7 @@ impl Page {
             focus: interact::FocusState { window_focus: true, ..Default::default() },
             focus_scroll: None,
             pointer: Default::default(),
-            press: None,
+            press: Vec::new(),
             validation_report: None,
             script: window,
             frame_host,
@@ -1570,75 +1571,16 @@ impl Page {
     /// The link element (and its resolved URL) containing `node`.
     fn link_for_node(&self, node: NodeId, x: f32, y: f32) -> Option<(Url, NodeId)> {
         let doc = &self.doc;
-        let mut cur = Some(node);
+        let mut cur = Some(bb_layout::map::area_at(&self.layout, doc, node, x, y).unwrap_or(node));
         while let Some(n) = cur {
             if let Some(e) = doc.element(n) {
                 if e.ns == bb_dom::Namespace::Html {
                     if (e.name == "a" || e.name == "area") && e.has_attr("href") {
                         return self.link_base().join(e.attr("href")?.trim()).ok().map(|u| (u, n));
                     }
-                    if e.name == "img" {
-                        if let Some(hit) = self.image_map_link(n, x, y) {
-                            return Some(hit);
-                        }
-                    }
                 }
             }
             cur = doc.parent(n);
-        }
-        None
-    }
-
-    /// Client-side image maps (HTML §4.8.13): `<img usemap>` + `<map>/<area>`.
-    fn image_map_link(&self, img: NodeId, x: f32, y: f32) -> Option<(Url, NodeId)> {
-        let doc = &self.doc;
-        let usemap = doc.attr(img, "usemap")?.trim().trim_start_matches('#').to_string();
-        let map = doc.descendants(Document::ROOT).find(|&n| {
-            doc.is_html(n, "map")
-                && (doc.attr(n, "name") == Some(&usemap) || doc.attr(n, "id") == Some(&usemap))
-        })?;
-        let (lx, ly) = self.layout.point_in(img, x, y)?;
-        for area in doc.descendants(map).filter(|&n| doc.is_html(n, "area")) {
-            let coords: Vec<f32> = doc
-                .attr(area, "coords")
-                .unwrap_or("")
-                .split([',', ' '])
-                .filter_map(|v| v.trim().parse().ok())
-                .collect();
-            let shape = doc.attr(area, "shape").unwrap_or("rect").to_ascii_lowercase();
-            let inside = match shape.as_str() {
-                "circle" | "circ" if coords.len() >= 3 => {
-                    (lx - coords[0]).powi(2) + (ly - coords[1]).powi(2) <= coords[2].powi(2)
-                }
-                "poly" | "polygon" if coords.len() >= 6 => {
-                    let pts: Vec<(f32, f32)> = coords.chunks_exact(2).map(|c| (c[0], c[1])).collect();
-                    let mut inside = false;
-                    let mut j = pts.len() - 1;
-                    for i in 0..pts.len() {
-                        let (xi, yi) = pts[i];
-                        let (xj, yj) = pts[j];
-                        if (yi > ly) != (yj > ly) && lx < (xj - xi) * (ly - yi) / (yj - yi) + xi {
-                            inside = !inside;
-                        }
-                        j = i;
-                    }
-                    inside
-                }
-                "default" => true,
-                _ if coords.len() >= 4 => {
-                    lx >= coords[0].min(coords[2])
-                        && lx < coords[0].max(coords[2])
-                        && ly >= coords[1].min(coords[3])
-                        && ly < coords[1].max(coords[3])
-                }
-                _ => false,
-            };
-            if inside {
-                if let Some(h) = doc.attr(area, "href") {
-                    return self.link_base().join(h.trim()).ok().map(|u| (u, area));
-                }
-                return None;
-            }
         }
         None
     }
@@ -1712,12 +1654,6 @@ impl Page {
             }
         }
         out
-    }
-
-    /// A click at a page point that isn't on a link (see [`Page::click`]). Returns whether the
-    /// page changed and needs a new render.
-    pub fn activate_at(&mut self, x: f32, y: f32) -> bool {
-        self.click(x, y).repaint
     }
 
     /// HTML §4.11.2: the `details` element a `summary` is "the summary for", i.e. the parent

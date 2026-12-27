@@ -240,6 +240,10 @@ pub fn activate(
             // engines, a label's click doesn't run label activation again while it is going on.
             thread_local!(static ACTIVATING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
             if let Some(c) = control.filter(|_| !ACTIVATING.with(|a| a.get())) {
+                // The user's clicks give it the focus as well, as in other engines.
+                if trusted {
+                    crate::focus::focusing_steps(vm, h, t.with(c))?;
+                }
                 ACTIVATING.with(|a| a.set(true));
                 let r = crate::events::fire_synthetic_click(vm, h, t.with(c));
                 ACTIVATING.with(|a| a.set(false));

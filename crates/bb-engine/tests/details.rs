@@ -33,13 +33,13 @@ fn closed_details_shows_only_the_summary_and_toggles_on_click() {
     assert!(p.doc.attr(p.doc.get_element_by_id("d").unwrap(), "open").is_none());
     // Click the summary: it opens and the hidden paragraphs take up space.
     let s = rect(&p, "s");
-    assert!(p.activate_at(s[0] + 5.0, s[1] + s[3] / 2.0));
+    assert!(p.click(s[0] + 5.0, s[1] + s[3] / 2.0).repaint);
     assert!(p.doc.attr(p.doc.get_element_by_id("d").unwrap(), "open").is_some());
     let open_after = rect(&p, "after")[1];
     assert!(open_after >= closed_after + 3.0 * 29.0, "closed {closed_after}, open {open_after}");
     // Click again: closed.
     let s = rect(&p, "s");
-    assert!(p.activate_at(s[0] + 5.0, s[1] + s[3] / 2.0));
+    assert!(p.click(s[0] + 5.0, s[1] + s[3] / 2.0).repaint);
     assert_eq!(rect(&p, "after")[1], closed_after);
 }
 
@@ -50,9 +50,9 @@ fn clicks_elsewhere_and_second_summaries_do_nothing() {
          <details open id=d><summary>first</summary><summary id=s2>second</summary></details><p id=x>x</p>",
     );
     let x = rect(&p, "x");
-    assert!(!p.activate_at(x[0] + 2.0, x[1] + 2.0));
+    assert!(!p.click(x[0] + 2.0, x[1] + 2.0).repaint);
     let s2 = rect(&p, "s2");
-    assert!(!p.activate_at(s2[0] + 2.0, s2[1] + 2.0));
+    assert!(!p.click(s2[0] + 2.0, s2[1] + 2.0).repaint);
     assert!(p.doc.attr(p.doc.get_element_by_id("d").unwrap(), "open").is_some());
 }
 

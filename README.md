@@ -119,6 +119,8 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Back / forward / reload / home, URL bar with editing + IME | ✅ |
 | Link hover status + pointer cursor, click / Ctrl+click (background tab), `target=_blank` | ✅ |
 | `:hover` and `:active` styles | ✅ |
+| Mouse and pointer events: moves, over/out, enter/leave, all buttons, double clicks, pointer capture, `contextmenu` (Shift+right-click always shows the browser's menu) | ✅ |
+| Image maps (`<map>`, `<area>`) | ✅ |
 | Wheel and keyboard scrolling, overlay scrollbar (drag, track paging), boxes that scroll (`overflow: auto`), `wheel` events | ✅ |
 | CSS transforms, 2D and 3D | ✅ |
 | CSS animations and transitions, `element.animate()` | ✅ |
@@ -224,7 +226,7 @@ flowchart TB
   T1["Tab worker 1<br/>Page: DOM · style · layout · render"]
   T2["Tab worker N"]
   F["Fetch workers (≤6 per page)<br/>stylesheets · @import · images"]
-  UI -- Navigate / Render / Hover / Click --> T1
+  UI -- Navigate / Render / Hover / Press --> T1
   T1 -- Loaded / Frame / Hover / Clicked --> UI
   UI --> T2
   T1 --> F

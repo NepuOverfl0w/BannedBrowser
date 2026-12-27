@@ -1,5 +1,5 @@
 //! `:hover` and `:active`, and what makes a click.
-use bb_engine::{new_client, Page, PageConfig};
+use bb_engine::{new_client, Mouse, Page, PageConfig};
 use bb_url::Url;
 
 fn page(html: &str) -> Page {
@@ -103,15 +103,15 @@ fn what_is_pressed_is_active_until_it_is_let_go_of() {
            document.addEventListener(type, e => { log.textContent += type + ' ' + (e.target.id || e.target.localName)
              + (b.matches(':active') ? '!' : '') + ','; });</script>",
     );
-    p.press(10.0, 10.0);
+    p.press(10.0, 10.0, &Mouse::default());
     assert_eq!(color(&p, "b"), GREEN);
-    assert!(p.release(10.0, 10.0, true));
+    assert!(p.release(10.0, 10.0, &Mouse::default(), true));
     assert_eq!(color(&p, "b"), BLACK);
     assert_eq!(text(&p, "log"), "pointerdown b!,mousedown b!,pointerup b,mouseup b,click b,");
     // A label presses its control.
-    p.press(10.0, 60.0);
+    p.press(10.0, 60.0, &Mouse::default());
     assert_eq!((color(&p, "l").as_str(), color(&p, "b").as_str()), (GREEN, GREEN));
-    p.release(10.0, 60.0, true);
+    p.release(10.0, 60.0, &Mouse::default(), true);
     assert_eq!(color(&p, "b"), BLACK);
 }
 
@@ -122,13 +122,13 @@ fn a_click_needs_both_ends_on_the_same_thing() {
          document.addEventListener('click', e => { log.textContent += e.target.id || e.target.localName; });
          </script>",
     );
-    p.press(10.0, 10.0);
-    assert!(!p.release(10.0, 70.0, true), "the button isn't clicked");
+    p.press(10.0, 10.0, &Mouse::default());
+    assert!(!p.release(10.0, 70.0, &Mouse::default(), true), "the button isn't clicked");
     assert_eq!(text(&p, "log"), "body", "what is around both is");
-    p.press(10.0, 10.0);
-    assert!(!p.release(10.0, 10.0, false));
+    p.press(10.0, 10.0, &Mouse::default());
+    assert!(!p.release(10.0, 10.0, &Mouse::default(), false));
     assert_eq!(text(&p, "log"), "body", "let go of outside of the page");
-    assert!(!p.release(10.0, 10.0, true), "nothing was pressed");
+    assert!(!p.release(10.0, 10.0, &Mouse::default(), true), "nothing was pressed");
 }
 
 /// The page as it is and as it would be if it were laid out anew.
@@ -178,4 +178,192 @@ fn what_takes_other_room_is_laid_out() {
         assert_ne!(boxes, p.layout.boxes.as_ptr(), "{rule}");
         assert_eq!(y(&p) != before, moved, "{rule}");
     }
+}
+
+/// A page whose `#log` tells of its events.
+fn telling(types: &str, body: &str, script: &str) -> Page {
+    page(&format!(
+        "<style>body {{ margin: 0 }} div {{ height: 50px }}</style>{body}<p id=log></p><script>
+         const name = n => n.id || n.localName || 'document', tell = e => {{
+           log.textContent += e.type + ' ' + name(e.target) + ' '; }};
+         for (const type of '{types}'.split(' ')) document.addEventListener(type, tell, true);
+         {script}</script>"
+    ))
+}
+
+/// What it told since.
+fn told(p: &mut Page) -> String {
+    let log = text(p, "log");
+    p.with_window(|w| {
+        w.run_script("log.textContent = ''");
+    });
+    log.trim_end().to_string()
+}
+
+fn moves(p: &mut Page, x: f32, y: f32) {
+    p.mouse_moved(Some((x, y)), true, &Mouse::default());
+}
+
+#[test]
+fn scripts_hear_where_the_mouse_goes() {
+    let types = "mousemove mouseover mouseout mouseenter mouseleave";
+    let mut p = telling(types, "<div id=a><i id=i>i</i></div><div id=b></div>", "");
+    moves(&mut p, 2.0, 10.0);
+    assert_eq!(
+        told(&mut p),
+        "mouseover i mouseenter html mouseenter body mouseenter a mouseenter i mousemove i"
+    );
+    moves(&mut p, 3.0, 10.0);
+    assert_eq!(told(&mut p), "mousemove i");
+    moves(&mut p, 3.0, 60.0);
+    assert_eq!(told(&mut p), "mouseout i mouseleave i mouseleave a mouseover b mouseenter b mousemove b");
+    // What comes under the mouse without a move of it is told too, but not as one.
+    p.with_window(|w| {
+        w.run_script("b.before(document.createElement('div'))");
+    });
+    p.refresh_pointer();
+    assert_eq!(told(&mut p), "mouseout b mouseleave b mouseover div mouseenter div");
+    p.mouse_moved(Some((3.0, 60.0)), false, &Mouse::default());
+    assert_eq!(told(&mut p), "mouseout div mouseleave div mouseleave body mouseleave html");
+}
+
+#[test]
+fn a_move_tells_where_and_with_what() {
+    let mut p = telling(
+        "",
+        "<div id=a></div>",
+        "a.onpointermove = e => { log.textContent = [e.clientX, e.clientY, e.screenX, e.screenY, e.movementX,
+           e.movementY, e.offsetX, e.button, e.buttons, e.ctrlKey, e.shiftKey, e.pressure, e.isTrusted]; };",
+    );
+    let at = |x: f64, y: f64| Mouse { screen: (x + 100.0, y + 200.0), ..Mouse::default() };
+    p.mouse_moved(Some((5.0, 6.0)), true, &at(5.0, 6.0));
+    assert_eq!(text(&p, "log"), "5,6,105,206,0,0,5,-1,0,false,false,0,true");
+    p.press(5.0, 6.0, &at(5.0, 6.0));
+    let keys = bb_engine::Keys { ctrl: true, ..Default::default() };
+    p.mouse_moved(Some((9.0, 4.0)), true, &Mouse { keys, ..at(9.0, 4.0) });
+    assert_eq!(text(&p, "log"), "9,4,109,204,4,-2,9,-1,1,true,false,0.5,true");
+}
+
+#[test]
+fn what_is_pressed_keeps_the_mouse() {
+    let mut p = telling("pointermove lostpointercapture click", "<div id=a></div><div id=b></div>", "");
+    p.press(5.0, 5.0, &Mouse::default());
+    // Outside of the page there is nothing, but it still hears of the mouse until that is let go of.
+    p.mouse_moved(Some((-20.0, 5.0)), false, &Mouse::default());
+    assert_eq!(told(&mut p), "pointermove html");
+    assert!(!p.release(-20.0, 5.0, &Mouse::default(), false));
+    p.mouse_moved(Some((-20.0, 5.0)), false, &Mouse::default());
+    assert_eq!(told(&mut p), "");
+    // With pointer capture an element does, and is hovered.
+    p.with_window(|w| {
+        w.run_script("a.onpointerdown = e => a.setPointerCapture(e.pointerId)");
+    });
+    p.press(5.0, 5.0, &Mouse::default());
+    moves(&mut p, 5.0, 60.0);
+    assert_eq!(told(&mut p), "pointermove a");
+    let matches = |p: &Page, id: &str| p.doc.is_hovered(p.doc.get_element_by_id(id).unwrap());
+    assert!(matches(&p, "a") && !matches(&p, "b"));
+    p.release(5.0, 60.0, &Mouse::default(), true);
+    assert_eq!(told(&mut p), "lostpointercapture a click a");
+    assert!(!matches(&p, "a") && matches(&p, "b"));
+}
+
+#[test]
+fn a_press_moves_the_focus_unless_it_is_canceled() {
+    let mut p = telling(
+        "focus blur mousedown click",
+        "<div><input id=a></div><div><input id=b></div><div id=c>c</div><div><label id=l>l <input id=d></label></div>",
+        "",
+    );
+    let focused = |p: &Page| p.focus.node.and_then(|n| p.doc.attr(n, "id").map(str::to_string));
+    p.press(5.0, 10.0, &Mouse::default());
+    assert_eq!(told(&mut p), "mousedown a focus a");
+    assert!(p.release(5.0, 10.0, &Mouse::default(), true));
+    p.activate_at(5.0, 10.0);
+    assert_eq!(told(&mut p), "click a");
+    p.with_window(|w| {
+        w.run_script("b.onmousedown = e => e.preventDefault(); c.onclick = () => a.focus()");
+    });
+    p.press(5.0, 60.0, &Mouse::default());
+    assert_eq!((told(&mut p), focused(&p)), ("mousedown b".to_string(), Some("a".to_string())));
+    p.release(5.0, 60.0, &Mouse::default(), true);
+    // What the listeners of the click focus stays so.
+    p.press(5.0, 110.0, &Mouse::default());
+    assert_eq!(focused(&p), None);
+    assert!(p.release(5.0, 110.0, &Mouse::default(), true));
+    p.activate_at(5.0, 110.0);
+    assert_eq!(focused(&p).as_deref(), Some("a"));
+    // A label gives its control the focus when it is clicked.
+    assert!(p.script_click(2.0, 160.0));
+    assert_eq!(focused(&p), None);
+    p.activate_at(2.0, 160.0);
+    assert_eq!(focused(&p).as_deref(), Some("d"));
+}
+
+#[test]
+fn other_buttons_and_double_clicks() {
+    let types = "mousedown mouseup click auxclick dblclick contextmenu";
+    let mut p = telling(types, "<div id=a></div>", "");
+    let with = |button, time| Mouse { button, time, ..Mouse::default() };
+    assert!(p.press(5.0, 5.0, &with(2, 0.0)), "the menu is to be shown");
+    assert_eq!(told(&mut p), "mousedown a contextmenu a");
+    p.release(5.0, 5.0, &with(2, 10.0), true);
+    assert_eq!(told(&mut p), "mouseup a auxclick a");
+    assert!(!p.press(5.0, 5.0, &with(1, 20.0)));
+    assert!(p.release(5.0, 5.0, &with(1, 30.0), true));
+    assert_eq!(told(&mut p), "mousedown a mouseup a auxclick a");
+    for time in [1000.0, 1100.0, 3000.0] {
+        p.press(5.0, 5.0, &with(0, time));
+        p.release(5.0, 5.0, &with(0, time), true);
+    }
+    let click = "mousedown a mouseup a click a";
+    assert_eq!(told(&mut p), format!("{click} {click} dblclick a {click}"));
+    assert!(p.hears_mouse().menu);
+    p.with_window(|w| {
+        w.run_script("a.oncontextmenu = a.onauxclick = () => false");
+    });
+    assert!(!p.press(5.0, 5.0, &with(2, 9000.0)));
+    p.release(5.0, 5.0, &with(2, 9000.0), true);
+    p.press(5.0, 5.0, &with(1, 9100.0));
+    assert!(!p.release(5.0, 5.0, &with(1, 9100.0), true), "no link is to be opened");
+}
+
+#[test]
+fn frames_hear_of_the_mouse_too() {
+    let mut p = telling(
+        "mouseover mouseout",
+        "<div id=a></div><iframe id=f style='border:0;width:200px;height:100px' srcdoc=\"<style>body { margin: 0 }
+         </style><p id=b style='margin:0;height:50px'></p><script>for (const t of ['mousemove', 'mouseleave'])
+         document.documentElement.addEventListener(t, e => parent.log.textContent += t + e.clientX + ',' + e.clientY + ' ')
+         </script>\"></iframe>",
+        "",
+    );
+    moves(&mut p, 5.0, 5.0);
+    moves(&mut p, 7.0, 60.0);
+    assert_eq!(told(&mut p), "mouseover a mouseout a mouseover f mousemove7,10");
+    // It keeps the mouse that was pressed in it.
+    p.press(7.0, 60.0, &Mouse::default());
+    moves(&mut p, 7.0, 5.0);
+    assert_eq!(told(&mut p), "mousemove7,-45");
+    p.release(7.0, 5.0, &Mouse::default(), true);
+    assert_eq!(told(&mut p), "mouseleave7,-45 mouseout f mouseover a");
+}
+
+#[test]
+fn image_maps_have_areas_under_the_mouse() {
+    let mut p = telling(
+        "mouseover click",
+        "<img id=i usemap=#m width=100 height=50 src='data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='
+         style='display:block'><map name=m><area id=x shape=circle coords=20,20,10 href=x>
+         <area id=y shape=poly coords='50,0 90,0 90,40' href=y></map>",
+        "",
+    );
+    moves(&mut p, 25.0, 20.0);
+    moves(&mut p, 45.0, 45.0);
+    moves(&mut p, 80.0, 20.0);
+    assert_eq!(told(&mut p), "mouseover x mouseover i mouseover y");
+    assert!(p.link_at(80.0, 20.0).unwrap().href().ends_with("/y"));
+    assert!(p.link_at(45.0, 45.0).is_none());
+    p.script_click(25.0, 20.0);
+    assert_eq!(told(&mut p), "mouseover x click x");
 }

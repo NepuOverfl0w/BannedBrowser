@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mouse: ready</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  #track { position: absolute; left: 100px; top: 60px; width: 400px; height: 20px; background: #ccd; }
+  #thumb { position: absolute; left: 0; top: -10px; width: 40px; height: 40px; background: #7c5cff; }
+  #thumb:hover { background: #ef476f; }
+  .box { position: absolute; top: 160px; width: 180px; height: 80px; line-height: 80px; text-align: center; }
+  #menu { left: 100px; background: #ffd166; }
+  #twice { left: 320px; background: #06d6a0; }
+  #plain { left: 540px; background: #eef; }
+  #own { display: none; position: absolute; width: 140px; background: white; border: 1px solid #334; padding: 8px; }
+  #tip { display: none; position: absolute; background: #334; color: white; padding: 4px 8px; pointer-events: none; }
+  a { position: absolute; left: 100px; top: 300px; }
+  input { position: absolute; left: 320px; top: 300px; }
+</style>
+<div id="track"><div id="thumb"></div></div>
+<div class="box" id="menu">right-click me</div>
+<div class="box" id="twice">double-click me</div>
+<div class="box" id="plain">nothing special</div>
+<a id="link" href="page2.html">A link</a>
+<input id="field" value="text">
+<div id="own">The page's own menu</div>
+<div id="tip"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const tell = what => { document.title = "Mouse: " + what; };
+  // A slider: the thumb keeps the pointer while it is dragged, wherever that is.
+  let from = null;
+  thumb.onpointerdown = e => { from = e.clientX - thumb.offsetLeft; thumb.setPointerCapture(e.pointerId); };
+  thumb.onpointermove = e => {
+    if (from === null) return;
+    const to = Math.max(0, Math.min(360, e.clientX - from));
+    thumb.style.left = to + "px";
+    tell("slider at " + Math.round(to / 3.6) + "%");
+  };
+  thumb.onlostpointercapture = () => { from = null; tell(document.title.slice(7) + ", done"); };
+  // A menu of its own.
+  menu.oncontextmenu = e => {
+    e.preventDefault();
+    own.style.cssText = `display: block; left: ${e.pageX}px; top: ${e.pageY}px`;
+    tell("own menu");
+  };
+  addEventListener("mousedown", e => { if (e.button == 0) own.style.display = "none"; });
+  twice.ondblclick = e => tell("double-clicked " + e.detail);
+  // A tip that goes with the mouse.
+  twice.onmouseenter = () => { tip.style.display = "block"; };
+  twice.onmouseleave = () => { tip.style.display = "none"; tell("tip gone"); };
+  twice.onmousemove = e => {
+    tip.textContent = "at " + e.offsetX;
+    tip.style.left = e.pageX + 12 + "px";
+    tip.style.top = e.pageY + 12 + "px";
+    if (!/double/.test(document.title)) tell("tip");
+  };
+  // It gives the field the focus, which the click doesn't take away again.
+  plain.onclick = () => { field.focus(); tell("field focused"); };
+</script>

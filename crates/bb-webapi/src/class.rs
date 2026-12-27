@@ -881,6 +881,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
             crate::dom::setup_element(vm, proto);
             crate::shadow::setup_element(vm, proto);
             crate::animation::setup_animatable(vm, proto);
+            crate::pointer::setup_element(vm, proto);
         }
         C::HTMLElement => {
             crate::html::setup_html_element(vm, proto);
@@ -981,7 +982,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::DeviceMotionEventAcceleration | C::DeviceMotionEventRotationRate => {
             crate::events::setup_device_motion_values(vm, proto, c)
         }
-        C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto),
+        C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto, ctor),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),
         C::PromiseRejectionEvent => crate::events::setup_promise_rejection_event(vm, proto),
         C::CloseEvent => crate::websocket::setup_close_event(vm, proto),

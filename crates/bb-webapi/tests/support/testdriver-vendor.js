@@ -4,8 +4,9 @@
 // trusted event as real input would (bb-webapi installs it only for test runners). Each
 // event goes out in a task of its own, as a browser's input events do.
 //
-// A click goes to the element it names, with no hit testing and no scrolling into view; the
-// pointer's moves by coordinates do hit test. This runner has no text editing (that lives in
+// What pointers do goes through the code that the browser's own pages use (bb-webapi's `pointer.rs`):
+// `:pointer` events. A click goes to the element it names, with no hit testing and no scrolling into
+// view; other pointer actions do hit test. This runner has no text editing (that lives in
 // bb-engine). Keys send key events:
 // they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
 // Space on a button and Enter on a link or button do click it (HTML's activation by key).
@@ -25,10 +26,8 @@
   internal.in_automation = true;
 
   const task = () => new Promise(resolve => setTimeout(resolve, 0));
-  const BUTTON_MASK = [1, 4, 2, 8, 16];
-  const state = {buttons: 0, target: null, shift: false, ctrl: false, alt: false, meta: false,
-                 lastClick: null, spaceDown: null, keysTo: null,
-                 down: new Map(), at: {clientX: 0, clientY: 0}};
+  const state = {shift: false, ctrl: false, alt: false, meta: false, spaceDown: null, keysTo: null,
+                 pointers: new Map(), nextId: 2};
 
   function modifiers() {
     return {shiftKey: state.shift, ctrlKey: state.ctrl, altKey: state.alt, metaKey: state.meta};
@@ -78,140 +77,54 @@
     PageUp: room.up, PageDown: room.down, Home: room.up, End: room.down,
   };
 
-  function pointerInit(target, button, buttons, pointerType, detail) {
-    return {
-      ...state.at,
-      bubbles: true, cancelable: true, composed: true, button, buttons, detail,
-      pointerId: pointerType === "mouse" ? 1 : 2, pointerType, isPrimary: true,
-      pressure: buttons ? 0.5 : 0, width: 1, height: 1,
-    };
+  // The input state of a pointer (the mouse, a finger or a pen), kept between action sequences.
+  function pointer(type, name) {
+    const key = type === "mouse" ? type : type + ":" + name;
+    if (!state.pointers.has(key)) {
+      const id = type === "mouse" ? 1 : state.nextId++;
+      state.pointers.set(key, {pointerType: type, pointerId: id, isPrimary: true, down: 0,
+                               clientX: 0, clientY: 0, view: document, on: null, force: false});
+    }
+    return state.pointers.get(key);
   }
 
-  // Mousedown's default action: focus the nearest focusable inclusive ancestor.
-  function focusFor(target) {
-    for (let n = target; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode() || {}).host) {
-      if (typeof n.focus === "function") {
-        n.focus();
-        if (n.getRootNode().activeElement === n || document.activeElement === n) {
-          return;
-        }
-      }
+  // The pointer does something: "move", "down" or "up". Resolves when the page has heard of it.
+  async function point(p, what, button = 0) {
+    if (p.pointerType === "touch" && what === "down") {
+      // Each touch is a pointer of its own.
+      p.pointerId = state.nextId++;
+      p.isPrimary = ![...state.pointers.values()].some(q => q !== p && q.pointerType === "touch" && q.down);
     }
-  }
-
-  async function pointerDown(target, button, pointerType) {
-    if (button === 0) {
-      dispatch(target, ":active", {});
-    }
-    // A press elsewhere starts a new click count.
-    if (state.lastClick && state.lastClick.target !== target) {
-      state.lastClick = null;
-    }
-    state.buttons |= BUTTON_MASK[button] || 0;
-    const mouse = fire(target, "pointerdown", pointerInit(target, button, state.buttons, pointerType, 0));
+    p.down = Math.max(0, p.down + ({down: 1, up: -1}[what] || 0));
+    await new Promise(done => dispatch(window, ":pointer", {...p, ...modifiers(), what, button, done}));
     await task();
-    if (pointerType === "mouse" && mouse) {
-      const init = {...state.at, bubbles: true, cancelable: true, composed: true, button,
-                    buttons: state.buttons, detail: 1};
-      if (fire(target, "mousedown", init)) {
-        focusFor(target);
-      }
-      await task();
-      if (button === 2) {
-        fire(target, "contextmenu", Object.assign({}, init, {buttons: state.buttons}));
-        await task();
-      }
-    }
-    return mouse;
   }
 
-  // UI Events §4.3.3 and Pointer Events §4.1.3: the boundary events when the pointer moves
-  // from one element to another: out and leave at the old one and its ancestors the new
-  // one isn't in, then over and enter at the new one and those ancestors.
-  function ancestors(n) {
-    const out = [];
-    for (; n; n = n.parentNode || n.host) {
-      if (n.nodeType === 1) {
-        out.push(n);
-      }
-    }
-    return out;
-  }
-
-  async function boundary(from, to, pointerType) {
-    if (from === to) {
-      return;
-    }
-    const mouse = pointerType === "mouse";
-    const fromChain = from ? ancestors(from) : [];
-    const toChain = to ? ancestors(to) : [];
-    const init = related => Object.assign(pointerInit(to, -1, state.buttons, pointerType, 0),
-                                          {relatedTarget: related});
-    const plain = (related, bubbles) => ({...state.at, bubbles, cancelable: bubbles, composed: bubbles,
-                                          button: 0, buttons: state.buttons, relatedTarget: related});
-    const go = async (target, type, init) => {
-      fire(target, type, init);
-      await task();
-    };
-    if (from && from.isConnected) {
-      await go(from, "pointerout", init(to));
-      if (mouse) await go(from, "mouseout", plain(to, true));
-      for (const n of fromChain.filter(n => !toChain.includes(n))) {
-        await go(n, "pointerleave", Object.assign(init(to), {bubbles: false, cancelable: false}));
-        if (mouse) await go(n, "mouseleave", plain(to, false));
-      }
-    }
-    if (to) {
-      await go(to, "pointerover", init(from));
-      if (mouse) await go(to, "mouseover", plain(from, true));
-      for (const n of toChain.filter(n => !fromChain.includes(n)).reverse()) {
-        await go(n, "pointerenter", Object.assign(init(from), {bubbles: false, cancelable: false}));
-        if (mouse) await go(n, "mouseenter", plain(from, false));
-      }
-    }
-  }
-
-  async function pointerUp(target, button, pointerType, downTarget, mouse) {
-    state.buttons &= ~(BUTTON_MASK[button] || 0);
-    if (button === 0) {
-      dispatch(window, ":active", {});
-    }
-    fire(target, "pointerup", pointerInit(target, button, state.buttons, pointerType, 0));
-    await task();
-    const init = {...state.at, bubbles: true, cancelable: true, composed: true, button,
-                    buttons: state.buttons, detail: 1};
-    if (pointerType === "mouse" && mouse) {
-      fire(target, "mouseup", init);
-      await task();
-    }
-    if (target === downTarget) {
-      // UI Events §4.3.3.4: a second click on the same element soon after is a double click.
-      const now = performance.now();
-      const last = state.lastClick;
-      const count = last && last.target === target && last.button === button && now - last.time < 500
-        ? last.count + 1 : 1;
-      state.lastClick = {target, button, time: now, count};
-      fire(target, button === 0 ? "click" : "auxclick", Object.assign({}, init, {detail: count}));
-      await task();
-      if (button === 0 && count === 2) {
-        fire(target, "dblclick", Object.assign({}, init, {detail: 2}));
-        await task();
-      }
-    }
+  // One command at a time, as WebDriver has it. Browsers handle the input of pointers before they
+  // render, so such a command ends after that.
+  let last = Promise.resolve();
+  const rendered = () => new Promise(resolve => {
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+    setTimeout(resolve, 50);
+  });
+  function serial(command, renders = true) {
+    const result = last.then(command).then(renders ? rendered : () => {});
+    last = result.catch(() => {});
+    return result;
   }
 
   // WebDriver Element Click (§12.4.1) moves the pointer to the element first.
   async function click(element, button) {
-    state.at = middle(element);
-    dispatch(element, ":hover", state.at);
-    await boundary(state.target, element, "mouse");
-    state.target = element;
-    const mouse = await pointerDown(element, button, "mouse");
-    await pointerUp(element, button, "mouse", element, mouse);
+    const p = pointer("mouse");
+    Object.assign(p, middle(element), {view: element.ownerDocument, on: element, force: true});
+    await point(p, "move");
+    await point(p, "down", button);
+    await point(p, "up", button);
+    p.force = false;
   }
 
   internal.click = function (element) {
-    return click(element, 0);
+    return serial(() => click(element, 0));
   };
 
   // testdriver.js checks that the element is in view; see above.
@@ -270,6 +183,7 @@
     if (key === "Control") state.ctrl = down;
     if (key === "Alt") state.alt = down;
     if (key === "Meta") state.meta = down;
+    dispatch(window, ":pointer", {what: "keys", ...modifiers()});
   }
 
   // The elements a key activates (HTML §6.6.3 activation behavior by keyboard): Space
@@ -289,7 +203,7 @@
 
   function keyClick(target) {
     fire(target, "click", {bubbles: true, cancelable: true, composed: true, button: 0, buttons: 0,
-                           detail: 0});
+                           detail: 0, pointerId: -1, pointerType: ""});
   }
 
   async function keyDown(raw) {
@@ -298,7 +212,7 @@
     const target = keyTarget();
     const go = fire(target, "keydown", init);
     if (go && init.key === "Tab") {
-      dispatch(window, ":active", {}); // As bb-engine does it.
+      dispatch(window, ":pointer", {what: "tab", ...modifiers()}); // As bb-engine does it.
     }
     await task();
     // (Chromium and Gecko focus the scrolling box itself.)
@@ -311,7 +225,8 @@
       state.spaceDown = go ? target : null;
     }
     // UI Events §5.6.2 (legacy keypress): keys that produce a character, and Enter.
-    if (go && (init.key.length === 1 || init.key === "Enter")) {
+    // (Shortcuts don't.)
+    if (go && !state.ctrl && !state.meta && (init.key.length === 1 || init.key === "Enter")) {
       const charCode = init.key === "Enter" ? 13 : init.key.charCodeAt(0);
       const press = fire(target, "keypress", Object.assign({}, init, {charCode}));
       await task();
@@ -325,8 +240,8 @@
   async function keyUp(raw) {
     const init = keyInit(raw);
     const target = keyTarget();
-    const go = fire(target, "keyup", init);
     setModifier(init.key, false);
+    const go = fire(target, "keyup", init);
     await task();
     if (init.key === " ") {
       const down = state.spaceDown;
@@ -338,7 +253,7 @@
     }
   }
 
-  internal.send_keys = async function (element, keys) {
+  internal.send_keys = (element, keys) => serial(async () => {
     if (element && typeof element.focus === "function") {
       element.focus();
     }
@@ -348,7 +263,7 @@
     } finally {
       state.keysTo = null;
     }
-  };
+  }, false);
 
   async function sendKeys(keys) {
     for (const ch of keys) {
@@ -371,58 +286,49 @@
 
   // WebDriver Perform Actions (WebDriver §17.5), one tick at a time. The pressed buttons
   // are the session's input state, kept between action sequences.
-  internal.action_sequence = async function (sources) {
+  internal.action_sequence = sources => serial(async () => {
     const ticks = Math.max(0, ...sources.map(s => s.actions.length));
     let turned = false;
     for (let i = 0; i < ticks; i++) {
+      const pauses = []; // The tick takes as long as they do.
       for (const source of sources) {
         const action = source.actions[i];
         if (!action) continue;
-        const pointerType = (source.parameters && source.parameters.pointerType) || "mouse";
+        const type = (source.parameters && source.parameters.pointerType) || "mouse";
+        const p = source.type === "pointer" ? pointer(type, source.id) : null;
         switch (action.type) {
           case "pointerMove": {
-            let target = state.target || document.body;
             if (action.origin && typeof action.origin === "object") {
-              target = action.origin;
-              state.at = middle(target, action.x, action.y);
+              const on = action.origin;
+              // Layout draws the label of a button itself: what is in one has no box to hit yet.
+              const boxless = !!on.parentElement && !!on.parentElement.closest("button")
+                && !on.getClientRects().length;
+              const from = boxless ? on.parentElement.closest("button") : on;
+              Object.assign(p, middle(from, action.x, action.y),
+                            {view: on.ownerDocument, on, force: boxless});
             } else if (action.origin === "pointer") {
-              state.at = {clientX: state.at.clientX + action.x, clientY: state.at.clientY + action.y};
+              Object.assign(p, {clientX: p.clientX + action.x, clientY: p.clientY + action.y, on: null, force: false});
             } else {
-              state.at = {clientX: action.x, clientY: action.y};
-              target = document.elementFromPoint(action.x, action.y) || document.body;
+              Object.assign(p, {clientX: action.x, clientY: action.y, view: document, on: null,
+                                force: false});
             }
-            if (pointerType === "mouse") {
-              dispatch(target, ":hover", state.at);
+            if (type === "touch" && p.down) {
+              const target = p.view.elementFromPoint(p.clientX, p.clientY) || p.on;
+              if (target && scroller(target, n => Object.values(room).some(test => test(n)))) {
+                throw new Error("panning by touch is not supported");
+              }
             }
-            await boundary(state.target, target, pointerType);
-            state.target = target;
-            fire(target, "pointermove", pointerInit(target, -1, state.buttons, pointerType, 0));
-            await task();
-            if (pointerType === "touch" && state.down.size
-                && scroller(target, n => Object.values(room).some(test => test(n)))) {
-              throw new Error("panning by touch is not supported");
-            }
-            if (pointerType === "mouse") {
-              fire(target, "mousemove", {...state.at, bubbles: true, cancelable: true, composed: true,
-                                         button: 0, buttons: state.buttons});
-              await task();
-            }
+            await point(p, "move", -1);
             break;
           }
-          case "pointerDown": {
-            const target = state.target || document.body;
-            state.down.set(action.button, {target, mouse: await pointerDown(target, action.button, pointerType)});
+          case "pointerDown":
+            await point(p, "down", action.button);
             break;
-          }
-          case "pointerUp": {
-            const target = state.target || document.body;
-            const was = state.down.get(action.button) || {target: null, mouse: true};
-            state.down.delete(action.button);
-            await pointerUp(target, action.button, pointerType, was.target, was.mouse);
+          case "pointerUp":
+            await point(p, "up", action.button);
             break;
-          }
           case "scroll": {
-            // Where in the viewport: `state.at` is the mouse's, which has no part in this.
+            // Where in the viewport: the mouse, which may be elsewhere, has no part in this.
             let at = {clientX: action.x, clientY: action.y}, view = window;
             if (action.origin && typeof action.origin === "object") {
               at = middle(action.origin, action.x, action.y);
@@ -442,11 +348,12 @@
             break;
           case "pause":
             if (action.duration) {
-              await new Promise(resolve => setTimeout(resolve, action.duration));
+              pauses.push(new Promise(resolve => setTimeout(resolve, action.duration)));
             }
             break;
         }
       }
+      await Promise.all(pauses);
     }
-  };
+  }, sources.some(source => source.type === "pointer"));
 })();

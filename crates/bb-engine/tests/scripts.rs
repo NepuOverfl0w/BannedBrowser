@@ -141,10 +141,13 @@ fn a_click_fires_pointer_events_before_the_mouse_events() {
     let [x, y, w, h] = rect(&p, "b");
     let (cx, cy) = (x + w / 2.0, y + h / 2.0);
     p.script_click(cx, cy);
-    assert_eq!(text(&p, "log"), "pointerdown:mouse1true mousedown pointerup:mouse1true mouseup click");
+    assert_eq!(
+        text(&p, "log"),
+        "pointerdown:mouse1true mousedown pointerup:mouse1true mouseup click:mouse1true"
+    );
     // A canceled pointerdown suppresses the compatibility mouse events, not the click.
     p.script_click(cx, cy);
-    assert!(text(&p, "log").ends_with("click pointerdown:mouse1true pointerup:mouse1true click"));
+    assert!(text(&p, "log").ends_with(" pointerdown:mouse1true pointerup:mouse1true click:mouse1true"));
 }
 
 #[test]

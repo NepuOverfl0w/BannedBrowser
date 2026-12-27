@@ -8,6 +8,7 @@ pub mod find;
 pub mod flex;
 pub mod inline;
 pub mod intrinsic;
+pub mod map;
 pub mod paint;
 pub mod place;
 mod restyle;
@@ -128,13 +129,14 @@ pub struct Hit {
 }
 
 /// The topmost element at page coordinates (CSS px). A modal dialog's backdrop covers all that
-/// the dialog makes inert, so what hits nothing else hits the dialog.
+/// the dialog makes inert, so what hits nothing else hits the dialog. On an image with an image map
+/// it is the area there, if any (HTML §4.8.14.2).
 pub fn element_at(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Option<bb_dom::NodeId> {
     let mut n = hit_test(tree, doc, x, y).node.or_else(|| doc.blocking_modal())?;
     while !doc.node(n).is_element() {
         n = doc.parent(n)?;
     }
-    Some(n)
+    Some(map::area_at(tree, doc, n, x, y).unwrap_or(n))
 }
 
 /// Where something is in the painting order: for each stacking context around it (as paint.rs has

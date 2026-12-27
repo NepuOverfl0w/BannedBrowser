@@ -395,6 +395,8 @@ pub enum Task {
     HashChange(String, String),
     /// A `storage` event for a change another window made.
     Storage(Box<crate::storage::Change>),
+    /// The WPT runner's pointer does something (`pointer.rs`).
+    Pointer(Box<crate::pointer::Act>),
     /// What the document's load waited for has come (a script, a style sheet, a frame): the
     /// parser goes on (`loader::advance`).
     Parser,
@@ -738,8 +740,10 @@ pub struct Nodes {
     pub listeners: RefCell<HashMap<ObjRef, Vec<Listener>>>,
     /// Whether any of them is for the wheel (`wheel.rs`).
     pub hears_wheel: Cell<crate::wheel::Hears>,
-    /// Where in the viewport the test driver's mouse is, if in this window (see `pointing.rs`).
-    pub(crate) pointer: Cell<Option<(f64, f64)>>,
+    /// What of the pointers' events anything listens to (`pointer.rs`).
+    pub hears_pointer: Cell<crate::pointer::Hears>,
+    /// The page's pointers (in its top-level window).
+    pub(crate) pointers: RefCell<crate::pointer::Pointers>,
     /// The windows' animations.
     pub animations: RefCell<crate::animation::State>,
     /// Event handler attributes' compiled functions (target, "onclick" …).
@@ -961,7 +965,8 @@ impl Host {
             attr_ids: RefCell::default(),
             listeners: RefCell::default(),
             hears_wheel: Cell::default(),
-            pointer: Cell::default(),
+            hears_pointer: Cell::default(),
+            pointers: RefCell::default(),
             animations: RefCell::default(),
             handlers: RefCell::default(),
             started_scripts: RefCell::default(),
@@ -1140,6 +1145,7 @@ impl Host {
                 | Task::Select(..)
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
+                | Task::Pointer(..)
                 | Task::Parser
                 | Task::Close
                 | Task::Traverse(..)

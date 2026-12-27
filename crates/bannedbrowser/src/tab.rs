@@ -3,7 +3,7 @@
 //! blocks on network, parsing or layout.
 
 use bb_engine::{
-    FocusKind, Hears, KeyMods, Landing, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody,
+    FocusKind, Hears, KeyMods, Landing, Mouse, NavRequest, Outcome, Page, PageConfig, PageKey, PostBody,
     SelectPopup, Wheel,
 };
 use bb_net::Client;
@@ -22,23 +22,28 @@ pub enum TabCmd {
         scroll_seq: u64,
         dark: bool,
     },
-    /// The mouse is at this page point, or no longer over the page.
-    Hover(Option<(f32, f32)>),
-    /// The primary button is pressed at a page point; `Click` or `Release` follows.
+    /// The mouse is at this page point. Without `over` it has left the page, or is outside of it
+    /// with a button that was pressed there.
+    Hover {
+        x: f32,
+        y: f32,
+        over: bool,
+        mouse: Mouse,
+    },
+    /// A button is pressed at a page point; `Release` follows. (The secondary one asks for the
+    /// context menu: `ContextMenu` tells.)
     Press {
         x: f32,
         y: f32,
+        mouse: Mouse,
     },
-    /// The primary button is let go of, and that isn't a click on the page.
+    /// The button is let go of. That can be a click with `click`: of the primary one, or of the
+    /// middle one, which opens links in a new tab, as `new_tab` says of the primary one (Ctrl/Cmd).
     Release {
         x: f32,
         y: f32,
-    },
-    /// `new_tab`: Ctrl/Cmd- or middle-click (open in a background tab). Without a `Press` before
-    /// it, it is a middle-click.
-    Click {
-        x: f32,
-        y: f32,
+        mouse: Mouse,
+        click: bool,
         new_tab: bool,
     },
     /// Find in page: `step` 0 = new query (first match at/after `from_y`), ±1 = next/previous.
@@ -244,6 +249,10 @@ pub enum TabEvent {
     },
     /// Who listens to the wheel in the page: whether the UI may scroll without asking it.
     HearsWheel(Hears),
+    /// Whether listeners in the page may keep the context menu from it: `ContextMenu` then tells
+    /// whether to show it after a press.
+    HearsMenu(bool),
+    ContextMenu,
     /// Nothing in the page could scroll (that far); the page itself should.
     WheelUnconsumed {
         dy: f32,
@@ -363,12 +372,17 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
                 targets,
             })
         };
-    let mut hears_wheel = Hears::Nobody;
+    let (mut hears_wheel, mut hears_menu) = (Hears::Nobody, false);
     loop {
         let hears = page.as_ref().map_or(Hears::Nobody, |p| p.hears_wheel());
         if hears != hears_wheel {
             hears_wheel = hears;
             notify(id, TabEvent::HearsWheel(hears));
+        }
+        let hears = page.as_ref().is_some_and(|p| p.hears_mouse().menu);
+        if hears != hears_menu {
+            hears_menu = hears;
+            notify(id, TabEvent::HearsMenu(hears));
         }
         // Wait for a command, or until the page's scripts are due (timers, animation frames).
         let wakeup = page.as_ref().and_then(|p| match p.has_script_requests() {
@@ -400,7 +414,7 @@ fn worker(id: u64, client: Arc<Client>, rx: Receiver<TabCmd>, notify: Notify) {
         };
         // Coalesce queued render requests: only the newest matters.
         let mut cmd = cmd;
-        if matches!(cmd, TabCmd::Render { .. } | TabCmd::Hover(_)) {
+        if matches!(cmd, TabCmd::Render { .. } | TabCmd::Hover { .. }) {
             while let Ok(next) = rx.try_recv() {
                 let same = std::mem::discriminant(&next) == std::mem::discriminant(&cmd);
                 if same {
@@ -712,62 +726,48 @@ fn handle(
                 }
             }
         }
-        TabCmd::Hover(at) => {
+        TabCmd::Hover { x, y, over, mouse } => {
             let Some(p) = page.as_mut() else { return };
-            let changed = p.hover(at);
-            if let Some(at) = at {
-                tell_hover(id, notify, p, at);
+            let changed = p.mouse_moved(Some((x, y)), over, &mouse);
+            p.script_repaint |= changed;
+            if over {
+                tell_hover(id, notify, p, (x, y));
             }
-            if changed {
+            if p.hears_mouse().any {
+                after_script_event(id, notify, p, last_render, render);
+            } else if std::mem::take(&mut p.script_repaint) {
                 rerender(id, notify, p, last_render, render);
             }
         }
-        TabCmd::Press { x, y } => {
+        TabCmd::Press { x, y, mouse } => {
             let Some(p) = page.as_mut() else { return };
-            p.press(x, y);
+            let menu = p.press(x, y, &mouse);
             after_script_event(id, notify, p, last_render, render);
+            if menu {
+                notify(id, TabEvent::ContextMenu);
+            }
         }
-        TabCmd::Release { x, y } => {
-            let Some(p) = page.as_mut() else { return };
-            p.release(x, y, false);
-            after_script_event(id, notify, p, last_render, render);
-        }
-        TabCmd::Click { x, y, new_tab } => {
+        TabCmd::Release { x, y, mouse, click, new_tab } => {
             let Some(p) = page.as_mut() else { return };
             // The page's mouse and click listeners first; a canceled click has no default action.
-            if !p.release(x, y, !new_tab) && !new_tab {
-                after_script_event(id, notify, p, last_render, render);
+            let proceed = p.release(x, y, &mouse, click);
+            after_script_event(id, notify, p, last_render, render);
+            let new_tab = new_tab || mouse.button == 1;
+            if !proceed || mouse.button > 1 {
                 notify(id, TabEvent::Clicked { link: None, open: LinkOpen::Current });
                 return;
             }
-            after_script_event(id, notify, p, last_render, render);
             let Some(hit) = p.link_hit_at(x, y) else {
-                // Not a link: focus and the click's activation behaviour (form controls, a
-                // <summary> toggling its <details>, ...).
+                // Not a link: the click's activation behaviour (form controls, a <summary>
+                // toggling its <details>, ...).
                 if !new_tab {
                     let before = p.focused();
-                    let out = p.click(x, y);
+                    let out = p.activate_at(x, y);
                     apply_outcome(id, client, notify, p, last_render, render, out, before);
                 }
                 notify(id, TabEvent::Clicked { link: None, open: LinkOpen::Current });
                 return;
             };
-            // A link click moves focus away from form controls.
-            if !new_tab {
-                let before = p.focused();
-                if p.blur() {
-                    apply_outcome(
-                        id,
-                        client,
-                        notify,
-                        p,
-                        last_render,
-                        render,
-                        Outcome { repaint: true, ..Default::default() },
-                        before,
-                    );
-                }
-            }
             if hit.url.scheme() == BB_ACTION {
                 // Only a top-level internal page's own links, opened in place, are actions.
                 if !new_tab && hit.frame_path.is_empty() {
