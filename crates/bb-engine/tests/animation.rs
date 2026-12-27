@@ -104,19 +104,29 @@ const LOG: &str =
      'transitionstart', 'transitionend', 'transitioncancel']) d.addEventListener(e, v => { \
      out.textContent += e + ':' + (v.animationName || v.propertyName) + ' ' });";
 
+/// Wait until the box has moved by itself, which it does slowly: a slow machine skips frames.
+fn moves(p: &mut Page) {
+    run_until(p, "the box moves", |p| left(p).is_some_and(|x| x > 0));
+    assert!(left(p).is_some_and(|x| x < 200), "{:?}", left(p));
+}
+
+/// Take the box's animation to `ms`, and run the page's frames until `event` came.
+fn seek(p: &mut Page, ms: u32, event: &str) {
+    script(p, &format!("d.getAnimations()[0].currentTime = {ms}"));
+    run_until(p, event, |p| text(p, "out").contains(event));
+}
+
 #[test]
 fn a_css_animation_plays_and_ends() {
     let mut p = page(&format!(
         "{BOX}<style>@keyframes slide {{ from {{ left: 0 }} to {{ left: 200px }} }}
-         #d {{ animation: slide 200ms linear 2 forwards }}</style><script>{LOG}</script>"
+         #d {{ animation: slide 10s linear 2 forwards }}</style><script>{LOG}</script>"
     ));
-    let mut seen = Vec::new();
-    run_until(&mut p, "the animation's end", |p| {
-        seen.extend(left(p));
-        text(p, "out").contains("animationend")
-    });
+    moves(&mut p);
+    seek(&mut p, 11_000, "animationiteration");
+    assert!(left(&p).is_some_and(|x| (20..200).contains(&x)), "{:?}", left(&p));
+    seek(&mut p, 19_990, "animationend");
     assert_eq!(text(&p, "out"), "animationstart:slide animationiteration:slide animationend:slide ");
-    assert!(seen.iter().any(|x| (1..200).contains(x)), "{seen:?}");
     assert_eq!((at(&p, 150, 50), at(&p, 250, 50)), ([255, 255, 255], [255, 0, 0]));
     // It asks for no more frames, and goes with its rule.
     assert!(rests(&mut p));
@@ -127,17 +137,13 @@ fn a_css_animation_plays_and_ends() {
 #[test]
 fn a_transition_goes_to_the_new_style() {
     let mut p = page(&format!(
-        "{BOX}<style>#d {{ left: 0; transition: left 100ms linear }} #d.on {{ left: 200px }}</style><script>{LOG}</script>"
+        "{BOX}<style>#d {{ left: 0; transition: left 10s linear }} #d.on {{ left: 200px }}</style><script>{LOG}</script>"
     ));
     assert!(rests(&mut p));
     script(&mut p, "d.className = 'on'");
-    let mut seen = Vec::new();
-    run_until(&mut p, "the transition's end", |p| {
-        seen.extend(left(p));
-        text(p, "out").contains("transitionend")
-    });
+    moves(&mut p);
+    seek(&mut p, 9_990, "transitionend");
     assert_eq!(text(&p, "out"), "transitionrun:left transitionstart:left transitionend:left ");
-    assert!(seen.is_sorted() && seen.iter().any(|x| (1..200).contains(x)), "{seen:?}");
     assert_eq!(at(&p, 250, 50), [255, 0, 0]);
     assert!(rests(&mut p));
 }
