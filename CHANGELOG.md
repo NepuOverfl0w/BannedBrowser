@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-transforms/`; seven reftests, `bb-css`'s, `bb-style`'s, `bb-paint`'s and
+  `bb-layout`'s own tests, `bb-engine`'s `transforms` test and `tests/gui/transforms.sh` cover them
+  too.
 - WPT now covers `css/css-animations/` and `css/css-transitions/`; `bb-css`'s, `bb-style`'s and
   `bb-engine`'s own tests and `tests/gui/css-animations.sh` cover them too, and that a frame, which
   computes only the styles that something animates, gets the same ones as computing them all.
@@ -197,12 +200,19 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CSS transforms, in 2D and 3D: `transform` with all its functions, `translate`, `rotate` and
+  `scale`, `transform-origin`, `transform-box`, `perspective`, `perspective-origin`,
+  `transform-style: preserve-3d` and `backface-visibility`. Text, images, borders, shadows and
+  frames are drawn turned, scaled or in perspective and stay sharp; clicks, the wheel, focus rings,
+  find in page, `getBoundingClientRect()`, `elementFromPoint()` and `offsetX`/`offsetY` follow
+  them. They change smoothly in animations and transitions, so spinners spin and zoom effects zoom.
+- `abs()`, `sign()` and `progress()` in `calc()`, and angles in it.
 - CSS animations and transitions: `@keyframes` and the `animation-*` properties (with several
   animations, `animation-composition`, pseudo-elements and shadow trees), the `transition-*`
   properties with reversing and interrupted transitions, `@starting-style` and
   `transition-behavior: allow-discrete` (so that dialogs, popovers and other elements can fade in
   and out), their events, and `CSSAnimation` and `CSSTransition` for `getAnimations()`. Still
-  missing: transforms other than translations, properties that BannedBrowser doesn't have yet
+  missing: properties that BannedBrowser doesn't have yet
   (such as `filter`), and timelines that follow scrolling.
 - `element.animate()` and the Web Animations API: pages can animate elements and their
   pseudo-elements, and play, pause, seek, reverse, speed up, finish or cancel that, with
@@ -1316,6 +1326,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- The sides of a rounded border have their own colors, and a border with one side has only that
+  one: all of it had the color of the first side. Borders of one color no longer show faint lines
+  at their corners.
+- Buttons, checkboxes, radio buttons, search fields and selects are as wide and high as `width`
+  and `height` say, with their borders and padding within (`box-sizing: border-box`, as the
+  standard's style sheet has it), and `getComputedStyle()` gives that size.
+- Numbers in inline styles keep six decimals, not four: easing functions in them were a little
+  off.
 - Disabled buttons, inputs, selects and text areas no longer get `click` events from the mouse.
 - A change of a style sheet's `media` attribute, or moving a `<style>` into another tree, takes
   effect at once.

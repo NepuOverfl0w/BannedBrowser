@@ -813,7 +813,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         ctx_key(vm, &c)?;
         let m = with_ctx(vm, &c, false, |x| x.state.transform)?;
         let f = |x: f32| x as f64;
-        let mat = crate::geometry::Mat::from_2d(f(m.a), f(m.b), f(m.c), f(m.d), f(m.e), f(m.f));
+        let mat = bb_css::matrix::Mat::from_2d(f(m.a), f(m.b), f(m.c), f(m.d), f(m.e), f(m.f));
         let h = host(vm)?;
         Ok(crate::geometry::new_matrix(vm, &h, C::DOMMatrix, &mat))
     });

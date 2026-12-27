@@ -94,8 +94,8 @@ fn drive(vm: &mut Vm, h: &Rc<Host>, w: &Wheel) -> JsResult<(f64, f64)> {
     if let Some(child) = crate::frames::child_of(h, target) {
         let at = NodeRef { doc: h.main(), id: target };
         let Some(b) = crate::css::box_info_of(vm, h, at)? else { return Ok(left) };
-        let corner = (b.border[0] + b.client[0] - scroll.0, b.border[1] + b.client[1] - scroll.1);
-        let inner = Wheel { at: (w.at.0 - corner.0, w.at.1 - corner.1), ..*w };
+        let at = b.in_padding(w.at.0 + scroll.0, w.at.1 + scroll.1).unwrap_or_default();
+        let inner = Wheel { at, ..*w };
         let realm = child.frames.borrow().realm;
         left = vm.try_in_realm(realm, |vm| drive(vm, &child, &inner)).unwrap_or(Ok(left))?;
     } else if !fire(vm, h, target, w)? {

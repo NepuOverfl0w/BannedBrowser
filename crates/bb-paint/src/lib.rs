@@ -9,13 +9,16 @@ pub mod canvas2d;
 pub mod display;
 pub mod glyphs;
 pub mod path;
+pub mod plane;
 pub mod raster;
+mod tilted;
 
 pub use canvas::{Canvas, Color, ImageData, Paint, SoftwareCanvas, Stop};
 pub use display::{
-    render, render_with, BorderSide, BorderStyle, DisplayList, GlyphRun, Item, SubDocumentPlacement,
+    draw, render, render_with, BorderSide, BorderStyle, DisplayList, GlyphRun, Item, SubDocumentPlacement,
 };
 pub use path::{Path, Point, Radii, Rect};
+pub use plane::Plane;
 
 #[cfg(test)]
 mod tests {

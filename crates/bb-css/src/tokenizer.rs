@@ -488,7 +488,10 @@ pub(crate) fn fmt_num(v: f32) -> String {
     if v.fract() == 0.0 && v.abs() < 1e9 {
         format!("{}", v as i64)
     } else {
-        let s = format!("{v:.4}");
+        // (Values are single precision: 0.1 is meant to be 0.1. CSSOM §6.7.2: no more than six
+        // decimals.)
+        let exact = v.to_string().parse().unwrap_or(f64::from(v));
+        let s = format!("{exact:.6}");
         s.trim_end_matches('0').trim_end_matches('.').to_string()
     }
 }

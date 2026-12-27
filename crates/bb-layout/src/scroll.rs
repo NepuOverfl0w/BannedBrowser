@@ -8,6 +8,7 @@
 use bb_dom::Document;
 use bb_style::{FlexDirection, FlexWrap, Overflow, Position};
 
+use crate::place::Place;
 use crate::tree::*;
 
 /// The positions a scroll container can have: 0 is where it begins, and what is before that (in a
@@ -37,7 +38,7 @@ pub(crate) struct Extent {
 }
 
 impl LayoutTree {
-    fn is_absolute(&self, id: BoxId) -> bool {
+    pub(crate) fn is_absolute(&self, id: BoxId) -> bool {
         let b = &self.boxes[id];
         matches!(b.style.position, Position::Absolute | Position::Fixed)
             && !matches!(b.kind, BoxKind::Text(_) | BoxKind::LineBreak)
@@ -51,43 +52,6 @@ impl LayoutTree {
             b.container
         } else {
             b.parent
-        }
-    }
-
-    /// How far box `id` is in the page from where it was laid out, if the contents of its parent
-    /// are by `off`.
-    pub fn offset_in(&self, id: BoxId, off: (f32, f32)) -> (f32, f32) {
-        if self.is_absolute(id) {
-            return self.offset(id);
-        }
-        let b = &self.boxes[id];
-        (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1)
-    }
-
-    /// How far the contents of box `id` are, if the box is by `off`.
-    pub fn contents(&self, id: BoxId, off: (f32, f32)) -> (f32, f32) {
-        let s = self.boxes[id].scroll;
-        (off.0 - s.0, off.1 - s.1)
-    }
-
-    /// How far box `id` is in the page from where it was laid out.
-    pub fn offset(&self, id: BoxId) -> (f32, f32) {
-        self.offset_scrolled(id, self.scroll)
-    }
-
-    /// The same, if the document is scrolled by `scroll`.
-    pub fn offset_scrolled(&self, id: BoxId, scroll: (f32, f32)) -> (f32, f32) {
-        let (mut x, mut y) = (0.0, 0.0);
-        let mut at = id;
-        loop {
-            let b = &self.boxes[at];
-            (x, y) = (x + b.rel_offset.0, y + b.rel_offset.1);
-            if b.fixed {
-                return (x + scroll.0, y + scroll.1);
-            }
-            let Some(c) = self.container(at) else { return (x, y) };
-            (x, y) = self.contents(c, (x, y));
-            at = c;
         }
     }
 
@@ -143,24 +107,8 @@ impl LayoutTree {
 
     /// The part of box `id` that its contents show in, in the page.
     pub fn scrollport(&self, id: BoxId) -> bb_paint::Rect {
-        let ((x, y, w, h), (dx, dy)) = (self.boxes[id].padding_rect(), self.offset(id));
-        bb_paint::Rect::new(x + dx, y + dy, w, h)
-    }
-
-    /// What is seen of `rect`, which is a place in box `id`, if any of it is.
-    pub fn visible_part(&self, id: BoxId, rect: bb_paint::Rect) -> Option<bb_paint::Rect> {
-        let own = self.clips(id).then_some(id);
-        let mut seen = rect;
-        for c in own.into_iter().chain(self.clipped_by(id)) {
-            let p = self.scrollport(c);
-            let (x, y) = (seen.x.max(p.x), seen.y.max(p.y));
-            let (right, bottom) = (seen.right().min(p.right()), seen.bottom().min(p.bottom()));
-            if right <= x || bottom <= y {
-                return None;
-            }
-            seen = bb_paint::Rect::new(x, y, right - x, bottom - y);
-        }
-        Some(seen)
+        let (x, y, w, h) = self.boxes[id].padding_rect();
+        self.place(id).rect(&bb_paint::Rect::new(x, y, w, h))
     }
 
     /// Find the scroll containers and how far they go. All boxes are laid out.
@@ -246,18 +194,32 @@ impl LayoutTree {
     /// as far as nothing in it clips that. Its padding is around what is in its flow.
     pub(crate) fn overflow(&self, id: BoxId) -> Extent {
         let mut e = Extent { left: f32::MAX, right: f32::MIN, top: f32::MAX, bottom: f32::MIN };
-        // (Its box, how far it is moved in `id`, and the box between them that clips it.)
-        let mut stack: Vec<(BoxId, (f32, f32), Option<BoxId>)> = vec![(id, (0.0, 0.0), None)];
-        while let Some((i, (dx, dy), hidden)) = stack.pop() {
+        let reach = |e: &mut Extent, r: bb_paint::Rect| {
+            e.left = e.left.min(r.x);
+            e.right = e.right.max(r.right());
+            e.top = e.top.min(r.y);
+            e.bottom = e.bottom.max(r.bottom());
+        };
+        // (Its box, where it is in `id`, and the box between them that clips it.)
+        let mut stack: Vec<(BoxId, Place, Option<BoxId>)> = vec![(id, Place::default(), None)];
+        while let Some((i, place, hidden)) = stack.pop() {
             let b = &self.boxes[i];
+            let place = self.unscrolled_contents(i, &place);
             if hidden.is_none() {
+                let plain = place.plane().is_none();
                 for line in &b.lines {
-                    e.top = e.top.min(line.y + dy);
-                    e.bottom = e.bottom.max(line.y + line.h + dy);
+                    if plain {
+                        e.top = e.top.min(line.y + place.off.1);
+                        e.bottom = e.bottom.max(line.y + line.h + place.off.1);
+                    }
                     for it in &line.items {
                         if let LineItem::Text { x, width, .. } = it {
-                            e.left = e.left.min(x + dx);
-                            e.right = e.right.max(x + width + dx);
+                            if plain {
+                                e.left = e.left.min(x + place.off.0);
+                                e.right = e.right.max(x + width + place.off.0);
+                            } else {
+                                reach(&mut e, place.rect(&bb_paint::Rect::new(*x, line.y, *width, line.h)));
+                            }
                         }
                     }
                 }
@@ -276,22 +238,19 @@ impl LayoutTree {
                         None => continue,
                     }
                 }
-                let (dx, dy) = (dx + c_box.rel_offset.0, dy + c_box.rel_offset.1);
+                let at = self.step(c, &place);
                 if hidden.is_none()
                     && c_box.laid_out
                     && !matches!(c_box.kind, BoxKind::Inline | BoxKind::Text(_) | BoxKind::LineBreak)
                 {
-                    e.left = e.left.min(c_box.x + dx);
-                    e.right = e.right.max(c_box.x + c_box.w + dx);
-                    e.top = e.top.min(c_box.y + dy);
-                    e.bottom = e.bottom.max(c_box.y + c_box.h + dy);
+                    reach(&mut e, at.rect(&c_box.border_rect()));
                 }
                 if hidden.is_none() && self.clips(c) {
                     hidden = Some(c);
                 }
                 // (Only an absolutely positioned box can be outside of what clips its parent.)
                 if hidden.is_none() || self.has_absolute {
-                    stack.push((c, (dx, dy), hidden));
+                    stack.push((c, at, hidden));
                 }
             }
         }

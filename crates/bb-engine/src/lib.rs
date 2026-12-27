@@ -110,11 +110,10 @@ pub struct Page {
     pub frames: Vec<ChildFrame>,
     /// The `<frameset>` that replaces the body, for frameset documents.
     pub frameset: Option<NodeId>,
-    /// Find in page: the query, its matches (rects per match) and the active one.
+    /// Find in page: the query, its matches (rects per match, as they were laid out, and the boxes
+    /// whose lines those are in) and the active one.
     pub find_query: String,
-    pub find_matches: Vec<Vec<bb_paint::Rect>>,
-    /// The boxes whose lines the matches begin in.
-    find_boxes: Vec<bb_layout::BoxId>,
+    pub find_matches: Vec<Vec<(bb_layout::BoxId, bb_paint::Rect)>>,
     pub find_active: Option<usize>,
     /// The document's character encoding (form submissions use it).
     pub encoding: &'static encoding_rs::Encoding,
@@ -1085,7 +1084,6 @@ impl Page {
             frameset,
             find_query: String::new(),
             find_matches: Vec::new(),
-            find_boxes: Vec::new(),
             find_active: None,
             encoding,
             focus: interact::FocusState { window_focus: true, ..Default::default() },
@@ -1435,19 +1433,19 @@ impl Page {
             Some(fs) => frames::layout_frameset(&self.doc, fs, self.config.viewport),
             None => bb_layout::paint::build_display_list(&self.layout),
         };
-        let (id, up) = match self.focus.node.and_then(|n| self.layout.node_box.get(&n)) {
-            Some(&id) if self.layout.is_fixed(id) => (id, self.scroll_y),
-            Some(&id) => (id, 0.0),
-            None => return,
-        };
-        let ring = self.focus_ring().into_iter().map(|r| {
-            let ring = bb_paint::Rect::new(r.x - 2.0, r.y - 2.0 - up, r.w + 4.0, r.h + 4.0);
-            bb_paint::display::Item::Path {
+        let Some(&id) = self.focus.node.and_then(|n| self.layout.node_box.get(&n)) else { return };
+        let up = if self.layout.is_fixed(id) { self.scroll_y } else { 0.0 };
+        for (place, r) in self.focus_ring() {
+            // (What is transformed isn't moved by the document's scrolling in its space.)
+            let up = if place.plane().is_some() { 0.0 } else { up };
+            let r = r.translate(place.off.0, place.off.1 - up);
+            let ring = bb_paint::Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, r.h + 4.0);
+            let item = bb_paint::display::Item::Path {
                 path: bb_paint::Path::rounded_rect(ring, bb_paint::Radii::uniform(3.0)).stroke(2.0),
                 paint: bb_paint::Paint::Solid(bb_paint::Color::rgba(0x7c, 0x5c, 0xff, 0xd0)),
-            }
-        });
-        bb_layout::paint::paint_with(&self.layout, &mut self.display_list, id, ring.collect());
+            };
+            bb_layout::paint::paint_with(&self.layout, &mut self.display_list, id, true, |_| vec![item]);
+        }
     }
 
     /// Change the viewport; restyles (media queries, vw/vh) and relayouts.
@@ -1552,10 +1550,7 @@ impl Page {
             doc.is_html(n, "map")
                 && (doc.attr(n, "name") == Some(&usemap) || doc.attr(n, "id") == Some(&usemap))
         })?;
-        let &b = self.layout.node_box.get(&img)?;
-        let (cx, cy, _, _) = self.layout.boxes[b].content_rect();
-        let (dx, dy) = self.layout.offset(b);
-        let (lx, ly) = (x - cx - dx, y - cy - dy);
+        let (lx, ly) = self.layout.point_in(img, x, y)?;
         for area in doc.descendants(map).filter(|&n| doc.is_html(n, "area")) {
             let coords: Vec<f32> = doc
                 .attr(area, "coords")
@@ -1605,12 +1600,12 @@ impl Page {
     /// Returns (number of matches, active index).
     pub fn find(&mut self, query: &str, from_y: f32) -> (usize, Option<usize>) {
         self.find_query = query.to_string();
-        (self.find_boxes, self.find_matches) =
-            bb_layout::find::find_text(&self.layout, query).into_iter().unzip();
+        self.find_matches = bb_layout::find::find_text(&self.layout, query);
         self.find_active = if self.find_matches.is_empty() {
             None
         } else {
-            Some(self.find_matches.iter().position(|m| m.first().is_some_and(|r| r.y >= from_y)).unwrap_or(0))
+            let below = |i: &usize| self.match_rect(*i).is_some_and(|r| r.y >= from_y);
+            Some((0..self.find_matches.len()).find(below).unwrap_or(0))
         };
         self.show_match();
         (self.find_matches.len(), self.find_active)
@@ -1634,13 +1629,18 @@ impl Page {
     pub fn find_clear(&mut self) {
         self.find_query.clear();
         self.find_matches.clear();
-        self.find_boxes.clear();
         self.find_active = None;
     }
 
     /// The active match's first rect (page coordinates).
     pub fn find_active_rect(&self) -> Option<bb_paint::Rect> {
-        self.find_matches.get(self.find_active?)?.first().copied()
+        self.match_rect(self.find_active?)
+    }
+
+    /// The first rect of match `i` (page coordinates).
+    pub fn match_rect(&self, i: usize) -> Option<bb_paint::Rect> {
+        let &(id, r) = self.find_matches.get(i)?.first()?;
+        Some(self.layout.contents(id, &self.layout.place(id)).rect(&r))
     }
 
     /// Border-box rects (page coordinates: x, y, w, h) of the laid-out elements that have an
@@ -1652,8 +1652,8 @@ impl Page {
             if let Some(&i) = self.layout.node_box.get(&n) {
                 let b = &self.layout.boxes[i];
                 if b.w > 0.0 && b.h > 0.0 {
-                    let (dx, dy) = self.layout.offset(i);
-                    out.push((id.to_string(), [b.x + dx, b.y + dy, b.w, b.h]));
+                    let r = self.layout.place(i).rect(&b.border_rect());
+                    out.push((id.to_string(), [r.x, r.y, r.w, r.h]));
                     continue;
                 }
             }
@@ -1714,7 +1714,7 @@ impl Page {
     pub fn render_into(&self, c: &mut bb_paint::SoftwareCanvas, scroll_y: f32, scale: f32) {
         use bb_paint::Canvas;
         c.clear(self.display_list.background);
-        self.paint_into(c, (0.0, 0.0), scroll_y, scale);
+        self.paint_into(c, &bb_paint::Plane::upright(scale.into(), 0.0, 0.0), scroll_y);
     }
 }
 

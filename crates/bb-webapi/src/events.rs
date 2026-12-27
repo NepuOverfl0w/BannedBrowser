@@ -1106,9 +1106,9 @@ pub fn setup_mouse_event(vm: &mut Vm, proto: ObjRef) {
         let o = event_obj(vm, &c.this)?;
         let page = page_coordinate(vm, c)?;
         let target = slot(vm, o, S_TARGET);
-        let (Value::Number(at), true, Some(_)) = (&page, is_dispatching(vm, o), node_of(vm, &target)) else {
+        if !is_dispatching(vm, o) || node_of(vm, &target).is_none() {
             return Ok(page);
-        };
+        }
         let (h, n) = this_node(vm, &target, C::Node)?;
         let chain = with_doc(vm, &h, n.doc, |d| {
             std::iter::once(n.id)
@@ -1118,8 +1118,14 @@ pub fn setup_mouse_event(vm: &mut Vm, proto: ObjRef) {
         })?;
         for id in chain {
             if let Some(b) = crate::css::box_info_of(vm, &h, n.with(id))? {
-                let i = usize::from(vertical);
-                return Ok(Value::Number(at - b.border[i] - b.client[i]));
+                let client = |name: &str| match get_field(vm, o, name) {
+                    Some(Value::Number(n)) => n,
+                    _ => 0.0,
+                };
+                let (x, y) = (client("clientX"), client("clientY"));
+                let (sx, sy) = crate::scroll::position(&h);
+                let Some((x, y)) = b.in_padding(x + sx, y + sy) else { return Ok(Value::Number(0.0)) };
+                return Ok(Value::Number(if vertical { y } else { x }));
             }
         }
         Ok(page)

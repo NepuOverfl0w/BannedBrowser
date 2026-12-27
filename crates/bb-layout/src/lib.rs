@@ -9,10 +9,12 @@ pub mod flex;
 pub mod inline;
 pub mod intrinsic;
 pub mod paint;
+pub mod place;
 pub mod scroll;
 pub mod table;
 pub mod tree;
 
+pub use place::Place;
 pub use tree::{build_tree, BoxId, BoxKind, ImageState, LayoutTree, Line, LineItem, Resources};
 
 use block::{Bfc, Layout};
@@ -95,6 +97,7 @@ pub fn layout(tree: &mut LayoutTree) {
     l.tree.boxes[root].h = y.max(vh);
     l.drain_abs();
     l.compute_relative_offsets();
+    l.tree.find_transforms();
     // Document extent includes positioned descendants and floats, but not what doesn't scroll.
     let mut bottom = l.tree.boxes[root].content_bottom.max(bfc.bottom());
     let mut stack = vec![root];
@@ -107,6 +110,9 @@ pub fn layout(tree: &mut LayoutTree) {
             bottom = bottom.max(b.y + b.h + b.margin[2]);
         }
         stack.extend(&b.children);
+    }
+    if l.tree.has_transforms {
+        bottom = bottom.max(l.tree.overflow(root).bottom);
     }
     l.tree.boxes[root].content_bottom = bottom;
     tree.find_scrollers();
@@ -131,9 +137,10 @@ pub fn element_at(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> 
 }
 
 /// Where something is in the painting order: for each stacking context around it (as paint.rs has
-/// them), and in the innermost one, its z-index, its phase there (CSS 2 Appendix E) and its place
-/// in the tree. What compares greater is painted later.
-type Depth = Vec<(i32, u8, usize)>;
+/// them), and in the innermost one, how near it is if that is a 3D rendering context, its z-index,
+/// its phase there (CSS 2 Appendix E) and its place in the tree. What compares greater is painted
+/// later.
+type Depth = Vec<(i64, i32, u8, usize)>;
 const BLOCKS: u8 = 0;
 const FLOATS: u8 = 1;
 const INLINES: u8 = 2;
@@ -144,13 +151,18 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
     use bb_style::{Float, Visibility};
     struct Visit {
         id: BoxId,
-        off: (f32, f32),
+        /// Where the contents of its parent are.
+        around: Place,
         /// The stacking context it is in, or the float or inline-level box that is painted like one.
         context: std::rc::Rc<Depth>,
         /// The stacking context, which positioned boxes are painted in (CSS 2 Appendix E).
         stacking: std::rc::Rc<Depth>,
         /// The point is outside of what an ancestor clips to.
         clipped: bool,
+        /// The 3D rendering context that its parent is in, and how near that itself is.
+        context_3d: Option<(std::rc::Rc<Depth>, f64)>,
+        /// It is on the back of something that doesn't show that.
+        hidden: bool,
     }
     let mut best: Option<(bb_dom::NodeId, bb_style::Cursor, Depth)> = None;
     let mut hit = |n: bb_dom::NodeId, cursor, context: &Depth, at| {
@@ -166,59 +178,85 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
     };
     let mut stack = vec![Visit {
         id: tree.root,
-        off: (0.0, 0.0),
+        around: Place::default(),
         context: Default::default(),
         stacking: Default::default(),
         clipped: false,
+        context_3d: None,
+        hidden: false,
     }];
     let mut order = 0usize;
-    while let Some(Visit { id, off, mut context, mut stacking, mut clipped }) = stack.pop() {
+    while let Some(Visit { id, around, mut context, mut stacking, mut clipped, context_3d, hidden }) =
+        stack.pop()
+    {
         let b = &tree.boxes[id];
         let s = &b.style;
-        let o = tree.offset_in(id, off);
+        let own = tree.place_in(id, &around);
+        let is_stacking = tree.is_stacking(id);
         order += 1;
-        let place = if b.is_stacking() {
-            Some((s.z_index.unwrap_or(0), POSITIONED, order))
+        let joined = context_3d.as_ref().filter(|_| is_stacking && tree.joins_3d(id));
+        let near = joined.map_or(0.0, |(_, root)| own.depth(x, y) - root);
+        let place = if is_stacking {
+            // (In thousandths of a px: what is as near is in the usual order.)
+            Some(((near * 1e3).round() as i64, s.z_index.unwrap_or(0), POSITIONED, order))
         } else if s.float != Float::None {
-            Some((0, FLOATS, order))
+            Some((0, 0, FLOATS, order))
         } else if b.is_atomic_inline() {
-            Some((0, INLINES, order))
+            Some((0, 0, INLINES, order))
         } else {
             None
         };
-        let inside = |(bx, by, w, h): (f32, f32, f32, f32), o: (f32, f32)| {
-            x >= bx + o.0 && x < bx + o.0 + w && y >= by + o.1 && y < by + o.1 + h
+        let inside = |(bx, by, w, h): (f32, f32, f32, f32), at: &Place| {
+            at.local(x, y).is_some_and(|(x, y)| x >= bx && x < bx + w && y >= by && y < by + h)
         };
-        let within = |r| inside(r, o);
-        if b.is_stacking() {
-            context = stacking.clone();
+        if is_stacking {
+            context = joined.map_or(&stacking, |(root, _)| root).clone();
             // Not all that is around it clips it.
             clipped =
-                tree.clipped_by(id).iter().any(|&c| !inside(tree.boxes[c].padding_rect(), tree.offset(c)));
+                tree.clipped_by(id).iter().any(|&c| !inside(tree.boxes[c].padding_rect(), &tree.place(c)));
         }
-        let visible = s.visibility == Visibility::Visible;
-        if !clipped && visible && within((b.x, b.y, b.w, b.h)) {
+        let hidden = hidden && joined.is_none() || tree.hides_back(id, &own);
+        let visible = s.visibility == Visibility::Visible && !hidden;
+        if !clipped && visible && inside((b.x, b.y, b.w, b.h), &own) {
             if let Some(n) = b.node {
-                hit(n, s.cursor, &context, place.unwrap_or((0, BLOCKS, order)));
+                let at = place.unwrap_or((0, 0, BLOCKS, order));
+                if joined.is_none() && tree.preserves_3d(id) {
+                    // It is as near as the middle of the context that it makes.
+                    let mut within = (*context).clone();
+                    within.push(at);
+                    hit(n, s.cursor, &within, (0, i32::MIN, 0, 0));
+                } else {
+                    hit(n, s.cursor, &context, at);
+                }
             }
         }
         if let Some(p) = place {
             let mut depth = (*context).clone();
             depth.push(p);
             context = std::rc::Rc::new(depth);
-            if b.is_stacking() {
+            if is_stacking {
                 stacking = context.clone();
             }
         }
         if tree.clips(id) {
-            clipped |= !within(b.padding_rect());
+            clipped |= !inside(b.padding_rect(), &own);
         }
-        let o = tree.contents(id, o);
-        for line in b.lines.iter().filter(|l| !clipped && y >= l.y + o.1 && y < l.y + l.h + o.1) {
+        // What is directly in it is in its 3D rendering context, or that of the element around it.
+        let context_3d = if b.anonymous {
+            context_3d
+        } else if tree.preserves_3d(id) {
+            joined.cloned().or_else(|| Some((stacking.clone(), own.depth(x, y))))
+        } else {
+            None
+        };
+        let contents = tree.contents(id, &own);
+        let point = contents.local(x, y).filter(|_| !clipped && !hidden);
+        for line in &b.lines {
+            let Some((x, _)) = point.filter(|&(_, y)| y >= line.y && y < line.y + line.h) else { continue };
             for it in &line.items {
                 if let LineItem::Text { x: tx, width, node: Some(n), style, .. } = it {
-                    if x >= tx + o.0 && x < tx + width + o.0 {
-                        hit(*n, style.cursor, &context, (0, INLINES, order));
+                    if x >= *tx && x < tx + width {
+                        hit(*n, style.cursor, &context, (0, 0, INLINES, order));
                     }
                 }
             }
@@ -226,10 +264,12 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         for &c in b.children.iter().rev() {
             stack.push(Visit {
                 id: c,
-                off: o,
+                around: contents.clone(),
                 context: context.clone(),
                 stacking: stacking.clone(),
                 clipped,
+                context_3d: context_3d.clone(),
+                hidden,
             });
         }
     }
@@ -294,8 +334,12 @@ pub fn dump(tree: &LayoutTree) -> String {
 /// The geometry of an element's box (CSS px).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ElementBox {
-    /// The border box, in page coordinates.
+    /// The border box, in page coordinates: the rectangle around it if it is turned.
     pub border: bb_paint::Rect,
+    /// The same as if nothing were transformed.
+    pub plain: bb_paint::Rect,
+    /// The mapping from the page to its padding box, unless it is seen from its edge.
+    pub to_padding: Option<bb_paint::Plane>,
     /// The padding box within it: (left border, top border, width, height); none for an inline
     /// box.
     pub client: [f32; 4],
@@ -320,7 +364,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
     let &id = tree.node_box.get(&node)?;
     let b = &tree.boxes[id];
     if !matches!(b.kind, BoxKind::Inline) {
-        let (dx, dy) = tree.offset(id);
+        let (place, (dx, dy)) = (tree.place(id), tree.plain_offset(id, tree.scroll));
         let client = b.padding_rect();
         let (left, top) = (client.0 - b.x, client.1 - b.y);
         let e = tree.overflow(id);
@@ -328,7 +372,9 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
         let wide = if to_left { client.0 + client.2 - e.left } else { e.right - client.0 };
         let high = if to_top { client.1 + client.3 - e.top } else { e.bottom - client.1 };
         return Some(ElementBox {
-            border: Rect::new(b.x + dx, b.y + dy, b.w, b.h),
+            border: place.rect(&b.border_rect()),
+            plain: b.border_rect().translate(dx, dy),
+            to_padding: place.back(client.0, client.1),
             client: [left, top, client.2, client.3],
             fixed: tree.is_fixed(id),
             contains_fixed: tree.boxes[id].is_transformed(),
@@ -344,20 +390,31 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
         parent = tree.boxes[p].parent;
     }
     let p = parent?;
-    let border = node_rects(tree, doc, node).into_iter().reduce(|a, b| a.union(&b)).unwrap_or_else(|| {
-        let (dx, dy) = tree.contents(p, tree.offset(p));
+    let (place, (dx, dy)) = (tree.contents(p, &tree.place(p)), tree.plain_offset(p, tree.scroll));
+    let (dx, dy) = tree.scrolled(p, (dx, dy));
+    let mut areas = node_areas(tree, doc, node);
+    if areas.is_empty() {
         let line = tree.boxes[p].lines.iter().find_map(|line| {
             line.items.iter().find_map(|it| match it {
                 LineItem::Span { id: s, x0, top, bottom, .. } if *s == id => {
-                    Some(Rect::new(x0 + dx, top + dy, 0.0, bottom - top))
+                    Some(Rect::new(*x0, *top, 0.0, bottom - top))
                 }
                 _ => None,
             })
         });
         let (x, y, ..) = tree.boxes[p].content_rect();
-        line.unwrap_or(Rect::new(x + dx, y + dy, 0.0, 0.0))
-    });
-    Some(ElementBox { border, fixed: tree.is_fixed(id), ..ElementBox::default() })
+        areas.push((place.clone(), line.unwrap_or(Rect::new(x, y, 0.0, 0.0))));
+    }
+    let around = |f: &dyn Fn(&(Place, Rect)) -> Rect| areas.iter().map(f).reduce(|a, b| a.union(&b));
+    let laid_out = around(&|a| a.1)?;
+    Some(ElementBox {
+        border: around(&|(place, r)| place.rect(r))?,
+        // (All of it is in the lines of the same box.)
+        plain: laid_out.translate(dx, dy),
+        to_padding: place.back(laid_out.x, laid_out.y),
+        fixed: tree.is_fixed(id),
+        ..ElementBox::default()
+    })
 }
 
 /// The elements whose scrolling moves element `node`, the innermost first.
@@ -366,12 +423,11 @@ pub fn scroll_containers(tree: &LayoutTree, node: bb_dom::NodeId) -> Vec<bb_dom:
     tree.scrollers_around(id).filter_map(|i| tree.boxes[i].node).collect()
 }
 
-/// The used `width` and `height` of `node`, if it has a box they apply to: a non-replaced inline
-/// box doesn't (CSSOM §9 "resolved value").
-pub fn used_size(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<(f32, f32)> {
+/// The used boxes of `node`, if it has a box that `width` and `height` apply to: a non-replaced
+/// inline box doesn't (CSSOM §9 "resolved value").
+pub fn used_boxes(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<bb_style::transform::UsedBoxes> {
     let b = &tree.boxes[*tree.node_box.get(&node)?];
-    let (_, _, w, h) = b.content_rect();
-    (!matches!(b.kind, BoxKind::Inline)).then_some((w, h))
+    (!matches!(b.kind, BoxKind::Inline)).then(|| b.used())
 }
 
 /// The size of the document's scrolling area (CSSOM View §2): its boxes' reach from its origin,
@@ -385,41 +441,53 @@ pub fn document_size(tree: &LayoutTree) -> (f32, f32) {
 }
 
 /// Page rects (CSS px) covering a DOM element: its boxes' border boxes, or for an inline
-/// element (e.g. a link) its fragments on each line. Used for focus rings.
+/// element (e.g. a link) its fragments on each line.
 pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<bb_paint::Rect> {
+    node_areas(tree, doc, node).iter().map(|(place, r)| place.rect(r)).collect()
+}
+
+/// The same rects as they were laid out, each with where that is. Used for focus rings.
+pub fn node_areas(
+    tree: &LayoutTree,
+    doc: &bb_dom::Document,
+    node: bb_dom::NodeId,
+) -> Vec<(Place, bb_paint::Rect)> {
     use bb_paint::Rect;
     let mut out = Vec::new();
     let mut text = Vec::new();
     let within = |n: bb_dom::NodeId| n == node || doc.ancestors(n).any(|a| a == node);
-    let mut stack: Vec<(BoxId, (f32, f32))> = vec![(tree.root, (0.0, 0.0))];
-    while let Some((id, off)) = stack.pop() {
+    let mut stack: Vec<(BoxId, Place)> = vec![(tree.root, Place::default())];
+    while let Some((id, around)) = stack.pop() {
         let b = &tree.boxes[id];
-        let o = tree.offset_in(id, off);
+        let own = tree.place_in(id, &around);
         if b.node == Some(node)
             && !matches!(b.kind, BoxKind::Inline | BoxKind::Text(_))
             && b.w > 0.0
             && b.h > 0.0
         {
-            out.push(Rect::new(b.x + o.0, b.y + o.1, b.w, b.h));
+            out.push((own.clone(), b.border_rect()));
         }
-        let o = tree.contents(id, o);
+        let inner = tree.contents(id, &own);
         for line in &b.lines {
             for it in &line.items {
                 match it {
                     LineItem::Span { id: sid, x0, x1, top, bottom, .. }
                         if tree.boxes[*sid].node == Some(node) =>
                     {
-                        out.push(Rect::new(x0 + o.0, top + o.1, x1 - x0, bottom - top));
+                        out.push((inner.clone(), Rect::new(*x0, *top, x1 - x0, bottom - top)));
                     }
                     LineItem::Text { x, width, baseline, ascent, descent, node: Some(n), .. }
                         if within(*n) =>
                     {
-                        text.push(Rect::new(x + o.0, baseline - ascent + o.1, *width, ascent + descent));
+                        text.push((
+                            inner.clone(),
+                            Rect::new(*x, baseline - ascent, *width, ascent + descent),
+                        ));
                     }
                     LineItem::Atomic { id: aid } => {
                         let a = &tree.boxes[*aid];
                         if a.node.is_some_and(|n| n != node && within(n)) {
-                            text.push(Rect::new(a.x + o.0, a.y + o.1, a.w, a.h));
+                            text.push((tree.step(*aid, &inner), a.border_rect()));
                         }
                     }
                     _ => {}
@@ -427,13 +495,13 @@ pub fn node_rects(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::NodeI
             }
         }
         for &c in b.children.iter().rev() {
-            stack.push((c, o));
+            stack.push((c, inner.clone()));
         }
     }
     if out.is_empty() {
         out = text;
     }
-    out.retain(|r| r.w > 0.0 && r.h > 0.0);
+    out.retain(|(_, r)| r.w > 0.0 && r.h > 0.0);
     out
 }
 
@@ -520,6 +588,76 @@ mod tests {
             assert_eq!(at(10.0, 310.0).as_deref(), Some("tall"));
             assert_ne!(at(10.0, 340.0).as_deref(), Some("tall"));
         });
+    }
+
+    fn hits(html: &str, expected: &[(f32, f32, &str)]) {
+        let (doc, tree) = laid_out(html);
+        for &(x, y, id) in expected {
+            let n = element_at(&tree, &doc, x, y).and_then(|n| doc.attr(n, "id").map(str::to_string));
+            assert_eq!(n.as_deref().unwrap_or(""), id, "at ({x}, {y})");
+        }
+    }
+
+    #[test]
+    fn transformed_boxes_are_where_they_are_seen() {
+        let html = "<!doctype html><style>body{margin:0} div{position:absolute}</style>\
+             <div id=a style='left:100px;top:100px;width:100px;height:40px;transform:rotate(90deg);\
+             border:solid;border-width:0 0 0 10px'><div id=b style='left:20px;top:0;width:30px;height:10px'>\
+             </div></div><div id=c style='left:300px;top:0;width:50px;height:50px;\
+             transform-origin:0 0;scale:2;transform:translate(10px,50%)'></div>\
+             <div id=flat style='left:500px;top:0;width:50px;height:50px;transform:rotateX(90deg)'></div>";
+        // #a is 110 wide around (155, 120).
+        hits(html, &[(155.0, 70.0, "a"), (105.0, 120.0, ""), (170.0, 105.0, "b"), (140.0, 105.0, "a")]);
+        hits(html, &[(310.0, 60.0, ""), (325.0, 60.0, "c"), (419.0, 149.0, "c"), (525.0, 25.0, "")]);
+        boxes(html, |b, _| {
+            let near = |id: &str, r: [f32; 4]| {
+                let is = rect(b(id));
+                assert!(is.iter().zip(r).all(|(a, b)| (a - b).abs() < 0.01), "{id}: {is:?}");
+            };
+            near("a", [135.0, 65.0, 40.0, 110.0]);
+            near("b", [165.0, 95.0, 10.0, 30.0]);
+            near("c", [320.0, 50.0, 100.0, 100.0]);
+            near("flat", [500.0, 25.0, 50.0, 0.0]);
+            let a = b("a").unwrap();
+            assert_eq!([a.plain.x, a.plain.y, a.plain.w, a.plain.h], [100.0, 100.0, 110.0, 40.0]);
+            // The padding box begins under the border, which is at the top now.
+            let p = a.to_padding.unwrap().map(175.0, 75.0).unwrap();
+            assert!(p.x.abs() < 0.01 && p.y.abs() < 0.01, "{p:?}");
+            assert!(b("flat").unwrap().to_padding.is_none());
+        });
+    }
+
+    #[test]
+    fn what_is_transformed_scrolls_and_clips_in_its_own_space() {
+        let (doc, mut tree) = laid_out(
+            "<!doctype html><style>body{margin:0}</style>\
+             <div id=s style='width:100px;height:50px;overflow:hidden;transform:scale(2);transform-origin:0 0'>\
+             <div id=x style='height:40px'></div><div id=y style='height:100px'></div></div>",
+        );
+        let get = |id: &str| doc.get_element_by_id(id).unwrap();
+        let at = |t: &LayoutTree, x, y| element_at(t, &doc, x, y);
+        assert_eq!(at(&tree, 150.0, 79.0), Some(get("x")));
+        assert_eq!(at(&tree, 150.0, 99.0), Some(get("y")));
+        assert_ne!(at(&tree, 150.0, 101.0), Some(get("y")));
+        let s = tree.node_box[&get("s")];
+        tree.boxes[s].scroll.1 = 30.0;
+        assert_eq!(at(&tree, 150.0, 19.0), Some(get("x")));
+        assert_eq!(at(&tree, 150.0, 21.0), Some(get("y")));
+        assert_eq!(element_box(&tree, &doc, get("y")).unwrap().border.y, 20.0);
+    }
+
+    #[test]
+    fn hits_go_to_what_is_nearest_in_a_3d_rendering_context() {
+        let html = "<!doctype html><style>body{margin:0} div div{position:absolute;width:60px;height:60px} \
+             #p,#q{position:absolute;top:0;width:100px;height:100px;transform-style:preserve-3d} #q{left:200px} \
+             .n{left:0;top:0;transform:translateZ(10px)} .f{left:30px;top:30px;transform:translateZ(-10px)}\
+             </style><div id=p><div id=a class=n></div><div id=b class=f></div></div>\
+             <div id=q style='transform:rotateY(180deg)'><div id=c class=n></div>\
+             <div id=d class=f></div><div id=e class=n style='backface-visibility:hidden;left:40px;top:0'></div></div>";
+        // The parent itself is between the two.
+        hits(html, &[(50.0, 50.0, "a"), (80.0, 80.0, "p")]);
+        // From behind it is the other way around: #c is seen from 240 to 300, and #e isn't.
+        hits(html, &[(250.0, 50.0, "d"), (215.0, 80.0, "d"), (290.0, 10.0, "q"), (210.0, 10.0, "q")]);
     }
 
     #[test]

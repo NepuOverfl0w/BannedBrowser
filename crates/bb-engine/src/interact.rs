@@ -211,7 +211,7 @@ impl Page {
         if let Some(i) = self.focus.frame {
             let f = self.frames.get(i)?;
             let (k, r) = f.page.focused()?;
-            return Some((k, Rect::new(r.x + f.rect.x, r.y + f.rect.y - f.scroll_y, r.w, r.h)));
+            return Some((k, f.outward(r)));
         }
         let n = self.focus.node?;
         let kind = focus_kind(&self.doc, n)?;
@@ -360,14 +360,14 @@ impl Page {
         ))
     }
 
-    /// The focus ring for the display list.
-    pub(crate) fn focus_ring(&self) -> Vec<Rect> {
+    /// What the focus ring goes around: rects as they were laid out, and where those are.
+    pub(crate) fn focus_ring(&self) -> Vec<(bb_layout::Place, Rect)> {
         if !self.focus.window_focus || !self.doc.focus_visible() {
             return Vec::new();
         }
         match self.focus.node {
             Some(n) if focus_kind(&self.doc, n).is_some() => {
-                bb_layout::node_rects(&self.layout, &self.doc, n)
+                bb_layout::node_areas(&self.layout, &self.doc, n)
             }
             _ => Vec::new(),
         }
@@ -405,14 +405,12 @@ impl Page {
             let Some(i) = self.frames.iter().position(|f| f.node == container) else {
                 return Outcome::default();
             };
-            let f = &self.frames[i];
-            let (fx, fy, sy) = (f.rect.x, f.rect.y, f.scroll_y);
             if let Some((_, path)) = out.submit.as_mut() {
                 path.insert(0, i);
             }
             if let Some(p) = out.popup.as_mut() {
                 p.frame_path.insert(0, i);
-                p.rect = Rect::new(p.rect.x + fx, p.rect.y + fy - sy, p.rect.w, p.rect.h);
+                p.rect = self.frames[i].outward(p.rect);
             }
             return out;
         }
@@ -485,11 +483,8 @@ impl Page {
             Some(FocusKind::Button) => {
                 // The click point inside an image button, for its x/y entries.
                 let point = if self.doc.input_type(el) == InputType::Image {
-                    self.layout.node_box.get(&el).map(|&b| {
-                        let (cx, cy, _, _) = self.layout.boxes[b].content_rect();
-                        let (dx, dy) = self.layout.offset(b);
-                        ((x - cx - dx).max(0.0) as i32, (y - cy - dy).max(0.0) as i32)
-                    })
+                    let at = self.layout.point_in(el, x, y);
+                    at.map(|(x, y)| (x.max(0.0) as i32, y.max(0.0) as i32))
                 } else {
                     None
                 };
@@ -764,7 +759,7 @@ impl Page {
             if let Some(p) = out.popup.as_mut() {
                 let Some(f) = self.frames.get(i) else { return Outcome::default() };
                 p.frame_path.insert(0, i);
-                p.rect = Rect::new(p.rect.x + f.rect.x, p.rect.y + f.rect.y - f.scroll_y, p.rect.w, p.rect.h);
+                p.rect = f.outward(p.rect);
             }
             // Tab past the frame's last element continues in this document.
             if key == PageKey::Tab && out.focus_exit.is_some() {

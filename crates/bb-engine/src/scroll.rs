@@ -73,8 +73,7 @@ impl Page {
         let mut left = (w.delta.0 as f32, w.delta.1 as f32);
         let Some(target) = target.or_else(|| self.doc.document_element()) else { return left };
         if let Some(i) = self.frames.iter().position(|f| f.node == target) {
-            let f = &self.frames[i];
-            let (lx, ly) = (x - f.rect.x, y - f.rect.y + f.scroll_y);
+            let (lx, ly) = self.frames[i].inward(x, y);
             left = self.in_frame(i, |p| p.wheel(lx, ly, &w, scrolls));
             // (Its scripts may have removed it.)
             if let Some(i) = self.frames.iter().position(|f| scrolls && f.node == target) {
@@ -154,11 +153,11 @@ impl Page {
     /// frames, and elements that the user can scroll.
     pub fn wheel_rects(&self) -> Vec<Rect> {
         let seen = |id: BoxId, r: Rect| self.layout.visible_part(id, r);
-        let frames = self.frames.iter().filter(|f| f.rect.w > 0.0 && f.rect.h > 0.0);
+        let frames = self.frames.iter().map(|f| (f.node, f.bounds())).filter(|(_, r)| !r.is_empty());
         let mut out: Vec<Rect> = frames
-            .filter_map(|f| match self.layout.node_box.get(&f.node) {
-                Some(&id) => seen(id, f.rect),
-                None => Some(f.rect),
+            .filter_map(|(n, rect)| match self.layout.node_box.get(&n) {
+                Some(&id) => seen(id, rect),
+                None => Some(rect),
             })
             .collect();
         let scrollers = self.layout.scrollers.iter().copied();
@@ -212,27 +211,26 @@ impl Page {
         self.reveal_in_elements(id, rect, to_start);
     }
 
-    /// Things in the page have moved without a new layout: the frames and the matches among them.
+    /// Things in the page have moved without a new layout: the frames among them.
     pub(crate) fn place_contents(&mut self) {
-        for (n, rect) in crate::frames::subdocuments(&self.display_list, self.scroll_y) {
+        for (n, rect, plane) in crate::frames::subdocuments(&self.display_list, self.scroll_y) {
             if let Some(f) = self.frames.iter_mut().find(|f| f.node == n) {
-                f.rect = rect;
+                (f.rect, f.plane) = (rect, plane);
             }
         }
-        self.find_again();
     }
 
-    /// Find the current query's matches where they are now.
+    /// Find the current query's matches in the new layout.
     pub(crate) fn find_again(&mut self) {
         if !self.find_query.is_empty() {
-            let found = bb_layout::find::find_text(&self.layout, &self.find_query);
-            (self.find_boxes, self.find_matches) = found.into_iter().unzip();
+            self.find_matches = bb_layout::find::find_text(&self.layout, &self.find_query);
         }
     }
 
     /// Scroll the elements that the active match is in, for it to be seen.
     pub(crate) fn show_match(&mut self) {
-        let Some(&id) = self.find_active.and_then(|a| self.find_boxes.get(a)) else { return };
+        let first = self.find_active.and_then(|a| self.find_matches.get(a)?.first());
+        let Some(&(id, _)) = first else { return };
         self.reveal_in_elements(id, |p| p.find_active_rect(), false);
     }
 }

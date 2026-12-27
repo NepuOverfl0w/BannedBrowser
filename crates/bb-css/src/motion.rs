@@ -557,4 +557,4 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> Option<String>) -> String {
 }
 
 /// The CSS-wide keywords.
-const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];
+pub(crate) const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];

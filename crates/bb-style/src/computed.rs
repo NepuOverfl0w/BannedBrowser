@@ -1,97 +1,10 @@
 //! Computed value types and the [`ComputedStyle`] struct.
 
-use bb_css::calc::Calc;
 use bb_css::Rgba;
+pub use bb_css::LP;
+
+use crate::transform::UsedBoxes;
 use std::rc::Rc;
-
-/// `<length-percentage>` with lengths already resolved to px.
-#[derive(Debug, Clone, PartialEq)]
-pub enum LP {
-    Px(f32),
-    Pct(f32),
-    /// calc() with length leaves resolved to px numbers.
-    Calc(Rc<Calc>),
-}
-
-impl LP {
-    pub const ZERO: LP = LP::Px(0.0);
-
-    /// Resolve against a percentage basis.
-    pub fn resolve(&self, base: f32) -> f32 {
-        match self {
-            LP::Px(v) => *v,
-            LP::Pct(p) => p / 100.0 * base,
-            LP::Calc(c) => c.eval_px(&PxOnly, base),
-        }
-    }
-
-    pub fn is_zero(&self) -> bool {
-        matches!(self, LP::Px(v) if *v == 0.0)
-    }
-
-    /// The px and the percentage it is the sum of, if it is one.
-    pub(crate) fn parts(&self) -> Option<(Option<f32>, Option<f32>)> {
-        fn sum(a: Option<f32>, b: Option<f32>, sign: f32) -> Option<f32> {
-            match (a, b) {
-                (None, None) => None,
-                _ => Some(a.unwrap_or(0.0) + sign * b.unwrap_or(0.0)),
-            }
-        }
-        fn of(c: &Calc) -> Option<(Option<f32>, Option<f32>)> {
-            Some(match c {
-                Calc::Number(n) => (Some(*n), None),
-                Calc::Length(l) => (Some(l.to_px_static(16.0)?), None),
-                Calc::Percent(p) => (None, Some(*p)),
-                Calc::Add(a, b) | Calc::Sub(a, b) => {
-                    let sign = if matches!(c, Calc::Add(..)) { 1.0 } else { -1.0 };
-                    let (a, b) = (of(a)?, of(b)?);
-                    (sum(a.0, b.0, sign), sum(a.1, b.1, sign))
-                }
-                Calc::Mul(a, b) | Calc::Div(a, b) => {
-                    let (a, b) = (of(a)?, of(b)?);
-                    let (v, by) = match (a, b) {
-                        (v, (Some(n), None)) if matches!(c, Calc::Mul(..)) => (v, n),
-                        (v, (Some(n), None)) if n != 0.0 => (v, 1.0 / n),
-                        ((Some(n), None), v) if matches!(c, Calc::Mul(..)) => (v, n),
-                        _ => return None,
-                    };
-                    (v.0.map(|x| x * by), v.1.map(|x| x * by))
-                }
-                _ => return None,
-            })
-        }
-        match self {
-            LP::Px(v) => Some((Some(*v), None)),
-            LP::Pct(p) => Some((None, Some(*p))),
-            LP::Calc(c) => of(c),
-        }
-    }
-
-    pub(crate) fn from_parts(px: Option<f32>, pct: Option<f32>) -> LP {
-        match (px, pct) {
-            (Some(px), Some(pct)) => {
-                LP::Calc(Rc::new(Calc::Add(Box::new(Calc::Percent(pct)), Box::new(Calc::Number(px)))))
-            }
-            (None, Some(pct)) => LP::Pct(pct),
-            (px, None) => LP::Px(px.unwrap_or(0.0)),
-        }
-    }
-
-    pub fn has_percent(&self) -> bool {
-        match self {
-            LP::Pct(_) => true,
-            LP::Calc(c) => c.has_percent(),
-            LP::Px(_) => false,
-        }
-    }
-}
-
-pub(crate) struct PxOnly;
-impl bb_css::calc::LengthResolver for PxOnly {
-    fn length_px(&self, l: &bb_css::Length) -> f32 {
-        l.to_px_static(16.0).unwrap_or(0.0)
-    }
-}
 
 /// `<length-percentage> | auto`.
 #[derive(Debug, Clone, PartialEq)]
@@ -496,10 +409,6 @@ pub enum ObjectFit {
     ScaleDown,
 }
 
-thread_local! {
-    static NO_CSS: Rc<str> = Rc::from("");
-}
-
 /// All computed properties for one element (or pseudo-element).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComputedStyle {
@@ -597,12 +506,8 @@ pub struct ComputedStyle {
     pub object_fit: ObjectFit,
     pub counter_reset: Vec<(String, i32)>,
     pub counter_increment: Vec<(String, i32)>,
-    /// `transform: translate(...)` subset (px, px).
-    pub translate: (LP, LP),
-    /// `transform` isn't `none`, whatever its functions are.
-    pub transformed: bool,
-    /// The functions as they were declared, or "" for an animated value.
-    pub transform_css: Rc<str>,
+    /// The properties that transform boxes, if any is anything but initial.
+    pub transforms: Option<Rc<crate::transform::Transforms>>,
     /// `animation-*`, if anything but initial.
     pub animation: Option<Rc<crate::motion::Animations>>,
     /// `transition-*`, if anything but initial.
@@ -696,9 +601,7 @@ impl ComputedStyle {
             object_fit: ObjectFit::Fill,
             counter_reset: Vec::new(),
             counter_increment: Vec::new(),
-            translate: (LP::ZERO, LP::ZERO),
-            transformed: false,
-            transform_css: NO_CSS.with(Rc::clone),
+            transforms: None,
             animation: None,
             transition: None,
         }
@@ -774,7 +677,7 @@ impl ComputedStyle {
 // ---- serialization (CSSOM §9 getComputedStyle) ----
 
 /// A keyword from an enum variant's name: `InlineBlock` → `inline-block`.
-fn keyword<T: std::fmt::Debug>(v: &T) -> String {
+pub(crate) fn keyword<T: std::fmt::Debug>(v: &T) -> String {
     let d = format!("{v:?}");
     let name = d.split(['(', ' ', '{']).next().unwrap_or("");
     let mut out = String::new();
@@ -798,7 +701,7 @@ fn rounded(v: f32) -> f32 {
     r + 0.0
 }
 
-fn px(v: f32) -> String {
+pub(crate) fn px(v: f32) -> String {
     let r = rounded(v);
     if r == r.trunc() {
         format!("{}px", r as i64)
@@ -929,8 +832,8 @@ fn shadows(all: &[Shadow]) -> String {
 }
 
 /// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
-/// `used` is the element's content box size from layout, for width and height.
-pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, String)> {
+/// `used` is what layout made of the element's box, for the ones that are used values.
+pub fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>) -> Vec<(String, String)> {
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
     put("display", keyword(&s.display));
@@ -983,7 +886,8 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("word-spacing", px(s.word_spacing));
     put("text-indent", lp(&s.text_indent));
     let (w, h) = match used {
-        Some((w, h)) => (px(w), px(h)),
+        Some(UsedBoxes { border: (w, h), .. }) if s.box_sizing == BoxSizing::BorderBox => (px(w), px(h)),
+        Some(UsedBoxes { content: (w, h), .. }) => (px(w), px(h)),
         None => (lpa(&s.width), lpa(&s.height)),
     };
     put("width", w);
@@ -1056,6 +960,7 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("empty-cells", if s.empty_cells_show { "show".into() } else { "hide".into() });
     let (x, y) = s.border_spacing;
     put("border-spacing", if x == y { px(x) } else { format!("{} {}", px(x), px(y)) });
+    crate::transform::css_values(s, used, &mut put);
     crate::motion::css_values(s, &mut put);
     for (name, value) in s.custom.iter() {
         put(name, bb_css::parser::serialize_cvs(value));

@@ -7,7 +7,7 @@
 
 use crate::parser::Cv;
 use crate::tokenizer::Token;
-use crate::values::{ColorValue, Rgba, Unit};
+use crate::values::{ColorValue, Rgba};
 
 type V3 = [f64; 3];
 type M3 = [V3; 3];
@@ -604,20 +604,19 @@ fn hue(cv: &Cv) -> Option<Option<f64>> {
     }))
 }
 
-/// A math function's value; the only unit it may use is `deg`, in a hue (`calc.rs` keeps a
-/// dimension that isn't a length as one of px).
+/// A math function's value; the only unit it may use is `deg` (or another of angles), in a hue.
 fn math(name: &str, args: &[Cv], whole: f64, angle: bool) -> Option<f64> {
-    struct Deg(bool);
-    impl crate::calc::LengthResolver for Deg {
-        fn length_px(&self, l: &crate::values::Length) -> f32 {
-            if self.0 && l.unit == Unit::Px {
-                l.value
-            } else {
-                f32::NAN
-            }
+    struct NoLengths;
+    impl crate::calc::LengthResolver for NoLengths {
+        fn length_px(&self, _: &crate::values::Length) -> f32 {
+            f32::NAN
         }
     }
-    let v = crate::calc::parse_math_function(name, args)?.eval_px(&Deg(angle), whole as f32) as f64;
+    let calc = crate::calc::parse_math_function(name, args)?;
+    if !angle && calc.kind() == Some(crate::calc::Kind::Angle) {
+        return None;
+    }
+    let v = f64::from(calc.eval_px(&NoLengths, whole as f32));
     (!v.is_nan()).then_some(v)
 }
 

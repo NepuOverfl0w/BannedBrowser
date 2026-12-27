@@ -252,3 +252,37 @@ fn starting_styles_and_keyframes_are_found() {
     let b = doc.get_element_by_id("b").unwrap();
     assert!(stylist.starting_style(&doc, b, None, &start, 16.0, &env).is_none());
 }
+
+#[test]
+fn transforms_are_interpolated() {
+    let value = |from: &str, to: &str, at, property: &str| {
+        let css = |v: &str| format!("{property}: {v}");
+        get("", vec![between(at, &css(from), &css(to))], property)
+    };
+    for (property, from, to, at, expected) in [
+        // Function by function where the lists are alike, which can be more than one turn.
+        ("transform", "rotate(0deg)", "rotate(720deg)", 0.25, "matrix(-1, 0, 0, -1, 0, 0)"),
+        ("transform", "none", "translate(20px) scale(3)", 0.5, "matrix(2, 0, 0, 2, 10, 0)"),
+        ("transform", "translateX(10px)", "translateY(10px)", 0.5, "matrix(1, 0, 0, 1, 5, 5)"),
+        // As matrices otherwise.
+        ("transform", "scale(3) translate(10px)", "translate(10px)", 0.5, "matrix(2, 0, 0, 2, 20, 0)"),
+        // One that can't be taken apart changes at once.
+        (
+            "transform",
+            "matrix(0, 0, 0, 0, 0, 0)",
+            "matrix(1, 0, 0, 1, 0, 0)",
+            0.4,
+            "matrix(0, 0, 0, 0, 0, 0)",
+        ),
+        ("rotate", "none", "x 90deg", 0.5, "x 45deg"),
+        ("rotate", "10deg", "50deg", 0.25, "20deg"),
+        ("scale", "none", "3 5", 0.5, "2 3"),
+        ("translate", "10px", "50% 20px", 0.5, "calc(25% + 5px) 10px"),
+        ("transform-origin", "0 0", "10px 100% 4px", 0.5, "5px 50% 2px"),
+        ("perspective", "100px", "300px", 0.5, "200px"),
+        ("perspective", "none", "300px", 0.4, "none"),
+        ("transform-style", "flat", "preserve-3d", 0.6, "preserve-3d"),
+    ] {
+        assert_eq!(value(from, to, at, property), expected, "{property}: {from} to {to} at {at}");
+    }
+}

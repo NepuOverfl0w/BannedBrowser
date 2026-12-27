@@ -119,7 +119,8 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Back / forward / reload / home, URL bar with editing + IME | ✅ |
 | Link hover status + pointer cursor, click / Ctrl+click (background tab), `target=_blank` | ✅ |
 | Wheel and keyboard scrolling, overlay scrollbar (drag, track paging), boxes that scroll (`overflow: auto`), `wheel` events | ✅ |
-| CSS animations and transitions, `element.animate()` | ✅ (rotating and scaling 📋) |
+| CSS transforms, 2D and 3D | ✅ |
+| CSS animations and transitions, `element.animate()` | ✅ |
 | Favicons, loading throbber + progress line, page title in tab and window | ✅ |
 | Light / dark theme following the OS (`--dark` / `--light` override) | ✅ |
 | Find in page (Ctrl+F) with highlights and match counter | ✅ |
@@ -359,9 +360,9 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 - [x] M2 HTML
 - [ ] M3 CSS & style (mostly done)
 - [ ] M4 Layout I (mostly done)
-- [ ] M5 Paint (mostly done; 59 reftests)
+- [ ] M5 Paint (mostly done; 70 reftests)
 - [ ] M6 GUI shell core (started)
-- [ ] M7 Layout II (grid, transforms, `@font-face`, …)
+- [ ] M7 Layout II (grid, `@font-face`, …; transforms done)
 - [x] M8 Forms, cookies, profile storage, HTTP cache
 - [ ] M9 Bookmarks, history, downloads, settings, Reader View, passwords
 - [ ] M10 JavaScript (engine done: all of test262; Web APIs in progress)

@@ -2,9 +2,12 @@
 //! (subset), Media Queries, and value parsing (lengths, colors, `calc()`).
 
 pub mod calc;
+pub mod checked;
 pub mod color;
 pub mod cssom;
 pub mod easing;
+pub mod length;
+pub mod matrix;
 pub mod media;
 pub mod motion;
 pub mod parser;
@@ -12,8 +15,10 @@ pub mod selectors;
 pub mod shorthands;
 pub mod supports;
 pub mod tokenizer;
+pub mod transform;
 pub mod values;
 
+pub use length::LP;
 pub use media::{MediaContext, MediaQueryList};
 pub use parser::{
     parse_component_values, parse_declaration_list, Cv, Declaration, Rule, StyleRule, Stylesheet,

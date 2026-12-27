@@ -92,6 +92,7 @@ const DIRS: &[&str] = &[
     "close-watcher",
     "web-animations",
     "css/css-animations",
+    "css/css-transforms",
     "css/css-transitions",
     "css/cssom-view",
     "webstorage",
@@ -668,10 +669,14 @@ impl Embedder for TestEmbedder {
     fn base_styles(&self, doc: &bb_dom::Document) -> Option<Rc<bb_style::StyleMap>> {
         Some(self.base_of(doc))
     }
+    fn computed_transform(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Option<String> {
+        self.with_styles(doc, |styles, _| styles.get(node).map(|s| bb_style::computed_transform(s)))
+    }
+
     /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), with the
     /// used sizes that layout gives, as bb-engine answers it.
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
-        let used = self.with_layout(doc, |tree| bb_layout::used_size(tree, node));
+        let used = self.with_layout(doc, |tree| bb_layout::used_boxes(tree, node));
         self.with_styles(doc, |styles, _| {
             styles.get(node).map(|st| bb_style::computed::css_values(st, used)).unwrap_or_default()
         })
@@ -680,6 +685,8 @@ impl Embedder for TestEmbedder {
         let b = self.with_layout(doc, |tree| bb_layout::element_box(tree, doc, node))?;
         Some(bb_webapi::BoxInfo {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
+            plain: [b.plain.x, b.plain.y, b.plain.w, b.plain.h].map(f64::from),
+            to_padding: b.to_padding,
             fixed: b.fixed,
             contains_fixed: b.contains_fixed,
             range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),

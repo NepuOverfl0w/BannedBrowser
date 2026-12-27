@@ -1370,7 +1370,13 @@ fn commit_styles(vm: &mut Vm, h: &Host, o: ObjRef) -> JsResult<()> {
     let t = (n.id, None);
     set_stack(h, n.doc, &t, stack);
     let values = if n.doc == h.main() && connected {
-        with_doc(vm, h, n.doc, |d| h.embedder.computed_style(d, n.id))?
+        with_doc(vm, h, n.doc, |d| {
+            let mut values = h.embedder.computed_style(d, n.id);
+            if let Some((_, v)) = values.iter_mut().find(|(p, _)| p == "transform") {
+                *v = h.embedder.computed_transform(d, n.id).unwrap_or(std::mem::take(v));
+            }
+            values
+        })?
     } else {
         Vec::new()
     };

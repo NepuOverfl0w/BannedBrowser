@@ -3,6 +3,7 @@
 //! sorted by z-index; opacity creates a layer).
 
 use crate::inline::first_baseline;
+use crate::place::Place;
 use crate::tree::{BoxId, BoxKind, Control, EditView, LayoutTree, LineItem, Replaced};
 use bb_css::Rgba;
 use bb_paint::display::linear_gradient_for;
@@ -43,22 +44,41 @@ struct Painter<'a> {
     propagated: Option<BoxId>,
     /// Boxes that need scroll indicators once the stacking context is painted.
     scrollers: Vec<BoxId>,
+    /// What the 3D rendering context that is being painted consists of so far.
+    solid: Option<Vec<Piece>>,
 }
 
-/// Paint `items`, which belong to box `id` and are where it is on an unscrolled page, over all that
-/// is in `dl`: clipped like the box, and staying in place if it does.
-pub fn paint_with(tree: &LayoutTree, dl: &mut DisplayList, id: BoxId, items: Vec<Item>) {
-    if items.is_empty() {
-        return;
-    }
+/// Part of a 3D rendering context: what is on the plane of box `id`.
+struct Piece {
+    id: BoxId,
+    items: Vec<Item>,
+}
+
+const TOP: (f32, f32) = (0.0, 0.0);
+
+/// Paint something over all that is in `dl`, in the contents of box `id` (or on the box itself, if
+/// `on_box`): it is clipped like that, and stays in place if it does. `items` gives what, for how far
+/// that is moved.
+pub fn paint_with(
+    tree: &LayoutTree,
+    dl: &mut DisplayList,
+    id: BoxId,
+    on_box: bool,
+    items: impl FnOnce((f32, f32)) -> Vec<Item>,
+) {
     let fixed = tree.is_fixed(id);
-    let mut p = Painter { tree, dl: std::mem::take(dl), propagated: None, scrollers: Vec::new() };
+    let mut p = Painter::new(tree, std::mem::take(dl));
     if fixed {
         p.dl.push(Item::PushFixed);
     }
-    let clips = tree.clipped_by(id);
+    let mut clips = tree.clipped_by(id);
+    clips.extend((!on_box && tree.clips(id)).then_some(id));
     p.push_clips(&clips);
-    p.dl.items.extend(items);
+    let mut place = tree.place_scrolled(id, TOP);
+    if !on_box {
+        place = tree.contents(id, &place);
+    }
+    p.on(&place, |p| p.dl.items.extend(items(place.off)));
     p.pop_clips(clips.len());
     if fixed {
         p.dl.push(Item::PopFixed);
@@ -67,7 +87,7 @@ pub fn paint_with(tree: &LayoutTree, dl: &mut DisplayList, id: BoxId, items: Vec
 }
 
 pub fn build_display_list(tree: &LayoutTree) -> DisplayList {
-    let mut p = Painter { tree, dl: DisplayList::default(), propagated: None, scrollers: Vec::new() };
+    let mut p = Painter::new(tree, DisplayList::default());
     p.dl.background = color(tree.canvas_background);
     let root = tree.root;
     let rb = &tree.boxes[root];
@@ -101,56 +121,175 @@ fn radii_for(s: &ComputedStyle, w: f32, h: f32) -> Radii {
 }
 
 impl<'a> Painter<'a> {
+    fn new(tree: &'a LayoutTree, dl: DisplayList) -> Painter<'a> {
+        Painter { tree, dl, propagated: None, scrollers: Vec::new(), solid: None }
+    }
+
     fn creates_stacking(&self, id: BoxId) -> bool {
-        self.tree.boxes[id].is_stacking()
+        self.tree.is_stacking(id)
+    }
+
+    /// Paint what is in the space of `place`.
+    fn on(&mut self, place: &Place, paint: impl FnOnce(&mut Self)) {
+        let plane = place.plane().copied();
+        self.dl.items.extend(plane.map(Item::PushTransform));
+        paint(self);
+        self.dl.items.extend(plane.map(|_| Item::PopTransform));
     }
 
     fn stacking_context(&mut self, id: BoxId) {
         let b = &self.tree.boxes[id];
-        let opacity = b.style.opacity;
-        if opacity <= 0.0 {
+        if b.style.opacity <= 0.0 {
             return;
         }
         // The list has what is fixed where it is on an unscrolled page.
-        let off = self.tree.offset_scrolled(id, (0.0, 0.0));
-        let bars = self.scrollers.len();
+        let place = self.tree.place_scrolled(id, TOP);
+        let hidden = self.tree.hides_back(id, &place);
+        let gives_depth = self.tree.preserves_3d(id);
+        if hidden && !gives_depth {
+            return;
+        }
         if b.fixed {
             self.dl.push(Item::PushFixed);
         }
+        let joins = self.solid.is_some() && self.tree.joins_3d(id);
+        match (gives_depth, joins) {
+            // What is in it is painted with the rest of the context.
+            (true, true) => self.stacking_context_on(id, &place, hidden),
+            (true, false) => {
+                let around = self.solid.replace(Vec::new());
+                self.stacking_context_on(id, &place, hidden);
+                let pieces = std::mem::replace(&mut self.solid, around).unwrap_or_default();
+                self.paint_in_depth(pieces);
+            }
+            (false, _) => {
+                let around = self.solid.take();
+                let start = self.dl.items.len();
+                self.stacking_context_on(id, &place, hidden);
+                self.solid = around;
+                if joins {
+                    self.cut_piece(id, start);
+                }
+            }
+        }
+        if b.fixed {
+            self.dl.push(Item::PopFixed);
+        }
+    }
+
+    /// Make what has been painted since `start` a piece of the 3D rendering context.
+    fn cut_piece(&mut self, id: BoxId, start: usize) {
+        let items = self.dl.items.split_off(start);
+        if let Some(pieces) = self.solid.as_mut().filter(|_| !items.is_empty()) {
+            pieces.push(Piece { id, items });
+        }
+    }
+
+    /// Paint the parts of a 3D rendering context, the farthest first (CSS Transforms 2 §4.1).
+    fn paint_in_depth(&mut self, mut pieces: Vec<Piece>) {
+        // (With very many of them it isn't worth it.)
+        const MANY: usize = 400;
+        let areas: Vec<(Rect, Place)> = pieces
+            .iter()
+            .map(|p| (self.tree.boxes[p.id].border_rect(), self.tree.place_scrolled(p.id, TOP)))
+            .collect();
+        let n = if pieces.len() > MANY { 0 } else { pieces.len() };
+        // How many are behind each one, and which each one is behind.
+        let mut waits = vec![0usize; pieces.len()];
+        let mut before: Vec<Vec<usize>> = vec![Vec::new(); pieces.len()];
+        for b in 0..n {
+            for a in 0..b {
+                let Some(behind) = self.tree.is_behind(&areas[a], &areas[b]) else { continue };
+                let (first, then) = if behind { (a, b) } else { (b, a) };
+                before[first].push(then);
+                waits[then] += 1;
+            }
+        }
+        let mut left: Vec<usize> = (0..pieces.len()).collect();
+        while !left.is_empty() {
+            // (The first is as good as any if each is behind another one.)
+            let at = left.iter().position(|&i| waits[i] == 0).unwrap_or(0);
+            let i = left.remove(at);
+            for &k in &before[i] {
+                waits[k] = waits[k].saturating_sub(1);
+            }
+            self.dl.items.append(&mut pieces[i].items);
+        }
+    }
+
+    /// Paint box `id`, which is at `place`, and what is in it; but not the box itself if it is
+    /// `hidden`.
+    fn stacking_context_on(&mut self, id: BoxId, place: &Place, hidden: bool) {
+        let b = &self.tree.boxes[id];
+        let opacity = b.style.opacity;
+        let bars = self.scrollers.len();
         if opacity < 1.0 {
             self.dl.push(Item::PushOpacity(opacity));
         }
         let clips = self.tree.clipped_by(id);
-        self.push_clips(&clips);
-        if !matches!(b.kind, BoxKind::Inline) {
-            self.bg_border(id, off);
-        }
+        let solid = self.solid.is_some();
+        // (Not all that is in it is clipped by what clips this box, so each sees to its own clips.)
+        let own = |p: &mut Self, paint: &dyn Fn(&mut Self)| {
+            if hidden {
+                return;
+            }
+            let start = p.dl.items.len();
+            p.push_clips(&clips);
+            p.on(place, |p| paint(p));
+            p.pop_clips(clips.len());
+            if solid {
+                p.cut_piece(id, start);
+            }
+        };
         let mut positioned = Vec::new();
         self.collect_positioned(id, &mut positioned);
         positioned.sort_by_key(|&c| self.tree.boxes[c].style.z_index.unwrap_or(0));
         let above = positioned.partition_point(|&c| self.tree.boxes[c].style.z_index.unwrap_or(0) < 0);
-        // (They aren't all clipped by what clips this box, so each sees to its own clips.)
-        if above > 0 {
-            self.pop_clips(clips.len());
-            for &c in &positioned[..above] {
-                self.stacking_context(c);
+        let own_box = !matches!(b.kind, BoxKind::Inline);
+        let bg = |p: &mut Self| {
+            if own_box {
+                p.bg_border(id, place.off);
             }
-            self.push_clips(&clips);
+        };
+        let contents = |p: &mut Self| p.paint_contents(id, place.off);
+        if above > 0 {
+            own(self, &bg);
+            for &c in &positioned[..above] {
+                self.stacking_context_in(id, c);
+            }
+            own(self, &contents);
+        } else {
+            own(self, &|p| {
+                bg(p);
+                contents(p);
+            });
         }
-        self.paint_contents(id, off);
-        self.pop_clips(clips.len());
         for &c in &positioned[above..] {
-            self.stacking_context(c);
+            self.stacking_context_in(id, c);
         }
+        let start = self.dl.items.len();
         for s in self.scrollers.split_off(bars) {
             self.scroll_indicators(s);
+        }
+        if solid {
+            self.cut_piece(id, start);
         }
         if opacity < 1.0 {
             self.dl.push(Item::PopOpacity);
         }
-        if self.tree.boxes[id].fixed {
-            self.dl.push(Item::PopFixed);
+    }
+
+    /// Paint box `c`, which belongs to the stacking context of box `id`.
+    fn stacking_context_in(&mut self, id: BoxId, c: BoxId) {
+        if self.solid.is_none() || self.tree.joins_3d(c) {
+            return self.stacking_context(c);
         }
+        // What isn't directly in a box that preserves depth is on the plane of that.
+        let start = self.dl.items.len();
+        let around = self.solid.take();
+        self.stacking_context(c);
+        self.solid = around;
+        self.cut_piece(id, start);
     }
 
     /// A float or an inline-level box: painted at once like a stacking context, but what is
@@ -175,7 +314,10 @@ impl<'a> Painter<'a> {
 
     fn push_clips(&mut self, clips: &[BoxId]) {
         for &c in clips {
-            self.push_overflow_clip(c, self.tree.offset_scrolled(c, (0.0, 0.0)));
+            let place = self.tree.place_scrolled(c, TOP);
+            self.on(&place, |p| {
+                p.push_overflow_clip(c, place.off);
+            });
         }
     }
 
@@ -191,7 +333,7 @@ impl<'a> Painter<'a> {
         if self.tree.user_scrolls(id) != (false, false) {
             self.scrollers.push(id);
         }
-        self.tree.contents(id, off)
+        self.tree.scrolled(id, off)
     }
 
     /// Thin scrollbars over the edges of box `id`, like those of frames.
@@ -204,8 +346,9 @@ impl<'a> Painter<'a> {
             return;
         }
         let (sideways, down) = self.tree.user_scrolls(id);
-        let ((x, y, w, h), (dx, dy)) = (b.padding_rect(), self.tree.offset_scrolled(id, (0.0, 0.0)));
-        let (x, y) = (x + dx, y + dy);
+        let place = self.tree.place_scrolled(id, TOP);
+        let (x, y, w, h) = b.padding_rect();
+        let (x, y) = (x + place.off.0, y + place.off.1);
         // Where the thumb begins and how long it is, for `len` of a scrolling area that is
         // `beyond` longer.
         let thumb = |len: f32, beyond: f32, at: f32| {
@@ -223,10 +366,12 @@ impl<'a> Painter<'a> {
             let (at, len) = thumb(w, range.max.0 - range.min.0, b.scroll.0 - range.min.0);
             bars.push(Rect::new(x + at, y + h - WIDE - GAP, len, WIDE));
         }
-        for rect in bars.into_iter().filter(|_| w > WIDE + GAP && h > WIDE + GAP) {
-            let paint = Paint::Solid(Color::rgba(0, 0, 0, 0x60));
-            self.dl.push(Item::RoundedRect { rect, radii: Radii::uniform(WIDE / 2.0), paint });
-        }
+        self.on(&place, |p| {
+            for rect in bars.into_iter().filter(|_| w > WIDE + GAP && h > WIDE + GAP) {
+                let paint = Paint::Solid(Color::rgba(0, 0, 0, 0x60));
+                p.dl.push(Item::RoundedRect { rect, radii: Radii::uniform(WIDE / 2.0), paint });
+            }
+        });
         self.pop_clips(clips.len());
     }
 
@@ -271,7 +416,7 @@ impl<'a> Painter<'a> {
                 self.bg_border(c, o);
             }
             let clip = self.push_overflow_clip(c, o);
-            self.walk_blocks(c, self.tree.contents(c, o));
+            self.walk_blocks(c, self.tree.scrolled(c, o));
             if clip {
                 self.dl.push(Item::PopClip);
             }
@@ -291,7 +436,7 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let clip = self.push_overflow_clip(c, o);
-            self.walk_floats(c, self.tree.contents(c, o));
+            self.walk_floats(c, self.tree.scrolled(c, o));
             if clip {
                 self.dl.push(Item::PopClip);
             }
@@ -999,8 +1144,8 @@ pub fn text_control_offset_at(tree: &LayoutTree, node: bb_dom::NodeId, x: f32, y
     let lb = &tree.boxes[b];
     let BoxKind::Replaced(Replaced::Control(c)) = &lb.kind else { return None };
     let (cx, cy, cw, ch) = lb.content_rect();
-    let (dx, dy) = tree.offset(b);
-    let content = Rect::new(cx + dx, cy + dy, cw, ch);
+    let (x, y) = tree.place(b).local(x, y)?;
+    let content = Rect::new(cx, cy, cw, ch);
     match c {
         Control::TextField { value, placeholder, password, edit, .. } => {
             if *placeholder {

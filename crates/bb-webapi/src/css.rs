@@ -4,7 +4,7 @@
 //! `element.style` reads and writes the element's `style` attribute; computed values,
 //! boxes and hit tests come from the embedder (which owns style and layout).
 
-use bb_css::motion::property;
+use bb_css::checked::property;
 use bb_css::shorthands::longhands;
 use std::rc::Rc;
 
@@ -24,10 +24,15 @@ type R = JsResult<Value>;
 /// dashed and, for `-webkit-` ones, webkit-cased).
 const PROPERTIES: &[&str] = &[
     "-webkit-appearance",
+    "-webkit-backface-visibility",
     "-webkit-box-shadow",
     "-webkit-filter",
+    "-webkit-perspective",
+    "-webkit-perspective-origin",
     "-webkit-text-size-adjust",
     "-webkit-transform",
+    "-webkit-transform-origin",
+    "-webkit-transform-style",
     "-webkit-transition",
     "-webkit-user-select",
     "align-content",
@@ -224,6 +229,7 @@ const PROPERTIES: &[&str] = &[
     "padding-right",
     "padding-top",
     "perspective",
+    "perspective-origin",
     "place-content",
     "place-items",
     "place-self",
@@ -253,7 +259,9 @@ const PROPERTIES: &[&str] = &[
     "top",
     "touch-action",
     "transform",
+    "transform-box",
     "transform-origin",
+    "transform-style",
     "transition",
     "transition-behavior",
     "transition-delay",
@@ -281,7 +289,12 @@ const ALIASES: &[(&str, &str)] = &[
     ("-webkit-appearance", "appearance"),
     ("-webkit-box-shadow", "box-shadow"),
     ("-webkit-filter", "filter"),
+    ("-webkit-perspective", "perspective"),
+    ("-webkit-perspective-origin", "perspective-origin"),
+    ("-webkit-backface-visibility", "backface-visibility"),
     ("-webkit-transform", "transform"),
+    ("-webkit-transform-origin", "transform-origin"),
+    ("-webkit-transform-style", "transform-style"),
     ("-webkit-transition", "transition"),
 ];
 
@@ -356,7 +369,7 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
     // The shorthands `animation` and `transition` are there as their longhands.
     let mut out: Vec<(String, String, bool)> = Vec::with_capacity(all.len());
     for (name, value, important) in all {
-        let Some(parts) = motion_longhands(&name, &value) else {
+        let Some(parts) = checked_longhands(&name, &value) else {
             // (Of these properties, one with `var()`; invalid ones aren't there.)
             if property(&name).is_none() || value.contains("var(") {
                 out.push((name, value, important));
@@ -371,10 +384,10 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
     out
 }
 
-/// What a declaration of `animation-*` or `transition-*` sets, if it is valid and one of those.
-fn motion_longhands(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
+/// What a declaration sets, if it is valid and of a property whose values are checked.
+fn checked_longhands(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
     let name = property(name)?;
-    bb_css::motion::specified(name, &bb_css::parser::parse_component_values(value))
+    bb_css::checked::specified(name, &bb_css::parser::parse_component_values(value))
 }
 
 /// The shorthands that declaration blocks have as their longhands.
@@ -519,7 +532,7 @@ fn set_property(vm: &mut Vm, h: &Host, kind: &CollKind, p: &str, v: &str, priori
         return Ok(());
     }
     if property(&p).is_some() && !bb_css::parser::contains_var(&d.value) {
-        let Some(parts) = bb_css::motion::specified(&p, &d.value) else { return Ok(()) };
+        let Some(parts) = bb_css::checked::specified(&p, &d.value) else { return Ok(()) };
         for (name, value) in parts {
             match ds.iter_mut().find(|x| x.0 == name) {
                 Some(x) => (x.1, x.2) = (value, important),
@@ -953,8 +966,11 @@ pub(crate) fn box_info_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<
     let mut info = box_info(vm, h, n)?;
     if let Some(b) = info.as_mut().filter(|b| b.fixed) {
         let (x, y) = crate::scroll::position(h);
-        b.border[0] += x;
-        b.border[1] += y;
+        for r in [&mut b.border, &mut b.plain] {
+            r[0] += x;
+            r[1] += y;
+        }
+        b.to_padding = b.to_padding.map(|p| p.after(&bb_paint::Plane::translate(-x, -y)));
     }
     Ok(info)
 }
@@ -1079,7 +1095,7 @@ pub fn setup_element_geometry(vm: &mut Vm, el_proto: ObjRef, html_proto: ObjRef)
                 };
                 let (h, n) = el(vm, &c)?;
                 let Some(b) = box_info(vm, &h, n)? else { return Ok(Value::Number(0.0)) };
-                let mut v = b.border[i];
+                let mut v = b.plain[i];
                 if i < 2 {
                     v -= offset_origin(vm, &h, n)?.map_or(v, |o| o[i]);
                     let (x, y) = scrolled_from(vm, &h, n)?;
@@ -1159,7 +1175,7 @@ fn offset_origin(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<[f64; 2]>
     Ok(Some(match offset_parent(vm, h, n)? {
         // (Browsers measure from the document's origin when the body isn't positioned.)
         Some(p) if Some(p) != body || !parent_static => box_info(vm, h, n.with(p))?
-            .map_or([0.0; 2], |b| [b.border[0] + b.client[0], b.border[1] + b.client[1]]),
+            .map_or([0.0; 2], |b| [b.plain[0] + b.client[0], b.plain[1] + b.client[1]]),
         _ => [0.0; 2],
     }))
 }

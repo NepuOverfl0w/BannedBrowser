@@ -282,6 +282,10 @@ pub struct LBox {
     /// How far relative positioning and `transform` move the box, with what is in it, from where
     /// it was laid out.
     pub rel_offset: (f32, f32),
+    /// How far it is moved by a transform that only does that,
+    pub shift: (f32, f32),
+    /// and the matrix of any other, for the coordinates it is laid out in.
+    pub matrix: Option<Rc<bb_css::matrix::Mat>>,
     /// The viewport is its containing block (`position: fixed`), so it doesn't scroll.
     pub fixed: bool,
     /// The containing block of an absolutely positioned or fixed box, unless it is the initial one
@@ -322,6 +326,8 @@ impl LBox {
             lines: Vec::new(),
             marker: None,
             rel_offset: (0.0, 0.0),
+            shift: (0.0, 0.0),
+            matrix: None,
             fixed: false,
             container: None,
             scroll: (0.0, 0.0),
@@ -356,11 +362,19 @@ impl LBox {
             || (matches!(self.kind, BoxKind::Replaced(_)) && self.style.display.is_inline_level())
     }
 
-    /// Whether `transform` applies and isn't `none`: the box is then a stacking context, and the
-    /// containing block of all positioned boxes in it (CSS Transforms 1 §2.1, §3).
+    /// The properties that transform it, if any is set and they apply to such boxes.
+    pub fn transforms(&self) -> Option<&bb_style::transform::Transforms> {
+        // (Text and anonymous boxes have the style of the element that they are in.)
+        let own =
+            !self.anonymous && !matches!(self.kind, BoxKind::Inline | BoxKind::Text(_) | BoxKind::LineBreak);
+        self.style.transforms.as_deref().filter(|_| own)
+    }
+
+    /// Whether it is transformed, or what is in it is seen in depth: the box is then a stacking
+    /// context, and the containing block of all positioned boxes in it (CSS Transforms 1 §2.1, §3,
+    /// CSS Transforms 2 §4.1, §9).
     pub fn is_transformed(&self) -> bool {
-        self.style.transformed
-            && !matches!(self.kind, BoxKind::Inline | BoxKind::Text(_) | BoxKind::LineBreak)
+        self.transforms().is_some_and(|t| t.any() || t.preserve_3d || t.perspective.is_some())
     }
 
     /// Whether it is painted as a stacking context (or as if it were one).
@@ -377,6 +391,20 @@ impl LBox {
         let w = (self.w - self.border[1] - self.border[3] - self.padding[1] - self.padding[3]).max(0.0);
         let h = (self.h - self.border[0] - self.border[2] - self.padding[0] - self.padding[2]).max(0.0);
         (x, y, w, h)
+    }
+
+    /// The sizes of its boxes, for what refers to them.
+    pub fn used(&self) -> bb_style::transform::UsedBoxes {
+        let (x, y, w, h) = self.content_rect();
+        bb_style::transform::UsedBoxes {
+            border: (self.w, self.h),
+            content: (w, h),
+            inset: (x - self.x, y - self.y),
+        }
+    }
+
+    pub fn border_rect(&self) -> bb_paint::Rect {
+        bb_paint::Rect::new(self.x, self.y, self.w, self.h)
     }
 
     /// Padding box (absolute).
@@ -408,6 +436,8 @@ pub struct LayoutTree {
     pub viewport_overflow: Option<BoxId>,
     /// Some box is absolutely positioned (or fixed).
     pub has_absolute: bool,
+    /// Some box has one of the properties that transform boxes.
+    pub has_transforms: bool,
     /// The scroll containers, in the tree's order (see `scroll.rs`).
     pub scrollers: Vec<BoxId>,
     /// The changes of elements' scroll positions that `sync_scroll` has seen.
@@ -429,6 +459,7 @@ impl LayoutTree {
             has_fixed: false,
             viewport_overflow: None,
             has_absolute: false,
+            has_transforms: false,
             scrollers: Vec::new(),
             scrolls_seen: None,
             node_box: Default::default(),

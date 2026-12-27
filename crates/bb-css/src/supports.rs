@@ -23,9 +23,9 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
             _ => false,
         },
         n if n.starts_with("--") => true,
-        n if crate::motion::property(n).is_some() => {
-            let n = crate::motion::property(n).unwrap_or(n);
-            crate::parser::contains_var(value) || crate::motion::specified(n, value).is_some()
+        n if crate::checked::property(n).is_some() => {
+            let n = crate::checked::property(n).unwrap_or(n);
+            crate::parser::contains_var(value) || crate::checked::specified(n, value).is_some()
         }
         _ => false,
     }

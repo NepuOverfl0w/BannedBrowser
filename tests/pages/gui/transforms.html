@@ -1,0 +1,36 @@
+<!doctype html>
+<title>Transforms</title>
+<style>
+  body { margin: 0; font: 16px sans-serif }
+  button { width: 120px; height: 40px }
+  #card { position: absolute; left: 60px; top: 60px; background: rgb(200, 220, 255); transition: transform .2s }
+  #card.on { transform: scale(1.5) rotate(-5deg); background: rgb(255, 220, 120) }
+  #spinner { position: absolute; left: 300px; top: 50px; width: 40px; height: 40px; border: 6px solid #ddd;
+             border-top-color: rgb(124, 92, 255); border-radius: 50%; animation: spin 1s linear infinite }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  #turned { position: absolute; left: 400px; top: 180px; transform: rotate(90deg); transform-origin: 0 0 }
+  iframe { position: absolute; left: 60px; top: 180px; width: 240px; height: 120px; border: 1px solid;
+           transform: rotate(180deg) }
+  #spot { position: absolute; left: 230px; top: 270px; width: 10px; height: 10px; z-index: -1 }
+  #cube { position: absolute; left: 560px; top: 80px; width: 100px; height: 100px; perspective: 400px }
+  #cube > div { width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-25deg) rotateY(35deg) }
+  #cube > div > div { position: absolute; inset: 0; opacity: .9 }
+</style>
+<button id="card">Card</button>
+<div id="spinner"></div>
+<button id="turned">Turned</button>
+<div id="spot"></div>
+<iframe srcdoc="<body style='margin: 0'><button id=b style='width: 120px; height: 60px'>Upside down</button>
+<script>b.onclick = e => { parent.document.title = `Transforms: frame ${e.clientX < 120 && e.clientY < 60 ? 'hit' : 'missed'}`; };</script>"></iframe>
+<div id="cube"><div>
+  <div style="background: tomato; transform: translateZ(50px)"></div>
+  <div style="background: gold; transform: rotateY(90deg) translateZ(50px)"></div>
+  <div style="background: teal; transform: rotateY(-90deg) translateZ(50px)"></div>
+  <div style="background: navy; transform: rotateX(90deg) translateZ(50px)"></div>
+</div></div>
+<script>
+  card.onclick = () => { card.className = "on"; };
+  card.ontransitionend = e => { if (e.propertyName == "transform") document.title = `Transforms: ${getComputedStyle(card).transform}`; };
+  spinner.onanimationiteration = () => { spinner.onanimationiteration = null; spinner.dataset.turns = 1; };
+  turned.onclick = () => { document.title = `Transforms: turned ${turned.offsetLeft} ${spinner.dataset.turns}`; };
+</script>

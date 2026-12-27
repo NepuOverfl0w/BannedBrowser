@@ -668,7 +668,7 @@ impl<'a> Layout<'a> {
         }
     }
 
-    /// Relative positioning offsets (CSS 2 §9.4.3) and translations, applied at paint time. All
+    /// Relative positioning offsets (CSS 2 §9.4.3), applied at paint time. All
     /// boxes have been laid out.
     pub fn compute_relative_offsets(&mut self) {
         let mut stack = vec![(self.tree.root, (0.0, 0.0))];
@@ -684,36 +684,34 @@ impl<'a> Layout<'a> {
             if b.fixed && s.top.is_auto() && s.bottom.is_auto() {
                 b.rel_offset.1 += off.1;
             }
-            let off = self.tree.offset_in(i, off);
+            let off = match self.tree.is_absolute(i) {
+                true => self.tree.plain_offset(i, (0.0, 0.0)),
+                false => {
+                    let r = self.tree.boxes[i].rel_offset;
+                    (off.0 + r.0, off.1 + r.1)
+                }
+            };
             stack.extend(self.tree.boxes[i].children.iter().map(|&c| (c, off)));
         }
     }
 
     fn compute_relative_offset(&mut self, i: BoxId) {
         let s = self.tree.boxes[i].style.clone();
-        if matches!(s.position, Position::Relative | Position::Sticky) || s.translate != (LP::ZERO, LP::ZERO)
-        {
+        if matches!(s.position, Position::Relative | Position::Sticky) {
             let cb_w = self.tree.boxes[i]
                 .parent
                 .map(|p| self.tree.boxes[p].content_rect_with_w().2)
                 .unwrap_or(self.tree.viewport.0);
-            let mut dx = 0.0;
-            let mut dy = 0.0;
-            if matches!(s.position, Position::Relative | Position::Sticky) {
-                dx = match (lpa(&s.left, cb_w), lpa(&s.right, cb_w)) {
-                    (Some(l), _) => l,
-                    (None, Some(r)) => -r,
-                    _ => 0.0,
-                };
-                dy = match (lpa(&s.top, 0.0), lpa(&s.bottom, 0.0)) {
-                    (Some(t), _) if !s.top.has_percent() => t,
-                    (None, Some(b)) if !s.bottom.has_percent() => -b,
-                    _ => 0.0,
-                };
-            }
-            let b = &self.tree.boxes[i];
-            dx += s.translate.0.resolve(b.w);
-            dy += s.translate.1.resolve(b.h);
+            let dx = match (lpa(&s.left, cb_w), lpa(&s.right, cb_w)) {
+                (Some(l), _) => l,
+                (None, Some(r)) => -r,
+                _ => 0.0,
+            };
+            let dy = match (lpa(&s.top, 0.0), lpa(&s.bottom, 0.0)) {
+                (Some(t), _) if !s.top.has_percent() => t,
+                (None, Some(b)) if !s.bottom.has_percent() => -b,
+                _ => 0.0,
+            };
             self.tree.boxes[i].rel_offset = (dx, dy);
         }
     }

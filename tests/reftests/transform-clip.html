@@ -1,0 +1,11 @@
+<!doctype html>
+<title>Boxes that clip do so where they are transformed to</title>
+<link rel="match" href="transform-clip-ref.html">
+<style>
+  body { margin: 0 }
+  .clip { position: absolute; width: 100px; height: 40px; overflow: hidden; background: blue }
+  .clip > div { width: 200px; height: 20px; background: green }
+</style>
+<div class="clip" style="left: 50px; top: 50px; transform: rotate(90deg)"><div></div></div>
+<div class="clip" style="left: 200px; top: 50px"><div style="transform: rotate(90deg); transform-origin: 20px 20px"></div></div>
+<div class="clip" style="left: 400px; top: 50px; transform: scale(2); transform-origin: 0 0"><div style="transform: translateX(50px)"></div></div>

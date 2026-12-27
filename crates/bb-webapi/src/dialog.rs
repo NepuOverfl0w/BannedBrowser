@@ -366,8 +366,10 @@ pub fn pointer_event(vm: &mut Vm, w: &Rc<Host>, ty: &str, target: Option<NodeId>
             };
             let (x, y) = (at("clientX"), at("clientY"));
             let (sx, sy) = crate::scroll::position(w);
-            let (x, y) = (x + sx - b.border[0], y + sy - b.border[1]);
-            backdrop = x < 0.0 || y < 0.0 || x > b.border[2] || y > b.border[3];
+            backdrop = b.in_padding(x + sx, y + sy).is_none_or(|(x, y)| {
+                let (x, y) = (x + b.client[0], y + b.client[1]);
+                x < 0.0 || y < 0.0 || x > b.plain[2] || y > b.plain[3]
+            });
         }
     }
     let clicked = doc(w, |d| {

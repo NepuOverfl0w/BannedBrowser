@@ -1,7 +1,9 @@
 //! Glyph rasterization and caching.
 
 use crate::canvas::{Canvas, Color, ImageData};
+use crate::display::GlyphRun;
 use crate::path::{Path, PathCmd, Point, Rect};
+use crate::plane::Plane;
 use crate::raster::{rasterize, Mask};
 
 use bb_text::{FontId, FontSystem, OutlineCmd};
@@ -70,6 +72,21 @@ fn outline_to_path(cmds: &[OutlineCmd], dx: f32, dy: f32) -> Path {
     }
 }
 
+/// The shape of a glyph, slanted if there is no italic font for it.
+fn glyph_path(cmds: &[OutlineCmd], dx: f32, italic: bool) -> Path {
+    let path = outline_to_path(cmds, dx, 0.0);
+    if italic {
+        path.skew_x(0.2, 0.0)
+    } else {
+        path
+    }
+}
+
+/// How much wider synthetic bold is.
+fn bold_shift(size: f32) -> f32 {
+    (size / 28.0).clamp(0.5, 3.0)
+}
+
 fn render_glyph(key: GlyphKey, size: f32) -> CachedGlyph {
     let mut fs = FontSystem::lock();
     if let Some(r) = fs.raster_glyph(key.font, key.glyph, size) {
@@ -91,15 +108,12 @@ fn render_glyph(key: GlyphKey, size: f32) -> CachedGlyph {
         return CachedGlyph::Empty;
     }
     let dx = key.sub as f32 / SUBPIXEL as f32;
-    let mut path = outline_to_path(&outline.cmds, dx, 0.0);
-    if key.italic {
-        path = path.skew_x(0.2, 0.0);
-    }
+    let path = glyph_path(&outline.cmds, dx, key.italic);
     let big = (-4096, -4096, 4096, 4096);
     let Some(mut m) = rasterize(&path, big) else { return CachedGlyph::Empty };
     if key.bold {
         // Synthetic bold: smear the glyph horizontally.
-        let shift = (size / 28.0).clamp(0.5, 3.0);
+        let shift = bold_shift(size);
         let p2 = path.transform(1.0, 1.0, shift, 0.0);
         if let Some(m2) = rasterize(&p2, big) {
             let x0 = m.x.min(m2.x);
@@ -122,6 +136,20 @@ fn render_glyph(key: GlyphKey, size: f32) -> CachedGlyph {
         *v = lut[*v as usize];
     }
     CachedGlyph::Mask(m)
+}
+
+/// The rendered glyph, from the cache if it is there.
+fn cached(key: GlyphKey, size: f32) -> Arc<CachedGlyph> {
+    if let Some(c) = cache().map.get(&key) {
+        return c.clone();
+    }
+    let r = Arc::new(render_glyph(key, size));
+    let mut c = cache();
+    if c.map.len() > 20_000 {
+        c.map.clear();
+    }
+    c.map.insert(key, r.clone());
+    r
 }
 
 /// A glyph positioned in device pixels (pen position on the baseline).
@@ -151,22 +179,7 @@ pub fn draw_glyphs<C: Canvas + ?Sized>(
         let xf = g.x.floor();
         let sub = ((g.x - xf) * SUBPIXEL as f32).floor() as u8 % SUBPIXEL as u8;
         let key = GlyphKey { font: g.font, glyph: g.id, size: size_q, sub, bold, italic };
-        let cached = {
-            let c = cache();
-            c.map.get(&key).cloned()
-        };
-        let cached = match cached {
-            Some(c) => c,
-            None => {
-                let r = Arc::new(render_glyph(key, size));
-                let mut c = cache();
-                if c.map.len() > 20_000 {
-                    c.map.clear();
-                }
-                c.map.insert(key, r.clone());
-                r
-            }
-        };
+        let cached = cached(key, size);
         let by = g.y.round();
         match &*cached {
             CachedGlyph::Mask(m) => {
@@ -176,6 +189,45 @@ pub fn draw_glyphs<C: Canvas + ?Sized>(
                 canvas.draw_image(img, Rect::new(g.x + x, g.y + y, *w, *h), color.a as f32 / 255.0, true);
             }
             CachedGlyph::Empty => {}
+        }
+    }
+}
+
+/// Draw a run of glyphs on a plane that isn't seen upright: by their outlines, as each is seen.
+pub fn draw_glyphs_on<C: Canvas + ?Sized>(canvas: &mut C, run: &GlyphRun, plane: &Plane) {
+    let GlyphRun { size, color, bold, italic, .. } = *run;
+    if color.a == 0 || size <= 0.0 || size > 2000.0 {
+        return;
+    }
+    let view = canvas.visible();
+    let clip = (view.x as i32, view.y as i32, view.right().ceil() as i32, view.bottom().ceil() as i32);
+    for &(font, id, x, y) in &run.glyphs {
+        // (No glyph reaches farther than this.)
+        let around = Rect::new(x - size * 2.0, y - size * 2.0, size * 5.0, size * 4.0);
+        if !plane.map_rect(&around).is_some_and(|r| r.intersects(&view)) {
+            continue;
+        }
+        let at = plane.after(&Plane::translate(x.into(), y.into()));
+        let mut fs = FontSystem::lock();
+        if fs.raster_glyph(font, id, size).is_some() {
+            drop(fs);
+            let key = GlyphKey { font, glyph: id, size: (size * 8.0).round() as u32, sub: 0, bold, italic };
+            if let CachedGlyph::Bitmap { img, x, y, w, h } = &*cached(key, size) {
+                canvas.draw_image_on(img, Rect::new(*x, *y, *w, *h), f32::from(color.a) / 255.0, true, &at);
+            }
+            continue;
+        }
+        let Some(outline) = fs.outline(font, id, size) else { continue };
+        drop(fs);
+        let mut path = glyph_path(&outline.cmds, 0.0, italic);
+        if bold {
+            let wider = path.transform(1.0, 1.0, bold_shift(size), 0.0);
+            path.cmds.extend(wider.cmds);
+        }
+        if let Some(mut m) = rasterize(&at.map_path(&path), clip) {
+            let lut = gamma_lut();
+            m.data.iter_mut().for_each(|v| *v = lut[*v as usize]);
+            canvas.fill_mask(&m, 0, 0, color);
         }
     }
 }

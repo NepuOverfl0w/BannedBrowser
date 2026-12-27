@@ -179,6 +179,25 @@ shadow-host and slot scopes instead of globally sorting the flat tree. bb-dom's
 runner's Tab), with an open popover's scope placed right after its invoker; which areas are
 rendered and not inert is the caller's to say.
 
+Layout knows nothing of transforms: each box keeps the coordinates that it was laid out with. What
+is transformed is worked out afterwards. bb-css's `transform` module parses the properties (and
+gives their specified values, for the cascade, the CSSOM and `CSS.supports()` alike) and its `matrix`
+module calculates; bb-style's `transform` holds the computed values and mixes them in animations;
+`LayoutTree::find_transforms` makes a matrix for each transformed box from its size. bb-layout's
+`place` module then says where a box is: a `Place` is how far the box was moved (by relative
+positions, scrolling and translations, which need no more than that) and, inside of anything turned,
+scaled or in perspective, the *space* that this is in: its matrix in the 3D rendering context, and
+the `Plane` on which it is seen in the page. Painting, hit testing, find in page, focus rings and the
+geometry that scripts ask for all go through it. `Place::local` is the way back, from a point of the
+page to one of the box.
+
+In a display list, `Item::PushTransform` says on which plane (3×3 matrix) of the page what follows is
+until `PopTransform`. bb-paint's `Tilted` canvas draws on such a plane by mapping the outlines of
+shapes, and sampling images and gradients backwards, so that it all stays sharp; planes that are only
+scaled and moved go the usual way. A frame's page is painted with its own list on the plane it is on.
+The parts of a 3D rendering context are painted the farthest first (`Painter::paint_in_depth`), and
+hits go to the nearest.
+
 ## Realms, scripts and Blob URLs
 
 Discarding a frame stops its event loop but detaches, rather than forcibly drops,

@@ -1,0 +1,12 @@
+<!doctype html>
+<title>What is halfway to the eye is twice as large</title>
+<link rel="match" href="transform-perspective-ref.html">
+<style>
+  body { margin: 0 }
+  .view { position: absolute; top: 50px; width: 100px; height: 100px }
+  .view > div { width: 100px; height: 100px; background: blue }
+  .view > div > div { width: 50px; height: 50px; background: green }
+</style>
+<div class="view" style="left: 100px; perspective: 200px"><div style="transform: translateZ(100px)"><div></div></div></div>
+<div class="view" style="left: 300px; perspective: 200px; perspective-origin: 0 0"><div style="transform: translateZ(100px)"><div></div></div></div>
+<div class="view" style="left: 550px"><div style="transform: perspective(200px) translateZ(-200px)"><div></div></div></div>

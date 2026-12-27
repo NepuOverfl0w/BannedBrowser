@@ -8,7 +8,7 @@
 use crate::{fetch_document, Page, PageConfig};
 use bb_dom::{Document, NodeId};
 use bb_net::Client;
-use bb_paint::{Color, DisplayList, Item, Rect};
+use bb_paint::{Color, DisplayList, Item, Plane, Rect};
 use bb_url::Url;
 use bb_webapi::sandbox;
 use std::rc::Rc;
@@ -24,8 +24,10 @@ pub struct ChildFrame {
     pub node: NodeId,
     /// The `name` attribute (target for links).
     pub name: String,
-    /// Content rect in the parent's page coordinates (CSS px).
+    /// Content rect in the parent's page coordinates (CSS px), or on `plane`.
     pub rect: Rect,
+    /// Where what it is on is seen in the parent's page, if that is transformed.
+    pub plane: Option<Plane>,
     pub page: Box<Page>,
     /// The frame's window in the scripted page's Window (None for frames loaded without
     /// one: pages without scripts, or past the Window's frame limits).
@@ -41,6 +43,42 @@ impl ChildFrame {
         let to = self.page.take_scroll();
         self.scroll_y = to.unwrap_or(self.scroll_y);
         to.is_some()
+    }
+
+    /// Where its page is seen in the parent's.
+    fn page_plane(&self) -> Plane {
+        let (x, y) = (self.rect.x, self.rect.y - self.scroll_y);
+        self.plane.unwrap_or(Plane::IDENTITY).after(&Plane::translate(x.into(), y.into()))
+    }
+
+    /// The rectangle in the parent's page around `r`, which is in this one.
+    pub(crate) fn outward(&self, r: Rect) -> Rect {
+        match self.plane {
+            Some(_) => self.page_plane().map_rect(&r).unwrap_or_default(),
+            None => r.translate(self.rect.x, self.rect.y - self.scroll_y),
+        }
+    }
+
+    /// The point of its page that is at (x, y) in the parent's.
+    pub(crate) fn inward(&self, x: f32, y: f32) -> (f32, f32) {
+        if self.plane.is_none() {
+            return (x - self.rect.x, y - self.rect.y + self.scroll_y);
+        }
+        self.page_plane().inverse().and_then(|p| p.map(x, y)).map_or((0.0, 0.0), |p| (p.x, p.y))
+    }
+
+    /// The rectangle around it in the parent's page.
+    pub(crate) fn bounds(&self) -> Rect {
+        self.plane.map_or(self.rect, |p| p.map_rect(&self.rect).unwrap_or_default())
+    }
+
+    /// Whether it is at (x, y) in the parent's page.
+    fn covers(&self, x: f32, y: f32) -> bool {
+        let at = match self.plane {
+            Some(p) => p.inverse().and_then(|p| p.map(x, y)),
+            None => Some(bb_paint::Point::new(x, y)),
+        };
+        at.is_some_and(|p| self.rect.contains(p.x, p.y))
     }
 }
 
@@ -255,16 +293,24 @@ fn lay_set(doc: &Document, set: NodeId, r: Rect, border: f32, on: bool, dl: &mut
 // ---------------------------------------------------------------------------
 // Page integration
 
-/// Top-level sub-document rects in a display list (nested lists excluded).
-pub(crate) fn subdocuments(dl: &DisplayList, scroll_y: f32) -> Vec<(NodeId, Rect)> {
+/// Top-level sub-document rects in a display list (nested lists excluded), and the planes they are
+/// on.
+pub(crate) fn subdocuments(dl: &DisplayList, scroll_y: f32) -> Vec<(NodeId, Rect, Option<Plane>)> {
     let (mut out, mut fixed) = (Vec::new(), 0usize);
+    let mut planes = Vec::new();
     for item in &dl.items {
         match item {
             Item::PushFixed => fixed += 1,
             Item::PopFixed => fixed = fixed.saturating_sub(1),
+            Item::PushTransform(p) => planes.push(*p),
+            Item::PopTransform => {
+                planes.pop();
+            }
             Item::SubDocument { rect, id } => {
-                let rect = if fixed > 0 { rect.translate(0.0, scroll_y) } else { *rect };
-                out.push((NodeId(*id), rect));
+                let down = if fixed > 0 { scroll_y } else { 0.0 };
+                let plane = planes.last().map(|p| Plane::translate(0.0, down.into()).after(p));
+                let rect = if plane.is_some() { *rect } else { rect.translate(0.0, down) };
+                out.push((NodeId(*id), rect, plane));
             }
             _ => {}
         }
@@ -327,16 +373,16 @@ impl Page {
             }
         }
         f.page.set_scroll_offset(0.0, f.scroll_y);
-        self.focus_scroll =
-            Some(Rect::new(f.rect.x + r.x, f.rect.y + r.y - f.scroll_y, r.w, r.h.min(f.rect.h)));
+        self.focus_scroll = Some(f.outward(Rect { h: r.h.min(f.rect.h), ..r }));
     }
 
     /// Update frame rects after a relayout (resizing child viewports).
     pub(crate) fn sync_frames(&mut self) {
         let subs = subdocuments(&self.display_list, self.scroll_y);
         for f in &mut self.frames {
-            let rect = subs.iter().find(|(n, _)| *n == f.node).map(|(_, r)| *r).unwrap_or_default();
-            f.rect = rect;
+            let sub = subs.iter().find(|(n, ..)| *n == f.node);
+            let (rect, plane) = sub.map(|(_, r, p)| (*r, *p)).unwrap_or_default();
+            (f.rect, f.plane) = (rect, plane);
             if rect.w >= 1.0 && rect.h >= 1.0 {
                 f.page.set_viewport(rect.w, rect.h);
                 f.follow_scroll();
@@ -364,7 +410,7 @@ impl Page {
         let subs = subdocuments(&self.display_list, self.scroll_y);
         // A scripted page's frames show its Window's frame windows.
         if let Some(ph) = self.page_host() {
-            for &(node, rect) in &subs {
+            for &(node, rect, plane) in &subs {
                 if self.frames.iter().any(|f| f.node == node) || self.frames.len() >= MAX_FRAMES {
                     continue;
                 }
@@ -387,6 +433,7 @@ impl Page {
                     node,
                     name,
                     rect,
+                    plane,
                     page: Box::new(page),
                     host: Some(ch),
                     scroll_y: 0.0,
@@ -398,8 +445,8 @@ impl Page {
             Url(Url),
             Doc(String),
         }
-        let mut todo: Vec<(NodeId, Rect, Src)> = Vec::new();
-        for (node, rect) in subs {
+        let mut todo: Vec<(NodeId, (Rect, Option<Plane>), Src)> = Vec::new();
+        for (node, rect, plane) in subs {
             if self.frames.iter().any(|f| f.node == node) || self.frames.len() + todo.len() >= MAX_FRAMES {
                 continue;
             }
@@ -415,7 +462,7 @@ impl Page {
                     None => Src::Doc(String::new()),
                 }
             };
-            todo.push((node, rect, src));
+            todo.push((node, (rect, plane), src));
         }
         if todo.is_empty() {
             return;
@@ -442,7 +489,7 @@ impl Page {
             handles.into_iter().map(|h| h.and_then(|h| h.join().ok())).collect()
         });
         let own_sandbox = self.sandbox();
-        for ((node, rect, src), f) in todo.into_iter().zip(fetched) {
+        for ((node, (rect, plane), src), f) in todo.into_iter().zip(fetched) {
             let px = |n: &str| {
                 self.doc.attr(node, n).and_then(|v| v.trim().trim_end_matches("px").parse::<f32>().ok())
             };
@@ -495,6 +542,7 @@ impl Page {
                 node,
                 name,
                 rect,
+                plane,
                 page: Box::new(page),
                 host: None,
                 scroll_y: 0.0,
@@ -575,9 +623,7 @@ impl Page {
 
     /// The child frame under a page point, with the point in the child's page coordinates.
     pub(crate) fn frame_at(&self, x: f32, y: f32) -> Option<(usize, f32, f32)> {
-        let inside = |f: &ChildFrame| {
-            x >= f.rect.x && y >= f.rect.y && x < f.rect.x + f.rect.w && y < f.rect.y + f.rect.h
-        };
+        let inside = |f: &ChildFrame| f.covers(x, y);
         let idx = if self.frameset.is_some() {
             self.frames.iter().rposition(inside)?
         } else {
@@ -585,8 +631,8 @@ impl Page {
             let hit = bb_layout::hit_test(&self.layout, &self.doc, x, y).node?;
             self.frames.iter().position(|f| f.node == hit && inside(f))?
         };
-        let f = &self.frames[idx];
-        Some((idx, x - f.rect.x, y - f.rect.y + f.scroll_y))
+        let (x, y) = self.frames[idx].inward(x, y);
+        Some((idx, x, y))
     }
 
     /// The image (`<img src>`) at a page point, descending into frames.
@@ -607,7 +653,7 @@ impl Page {
 
     /// Rects (page coordinates) of the top-level child frames.
     pub fn frame_rects(&self) -> Vec<Rect> {
-        self.frames.iter().map(|f| f.rect).filter(|r| r.w > 0.0 && r.h > 0.0).collect()
+        self.frames.iter().map(ChildFrame::bounds).filter(|r| r.w > 0.0 && r.h > 0.0).collect()
     }
 
     /// The link at a page point, descending into frames.
@@ -874,65 +920,45 @@ impl Page {
     }
 
     /// Paint this page (and its frames, recursively), scrolled down by `scroll_y`, onto `c`, with
-    /// the point `origin` of its viewport in the corner.
-    pub(crate) fn paint_into(
-        &self,
-        c: &mut bb_paint::SoftwareCanvas,
-        origin: (f32, f32),
-        scroll_y: f32,
-        scale: f32,
-    ) {
-        use bb_paint::Canvas;
-        self.paint_document(c, origin, scroll_y, scale);
-        let scroll = (origin.0, origin.1 + scroll_y);
+    /// its viewport seen there as in `view`.
+    pub(crate) fn paint_into(&self, c: &mut bb_paint::SoftwareCanvas, view: &Plane, scroll_y: f32) {
+        self.paint_document(c, view, scroll_y);
         // Find-in-page highlights over the text (active match in the glitch cyan).
+        let mut marks = DisplayList::default();
         for (i, m) in self.find_matches.iter().enumerate() {
-            let col = if Some(i) == self.find_active {
+            let color = if Some(i) == self.find_active {
                 Color::rgba(0x3D, 0xF2, 0xE0, 0x90)
             } else {
                 Color::rgba(0x7C, 0x5C, 0xFF, 0x55)
             };
-            // (What clips the text clips its highlight.)
-            let seen = |r: &Rect| match self.find_boxes.get(i) {
-                Some(&id) => self.layout.visible_part(id, *r),
-                None => Some(*r),
-            };
-            for r in m.iter().filter_map(seen) {
-                let d =
-                    Rect::new((r.x - scroll.0) * scale, (r.y - scroll.1) * scale, r.w * scale, r.h * scale);
-                if d.bottom() >= 0.0 && d.y <= c.height() as f32 {
-                    c.fill_rect(Rect::new(d.x.round(), d.y.round(), d.w.round().max(1.0), d.h.round()), col);
-                }
+            for &(id, r) in m {
+                // (What clips the text clips its highlight.)
+                bb_layout::paint::paint_with(&self.layout, &mut marks, id, false, |(x, y)| {
+                    vec![Item::Rect { rect: r.translate(x, y), color }]
+                });
             }
         }
+        bb_paint::render_with(&marks, c, view, (0.0, scroll_y), &mut |_, _| {});
     }
 
-    fn paint_document(
-        &self,
-        c: &mut bb_paint::SoftwareCanvas,
-        origin: (f32, f32),
-        scroll_y: f32,
-        scale: f32,
-    ) {
-        use bb_paint::Canvas;
-        bb_paint::render_with(&self.display_list, c, origin, (0.0, scroll_y), scale, &mut |canvas, p| {
+    fn paint_document(&self, c: &mut bb_paint::SoftwareCanvas, view: &Plane, scroll_y: f32) {
+        bb_paint::render_with(&self.display_list, c, view, (0.0, scroll_y), &mut |canvas, p| {
             let Some(f) = self.frames.iter().find(|f| f.node.0 == p.id) else { return };
-            canvas.fill_rect(p.device_rect, f.page.display_list.background);
-            f.page.paint_into(canvas, p.origin, f.scroll_y, p.scale);
+            let port = Rect::new(0.0, 0.0, f.rect.w, f.rect.h);
+            let color = f.page.display_list.background;
+            bb_paint::draw(&[Item::Rect { rect: port, color }], canvas, &p.view);
+            f.page.paint_into(canvas, &p.view, f.scroll_y);
             // A thin scroll indicator for frames with overflowing content.
             let ch = f.page.content_height();
-            if f.scrolling && ch > f.rect.h + 0.5 && f.rect.h > 0.0 {
-                let r = p.device_rect;
-                let w = 4.0 * p.scale;
-                let th = (r.h * f.rect.h / ch).max(16.0 * p.scale).min(r.h);
-                let max = (ch - f.rect.h).max(1.0);
-                let ty = r.y + (r.h - th) * (f.scroll_y / max).clamp(0.0, 1.0);
-                let thumb = Rect::new(r.x + r.w - w - 2.0 * p.scale, ty, w, th);
+            if f.scrolling && ch > port.h + 0.5 && port.h > 0.0 {
+                let w = 4.0;
+                let th = (port.h * port.h / ch).max(16.0).min(port.h);
+                let max = (ch - port.h).max(1.0);
+                let ty = (port.h - th) * (f.scroll_y / max).clamp(0.0, 1.0);
+                let rect = Rect::new(port.w - w - 2.0, ty, w, th);
+                let paint = bb_paint::Paint::Solid(Color::rgba(0, 0, 0, 0x60));
                 let radii = bb_paint::Radii::uniform(w / 2.0);
-                canvas.fill_path(
-                    &bb_paint::Path::rounded_rect(thumb, radii),
-                    &bb_paint::Paint::Solid(Color::rgba(0, 0, 0, 0x60)),
-                );
+                bb_paint::draw(&[Item::RoundedRect { rect, radii, paint }], canvas, &p.view);
             }
         });
     }

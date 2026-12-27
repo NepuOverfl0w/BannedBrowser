@@ -7,8 +7,9 @@ pub mod computed;
 pub mod hints;
 pub mod motion;
 pub mod properties;
+pub mod transform;
 
-pub use animate::{interpolates, transition_values, with_declaration, with_effects};
+pub use animate::{computed_transform, interpolates, transition_values, with_declaration, with_effects};
 pub use cascade::{DomElement, FontFaceRule, Origin, PseudoKind, Sheet, StyleEnv, StyleMap, Stylist};
 pub use computed::*;
 

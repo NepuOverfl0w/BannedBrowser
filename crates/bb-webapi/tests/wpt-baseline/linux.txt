@@ -81,14 +81,11 @@ content-security-policy/nonce-hiding/svgscript-nonces-hidden.html	Document-writt
 content-security-policy/sandbox/autoplay-disabled-by-csp.html	*
 content-security-policy/sandbox/autoplay-disabled-by-csp.html	csp-derived sandboxing flags prevent autoplay.
 content-security-policy/sandbox/iframe-self-blocks-cross-origin.sub.html	Expecting logs: ["PASS same-origin script allowed in sandboxed iframe", "PASS cross-origin script blocked in sandboxed iframe"]
-css/css-animations/CSSAnimation-canceling.tentative.html	Animated style is cleared after canceling a filling CSS animation
-css/css-animations/CSSAnimation-canceling.tentative.html	Animated style is cleared after canceling a running CSS animation
 css/css-animations/CSSAnimation-canceling.tentative.html	Setting display:none on an ancestor element cancels animations on descendants
 css/css-animations/CSSAnimation-effect.tentative.html	Replacing the effect of a CSSAnimation causes subsequent changes to corresponding animation-* properties to be ignored
 css/css-animations/KeyframeEffect-getKeyframes-non-css-animation.html	KeyframeEffect.getKeyframes() does not synthesize empty keyframes when target has no computed style
 css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected frames for an animation with multiple keyframes for the same time and with different easing functions and composite operations
 css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected values for animation with drop-shadow of filter property
-css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected values for animations with CSS variables as keyframe values
 css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected values for animations with a CSS variable which is overriden by the value in keyframe
 css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected values for animations with background-size properties and missing keyframes
 css/css-animations/KeyframeEffect-getKeyframes.tentative.html	KeyframeEffect.getKeyframes() returns expected values for animations with filter properties and missing keyframes
@@ -113,11 +110,8 @@ css/css-animations/animation-composition.html	animation-composition: add of prop
 css/css-animations/animation-composition.html	animation-composition: replace of property filter
 css/css-animations/animation-css-variable-dependent-property.html	Dependent property updates correctly
 css/css-animations/animation-important-001.html	*
-css/css-animations/animation-play-state-005.tentative.html	CSS animation should not restart after resetting its animation-play-state
 css/css-animations/dialog-backdrop-animation.html	CSS Animations on a <dialog> ::backdrop are canceled and restarted as the dialog is hidden and shown
 css/css-animations/display-none-to-display-block-while-running.tentative.html	An animation returning display to block displays the element while it is still running
-css/css-animations/missing-values-first-keyframe.html	Missing property values in the first keyframe are correctly interpolated from a neutral keyframe value
-css/css-animations/missing-values-last-keyframe.html	Missing property values in the last keyframe are correctly interpolated from a neutral keyframe value
 css/css-animations/parsing/animation-delay-computed.html	Property animation-delay value 'calc(10s + (sign(2cqw - 10px) * 5s))'
 css/css-animations/parsing/animation-duration-computed.html	Property animation-duration value 'calc(10s + (sign(2cqw - 10px) * 5s))'
 css/css-animations/parsing/animation-duration-computed.html	Resolved value of animation-duration:auto with animation-timeline:--t
@@ -467,7 +461,139 @@ css/css-animations/text-decoration-inset-auto.html	Web Animations: property <tex
 css/css-animations/text-decoration-inset-auto.html	Web Animations: property <text-decoration-inset> from [auto] to [auto] at (1) should be [auto]
 css/css-animations/text-decoration-inset-auto.html	Web Animations: property <text-decoration-inset> from [auto] to [auto] at (1.5) should be [auto]
 css/css-animations/text-decoration-inset-auto.html	`auto` computes to a length when interpolating with length values
-css/css-animations/transition-ready-time-offscreen.html	Transitions start at the same time regardless of on-screen status
+css/css-transforms/3d-point-mapping-deep.html	Point mapping through deeply nested 3D transforms, hittesting box8
+css/css-transforms/3d-point-mapping-origins.html	Point mapping through 3D transforms with origins, hittesting top-right-blue)
+css/css-transforms/animation/rotate-composition.html	Compositing CSS Animations: property <rotate> underlying [1 0 0 0deg] from add [1 1 0 90deg] to replace [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-composition.html	Compositing Web Animations: property <rotate> underlying [1 0 0 0deg] from add [1 1 0 90deg] to replace [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Animations: property <rotate> from [1 1 0 90deg] to [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Animations: property <rotate> from [45deg] to [-1 1 0 60deg] at (2) should be [-0.637897 0.637897 -0.431479 124.975deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Transitions with transition: all: property <rotate> from [1 1 0 90deg] to [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Transitions with transition: all: property <rotate> from [45deg] to [-1 1 0 60deg] at (2) should be [-0.637897 0.637897 -0.431479 124.975deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Transitions: property <rotate> from [1 1 0 90deg] to [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-interpolation.html	CSS Transitions: property <rotate> from [45deg] to [-1 1 0 60deg] at (2) should be [-0.637897 0.637897 -0.431479 124.975deg]
+css/css-transforms/animation/rotate-interpolation.html	Web Animations: property <rotate> from [1 1 0 90deg] to [0 1 1 135deg] at (-1) should be [0.67 -0.06 -0.74 124.97deg]
+css/css-transforms/animation/rotate-interpolation.html	Web Animations: property <rotate> from [45deg] to [-1 1 0 60deg] at (2) should be [-0.637897 0.637897 -0.431479 124.975deg]
+css/css-transforms/animation/transform-interpolation-001.html	CSS Transitions with transition: all: property <transform> from [skewX(10rad) perspective(400px)] to [skewX(20rad) perspective(500px)] at (0.25) should be [skewX(12.5rad) perspective(421.0526315789474px)]
+css/css-transforms/animation/transform-interpolation-001.html	CSS Transitions with transition: all: property <transform> from [skewX(10rad) perspective(400px)] to [skewX(20rad) perspective(500px)] at (0.75) should be [skewX(17.5rad) perspective(470.5882352941176px)]
+css/css-transforms/animation/transform-interpolation-001.html	CSS Transitions: property <transform> from [skewX(10rad) perspective(400px)] to [skewX(20rad) perspective(500px)] at (0.25) should be [skewX(12.5rad) perspective(421.0526315789474px)]
+css/css-transforms/animation/transform-interpolation-001.html	CSS Transitions: property <transform> from [skewX(10rad) perspective(400px)] to [skewX(20rad) perspective(500px)] at (0.75) should be [skewX(17.5rad) perspective(470.5882352941176px)]
+css/css-transforms/animation/transform-interpolation-004.html	CSS Transitions with transition: all: property <transform> from [skewX(10rad) translateY(70%)] to [skewX(20rad) translateY(90%)] at (0.25) should be [skewX(12.5rad) translateY(75%)]
+css/css-transforms/animation/transform-interpolation-004.html	CSS Transitions: property <transform> from [skewX(10rad) translateY(70%)] to [skewX(20rad) translateY(90%)] at (0.25) should be [skewX(12.5rad) translateY(75%)]
+css/css-transforms/animation/transform-interpolation-005.html	CSS Transitions with transition: all: property <transform> from [matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)] to [matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)] at (0.75) should be [matrix3d(0.6861191524977764, -0.18025672746204927, -0.8710297237546482, 0.6072134247444672, 0.2819931018922366, 0.27778974607679663, -0.6540128246146626, 0.5063632314069845, 0.5509562084361049, -0.3215202993119732, 0.5459062603735321, 2.8697154005492105, -1.3046875, 0.734375, -0.375, 1.6470169329910096)]
+css/css-transforms/animation/transform-interpolation-005.html	CSS Transitions: property <transform> from [matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)] to [matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)] at (0.75) should be [matrix3d(0.6861191524977764, -0.18025672746204927, -0.8710297237546482, 0.6072134247444672, 0.2819931018922366, 0.27778974607679663, -0.6540128246146626, 0.5063632314069845, 0.5509562084361049, -0.3215202993119732, 0.5459062603735321, 2.8697154005492105, -1.3046875, 0.734375, -0.375, 1.6470169329910096)]
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix(2, 0, 0, 2, 10, 30) and matrix(4, 0, 0, 6, 14, 10) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix(2, 0, 0, 2, 10, 30) and matrix(4, 0, 0, 6, 14, 10) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix3d(1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1, 0, 5, 10, 4, 1) and matrix3d(3, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, -11, 2, 2, 1) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix3d(1, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1, 0, 5, 10, 4, 1) and matrix3d(3, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, -11, 2, 2, 1) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix3d(1, 0, 0, 3, 0, 1, 0, 2, 0, 0, 1, 8, 0, 0, 0, 1) and matrix3d(1, 0, 0, 5, 0, 1, 0, 8, 0, 0, 1, 14, 0, 0, 0, 1) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between matrix3d(1, 0, 0, 3, 0, 1, 0, 2, 0, 0, 1, 8, 0, 0, 0, 1) and matrix3d(1, 0, 0, 5, 0, 1, 0, 8, 0, 0, 1, 14, 0, 0, 0, 1) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(10px) and perspective(2.5px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(10px) and perspective(2.5px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(10px) and perspective(none) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(10px) and perspective(none) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(none) and perspective(none) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between perspective(none) and perspective(none) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(0deg) and rotateX(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(0deg) and rotateX(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(0deg) and rotateZ(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(0deg) and rotateZ(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(30deg) and rotate(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotate(30deg) and rotate(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotateX(0deg) and rotateX(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotateX(0deg) and rotateX(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotateZ(30deg) and rotateZ(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between rotateZ(30deg) and rotateZ(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1) and scale(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1) and scale(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 2) and scale(3, 4) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 2) and scale(3, 4) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 2) and scale3d(3, 4, 5) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 2) and scale3d(3, 4, 5) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 3) and scale(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale(1, 3) and scale(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale3d(1, 2, 3) and scale(4, 5) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale3d(1, 2, 3) and scale(4, 5) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale3d(1, 2, 3) and scale3d(4, 5, 6) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scale3d(1, 2, 3) and scale3d(4, 5, 6) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(1) and scaleX(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(1) and scaleX(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(2) and scaleY(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(2) and scaleY(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(2) and scaleY(3) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleX(2) and scaleY(3) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleY(1) and scaleY(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleY(1) and scaleY(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleZ(1) and scale(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleZ(1) and scale(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleZ(1) and scaleZ(2) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between scaleZ(1) and scaleZ(2) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skew(0deg, 0deg) and skew(60deg, 60deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skew(0deg, 0deg) and skew(60deg, 60deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skew(45deg, 0deg) and skew(0deg, 45deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skew(45deg, 0deg) and skew(0deg, 45deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(180deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(180deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(60deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(60deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(90deg) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between skewX(0deg) and skewX(90deg) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(0%) and translate(50%) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(0%) and translate(50%) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(0%, 50%) and translate(50%, 100%) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(0%, 50%) and translate(50%, 100%) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50%) and translate(100%, 50%) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50%) and translate(100%, 50%) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50px, -50px) and translate(100px, 50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50px, -50px) and translate(100px, 50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50px, 0px) and translate(100px, 0px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate(50px, 0px) and translate(100px, 0px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate3d(0,0,-50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translate3d(0,0,-50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(0%) and translateX(50%) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(0%) and translateX(50%) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(0px) and translateX(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(0px) and translateX(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(50px) and translateY(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(50px) and translateY(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateX(50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateY(0%) and translateX(50%) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateY(0%) and translateX(50%) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateZ(-50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateZ(-50px) and translateZ(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateZ(50px) and translateX(50px) gives the correct computed value halfway according to computedStyleMap with zoom active.
+css/css-transforms/animation/transform-interpolation-computed-value.html	Interpolation between translateZ(50px) and translateX(50px) gives the correct computed value halfway according to computedStyleMap.
+css/css-transforms/parsing/perspective-computed.html	Property perspective value 'calc(10px + (5px * sign(20cqw - 10px)))'
+css/css-transforms/parsing/perspective-valid.html	e.style['perspective'] = "calc(10px + (5px * sign(2cqw - 10px)))" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleX(7)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleX(720%)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleY(-8)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleY(-85%)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleZ(25%)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "scaleZ(4)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "skewX(0)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "skewX(90deg)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "skewY(-90deg)" should set the property value
+css/css-transforms/parsing/transform-valid.html	e.style['transform'] = "skewY(0)" should set the property value
+css/css-transforms/parsing/webkit-perspective-valid.tentative.html	e.style['-webkit-perspective'] = "1000" should set the property value
+css/css-transforms/parsing/webkit-perspective-valid.tentative.html	e.style['-webkit-perspective'] = "25" should set the property value
+css/css-transforms/parsing/webkit-transform-valid.tentative.html	e.style['-webkit-transform'] = "perspective(1000)" should set the property value
+css/css-transforms/parsing/webkit-transform-valid.tentative.html	e.style['-webkit-transform'] = "perspective(25)" should set the property value
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to backdrop-filter
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to clip CSS
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to clip-path
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to filter
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to isolation
+css/css-transforms/preserve-3d-flat-grouping-properties.html	Preserve-3d element flattened due to mask
+css/css-transforms/preserve3d-backface-hit-test-2.html	Hit test back face hidden preserve3d, hittesting
+css/css-transforms/transform-origin-014.html	Percentage 'transform-origin' with 'fill-box' transform-box
+css/css-transforms/transform-origin-014.html	Percentage 'transform-origin' with 'view-box' transform-box
+css/css-transforms/transform-origin-014.html	Percentage 'transform-origin' with 'view-box' transform-box in nested <svg> with 'viewBox'
+css/css-transforms/transform-origin-014.html	Percentage 'transform-origin' with 'view-box' transform-box in nested <svg> without 'viewBox'
+css/css-transforms/transform-percent-009.html	Percentage 'translate(...)' with 'fill-box' transform-box
+css/css-transforms/transform-percent-009.html	Percentage 'translate(...)' with 'view-box' transform-box
+css/css-transforms/transform-percent-009.html	Percentage 'translate(...)' with 'view-box' transform-box in nested <svg> with 'viewBox'
+css/css-transforms/transform-percent-009.html	Percentage 'translate(...)' with 'view-box' transform-box in nested <svg> without 'viewBox'
 css/css-transitions/CSSTransition-canceling.tentative.html	Setting display:none cancels transitions on a child element
 css/css-transitions/after-change-style-inherited-try-fallback.html	Position fallback correctly applied to after-change style
 css/css-transitions/after-change-style-inherited.html	@container rules apply to after-change style
@@ -494,7 +620,6 @@ css/css-transitions/animations/animate-with-color-mix.html	Transition from color
 css/css-transitions/animations/animate-with-color-mix.html	Transition from legacy rgb to color-mix
 css/css-transitions/animations/animate-with-color-mix.html	Transition from legacy rgba to color-mix with transparency
 css/css-transitions/animations/animate-with-color-mix.html	Transition from srgb to color-mix
-css/css-transitions/animations/move-after-transition.html	Move after transition.
 css/css-transitions/animations/text-shadow-composition.html	Compositing CSS Animations: property <text-shadow> underlying [rgb(10, 20, 30) 1px 2px 3px, rgb(20, 40, 60) 2px 4px 6px, rgb(40, 80, 120) 4px 8px 12px] from add [rgb(100, 100, 100) 10px 20px 30px, rgb(200, 200, 200) 20px 40px 60px] to replace [rgb(200, 200, 200) 20px 40px 60px] at (-0.3) should be [rgb(0, 0, 0) -4.7px -9.4px 0px, rgb(26, 52, 78) 2.6px 5.2px 7.8px, rgb(52, 104, 156) 5.2px 10.4px 15.6px, rgb(130, 130, 130) 13px 26px 39px, rgb(255, 255, 255) 26px 52px 78px]
 css/css-transitions/animations/text-shadow-composition.html	Compositing CSS Animations: property <text-shadow> underlying [rgb(10, 20, 30) 1px 2px 3px, rgb(20, 40, 60) 2px 4px 6px, rgb(40, 80, 120) 4px 8px 12px] from add [rgb(100, 100, 100) 10px 20px 30px, rgb(200, 200, 200) 20px 40px 60px] to replace [rgb(200, 200, 200) 20px 40px 60px] at (0) should be [rgb(10, 20, 30) 1px 2px 3px, rgb(20, 40, 60) 2px 4px 6px, rgb(40, 80, 120) 4px 8px 12px, rgb(100, 100, 100) 10px 20px 30px, rgb(200, 200, 200) 20px 40px 60px]
 css/css-transitions/animations/text-shadow-composition.html	Compositing CSS Animations: property <text-shadow> underlying [rgb(10, 20, 30) 1px 2px 3px, rgb(20, 40, 60) 2px 4px 6px, rgb(40, 80, 120) 4px 8px 12px] from add [rgb(100, 100, 100) 10px 20px 30px, rgb(200, 200, 200) 20px 40px 60px] to replace [rgb(200, 200, 200) 20px 40px 60px] at (0.5) should be [rgb(105, 110, 115) 10.5px 21px 31.5px, rgba(20, 40, 60, 0.5) 1px 2px 3px, rgba(40, 80, 120, 0.5) 2px 4px 6px, rgba(100, 100, 100, 0.5) 5px 10px 15px, rgba(200, 200, 200, 0.5) 10px 20px 30px]
@@ -788,8 +913,6 @@ css/css-transitions/animations/vertical-align-interpolation.html	Web Animations:
 css/css-transitions/animations/vertical-align-interpolation.html	Web Animations: property <vertical-align> from [unset] to [100px] at (0.3) should be [30px]
 css/css-transitions/animations/vertical-align-interpolation.html	Web Animations: property <vertical-align> from [unset] to [100px] at (0.6) should be [60px]
 css/css-transitions/animations/vertical-align-interpolation.html	Web Animations: property <vertical-align> from [unset] to [100px] at (1.5) should be [150px]
-css/css-transitions/animations/z-index-interpolation.html	CSS Transitions with transition: all: property <z-index> from neutral to [5] at (1.5) should be [9]
-css/css-transitions/animations/z-index-interpolation.html	CSS Transitions: property <z-index> from neutral to [5] at (1.5) should be [9]
 css/css-transitions/display-none-transition-finished.html	Closing dialog allow-discrete transitions finish cleanly without canceling
 css/css-transitions/display-none-transition-finished.html	Hiding popover allow-discrete transitions finish cleanly without canceling
 css/css-transitions/display-none-transition-finished.html	Light-dismissing popover via pointer click finishes allow-discrete transitions without canceling
@@ -945,10 +1068,6 @@ css/css-transitions/properties-value-003.html	position position(relative to abso
 css/css-transitions/properties-value-003.html	position position(relative to absolute) / values
 css/css-transitions/properties-value-003.html	position position(static to absolute) / events
 css/css-transitions/properties-value-003.html	position position(static to absolute) / values
-css/css-transitions/properties-value-003.html	transform transform(rotate) / events
-css/css-transitions/properties-value-003.html	transform transform(rotate) / values
-css/css-transitions/properties-value-003.html	transform-origin horizontal(keyword) / events
-css/css-transitions/properties-value-003.html	transform-origin horizontal(keyword) / values
 css/css-transitions/properties-value-implicit-001.html	outline-offset length-em(em) / events
 css/css-transitions/properties-value-implicit-001.html	outline-offset length-em(em) / values
 css/css-transitions/properties-value-implicit-001.html	text-decoration-inset length-em(em) / events
@@ -1339,7 +1458,6 @@ css/css-transitions/properties-value-inherit-003.html	top length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	vertical-align length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	width length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	word-spacing length-em(em) / events
-css/css-transitions/retargetted-transition-with-box-sizing.html	Retargeting transitions on box size relative transitions should work.
 css/css-transitions/starting-style-name-defining-rules.html	@keyframes and @layer in @starting-style apply
 css/css-transitions/starting-style-name-defining-rules.html	Load @font-face from @starting-style rule
 css/css-transitions/starting-style-revert-layer-cascade.html	Chained revert-layer inside @starting-style rolls back through layers to an @starting-style declaration
@@ -1349,7 +1467,6 @@ css/css-transitions/starting-style-size-container.html	Triggered transition from
 css/css-transitions/transition-behavior.html	transition-behavior:allow-discrete should animate for values fallback to discrete animations.
 css/css-transitions/transition-behavior.html	transition-behavior:normal should cancel the running transitions whose animation values are not interpolatable
 css/css-transitions/ua-important-001.tentative.html	Transitions can't override UA !important declarations on <marquee>
-css/css-transitions/ua-important-002.tentative.html	Transitions can't override UA !important declarations on fullscreen elements
 css/cssom-view/DOMRectList.html	Range getClientRects()
 css/cssom-view/Element-currentCSSZoom.html	Element.currentCSSZoom basic test
 css/cssom-view/Element-currentCSSZoom.html	Element.currentCSSZoom reacts to style changes
@@ -7654,14 +7771,12 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xml	<?xml-stylesheet?> (CSS)
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
-html/semantics/disabled-elements/disabled-checkbox-click.html	Disabled checkbox does not change state when clicked
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled my-control.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking disabled my-control.
 html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking child of disabled my-control.
-html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing click events when clicking disabled my-control.
 html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch.tentative.html	Testing mousedown events when clicking child of disabled my-control.
@@ -8602,9 +8717,7 @@ html/semantics/forms/the-input-element/image-width-height.html	width and height 
 html/semantics/forms/the-input-element/image-width-height.html	width attribute only
 html/semantics/forms/the-input-element/input-disabled-fieldset-dynamic.html	input-disabled-fieldset-dynamic
 html/semantics/forms/the-input-element/input-type-checkbox-switch-activation.window.js	A switch keeps its indeterminateness until a click resets it
-html/semantics/forms/the-input-element/input-type-checkbox-switch-activation.window.js	Dragging across a disabled switch does not toggle it
 html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Changing the type during a drag stops the drag
-html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Disabling the switch during a drag stops the drag
 html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Dragging the thumb to the other end and back does not fire a click event
 html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Releasing outside the switch without reaching the other end does not fire a click event
 html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.js	Removing the switch attribute during a drag stops the drag
@@ -11434,8 +11547,6 @@ web-animations/animation-model/animation-types/accumulation-per-property-001.htm
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	align-self: "flex-start" onto "flex-end"
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	appearance: "auto" onto "none"
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	appearance: "none" onto "auto"
-web-animations/animation-model/animation-types/accumulation-per-property-001.html	backface-visibility: "hidden" onto "visible"
-web-animations/animation-model/animation-types/accumulation-per-property-001.html	backface-visibility: "visible" onto "hidden"
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-attachment: "local" onto "fixed"
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-blend-mode: "multiply" onto "screen"
 web-animations/animation-model/animation-types/accumulation-per-property-001.html	background-blend-mode: "screen" onto "multiply"
@@ -11541,8 +11652,6 @@ web-animations/animation-model/animation-types/accumulation-per-property-002.htm
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	outline-offset: length of rem
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	overflow-wrap: "break-word" onto "normal"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	overflow-wrap: "normal" onto "break-word"
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	perspective: length
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	perspective: length of rem
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-content: "end" onto "start"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-content: "start" onto "end"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	place-items: "end" onto "start"
@@ -11555,12 +11664,6 @@ web-animations/animation-model/animation-types/accumulation-per-property-002.htm
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	quotes: ""“" "”" "‘" "’"" onto ""‘" "’" "“" "”""
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	resize: "both" onto "horizontal"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	resize: "horizontal" onto "both"
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate with different rotation axes
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate with underlying transform
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	rotate without rotation axes
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale with one unspecified value
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	scale with two unspecified values
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	scroll-behavior: "auto" onto "smooth"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	scroll-behavior: "smooth" onto "auto"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-decoration-color supports animating as color of rgb() with overflowed  from and to values
@@ -11575,26 +11678,6 @@ web-animations/animation-model/animation-types/accumulation-per-property-002.htm
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	text-wrap: "wrap" onto "nowrap"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	touch-action: "auto" onto "none"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	touch-action: "none" onto "auto"
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: matrix
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: matrix3d
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices (invertible onto non-invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices (non-invertible onto invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in matched transform lists (invertible onto non-invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in matched transform lists (non-invertible onto invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists (invertible onto non-invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists (non-invertible onto invertible)
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: none
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate and translate on rotate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate on rotate and translate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate on translate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: rotate3d
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: scale
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: skew
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: translate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	transform: translate on rotate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	translate
-web-animations/animation-model/animation-types/accumulation-per-property-002.html	translate with transform
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-break: "break-all" onto "keep-all"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-break: "keep-all" onto "break-all"
 web-animations/animation-model/animation-types/accumulation-per-property-002.html	word-spacing: calc
@@ -11612,8 +11695,6 @@ web-animations/animation-model/animation-types/addition-per-property-001.html	al
 web-animations/animation-model/animation-types/addition-per-property-001.html	align-self: "flex-start" onto "flex-end"
 web-animations/animation-model/animation-types/addition-per-property-001.html	appearance: "auto" onto "none"
 web-animations/animation-model/animation-types/addition-per-property-001.html	appearance: "none" onto "auto"
-web-animations/animation-model/animation-types/addition-per-property-001.html	backface-visibility: "hidden" onto "visible"
-web-animations/animation-model/animation-types/addition-per-property-001.html	backface-visibility: "visible" onto "hidden"
 web-animations/animation-model/animation-types/addition-per-property-001.html	background-attachment: "local" onto "fixed"
 web-animations/animation-model/animation-types/addition-per-property-001.html	background-blend-mode: "multiply" onto "screen"
 web-animations/animation-model/animation-types/addition-per-property-001.html	background-blend-mode: "screen" onto "multiply"
@@ -11719,8 +11800,6 @@ web-animations/animation-model/animation-types/addition-per-property-002.html	ou
 web-animations/animation-model/animation-types/addition-per-property-002.html	outline-offset: length of rem
 web-animations/animation-model/animation-types/addition-per-property-002.html	overflow-wrap: "break-word" onto "normal"
 web-animations/animation-model/animation-types/addition-per-property-002.html	overflow-wrap: "normal" onto "break-word"
-web-animations/animation-model/animation-types/addition-per-property-002.html	perspective: length
-web-animations/animation-model/animation-types/addition-per-property-002.html	perspective: length of rem
 web-animations/animation-model/animation-types/addition-per-property-002.html	place-content: "end" onto "start"
 web-animations/animation-model/animation-types/addition-per-property-002.html	place-content: "start" onto "end"
 web-animations/animation-model/animation-types/addition-per-property-002.html	place-items: "end" onto "start"
@@ -11733,12 +11812,6 @@ web-animations/animation-model/animation-types/addition-per-property-002.html	qu
 web-animations/animation-model/animation-types/addition-per-property-002.html	quotes: ""“" "”" "‘" "’"" onto ""‘" "’" "“" "”""
 web-animations/animation-model/animation-types/addition-per-property-002.html	resize: "both" onto "horizontal"
 web-animations/animation-model/animation-types/addition-per-property-002.html	resize: "horizontal" onto "both"
-web-animations/animation-model/animation-types/addition-per-property-002.html	rotate with different rotation axes
-web-animations/animation-model/animation-types/addition-per-property-002.html	rotate with underlying transform
-web-animations/animation-model/animation-types/addition-per-property-002.html	rotate without rotation axes
-web-animations/animation-model/animation-types/addition-per-property-002.html	scale
-web-animations/animation-model/animation-types/addition-per-property-002.html	scale with one unspecified value
-web-animations/animation-model/animation-types/addition-per-property-002.html	scale with two unspecified values
 web-animations/animation-model/animation-types/addition-per-property-002.html	scroll-behavior: "auto" onto "smooth"
 web-animations/animation-model/animation-types/addition-per-property-002.html	scroll-behavior: "smooth" onto "auto"
 web-animations/animation-model/animation-types/addition-per-property-002.html	text-decoration-color supports animating as color of rgb() with overflowed  from and to values
@@ -11753,22 +11826,6 @@ web-animations/animation-model/animation-types/addition-per-property-002.html	te
 web-animations/animation-model/animation-types/addition-per-property-002.html	text-wrap: "wrap" onto "nowrap"
 web-animations/animation-model/animation-types/addition-per-property-002.html	touch-action: "auto" onto "none"
 web-animations/animation-model/animation-types/addition-per-property-002.html	touch-action: "none" onto "auto"
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: matrix
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: matrix3d
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices in matched transform lists
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: non-invertible matrices in mismatched transform lists
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate on rotate and translate
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate on translate
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: rotate3d
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: scale
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: skew
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: translate
-web-animations/animation-model/animation-types/addition-per-property-002.html	transform: translate on rotate
-web-animations/animation-model/animation-types/addition-per-property-002.html	translate
-web-animations/animation-model/animation-types/addition-per-property-002.html	translate with underlying percentage value
-web-animations/animation-model/animation-types/addition-per-property-002.html	translate with underlying transform
 web-animations/animation-model/animation-types/addition-per-property-002.html	word-break: "break-all" onto "keep-all"
 web-animations/animation-model/animation-types/addition-per-property-002.html	word-break: "keep-all" onto "break-all"
 web-animations/animation-model/animation-types/addition-per-property-002.html	word-spacing: calc
@@ -11792,9 +11849,6 @@ web-animations/animation-model/animation-types/interpolation-per-property-001.ht
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	appearance uses discrete animation when animating between "auto" and "none" with linear easing
-web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with effect easing
-web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with keyframe easing
-web-animations/animation-model/animation-types/interpolation-per-property-001.html	backface-visibility uses discrete animation when animating between "visible" and "hidden" with linear easing
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-001.html	background-attachment uses discrete animation when animating between "fixed" and "local" with linear easing
@@ -11936,8 +11990,6 @@ web-animations/animation-model/animation-types/interpolation-per-property-002.ht
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	overflow-wrap uses discrete animation when animating between "normal" and "break-word" with linear easing
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	perspective supports animating as a length
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	perspective supports animating as a length of rem
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	place-content uses discrete animation when animating between "start" and "end" with linear easing
@@ -11956,13 +12008,6 @@ web-animations/animation-model/animation-types/interpolation-per-property-002.ht
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	resize uses discrete animation when animating between "both" and "horizontal" with linear easing
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with different rotation axes
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with rotation axes
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate with rotation axes and range over 360 degrees
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	rotate without rotation axes
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale with one unspecified value
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	scale with two unspecified values
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	scroll-behavior uses discrete animation when animating between "auto" and "smooth" with linear easing
@@ -11988,28 +12033,6 @@ web-animations/animation-model/animation-types/interpolation-per-property-002.ht
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	touch-action uses discrete animation when animating between "auto" and "none" with linear easing
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: extend shorter list (from)
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: extend shorter list (to)
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: matrix
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: matrix3d
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: mismatch order of translate and rotate
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: mismatched 3D transforms
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices in matched transform lists
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: non-invertible matrices in mismatched transform lists
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: perspective
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate and translate
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotate3d
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: rotateY
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: scale
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: skew
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: translate
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	transform: translate and rotate
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with all three values specified
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with combination of percentages and lengths
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with one unspecified value
-web-animations/animation-model/animation-types/interpolation-per-property-002.html	translate with two unspecified values
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with effect easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with keyframe easing
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-break uses discrete animation when animating between "keep-all" and "break-all" with linear easing
@@ -12019,7 +12042,6 @@ web-animations/animation-model/animation-types/interpolation-per-property-002.ht
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as combination units "px" and "%"
 web-animations/animation-model/animation-types/interpolation-per-property-002.html	word-spacing supports animating as combination units "px" and "calc"
 web-animations/animation-model/animation-types/scrollbar-interpolation.html	Verify scrollbar-color-interpolation
-web-animations/animation-model/combining-effects/applying-interpolated-transform.html	 apply interpolated transform on multiple keyframes
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	1. opacity keyframes should not clamp before compositing, replace -1 + add 1 = 0
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	10. opacity keyframes should not clamp before compositing, replace 200% + add -200% = 0
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	2. opacity keyframes should not clamp before compositing, replace 1 + add -1 = 0
@@ -12028,11 +12050,6 @@ web-animations/animation-model/combining-effects/clamping-001.tentative.html	4. 
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	7. opacity keyframes should not clamp before compositing, replace -100% + add 100% = 0
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	8. opacity keyframes should not clamp before compositing, replace 100% + add -100% = 0
 web-animations/animation-model/combining-effects/clamping-001.tentative.html	9. opacity keyframes should not clamp before compositing, replace -200% + add 200% = 0
-web-animations/animation-model/combining-effects/effect-composition.html	accumulate onto an underlying animation value with implicit from values
-web-animations/animation-model/combining-effects/effect-composition.html	accumulate onto an underlying animation value with implicit to values
-web-animations/animation-model/combining-effects/effect-composition.html	add onto an underlying animation value with implicit from values
-web-animations/animation-model/combining-effects/effect-composition.html	add onto an underlying animation value with implicit to values
-web-animations/animation-model/keyframe-effects/background-shorthand.html	Shorthand properties expand to longhand counterparts in computed keyframes.
 web-animations/animation-model/keyframe-effects/computed-keyframes-shorthands.html	It should be possible to animate the all shorthand
 web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of <color> type animation
 web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of <shape> type animation
@@ -12050,17 +12067,6 @@ web-animations/animation-model/keyframe-effects/effect-value-iteration-composite
 web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of incompatible intrinsic size keywords (accumulation is skipped)
 web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of long-to-short filter list
 web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of same filter list animation
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform from none to translate
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation whose order is mismatched
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform list animation whose order is mismatched because of missing functions
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of matrix function
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of matrix3d function
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform of rotate3d function
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform(rotate) animation
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: [ scale(0), scale(1) ] animation
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: [ scale(1), scale(2) ] animation
-web-animations/animation-model/keyframe-effects/effect-value-iteration-composite-operation.html	iteration composition of transform: scale(2) animation
 web-animations/animation-trigger/event-trigger-before-handlers.tentative.html	Animation triggers are handled before registered event listeners
 web-animations/animation-trigger/event-trigger-once.tentative.html	Basic event-based animation-trigger with 'once' behavior
 web-animations/animation-trigger/event-trigger-repeat.tentative.html	Basic event-based animation-trigger with 'repeat' behavior
@@ -12130,13 +12136,8 @@ web-animations/interfaces/Animation/animation-range-invalid.html	Range with inva
 web-animations/interfaces/Animation/animation-range-invalid.html	Range with invalid range name with offset
 web-animations/interfaces/Animation/animation-range-invalid.html	range with font-relative units via string
 web-animations/interfaces/Animation/animation-range-invalid.html	range with font-relative units via string in calc
-web-animations/interfaces/Animation/cancel.html	Animated style is cleared after calling Animation.cancel()
-web-animations/interfaces/Animation/commitStyles.html	Commits 'none' transform
 web-animations/interfaces/Animation/commitStyles.html	Commits matrix-interpolated relative transforms
 web-animations/interfaces/Animation/commitStyles.html	Commits relative line-height
-web-animations/interfaces/Animation/commitStyles.html	Commits styles for individual transform properties
-web-animations/interfaces/Animation/commitStyles.html	Commits transforms
-web-animations/interfaces/Animation/commitStyles.html	Commits transforms as a transform list
 web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the overall progress of a scroll that uses a view-timeline.
 web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the overall progress of a scroll with multiple iterations.
 web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	animation.overallProgress reflects the progress of a scroll animation as a number between 0 and 1
@@ -12158,8 +12159,6 @@ web-animations/interfaces/TimelineTrigger/constructor.html	Multiple timelines no
 web-animations/responsive/animation-on-pseudo-to-display-none.html	display:none via a CSS animation on a pseudo-element does not cancel the animation.
 web-animations/responsive/assorted-lengths.html	marginRight allows percentages
 web-animations/responsive/assorted-lengths.html	outlineOffset responsive to style changes
-web-animations/responsive/assorted-lengths.html	perspective can be none
-web-animations/responsive/assorted-lengths.html	perspective responsive to style changes
 web-animations/responsive/baselineShift.html	baselineShift responsive to inherited changes
 web-animations/responsive/baselineShift.html	baselineShift responsive to style changes
 web-animations/responsive/borderImageWidth.html	Border image width responsive to font size changes
@@ -12184,10 +12183,6 @@ web-animations/responsive/opacity.html	floodOpacity responsive to inherited chan
 web-animations/responsive/opacity.html	shapeImageThreshold responsive to inherited changes
 web-animations/responsive/opacity.html	stopOpacity responsive to inherited changes
 web-animations/responsive/opacity.html	strokeOpacity responsive to inherited changes
-web-animations/responsive/perspective.html	perspective clamped to 0px on keyframes
-web-animations/responsive/perspective.html	perspective responsive to inherited changes
-web-animations/responsive/perspective.html	perspective responsive to style changes
-web-animations/responsive/rotate.html	Rotate responsive to inherited rotate changes
 web-animations/responsive/rowGap.html	row-gap clamped to 0px on keyframes
 web-animations/responsive/rowGap.html	row-gap responsive to inherited changes
 web-animations/responsive/rowGap.html	row-gap responsive to style changes
@@ -12202,8 +12197,6 @@ web-animations/responsive/to-color-change.html	Color animations respond to inher
 web-animations/responsive/to-color-change.html	Fill color responsive to currentColor changes
 web-animations/responsive/to-color-change.html	Stroke color responsive to currentColor changes
 web-animations/responsive/to-style-change.html	Percentages responsive to width style changes
-web-animations/responsive/transform.html	Transform responsive to font size changes
-web-animations/responsive/translate.html	Translate responsive to font size changes
 web-animations/timing-model/animations/setting-the-current-time-of-an-animation.html	Validate different value types that can be used to set current time
 web-animations/timing-model/animations/setting-the-start-time-of-an-animation.html	Validate different value types that can be used to set start time
 web-animations/timing-model/timelines/sibling-iframe-timeline.html	*

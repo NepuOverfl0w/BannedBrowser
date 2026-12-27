@@ -5,8 +5,10 @@
 //! earlier ones, which also gives correct shorthand/longhand interplay.
 
 use crate::computed::*;
-use bb_css::calc::{parse_math_function, Calc};
+use bb_css::calc::parse_math_function;
+use bb_css::length::PxOnly;
 pub use bb_css::parser::contains_var;
+use bb_css::transform::length_percentage;
 use bb_css::values::{parse_color, parse_color_cv, unit_from_str, ColorValue};
 use bb_css::{Cv, Length, Rgba, Token, Unit};
 use std::rc::Rc;
@@ -50,22 +52,6 @@ pub fn length_px(l: &Length, font_px: f32, ctx: &Ctx) -> f32 {
     }
 }
 
-/// Replace length leaves in a calc tree by px numbers.
-fn resolve_calc(c: &Calc, font_px: f32, ctx: &Ctx) -> Calc {
-    let r = |x: &Calc| Box::new(resolve_calc(x, font_px, ctx));
-    match c {
-        Calc::Length(l) => Calc::Number(length_px(l, font_px, ctx)),
-        Calc::Number(_) | Calc::Percent(_) => c.clone(),
-        Calc::Add(a, b) => Calc::Add(r(a), r(b)),
-        Calc::Sub(a, b) => Calc::Sub(r(a), r(b)),
-        Calc::Mul(a, b) => Calc::Mul(r(a), r(b)),
-        Calc::Div(a, b) => Calc::Div(r(a), r(b)),
-        Calc::Min(v) => Calc::Min(v.iter().map(|x| resolve_calc(x, font_px, ctx)).collect()),
-        Calc::Max(v) => Calc::Max(v.iter().map(|x| resolve_calc(x, font_px, ctx)).collect()),
-        Calc::Clamp(a, b, d) => Calc::Clamp(r(a), r(b), r(d)),
-    }
-}
-
 /// Parse a `<length-percentage>`. `quirky` allows unitless numbers (HTML quirks mode).
 pub fn parse_lp(cv: &Cv, font_px: f32, ctx: &Ctx, quirky: bool) -> Option<LP> {
     match cv {
@@ -76,16 +62,7 @@ pub fn parse_lp(cv: &Cv, font_px: f32, ctx: &Ctx, quirky: bool) -> Option<LP> {
         Cv::Token(Token::Percentage(p)) => Some(LP::Pct(*p)),
         Cv::Token(Token::Number { value, .. }) if *value == 0.0 => Some(LP::Px(0.0)),
         Cv::Token(Token::Number { value, .. }) if quirky && ctx.quirks => Some(LP::Px(*value)),
-        Cv::Function(name, args) => {
-            let c = parse_math_function(name, args)?;
-            let c = resolve_calc(&c, font_px, ctx);
-            if c.has_percent() {
-                Some(LP::Calc(Rc::new(c)))
-            } else {
-                c.eval_number().map(LP::Px)
-            }
-        }
-        _ => None,
+        cv => length_percentage(cv, &|l| Some(length_px(l, font_px, ctx))),
     }
 }
 
@@ -769,7 +746,6 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "left" => cp!(left),
         "inset" => cp!(top, right, bottom, left),
         "width" => cp!(width, fit_width),
-        "transform" => cp!(translate, transformed, transform_css),
         "height" => cp!(height, fit_height),
         "min-width" => cp!(min_width),
         "min-height" => cp!(min_height),
@@ -838,6 +814,9 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         _ => {
             if let Some(name) = bb_css::motion::property(name) {
                 return crate::motion::copy(name, dst, src);
+            }
+            if let Some(name) = bb_css::transform::property(name) {
+                return crate::transform::copy(name, dst, src);
             }
             if let Some(i) = crate::animate::corner(name) {
                 dst.border_radius[i] = src.border_radius[i].clone();
@@ -957,6 +936,9 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
     let fs = s.font_size;
     if let Some(name) = bb_css::motion::property(name) {
         return crate::motion::apply(s, name, v);
+    }
+    if let Some(name) = bb_css::transform::property(name) {
+        return crate::transform::apply(s, name, v, &|l| Some(length_px(l, fs, ctx)));
     }
     match name {
         "color" => {
@@ -1628,38 +1610,6 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 "scale-down" => ObjectFit::ScaleDown,
                 _ => return None,
             }
-        }
-        "transform" => {
-            // Only translate() is supported so far (TODO(css-transforms-1): full 2D matrices).
-            let it = items(v);
-            if it.len() == 1 && it[0].is_ident("none") {
-                (s.translate, s.transformed) = ((LP::ZERO, LP::ZERO), false);
-                s.transform_css = "".into();
-                return Some(());
-            }
-            let mut tx = LP::ZERO;
-            let mut ty = LP::ZERO;
-            for c in it {
-                match c {
-                    Cv::Function(f, args) if f == "translate" || f == "translatex" || f == "translatey" => {
-                        let parts: Vec<&[Cv]> = args.split(|c| c.is_comma()).collect();
-                        let a = parse_lp(single(parts.first()?)?, fs, ctx, false)?;
-                        match f.as_str() {
-                            "translatex" => tx = a,
-                            "translatey" => ty = a,
-                            _ => {
-                                tx = a;
-                                if let Some(p) = parts.get(1) {
-                                    ty = parse_lp(single(p)?, fs, ctx, false)?;
-                                }
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            (s.translate, s.transformed) = ((tx, ty), true);
-            s.transform_css = bb_css::parser::serialize_cvs(v).into();
         }
         _ => {
             for (i, side) in SIDES.iter().enumerate() {

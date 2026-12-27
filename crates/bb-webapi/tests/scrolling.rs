@@ -28,6 +28,8 @@ impl Embedder for Tall {
         let y: f64 = doc.attr(node, "id")?.strip_prefix('y')?.parse().ok()?;
         Some(BoxInfo {
             border: [0.0, y, 100.0, 50.0],
+            plain: [0.0, y, 100.0, 50.0],
+            to_padding: None,
             client: [0.0, 0.0, 100.0, 50.0],
             scroll: (100.0, 50.0),
             contains_fixed: false,

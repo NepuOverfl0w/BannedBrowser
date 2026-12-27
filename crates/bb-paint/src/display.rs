@@ -3,8 +3,10 @@
 //! [`Canvas`] with a scroll offset and device scale.
 
 use crate::canvas::{Canvas, Color, ImageData, Paint, Stop};
-use crate::glyphs::{draw_glyphs, PlacedGlyph};
+use crate::glyphs::{draw_glyphs, draw_glyphs_on, PlacedGlyph};
 use crate::path::{Path, Point, Radii, Rect};
+use crate::plane::Plane;
+use crate::tilted::Tilted;
 use bb_text::FontId;
 use std::sync::Arc;
 
@@ -107,6 +109,10 @@ pub enum Item {
     /// `position: fixed`): it is where it would be if that weren't scrolled.
     PushFixed,
     PopFixed,
+    /// What follows, up to the matching `PopTransform`, is on a plane that is seen in the page like
+    /// this (also inside of another such pair).
+    PushTransform(Plane),
+    PopTransform,
     /// A nested document (iframe / frame) drawn by the caller of
     /// [`render_with`]; `id` identifies the frame to its owner.
     SubDocument {
@@ -138,55 +144,118 @@ fn shade(c: Color, f: f32) -> Color {
 /// Replay `list` onto `canvas`: CSS px → device px with `scale`, after
 /// translating by `(-scroll_x, -scroll_y)`. Sub-documents are skipped.
 pub fn render<C: Canvas + ?Sized>(list: &DisplayList, canvas: &mut C, scroll: (f32, f32), scale: f32) {
-    render_with(list, canvas, (0.0, 0.0), scroll, scale, &mut |_, _| {});
+    render_with(list, canvas, &Plane::upright(scale.into(), 0.0, 0.0), scroll, &mut |_, _| {});
 }
 
 /// Where a nested document should be drawn: the clip is already pushed.
 #[derive(Debug, Clone, Copy)]
 pub struct SubDocumentPlacement {
     pub id: u32,
-    /// The frame's rect in device px (already clipped to by the canvas).
-    pub device_rect: Rect,
-    /// The origin to pass to the nested document's own `render_with`: it puts the top-left
-    /// corner of its viewport on the frame's.
-    pub origin: (f32, f32),
-    pub scale: f32,
+    /// Where the nested document's viewport (CSS px) is seen on the canvas, to pass to its own
+    /// `render_with`.
+    pub view: Plane,
 }
 
-/// Like [`render`], with the point `origin` of the viewport (CSS px) in the canvas's corner, and
-/// calling `sub` for each [`Item::SubDocument`] in paint order.
+/// Like [`render`], with the viewport (CSS px) seen on the canvas as in `view`, and calling `sub` for
+/// each [`Item::SubDocument`] in paint order.
 pub fn render_with<C: Canvas + ?Sized>(
     list: &DisplayList,
     canvas: &mut C,
-    origin: (f32, f32),
+    view: &Plane,
     scroll: (f32, f32),
-    scale: f32,
     sub: &mut dyn FnMut(&mut C, SubDocumentPlacement),
 ) {
-    let scrolled = (origin.0 + scroll.0, origin.1 + scroll.1);
-    // Runs of items that scroll, and of items that don't.
-    let mut depth = 0usize;
-    let mut items = &list.items[..];
-    while !items.is_empty() {
-        let end = items.iter().position(|i| matches!(i, Item::PushFixed | Item::PopFixed));
-        let (run, rest) = items.split_at(end.unwrap_or(items.len()));
-        render_items(run, canvas, if depth > 0 { origin } else { scrolled }, scale, sub);
-        match rest.first() {
-            Some(Item::PushFixed) => depth += 1,
-            Some(_) => depth = depth.saturating_sub(1),
-            None => {}
+    replay(&list.items, canvas, view, scroll, sub);
+}
+
+/// Draw `items`, which are placed in the viewport that is seen as in `view`.
+pub fn draw<C: Canvas + ?Sized>(items: &[Item], canvas: &mut C, view: &Plane) {
+    replay(items, canvas, view, (0.0, 0.0), &mut |_, _| {});
+}
+
+fn replay<C: Canvas + ?Sized>(
+    items: &[Item],
+    canvas: &mut C,
+    view: &Plane,
+    scroll: (f32, f32),
+    sub: &mut dyn FnMut(&mut C, SubDocumentPlacement),
+) {
+    let scrolled = view.after(&Plane::translate(-f64::from(scroll.0), -f64::from(scroll.1)));
+    // How many `PushFixed` it is in, and the planes.
+    let mut fixed = 0usize;
+    let mut planes: Vec<Plane> = Vec::new();
+    let mut now = scrolled;
+    for item in items {
+        match item {
+            Item::PushFixed => fixed += 1,
+            Item::PopFixed => fixed = fixed.saturating_sub(1),
+            Item::PushTransform(p) => planes.push(*p),
+            Item::PopTransform => {
+                planes.pop();
+            }
+            Item::SubDocument { rect, id } => {
+                let seen = now.map_rect(rect).is_some_and(|r| r.intersects(&canvas.visible()));
+                if !seen || now.inverse().is_none() {
+                    continue;
+                }
+                match now.as_upright() {
+                    Some(_) => {
+                        let r = now.map_rect(rect).unwrap_or_default();
+                        canvas.push_clip(snapped(r), None);
+                    }
+                    None => canvas.push_clip_path(&now.map_path(&Path::rect(*rect))),
+                }
+                let view = now.after(&Plane::translate(rect.x.into(), rect.y.into()));
+                sub(canvas, SubDocumentPlacement { id: *id, view });
+                canvas.pop_clip();
+                continue;
+            }
+            Item::Text(run) if now.as_upright().is_none() => {
+                if now.inverse().is_some() {
+                    draw_glyphs_on(canvas, run, &now);
+                }
+                continue;
+            }
+            item => {
+                match now.as_upright() {
+                    Some((scale, x, y)) => {
+                        let (sx, sy) = ((-x / scale) as f32, (-y / scale) as f32);
+                        render_item(item, canvas, (sx, sy), scale as f32, true);
+                    }
+                    None => match Tilted::new(&mut *canvas, now) {
+                        Some(mut on) => render_item(item, &mut on, (0.0, 0.0), 1.0, false),
+                        // The plane is seen from its edge: nothing of it is.
+                        None => match item {
+                            Item::PushClip { .. } => canvas.push_clip(Rect::default(), None),
+                            Item::PopClip => canvas.pop_clip(),
+                            Item::PushOpacity(o) => canvas.push_layer(*o),
+                            Item::PopOpacity => canvas.pop_layer(),
+                            _ => {}
+                        },
+                    },
+                }
+                continue;
+            }
         }
-        items = rest.get(1..).unwrap_or_default();
+        let outer = if fixed > 0 { *view } else { scrolled };
+        now = planes.last().map_or(outer, |p| outer.after(p));
     }
 }
 
-/// Replay `items` with the page's point (sx, sy) in the canvas's corner.
-fn render_items<C: Canvas + ?Sized>(
-    items: &[Item],
+/// With its edges on whole pixels, for crisp boxes.
+fn snapped(r: Rect) -> Rect {
+    let (x0, y0) = (r.x.round(), r.y.round());
+    Rect::new(x0, y0, (r.right().round() - x0).max(0.0), (r.bottom().round() - y0).max(0.0))
+}
+
+/// Draw one item with the page's point (sx, sy) in the canvas's corner; `crisp` puts edges on whole
+/// pixels.
+fn render_item<C: Canvas + ?Sized>(
+    item: &Item,
     canvas: &mut C,
     (sx, sy): (f32, f32),
     scale: f32,
-    sub: &mut dyn FnMut(&mut C, SubDocumentPlacement),
+    crisp: bool,
 ) {
     let tr = |r: &Rect| Rect::new((r.x - sx) * scale, (r.y - sy) * scale, r.w * scale, r.h * scale);
     let rad = |r: &Radii| Radii {
@@ -216,169 +285,148 @@ fn render_items<C: Canvas + ?Sized>(
             },
         }
     };
-    let view = Rect::new(0.0, 0.0, canvas.width() as f32, canvas.height() as f32);
-    // Snap device rects to whole pixels for crisp boxes.
-    let snap = |r: Rect| {
-        let x0 = r.x.round();
-        let y0 = r.y.round();
-        Rect::new(x0, y0, (r.right().round() - x0).max(0.0), (r.bottom().round() - y0).max(0.0))
-    };
-    for item in items {
-        match item {
-            Item::Rect { rect, color } => {
-                let r = tr(rect);
-                if r.intersects(&view) {
-                    canvas.fill_rect(snap(r), *color);
-                }
-            }
-            Item::RoundedRect { rect, radii, paint } | Item::Gradient { rect, radii, paint } => {
-                let r = tr(rect);
-                if !r.intersects(&view) {
-                    continue;
-                }
-                let r = snap(r);
-                if radii.is_zero() {
-                    if let Paint::Solid(c) = paint {
-                        canvas.fill_rect(r, *c);
-                        continue;
-                    }
-                    canvas.fill_path(&Path::rect(r), &tp(paint));
-                } else {
-                    canvas.fill_path(&Path::rounded_rect(r, rad(radii)), &tp(paint));
-                }
-            }
-            Item::Border { rect, radii, sides } => {
-                let r = snap(tr(rect));
-                if r.intersects(&view) {
-                    draw_border(canvas, r, rad(radii), sides, scale);
-                }
-            }
-            Item::Text(run) => {
-                let placed: Vec<PlacedGlyph> = run
-                    .glyphs
-                    .iter()
-                    .map(|(f, id, x, y)| PlacedGlyph {
-                        font: *f,
-                        id: *id,
-                        x: (x - sx) * scale,
-                        y: (y - sy) * scale,
-                    })
-                    .collect();
-                if let (Some(first), Some(last)) = (placed.first(), placed.last()) {
-                    let h = run.size * scale * 2.0;
-                    if last.x + h < 0.0
-                        || first.x - h > view.w * 4.0
-                        || first.y + h < 0.0
-                        || first.y - h > view.h
-                    {
-                        continue;
-                    }
-                }
-                draw_glyphs(canvas, &placed, run.size * scale, run.color, run.bold, run.italic);
-            }
-            Item::Image { image, dst, clip, opacity, smooth } => {
-                let d = tr(dst);
-                let c = tr(clip);
-                if !d.intersects(&view) {
-                    continue;
-                }
-                canvas.push_clip(snap(c), None);
-                canvas.draw_image(image, d, *opacity, *smooth);
-                canvas.pop_clip();
-            }
-            Item::TiledImage { image, area, tile, repeat_x, repeat_y } => {
-                let a = snap(tr(area));
-                if !a.intersects(&view) || tile.w <= 0.0 || tile.h <= 0.0 {
-                    continue;
-                }
-                let t = tr(tile);
-                canvas.push_clip(a, None);
-                let vis = a.intersect(&view);
-                let (x_start, x_end) = if *repeat_x {
-                    let n0 = ((vis.x - t.x) / t.w).floor();
-                    (t.x + n0 * t.w, vis.right())
-                } else {
-                    (t.x, t.x + 0.5)
-                };
-                let (y_start, y_end) = if *repeat_y {
-                    let n0 = ((vis.y - t.y) / t.h).floor();
-                    (t.y + n0 * t.h, vis.bottom())
-                } else {
-                    (t.y, t.y + 0.5)
-                };
-                let mut y = y_start;
-                let mut guard = 0;
-                while y < y_end && guard < 20_000 {
-                    let mut x = x_start;
-                    while x < x_end && guard < 20_000 {
-                        canvas.draw_image(image, Rect::new(x, y, t.w, t.h), 1.0, true);
-                        x += t.w;
-                        guard += 1;
-                    }
-                    y += t.h;
-                }
-                canvas.pop_clip();
-            }
-            Item::Line { x0, y0, x1, y1, width, color, dashed } => {
-                let w = (width * scale).max(1.0);
-                let (ax, ay, bx, by) =
-                    ((x0 - sx) * scale, (y0 - sy) * scale, (x1 - sx) * scale, (y1 - sy) * scale);
-                if (ay - by).abs() < 0.01 {
-                    // Horizontal line: snap to whole device pixels.
-                    let yy = (ay - w / 2.0).round();
-                    if *dashed {
-                        let dash = (w * 3.0).max(3.0);
-                        let mut x = ax;
-                        while x < bx {
-                            canvas.fill_rect(
-                                Rect::new(x.round(), yy, dash.min(bx - x).round(), w.round().max(1.0)),
-                                *color,
-                            );
-                            x += dash * 2.0;
-                        }
-                    } else {
-                        canvas.fill_rect(
-                            Rect::new(ax.round(), yy, (bx - ax).round(), w.round().max(1.0)),
-                            *color,
-                        );
-                    }
-                } else {
-                    let mut p = Path::new();
-                    p.move_to(ax, ay).line_to(bx, by);
-                    canvas.fill_path(&p.stroke(w), &Paint::Solid(*color));
-                }
-            }
-            Item::Shadow { rect, radii, blur, color, box_rect, box_radii } => {
-                let r = tr(rect);
-                let br = tr(box_rect);
-                let b = blur * scale;
-                if r.translate(-b * 2.0, -b * 2.0).union(&r.translate(b * 2.0, b * 2.0)).intersects(&view) {
-                    canvas.box_shadow(r, rad(radii), b, *color, Some((br, rad(box_radii))));
-                }
-            }
-            Item::Path { path, paint } => {
-                canvas.fill_path(&path.transform(scale, scale, -sx * scale, -sy * scale), &tp(paint));
-            }
-            Item::PushClip { rect, radii } => canvas.push_clip(snap(tr(rect)), radii.map(|r| rad(&r))),
-            Item::PopClip => canvas.pop_clip(),
-            Item::PushOpacity(o) => canvas.push_layer(*o),
-            Item::PopOpacity => canvas.pop_layer(),
-            Item::PushFixed | Item::PopFixed => {} // (`render_with` splits the list there.)
-            Item::SubDocument { rect, id } => {
-                let r = snap(tr(rect));
-                if r.w > 0.0 && r.h > 0.0 && r.intersects(&view) {
-                    canvas.push_clip(r, None);
-                    let placement = SubDocumentPlacement {
-                        id: *id,
-                        device_rect: r,
-                        origin: (sx - rect.x, sy - rect.y),
-                        scale,
-                    };
-                    sub(canvas, placement);
-                    canvas.pop_clip();
-                }
+    let view = canvas.visible();
+    let snap = |r: Rect| if crisp { snapped(r) } else { r };
+    let whole = |v: f32| if crisp { v.round() } else { v };
+    match item {
+        Item::Rect { rect, color } => {
+            let r = tr(rect);
+            if r.intersects(&view) {
+                canvas.fill_rect(snap(r), *color);
             }
         }
+        Item::RoundedRect { rect, radii, paint } | Item::Gradient { rect, radii, paint } => {
+            let r = tr(rect);
+            if !r.intersects(&view) {
+                return;
+            }
+            let r = snap(r);
+            if radii.is_zero() {
+                if let Paint::Solid(c) = paint {
+                    canvas.fill_rect(r, *c);
+                    return;
+                }
+                canvas.fill_path(&Path::rect(r), &tp(paint));
+            } else {
+                canvas.fill_path(&Path::rounded_rect(r, rad(radii)), &tp(paint));
+            }
+        }
+        Item::Border { rect, radii, sides } => {
+            let r = snap(tr(rect));
+            if r.intersects(&view) {
+                draw_border(canvas, r, rad(radii), sides, scale);
+            }
+        }
+        Item::Text(run) => {
+            let placed: Vec<PlacedGlyph> = run
+                .glyphs
+                .iter()
+                .map(|(f, id, x, y)| PlacedGlyph {
+                    font: *f,
+                    id: *id,
+                    x: (x - sx) * scale,
+                    y: (y - sy) * scale,
+                })
+                .collect();
+            if let (Some(first), Some(last)) = (placed.first(), placed.last()) {
+                let h = run.size * scale * 2.0;
+                if last.x + h < 0.0 || first.x - h > view.w * 4.0 || first.y + h < 0.0 || first.y - h > view.h
+                {
+                    return;
+                }
+            }
+            draw_glyphs(canvas, &placed, run.size * scale, run.color, run.bold, run.italic);
+        }
+        Item::Image { image, dst, clip, opacity, smooth } => {
+            let d = tr(dst);
+            let c = tr(clip);
+            if !d.intersects(&view) {
+                return;
+            }
+            canvas.push_clip(snap(c), None);
+            canvas.draw_image(image, d, *opacity, *smooth);
+            canvas.pop_clip();
+        }
+        Item::TiledImage { image, area, tile, repeat_x, repeat_y } => {
+            let a = snap(tr(area));
+            if !a.intersects(&view) || tile.w <= 0.0 || tile.h <= 0.0 {
+                return;
+            }
+            let t = tr(tile);
+            canvas.push_clip(a, None);
+            let vis = a.intersect(&view);
+            let (x_start, x_end) = if *repeat_x {
+                let n0 = ((vis.x - t.x) / t.w).floor();
+                (t.x + n0 * t.w, vis.right())
+            } else {
+                (t.x, t.x + 0.5)
+            };
+            let (y_start, y_end) = if *repeat_y {
+                let n0 = ((vis.y - t.y) / t.h).floor();
+                (t.y + n0 * t.h, vis.bottom())
+            } else {
+                (t.y, t.y + 0.5)
+            };
+            let mut y = y_start;
+            let mut guard = 0;
+            while y < y_end && guard < 20_000 {
+                let mut x = x_start;
+                while x < x_end && guard < 20_000 {
+                    canvas.draw_image(image, Rect::new(x, y, t.w, t.h), 1.0, true);
+                    x += t.w;
+                    guard += 1;
+                }
+                y += t.h;
+            }
+            canvas.pop_clip();
+        }
+        Item::Line { x0, y0, x1, y1, width, color, dashed } => {
+            let w = (width * scale).max(1.0);
+            let (ax, ay, bx, by) =
+                ((x0 - sx) * scale, (y0 - sy) * scale, (x1 - sx) * scale, (y1 - sy) * scale);
+            if (ay - by).abs() < 0.01 {
+                // Horizontal line: snap to whole device pixels.
+                let yy = whole(ay - w / 2.0);
+                if *dashed {
+                    let dash = (w * 3.0).max(3.0);
+                    let mut x = ax;
+                    while x < bx {
+                        canvas.fill_rect(
+                            Rect::new(whole(x), yy, whole(dash.min(bx - x)), whole(w).max(1.0)),
+                            *color,
+                        );
+                        x += dash * 2.0;
+                    }
+                } else {
+                    canvas.fill_rect(Rect::new(whole(ax), yy, whole(bx - ax), whole(w).max(1.0)), *color);
+                }
+            } else {
+                let mut p = Path::new();
+                p.move_to(ax, ay).line_to(bx, by);
+                canvas.fill_path(&p.stroke(w), &Paint::Solid(*color));
+            }
+        }
+        Item::Shadow { rect, radii, blur, color, box_rect, box_radii } => {
+            let r = tr(rect);
+            let br = tr(box_rect);
+            let b = blur * scale;
+            if r.translate(-b * 2.0, -b * 2.0).union(&r.translate(b * 2.0, b * 2.0)).intersects(&view) {
+                canvas.box_shadow(r, rad(radii), b, *color, Some((br, rad(box_radii))));
+            }
+        }
+        Item::Path { path, paint } => {
+            canvas.fill_path(&path.transform(scale, scale, -sx * scale, -sy * scale), &tp(paint));
+        }
+        Item::PushClip { rect, radii } => canvas.push_clip(snap(tr(rect)), radii.map(|r| rad(&r))),
+        Item::PopClip => canvas.pop_clip(),
+        Item::PushOpacity(o) => canvas.push_layer(*o),
+        Item::PopOpacity => canvas.pop_layer(),
+        // (`replay` does these.)
+        Item::PushFixed
+        | Item::PopFixed
+        | Item::PushTransform(_)
+        | Item::PopTransform
+        | Item::SubDocument { .. } => {}
     }
 }
 
@@ -401,15 +449,51 @@ fn draw_border<C: Canvas + ?Sized>(
         return;
     }
     if !radii.is_zero() {
-        // Rounded border: outer rounded rect minus inner (all sides use top's color if uniform).
-        let s0 = sides.iter().flatten().next().copied();
-        if let Some(s0) = s0 {
-            let mut p = Path::rounded_rect(r, radii);
-            let inner = r.inset(t, rgt, b, l);
-            p.add_rounded_rect(inner, radii.clamp_to(&r).shrink(t, rgt, b, l), true);
-            canvas.fill_path(&p, &Paint::Solid(s0.color));
+        // The outer rounded rectangle minus the inner one.
+        let mut ring = Path::rounded_rect(r, radii);
+        let inner = r.inset(t, rgt, b, l);
+        ring.add_rounded_rect(inner, radii.clamp_to(&r).shrink(t, rgt, b, l), true);
+        let mut colors = sides.iter().zip(&w).filter(|(_, w)| **w > 0.0).map(|(s, _)| s.map(|s| s.color));
+        let first = colors.next().flatten();
+        if let Some(color) = first.filter(|_| colors.all(|c| c == first)) {
+            canvas.fill_path(&ring, &Paint::Solid(color));
+            return;
+        }
+        // Each side goes to the lines from the outer corners through the inner ones (CSS Backgrounds
+        // §4.4), up to where two of these meet.
+        let far = |size: f32, a: f32, b: f32| if a + b > 0.0 { size / (a + b) } else { f32::MAX };
+        let k = far(r.w, l, rgt).min(far(r.h, t, b));
+        let (x0, y0, x1, y1) = (r.x, r.y, r.right(), r.bottom());
+        let (ix0, iy0, ix1, iy1) = (x0 + l * k, y0 + t * k, x1 - rgt * k, y1 - b * k);
+        let parts = [
+            [(x0, y0), (x1, y0), (ix1, iy0), (ix0, iy0)],
+            [(x1, y0), (x1, y1), (ix1, iy1), (ix1, iy0)],
+            [(x1, y1), (x0, y1), (ix0, iy1), (ix1, iy1)],
+            [(x0, y1), (x0, y0), (ix0, iy0), (ix0, iy1)],
+        ];
+        for ((side, part), w) in sides.iter().zip(parts).zip(&w) {
+            let Some(s) = side.filter(|s| *w > 0.0 && s.color.a > 0) else { continue };
+            let mut clip = Path::new();
+            clip.move_to(part[0].0, part[0].1);
+            for (x, y) in &part[1..] {
+                clip.line_to(*x, *y);
+            }
+            clip.close();
+            canvas.push_clip_path(&clip);
+            canvas.fill_path(&ring, &Paint::Solid(s.color));
+            canvas.pop_clip();
         }
         return;
+    }
+    // Where neighbouring sides are alike there is no seam between them.
+    if let [Some(a), rest @ ..] = sides {
+        let alike = |s: &BorderSide| s.style == BorderStyle::Solid && s.color == a.color;
+        if alike(a) && rest.iter().all(|s| s.as_ref().is_some_and(alike)) {
+            let mut p = Path::rect(r);
+            p.add_rounded_rect(r.inset(t, rgt, b, l), Radii::default(), true);
+            canvas.fill_path(&p, &Paint::Solid(a.color));
+            return;
+        }
     }
     let (x0, y0, x1, y1) = (r.x, r.y, r.right(), r.bottom());
     let (ix0, iy0, ix1, iy1) = (x0 + l, y0 + t, x1 - rgt, y1 - b);

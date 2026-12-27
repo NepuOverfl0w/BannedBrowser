@@ -184,6 +184,11 @@ pub trait Embedder {
     fn computed_style(&self, _doc: &Document, _node: NodeId) -> Vec<(String, String)> {
         Vec::new()
     }
+    /// The computed value of an element's `transform`: the functions, where `computed_style` has the
+    /// matrix that those make.
+    fn computed_transform(&self, _doc: &Document, _node: NodeId) -> Option<String> {
+        None
+    }
     /// The computed values of an element's pseudo-element (`pseudo`: "before", "after",
     /// "marker", "first-line", "first-letter", "placeholder" or "selection"), or None when
     /// the embedder can't compute that one (getComputedStyle then gives the element's).
@@ -272,8 +277,13 @@ pub enum OpenDisposition {
 /// Layout facts about an element's box, in CSS px.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BoxInfo {
-    /// The border box (x, y, width, height) in document coordinates, if that isn't scrolled.
+    /// The border box (x, y, width, height) in document coordinates, if that isn't scrolled: the
+    /// rectangle around it if it is turned.
     pub border: [f64; 4],
+    /// The same as if nothing were transformed.
+    pub plain: [f64; 4],
+    /// Where a point of the document is in its padding box, if that can be told.
+    pub to_padding: Option<bb_paint::Plane>,
     /// It doesn't scroll with the document (CSS `position: fixed`): it is as much further along
     /// in it as that is scrolled.
     pub fixed: bool,
@@ -290,6 +300,14 @@ pub struct BoxInfo {
     pub client: [f64; 4],
     /// The scrollable overflow size (width, height).
     pub scroll: (f64, f64),
+}
+
+impl BoxInfo {
+    /// Where the point (x, y) of the document is from the corner of its padding box.
+    pub fn in_padding(&self, x: f64, y: f64) -> Option<(f64, f64)> {
+        let p = self.to_padding?.map(x as f32, y as f32)?;
+        Some((p.x.into(), p.y.into()))
+    }
 }
 
 /// An event listener (DOM §2.7).

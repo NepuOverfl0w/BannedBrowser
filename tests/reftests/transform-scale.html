@@ -1,0 +1,12 @@
+<!doctype html>
+<title>Scaling reaches borders, backgrounds and what is in a box, one after the other</title>
+<link rel="match" href="transform-scale-ref.html">
+<style>
+  body { margin: 0 }
+  .box { position: absolute; width: 30px; height: 20px; border: 5px solid blue; background: green; transform-origin: 0 0 }
+</style>
+<div class="box" style="left: 10px; top: 10px; transform: scale(2)"></div>
+<div class="box" style="left: 10px; top: 110px; transform: translate(50px, 50%) scale(3, 2)"></div>
+<div class="box" style="left: 300px; top: 10px; transform: scale(2)">
+  <div style="width: 10px; height: 10px; background: red; transform: scale(3, 2); transform-origin: 0 0"></div>
+</div>

@@ -1,5 +1,5 @@
 //! Find in page: locate text matches in the fragment tree and map them to
-//! rectangles (page coordinates) for highlighting and scrolling.
+//! rectangles for highlighting and scrolling.
 
 use crate::{BoxId, LayoutTree, LineItem};
 use bb_paint::Rect;
@@ -25,19 +25,18 @@ fn fold(c: char) -> char {
 }
 
 /// All matches of `query` (case-insensitive, whitespace runs match any
-/// whitespace), in document order: each as one rect per text run it covers, with the box whose
-/// lines it begins in.
-pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
+/// whitespace), in document order: each as one rect per text run it covers, as it was laid out,
+/// with the box in whose lines that is.
+pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<(BoxId, Rect)>> {
     let q: Vec<char> = query.split_whitespace().collect::<Vec<_>>().join(" ").chars().map(fold).collect();
     if q.is_empty() || tree.boxes.is_empty() {
         return Vec::new();
     }
-    // Collect text runs in tree (document) order with relative-position offsets.
+    // Collect text runs in tree (document) order.
     let mut runs: Vec<Run> = Vec::new();
-    let mut stack: Vec<(BoxId, (f32, f32))> = vec![(tree.root, (0.0, 0.0))];
-    while let Some((id, off)) = stack.pop() {
+    let mut stack: Vec<BoxId> = vec![tree.root];
+    while let Some(id) = stack.pop() {
         let b = &tree.boxes[id];
-        let o = tree.contents(id, tree.offset_in(id, off));
         if b.style.visibility == bb_style::Visibility::Visible {
             for (li, line) in b.lines.iter().enumerate() {
                 for it in &line.items {
@@ -45,9 +44,9 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
                         let Some(t) = text.get(range.0..range.1) else { continue };
                         runs.push(Run {
                             text: t,
-                            x: x + o.0,
-                            top: baseline - ascent + o.1,
-                            bottom: baseline + descent + o.1,
+                            x: *x,
+                            top: baseline - ascent,
+                            bottom: baseline + descent,
                             glyphs,
                             line_key: (id, li),
                         });
@@ -55,9 +54,7 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
                 }
             }
         }
-        for &c in b.children.iter().rev() {
-            stack.push((c, o));
-        }
+        stack.extend(b.children.iter().rev());
     }
     // Flatten to (folded char, run, byte start, byte end); soft line breaks
     // between runs count as a space.
@@ -81,14 +78,15 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
     let mut i = 0;
     while i + q.len() <= flat.len() {
         if flat[i..i + q.len()].iter().zip(&q).all(|(f, c)| f.0 == *c) {
-            let mut rects: Vec<Rect> = Vec::new();
+            let mut rects: Vec<(BoxId, Rect)> = Vec::new();
             let mut cur: Option<(usize, usize, usize)> = None; // run, start, end
-            let flush = |cur: Option<(usize, usize, usize)>, rects: &mut Vec<Rect>| {
+            let flush = |cur: Option<(usize, usize, usize)>, rects: &mut Vec<(BoxId, Rect)>| {
                 if let Some((ri, s, e)) = cur {
                     let r = &runs[ri];
                     let (x0, x1) = (x_at(r.glyphs, s), x_at(r.glyphs, e));
                     let (a, b) = (x0.min(x1), x0.max(x1));
-                    rects.push(Rect::new(r.x + a, r.top, (b - a).max(1.0), r.bottom - r.top));
+                    let at = Rect::new(r.x + a, r.top, (b - a).max(1.0), r.bottom - r.top);
+                    rects.push((r.line_key.0, at));
                 }
             };
             for f in &flat[i..i + q.len()] {
@@ -104,8 +102,7 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<(BoxId, Vec<Rect>)> {
                 }
             }
             flush(cur, &mut rects);
-            let first = flat[i..i + q.len()].iter().find(|f| f.1 != usize::MAX);
-            out.push((first.map_or(tree.root, |f| runs[f.1].line_key.0), rects));
+            out.push(rects);
             i += q.len();
         } else {
             i += 1;

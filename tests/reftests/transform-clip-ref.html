@@ -1,0 +1,12 @@
+<!doctype html>
+<title>Boxes that clip do so where they are transformed to: reference</title>
+<style>
+  body { margin: 0 }
+  div { position: absolute }
+</style>
+<div style="left: 80px; top: 20px; width: 40px; height: 100px; background: blue"></div>
+<div style="left: 100px; top: 20px; width: 20px; height: 100px; background: green"></div>
+<div style="left: 200px; top: 50px; width: 100px; height: 40px; background: blue"></div>
+<div style="left: 220px; top: 50px; width: 20px; height: 40px; background: green"></div>
+<div style="left: 400px; top: 50px; width: 200px; height: 80px; background: blue"></div>
+<div style="left: 500px; top: 50px; width: 100px; height: 40px; background: green"></div>

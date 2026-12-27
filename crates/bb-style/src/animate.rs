@@ -5,7 +5,7 @@
 //! applied between its normal and its important declarations (transitions: above them), in the stages the cascade
 //! computes values in: custom properties, those others depend on (font size, color), the rest.
 //! Values are combined as computed values, so only properties that [`ComputedStyle`] holds can
-//! animate, `transform` only as far as it is supported (translations).
+//! animate.
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -186,7 +186,7 @@ impl<'a> Frames<'a> {
 
 /// How two values make one.
 #[derive(Clone, Copy)]
-enum Op {
+pub(crate) enum Op {
     /// Interpolation, so far from the first to the second.
     Mix(f64),
     /// The second added to the first.
@@ -197,7 +197,7 @@ enum Op {
 
 impl Op {
     /// How much each value counts.
-    fn weights(self) -> (f64, f64) {
+    pub(crate) fn weights(self) -> (f64, f64) {
         match self {
             Op::Mix(p) => (1.0 - p, p),
             Op::Add => (1.0, 1.0),
@@ -222,7 +222,7 @@ impl Op {
         (f64::from(a) * wa + f64::from(b) * wb + 0.5 + 1e-4).floor() as i32
     }
 
-    fn lp(self, a: &LP, b: &LP) -> LP {
+    pub(crate) fn lp(self, a: &LP, b: &LP) -> LP {
         if let (Some(x), Some(y)) = (a.parts(), b.parts()) {
             let sum = |x: Option<f32>, y: Option<f32>| match (x, y) {
                 (None, None) => None,
@@ -231,14 +231,7 @@ impl Op {
             return LP::from_parts(sum(x.0, y.0), sum(x.1, y.1));
         }
         let (wa, wb) = self.weights();
-        let part = |v: &LP, w: f64| {
-            let v = match v {
-                LP::Px(x) => Calc::Number(*x),
-                LP::Pct(p) => Calc::Percent(*p),
-                LP::Calc(c) => (**c).clone(),
-            };
-            Box::new(Calc::Mul(Box::new(v), Box::new(Calc::Number(w as f32))))
-        };
+        let part = |v: &LP, w: f64| Box::new(Calc::Mul(Box::new(v.calc()), Box::new(Calc::Number(w as f32))));
         LP::Calc(Rc::new(Calc::Add(part(a, wa), part(b, wb))))
     }
 
@@ -411,14 +404,7 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
             dst.vertical_align = VerticalAlign::Length(op.lp(x, y));
             true
         }
-        "transform" => {
-            dst.translate = (op.lp(&a.translate.0, &b.translate.0), op.lp(&a.translate.1, &b.translate.1));
-            dst.transformed = a.transformed || b.transformed;
-            if a.transform_css != b.transform_css {
-                dst.transform_css = "".into();
-            }
-            true
-        }
+        name if bb_css::transform::property(name).is_some() => crate::transform::combine(name, dst, a, b, op),
         "background-position-x" | "background-position-y" | "background-size" => {
             // (Without layers, there is one that doesn't show.)
             let layer = |s: &ComputedStyle, i| s.background.get(i).or(s.background.first()).cloned();
@@ -544,15 +530,17 @@ pub fn transition_values(s: &ComputedStyle) -> Vec<(String, String)> {
         !matches!(n.as_str(), "overflow" | "background-position" | "direction")
             && bb_css::motion::property(n).is_none()
     });
-    let transform = if !s.transformed {
-        "none".to_string()
-    } else if s.transform_css.is_empty() {
-        format!("translate({}, {})", lp(&s.translate.0), lp(&s.translate.1))
-    } else {
-        s.transform_css.to_string()
-    };
-    v.push(("transform".to_string(), transform));
+    // (As functions, which `getComputedStyle` doesn't tell.)
+    if let Some((_, value)) = v.iter_mut().find(|(n, _)| n == "transform") {
+        *value = computed_transform(s);
+    }
     v
+}
+
+/// The computed value of `transform`: a list of functions.
+pub fn computed_transform(s: &ComputedStyle) -> String {
+    let functions = s.transforms.as_ref().map(|t| &t.functions[..]).unwrap_or_default();
+    bb_css::transform::list_text(functions, &crate::computed::lp)
 }
 
 /// The corner that `border-…-radius` property `name` is of.

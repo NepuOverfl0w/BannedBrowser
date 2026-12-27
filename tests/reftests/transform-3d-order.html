@@ -1,0 +1,20 @@
+<!doctype html>
+<title>What is nearer is over what is farther in a 3D rendering context, and backs can be hidden</title>
+<link rel="match" href="transform-3d-order-ref.html">
+<style>
+  body { margin: 0 }
+  .scene { position: absolute; top: 10px; width: 100px; height: 100px }
+  .scene > div { position: absolute; width: 60px; height: 60px }
+  .a { left: 0; top: 0; background: green; transform: translateZ(10px) }
+  .b { left: 30px; top: 30px; background: blue; transform: translateZ(-10px) }
+</style>
+<div class="scene" style="left: 10px; transform-style: preserve-3d"><div class="a"></div><div class="b"></div></div>
+<!-- All flat, so in the order of the document. -->
+<div class="scene" style="left: 210px"><div class="a"></div><div class="b"></div></div>
+<!-- The parent's own background is in the middle. -->
+<div class="scene" style="left: 410px; transform-style: preserve-3d; background: yellow"><div class="a"></div><div class="b"></div></div>
+<!-- Turned over, the farther one is nearer. -->
+<div class="scene" style="left: 610px; transform-style: preserve-3d; transform: rotateY(180deg)"><div class="a"></div><div class="b"></div></div>
+<div class="scene" style="left: 10px; top: 210px; transform-style: preserve-3d; transform: rotateY(180deg)">
+  <div class="a" style="backface-visibility: hidden"></div><div class="b" style="backface-visibility: hidden; transform: rotateY(180deg)"></div>
+</div>

@@ -1,0 +1,11 @@
+<!doctype html>
+<title>A frame in a transformed box shows its page there</title>
+<link rel="match" href="transform-frame-ref.html">
+<style>
+  body { margin: 0 }
+  iframe { position: absolute; top: 50px; width: 100px; height: 40px; border: 0 }
+</style>
+<iframe style="left: 50px; transform: rotate(90deg)" srcdoc="<body style='margin: 0; background: blue'><div style='width: 20px; height: 10px; background: green'></div>"></iframe>
+<div style="position: absolute; left: 200px; top: 0; transform: scale(2); transform-origin: 0 0">
+  <iframe style="left: 0" srcdoc="<body style='margin: 0; background: blue'><div style='width: 20px; height: 10px; background: green'></div>"></iframe>
+</div>
