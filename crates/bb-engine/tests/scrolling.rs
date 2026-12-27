@@ -238,13 +238,13 @@ fn scripts_scroll_elements_and_wait_for_them() {
         text(p, "log")
     };
     // What is there doesn't depend on whether the element is seen.
-    assert_eq!(out(&mut p, "[s.scrollHeight, s.clientHeight, t.scrollWidth].join()"), "696,100,300");
+    assert_eq!(out(&mut p, "[s.scrollHeight, s.clientHeight, t.scrollWidth].join()"), "692,100,300");
     assert_eq!(
         out(
             &mut p,
             "(s.scrollTop = 1e6, t.scrollLeft = 50.4, [Math.round(s.scrollTop), Math.round(t.scrollLeft)].join())"
         ),
-        "596,50"
+        "592,50"
     );
     // offsetTop doesn't tell of scrolling, getBoundingClientRect does.
     assert_eq!(

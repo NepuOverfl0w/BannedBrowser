@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<title>A button lays out what is in it</title>
+<link rel="match" href="button-contents-ref.html">
+<style>
+body { margin: 0; font: 16px/20px sans-serif; }
+button, input { font: inherit; margin: 0; border: 2px solid black; padding: 4px; background: silver; }
+button::before { content: "!"; color: red; }
+.row { height: 70px; }
+.icon { display: inline-block; width: 24px; height: 24px; background: blue; vertical-align: bottom; }
+.tall { width: 160px; height: 60px; }
+</style>
+<div class="row"><button><img src="green.png" width="30" height="30"> <b style="color: green">Save</b><br>all</button></div>
+<div class="row"><button class="tall"><span class="icon"></span></button></div>
+<div class="row"><button class="tall" style="display: flex; align-items: flex-end; justify-content: space-between">a<i>b</i></button></div>
+<div class="row"><button style="display: block; padding: 0"><div style="width: 90px; height: 40px; background: yellow"></div></button></div>
+<div class="row"><input type="submit" class="tall" value="Go"></div>
+<div class="row" style="display: flex; width: 300px"><div style="height: 60px"></div><button style="flex: 1">x</button></div>

@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `html/rendering/widgets/`; four reftests and `bb-engine`'s `buttons` test cover what
+  is in buttons, how controls stand on a line, text in flex containers and cells with a height.
+  `REFTESTS=<dir>` runs the reftests of another directory.
 - WPT now covers `pointerevents/` and `uievents/`; `bb-dom`'s own tests, `bb-engine`'s `pointer` test
   and `tests/gui/mouse.sh` cover mouse and pointer events, focus and image maps. The WPT runner's
   pointers go through the browser's own code now, with hit testing, instead of a script's.
@@ -208,6 +211,11 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Button contents:** what is in a `<button>` is laid out and painted: icons, images, styled text,
+  `::before`, and flex containers. It stands in the middle of the button, which is as wide as it
+  needs, and can be hovered and clicked. A button's text, a text field's and a drop-down's stand on
+  the line with the text around them. Buttons and drop-downs lose their round corners once a page
+  styles their border or background, as in other browsers.
 - **Mouse and pointer events:** pages hear of the mouse as it moves (`mousemove`, `mouseover`,
   `mouseout`, `mouseenter`, `mouseleave` and their pointer events, `pointerrawupdate` with coalesced
   events), also when something else comes under it while it rests, through frames and shadow trees; of
@@ -1349,6 +1357,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Text directly in a flex container didn't show, or took the container's border and background.
+- The items of flex containers are blocks in scripts' and style's eyes too (`display` computes to
+  the block kind).
+- `vertical-align` moves what is in a table cell that has a `height`.
+- A space at the end of a line no longer makes a table cell, float or other box that is as wide as
+  its contents a space too wide.
+- `font` and `line-height`, `font-weight`, `font-style` or `font-variant` in different rules: the
+  one that comes later in the cascade wins (`font: inherit` on a control lost its line height).
+- `display: flow` is understood, and form controls and images with `display: contents` have no box.
 - A press gives what is under the mouse the focus, not the release, unless the page cancels
   `mousedown`; and what a page's click listener focuses keeps the focus.
 - `click`, `auxclick` and `contextmenu` are PointerEvents, and mouse events have fractions of pixels

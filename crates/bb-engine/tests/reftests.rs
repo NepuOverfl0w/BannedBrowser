@@ -3,6 +3,7 @@
 //!
 //! Fuzz: channel differences ≤ 3 are ignored by default; a test may widen this
 //! with `<meta name="fuzzy" content="maxDifference=N;totalPixels=M">`.
+//! `REFTESTS=<dir>` runs those of another directory.
 //! On failure, `tests/reftests/out/<name>-{test,ref,diff}.png` are written.
 
 use bb_engine::{Page, PageConfig};
@@ -10,7 +11,12 @@ use bb_url::Url;
 use std::path::{Path, PathBuf};
 
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/reftests").canonicalize().unwrap()
+    match std::env::var_os("REFTESTS") {
+        Some(d) => PathBuf::from(d),
+        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/reftests"),
+    }
+    .canonicalize()
+    .unwrap()
 }
 
 fn attr(html: &str, tag_pat: &str, attr: &str) -> Option<String> {

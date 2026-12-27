@@ -1058,6 +1058,14 @@ impl Stylist {
         };
         let mut style = ComputedStyle::inherit_from(parent);
         style.has_important = matched.iter().any(|m| m.decl.important);
+        style.in_flex = match parent.display {
+            Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid => true,
+            Display::Contents => parent.in_flex,
+            _ => false,
+        };
+        if pseudo.is_none() {
+            style.native_radius = native_radius(doc, node, &matched);
+        }
         if pseudo.is_some() {
             style.content = None;
         }
@@ -1143,10 +1151,22 @@ impl Stylist {
                     style.font_size = env.min_font_size;
                 }
             } else {
-                for m in matched
-                    .iter()
-                    .filter(|m| !properties::is_early(&m.decl.name) && !m.decl.name.starts_with("--"))
-                {
+                // `font` sets some of these properties too: it takes its turn among them for those.
+                let font_parts = ["line-height", "font-weight", "font-style", "font-variant"];
+                let parts = matched.iter().any(|m| font_parts.iter().any(|p| m.decl.name.starts_with(p)));
+                for m in matched.iter().filter(|m| {
+                    (!properties::is_early(&m.decl.name) || parts && m.decl.name == "font")
+                        && !m.decl.name.starts_with("--")
+                }) {
+                    if m.decl.name == "font" {
+                        let mut with = style.clone();
+                        apply_decl(&mut with, m.decl, &ctx);
+                        style.line_height = with.line_height;
+                        style.font_weight = with.font_weight;
+                        style.font_style = with.font_style;
+                        style.small_caps = with.small_caps;
+                        continue;
+                    }
                     apply_decl(&mut style, m.decl, &ctx);
                     if m.scope.is_some() && m.decl.name.contains("animation") {
                         if let Some(a) = &mut style.animation {
@@ -1158,9 +1178,12 @@ impl Stylist {
                 animate(&mut style, Stage::Rest);
             }
         }
+        if style.display == Display::Contents && pseudo.is_none() && !can_unbox(doc, node) {
+            style.display = Display::None;
+        }
         fixup(&mut style, is_root);
         style.settle_colors();
-        let unanimated = unanimated.map(|d| used_display(d, style.position, style.float, is_root));
+        let unanimated = unanimated.map(|d| used_display(d, &style, is_root));
         style.unanimated_display = unanimated.unwrap_or(style.display);
         style
     }
@@ -1204,7 +1227,7 @@ fn fixup(style: &mut ComputedStyle, is_root: bool) {
     if matches!(style.position, Position::Absolute | Position::Fixed) {
         style.float = Float::None;
     }
-    style.display = used_display(style.display, style.position, style.float, is_root);
+    style.display = used_display(style.display, style, is_root);
 }
 
 /// The CSS-wide keyword that the value of a custom property is, if it is one (CSS Variables §2).
@@ -1214,9 +1237,60 @@ pub(crate) fn custom_keyword(v: &[bb_css::Cv]) -> Option<&'static str> {
     ["initial", "inherit", "unset", "revert", "revert-layer"].into_iter().find(|k| word.is_ident(k))
 }
 
+/// Whether an element can do without its box and show only what is in it: those that aren't drawn
+/// as CSS boxes with contents have no boxes at all with `display: contents` (CSS Display 3 app. B).
+fn can_unbox(doc: &Document, node: NodeId) -> bool {
+    let element = doc.element(node).filter(|e| e.ns == Namespace::Html);
+    !element.is_some_and(|e| {
+        matches!(
+            e.name.as_str(),
+            "br" | "wbr"
+                | "meter"
+                | "progress"
+                | "canvas"
+                | "embed"
+                | "object"
+                | "audio"
+                | "iframe"
+                | "img"
+                | "video"
+                | "frame"
+                | "frameset"
+                | "input"
+                | "textarea"
+                | "select"
+        )
+    })
+}
+
+/// How round the corners of a button or `<select>` are, unless the page's own style ends its native
+/// appearance (HTML §15.5.1 "devolvable widgets").
+fn native_radius(doc: &Document, node: NodeId, matched: &[Matched]) -> u8 {
+    use bb_dom::InputType as T;
+    let radius = match doc.element(node).filter(|e| e.ns == Namespace::Html).map(|e| e.name.as_str()) {
+        Some("button") => 4,
+        Some("input") if matches!(doc.input_type(node), T::Submit | T::Reset | T::Button) => 4,
+        Some("select") => 3,
+        _ => return 0,
+    };
+    let styled = |m: &Matched| {
+        let (name, author) = (m.decl.name.as_str(), rank(Origin::Author, m.decl.important));
+        let own = name.starts_with("background")
+            || name.starts_with("border") && !matches!(name, "border-collapse" | "border-spacing")
+            || matches!(name, "appearance" | "-webkit-appearance")
+                && m.decl.value.iter().any(|v| v.is_ident("none"));
+        own && m.key.0 == author
+    };
+    if matched.iter().any(styled) {
+        0
+    } else {
+        radius
+    }
+}
+
 /// What `display` computes to by an element's place (CSS Display 3 §2.7).
-fn used_display(display: Display, position: Position, float: Float, is_root: bool) -> Display {
-    let out = matches!(position, Position::Absolute | Position::Fixed) || float != Float::None;
+fn used_display(display: Display, s: &ComputedStyle, is_root: bool) -> Display {
+    let out = s.in_flex || s.is_out_of_flow();
     match display {
         Display::None => display,
         Display::Contents if is_root => Display::Block,

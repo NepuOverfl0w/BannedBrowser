@@ -192,6 +192,9 @@ and `my-test-ref.html` rendering the same pixels with simpler means. Optional
 `<meta name="fuzzy" content="maxDifference=8;totalPixels=20">` loosens the
 comparison for anti-aliasing differences (keep it tight).
 
+`REFTESTS=<dir> cargo test -p bb-engine --test reftests` runs the reftests of another directory, such
+as copies of a few of WPT's. WPT's own reftests aren't part of any run.
+
 ## Cloud VM helpers
 
 `vdisplay-start` (Xvfb `:99` + Fluxbox), `vshot out.png [title]`,

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<style>
+body { margin: 0; font: 16px/20px sans-serif; }
+.b { box-sizing: border-box; border: 2px solid black; padding: 4px; background: silver; text-align: center; color: black; }
+.b::before { content: "!"; color: red; }
+.row { height: 70px; }
+.icon { display: inline-block; width: 24px; height: 24px; background: blue; vertical-align: bottom; }
+.tall { width: 160px; height: 60px; }
+</style>
+<div class="row"><div class="b" style="float: left"><img src="green.png" width="30" height="30"> <b style="color: green">Save</b><br>all</div></div>
+<div class="row"><div class="b tall" style="padding-top: 16px"><span class="icon"></span></div></div>
+<div class="row"><div class="b tall" style="display: flex; align-items: flex-end; justify-content: space-between"><div>a</div><i>b</i></div></div>
+<div class="row"><div class="b" style="width: 94px; padding: 0"><div style="width: 90px; height: 40px; background: yellow"></div></div></div>
+<style>.plain::before { content: none; }</style>
+<div class="row"><div class="b tall plain" style="padding-top: 18px">Go</div></div>
+<div class="row"><div class="b" style="width: 300px; height: 70px; padding-top: 23px">x</div></div>

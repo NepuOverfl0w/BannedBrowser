@@ -169,7 +169,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 b.y = 0.0;
                 let mut bfc = Bfc::default();
                 l.layout_contents(k, None, &mut bfc, false);
-                l.tree.boxes[k].h = l.tree.boxes[k].h.max(items[i].main);
+                l.stretch_height(k, l.tree.boxes[k].h.max(items[i].main));
                 line_cross = line_cross.max(ww + items[i].margin_cross.0 + items[i].margin_cross.1);
             }
         }
@@ -210,7 +210,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 Align::End => line_cross - item_cross - m1,
                 Align::Center => (line_cross - item_cross - m0 - m1) / 2.0 + m0,
                 Align::Stretch | Align::Normal if spec_cross && row => {
-                    l.tree.boxes[k].h = (line_cross - m0 - m1).max(item_cross);
+                    l.stretch_height(k, (line_cross - m0 - m1).max(item_cross));
                     m0
                 }
                 _ => m0,

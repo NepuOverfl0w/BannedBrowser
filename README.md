@@ -166,6 +166,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Colors incl. `light-dark()`, `hsl()`, `hwb()`, legacy color parsing | ✅ |
 | Block, inline, floats, margin collapsing | ✅ |
 | HTML tables (colspan/rowspan, auto + fixed) | ✅ |
+| Buttons with anything in them: icons, images, styled text, flex containers | ✅ |
 | Flexbox | 🚧 basic |
 | Positioning (relative/absolute/fixed) | ✅ · sticky 🚧 |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |

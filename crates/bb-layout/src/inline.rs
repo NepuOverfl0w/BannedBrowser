@@ -1,7 +1,7 @@
 //! Inline formatting contexts (CSS 2 §9.4.2, §10.8; CSS Text 3 line breaking).
 
 use crate::block::{Bfc, Layout};
-use crate::tree::{BoxId, BoxKind, Line, LineItem};
+use crate::tree::{BoxId, BoxKind, Control, Line, LineItem, Replaced};
 use bb_style::{ComputedStyle, Float, Position, TextAlign, VerticalAlign};
 use bb_text::{FontList, FontSystem, ShapedText};
 use std::rc::Rc;
@@ -217,10 +217,13 @@ pub fn inline_intrinsic(l: &mut Layout, id: BoxId) -> (f32, f32) {
     let mut max: f32 = 0.0;
     let mut line: f32 = 0.0;
     let mut word: f32 = 0.0;
+    // The space at the end of the line, which hangs (CSS Text 3 §4.1.2).
+    let mut hangs: f32 = 0.0;
     let mut pi = 0;
     for (i, it) in items.iter().enumerate() {
         match it {
-            Item::Text { .. } => {
+            Item::Text { style, .. } => {
+                let wraps = style.white_space.wraps();
                 while pi < pieces.len() && pieces[pi].item == i {
                     let p = &pieces[pi];
                     if p.break_before {
@@ -228,14 +231,17 @@ pub fn inline_intrinsic(l: &mut Layout, id: BoxId) -> (f32, f32) {
                         word = 0.0;
                     }
                     word += p.width - p.trailing_space;
-                    if p.trailing_space > 0.0 {
+                    if !wraps {
+                        word += p.trailing_space;
+                    } else if p.trailing_space > 0.0 {
                         min = min.max(word);
                         word = 0.0;
                     }
                     line += p.width;
+                    hangs = p.trailing_space;
                     if p.forced_after {
-                        max = max.max(line);
-                        line = 0.0;
+                        max = max.max(line - hangs);
+                        (line, hangs) = (0.0, 0.0);
                         min = min.max(word);
                         word = 0.0;
                     }
@@ -252,15 +258,16 @@ pub fn inline_intrinsic(l: &mut Layout, id: BoxId) -> (f32, f32) {
                 word = 0.0;
                 min = min.max(amin + m);
                 if matches!(it, Item::Block(_)) {
-                    max = max.max(line).max(amax + m);
-                    line = 0.0;
+                    max = max.max(line - hangs).max(amax + m);
+                    (line, hangs) = (0.0, 0.0);
                 } else {
+                    hangs = 0.0;
                     line += amax + m;
                 }
             }
             Item::Break => {
-                max = max.max(line);
-                line = 0.0;
+                max = max.max(line - hangs);
+                (line, hangs) = (0.0, 0.0);
                 min = min.max(word);
                 word = 0.0;
             }
@@ -276,7 +283,8 @@ pub fn inline_intrinsic(l: &mut Layout, id: BoxId) -> (f32, f32) {
         }
     }
     min = min.max(word);
-    max = max.max(line);
+    max = max.max(line - hangs);
+    let min = min.min(max);
     let indent = l.tree.boxes[id].style.text_indent.resolve(0.0).max(0.0);
     (min, max + indent)
 }
@@ -655,6 +663,7 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32) {
                 Some(w) => w,
                 None => l.shrink_to_fit(a, (cw - ml - mr).max(0.0)),
             };
+            let w = l.clamp_width(a, w, cw);
             {
                 let b = &mut l.tree.boxes[a];
                 b.x = 0.0;
@@ -671,19 +680,50 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32) {
 fn atomic_baseline(l: &Layout, a: BoxId) -> f32 {
     let b = &l.tree.boxes[a];
     let mbox_h = b.h + b.margin[0] + b.margin[2];
-    match b.kind {
+    let (_, top, _, h) = b.content_rect();
+    let in_box = |y: f32| y - b.y + b.margin[0];
+    match &b.kind {
+        BoxKind::Replaced(Replaced::Control(c)) => match c {
+            // That of the text, which is in the middle; the bottom of what is ticked. (HTML doesn't say
+            // yet: https://github.com/whatwg/html/issues/5065.)
+            Control::TextField { .. } | Control::Select { .. } => {
+                let (asc, desc) = inline_extents(&b.style);
+                in_box(top + ((h - asc - desc) / 2.0).max(0.0) + asc)
+            }
+            Control::Checkbox { .. } => in_box(top + h),
+            Control::TextArea { .. } => mbox_h,
+        },
         BoxKind::Replaced(_) => mbox_h,
         _ => {
             let overflow_visible = matches!(b.style.overflow_x, bb_style::Overflow::Visible);
-            match first_baseline(l.tree, a) {
-                Some(bl) if overflow_visible => bl - b.y + b.margin[0],
+            match last_baseline(l.tree, a) {
+                Some(bl) if overflow_visible || b.button.is_some() => in_box(bl),
                 _ => mbox_h,
             }
         }
     }
 }
 
-/// Absolute y of the first line's baseline inside `id`, if any (last-line for inline-block per CSS 2 is approximated by first).
+/// Absolute y of the baseline of an inline-block: that of its last line (CSS 2 §10.8.1), or of the
+/// flex container or table that it is the wrapper of.
+fn last_baseline(t: &crate::tree::LayoutTree, id: BoxId) -> Option<f32> {
+    let b = &t.boxes[id];
+    if matches!(b.kind, BoxKind::Flex | BoxKind::Table) {
+        return first_baseline(t, id);
+    }
+    if let Some(line) = b.lines.last() {
+        return Some(line.baseline);
+    }
+    let of = |&c: &BoxId| {
+        let k = &t.boxes[c];
+        let bl = last_baseline(t, c).filter(|_| !k.is_out_of_flow())?;
+        // CSS Box Alignment 3 §9.1: not outside of what scrolls.
+        Some(if t.is_scroll_container(c) { bl.clamp(k.y, k.y + k.h) } else { bl })
+    };
+    b.children.iter().rev().find_map(of)
+}
+
+/// Absolute y of the first line's baseline inside `id`, if any.
 pub fn first_baseline(t: &crate::tree::LayoutTree, id: BoxId) -> Option<f32> {
     let b = &t.boxes[id];
     if let Some(line) = b.lines.first() {

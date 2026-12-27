@@ -1650,7 +1650,6 @@ css/cssom-view/cssom-view-img-attributes-001.html	test y with display true
 css/cssom-view/element-scroll-promise-after-removal.html	Element.scrollBy promise after iframe removal
 css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by inner scroll
 css/cssom-view/element-scroll-promise-interruption.html	Element.scrollIntoView: interrupted by outer scroll
-css/cssom-view/elementFromPoint-ellipsis-in-inline-box.html	elementFromPoint-ellipsis-in-inline-box 2
 css/cssom-view/elementFromPoint-list-001.html	<li>Image Outside 1</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Image Outside 2</li>
 css/cssom-view/elementFromPoint-list-001.html	<li>Outside 1</li>
@@ -1911,14 +1910,10 @@ css/cssom-view/offsetParent_element_test.html	Valid the algorithm rule of offset
 css/cssom-view/offsetTop-offsetLeft-with-zoom.html	Verifies that offsetTop and offsetLeft find the right OffsetParent and return values excluding the target zoom
 css/cssom-view/offsetTopLeft-border-box.html	container: 0
 css/cssom-view/offsetTopLeft-border-box.html	container: 1
-css/cssom-view/offsetTopLeft-border-box.html	container: 12
-css/cssom-view/offsetTopLeft-border-box.html	container: 13
 css/cssom-view/offsetTopLeft-border-box.html	container: 24
 css/cssom-view/offsetTopLeft-border-box.html	container: 25
 css/cssom-view/offsetTopLeft-border-box.html	container: 4
 css/cssom-view/offsetTopLeft-border-box.html	container: 5
-css/cssom-view/offsetTopLeft-border-box.html	container: 8
-css/cssom-view/offsetTopLeft-border-box.html	container: 9
 css/cssom-view/offsetTopLeft-trailing-space-inline.html	offsetTop/Left of empty inline elements should work as if they were not empty: 1
 css/cssom-view/offsetTopLeft-trailing-space-inline.html	offsetTop/Left of empty inline elements should work as if they were not empty: 2
 css/cssom-view/parsing/scroll-behavior-computed.html	Property scroll-behavior value 'auto'
@@ -3150,7 +3145,6 @@ css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should 
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight(name 
 css/cssom/getComputedStyle-pseudo-with-argument.html	This pseudo-element should parse: ::highlight(name)
 css/cssom/getComputedStyle-pseudo.html	::file-selector-button resolves to the file input button element
-css/cssom/getComputedStyle-pseudo.html	Item-based blockification of nonexistent pseudo-elements
 css/cssom/getComputedStyle-pseudo.html	Pseudo-elements can use the full range of CSS syntax
 css/cssom/getComputedStyle-pseudo.html	Resolution of pseudo-element styles in display: none elements
 css/cssom/getComputedStyle-pseudo.html	Resolution of width is correct for ::before and ::after pseudo-elements (double-colon)
@@ -7768,6 +7762,294 @@ html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include
 html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=xml	<?xml-stylesheet?> (CSS)
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	non-sandboxed srcdoc - parent changes baseURI
 html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.js	sandboxed srcdoc - parent changes baseURI
+html/rendering/widgets/appearance/default-styles.html	<button>
+html/rendering/widgets/appearance/default-styles.html	<details>
+html/rendering/widgets/appearance/default-styles.html	<div>
+html/rendering/widgets/appearance/default-styles.html	<input type="HIDDEN">
+html/rendering/widgets/appearance/default-styles.html	<input type="TEXT">
+html/rendering/widgets/appearance/default-styles.html	<input type="button">
+html/rendering/widgets/appearance/default-styles.html	<input type="checkbox">
+html/rendering/widgets/appearance/default-styles.html	<input type="color">
+html/rendering/widgets/appearance/default-styles.html	<input type="date">
+html/rendering/widgets/appearance/default-styles.html	<input type="datetime-local">
+html/rendering/widgets/appearance/default-styles.html	<input type="email">
+html/rendering/widgets/appearance/default-styles.html	<input type="file">
+html/rendering/widgets/appearance/default-styles.html	<input type="hidden">
+html/rendering/widgets/appearance/default-styles.html	<input type="image">
+html/rendering/widgets/appearance/default-styles.html	<input type="month">
+html/rendering/widgets/appearance/default-styles.html	<input type="number">
+html/rendering/widgets/appearance/default-styles.html	<input type="password">
+html/rendering/widgets/appearance/default-styles.html	<input type="radio">
+html/rendering/widgets/appearance/default-styles.html	<input type="range">
+html/rendering/widgets/appearance/default-styles.html	<input type="reset">
+html/rendering/widgets/appearance/default-styles.html	<input type="search">
+html/rendering/widgets/appearance/default-styles.html	<input type="submit">
+html/rendering/widgets/appearance/default-styles.html	<input type="tel">
+html/rendering/widgets/appearance/default-styles.html	<input type="text">
+html/rendering/widgets/appearance/default-styles.html	<input type="time">
+html/rendering/widgets/appearance/default-styles.html	<input type="unknowntype">
+html/rendering/widgets/appearance/default-styles.html	<input type="url">
+html/rendering/widgets/appearance/default-styles.html	<input type="week">
+html/rendering/widgets/appearance/default-styles.html	<input>
+html/rendering/widgets/appearance/default-styles.html	<input> (namespace: http://www.w3.org/2000/svg)
+html/rendering/widgets/appearance/default-styles.html	<input> (namespace: null)
+html/rendering/widgets/appearance/default-styles.html	<keygen>
+html/rendering/widgets/appearance/default-styles.html	<marquee>
+html/rendering/widgets/appearance/default-styles.html	<menuitem>
+html/rendering/widgets/appearance/default-styles.html	<meter>
+html/rendering/widgets/appearance/default-styles.html	<progress>
+html/rendering/widgets/appearance/default-styles.html	<select multiple="">
+html/rendering/widgets/appearance/default-styles.html	<select size="2">
+html/rendering/widgets/appearance/default-styles.html	<select>
+html/rendering/widgets/appearance/default-styles.html	<summary>
+html/rendering/widgets/appearance/default-styles.html	<textarea>
+html/rendering/widgets/appearance/default-styles.html	<video controls="">
+html/rendering/widgets/appearance/default-styles.html	<video>
+html/rendering/widgets/appearance/default-styles.html	The body element
+html/rendering/widgets/appearance/default-styles.html	The html element
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="button" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="checkbox" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="color" value="#000000" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="date" value="2020-01-01" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="datetime-local" value="2020-01-01T00:00" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="email" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="file" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="image" src="data:,broken" alt="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="month" value="2020-01" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="number" value="0" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="password" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="radio" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="range" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="reset" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="search" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="submit" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="tel" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="text" value="x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="time" value="00:00" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="url" value="data:,x" style="overflow: visible; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: hidden; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: hidden; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: scroll; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: scroll; appearance: none;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: visible; appearance: auto;">
+html/rendering/widgets/baseline-alignment-and-overflow.tentative.html	<input type="week" value="2020-W01" style="overflow: visible; appearance: none;">
+html/rendering/widgets/button-layout/computed-style.html	<input type=button> overflow/overflow-clip-margin
+html/rendering/widgets/button-layout/computed-style.html	<input type=color> overflow/overflow-clip-margin
+html/rendering/widgets/button-layout/computed-style.html	<input type=image> overflow/overflow-clip-margin
+html/rendering/widgets/button-layout/computed-style.html	<input type=reset> overflow/overflow-clip-margin
+html/rendering/widgets/button-layout/computed-style.html	<input type=submit> overflow/overflow-clip-margin
+html/rendering/widgets/button-layout/computed-style.html	computed display of <button type=submit> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <button type=submit> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <button type=submit> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <button type=submit> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <button type=submit> with display: ruby-text-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=button> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=button> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=button> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=button> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=button> with display: ruby-text-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=color> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=color> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=color> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=color> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=color> with display: ruby-text-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=image> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=image> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=image> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=image> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=image> with display: ruby-text-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=reset> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=reset> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=reset> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=reset> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=reset> with display: ruby-text-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=submit> with display: ruby
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=submit> with display: ruby-base
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=submit> with display: ruby-base-container
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=submit> with display: ruby-text
+html/rendering/widgets/button-layout/computed-style.html	computed display of <input type=submit> with display: ruby-text-container
+html/rendering/widgets/button-layout/display-other.html	display: ruby-base
+html/rendering/widgets/button-layout/display-other.html	display: ruby-base-container
+html/rendering/widgets/button-layout/display-other.html	display: ruby-text
+html/rendering/widgets/button-layout/display-other.html	display: ruby-text-container
+html/rendering/widgets/button-layout/display-other.html	display: run-in
+html/rendering/widgets/field-sizing-input-number.html	number: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-number.html	number: Empty value
+html/rendering/widgets/field-sizing-input-number.html	number: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-number.html	number: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-number.html	number: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-number.html	number: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	email: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	email: Empty value
+html/rendering/widgets/field-sizing-input-text.html	email: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	email: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	email: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	email: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	email: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	password: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	password: Empty value
+html/rendering/widgets/field-sizing-input-text.html	password: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	password: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	password: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	password: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	password: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	search: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	search: Empty value
+html/rendering/widgets/field-sizing-input-text.html	search: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	search: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	search: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	search: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	search: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	tel: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	tel: Empty value
+html/rendering/widgets/field-sizing-input-text.html	tel: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	tel: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	tel: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	tel: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	tel: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	text: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	text: Empty value
+html/rendering/widgets/field-sizing-input-text.html	text: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	text: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	text: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	text: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	text: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-input-text.html	url: Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-input-text.html	url: Empty value
+html/rendering/widgets/field-sizing-input-text.html	url: Empty value with a size atttribute
+html/rendering/widgets/field-sizing-input-text.html	url: Explicit height and auto width
+html/rendering/widgets/field-sizing-input-text.html	url: Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	url: Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-input-text.html	url: Update field-sizing property dynamically
+html/rendering/widgets/field-sizing-select.html	dropdown: Change the field-sizing value dynamically
+html/rendering/widgets/field-sizing-select.html	dropdown: The width should depend on the selected OPTION
+html/rendering/widgets/field-sizing-textarea.html	Auto width and auto height with a long text
+html/rendering/widgets/field-sizing-textarea.html	Empty value
+html/rendering/widgets/field-sizing-textarea.html	Empty value with cols/rows
+html/rendering/widgets/field-sizing-textarea.html	Explicit height and auto width
+html/rendering/widgets/field-sizing-textarea.html	Explicit width and auto height
+html/rendering/widgets/field-sizing-textarea.html	Text caret is shorter than the placeholder
+html/rendering/widgets/field-sizing-textarea.html	Text caret is taller than the placeholder
+html/rendering/widgets/field-sizing-textarea.html	Update field-sizing property dynamically
+html/rendering/widgets/input-checkbox-switch.window.js	Default appearance value
+html/rendering/widgets/input-checkbox-switch.window.js	appearance:none should work
+html/rendering/widgets/input-text-size.html	Size attribute value is not a presentational hint
+html/rendering/widgets/placeholder-scroll.html	Placeholder causes overflow on textarea
+html/rendering/widgets/shadow-dom.html	<audio controls=""></audio> has a shadow tree with no slots
+html/rendering/widgets/shadow-dom.html	<audio></audio> has a shadow tree with no slots
+html/rendering/widgets/shadow-dom.html	<details open=""></details> has a shadow tree with slot
+html/rendering/widgets/shadow-dom.html	<details></details> has a shadow tree with slot
+html/rendering/widgets/shadow-dom.html	<select multiple=""></select> has a shadow tree with slot
+html/rendering/widgets/shadow-dom.html	<select size="4"></select> has a shadow tree with slot
+html/rendering/widgets/shadow-dom.html	<select></select> has a shadow tree with slot
+html/rendering/widgets/shadow-dom.html	<video controls=""></video> has a shadow tree with no slots
+html/rendering/widgets/shadow-dom.html	<video></video> has a shadow tree with no slots
+html/rendering/widgets/textarea-cols-rows.html	A misssing attribute is equivalent to cols=20 rows=2
+html/rendering/widgets/textarea-cols-rows.html	An invalid attribute value is equivalent to cols=20 rows=2
+html/rendering/widgets/textarea-cols-rows.html	Cols/rows attribute values are not presentational hints
+html/rendering/widgets/textarea-scroll-restoration.html	Test textarea scroll restoration
+html/rendering/widgets/textarea-scroll-restoration.html	after focus
+html/rendering/widgets/the-select-element/select-as-listbox-default-styles.tentative.html	*
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled button.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking child of disabled my-control.
 html/semantics/disabled-elements/disabled-event-dispatch-additional.tentative.html	Testing dblclick events when clicking disabled button.

@@ -300,17 +300,11 @@
           case "pointerMove": {
             if (action.origin && typeof action.origin === "object") {
               const on = action.origin;
-              // Layout draws the label of a button itself: what is in one has no box to hit yet.
-              const boxless = !!on.parentElement && !!on.parentElement.closest("button")
-                && !on.getClientRects().length;
-              const from = boxless ? on.parentElement.closest("button") : on;
-              Object.assign(p, middle(from, action.x, action.y),
-                            {view: on.ownerDocument, on, force: boxless});
+              Object.assign(p, middle(on, action.x, action.y), {view: on.ownerDocument, on});
             } else if (action.origin === "pointer") {
-              Object.assign(p, {clientX: p.clientX + action.x, clientY: p.clientY + action.y, on: null, force: false});
+              Object.assign(p, {clientX: p.clientX + action.x, clientY: p.clientY + action.y, on: null});
             } else {
-              Object.assign(p, {clientX: action.x, clientY: action.y, view: document, on: null,
-                                force: false});
+              Object.assign(p, {clientX: action.x, clientY: action.y, view: document, on: null});
             }
             if (type === "touch" && p.down) {
               const target = p.view.elementFromPoint(p.clientX, p.clientY) || p.on;

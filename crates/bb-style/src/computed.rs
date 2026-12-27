@@ -449,6 +449,11 @@ pub struct ComputedStyle {
     pub unanimated_display: Display,
     /// Some of the declarations it comes from are important.
     pub has_important: bool,
+    /// Its box is an item of a flex or grid container (or would be, but for its own `display`).
+    pub in_flex: bool,
+    /// The radius of the corners that the browser's own look of a form control has (HTML §15.5.1),
+    /// which goes once the page styles its border or background.
+    pub native_radius: u8,
     pub position: Position,
     pub float: Float,
     pub clear: Clear,
@@ -548,6 +553,8 @@ impl ComputedStyle {
             display: Display::Inline,
             unanimated_display: Display::Inline,
             has_important: false,
+            in_flex: false,
+            native_radius: 0,
             position: Position::Static,
             float: Float::None,
             clear: Clear::None,
@@ -634,6 +641,7 @@ impl ComputedStyle {
         self.outline_style = o.outline_style;
         self.outline_color = o.outline_color;
         self.has_important = o.has_important;
+        self.native_radius = o.native_radius;
         self.unanimated_display = o.unanimated_display;
         self.animation = o.animation.clone();
         self.transition = o.transition.clone();

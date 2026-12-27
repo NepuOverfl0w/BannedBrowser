@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<title>Text in a flex container is a flex item, and what else is in it is a block</title>
+<link rel="match" href="flex-text-ref.html">
+<style>
+body { margin: 0; font: 16px/20px sans-serif; }
+div { height: 40px; }
+.f { display: flex; justify-content: space-between; width: 200px; align-items: center; }
+span { background: lime; height: 30px; }
+</style>
+<div class="f">one</div>
+<div class="f"> one <span>two</span> three </div>
+<div style="display: inline-flex; border: 1px solid blue">four</div>

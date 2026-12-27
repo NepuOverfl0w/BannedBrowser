@@ -109,6 +109,7 @@ const DIRS: &[&str] = &[
     "html/semantics/embedded-content/the-frame-element",
     "pointerevents",
     "uievents",
+    "html/rendering/widgets",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the

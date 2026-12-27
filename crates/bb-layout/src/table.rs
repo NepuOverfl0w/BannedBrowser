@@ -353,6 +353,8 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
             row_h[ri] = row_h[ri].max(h);
         }
     }
+    // What its height and its contents take.
+    let mut cell_h = vec![0.0f32; g.cells.len()];
     let mut cell_content_h = vec![0.0f32; g.cells.len()];
     let mut cell_baseline = vec![None; g.cells.len()];
     for (ci, c) in g.cells.iter().enumerate() {
@@ -369,7 +371,8 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
         // Lay out with auto height to measure content.
         l.layout_contents(c.id, None, &mut bfc, false);
         let h = l.tree.boxes[c.id].h;
-        cell_content_h[ci] = h;
+        cell_h[ci] = h;
+        cell_content_h[ci] = l.tree.boxes[c.id].natural_h;
         cell_baseline[ci] = crate::inline::first_baseline(l.tree, c.id).map(|b| b - l.tree.boxes[c.id].y);
         if c.rowspan == 1 {
             row_h[c.row] = row_h[c.row].max(h);
@@ -397,8 +400,8 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
         if c.rowspan > 1 {
             let end = (c.row + c.rowspan).min(nrows);
             let have: f32 = row_h[c.row..end].iter().sum::<f32>() + vs * (c.rowspan as f32 - 1.0);
-            if cell_content_h[ci] > have {
-                row_h[end - 1] += cell_content_h[ci] - have;
+            if cell_h[ci] > have {
+                row_h[end - 1] += cell_h[ci] - have;
             }
         }
     }
@@ -461,16 +464,7 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
             _ => 0.0,
         };
         if off.abs() > 0.01 {
-            let kids = l.tree.boxes[c.id].children.clone();
-            for k in kids {
-                crate::translate(l.tree, k, 0.0, off);
-            }
-            for line in l.tree.boxes[c.id].lines.iter_mut() {
-                crate::translate_line(line, 0.0, off);
-            }
-            if let Some(b) = l.tree.boxes[c.id].baseline.as_mut() {
-                *b += off;
-            }
+            l.shift_contents(c.id, off);
         }
         l.tree.boxes[c.id].h = h;
     }

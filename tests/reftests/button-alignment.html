@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<title>Controls stand on the line with their text</title>
+<link rel="match" href="button-alignment-ref.html">
+<style>
+body { margin: 0; font: 20px/30px sans-serif; }
+button, input { font: inherit; margin: 0; border: 0; padding: 6px 0; background: none; color: black; width: auto; }
+</style>
+<p>ab<button>cd</button>ef<input type="button" value="gh">ij</p>
+<p>ab<button style="overflow: hidden; text-align: left">c<br>cd</button>ef</p>
+<p>ab<span style="display: inline-block">c<br>cd</span>ef</p>

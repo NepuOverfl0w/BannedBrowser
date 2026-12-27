@@ -1,7 +1,7 @@
 //! Block formatting (CSS 2 §9.4.1, §10.3, §10.6, §8.3.1 margin collapsing),
 //! floats (§9.5) and positioned boxes (§10.3.7 / §10.6.4).
 
-use crate::tree::{BoxId, BoxKind, LayoutTree, Replaced};
+use crate::tree::{BoxId, BoxKind, ButtonBox, LayoutTree, Replaced};
 use bb_style::{BoxSizing, Clear, ComputedStyle, Display, Float, Overflow, Position, TextAlign, LP, LPA};
 
 /// A placed float (margin box, absolute coordinates).
@@ -134,6 +134,7 @@ impl LayoutTree {
         let b = &self.boxes[id];
         let s = &b.style;
         b.parent.is_none()
+            || b.button.is_some()
             || s.float != Float::None
             || matches!(s.position, Position::Absolute | Position::Fixed)
             || !matches!(s.overflow_x, Overflow::Visible | Overflow::Clip)
@@ -201,7 +202,7 @@ impl<'a> Layout<'a> {
         })
     }
 
-    fn clamp_width(&self, id: BoxId, w: f32, cb_w: f32) -> f32 {
+    pub fn clamp_width(&self, id: BoxId, w: f32, cb_w: f32) -> f32 {
         let s = self.style(id);
         let extra = if s.box_sizing == BoxSizing::ContentBox { self.horiz_extra(id) } else { 0.0 };
         let mut w = w;
@@ -305,11 +306,14 @@ impl<'a> Layout<'a> {
         let ml = lpa(&s.margin[3], cb_w).unwrap_or(0.0);
         let mr = lpa(&s.margin[1], cb_w).unwrap_or(0.0);
         let is_table = matches!(self.tree.boxes[id].kind, BoxKind::Table);
-        let replaced = matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_));
+        let shrinks = is_table
+            || s.fit_width
+            || matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_))
+            || self.tree.boxes[id].button.is_some();
         let mut w = match self.specified_border_width(id, cb_w) {
             Some(w) => self.clamp_width(id, w, cb_w),
-            None if is_table || replaced || s.fit_width => {
-                // Tables, replaced elements and `fit-content` shrink-to-fit.
+            None if shrinks => {
+                // Tables, replaced elements, buttons and `fit-content` shrink-to-fit.
                 let (min, max) = crate::intrinsic::intrinsic_widths(self, id);
                 let avail = (cb_w - ml - mr).max(0.0);
                 self.clamp_width(id, max.min(avail).max(min), cb_w)
@@ -447,13 +451,45 @@ impl<'a> Layout<'a> {
             None => content_h + self.vert_extra(id),
         };
         let h = self.clamp_height(id, border_h, cb_h);
+        if self.tree.boxes[id].button == Some(ButtonBox::Centered) {
+            self.shift_contents(id, ((h - content_h - self.vert_extra(id)) / 2.0).max(0.0));
+        }
+        let natural_h = content_h + self.vert_extra(id);
         let b = &mut self.tree.boxes[id];
-        b.h = h;
+        (b.h, b.natural_h) = (h, natural_h);
         b.laid_out = true;
         b.content_bottom = b.content_bottom.max(b.y + h);
         let mut out = Margins::of(b.margin[2]);
         out.merge(bottom_out);
         out
+    }
+
+    /// Move what is in `id` down.
+    pub fn shift_contents(&mut self, id: BoxId, dy: f32) {
+        if dy == 0.0 {
+            return;
+        }
+        for k in self.tree.boxes[id].children.clone() {
+            crate::translate(self.tree, k, 0.0, dy);
+        }
+        let b = &mut self.tree.boxes[id];
+        for line in b.lines.iter_mut() {
+            crate::translate_line(line, 0.0, dy);
+        }
+        if let Some(b) = b.baseline.as_mut() {
+            *b += dy;
+        }
+    }
+
+    /// Box `id`, whose height is `auto`, is laid out: it gets to be `h` high.
+    pub fn stretch_height(&mut self, id: BoxId, h: f32) {
+        let b = &mut self.tree.boxes[id];
+        let above = |h: f32| ((h - b.natural_h) / 2.0).max(0.0);
+        let more = above(h) - above(b.h);
+        b.h = h;
+        if b.button == Some(ButtonBox::Centered) {
+            self.shift_contents(id, more);
+        }
     }
 
     /// Lay out block-level children of `id`. Returns (content height, pending bottom margins).
@@ -516,7 +552,8 @@ impl<'a> Layout<'a> {
                 && self.vert_extra(c) == 0.0
                 && b.lines.iter().all(|l| l.items.is_empty())
                 && b.style.height.is_auto()
-                && !matches!(b.kind, BoxKind::Table | BoxKind::Replaced(_));
+                && !matches!(b.kind, BoxKind::Table | BoxKind::Replaced(_))
+                && b.button.is_none();
             if collapses_through {
                 pending.merge(out);
             } else {
@@ -609,13 +646,15 @@ impl<'a> Layout<'a> {
             (b.margin[3], b.margin[1], b.margin[0], b.margin[2])
         };
         let replaced = matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_));
+        // (HTML §15.5.14: a button is like a replaced element here.)
+        let button = self.tree.boxes[id].button.is_some();
         let table = matches!(self.tree.boxes[id].kind, BoxKind::Table);
         let w = match self.specified_border_width(id, cbw) {
             Some(w) => self.clamp_width(id, w, cbw),
             None => {
                 if replaced {
                     crate::intrinsic::replaced_size(self, id, None, cbw).0
-                } else if let (Some(l), Some(r), false) = (left, right, table || s.fit_width) {
+                } else if let (Some(l), Some(r), false) = (left, right, table || button || s.fit_width) {
                     self.clamp_width(id, (cbw - l - r - ml - mr).max(0.0), cbw)
                 } else {
                     let avail = (cbw - left.unwrap_or(0.0) - right.unwrap_or(0.0) - ml - mr).max(0.0);
@@ -639,11 +678,12 @@ impl<'a> Layout<'a> {
             b.w = w;
         }
         let mut bfc = Bfc::default();
-        let stretch_h = if let (Some(t), Some(bt), false) = (top, bottom, replaced || table || s.fit_height) {
-            Some((cbh - t - bt - mt - mb).max(0.0))
-        } else {
-            None
-        };
+        let stretch_h =
+            if let (Some(t), Some(bt), false) = (top, bottom, replaced || button || table || s.fit_height) {
+                Some((cbh - t - bt - mt - mb).max(0.0))
+            } else {
+                None
+            };
         self.layout_contents(id, Some(cbh), &mut bfc, false);
         if s.height.is_auto() {
             if let Some(h) = stretch_h {

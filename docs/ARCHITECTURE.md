@@ -191,6 +191,12 @@ the `Plane` on which it is seen in the page. Painting, hit testing, find in page
 geometry that scripts ask for all go through it. `Place::local` is the way back, from a point of the
 page to one of the box.
 
+A `<button>` is a block container like others (`LBox::button`), with three differences (HTML
+§15.5.14): its width is what its contents need, they stand in the middle of its height
+(`Layout::shift_contents`, with what they need in `LBox::natural_h`), and it is a formatting context
+of its own. One that is a flex container is laid out as that. The label of an `<input>` button is an
+anonymous text box in it.
+
 The document keeps the innermost element that the mouse is over (`Document::set_hovered`) and the one
 that it presses (`set_pressed`); whether an element is `:hover` or `:active` follows from that, along
 the flat tree and from labels to their controls. `Stylist::minds_pointer` says whether any rule could

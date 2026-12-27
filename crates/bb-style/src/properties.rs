@@ -274,7 +274,7 @@ fn parse_display(v: &[Cv]) -> Option<Display> {
         ["none"] => Display::None,
         ["contents"] => Display::Contents,
         ["inline"] | ["inline", "flow"] => Display::Inline,
-        ["block"] | ["block", "flow"] => Display::Block,
+        ["block"] | ["flow"] | ["block", "flow"] => Display::Block,
         ["inline-block"] | ["inline", "flow-root"] => Display::InlineBlock,
         ["flow-root"] | ["block", "flow-root"] => Display::FlowRoot,
         ["list-item"] | ["block", "list-item"] | ["list-item", "block"] => Display::ListItem,

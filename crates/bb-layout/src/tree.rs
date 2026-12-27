@@ -45,9 +45,6 @@ pub enum Control {
         size: u32,
         edit: Option<EditView>,
     },
-    Button {
-        label: String,
-    },
     Checkbox {
         checked: bool,
         radio: bool,
@@ -87,19 +84,30 @@ fn positive_attr(doc: &Document, node: NodeId, name: &str) -> Option<u32> {
     digits.parse::<u32>().ok().filter(|&n| n > 0)
 }
 
+/// The label of an `<input>` that is a button (HTML §15.5.14, §15.5.15).
+fn button_label(doc: &Document, node: NodeId) -> Option<String> {
+    use bb_dom::InputType as T;
+    let value = doc.attr(node, "value");
+    let label = match doc.input_type(node) {
+        _ if !doc.is_html(node, "input") => return None,
+        T::Submit => value.unwrap_or("Submit"),
+        T::Reset => value.unwrap_or("Reset"),
+        T::Button => value.unwrap_or_default(),
+        T::File => "Browse…",
+        _ => return None,
+    };
+    Some(label.to_string())
+}
+
 /// The rendering data of a form control from its DOM state (`None` for hidden inputs, image
-/// inputs, which are images, and other elements).
+/// inputs, which are images, buttons, whose label is laid out like other text, and other elements).
 pub fn control_data(doc: &Document, node: NodeId) -> Option<Control> {
     use bb_dom::InputType as T;
     let attr = |n: &str| doc.attr(node, n).map(str::to_string);
     let name = doc.element(node)?.name.as_str();
     let c = match name {
         "input" => match doc.input_type(node) {
-            T::Hidden | T::Image => return None,
-            T::Submit => Control::Button { label: attr("value").unwrap_or_else(|| "Submit".into()) },
-            T::Reset => Control::Button { label: attr("value").unwrap_or_else(|| "Reset".into()) },
-            T::Button => Control::Button { label: attr("value").unwrap_or_default() },
-            T::File => Control::Button { label: "Browse…".into() },
+            T::Hidden | T::Image | T::Submit | T::Reset | T::Button | T::File => return None,
             T::Checkbox => Control::Checkbox { checked: doc.checkedness(node), radio: false },
             T::Radio => Control::Checkbox { checked: doc.checkedness(node), radio: true },
             ty => {
@@ -119,10 +127,6 @@ pub fn control_data(doc: &Document, node: NodeId) -> Option<Control> {
                 }
             }
         },
-        "button" => {
-            let label = doc.text_content(node).split_whitespace().collect::<Vec<_>>().join(" ");
-            Control::Button { label }
-        }
         "select" => {
             // The drop-down shows the first option in the list of options whose selectedness
             // is true (HTML §4.10.7; the DOM keeps selectedness up to date).
@@ -215,6 +219,17 @@ pub enum BoxKind {
     Flex,
 }
 
+/// How the box of a button lays out what is in it (HTML §15.5.14). It is as wide as that if its
+/// width is `auto`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ButtonBox {
+    /// Like any flex container.
+    Plain,
+    /// In the middle of its height, unless it is higher. (The standard has an anonymous box around
+    /// the contents for that.)
+    Centered,
+}
+
 /// An outside list marker.
 #[derive(Debug, Clone)]
 pub struct Marker {
@@ -269,6 +284,8 @@ pub struct LBox {
     pub parent: Option<BoxId>,
     pub children: Vec<BoxId>,
     pub anonymous: bool,
+    /// It has button layout (HTML §15.5.14).
+    pub button: Option<ButtonBox>,
     // ---- layout results (absolute CSS px; x/y/w/h = border box) ----
     pub x: f32,
     pub y: f32,
@@ -298,6 +315,8 @@ pub struct LBox {
     pub baseline: Option<f32>,
     /// Cached (min-content, max-content) border-box widths.
     pub intrinsic: Option<(f32, f32)>,
+    /// How high it would be for its contents: its border box without `height`, `min-height`, ….
+    pub natural_h: f32,
     /// Bottom of all content including overflow (absolute).
     pub content_bottom: f32,
     /// Static position for absolutely positioned boxes.
@@ -316,6 +335,7 @@ impl LBox {
             parent: None,
             children: Vec::new(),
             anonymous: false,
+            button: None,
             x: 0.0,
             y: 0.0,
             w: 0.0,
@@ -334,6 +354,7 @@ impl LBox {
             scroll_range: None,
             baseline: None,
             intrinsic: None,
+            natural_h: 0.0,
             content_bottom: 0.0,
             static_pos: (0.0, 0.0),
             laid_out: false,
@@ -760,14 +781,18 @@ impl<'a> Builder<'a> {
                     self.build_children(node, parent, prev_space, word_start);
                     return;
                 }
+                // The text of an input that is a button. (One without any is as high as if it had some.)
+                let label = button_label(doc, node).map(|l| if l.is_empty() { "\u{200B}".into() } else { l });
                 // Replaced elements.
                 let replaced = if html {
                     match name.as_str() {
                         "img" => Some(self.image_replaced(node, doc.attr(node, "src").unwrap_or(""))),
-                        "input" | "button" | "select" | "textarea" => match self.control_for(node, &name) {
-                            Some(r) => Some(r),
-                            None => return,
-                        },
+                        "input" | "select" | "textarea" if label.is_none() => {
+                            match self.control_for(node, &name) {
+                                Some(r) => Some(r),
+                                None => return,
+                            }
+                        }
                         "iframe" => Some(Replaced::Frame { default: (300.0, 150.0) }),
                         "canvas" => Some(self.canvas_replaced(node)),
                         "embed" | "object" | "video" | "audio" | "applet" => {
@@ -807,7 +832,29 @@ impl<'a> Builder<'a> {
                     *prev_space = true;
                     return;
                 }
+                let button = if label.is_some() || html && name == "button" {
+                    match style.display {
+                        Display::Flex | Display::InlineFlex if label.is_none() => Some(ButtonBox::Plain),
+                        // (There is no grid layout yet: what is centered in the grid is at least that.)
+                        Display::Grid | Display::InlineGrid
+                            if label.is_none() && style.align_items != bb_style::Align::Center =>
+                        {
+                            Some(ButtonBox::Plain)
+                        }
+                        _ => Some(ButtonBox::Centered),
+                    }
+                } else {
+                    None
+                };
                 let kind = match style.display {
+                    // HTML §15.5.14: other buttons behave as `inline-block` or `flow-root`.
+                    d if button == Some(ButtonBox::Centered) => {
+                        if d.is_inline_level() {
+                            BoxKind::InlineBlock
+                        } else {
+                            BoxKind::Block
+                        }
+                    }
                     Display::Inline => BoxKind::Inline,
                     Display::InlineBlock => BoxKind::InlineBlock,
                     Display::Block | Display::FlowRoot | Display::ListItem | Display::Grid => BoxKind::Block,
@@ -840,7 +887,8 @@ impl<'a> Builder<'a> {
                     Display::None | Display::Contents => unreachable!(),
                 };
                 // inline-table / inline-flex: atomic inline wrapper around the table/flex box.
-                let wrapper = matches!(style.display, Display::InlineTable | Display::InlineFlex);
+                let wrapper = matches!(style.display, Display::InlineTable | Display::InlineFlex)
+                    && button != Some(ButtonBox::Centered);
                 let target_parent = if wrapper {
                     let mut ws = ComputedStyle::inherit_from(&style);
                     ws.display = Display::InlineBlock;
@@ -860,7 +908,8 @@ impl<'a> Builder<'a> {
                     s.display = s.display.blockify();
                     inner_style = Rc::new(s);
                 }
-                let b = LBox::new(kind.clone(), inner_style, Some(node));
+                let mut b = LBox::new(kind.clone(), inner_style, Some(node));
+                b.button = button;
                 let id = self.tree.add(b, Some(target_parent));
                 self.tree.node_box.insert(node, id);
 
@@ -875,7 +924,7 @@ impl<'a> Builder<'a> {
                         .unwrap_or(if reversed { count } else { 1 });
                     self.counters.push((start, if reversed { -1 } else { 1 }));
                 }
-                if style.display == Display::ListItem {
+                if style.display == Display::ListItem && button.is_none() {
                     if let Some(v) = doc.attr(node, "value").and_then(|v| v.trim().parse::<i32>().ok()) {
                         if let Some(c) = self.counters.last_mut() {
                             c.0 = v;
@@ -900,6 +949,12 @@ impl<'a> Builder<'a> {
                 self.pseudo(node, PseudoKind::Before, id, prev_space, word_start);
                 if html && name == "template" {
                     // template contents are not rendered
+                } else if let Some(label) = label {
+                    let s = collapse_whitespace(&label, style.white_space, prev_space);
+                    let s = apply_text_transform(&s, style.text_transform, word_start);
+                    let mut b = LBox::new(BoxKind::Text(s.into()), style.clone(), None);
+                    b.anonymous = true;
+                    self.tree.add(b, Some(id));
                 } else {
                     self.build_children(node, id, prev_space, word_start);
                 }
@@ -1183,7 +1238,7 @@ fn fixup(tree: &mut LayoutTree, id: BoxId) {
         | BoxKind::TableCaption
         | BoxKind::Flex => {
             wrap_stray_table_parts(tree, id);
-            anonymous_blocks(tree, id);
+            anonymous_blocks(tree, id, matches!(kind, BoxKind::Flex));
         }
         BoxKind::Inline => {
             // Block-in-inline: CSS 2 §9.2.1.1 splits the inline. We approximate by
@@ -1320,14 +1375,14 @@ fn wrap_stray_table_parts(tree: &mut LayoutTree, id: BoxId) {
     tree.boxes[id].children = out;
 }
 
-/// CSS 2 §9.2.1.1: if a block container has both block-level and inline-level
-/// children, wrap each inline run in an anonymous block.
-fn anonymous_blocks(tree: &mut LayoutTree, id: BoxId) {
+/// Wrap each run of inline-level content in an anonymous block, if there are block-level boxes beside
+/// it (CSS 2 §9.2.1.1) or `id` is a flex container (CSS Flexbox §4).
+fn anonymous_blocks(tree: &mut LayoutTree, id: BoxId, flex: bool) {
     let kids = tree.boxes[id].children.clone();
     let is_block_level = |b: &LBox| !b.is_inline_level() && !b.is_out_of_flow();
     let has_block = kids.iter().any(|&k| is_block_level(&tree.boxes[k]));
     let has_inline = kids.iter().any(|&k| tree.boxes[k].is_inline_level() && !is_ws_text(&tree.boxes[k]));
-    if !has_block || !has_inline {
+    if !(has_block || flex) || !has_inline {
         if has_block {
             // Drop whitespace-only text between blocks.
             let kept: Vec<BoxId> = kids.into_iter().filter(|&k| !is_ws_text(&tree.boxes[k])).collect();

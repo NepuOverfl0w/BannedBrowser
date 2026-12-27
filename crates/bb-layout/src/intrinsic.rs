@@ -174,7 +174,6 @@ pub fn replaced_size(l: &mut Layout, id: BoxId, used_w: Option<f32>, cb_w: f32) 
                     let ch = text_width("0", &style);
                     (Some(ch * *cols as f32), Some(line * *rows as f32), None)
                 }
-                Control::Button { label } => (Some(text_width(label, &style)), Some(line), None),
                 Control::Checkbox { .. } => (Some(13.0), Some(13.0), Some(1.0)),
                 Control::Select { label, options } => {
                     let widest = options

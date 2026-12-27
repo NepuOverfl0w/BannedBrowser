@@ -116,6 +116,9 @@ pub fn build_display_list(tree: &LayoutTree) -> DisplayList {
 }
 
 fn radii_for(s: &ComputedStyle, w: f32, h: f32) -> Radii {
+    if s.native_radius > 0 {
+        return Radii::uniform(s.native_radius.into());
+    }
     let r = |i: usize, base: f32| s.border_radius[i].resolve(base).max(0.0);
     Radii { tl: (r(0, w), r(0, h)), tr: (r(1, w), r(1, h)), br: (r(2, w), r(2, h)), bl: (r(3, w), r(3, h)) }
 }
@@ -948,10 +951,6 @@ impl<'a> Painter<'a> {
                         .push(Item::Rect { rect: Rect::new(cx, top, 1.0, g.line_h), color: color(s.color) });
                 }
                 self.dl.push(Item::PopClip);
-            }
-            Control::Button { label } => {
-                let w = crate::inline::shape(label, s).width;
-                self.text_at(label, s, r.x + ((r.w - w) / 2.0).max(0.0), line_top, s.color);
             }
             Control::Checkbox { checked, radio } => {
                 if *checked {
