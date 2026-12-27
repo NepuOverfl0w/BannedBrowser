@@ -19,7 +19,7 @@ fn get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
 }
 
 /// `n`'s [[CryptographicNonce]].
-fn of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<String> {
+pub(crate) fn of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<String> {
     if let Some(v) = h.internals.borrow().nonces.get(&n.pack()) {
         return Ok(v.clone());
     }
@@ -40,6 +40,12 @@ pub fn setup(vm: &mut Vm, proto: bb_js::vm::heap::ObjRef) {
 /// The attribute change steps: the slot is the attribute's value again.
 pub fn attribute_changed(h: &Host, n: NodeRef) {
     h.internals.borrow_mut().nonces.remove(&n.pack());
+}
+
+/// The nonce of element `n` of window `h`'s document `d`, for an embedder that has the document.
+pub fn of_element(h: &Host, d: &bb_dom::Document, n: bb_dom::NodeId) -> String {
+    let hidden = h.internals.borrow().nonces.get(&NodeRef { doc: h.main(), id: n }.pack()).cloned();
+    hidden.unwrap_or_else(|| d.attr(n, "nonce").unwrap_or_default().to_string())
 }
 
 /// The cloning steps: a copy has its original's nonce.

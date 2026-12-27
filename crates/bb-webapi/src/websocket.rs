@@ -262,7 +262,15 @@ pub fn ctor(vm: &mut Vm, c: NativeCall) -> R {
         site_for_cookies: crate::net::site_for_cookies(&h),
         cancel: cancel.clone(),
     };
-    let blocked = blocked_reason(&h, &url);
+    let mut blocked = blocked_reason(&h, &url);
+    // CSP3 §4.1.2, for the request of WebSockets §"establish a WebSocket connection": reports name
+    // its http(s) URL.
+    if let Ok(http) = Url::parse(&href.replacen("ws", "http", 1)) {
+        let request = crate::csp::Request::plain(&url, "", false);
+        if crate::violation::blocks_request(vm, &h, &http, &request) {
+            blocked = Some(crate::violation::BLOCKED.into());
+        }
+    }
     let net = h.embedder.worker_net();
     let wake = h.embedder.waker();
     // Without a thread the report channel closes at once, which `poll` takes as a failure.

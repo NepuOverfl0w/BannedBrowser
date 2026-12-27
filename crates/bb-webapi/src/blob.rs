@@ -5,6 +5,8 @@
 //! it); a FormData keeps its entry list in its slots as (name, value) pairs, values being
 //! strings or File objects.
 
+use std::rc::Rc;
+
 use bb_js::vm::heap::{Kind, NativeCall, ObjRef};
 use bb_js::vm::typed::TaKind;
 use bb_js::vm::{realm, PropKey};
@@ -14,6 +16,7 @@ use crate::class::C;
 use crate::exception::throw;
 use crate::host::{dict_get, host, js, rstr, this_of, Host, Task};
 use crate::idl::{attr, constant, op};
+use crate::integrity_policy::Policies;
 
 type R = JsResult<Value>;
 
@@ -1147,6 +1150,14 @@ pub fn parse_form_body(vm: &mut Vm, h: &Host, bytes: &[u8], ty: &str) -> R {
 
 // ---- blob URLs (File API §8) ----
 
+/// File API §8.1 a blob URL entry: its Blob, and the policies of the document or worker that made
+/// it, which a document from it gets.
+#[derive(Clone)]
+pub struct UrlEntry {
+    pub blob: Value,
+    policies: Rc<Policies>,
+}
+
 /// URL.createObjectURL and URL.revokeObjectURL (static operations on URL).
 pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
     op(vm, ctor, "createObjectURL", 1, |vm, c| {
@@ -1156,7 +1167,8 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
         let h = host(vm)?;
         let origin = crate::frames::origin(&h).serialize();
         let url = format!("blob:{origin}/{}", uuid());
-        h.blob_urls.borrow_mut().insert(url.clone(), c.arg(0));
+        let policies = h.integrity_policies.borrow().clone();
+        h.blob_urls.borrow_mut().insert(url.clone(), UrlEntry { blob: c.arg(0), policies });
         Ok(js(&url))
     });
     op(vm, ctor, "revokeObjectURL", 1, |vm, c| {
@@ -1182,24 +1194,27 @@ pub fn setup_url_statics(vm: &mut Vm, ctor: ObjRef) {
 /// URL §4.5 blob URL entry resolution: resolve when parsing the request URL,
 /// not later when a queued task happens to fetch it.
 pub(crate) fn resolve_url(h: &Host, url: &bb_url::Url) -> Value {
-    resolve_url_entry(h, url).map_or(Value::Null, |(value, _)| value)
+    resolve_url_entry(h, url).map_or(Value::Null, |(value, ..)| value)
 }
 
 /// File API §8.3: same-origin globals within this page share access to entries.
 /// Opaque origins compare by identity, not by their serialized "null" string.
 /// This is not yet a process-wide or cross-worker partitioned Blob URL store.
-pub(crate) fn resolve_url_entry(h: &Host, url: &bb_url::Url) -> Option<(Value, crate::frames::FrameOrigin)> {
+pub(crate) fn resolve_url_entry(
+    h: &Host,
+    url: &bb_url::Url,
+) -> Option<(Value, crate::frames::FrameOrigin, Rc<Policies>)> {
     if url.scheme() != "blob" {
         return None;
     }
     let key = url.href_without_fragment();
-    if let Some(value) = h.blob_urls.borrow().get(&key).cloned() {
-        return Some((value, crate::frames::origin(h)));
+    if let Some(e) = h.blob_urls.borrow().get(&key).cloned() {
+        return Some((e.blob, crate::frames::origin(h), e.policies));
     }
     for peer in crate::frames::family(h) {
         if crate::frames::same_origin(h, &peer) {
-            if let Some(value) = peer.blob_urls.borrow().get(&key).cloned() {
-                return Some((value, crate::frames::origin(&peer)));
+            if let Some(e) = peer.blob_urls.borrow().get(&key).cloned() {
+                return Some((e.blob, crate::frames::origin(&peer), e.policies));
             }
         }
     }

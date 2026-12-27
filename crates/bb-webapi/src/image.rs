@@ -266,7 +266,10 @@ pub fn run_load(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, generation: u64) -> JsRes
     // An image the embedder already loaded and decoded came without CORS: usable unless
     // the element asks for a CORS request or a service worker controls the window (its
     // requests go to the worker), and CORS-cross-origin unless its origin is ours.
-    if h.embedder.preloads_images() && cors.is_none() && !crate::service_worker::controlled(h) {
+    // (One that a policy is violated by goes through `net::start`, which says so.)
+    let request = crate::csp::Request::plain(&url, "image", false);
+    let violates = !crate::violation::policies(h).violated_by(&request).is_empty();
+    if h.embedder.preloads_images() && cors.is_none() && !violates && !crate::service_worker::controlled(h) {
         if let Some(decoded) = h.embedder.image_bitmap(&url) {
             let cross = url.scheme() != "data"
                 && !crate::frames::FrameOrigin::of_url(&url).same(&crate::frames::origin(h));

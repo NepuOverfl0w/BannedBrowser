@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers all of `content-security-policy/`; `bb-webapi`'s and `bb-engine`'s
+  `content_security` tests cover it too, the latter over real HTTP with scripts on and off.
 - WPT now covers `html/rendering/widgets/`; four reftests and `bb-engine`'s `buttons` test cover what
   is in buttons, how controls stand on a line, text in flex containers and cells with a height.
   `REFTESTS=<dir>` runs the reftests of another directory.
@@ -211,6 +213,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Content Security Policy** (CSP Level 3): the policies in a page's headers and `<meta>` elements
+  decide which scripts, styles, images, fonts, media, frames, workers and connections it may load
+  (also after a redirect), whether inline code, `eval()` and `javascript:` URLs run, where forms go,
+  what `<base>` may say and who may frame it. Nonces, hashes, `strict-dynamic`, `unsafe-hashes` and
+  report-only policies work; violations fire `securitypolicyviolation` and are reported to
+  `report-uri` and `report-to`. Frames, workers, `blob:`, `data:` and `srcdoc` documents get the
+  policies of what made them. It holds with scripts turned off too.
+- `X-Frame-Options` (HTML §7.6): a page that denies being framed isn't shown in a frame.
 - **Button contents:** what is in a `<button>` is laid out and painted: icons, images, styled text,
   `::before`, and flex containers. It stands in the middle of the button, which is as wide as it
   needs, and can be hovered and clicked. A button's text, a text field's and a drop-down's stand on
@@ -1357,6 +1367,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- An image or link that a page put into another window's or a blank frame's document as markup never
+  loaded.
 - Text directly in a flex container didn't show, or took the container's border and background.
 - The items of flex containers are blocks in scripts' and style's eyes too (`display` computes to
   the block kind).

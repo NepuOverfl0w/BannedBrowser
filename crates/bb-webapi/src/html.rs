@@ -1004,6 +1004,7 @@ fn parse_html_fragment(
     }
     h.started_scripts.borrow_mut().extend(scripts);
     // The parser appended their attributes: details elements' steps run.
+    crate::violation::fragment_parsed(vm, h, doc, before)?;
     crate::details::parsed(vm, h, doc, before);
     crate::dialog::parsed(h, doc, before);
     let fragment = NodeRef { doc, id: frag };

@@ -308,6 +308,7 @@ fn insert_steps(
     }
     if parent.doc == h.main() {
         let roots: Vec<NodeId> = inserted.iter().map(|n| n.id).collect();
+        crate::violation::inserted(vm, h, parent, &roots)?;
         crate::nonce::connected(vm, h, &roots, true)?;
     }
     // HTML §4.8.8 / §4.8.11.5: media and source insertion steps, before inserted scripts
@@ -696,6 +697,8 @@ fn adopt_steps(vm: &mut Vm, h: &Host, node: NodeRef, doc: u32) -> JsResult<NodeR
     crate::shadow::adopted(vm, h, &packed, node.doc, doc);
     h.internals.borrow_mut().remap(vm, &packed);
     crate::animation::adopted(vm, h);
+    let copies: Vec<NodeRef> = packed.iter().map(|&(_, new)| NodeRef::unpack(new)).collect();
+    crate::violation::adopted(vm, h, &copies, node.doc)?;
     // Static node lists (mutation records' addedNodes, …) follow too.
     let map: std::collections::HashMap<u64, u64> = packed.iter().copied().collect();
     for c in h.collections.borrow_mut().iter_mut() {

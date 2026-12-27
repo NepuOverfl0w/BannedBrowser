@@ -99,10 +99,9 @@ const DIRS: &[&str] = &[
     "subresource-integrity",
     "html/browsers/browsing-the-web/navigating-across-documents",
     "html/browsers/origin/api",
-    "content-security-policy/nonce-hiding",
+    "content-security-policy",
     "html/browsers/sandboxing",
     "html/semantics/embedded-content/the-iframe-element",
-    "content-security-policy/sandbox",
     "html/browsers/origin/relaxing-the-same-origin-restriction",
     "navigation-api",
     "html/browsers/origin/inheritance",
@@ -310,7 +309,7 @@ impl TestEmbedder {
                 continue;
             }
             // CSSOM: a sheet script disabled doesn't apply; one script edited applies its text.
-            if (e.name == "style" || e.name == "link") && doc.sheet_disabled(n) {
+            if (e.name == "style" || e.name == "link") && (doc.sheet_disabled(n) || doc.sheet_refused(n)) {
                 continue;
             }
             let mut own_base = base.clone();
@@ -377,7 +376,7 @@ impl TestEmbedder {
                     (["href", "media", "type"].map(|a| doc.attr(n, a)), doc.tree_root(n)),
                     doc.is_stylesheet_link(n),
                     doc.sheet_override(n),
-                    doc.sheet_disabled(n)
+                    doc.sheet_disabled(n) || doc.sheet_refused(n)
                 )
             })
             .collect();

@@ -119,6 +119,7 @@ pub(super) fn install(vm: &mut Vm) {
     method(vm, proto, "evaluate", 1, |vm, c| {
         let id = this_realm(vm, &c.this)?;
         let Value::String(s) = c.arg(0) else { return vm.type_error("evaluate needs a string") };
+        vm.may_compile(&s)?;
         let src = super::to_rust(&s);
         // A SyntaxError belongs to the caller's realm.
         if let Err(e) = crate::parser::parse_eval(&src, Default::default()) {

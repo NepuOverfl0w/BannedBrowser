@@ -286,12 +286,22 @@ fn select(vm: &mut Vm, h: &Host, n: NodeRef, generation: u64) -> JsResult<()> {
         if !src.is_empty() {
             if let Some(url) = encoding_parse_url(h, n.doc, &src) {
                 with_state(vm, h, n, |s| s.current_src = url.href().to_string())?;
+                ask_policies(vm, h, n, &url)?;
             }
         }
         queue_step(vm, h, n, generation, Step::Fail);
         return Ok(());
     }
     try_sources(vm, h, n, generation)
+}
+
+/// The resource fetch algorithm's request (HTML §4.8.11.5) isn't made, as nothing could play what
+/// it gets, but the page hears if its policies refuse it (CSP3 §6.1.11 media-src).
+fn ask_policies(vm: &mut Vm, h: &Host, n: NodeRef, url: &bb_url::Url) -> JsResult<()> {
+    let video = with_doc(vm, h, n.doc, |d| d.is_html(n.id, "video"))?;
+    let request = crate::csp::Request::plain(url, if video { "video" } else { "audio" }, false);
+    crate::violation::blocks_request(vm, h, url, &request);
+    Ok(())
 }
 
 /// Mode "children": each `<source>` child not yet tried fails (an error event at it), then
@@ -310,6 +320,7 @@ fn try_sources(vm: &mut Vm, h: &Host, n: NodeRef, generation: u64) -> JsResult<(
         with_state(vm, h, n, |s| s.tried.push(c))?;
         if let Some(url) = src.filter(|s| !s.is_empty()).and_then(|s| encoding_parse_url(h, n.doc, &s)) {
             with_state(vm, h, n, |s| s.current_src = url.href().to_string())?;
+            ask_policies(vm, h, n, &url)?;
         }
         queue_event(vm, h, n.with(c), "error")?;
     }

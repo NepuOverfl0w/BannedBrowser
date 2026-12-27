@@ -10,6 +10,7 @@ mod frames;
 pub mod interact;
 mod internal;
 pub mod pointer;
+mod policy;
 pub mod script;
 mod scroll;
 
@@ -27,7 +28,9 @@ use bb_net::{Client, NetError, NetErrorKind, Request};
 use bb_paint::DisplayList;
 use bb_style::{Origin, Sheet, StyleEnv, StyleMap, Stylist};
 use bb_url::Url;
+use bb_webapi::frames::FrameOrigin;
 use bb_webapi::integrity_policy::Policies;
+use policy::{Guard, Purpose};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -109,6 +112,8 @@ pub struct Page {
     laid_out: Option<LayoutKey>,
     pub display_list: DisplayList,
     pub favicon_url: Option<Url>,
+    /// The origins of the documents around it, if no window knows them (scripting is off).
+    within: Vec<FrameOrigin>,
     pub config: PageConfig,
     pub stats: LoadStats,
     /// Set when the page is an internal error page (network / snag).
@@ -206,6 +211,8 @@ thread_local! {
     /// The headers of the integrity policies and reporting endpoints of the document being
     /// loaded.
     static POLICIES: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The policies that the next document gets from the one that it is in (a `srcdoc` one).
+    static INHERITED: std::cell::RefCell<Option<Rc<Policies>>> = const { std::cell::RefCell::new(None) };
     /// The window whose document it replaces, if a `javascript:` URL made it.
     static REPLACED: std::cell::RefCell<Option<Rc<bb_webapi::Host>>> = const { std::cell::RefCell::new(None) };
 }
@@ -222,6 +229,19 @@ thread_local! {
     /// thread (`None` for the top-level page itself). It is the "site for cookies" of every
     /// request below it (RFC 6265bis §5.2).
     static TOP_SITE: std::cell::RefCell<Option<Url>> = const { std::cell::RefCell::new(None) };
+}
+
+thread_local! {
+    /// The origins of the documents around the one that is being made.
+    static WITHIN: std::cell::RefCell<Vec<FrameOrigin>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Run `f`, which makes a document in those with the origins `around`.
+pub(crate) fn with_ancestors<R>(around: Vec<FrameOrigin>, f: impl FnOnce() -> R) -> R {
+    let old = WITHIN.with(|w| w.replace(around));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    WITHIN.with(|w| *w.borrow_mut() = old);
+    r.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
 
 /// Run `f` with `top` as the top-level site, unless an outer frame already set one.
@@ -288,6 +308,9 @@ pub(crate) fn style_signature(doc: &Document) -> String {
             if doc.sheet_disabled(n) {
                 s.push('\u{3}');
             }
+            if doc.sheet_refused(n) {
+                s.push('\u{4}');
+            }
             // Which media it is for, and which tree.
             for name in ["media", "type"] {
                 s.push_str(doc.attr(n, name).unwrap_or(""));
@@ -309,15 +332,47 @@ pub(crate) fn style_signature(doc: &Document) -> String {
     s
 }
 
+impl Fetched {
+    /// What is shown for a document that a policy keeps out of a frame.
+    fn refused(url: &Url) -> Fetched {
+        let html = error_page_html(
+            "Access blocked",
+            "A security policy doesn't let this page be shown here.",
+            &url.href(),
+            "",
+        );
+        Fetched {
+            url: url.clone(),
+            status: 0,
+            secure: false,
+            html,
+            encoding: encoding_rs::UTF_8,
+            error: None,
+            refresh: None,
+            policies: Vec::new(),
+        }
+    }
+}
+
 /// Fetch a document. `frame_top`: for a frame's document, the top-level document's URL (its
 /// site for cookies); `None` for a top-level navigation.
-fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Option<&PostBody>) -> Fetched {
+/// `framed`: what a frame's must satisfy.
+fn fetch_document(
+    client: &Client,
+    url: &Url,
+    frame_top: Option<&Url>,
+    post: Option<&PostBody>,
+    framed: Option<&policy::Framed>,
+) -> Fetched {
     let mut req = match post {
         Some(p) => Request::post(url.clone(), &p.content_type, p.body.clone()),
         None => Request::get(url.clone()),
     };
     req.timeout = Duration::from_secs(45);
     req.cache_mode = cache_mode();
+    if framed.is_some_and(|f| !f.prepare(&mut req)) {
+        return Fetched::refused(url);
+    }
     if let Some(top) = frame_top {
         req.cookie_context = bb_net::cookies::CookieContext {
             site_for_cookies: Some(top.clone()),
@@ -336,6 +391,9 @@ fn fetch_document(client: &Client, url: &Url, frame_top: Option<&Url>, post: Opt
             let refresh = resp.headers.get_combined("refresh");
             let headers: Vec<(String, String)> =
                 resp.headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            if framed.is_some_and(|f| !f.allows(&headers, &resp.url)) {
+                return Fetched::refused(&resp.url);
+            }
             let policies = bb_webapi::integrity_policy::headers(&headers);
             let mut encoding = encoding_rs::UTF_8;
             let html = if essence == "text/html" || essence == "application/xhtml+xml" || essence.is_empty() {
@@ -436,7 +494,7 @@ pub(crate) fn collect_stylesheets(
     base: &Url,
     media: &MediaContext,
     deadline: Instant,
-    policies: &Policies,
+    guard: &Guard,
 ) -> Vec<Sheet> {
     enum Src {
         Inline(String, MediaQueryList),
@@ -454,7 +512,8 @@ pub(crate) fn collect_stylesheets(
         let scope = doc.containing_shadow_root(n);
         let media_attr = || e.attr("media").map(MediaQueryList::parse_str).unwrap_or_default();
         // CSSOM: a sheet script disabled doesn't apply; one script edited applies its text.
-        if (e.name == "style" || e.name == "link") && doc.sheet_disabled(n) {
+        // Nor does one that the document's policies keep out.
+        if (e.name == "style" || e.name == "link") && (doc.sheet_disabled(n) || doc.sheet_refused(n)) {
             continue;
         }
         if let Some(text) = doc.sheet_override(n) {
@@ -475,10 +534,20 @@ pub(crate) fn collect_stylesheets(
                             url,
                             cors: e.attr("crossorigin").map(|v| v.eq_ignore_ascii_case("use-credentials")),
                             integrity: e.attr("integrity").unwrap_or("").to_string(),
+                            purpose: Purpose { nonce: guard.nonce(doc, n), ..Purpose::new("style") },
                         };
-                        // Subresource Integrity §3.8.2 (bb-webapi reports it).
-                        if policies.blocks(&request.url, "style", request.cors.is_some(), &request.integrity)
-                        {
+                        // (bb-webapi reports what these refuse.)
+                        let quiet = Purpose { quiet: true, ..request.purpose.clone() };
+                        if !guard.allows(&request.url, &quiet) {
+                            continue;
+                        }
+                        // Subresource Integrity §3.8.2.
+                        if guard.policies.blocks(
+                            &request.url,
+                            "style",
+                            request.cors.is_some(),
+                            &request.integrity,
+                        ) {
                             continue;
                         }
                         srcs.push((Src::External(request, media_attr()), scope));
@@ -501,23 +570,23 @@ pub(crate) fn collect_stylesheets(
         .collect();
     // (CORS is about the document's origin, which its base URL may not have.)
     let page = Url::parse(&doc.url).unwrap_or_else(|_| base.clone());
-    let fetched = sheet_texts(fetch_all(client, requests, deadline, &page));
+    let fetched = sheet_texts(fetch_all(client, requests, deadline, &page, guard));
     let mut out = Vec::new();
     for (s, scope) in srcs {
         let start = out.len();
         match s {
             Src::Inline(css, m) => {
                 let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, base, m, media, deadline, policies, 0, &mut out);
+                resolve_imports(client, ss, base, m, media, deadline, guard, 0, &mut out);
             }
             Src::Edited(css, u, m) => {
                 let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, &u, m, media, deadline, policies, 0, &mut out);
+                resolve_imports(client, ss, &u, m, media, deadline, guard, 0, &mut out);
             }
             Src::External(r, m) => {
                 if let Some(Some(css)) = fetched.get(&r.key()) {
                     let ss = Stylesheet::parse(css);
-                    resolve_imports(client, ss, &r.url, m, media, deadline, policies, 0, &mut out);
+                    resolve_imports(client, ss, &r.url, m, media, deadline, guard, 0, &mut out);
                 }
             }
         }
@@ -537,10 +606,11 @@ fn resolve_imports(
     media: MediaQueryList,
     ctx: &MediaContext,
     deadline: Instant,
-    policies: &Policies,
+    guard: &Guard,
     depth: usize,
     out: &mut Vec<Sheet>,
 ) {
+    let purpose = Purpose::new("style");
     let imports: Vec<(Url, MediaQueryList)> = ss
         .rules
         .iter()
@@ -548,30 +618,20 @@ fn resolve_imports(
             Rule::Import { url, media } => base
                 .join(url)
                 .ok()
-                .filter(|u| !policies.blocks(u, "style", false, ""))
+                .filter(|u| !guard.policies.blocks(u, "style", false, "") && guard.allows(u, &purpose))
                 .map(|u| (u, media.clone())),
             _ => None,
         })
         .collect();
     if depth < 4 && !imports.is_empty() && media.evaluate(ctx) {
-        let urls: Vec<Url> = imports.iter().map(|(u, _)| u.clone()).collect();
-        let texts = fetch_texts(client, &urls, deadline, base);
+        let requests = imports.iter().map(|(u, _)| SubRequest::plain(u.clone(), purpose.clone())).collect();
+        let texts = sheet_texts(fetch_all(client, requests, deadline, base, guard));
         for (u, m) in imports {
             if !m.evaluate(ctx) {
                 continue;
             }
             if let Some(Some(css)) = texts.get(&u.href()) {
-                resolve_imports(
-                    client,
-                    Stylesheet::parse(css),
-                    &u,
-                    m,
-                    ctx,
-                    deadline,
-                    policies,
-                    depth + 1,
-                    out,
-                );
+                resolve_imports(client, Stylesheet::parse(css), &u, m, ctx, deadline, guard, depth + 1, out);
             }
         }
     }
@@ -585,9 +645,14 @@ struct SubRequest {
     url: Url,
     cors: Option<bool>,
     integrity: String,
+    purpose: Purpose,
 }
 
 impl SubRequest {
+    fn plain(url: Url, purpose: Purpose) -> SubRequest {
+        SubRequest { url, cors: None, integrity: String::new(), purpose }
+    }
+
     /// Identifies its response: the URL, and what else decides whether it may be used.
     fn key(&self) -> String {
         if self.cors.is_none() && self.integrity.is_empty() {
@@ -615,23 +680,13 @@ impl SubRequest {
     }
 }
 
-/// Fetch subresources of the document at `page_url` in parallel.
-fn fetch_bytes(
-    client: &Client,
-    urls: &[Url],
-    deadline: Instant,
-    page_url: &Url,
-) -> HashMap<String, Result<Vec<u8>, String>> {
-    let plain = |url: &Url| SubRequest { url: url.clone(), cors: None, integrity: String::new() };
-    fetch_all(client, urls.iter().map(plain).collect(), deadline, page_url)
-}
-
-/// `fetch_bytes` for requests that may need CORS or an integrity check; by `SubRequest::key`.
+/// Fetch subresources of the document at `page_url` in parallel; by `SubRequest::key`.
 fn fetch_all(
     client: &Client,
     requests: Vec<SubRequest>,
     deadline: Instant,
     page_url: &Url,
+    guard: &Guard,
 ) -> HashMap<String, Result<Vec<u8>, String>> {
     let ctx = subresource_context(page_url);
     let mode = cache_mode();
@@ -639,10 +694,11 @@ fn fetch_all(
     if requests.is_empty() {
         return out;
     }
-    let mut uniq: Vec<SubRequest> = Vec::new();
+    let mut uniq: Vec<(SubRequest, Option<bb_net::RedirectFilter>)> = Vec::new();
     for r in requests {
-        if !uniq.iter().any(|x| x.key() == r.key()) {
-            uniq.push(r);
+        if !uniq.iter().any(|(x, _)| x.key() == r.key()) {
+            let filter = guard.redirects(&r.url, &r.purpose);
+            uniq.push((r, filter));
         }
     }
     let workers = uniq.len().min(6);
@@ -652,7 +708,7 @@ fn fetch_all(
         for _ in 0..workers {
             s.spawn(|| loop {
                 let next = queue.lock().ok().and_then(|mut q| q.pop());
-                let Some(sub) = next else { break };
+                let Some((sub, filter)) = next else { break };
                 let remaining = deadline.saturating_duration_since(Instant::now());
                 let r = if remaining.is_zero() {
                     Err("timed out".to_string())
@@ -661,6 +717,7 @@ fn fetch_all(
                     req.timeout = remaining.min(Duration::from_secs(20));
                     req.cookie_context = ctx.clone();
                     req.cache_mode = mode;
+                    req.redirects_to = filter;
                     if let Some(v) = bb_webapi::integrity::accept_signature(&sub.integrity) {
                         req.headers.set("Accept-Signature", &v);
                     }
@@ -686,19 +743,26 @@ fn fetch_all(
             });
         }
     });
+    guard.follow_up();
     for (k, v) in results.into_inner().unwrap_or_default() {
         out.insert(k, v);
     }
     out
 }
 
-fn fetch_texts(
+/// `fetch_all` for images, but for those that the document's policies refuse.
+fn fetch_images(
     client: &Client,
-    urls: &[Url],
+    requests: Vec<SubRequest>,
     deadline: Instant,
     page_url: &Url,
-) -> HashMap<String, Option<String>> {
-    sheet_texts(fetch_bytes(client, urls, deadline, page_url))
+    guard: &Guard,
+) -> HashMap<String, Result<Vec<u8>, String>> {
+    let (allowed, refused): (Vec<_>, Vec<_>) =
+        requests.into_iter().partition(|r| guard.allows(&r.url, &r.purpose));
+    let mut out = fetch_all(client, allowed, deadline, page_url, guard);
+    out.extend(refused.into_iter().map(|r| (r.key(), Err(bb_webapi::violation::BLOCKED.to_string()))));
+    out
 }
 
 fn sheet_texts(fetched: HashMap<String, Result<Vec<u8>, String>>) -> HashMap<String, Option<String>> {
@@ -710,35 +774,33 @@ fn sheet_texts(fetched: HashMap<String, Result<Vec<u8>, String>>) -> HashMap<Str
 
 /// `<base href>` (HTML §4.2.3), else the document URL.
 fn base_url(doc: &Document, url: &Url) -> Url {
-    for n in doc.elements_by_tag("base") {
-        if let Some(h) = doc.attr(n, "href") {
-            if let Ok(u) = url.join(h.trim()) {
-                return u;
-            }
-        }
-    }
-    url.clone()
+    doc.base_href().and_then(|h| url.join(h.trim()).ok()).unwrap_or_else(|| url.clone())
 }
 
-fn favicon(doc: &Document, base: &Url) -> Option<Url> {
+fn favicon(doc: &Document, base: &Url, guard: &Guard) -> Option<Url> {
+    let purpose = Purpose::new("image");
     for n in doc.elements_by_tag("link") {
         let rel = doc.attr(n, "rel").unwrap_or("").to_ascii_lowercase();
         if rel.split_ascii_whitespace().any(|r| r == "icon") {
             if let Some(h) = doc.attr(n, "href") {
                 if let Ok(u) = base.join(h.trim()) {
-                    return Some(u);
+                    return guard.allows(&u, &purpose).then_some(u);
                 }
             }
         }
     }
     if matches!(base.scheme(), "http" | "https") {
-        return base.join("/favicon.ico").ok();
+        // (The page didn't ask for this one.)
+        let purpose = Purpose { quiet: true, ..purpose };
+        return base.join("/favicon.ico").ok().filter(|u| guard.allows(u, &purpose));
     }
     None
 }
 
-fn image_urls(doc: &Document, styles: &StyleMap, base: &Url) -> Vec<Url> {
+/// The images that `doc` shows.
+fn image_requests(doc: &Document, styles: &StyleMap, base: &Url) -> Vec<SubRequest> {
     let mut out = Vec::new();
+    let request = |url: Url| SubRequest::plain(url, Purpose::new("image"));
     for n in doc.descendants(Document::ROOT) {
         let Some(e) = doc.element(n) else { continue };
         let src = match e.name.as_str() {
@@ -748,7 +810,9 @@ fn image_urls(doc: &Document, styles: &StyleMap, base: &Url) -> Vec<Url> {
         };
         if let Some(s) = src.filter(|s| !s.trim().is_empty()) {
             if let Ok(u) = base.join(s.trim()) {
-                out.push(u);
+                // (bb-webapi loads what `<img>`s show too.)
+                let quiet = e.name == "img";
+                out.push(SubRequest::plain(u, Purpose { quiet, ..Purpose::new("image") }));
             }
         }
         if let Some(st) = styles.get(n) {
@@ -758,13 +822,13 @@ fn image_urls(doc: &Document, styles: &StyleMap, base: &Url) -> Vec<Url> {
             for layer in &st.background {
                 if let Some(bb_style::Image::Url(u)) = &layer.image {
                     if let Ok(u) = base.join(u.trim()) {
-                        out.push(u);
+                        out.push(request(u));
                     }
                 }
             }
             if let Some(li) = &st.list_style_image {
                 if let Ok(u) = base.join(li.trim()) {
-                    out.push(u);
+                    out.push(request(u));
                 }
             }
         }
@@ -775,13 +839,15 @@ fn image_urls(doc: &Document, styles: &StyleMap, base: &Url) -> Vec<Url> {
 impl Page {
     /// Load and render `url` completely (blocking).
     pub fn load(client: &Client, url: &Url, config: PageConfig) -> Page {
-        Self::load_in(client, url, config, None, None)
+        Self::load_in(client, url, config, None, None, None)
     }
 
     /// Load a navigation request (a URL, or a form POST) completely (blocking).
     pub fn load_request(client: &Client, req: &NavRequest, config: PageConfig) -> Page {
         let config = PageConfig { landing: req.landing, ..config };
-        with_cache_mode(req.cache_mode, || Self::load_in(client, &req.url, config, None, req.post.as_ref()))
+        with_cache_mode(req.cache_mode, || {
+            Self::load_in(client, &req.url, config, None, req.post.as_ref(), None)
+        })
     }
 
     /// Load `url`; `frame_top` is the top-level document's URL when this page is a frame.
@@ -791,10 +857,11 @@ impl Page {
         config: PageConfig,
         frame_top: Option<&Url>,
         post: Option<&PostBody>,
+        framed: Option<&policy::Framed>,
     ) -> Page {
         let started = Instant::now();
         let started_epoch = epoch_ms();
-        let fetched = fetch_document(client, url, frame_top, post);
+        let fetched = fetch_document(client, url, frame_top, post, framed);
         let fetch_ms = started.elapsed().as_millis();
         // Navigation Timing: the fetch's start, end, status and size (the transport's
         // phases aren't kept for documents yet).
@@ -877,7 +944,11 @@ impl Page {
         let layout_ctx =
             Rc::new(std::cell::RefCell::new(script::LayoutCtx::new(url.clone(), config, client.clone())));
         let policies = POLICIES.with(|p| std::mem::take(&mut *p.borrow_mut()));
-        layout_ctx.borrow_mut().policies = Rc::new(Policies::from_headers(&policies));
+        let own = match INHERITED.with(|p| p.borrow_mut().take()) {
+            Some(inherited) => inherited,
+            None => Rc::new(Policies::from_headers(&policies, url)),
+        };
+        layout_ctx.borrow_mut().policies = own;
         let mut doc = if scripting {
             let emb = Rc::new(script::PageEmbedder::new(
                 client.clone(),
@@ -886,6 +957,7 @@ impl Page {
                 layout_ctx.clone(),
             ));
             let mut w = bb_webapi::Window::new(url.clone(), emb);
+            layout_ctx.borrow_mut().host = Rc::downgrade(&w.host);
             w.host.docs.borrow_mut()[0].encoding = encoding;
             let nav = NAV_FETCH.with(|n| n.borrow_mut().take());
             let refresh = REFRESH.with(|r| r.borrow_mut().take());
@@ -921,7 +993,14 @@ impl Page {
             window = Some(w);
             d
         } else {
-            bb_html::parse_document_with_shadow_roots(html)
+            let mut doc = bb_html::parse_document_with_shadow_roots(html);
+            if status != 0 {
+                let mut ctx = layout_ctx.borrow_mut();
+                let mut policies = (*ctx.policies).clone();
+                bb_webapi::violation::hold(&mut policies.csp, &mut doc, url);
+                ctx.policies = Rc::new(policies);
+            }
+            doc
         };
         doc.url = url.href();
         doc.encoding = encoding;
@@ -955,6 +1034,7 @@ impl Page {
             .unwrap_or_else(|| {
                 Rc::new(std::cell::RefCell::new(script::LayoutCtx::new(url.clone(), config, client.clone())))
             });
+        layout_ctx.borrow_mut().host = Rc::downgrade(&host);
         if url.scheme() == "about" {
             layout_ctx.borrow_mut().base = base_url(&doc, parent_base);
         }
@@ -1015,11 +1095,11 @@ impl Page {
             print: false,
             dppx: 1.0,
         };
+        let guard = layout_ctx.borrow().guard();
         let author = if config.no_author_styles {
             Vec::new()
         } else {
-            let policies = layout_ctx.borrow().policies.clone();
-            collect_stylesheets(client, &doc, &base, &media, deadline, &policies)
+            collect_stylesheets(client, &doc, &base, &media, deadline, &guard)
         };
         stats.stylesheets = author.len();
         let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
@@ -1042,9 +1122,8 @@ impl Page {
         // Images (after styles, so background images are known).
         let mut images = HashMap::new();
         if config.load_images {
-            let urls = image_urls(&doc, &styles, &base);
-            let fetched = fetch_bytes(client, &urls, deadline, url);
-            for (k, v) in fetched {
+            let requests = image_requests(&doc, &styles, &base);
+            for (k, v) in fetch_images(client, requests, deadline, url, &guard) {
                 let st = match v {
                     Ok(bytes) => match bb_image::decode(&bytes) {
                         Ok(img) => ImageState::Ready(Arc::new(img)),
@@ -1067,7 +1146,7 @@ impl Page {
         }
         stats.subresources_ms = t1.elapsed().as_millis();
         let title = doc.title();
-        let favicon_url = favicon(&doc, &base);
+        let favicon_url = favicon(&doc, &base, &guard);
         let encoding = doc.encoding;
         let mut page = Page {
             canvas_images: HashMap::new(),
@@ -1087,6 +1166,7 @@ impl Page {
             laid_out: None,
             display_list: DisplayList::default(),
             favicon_url,
+            within: WITHIN.with(|w| w.borrow().clone()),
             config,
             stats,
             doc,
@@ -1322,6 +1402,18 @@ impl Page {
         popups.into_iter().map(|(url, sandbox)| NavRequest { sandbox, ..NavRequest::get(url) }).collect()
     }
 
+    /// The request for the page's icon. (A refused redirect of it isn't reported.)
+    pub fn favicon_request(&self) -> Option<Request> {
+        let url = self.favicon_url.as_ref()?;
+        let mut req = Request::get(url.clone());
+        req.timeout = Duration::from_secs(8);
+        // A subresource of the page (cookies follow the page's site).
+        req.cookie_context = subresource_context(&self.url);
+        let purpose = Purpose { quiet: true, ..Purpose::new("image") };
+        req.redirects_to = self.layout_ctx.borrow().guard().redirects(url, &purpose);
+        Some(req)
+    }
+
     /// The active sandboxing flag set of the page's document (HTML §7.1.5).
     pub(crate) fn sandbox(&self) -> bb_webapi::sandbox::Flags {
         match self.page_host() {
@@ -1389,15 +1481,16 @@ impl Page {
         if !self.config.load_images {
             return false;
         }
-        let urls: Vec<Url> = image_urls(&self.doc, &self.styles, &self.base_url)
+        let requests: Vec<SubRequest> = image_requests(&self.doc, &self.styles, &self.base_url)
             .into_iter()
-            .filter(|u| !self.images.contains_key(&u.href()))
+            .filter(|r| !self.images.contains_key(&r.url.href()))
             .collect();
-        if urls.is_empty() {
+        if requests.is_empty() {
             return false;
         }
         let deadline = Instant::now() + self.config.subresource_timeout;
-        for (k, v) in fetch_bytes(&self.client, &urls, deadline, &self.url) {
+        let guard = self.layout_ctx.borrow().guard();
+        for (k, v) in fetch_images(&self.client, requests, deadline, &self.url, &guard) {
             let st = match v.ok().and_then(|b| bb_image::decode(&b).ok()) {
                 Some(img) => ImageState::Ready(Arc::new(img)),
                 None => ImageState::Broken,

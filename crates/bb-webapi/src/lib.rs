@@ -22,6 +22,7 @@ pub mod close_watcher;
 pub mod collections;
 pub mod command;
 pub mod cors;
+pub mod csp;
 pub mod css;
 pub mod cssom;
 mod data_transfer;
@@ -96,6 +97,7 @@ pub mod traversal;
 pub mod tree;
 pub mod url;
 pub mod urlpattern;
+pub mod violation;
 pub mod websocket;
 pub mod webvtt;
 pub mod wheel;
@@ -196,6 +198,7 @@ impl Window {
             }
         });
         vm.host_report = Some(report);
+        vm.host_refuses_code = Some(violation::blocks_eval);
         vm.host_serialize = Some(worker::host_serialize);
         vm.host_deserialize = Some(worker::host_deserialize);
         vm.host_deserialize_fields = Some(worker::host_deserialize_fields);
@@ -216,7 +219,9 @@ impl Window {
             let h = host::host(vm).map_err(|_| "no Web API host".to_string())?;
             let url = loader::resolve_module(&h, spec, referrer)?;
             let integrity = h.import_map.borrow().integrity(&url);
-            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8, None, &integrity)?;
+            let options = h.csp.borrow().imports_of(referrer, integrity);
+            let src = loader::fetch_script_source(vm, &h, &url, true, encoding_rs::UTF_8, None, &options)?;
+            h.csp.borrow_mut().ran(&url.href(), options);
             Ok((url.href(), src.into_bytes()))
         }));
         vm.resolver = Some(Box::new(|vm, spec, referrer| {
@@ -293,9 +298,17 @@ impl Window {
         loader::fire_load(&mut self.vm, &h);
     }
 
-    /// Run a module script whose URL (its module map key) is `key`.
-    pub fn run_module_script(&mut self, src: &str, key: &str) {
-        loader::run_source(&mut self.vm, src, key, loader::RunKind::Module);
+    /// Fetch the module graph of a worker's script `src` at `key`, whose static imports are its
+    /// creator's requests. None: a module couldn't be fetched or parsed.
+    pub(crate) fn prepare_worker_module(&mut self, src: &str, key: &str) -> Option<usize> {
+        let id = self.vm.prepare_module(key, src).ok();
+        self.host.csp.borrow_mut().creator = None;
+        id
+    }
+
+    /// Run the module that `prepare_worker_module` made.
+    pub(crate) fn run_worker_module(&mut self, id: usize) {
+        loader::run_source(&mut self.vm, "", "", loader::RunKind::Prepared(id));
         let h = self.host.clone();
         loader::register_handlers(&mut self.vm, &h);
     }
@@ -381,10 +394,17 @@ impl Window {
         let mut ran = false;
         for h in frames::family(&self.host) {
             let realm = h.frames.borrow().realm;
+            let run = |vm: &mut Vm| {
+                // Another window's script may have put nodes in this one's document.
+                if !h.frames.borrow().destroyed {
+                    loader::register_handlers(vm, &h);
+                }
+                run_host_tasks(vm, &h)
+            };
             if Rc::ptr_eq(&h, &self.host) {
-                ran |= run_host_tasks(&mut self.vm, &h);
+                ran |= run(&mut self.vm);
             } else {
-                ran |= self.vm.try_in_realm(realm, |vm| run_host_tasks(vm, &h)).unwrap_or(false);
+                ran |= self.vm.try_in_realm(realm, run).unwrap_or(false);
             }
         }
         ran
@@ -651,6 +671,11 @@ impl Window {
             let d = docs.get(n.doc as usize)?;
             html::is_hyperlink(d, n.id).then(|| d.attr(n.id, "download").map(str::to_string))?
         });
+        // (Its form's, if it is no link.)
+        let submits = element.is_some_and(|n| {
+            let docs = source.docs.try_borrow();
+            docs.is_ok_and(|d| d.get(n.doc as usize).is_some_and(|d| !html::is_hyperlink(d, n.id)))
+        });
         let by = navigation::Initiation {
             involvement: navigation::UserInvolvement::Activation,
             element,
@@ -659,7 +684,11 @@ impl Window {
             ..Default::default()
         };
         self.begin_task();
-        let outcome = frames::user_navigates(&mut self.vm, source, target, url, post, by);
+        let refused = submits && violation::blocks_form(&mut self.vm, source, url);
+        let outcome = match refused {
+            true => navigation::UserNavigation::Handled,
+            false => frames::user_navigates(&mut self.vm, source, target, url, post, by),
+        };
         self.end_task(Ok(()));
         outcome
     }
@@ -897,6 +926,10 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::HashChange(old, new) => history::fire_hashchange(vm, h, &old, &new),
             host::Task::Pointer(act) => {
                 pointer::act(vm, h, *act);
+                Ok(())
+            }
+            host::Task::Refused(r) => {
+                violation::refused(vm, h, *r);
                 Ok(())
             }
             host::Task::Parser => {

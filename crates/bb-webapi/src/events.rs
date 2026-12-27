@@ -440,6 +440,21 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::PromiseRejectionEvent => {
             vec![("promise", 'O', Value::Undefined), ("reason", 'a', Value::Undefined)]
         }
+        // CSP3 §5.1 SecurityPolicyViolationEventInit (V: its disposition).
+        C::SecurityPolicyViolationEvent => vec![
+            ("blockedURI", 'v', js("")),
+            ("columnNumber", 'u', Value::Number(0.0)),
+            ("disposition", 'V', js("enforce")),
+            ("documentURI", 'v', js("")),
+            ("effectiveDirective", 's', js("")),
+            ("lineNumber", 'u', Value::Number(0.0)),
+            ("originalPolicy", 's', js("")),
+            ("referrer", 'v', js("")),
+            ("sample", 's', js("")),
+            ("sourceFile", 'v', js("")),
+            ("statusCode", 'h', Value::Number(0.0)),
+            ("violatedDirective", 's', js("")),
+        ],
         // WebSockets §"The CloseEvent interface": CloseEventInit.
         C::CloseEvent => {
             vec![
@@ -568,6 +583,13 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
                 let kind = rstr(vm, &v)?;
                 if !matches!(kind.as_str(), "push" | "replace" | "reload" | "traverse") {
                     return vm.type_error(&format!("'{kind}' is not a NavigationType"));
+                }
+                js(&kind)
+            }
+            ('V', _) => {
+                let kind = rstr(vm, &v)?;
+                if !matches!(kind.as_str(), "enforce" | "report") {
+                    return vm.type_error(&format!("'{kind}' is not a violation's disposition"));
                 }
                 js(&kind)
             }
@@ -2379,6 +2401,8 @@ pub fn attribute_changed(vm: &mut Vm, h: &Host, n: NodeRef, name: &str) -> JsRes
     let el = wrap(vm, h, n)?;
     let Some(t) = handler_target(vm, h, &el, &name)? else { return Ok(()) };
     let v = match src {
+        // HTML §8.1.8.1: a policy may refuse it.
+        Some(s) if crate::violation::blocks_handler(vm, h, n, &name, &s) => return Ok(()),
         Some(s) => js(&s),
         None => Value::Null,
     };
@@ -2394,7 +2418,9 @@ pub fn parsed_attributes(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
     })?
     .unwrap_or_default();
     for name in names {
-        attribute_changed(vm, h, n, &name)?;
+        if !crate::violation::handler_seen(vm, h, n, &name)? {
+            attribute_changed(vm, h, n, &name)?;
+        }
     }
     Ok(())
 }

@@ -5,11 +5,13 @@
 //! child page there. Link targets follow HTML §7.3.1.7 "the rules for choosing
 //! a navigable".
 
+use crate::policy::Framed;
 use crate::{fetch_document, Page, PageConfig};
 use bb_dom::{Document, NodeId};
 use bb_net::Client;
 use bb_paint::{Color, DisplayList, Item, Plane, Rect};
 use bb_url::Url;
+use bb_webapi::frames::FrameOrigin;
 use bb_webapi::sandbox;
 use std::rc::Rc;
 
@@ -475,19 +477,26 @@ impl Page {
         let top = crate::top_site(&self.url);
         let top_ref = &top;
         let mode = crate::cache_mode();
+        let guard = self.layout_ctx.borrow().guard();
+        let framed: Vec<Option<(&Url, Framed)>> = urls
+            .iter()
+            .map(|u| u.as_ref().map(|u| (u, Framed::new(&guard, u, Some(self.ancestors())))))
+            .collect();
         let fetched: Vec<Option<crate::Fetched>> = std::thread::scope(|sc| {
-            let handles: Vec<_> = urls
+            let handles: Vec<_> = framed
                 .iter()
-                .map(|u| {
-                    u.as_ref().map(|u| {
+                .map(|f| {
+                    f.as_ref().map(|(u, framed)| {
                         sc.spawn(move || {
-                            crate::with_cache_mode(mode, || fetch_document(client, u, Some(top_ref), None))
+                            let fetch = || fetch_document(client, u, Some(top_ref), None, Some(framed));
+                            crate::with_cache_mode(mode, fetch)
                         })
                     })
                 })
                 .collect();
             handles.into_iter().map(|h| h.and_then(|h| h.join().ok())).collect()
         });
+        guard.follow_up();
         let own_sandbox = self.sandbox();
         for ((node, (rect, plane), src), f) in todo.into_iter().zip(fetched) {
             let px = |n: &str| {
@@ -506,7 +515,9 @@ impl Page {
                     crate::POLICIES.with(|p| *p.borrow_mut() = f.policies.clone());
                     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         crate::with_top_site(&top, || {
-                            Page::from_html(client, &f.html, &f.url, cfg, f.status, f.secure)
+                            crate::with_ancestors(self.ancestors(), || {
+                                Page::from_html(client, &f.html, &f.url, cfg, f.status, f.secure)
+                            })
                         })
                     }));
                     match r {
@@ -525,7 +536,12 @@ impl Page {
                         ),
                     }
                 }
-                (Src::Doc(html), _) => Page::from_html(client, html, &self.base_url, cfg, 200, self.secure),
+                (Src::Doc(html), _) => {
+                    crate::INHERITED.with(|p| *p.borrow_mut() = Some(guard.policies.clone()));
+                    crate::with_ancestors(self.ancestors(), || {
+                        Page::from_html(client, html, &self.base_url, cfg, 200, self.secure)
+                    })
+                }
                 (Src::Url(u), None) => Page::from_html(
                     client,
                     &crate::snag_page_html(&u.href(), "frame fetch failed"),
@@ -677,6 +693,18 @@ impl Page {
             .to_string();
         let source = crate::forms::NavSource { element: Some(el), entries: None };
         Some(LinkHit { url, target, frame_path: Vec::new(), post: None, source })
+    }
+
+    /// The origins of the documents that a frame of this page is in.
+    fn ancestors(&self) -> Vec<FrameOrigin> {
+        if let Some(host) = self.page_host() {
+            return bb_webapi::frames::origins(&host);
+        }
+        let own = match self.sandbox() & sandbox::ORIGIN {
+            0 => FrameOrigin::of_url(&self.url),
+            _ => FrameOrigin::opaque(),
+        };
+        std::iter::once(own).chain(self.within.iter().cloned()).collect()
     }
 
     /// The page of the frame at `path` (this one's, for an empty path).
@@ -865,9 +893,15 @@ impl Page {
         // A frame of a scripted page: the document is fetched here and shown by its window.
         if let Some((parent, container)) = self.script_frame_at(path) {
             if self.script.is_some() {
+                // (bb-webapi asks the response whether it may be framed.)
+                let guard = self.page_at(&path[..path.len() - 1]).map(|p| p.layout_ctx.borrow().guard());
+                let framed = guard.as_ref().map(|g| Framed::new(g, &req.url, None));
                 let f = crate::with_top_site(&top, || {
-                    fetch_document(client, &req.url, Some(&top), req.post.as_ref())
+                    fetch_document(client, &req.url, Some(&top), req.post.as_ref(), framed.as_ref())
                 });
+                if let Some(guard) = &guard {
+                    guard.follow_up();
+                }
                 let ty = "text/html; charset=utf-8".to_string();
                 let mut ok = false;
                 self.with_window(|w| {
@@ -902,18 +936,24 @@ impl Page {
         top: &Url,
     ) -> bool {
         let Some((&first, rest)) = path.split_first() else { return false };
+        let ancestors = self.ancestors();
+        let guard = self.layout_ctx.borrow().guard();
         let Some(f) = self.frames.get_mut(first) else { return false };
         if !rest.is_empty() {
             return f.page.navigate_frame_in(client, rest, req, top);
         }
         let cfg = f.page.config;
         let url = &req.url;
+        let framed = Framed::new(&guard, url, Some(ancestors.clone()));
         let page = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            Page::load_in(client, url, cfg, Some(top), req.post.as_ref())
+            crate::with_ancestors(ancestors, || {
+                Page::load_in(client, url, cfg, Some(top), req.post.as_ref(), Some(&framed))
+            })
         }))
         .unwrap_or_else(|_| {
             Page::from_html(client, &crate::snag_page_html(&url.href(), "frame"), url, cfg, 0, false)
         });
+        guard.follow_up();
         *f.page = page;
         f.scroll_y = 0.0;
         true

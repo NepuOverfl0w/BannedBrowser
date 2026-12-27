@@ -75,7 +75,7 @@ pub(crate) fn has_metadata(metadata: &str) -> bool {
 
 /// The Ed25519 public keys `metadata` names (Signature-based Integrity §2.1.2), each once: the
 /// response must have a signature made with one of them.
-fn keys(metadata: &str) -> Vec<&str> {
+pub(crate) fn keys(metadata: &str) -> Vec<&str> {
     let mut out = Vec::new();
     for token in tokens(metadata) {
         let token = token.split_once('?').map_or(token, |(expression, _)| expression);

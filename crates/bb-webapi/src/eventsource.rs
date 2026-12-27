@@ -46,6 +46,8 @@ enum Report {
     Reconnecting,
     /// "Fail the connection".
     Failed(String),
+    /// A policy is violated by a URL that it was redirected to.
+    Refused(crate::violation::Refusal),
 }
 
 /// An EventSource object's state in its Host.
@@ -137,9 +139,12 @@ pub fn ctor(vm: &mut Vm, c: NativeCall) -> R {
         site_for_cookies: crate::net::site_for_cookies(&h),
     };
     let (tx, rx) = channel();
+    let blocked =
+        crate::violation::blocks_request(vm, &h, &url, &crate::csp::Request::plain(&url, "", false));
     let (resume_tx, resume_rx) = channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let connection = Connection {
+        csp: crate::violation::policies(&h),
         request,
         origin: origin.serialize(),
         include: with_credentials,
@@ -152,7 +157,11 @@ pub fn ctor(vm: &mut Vm, c: NativeCall) -> R {
     };
     // Step 15: fetch in parallel. Without a thread the report channel closes at once,
     // which `poll` takes as a failed connection.
-    let _ = std::thread::Builder::new().name("eventsource".into()).spawn(move || connection.run());
+    if blocked {
+        connection.report(Report::Failed(crate::violation::BLOCKED.into()));
+    } else {
+        let _ = std::thread::Builder::new().name("eventsource".into()).spawn(move || connection.run());
+    }
     h.event_sources.borrow_mut().push(SourceState {
         obj: o,
         url: url.href(),
@@ -289,6 +298,7 @@ fn handle(vm: &mut Vm, h: &Host, i: usize, report: Report) -> JsResult<()> {
     };
     let target = Value::Object(obj);
     match report {
+        Report::Refused(r) => crate::violation::refused(vm, h, r),
         // §9.2.4 "announce the connection".
         Report::Open => {
             if state != CLOSED {
@@ -333,6 +343,8 @@ fn handle(vm: &mut Vm, h: &Host, i: usize, report: Report) -> JsResult<()> {
 
 /// The connection thread's state.
 struct Connection {
+    /// The policies of whoever made it.
+    csp: crate::csp::List,
     request: HttpRequest,
     origin: String,
     include: bool,
@@ -528,7 +540,16 @@ impl Connection {
             let result = net.fetch_streaming(outgoing, self.cancel.clone(), sink);
             let hop = std::mem::replace(&mut *hop.lock().unwrap_or_else(|e| e.into_inner()), Hop::Waiting);
             match hop {
-                Hop::Redirect => continue,
+                Hop::Redirect => {
+                    let Some(url) = state.lock().ok().map(|s| s.req.url.clone()) else {
+                        return Outcome::Fail("internal error".into());
+                    };
+                    let request = crate::csp::Request::plain(&url, "", true);
+                    let tell = |r| self.report(Report::Refused(r));
+                    if crate::violation::refuses(&self.csp, &self.request.url, &request, &tell) {
+                        return Outcome::Fail(crate::violation::BLOCKED.into());
+                    }
+                }
                 Hop::Failed(e) => return Outcome::Fail(e),
                 // The body ended (or broke): §9.2.2 step 14, "reestablish the connection".
                 Hop::Streaming => return Outcome::Reestablish,

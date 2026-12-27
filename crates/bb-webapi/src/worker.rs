@@ -24,6 +24,7 @@ use crate::exception::throw;
 use crate::host::{dict_get, host, js, rstr, this_of, Embedder, Host};
 use crate::idl::{attr, attr_with, op};
 use crate::net::{HttpRequest, HttpResponse};
+use crate::violation::Refusal;
 
 type R = JsResult<Value>;
 
@@ -110,6 +111,45 @@ pub enum FromWorker {
     /// Lines the worker wrote to its console (shown in the parent's).
     Console(Vec<String>),
     Closed,
+    /// The parent's policies refused its script, or one its modules import.
+    Refused(Refusal),
+}
+
+/// Who asks for a worker's script and the modules it imports statically: its creator (HTML
+/// §10.2.4 "run a worker", the outside settings).
+pub struct Creator {
+    policies: crate::csp::List,
+    /// The kind of worker, the destination of the requests.
+    destination: &'static str,
+    tell: Box<dyn Fn(Refusal)>,
+}
+
+impl Creator {
+    pub(crate) fn new(
+        policies: &crate::integrity_policy::Policies,
+        destination: &'static str,
+        tell: impl Fn(Refusal) + 'static,
+    ) -> Creator {
+        Creator { policies: policies.csp.clone(), destination, tell: Box::new(tell) }
+    }
+
+    /// Whether its policies refuse the script at `url` (which it was redirected to from `first`,
+    /// if `redirected`), or the module with a `destination` of its own.
+    pub(crate) fn refuses(
+        &self,
+        first: &Url,
+        url: &Url,
+        destination: Option<&str>,
+        redirected: bool,
+    ) -> bool {
+        let request = crate::csp::Request::plain(url, destination.unwrap_or(self.destination), redirected);
+        crate::violation::refuses(&self.policies, first, &request, &*self.tell)
+    }
+
+    /// The same for where the script at `first` came from in the end.
+    pub(crate) fn refuses_end(&self, first: &Url, url: &Url) -> bool {
+        url.href_without_fragment() != first.href_without_fragment() && self.refuses(first, url, None, true)
+    }
 }
 
 /// The parent's side of a worker.
@@ -690,6 +730,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         module,
         credentials: crate::net::credentials_for(&h, if module { &credentials } else { "same-origin" }),
         creator_origin: own,
+        policies: (**h.integrity_policies.borrow()).clone(),
         blob_origin,
         net,
         ua,
@@ -703,7 +744,8 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         referrer_policy: crate::net::document_referrer_policy(&h).unwrap_or_default(),
         top_site: crate::net::site_for_cookies(&h),
     };
-    let spawned = same && reserve_thread() && {
+    let allowed = !refused(vm, &h, &start.url, "worker");
+    let spawned = allowed && same && reserve_thread() && {
         let r = std::thread::Builder::new().name("bb-worker".into()).stack_size(64 << 20).spawn(move || {
             run_worker(start);
             release_thread();
@@ -721,10 +763,21 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         interrupt,
     });
     if !spawned {
-        let why = if same { "too many workers" } else { "a worker's script must be same origin" };
+        let why = match (allowed, same) {
+            (false, _) => crate::violation::BLOCKED,
+            (_, true) => "too many workers",
+            _ => "a worker's script must be same origin",
+        };
         link.send(FromWorker::LoadFailed(why.into()));
     }
     Ok(Value::Object(o))
+}
+
+/// Whether window or worker `h`'s policies refuse a worker of kind `destination` (CSP3 §6.1.16
+/// worker-src) at `url`.
+pub(crate) fn refused(vm: &mut Vm, h: &Host, url: &Url, destination: &str) -> bool {
+    let request = crate::csp::Request::plain(url, destination, false);
+    crate::violation::blocks_request(vm, h, url, &request)
 }
 
 pub(crate) fn worker_credentials(vm: &mut Vm, options: &Value) -> JsResult<String> {
@@ -833,6 +886,10 @@ pub fn poll(vm: &mut Vm, h: &Host) -> bool {
                 h.console.borrow_mut().extend(lines.into_iter().map(|l| format!("[worker] {l}")));
                 Ok(())
             }
+            FromWorker::Refused(r) => {
+                crate::violation::refused(vm, h, r);
+                Ok(())
+            }
             FromWorker::Closed => {
                 if let Some(w) = h.workers.borrow_mut().workers.iter_mut().find(|w| w.obj == o) {
                     w.alive = false;
@@ -867,6 +924,7 @@ struct WorkerStart {
     module: bool,
     credentials: crate::net::Credentials,
     creator_origin: bb_url::Origin,
+    policies: crate::integrity_policy::Policies,
     /// A blob: URL worker's origin: its creator's (HTML §10.2.4 "run a worker" step 13:
     /// the blob URL entry's environment's origin), an opaque one keeping its identity.
     blob_origin: Option<crate::frames::FrameOrigin>,
@@ -926,6 +984,8 @@ pub(crate) fn referrer_policy_header(headers: &[(String, String)]) -> Option<Str
     }
     policy
 }
+
+type Headers = Vec<(String, String)>;
 
 impl WorkerEmbedder {
     pub(crate) fn new(
@@ -987,13 +1047,13 @@ impl WorkerEmbedder {
     /// same-origin mode, unlike imported scripts. Keep the creator's origin
     /// across redirects instead of silently treating a destination as client.
     /// The source, the response's URL (after redirects; the request's fragment carries
-    /// over when the final URL has none, as Fetch's redirects keep it) and its
-    /// Referrer-Policy.
+    /// over when the final URL has none, as Fetch's redirects keep it) and its response's
+    /// headers.
     pub(crate) fn fetch_worker_script(
         &self,
         url: &Url,
         credentials: crate::net::Credentials,
-    ) -> Result<(String, Url, Option<String>), String> {
+    ) -> Result<(String, Url, Headers), String> {
         self.script_request(url, credentials, Some(self.origin.clone()))
     }
 
@@ -1002,7 +1062,7 @@ impl WorkerEmbedder {
         url: &Url,
         credentials: crate::net::Credentials,
         allowed_origin: Option<bb_url::Origin>,
-    ) -> Result<(String, Url, Option<String>), String> {
+    ) -> Result<(String, Url, Headers), String> {
         let (referrer, referrer_policy) = self.referrer.borrow().clone();
         let request = HttpRequest {
             method: "GET".into(),
@@ -1037,8 +1097,7 @@ impl WorkerEmbedder {
         {
             final_url.set_fragment(url.fragment());
         }
-        let policy = referrer_policy_header(&response.headers);
-        Ok((String::from_utf8_lossy(&response.body).into_owned(), final_url, policy))
+        Ok((String::from_utf8_lossy(&response.body).into_owned(), final_url, response.headers))
     }
 }
 
@@ -1054,6 +1113,19 @@ impl Embedder for WorkerEmbedder {
         // option. Classic importScripts uses a new request's same-origin
         // credentials default, not WorkerOptions.credentials.
         self.script_request(url, self.script_credentials.clone(), None).map(|(src, _, _)| src)
+    }
+    fn fetch_script_response(&self, url: &Url) -> Result<(String, Option<HttpResponse>), String> {
+        let (source, end, headers) = self.script_request(url, self.script_credentials.clone(), None)?;
+        let response = HttpResponse {
+            url: end,
+            status: 200,
+            status_text: "OK".into(),
+            headers,
+            body: source.as_bytes().to_vec(),
+            body_error: None,
+            timing: None,
+        };
+        Ok((source, Some(response)))
     }
     fn now_ms(&self) -> f64 {
         self.start.elapsed().as_secs_f64() * 1000.0 * self.rate + self.network_ms.get()
@@ -1120,10 +1192,18 @@ fn run_worker(s: WorkerStart) {
     emb.set_referrer(s.referrer.clone(), s.referrer_policy.clone());
     emb.set_top_site(s.top_site.clone());
     let fetched = match s.source {
-        Some(r) => r.map(|src| (src, s.url.clone(), None)),
+        Some(r) => r.map(|src| (src, s.url.clone(), Vec::new())),
         None => emb.fetch_worker_script(&s.url, s.credentials),
     };
-    let (src, url, policy) = match fetched {
+    let link = s.link.clone();
+    let creator = Creator::new(&s.policies, "worker", move |r| {
+        link.send(FromWorker::Refused(r));
+    });
+    let (src, url, headers) = match fetched {
+        Ok((_, url, _)) if creator.refuses_end(&s.url, &url) => {
+            s.link.send(FromWorker::LoadFailed(crate::violation::BLOCKED.into()));
+            return;
+        }
         Ok(t) => t,
         Err(e) => {
             s.link.send(FromWorker::LoadFailed(e));
@@ -1131,6 +1211,7 @@ fn run_worker(s: WorkerStart) {
         }
     };
     // Its policy container: the response's Referrer-Policy; its scripts' referrer: itself.
+    let policy = referrer_policy_header(&headers);
     let worker_policy = policy.clone().unwrap_or_default();
     emb.set_referrer(Some(url.clone()), worker_policy.clone());
     let mut w = crate::Window::new_worker(url.clone(), emb.clone(), &s.name);
@@ -1139,6 +1220,8 @@ fn run_worker(s: WorkerStart) {
     if let Some(origin) = s.blob_origin {
         w.host.frames.borrow_mut().origin = origin;
     }
+    let local = matches!(s.url.scheme(), "blob" | "data");
+    crate::integrity_policy::declare_worker(&w.host, (!local).then_some(&headers), s.policies);
     w.vm.interrupt = Some(s.interrupt.clone());
     w.host.workers.borrow_mut().link = Some(s.link.clone());
     if s.module {
@@ -1148,8 +1231,16 @@ fn run_worker(s: WorkerStart) {
         // the creator's referrer policy, with the worker script as referrer. Dynamic
         // imports (fetched in later tasks) use the worker's own policy.
         emb.set_referrer(Some(url.clone()), s.referrer_policy.clone());
-        w.run_module_script(&src, &url.href());
+        w.host.csp.borrow_mut().creator = Some(creator);
+        let graph = w.prepare_worker_module(&src, &url.href());
         emb.set_referrer(Some(url.clone()), worker_policy);
+        match graph {
+            Some(id) => w.run_worker_module(id),
+            None => {
+                s.link.send(FromWorker::LoadFailed("its module graph couldn't load".into()));
+                return;
+            }
+        }
     } else {
         w.run_script(&src);
     }
@@ -1366,7 +1457,7 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
 /// whose response must be ok and have a JavaScript MIME type (data: and blob: URLs too),
 /// decoded as UTF-8.
 fn fetch_imported_script(
-    vm: &Vm,
+    vm: &mut Vm,
     h: &Host,
     url: &Url,
     cache: crate::net::CacheMode,
@@ -1385,10 +1476,19 @@ fn fetch_imported_script(
         keepalive: false,
         site_for_cookies: crate::net::site_for_cookies(h),
     };
+    let policy = |url, redirected| crate::csp::Request::plain(url, "script", redirected);
+    if crate::violation::blocks_request(vm, h, url, &policy(url, false)) {
+        return Err(crate::violation::BLOCKED.into());
+    }
     let response = match crate::blob::blob_fetch(vm, h, &req) {
         Some(r) => r?,
         None => h.embedder.fetch_sync(req)?,
     };
+    if response.url.href_without_fragment() != url.href_without_fragment()
+        && crate::violation::blocks_request(vm, h, url, &policy(&response.url, true))
+    {
+        return Err(crate::violation::BLOCKED.into());
+    }
     if !(200..300).contains(&response.status) {
         return Err(format!("HTTP {}", response.status));
     }

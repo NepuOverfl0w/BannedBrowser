@@ -22,6 +22,8 @@ const BUFFERED: usize = 100;
 pub enum Field {
     Text(String),
     Flag(bool),
+    Number(u32),
+    Null,
 }
 
 /// §2.2 a report.
@@ -147,6 +149,51 @@ pub(crate) fn queue(
     }
 }
 
+impl Report {
+    /// Its part of §2.4 "serialize a list of reports to JSON", at time `now` (`agent`: the user
+    /// agent, as JSON).
+    fn json(&self, now: f64, agent: &str) -> String {
+        let body: Vec<String> = self
+            .body
+            .iter()
+            .map(|(k, v)| {
+                let v = match v {
+                    Field::Text(t) => json_string(t),
+                    Field::Flag(b) => b.to_string(),
+                    Field::Number(n) => n.to_string(),
+                    Field::Null => "null".into(),
+                };
+                format!("{}:{v}", json_string(k))
+            })
+            .collect();
+        format!(
+            "{{\"age\":{},\"type\":{},\"url\":{},\"user_agent\":{agent},\"body\":{{{}}}}}",
+            (now - self.time).max(0.0).round(),
+            json_string(self.ty),
+            json_string(&self.url),
+            body.join(",")
+        )
+    }
+}
+
+/// Queue a report of type `ty` about the response of `url`, which made no document: only for
+/// `destination` among its `endpoints`.
+pub(crate) fn send_for(
+    vm: &mut Vm,
+    h: &Host,
+    ty: &'static str,
+    url: &Url,
+    endpoints: &[(String, Url)],
+    destination: Option<&str>,
+    body: Vec<(&'static str, Field)>,
+) {
+    let Some((_, to)) = endpoints.iter().find(|(name, _)| Some(name.as_str()) == destination) else { return };
+    let report = Report { ty, url: strip(url), body, time: h.now() };
+    let agent = json_string(&h.embedder.user_agent());
+    let list = format!("[{}]", report.json(h.now(), &agent));
+    crate::net::start_report(vm, h, to.clone(), list.into_bytes());
+}
+
 /// §3.5.1 "send reports": to each endpoint, its reports as one JSON list.
 fn send_reports(vm: &mut Vm, h: &Host) {
     let (reports, endpoints) = {
@@ -157,37 +204,15 @@ fn send_reports(vm: &mut Vm, h: &Host) {
     let now = h.now();
     for (name, url) in endpoints {
         // §2.4 "serialize a list of reports to JSON".
-        let list: Vec<String> = reports
-            .iter()
-            .filter(|(d, _)| *d == name)
-            .map(|(_, r)| {
-                let body: Vec<String> = r
-                    .body
-                    .iter()
-                    .map(|(k, v)| {
-                        let v = match v {
-                            Field::Text(t) => json_string(t),
-                            Field::Flag(b) => b.to_string(),
-                        };
-                        format!("{}:{v}", json_string(k))
-                    })
-                    .collect();
-                format!(
-                    "{{\"age\":{},\"type\":{},\"url\":{},\"user_agent\":{agent},\"body\":{{{}}}}}",
-                    (now - r.time).max(0.0).round(),
-                    json_string(r.ty),
-                    json_string(&r.url),
-                    body.join(",")
-                )
-            })
-            .collect();
+        let list: Vec<String> =
+            reports.iter().filter(|(d, _)| *d == name).map(|(_, r)| r.json(now, &agent)).collect();
         if !list.is_empty() {
             crate::net::start_report(vm, h, url, format!("[{}]", list.join(",")).into_bytes());
         }
     }
 }
 
-fn json_string(s: &str) -> String {
+pub(crate) fn json_string(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {
@@ -260,6 +285,8 @@ fn report_list(vm: &mut Vm, reports: &[Rc<Report>]) -> R {
             let v = match v {
                 Field::Text(t) => js(t),
                 Field::Flag(b) => Value::Bool(*b),
+                Field::Number(n) => Value::Number(f64::from(*n)),
+                Field::Null => Value::Null,
             };
             vm.create_data_property(body, PropKey::lit(k), v)?;
         }

@@ -77,6 +77,27 @@ pub struct FetchMeta {
     pub site: &'static str,
     /// The request's integrity metadata (Fetch §2.2.5), as it was when the fetch started.
     pub integrity: String,
+    /// Its first URL, cryptographic nonce, and whether it is parser-inserted, for Content
+    /// Security Policies.
+    pub first: Url,
+    pub nonce: String,
+    pub parser_inserted: bool,
+    /// It is a resource hint's.
+    pub prefetch: bool,
+}
+
+impl FetchMeta {
+    /// The request, now to `url`, as policies see it.
+    fn policy_request<'a>(&'a self, url: &'a Url, redirected: bool) -> crate::csp::Request<'a> {
+        crate::csp::Request {
+            url,
+            destination: if self.prefetch { crate::csp::PREFETCH } else { &self.destination },
+            nonce: &self.nonce,
+            integrity: &self.integrity,
+            parser_inserted: self.parser_inserted,
+            redirected,
+        }
+    }
 }
 
 /// An HTTP request scripts make.
@@ -210,7 +231,7 @@ pub enum Pending {
     /// (its media element has a crossorigin attribute) (HTML §4.8.11.11.2).
     Track(NodeRef, u64, bool),
     /// Reports sent to the endpoint at this URL (Reporting §3.5.2).
-    Report(Box<Url>),
+    Report(Box<Url>, bool),
 }
 
 fn slot(vm: &Vm, o: ObjRef, i: usize) -> Value {
@@ -1579,13 +1600,26 @@ pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRe
     start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
 }
 
+/// The type of a list of reports (Reporting §2.4). Unlike it, a policy's report goes to other
+/// origins without asking them.
+const REPORTS: &str = "application/reports+json";
+
 /// Reporting §3.5.2 "attempt to deliver reports to endpoint" `url`: `body`, the JSON list, in
 /// a request of its own (it isn't the page's: it has no referrer nor timing entry).
 pub(crate) fn start_report(vm: &mut Vm, h: &Host, url: Url, body: Vec<u8>) {
+    report_to(vm, h, url, REPORTS, body);
+}
+
+/// CSP3 §5.5: post a violation's `report` to a `report-uri` address.
+pub(crate) fn start_policy_report(vm: &mut Vm, h: &Host, url: Url, body: Vec<u8>) {
+    report_to(vm, h, url, "application/csp-report", body);
+}
+
+fn report_to(vm: &mut Vm, h: &Host, url: Url, ty: &str, body: Vec<u8>) {
     let req = HttpRequest {
         method: "POST".into(),
         url: url.clone(),
-        headers: vec![("content-type".into(), "application/reports+json".into())],
+        headers: vec![("content-type".into(), ty.into())],
         body: Some(body),
         credentials: credentials_for(h, "same-origin"),
         allowed_origin: None,
@@ -1596,7 +1630,7 @@ pub(crate) fn start_report(vm: &mut Vm, h: &Host, url: Url, body: Vec<u8>) {
         keepalive: false,
         site_for_cookies: None,
     };
-    let id = start(vm, h, req, Pending::Report(Box::new(url)), Value::Undefined);
+    let id = start(vm, h, req, Pending::Report(Box::new(url), ty == REPORTS), Value::Undefined);
     crate::perf::discard_resource(h, id);
 }
 
@@ -2185,10 +2219,10 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Image(_, _, true) | Pending::Script(_, true) => {
             ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
-        Pending::Image(..) | Pending::Script(..) => {
+        Pending::Image(..) | Pending::Script(..) | Pending::Report(_, false) => {
             ("no-cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
-        Pending::Font(_) | Pending::Report(_) => {
+        Pending::Font(_) | Pending::Report(_, true) => {
             ("cors".to_string(), RedirectMode::Follow, crate::frames::origin(h))
         }
         Pending::Preload(_, _, _, cors, _, _) => (
@@ -2208,7 +2242,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Font(_) => "font",
         Pending::Style(..) => "style",
         Pending::Track(..) => "track",
-        Pending::Report(_) => "report",
+        Pending::Report(..) => "report",
         Pending::Preload(_, _, _, _, destination, _) => destination,
         _ => "",
     };
@@ -2220,8 +2254,13 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         client: client.clone(),
         site: "same-origin",
         integrity: integrity.clone(),
+        first: req.url.clone(),
+        nonce: request_nonce(vm, h, &pending),
+        parser_inserted: matches!(&pending, Pending::Script(s, _)
+            if crate::loader::script_options(h, *s).parser_inserted),
+        prefetch: matches!(&pending, Pending::Preload(_, _, crate::preload::PREFETCH, ..)),
     };
-    h.fetch_meta.borrow_mut().insert(id, meta);
+    h.fetch_meta.borrow_mut().insert(id, meta.clone());
     // Resource Timing: the fetch's start, for its entry.
     let initiator = match &pending {
         Pending::Fetch { .. } => "fetch",
@@ -2232,7 +2271,7 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
         Pending::Style(_, _, _, true) => "css",
         Pending::Style(..) => "link",
         Pending::Track(..) => "track",
-        Pending::Report(_) => "other",
+        Pending::Report(..) => "other",
         Pending::Preload(_, _, _, _, _, initiator) => initiator,
     };
     crate::perf::begin_resource(h, id, &req.url, initiator, client.serialize());
@@ -2241,7 +2280,14 @@ fn start(vm: &mut Vm, h: &Host, mut req: HttpRequest, pending: Pending, blob: Va
             crate::perf::set_render_blocking(h, id);
         }
     }
-    // Fetch §4.1 main fetch: "should request be blocked by Integrity Policy".
+    // Fetch §4.1 main fetch: "should request be blocked by Content Security Policy", and by
+    // Integrity Policy.
+    if crate::violation::blocks_request(vm, h, &req.url, &meta.policy_request(&req.url, false)) {
+        h.pending.borrow_mut().insert(id, pending);
+        let error = Err(crate::violation::BLOCKED.to_string());
+        h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(error)));
+        return id;
+    }
     if crate::integrity_policy::blocked(vm, h, &req.url, destination, mode != "no-cors", &integrity) {
         h.pending.borrow_mut().insert(id, pending);
         let error = Err(crate::integrity_policy::BLOCKED.to_string());
@@ -2364,7 +2410,11 @@ fn send(h: &Host, id: u64, mut req: HttpRequest) {
 /// A synchronous request (synchronous XHR) with the CORS steps of [`network`] and
 /// [`complete`]: the Origin header, a preflight, the CORS check and a CORS-filtered
 /// response.
-pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+pub(crate) fn fetch_now_cors(vm: &mut Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+    let first = req.url.clone();
+    if crate::violation::blocks_request(vm, h, &first, &crate::csp::Request::plain(&first, "", false)) {
+        return Err(crate::violation::BLOCKED.into());
+    }
     if !matches!(req.url.scheme(), "http" | "https") {
         return fetch_now(vm, h, req);
     }
@@ -2383,7 +2433,12 @@ pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<Http
         match state.on_response(resp) {
             crate::cors::Step::Done(_) if !signed => return Err(crate::integrity::FAILED.into()),
             crate::cors::Step::Done(r) => return *r,
-            crate::cors::Step::Redirect => {}
+            crate::cors::Step::Redirect => {
+                let request = crate::csp::Request::plain(&state.req.url, "", true);
+                if crate::violation::blocks_request(vm, h, &first, &request) {
+                    return Err(crate::violation::BLOCKED.into());
+                }
+            }
         }
     }
 }
@@ -2392,7 +2447,13 @@ pub(crate) fn fetch_now_cors(vm: &Vm, h: &Host, req: HttpRequest) -> Result<Http
 /// window's document): redirects are followed here, each hop with the redirect steps of
 /// [`crate::cors::RequestState`] (method rewriting, the referrer policy, the 20-hop limit),
 /// so the embedder's transport never follows them itself.
-pub(crate) fn fetch_now_navigate(vm: &mut Vm, h: &Host, req: HttpRequest) -> Result<HttpResponse, String> {
+/// `refused` decides whether a policy refuses a URL that it is redirected to.
+pub(crate) fn fetch_now_navigate(
+    vm: &mut Vm,
+    h: &Host,
+    req: HttpRequest,
+    refused: &mut dyn FnMut(&mut Vm, &Url, bool) -> bool,
+) -> Result<HttpResponse, String> {
     if !matches!(req.url.scheme(), "http" | "https") {
         let r = fetch_now(vm, h, req);
         crate::perf::end_frame_navigation(vm, h, r.as_ref().ok());
@@ -2422,7 +2483,12 @@ pub(crate) fn fetch_now_navigate(vm: &mut Vm, h: &Host, req: HttpRequest) -> Res
                 return *r;
             }
             crate::cors::Step::Redirect => {
-                crate::perf::frame_navigation_redirect(h, &hop.1, &state.outgoing().url);
+                let next = state.outgoing().url;
+                crate::perf::frame_navigation_redirect(h, &hop.1, &next);
+                if refused(vm, &next, true) {
+                    crate::perf::end_frame_navigation(vm, h, None);
+                    return Err(crate::violation::BLOCKED.into());
+                }
                 redirects.push(hop);
                 hop_start = crate::perf::epoch_now(h);
             }
@@ -2900,7 +2966,7 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             };
             crate::stylesheet::fetched(vm, h, n, generation, import, result, opaque)
         }
-        Pending::Report(_) => Ok(()),
+        Pending::Report(..) => Ok(()),
         // A CORS request's opaque response is a network error, and a no-cors one can't be
         // read: either fails the track (HTML §4.8.11.11.2).
         Pending::Track(n, generation, _) => {
@@ -3151,6 +3217,16 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
                 (crate::cors::Step::Redirect, headers) => {
                     crate::perf::resource_redirect(h, id, &headers, &s.req.url);
                     let req = s.req.clone();
+                    // (Main fetch again, for the URL it is redirected to.)
+                    let meta = h.fetch_meta.borrow().get(&id).cloned();
+                    if meta.is_some_and(|m| {
+                        crate::violation::blocks_request(vm, h, &m.first, &m.policy_request(&req.url, true))
+                    }) {
+                        // (After the event of the violation.)
+                        let error = Err(crate::violation::BLOCKED.to_string());
+                        h.tasks.borrow_mut().push_back(Task::FetchResult(id, Box::new(error)));
+                        return Ok(());
+                    }
                     h.requests.borrow_mut().insert(id, s);
                     network(h, id, req);
                     return Ok(());
@@ -3297,7 +3373,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
         }
         Pending::Script(s, _) => crate::loader::script_fetched(vm, h, s, script_response(result)),
         Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
-        Pending::Report(url) => {
+        Pending::Report(url, _) => {
             if result.is_ok_and(|r| r.status == 410) {
                 h.reports.borrow_mut().remove_endpoint(&url);
             }
@@ -3418,6 +3494,17 @@ fn request_integrity(vm: &mut Vm, h: &Host, pending: &Pending, url: &Url) -> Str
     match crate::host::with_doc(vm, h, n.doc, |d| d.attr(n.id, "integrity").map(str::to_string)) {
         Ok(Some(attribute)) => attribute,
         _ if module => h.import_map.borrow().integrity(url),
+        _ => String::new(),
+    }
+}
+
+/// The cryptographic nonce of the request for `pending`: its script's or link's.
+fn request_nonce(vm: &mut Vm, h: &Host, pending: &Pending) -> String {
+    match pending {
+        Pending::Script(s, _) => crate::loader::script_options(h, *s).nonce,
+        Pending::Style(n, _, _, false) | Pending::Preload(n, ..) => {
+            crate::violation::nonce(vm, h, *n).unwrap_or_default()
+        }
         _ => String::new(),
     }
 }

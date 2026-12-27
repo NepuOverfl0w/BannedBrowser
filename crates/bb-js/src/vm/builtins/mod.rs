@@ -94,7 +94,12 @@ fn install_global(vm: &mut Vm) {
     constant(vm, g, "Infinity", Value::Number(f64::INFINITY));
     constant(vm, g, "undefined", Value::Undefined);
     value(vm, g, "globalThis", Value::Object(g));
-    let e = method(vm, g, "eval", 1, |vm, c| vm.indirect_eval(c.arg(0)));
+    let e = method(vm, g, "eval", 1, |vm, c| {
+        if let Value::String(s) = c.arg(0) {
+            vm.may_compile(&s)?;
+        }
+        vm.indirect_eval(c.arg(0))
+    });
     vm.realm.eval = e;
     method(vm, g, "isNaN", 1, |vm, c| Ok(Value::Bool(vm.to_number(&c.arg(0))?.is_nan())));
     // escape / unescape (Annex B.2.1.1–2).

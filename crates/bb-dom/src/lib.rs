@@ -267,6 +267,15 @@ impl Node {
     }
 }
 
+/// What the document's Content Security Policy refuses: style sheets and `<base>` elements, as
+/// long as they are what they were (their source or href), and elements' style attributes.
+#[derive(Clone, Debug, Default)]
+struct Refused {
+    sheets: std::collections::HashMap<NodeId, String>,
+    styles: std::collections::HashSet<NodeId>,
+    bases: std::collections::HashMap<NodeId, String>,
+}
+
 /// A document: the node arena plus document-level state.
 #[derive(Clone, Debug)]
 pub struct Document {
@@ -317,6 +326,7 @@ pub struct Document {
     sheet_overrides: std::collections::HashMap<NodeId, (String, String)>,
     /// Owner elements whose style sheets script disabled (CSSOM `disabled`).
     disabled_sheets: std::collections::HashSet<NodeId>,
+    refused: Refused,
     /// Links that are "explicitly enabled" (HTML §4.6.7): their disabled attribute was removed.
     enabled_links: std::collections::HashSet<NodeId>,
     /// The adopted style sheets (CSSOM §6.2.2 `adoptedStyleSheets`) of the document (ROOT)
@@ -362,6 +372,7 @@ impl Document {
             blocking_modal: None,
             sheet_overrides: Default::default(),
             disabled_sheets: Default::default(),
+            refused: Refused::default(),
             enabled_links: Default::default(),
             adopted_sheets: Default::default(),
             adopted_generation: 0,
@@ -437,6 +448,49 @@ impl Document {
             None => self.sheet_overrides.remove(&n),
         };
         self.mark_style_dirty(Self::ROOT);
+    }
+
+    /// The document's Content Security Policy keeps owner element `n`'s style sheet out, while
+    /// its source is `source`; restyles.
+    pub fn refuse_sheet(&mut self, n: NodeId, source: String) {
+        self.refused.sheets.insert(n, source);
+        self.mark_style_dirty(Self::ROOT);
+    }
+
+    /// Whether a policy keeps owner element `n`'s style sheet out.
+    pub fn sheet_refused(&self, n: NodeId) -> bool {
+        self.refused.sheets.get(&n).is_some_and(|source| *source == self.sheet_source(n))
+    }
+
+    /// Element `n`'s style attribute, unless a policy keeps it from styling the element.
+    pub fn style_attribute(&self, n: NodeId) -> Option<&str> {
+        self.attr(n, "style").filter(|_| !self.style_attribute_refused(n))
+    }
+
+    pub fn style_attribute_refused(&self, n: NodeId) -> bool {
+        self.refused.styles.contains(&n)
+    }
+
+    /// Say whether a policy keeps element `n`'s style attribute from styling it; restyles.
+    pub fn set_style_attribute_refused(&mut self, n: NodeId, refused: bool) {
+        let changed = if refused { self.refused.styles.insert(n) } else { self.refused.styles.remove(&n) };
+        if changed {
+            self.mark_style_dirty(n);
+        }
+    }
+
+    /// A policy keeps `<base>` element `n` from setting the document's base URL, while its href
+    /// is `href`.
+    pub fn refuse_base(&mut self, n: NodeId, href: String) {
+        self.refused.bases.insert(n, href);
+    }
+
+    /// The href that the document's base URL comes from: that of its first `<base>` with one,
+    /// if no policy refuses it (HTML §2.4.1 "document base URL", §4.2.3).
+    pub fn base_href(&self) -> Option<&str> {
+        let mut bases = self.descendants(Self::ROOT).filter(|&n| self.is_html(n, "base"));
+        let (n, href) = bases.find_map(|n| self.attr(n, "href").map(|href| (n, href)))?;
+        (self.refused.bases.get(&n).map(String::as_str) != Some(href)).then_some(href)
     }
 
     /// Whether script disabled owner element `n`'s style sheet.

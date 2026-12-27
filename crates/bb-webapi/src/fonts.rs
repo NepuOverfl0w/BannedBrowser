@@ -1318,7 +1318,7 @@ fn used_families(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<std::collections::
                 .collect();
             // An embedder without styles: the element's own style attribute.
             if families.is_empty() {
-                if let Some(style) = d.attr(n, "style") {
+                if let Some(style) = d.style_attribute(n) {
                     for decl in style.split(';') {
                         if let Some((k, v)) = decl.split_once(':') {
                             match k.trim().to_ascii_lowercase().as_str() {

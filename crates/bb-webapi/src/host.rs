@@ -397,6 +397,8 @@ pub enum Task {
     Storage(Box<crate::storage::Change>),
     /// The WPT runner's pointer does something (`pointer.rs`).
     Pointer(Box<crate::pointer::Act>),
+    /// Report a violation of the page's policies (`violation::refused`).
+    Refused(Box<crate::violation::Refusal>),
     /// What the document's load waited for has come (a script, a style sheet, a frame): the
     /// parser goes on (`loader::advance`).
     Parser,
@@ -627,6 +629,8 @@ pub struct Host {
     pub header_referrer_policy: RefCell<Option<String>>,
     /// Its integrity policies (Subresource Integrity §3.8), from its response's headers.
     pub integrity_policies: RefCell<Rc<crate::integrity_policy::Policies>>,
+    /// What its Content Security Policy checked already, and how its scripts were fetched.
+    pub csp: RefCell<crate::violation::State>,
     /// Its reports and their observers.
     pub reports: RefCell<crate::reporting::State>,
     /// A worker's site for cookies: its creator's top-level site (CHIPS partitions it so).
@@ -647,7 +651,7 @@ pub struct Host {
     /// FileReader states, by the objects' payloads.
     pub readers: RefCell<Vec<crate::blob::ReaderState>>,
     /// The blob URL store (File API §8.3): URL → Blob.
-    pub blob_urls: RefCell<HashMap<String, Value>>,
+    pub blob_urls: RefCell<HashMap<String, crate::blob::UrlEntry>>,
     /// Dedicated workers this global started, and (in a worker) its parent.
     pub workers: RefCell<crate::worker::WorkerState>,
     /// Its img elements' image requests (HTML §4.8.4.3).
@@ -1046,6 +1050,7 @@ impl Host {
             worker_top_site: RefCell::default(),
             header_referrer_policy: RefCell::default(),
             integrity_policies: RefCell::default(),
+            csp: RefCell::default(),
             reports: RefCell::default(),
             next_fetch: Cell::new(1),
             xhrs: RefCell::default(),
@@ -1146,6 +1151,7 @@ impl Host {
                 | Task::ImageLoad(..)
                 | Task::NavigateTop(..)
                 | Task::Pointer(..)
+                | Task::Refused(..)
                 | Task::Parser
                 | Task::Close
                 | Task::Traverse(..)
@@ -1173,7 +1179,7 @@ impl Host {
         self.frames.borrow().trace(out);
         self.scroll.trace(out);
         out.extend(self.current_event.get());
-        for v in self.blob_urls.borrow().values() {
+        for v in self.blob_urls.borrow().values().map(|e| &e.blob) {
             push(v, out);
         }
         push(&self.current_script.borrow(), out);
@@ -1192,7 +1198,7 @@ impl Host {
                 | crate::net::Pending::Script(..)
                 | crate::net::Pending::Style(..)
                 | crate::net::Pending::Track(..)
-                | crate::net::Pending::Report(_)
+                | crate::net::Pending::Report(..)
                 | crate::net::Pending::Preload(..) => {}
                 crate::net::Pending::Font(r) => out.push(r.1),
             }
@@ -1261,6 +1267,23 @@ pub fn encoding_parse_url(h: &Host, doc: u32, input: &str) -> Option<Url> {
 }
 
 pub fn base_url(h: &Host, doc: u32) -> Url {
+    let doc_url = fallback_base_url(h, doc);
+    let (href, encoding) = {
+        let docs = h.docs.borrow();
+        let d = docs.get(doc as usize);
+        let href = d.and_then(|d| d.base_href().map(str::to_string));
+        (href, d.map_or(encoding_rs::UTF_8, |d| d.encoding))
+    };
+    // HTML §4.2.3 "set the frozen base URL": the href, encoding-parsed against the fallback
+    // base URL; one that fails, or is a data: or javascript: URL, leaves the fallback.
+    match href.and_then(|href| Url::parse_with_base_and_encoding(&href, Some(&doc_url), encoding).ok()) {
+        Some(u) if !matches!(u.scheme(), "data" | "javascript") => u,
+        _ => doc_url,
+    }
+}
+
+/// HTML §2.4.1 "fallback base URL" of document `doc`: its base URL without `<base>` elements.
+pub fn fallback_base_url(h: &Host, doc: u32) -> Url {
     let doc_url = {
         let docs = h.docs.borrow();
         docs.get(doc as usize).and_then(|d| Url::parse(&d.url).ok())
@@ -1279,23 +1302,7 @@ pub fn base_url(h: &Host, doc: u32) -> Url {
         _ => doc_url,
     };
     // A cloned document's fallback base URL is the base URL its source had.
-    let doc_url = h.inherited_base.borrow().get(&doc).cloned().unwrap_or(doc_url);
-    let (href, encoding) = {
-        let docs = h.docs.borrow();
-        let d = docs.get(doc as usize);
-        let href = d.and_then(|d| {
-            d.descendants(bb_dom::Document::ROOT)
-                .find(|&n| d.is_html(n, "base") && d.attr(n, "href").is_some())
-                .and_then(|n| d.attr(n, "href").map(str::to_string))
-        });
-        (href, d.map_or(encoding_rs::UTF_8, |d| d.encoding))
-    };
-    // HTML §4.2.3 "set the frozen base URL": the href, encoding-parsed against the fallback
-    // base URL; one that fails, or is a data: or javascript: URL, leaves the fallback.
-    match href.and_then(|href| Url::parse_with_base_and_encoding(&href, Some(&doc_url), encoding).ok()) {
-        Some(u) if !matches!(u.scheme(), "data" | "javascript") => u,
-        _ => doc_url,
-    }
+    h.inherited_base.borrow().get(&doc).cloned().unwrap_or(doc_url)
 }
 
 // ---- reaching the host from natives ----

@@ -678,6 +678,13 @@ fn viewport(vm: &mut Vm, i: usize) -> R {
 fn set_timer(vm: &mut Vm, c: &NativeCall, repeat: bool) -> R {
     let handler = c.arg(0);
     let handler = if vm.is_callable(&handler) { handler } else { js(&rstr(vm, &handler)?) };
+    // HTML §8.6 step 9.6.1 "EnsureCSPDoesNotBlockStringCompilation", as in browsers when the
+    // timer is set.
+    if let Value::String(source) = &handler {
+        if crate::violation::blocks_eval(vm, &bb_js::vm::to_rust(source)) {
+            return Ok(Value::Number(0.0));
+        }
+    }
     let timeout = vm.to_int32(&c.arg(1))?.max(0) as f64;
     let args = c.args.iter().skip(2).cloned().collect();
     let h = host(vm)?;

@@ -509,6 +509,7 @@ fn function_ctor(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let body = if n > 0 { to_rust(&vm.to_string(&c.args[n - 1])?) } else { String::new() };
     let p = params.join(",");
     let source = format!("{prefix} anonymous({p}\n) {{\n{body}\n}}");
+    vm.may_compile(&super::super::value::js_str(&source))?;
     // Parameters and body must each parse on their own (no `){` injection).
     let check_params = format!("({prefix} ({p}\n) {{}})");
     let check_body = format!("({prefix} () {{\n{body}\n}})");

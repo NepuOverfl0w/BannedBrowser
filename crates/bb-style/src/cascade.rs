@@ -1033,7 +1033,7 @@ impl Stylist {
             for d in &hints {
                 matched.push(Matched { key: (2, context_key(depth, false), 0, 0), decl: d, scope });
             }
-            inline = doc.attr(node, "style").map(bb_css::parse_declaration_list).unwrap_or_default();
+            inline = doc.style_attribute(node).map(bb_css::parse_declaration_list).unwrap_or_default();
             for d in &inline {
                 matched.push(Matched {
                     key: (

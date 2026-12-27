@@ -31,8 +31,11 @@ pub struct LayoutCtx {
     base_styles: Option<(Key, Rc<StyleMap>)>,
     styles: Option<(Key, Rc<StyleMap>)>,
     tree: Option<(Key, LayoutTree)>,
-    /// The document's integrity policies, which its style sheets must satisfy.
+    /// The document's policies, which what it loads must satisfy.
     pub policies: Rc<bb_webapi::integrity_policy::Policies>,
+    /// The document's window, which hears of their violations.
+    pub host: std::rc::Weak<bb_webapi::Host>,
+    told: crate::policy::Told,
     /// Scripting is enabled for the document (`<noscript>` isn't rendered then).
     pub scripting: bool,
 }
@@ -55,8 +58,14 @@ impl LayoutCtx {
             styles: None,
             tree: None,
             policies: Default::default(),
+            host: Default::default(),
+            told: Default::default(),
             scripting: true,
         }
+    }
+
+    pub(crate) fn guard(&self) -> crate::policy::Guard {
+        crate::policy::Guard::new(self.policies.clone(), self.host.upgrade(), self.told.clone())
     }
 
     fn media(&self) -> bb_css::MediaContext {
@@ -120,8 +129,8 @@ impl LayoutCtx {
                 let author = if self.config.no_author_styles {
                     Vec::new()
                 } else {
-                    let (media, policies) = (self.media(), &self.policies);
-                    crate::collect_stylesheets(&self.client, doc, &self.base, &media, deadline, policies)
+                    let (media, guard) = (self.media(), self.guard());
+                    crate::collect_stylesheets(&self.client, doc, &self.base, &media, deadline, &guard)
                 };
                 let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
                 if self.scripting {

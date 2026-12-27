@@ -41,10 +41,9 @@ fn mark_parser_made(h: &Host, from: usize) {
     let Ok(docs) = h.docs.try_borrow() else { return };
     let d = &docs[h.main() as usize];
     let made = (from..d.len()).map(|i| NodeId(i as u32));
-    h.loading
-        .parser_made
-        .borrow_mut()
-        .extend(made.filter(|&x| ["script", "link", "style"].iter().any(|t| d.is_html(x, t))));
+    // (Not those in templates: the parser is done with them when it closes them.)
+    let of_interest = |x| ["script", "link", "style"].iter().any(|t| d.is_html(x, t));
+    h.loading.parser_made.borrow_mut().extend(made.filter(|&x| of_interest(x) && d.is_connected(x)));
 }
 
 /// Run the parser on the window's document until a script element closes (or until the tokenizer
@@ -519,20 +518,11 @@ pub fn register_handlers(vm: &mut Vm, h: &Host) {
         return;
     }
     h.scanned.set(to);
-    let with_handlers: Vec<NodeId> = {
-        let docs = h.docs.borrow();
-        let d = &docs[h.main() as usize];
-        (from..to)
-            .map(NodeId)
-            .filter(|&n| d.element(n).is_some_and(|e| e.attrs.iter().any(|a| a.name.starts_with("on"))))
-            .collect()
-    };
-    for n in with_handlers {
-        if let Err(e) = crate::events::parsed_attributes(vm, h, NodeRef { doc: h.main(), id: n }) {
-            crate::events::report_exception(vm, e);
-        }
-    }
     let parsed: Vec<NodeId> = (from..to).map(NodeId).collect();
+    let main = h.main();
+    if let Err(e) = crate::violation::parsed(vm, h, main, &parsed) {
+        crate::events::report_exception(vm, e);
+    }
     if let Err(e) = crate::nonce::parsed(vm, h, &parsed) {
         crate::events::report_exception(vm, e);
     }
@@ -566,14 +556,27 @@ pub struct PreparedScript {
     url: Option<Result<bb_url::Url, String>>,
     text: String,
     base: bb_url::Url,
-    /// The request's integrity metadata.
-    integrity: String,
+    options: Options,
     blob_source: Option<Result<String, String>>,
+}
+
+/// The parts of a script's fetch options (HTML §8.1.4.1) that policies look at.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    pub nonce: String,
+    pub parser_inserted: bool,
+    /// The request's integrity metadata.
+    pub integrity: String,
+}
+
+/// Prepared script `s`'s fetch options.
+pub(crate) fn script_options(h: &Host, s: NodeRef) -> Options {
+    h.prepared_scripts.borrow().get(&s.pack()).map(|p| p.options.clone()).unwrap_or_default()
 }
 
 /// Prepared script `s`'s integrity metadata.
 pub(crate) fn script_integrity(h: &Host, s: NodeRef) -> String {
-    h.prepared_scripts.borrow().get(&s.pack()).map(|p| p.integrity.clone()).unwrap_or_default()
+    script_options(h, s).integrity
 }
 
 /// Fetch a script through the local Blob store or the embedder's transport.
@@ -585,11 +588,13 @@ pub(crate) fn fetch_script_source(
     module: bool,
     fallback: &'static encoding_rs::Encoding,
     element: Option<NodeRef>,
-    integrity: &str,
+    options: &Options,
 ) -> Result<String, String> {
     if url.scheme() != "blob" {
-        return fetch_with_timing(vm, h, url, element, integrity);
+        return fetch_with_timing(vm, h, url, element, options);
     }
+    policies_allow(vm, h, url, element, options)?;
+    let integrity = &options.integrity;
     let entry = crate::blob::resolve_url(h, url);
     let Some((bytes, content_type, _)) = crate::blob::blob_data(vm, &entry) else {
         return Err("the blob URL isn't registered".into());
@@ -615,6 +620,64 @@ pub(crate) fn fetch_script_source(
     Ok(encoding.decode_with_bom_removal(&bytes).0.into_owned())
 }
 
+/// Fetch §4.1 main fetch, as in `net::start`: whether the page's policies let script `element`,
+/// or without one an imported module, come from `url`. (Modules' requests are CORS ones; an
+/// imported module's destination is its type's.)
+fn policies_allow(
+    vm: &mut Vm,
+    h: &Host,
+    url: &bb_url::Url,
+    element: Option<NodeRef>,
+    options: &Options,
+) -> Result<(), String> {
+    let cors = element.is_none_or(|s| cors_state(vm, h, s).is_some());
+    let destination = script_destination(vm, element.is_some());
+    if refused(vm, h, url, &options.request(url, destination, false)) {
+        return Err(crate::violation::BLOCKED.into());
+    }
+    if crate::integrity_policy::blocked(vm, h, url, destination, cors, &options.integrity) {
+        return Err(crate::integrity_policy::BLOCKED.into());
+    }
+    Ok(())
+}
+
+impl Options {
+    fn request<'a>(
+        &'a self,
+        url: &'a bb_url::Url,
+        destination: &'a str,
+        redirected: bool,
+    ) -> crate::csp::Request<'a> {
+        crate::csp::Request {
+            url,
+            destination,
+            nonce: &self.nonce,
+            integrity: &self.integrity,
+            parser_inserted: self.parser_inserted,
+            redirected,
+        }
+    }
+}
+
+/// Whether a policy refuses a script's request (`first`: its URL before redirects): the window's
+/// or worker's, or its creator's for what is in the graph of a worker's own script.
+fn refused(vm: &mut Vm, h: &Host, first: &bb_url::Url, request: &crate::csp::Request) -> bool {
+    if let Some(creator) = &h.csp.borrow().creator {
+        let own = Some(request.destination).filter(|d| *d != "script");
+        return creator.refuses(first, request.url, own, request.redirected);
+    }
+    crate::violation::blocks_request(vm, h, first, request)
+}
+
+fn script_destination(vm: &Vm, element: bool) -> &'static str {
+    match (element, vm.module_request_type.as_str()) {
+        (false, "json") => "json",
+        (false, "css") => "style",
+        (false, "text" | "bytes") => "text",
+        _ => "script",
+    }
+}
+
 /// Fetch a script through the embedder, with its resource timing entry (Resource Timing
 /// §4.6: initiator type "script"; without the embedder's response, a 200 response of the
 /// source's bytes stands for it).
@@ -623,20 +686,10 @@ fn fetch_with_timing(
     h: &Host,
     url: &bb_url::Url,
     element: Option<NodeRef>,
-    integrity: &str,
+    options: &Options,
 ) -> Result<String, String> {
-    // Fetch §4.1 main fetch, as in `net::start`. (Modules' requests are CORS ones; an imported
-    // module's destination is its type's.)
-    let cors = element.is_none_or(|s| cors_state(vm, h, s).is_some());
-    let destination = match (element, vm.module_request_type.as_str()) {
-        (None, "json") => "json",
-        (None, "css") => "style",
-        (None, "text" | "bytes") => "text",
-        _ => "script",
-    };
-    if crate::integrity_policy::blocked(vm, h, url, destination, cors, integrity) {
-        return Err(crate::integrity_policy::BLOCKED.into());
-    }
+    policies_allow(vm, h, url, element, options)?;
+    let integrity = options.integrity.as_str();
     // HTML §4.6.7: a matching preload's response is consumed (no entry of its own), as
     // `net::start` does for fetches in the event loop.
     if let Some(s) = element.filter(|_| matches!(url.scheme(), "http" | "https")) {
@@ -697,6 +750,13 @@ fn fetch_with_timing(
         }
     }
     let (source, response) = result?;
+    // (The policies are asked about where redirects led to, as `net::complete` does.)
+    if let Some(end) = response.as_ref().map(|r| &r.url).filter(|u| u.href() != url.href()) {
+        let request = options.request(end, script_destination(vm, element.is_some()), true);
+        if refused(vm, h, url, &request) {
+            return Err(crate::violation::BLOCKED.into());
+        }
+    }
     // (These responses' tainting isn't known: a cross-origin classic script without
     // crossorigin is a no-cors request, whose response is opaque.)
     let opaque = !same_origin
@@ -807,9 +867,19 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         return;
     }
     if src.is_none() && text.is_empty() {
+        // The parser is done with it (steps 3-4 and 6).
+        if parser_inserted {
+            h.loading.parser_made.borrow_mut().remove(&s.id);
+            h.unforced_scripts.borrow_mut().remove(&s.pack());
+        }
         return;
     }
     if ty == ScriptType::None || (ty == ScriptType::Classic && nomodule) {
+        return;
+    }
+    // Step 19: a policy may refuse an inline script. (One that is refused can be prepared again.)
+    let parser_inserted = parser_inserted || h.loading.parser_made.borrow().contains(&s.id);
+    if src.is_none() && crate::violation::blocks_script(vm, h, s, &text, parser_inserted) {
         return;
     }
     h.started_scripts.borrow_mut().insert(s.pack());
@@ -835,13 +905,16 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
         (_, Some(Ok(url))) if ty == ScriptType::Module => h.import_map.borrow().integrity(url),
         _ => String::new(),
     };
+    let options =
+        Options { nonce: crate::violation::nonce(vm, h, s).unwrap_or_default(), parser_inserted, integrity };
     let blob_source =
         url.as_ref().and_then(|url| url.as_ref().ok()).filter(|url| url.scheme() == "blob").map(|url| {
-            fetch_script_source(vm, h, url, ty == ScriptType::Module, fallback, Some(s), &integrity)
+            let module = ty == ScriptType::Module;
+            fetch_script_source(vm, h, url, module, fallback, Some(s), &options)
         });
     h.prepared_scripts
         .borrow_mut()
-        .insert(s.pack(), PreparedScript { ty, url, text: text.clone(), base, integrity, blob_source });
+        .insert(s.pack(), PreparedScript { ty, url, text: text.clone(), base, options, blob_source });
     crate::render_blocking::script_prepared(h, s);
     // A script from the network, fetched while the page's event loop goes on.
     let background = if h.embedder.background_scripts() {
@@ -952,7 +1025,10 @@ fn module_fetched(
         }
     });
     let prepared = match &source {
-        Ok(t) => vm.prepare_module(&url.href(), t).map_err(|_| vm.module_fetch_failed),
+        Ok(t) => {
+            let options = script_options(h, s);
+            graph(vm, h, options, &url.href(), |vm, key| vm.prepare_module(key, t))
+        }
         Err(_) => Err(true),
     };
     h.prepared_modules.borrow_mut().insert(s.pack(), prepared);
@@ -976,6 +1052,23 @@ fn fetched_source(
     }
 }
 
+/// Load the graph of a module at `key` with `load`: the modules it imports are fetched with its
+/// own fetch options (HTML §8.1.4.1 "descendant script fetch options"). Err: whether part of it
+/// couldn't be fetched.
+fn graph(
+    vm: &mut Vm,
+    h: &Host,
+    options: Options,
+    key: &str,
+    load: impl FnOnce(&mut Vm, &str) -> JsResult<usize>,
+) -> Result<usize, bool> {
+    h.csp.borrow_mut().ran(key, options.clone());
+    let outer = h.csp.borrow_mut().importing.replace(options);
+    let r = load(vm, key);
+    h.csp.borrow_mut().importing = outer;
+    r.map_err(|_| vm.module_fetch_failed)
+}
+
 /// Fetch a parser-inserted module script's graph (HTML §4.12.1.1 "prepare the script
 /// element": "fetch an external module script graph" / "fetch an inline module script
 /// graph").
@@ -984,17 +1077,23 @@ fn prefetch_module(vm: &mut Vm, h: &Host, s: NodeRef, src: Option<&str>, text: &
     let r = match src {
         Some(src) => {
             let fetched = bb_url::Url::parse_with_base(src.trim(), Some(&base)).ok().and_then(|u| {
-                let integrity = script_integrity(h, s);
-                fetch_script_source(vm, h, &u, true, encoding_rs::UTF_8, Some(s), &integrity)
+                let options = script_options(h, s);
+                fetch_script_source(vm, h, &u, true, encoding_rs::UTF_8, Some(s), &options)
                     .ok()
                     .map(|t| (u, t))
             });
             match fetched {
-                Some((u, t)) => vm.prepare_module(&u.href(), &t).map_err(|_| vm.module_fetch_failed),
+                Some((u, t)) => {
+                    let options = script_options(h, s);
+                    graph(vm, h, options, &u.href(), |vm, key| vm.prepare_module(key, &t))
+                }
                 None => Err(true),
             }
         }
-        None => vm.prepare_inline_module(&base.href(), text).map_err(|_| vm.module_fetch_failed),
+        None => {
+            let options = script_options(h, s);
+            graph(vm, h, options, &base.href(), |vm, key| vm.prepare_inline_module(key, text))
+        }
     };
     h.prepared_modules.borrow_mut().insert(s.pack(), r);
 }
@@ -1101,6 +1200,7 @@ fn script_fetched_inner(vm: &mut Vm, h: &Host, s: NodeRef, result: Result<crate:
         Err(e)
             if e == crate::integrity::FAILED
                 || e == crate::integrity_policy::BLOCKED
+                || e == crate::violation::BLOCKED
                 || h.embedder.background_scripts()
                 || with_doc(vm, h, s.doc, |d| d.attr(s.id, "crossorigin").is_some()).unwrap_or(false) =>
         {
@@ -1128,7 +1228,7 @@ fn execute_element(vm: &mut Vm, h: &Host, s: NodeRef) {
 }
 
 fn run_prepared(vm: &mut Vm, h: &Host, s: NodeRef, prepared: PreparedScript) {
-    let PreparedScript { ty, url, text, base, integrity, blob_source } = prepared;
+    let PreparedScript { ty, url, text, base, options, blob_source } = prepared;
     if ty == ScriptType::ImportMap {
         if url.is_some() {
             fire_at(vm, h, s, "error");
@@ -1150,8 +1250,7 @@ fn run_prepared(vm: &mut Vm, h: &Host, s: NodeRef, prepared: PreparedScript) {
         }
         // Fetched when it was prepared.
         Some(Ok(url)) if matches!(prepared, Some(Ok(_))) => (String::new(), Some(url)),
-        Some(Ok(u)) => match blob_source.unwrap_or_else(|| fetch_with_timing(vm, h, &u, Some(s), &integrity))
-        {
+        Some(Ok(u)) => match blob_source.unwrap_or_else(|| fetch_with_timing(vm, h, &u, Some(s), &options)) {
             Ok(t) => (t, Some(u)),
             Err(e) => {
                 log::debug!("script {}: {e}", u.href());
@@ -1165,13 +1264,12 @@ fn run_prepared(vm: &mut Vm, h: &Host, s: NodeRef, prepared: PreparedScript) {
     // script element" step 3: when part of it can't be fetched, error fires (one that
     // doesn't parse or resolve is reported when it runs).
     let prepared = match (ty, prepared) {
-        (ScriptType::Module, None) => {
-            let r = match &url {
-                Some(u) => vm.prepare_module(&u.href(), &source),
-                None => vm.prepare_inline_module(&base.href(), &source),
-            };
-            Some(r.map_err(|_| vm.module_fetch_failed))
-        }
+        (ScriptType::Module, None) => Some(match &url {
+            Some(u) => graph(vm, h, options.clone(), &u.href(), |vm, key| vm.prepare_module(key, &source)),
+            None => {
+                graph(vm, h, options.clone(), &base.href(), |vm, key| vm.prepare_inline_module(key, &source))
+            }
+        }),
         (_, p) => p,
     };
     if prepared == Some(Err(true)) {
@@ -1192,6 +1290,7 @@ fn run_prepared(vm: &mut Vm, h: &Host, s: NodeRef, prepared: PreparedScript) {
     if external {
         h.frames.borrow_mut().ignore_destructive += 1;
     }
+    h.csp.borrow_mut().ran(&key, options);
     let kind = match (ty, prepared) {
         (ScriptType::Module, Some(Ok(id))) => RunKind::Prepared(id),
         (ScriptType::Module, _) if external => RunKind::Module,

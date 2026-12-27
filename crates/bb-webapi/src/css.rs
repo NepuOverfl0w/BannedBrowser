@@ -438,7 +438,7 @@ fn declared(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
         CollKind::InlineStyle(n) => {
             let text = {
                 let docs = h.docs.borrow();
-                docs.get(n.doc as usize).and_then(|d| d.attr(n.id, "style")).unwrap_or("").to_string()
+                docs.get(n.doc as usize).and_then(|d| d.style_attribute(n.id)).unwrap_or("").to_string()
             };
             let mut out: Vec<(String, String, bool)> = Vec::new();
             for d in bb_css::parser::parse_declaration_list(&text) {
@@ -498,7 +498,11 @@ fn write(vm: &mut Vm, h: &Host, kind: &CollKind, ds: &[(String, String, bool)]) 
         return throw(vm, "NoModificationAllowedError", "computed styles are read-only");
     };
     let text = serialize(ds);
-    crate::mutation::set_or_remove(vm, h, *n, "style", Some(&text))
+    // (CSP3 §4.2.3: a policy is about what a style attribute says, not about the CSSOM.)
+    h.csp.borrow_mut().cssom_writes = true;
+    let r = crate::mutation::set_or_remove(vm, h, *n, "style", Some(&text));
+    h.csp.borrow_mut().cssom_writes = false;
+    r
 }
 
 fn property_name(p: &str) -> String {

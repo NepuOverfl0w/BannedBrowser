@@ -414,7 +414,7 @@ pub fn fragment_navigate(vm: &mut Vm, h: &Rc<Host>, url: Url, replace: bool, by:
 /// Whether a navigation of window `h` to `url` is one to a fragment of its document (HTML
 /// §7.4.2.2 step 15).
 pub fn is_fragment_navigation(h: &Host, url: &Url) -> bool {
-    if url.fragment().is_none() {
+    if url.fragment().is_none() || h.frames.borrow().error {
         return false;
     }
     let cur = h.url.borrow();

@@ -2,7 +2,7 @@
 //! the navigable shows, in a task, if the document that asked may script that one. A string
 //! it completes with becomes the navigable's new document, with the old one's URL and origin.
 
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use bb_dom::NodeId;
 use bb_js::{JsResult, Vm};
@@ -10,7 +10,7 @@ use bb_url::Url;
 
 use crate::frames::{self, FromHeaders, Initiator, LoadedDocument, NavTarget};
 use crate::history::Handling;
-use crate::host::{Host, Task};
+use crate::host::{Host, NodeRef, Task};
 use crate::service_worker::NavigateReply;
 
 /// Whether navigating to `url` runs a script.
@@ -20,15 +20,66 @@ pub fn is(url: &Url) -> bool {
 
 /// The navigation to `javascript:` URL `url` that window `source` asks for. A document that may
 /// not run scripts can't have others run one for it.
-pub(crate) fn target(source: &Host, url: Url) -> NavTarget {
-    let by = crate::sandbox::scripting(source).then(|| Initiator::of(source));
+pub(crate) fn target(source: &Rc<Host>, url: Url) -> NavTarget {
+    let by = crate::sandbox::scripting(source).then(|| Asker {
+        initiator: Initiator::of(source),
+        window: Rc::downgrade(source),
+        form: false,
+    });
     NavTarget::Script { url, by, initial: false }
+}
+
+/// Who asks for a `javascript:` URL's script.
+#[derive(Clone, Debug)]
+pub struct Asker {
+    initiator: Initiator,
+    window: Weak<Host>,
+    /// It is a form's submission.
+    form: bool,
+}
+
+impl Asker {
+    /// CSP3 §4.2.4 "should navigation request of type be blocked", for window `target` and the
+    /// policies that the document asking had then; other browsers ask `target`'s as well. The
+    /// violations are its window's, about `container` if that is an element there.
+    fn refused(&self, vm: &mut Vm, target: &Rc<Host>, container: Option<NodeId>, url: &Url) -> bool {
+        let mut windows = vec![(target.clone(), crate::violation::policies(target))];
+        if let Some(source) = self.window.upgrade().filter(|w| !Rc::ptr_eq(w, target)) {
+            windows.insert(0, (source, self.initiator.policies.csp.clone()));
+        }
+        let form = self.form;
+        windows.into_iter().enumerate().any(|(i, (w, list))| {
+            if list.is_empty() {
+                return false;
+            }
+            let here = frames::parent_of(target).filter(|(p, _)| Rc::ptr_eq(p, &w));
+            let element = here.and(container).map(|id| NodeRef { doc: w.main(), id });
+            let realm = w.frames.borrow().realm;
+            let refused = vm.try_in_realm(realm, |vm| {
+                form && i == 0 && crate::violation::blocks_url(vm, &w, &list, "form-action", url, url, false)
+                    || crate::violation::blocks_script_url(vm, &w, element, &list, url)
+            });
+            refused.unwrap_or(false)
+        })
+    }
 }
 
 /// Navigate window `target` to `javascript:` URL `url`, as window `source` asks: queue the
 /// task that runs it (HTML §7.4.2.2 step 21).
-pub fn navigate(source: &Host, target: &Rc<Host>, url: Url, reply: Option<NavigateReply>) {
-    let script = self::target(source, url);
+pub fn navigate(source: &Rc<Host>, target: &Rc<Host>, url: Url, reply: Option<NavigateReply>) {
+    queue(target, self::target(source, url), reply);
+}
+
+/// The same for a form of `source`'s that is submitted to `url`.
+pub fn submit(source: &Rc<Host>, target: &Rc<Host>, url: Url) {
+    let mut script = self::target(source, url);
+    if let NavTarget::Script { by: Some(by), .. } = &mut script {
+        by.form = true;
+    }
+    queue(target, script, None);
+}
+
+fn queue(target: &Rc<Host>, script: NavTarget, reply: Option<NavigateReply>) {
     let script = match reply {
         Some(reply) => NavTarget::ForClient(Box::new(script), reply),
         None => script,
@@ -85,10 +136,14 @@ enum Outcome {
 }
 
 /// "Evaluate a javascript: URL" in window `target`, asked for by `by`.
-fn evaluate(vm: &mut Vm, target: &Rc<Host>, url: &Url, by: Option<&Initiator>) -> Outcome {
+fn evaluate(vm: &mut Vm, target: &Rc<Host>, url: &Url, by: Option<&Asker>) -> Outcome {
     let Some(by) = by else { return Outcome::Nothing };
-    if !by.same_origin_domain(target) {
+    if !by.initiator.same_origin_domain(target) {
         target.console.borrow_mut().push("another origin's javascript: URL was blocked".into());
+        return Outcome::Nothing;
+    }
+    let container = frames::parent_of(target).map(|(_, container)| container);
+    if by.refused(vm, target, container, url) {
         return Outcome::Nothing;
     }
     if !crate::sandbox::scripting(target) {
@@ -140,7 +195,7 @@ pub(crate) fn navigate_frame(
     vm: &mut Vm,
     h: &Rc<Host>,
     container: NodeId,
-    (url, by, initial): (Url, Option<Initiator>, bool),
+    (url, by, initial): (Url, Option<Asker>, bool),
     reply: Option<NavigateReply>,
 ) -> JsResult<()> {
     crate::perf::begin_frame_navigation(h, container, None, "iframe");
@@ -180,7 +235,7 @@ pub(crate) fn navigate_top(
     vm: &mut Vm,
     h: &Rc<Host>,
     url: &Url,
-    by: Option<&Initiator>,
+    by: Option<&Asker>,
 ) -> Option<LoadedDocument> {
     if superseded(h) {
         return None;

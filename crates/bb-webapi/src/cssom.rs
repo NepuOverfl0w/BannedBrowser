@@ -188,7 +188,7 @@ impl Store {
 
 /// HTML §4.2.6 and §4.2.4: whether owner element `n` has a style sheet now, and its source.
 fn owner_source(d: &Document, n: NodeId) -> Option<String> {
-    if !d.is_connected(n) {
+    if !d.is_connected(n) || d.sheet_refused(n) {
         return None;
     }
     if d.is_html(n, "style") {

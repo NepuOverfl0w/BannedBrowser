@@ -240,6 +240,7 @@ interfaces! {
     ProgressEvent: Event;
     TextEncoder: None;
     PromiseRejectionEvent: Event;
+    SecurityPolicyViolationEvent: Event;
     CloseEvent: Event;
     WebSocket: EventTarget;
     EventSource: EventTarget;
@@ -574,6 +575,7 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::SharedWorker => (crate::shared_worker::shared_worker_ctor, 1),
         C::ExtendableEvent | C::InstallEvent | C::ExtendableMessageEvent => (crate::events::event_ctor, 1),
         C::PromiseRejectionEvent => (crate::events::event_ctor, 2),
+        C::SecurityPolicyViolationEvent => (crate::events::event_ctor, 1),
         C::CloseEvent => (crate::events::event_ctor, 1),
         C::WebSocket => (crate::websocket::ctor, 1),
         C::EventSource => (crate::eventsource::ctor, 1),
@@ -658,6 +660,7 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::XMLHttpRequestUpload
             | C::TextEncoder
             | C::PromiseRejectionEvent
+            | C::SecurityPolicyViolationEvent
             | C::CloseEvent
             | C::WebSocket
             | C::EventSource
@@ -985,6 +988,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::KeyboardEvent => crate::events::setup_keyboard_event(vm, proto, ctor),
         C::ErrorEvent => crate::events::setup_error_event(vm, proto),
         C::PromiseRejectionEvent => crate::events::setup_promise_rejection_event(vm, proto),
+        C::SecurityPolicyViolationEvent => crate::events::setup_simple_event(vm, proto, c),
         C::CloseEvent => crate::websocket::setup_close_event(vm, proto),
         C::WebSocket => crate::websocket::setup(vm, proto, ctor),
         C::EventSource => crate::eventsource::setup(vm, proto, ctor),

@@ -293,6 +293,8 @@ struct WorkerRec {
     script_url: String,
     module: bool,
     state: State,
+    /// The headers of the main script's response that `integrity_policy::declare_worker` reads.
+    policies: Vec<(String, String)>,
     /// The script resource map: main script, then imported scripts (URL, source).
     scripts: Vec<(String, String)>,
     skip_waiting: bool,
@@ -926,6 +928,10 @@ fn register(vm: &mut Vm, c: NativeCall) -> R {
             "a service worker's scope must be an http(s) URL without escaped slashes",
         );
     }
+    // (Its script's fetch, whose client is this window.)
+    if crate::worker::refused(vm, &h, &script, "serviceworker") {
+        return rejected(vm, "SecurityError", crate::violation::BLOCKED);
+    }
     // Register.
     let client_origin = crate::worker::creator_origin(&h);
     if !potentially_trustworthy(&script) {
@@ -1068,6 +1074,7 @@ fn start_job(req: JobReq) {
         script_url: script.href(),
         module,
         state: State::Parsed,
+        policies: Vec::new(),
         scripts: Vec::new(),
         skip_waiting: false,
         running: Some(tx.clone()),
@@ -1807,7 +1814,7 @@ fn fetch_main_script(
     scope: &str,
     update_via_cache: &str,
     module: bool,
-) -> Result<String, (String, String)> {
+) -> Result<(String, Vec<(String, String)>), (String, String)> {
     let req = crate::net::HttpRequest {
         method: "GET".into(),
         url: script.clone(),
@@ -1855,7 +1862,7 @@ fn fetch_main_script(
     if !max_scope.is_some_and(|m| scope_path.starts_with(&m)) {
         return Err(("SecurityError".into(), "the scope is outside the script's directory".into()));
     }
-    Ok(bb_net_free_decode(&r.body))
+    Ok((bb_net_free_decode(&r.body), crate::integrity_policy::headers(&r.headers)))
 }
 
 /// Script bytes as UTF-8 text (service worker scripts are decoded as UTF-8).
@@ -1920,7 +1927,7 @@ fn run_thread(s: Start) {
         Some(job) => {
             let scope = lock().reg(reg).map(|r| r.scope.clone()).unwrap_or_default();
             match fetch_main_script(&*emb, &job.script, &scope, &job.update_via_cache, module) {
-                Ok(src) => {
+                Ok((src, policies)) => {
                     // Byte-for-byte the newest worker's script: nothing to update.
                     if newest_source.as_ref().is_some_and(|(u, old)| *u == script_url && *old == src) {
                         let info = {
@@ -1939,6 +1946,7 @@ fn run_thread(s: Start) {
                     }
                     if let Some(w) = lock().worker_mut(s.worker) {
                         w.scripts = vec![(script_url.clone(), src.clone())];
+                        w.policies = policies;
                     }
                     src
                 }
@@ -1954,6 +1962,8 @@ fn run_thread(s: Start) {
         },
     };
     let mut w = crate::Window::new_service_worker(url.clone(), emb.clone());
+    let policies = lock().worker(s.worker).map(|w| w.policies.clone()).unwrap_or_default();
+    crate::integrity_policy::declare_worker(&w.host, Some(&policies), Default::default());
     let interrupt = Arc::new(AtomicBool::new(false));
     let still_wanted = match lock().worker_mut(s.worker) {
         Some(rec) if rec.running.is_some() => {

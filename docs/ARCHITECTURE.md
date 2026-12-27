@@ -70,7 +70,6 @@ returning its representation bytes.
 Script requests also carry a referrer URL and policy, not an author-controlled
 Referer header. bb-net sanitizes/reduces the referrer before every hop and applies
 redirect policy headers without restoring information stripped at prior hops.
-Policy-container delivery from documents/meta/CSP is still unfinished.
 Fetch retains integrity metadata in Requests and pending completions, including
 clones, live cross-realm copies and streamed uploads. Before exposing a response,
 it verifies the fully read decoded internal bytes against the strongest supported
@@ -86,8 +85,8 @@ before CORS filtering removes the headers.
 Integrity-Policy (`integrity_policy.rs`, over the structured field parser in
 `structured.rs`) is checked where fetches start (`net::start`, `loader::fetch_with_timing`);
 bb-engine asks `Policies::blocks` for the sheets it loads, and bb-webapi reports those too.
-The same policies record whether a Content-Security-Policy header came, which makes
-`nonce.rs` empty `nonce` attributes as elements are inserted (CSP isn't enforced yet).
+The Content Security Policies are in the same `Policies` (see below); `nonce.rs` empties `nonce`
+attributes as elements are inserted if one came with the response.
 A worker's global members are set up on WorkerGlobalScope's prototype and its subclasses'
 by the functions that give Window its own (`window::setup_global_scope`), and
 `origin.rs` finds the origins `Origin.from()` gives (a posted MessageEvent keeps its
@@ -307,6 +306,37 @@ tab keeps them in its history entries; an address the user types starts without 
 
 This is the web platform's sandboxing of documents. It isn't process isolation: every page
 runs in the browser's own process.
+
+## Content Security Policy
+
+`bb-webapi/src/csp.rs` is the policy language (CSP Level 3): it parses headers and `<meta>`
+contents into a `List` of policies and decides, without a VM or a window, whether a `Request`,
+a piece of inline code or a URL is refused. `violation.rs` asks it for a window's policies and
+tells the page: a `securitypolicyviolation` event at the element or document, and reports to
+`report-uri` or, through `reporting.rs`, `report-to`. Report-only policies are only told about.
+
+A window's policies are in its `Policies` (`integrity_policy.rs`), which is replaced when a
+`<meta>` adds one. `blob:`, `data:`, `srcdoc` and blank documents get those of what made them; a
+blob URL's entry and a history entry's snapshot keep them.
+
+Each thing is asked about where it starts:
+- requests in `net::start`, `fetch_now_cors` (each redirect again), `loader.rs` (scripts and
+  modules), `websocket.rs`, `eventsource.rs`, `media.rs` and `fonts.rs`;
+- inline scripts in `loader::prepare_script`, handlers when their code is compiled, `eval` through
+  bb-js's `host_refuses_code`;
+- frames, forms and `javascript:` URLs in `frames.rs` and `script_url.rs`, and a response's
+  `frame-ancestors` and `X-Frame-Options` in `frames::framing`;
+- a worker's script and its imports by its creator's policies on the worker's thread
+  (`worker::Creator`), which sends each `Refusal` back to the creator's window.
+
+A refused style sheet, style attribute or `<base>` stays in the document: bb-dom marks it
+(`refuse_sheet`, `set_style_attribute_refused`, `refuse_base`), and the cascade and the base URL
+pass over it.
+
+What bb-engine loads itself (images, `@import`s, the icon) goes through its `policy::Guard`, which
+has the same `Policies` and queues what is violated as a task of the page's window, once. Its
+`RedirectFilter` lets bb-net ask about each redirect. With scripts off there is no window:
+`violation::hold` goes over the parsed document, and nothing is reported.
 
 ## Which navigations replace a history entry
 

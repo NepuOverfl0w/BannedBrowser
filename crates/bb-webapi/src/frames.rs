@@ -288,6 +288,8 @@ pub struct FrameState {
     pub window_scope: bool,
     /// The window's document is its navigable's initial about:blank document (HTML §7.1.4).
     pub initial_blank: bool,
+    /// Its document stands for a response that isn't there, whose URL it has.
+    pub error: bool,
     /// The window's document's identity in session history entries.
     pub doc_id: u64,
     /// HTML §7.2.4 the History object's state (its deserialized classic history API state).
@@ -324,6 +326,7 @@ impl Default for FrameState {
             unloading: false,
             window_scope: false,
             initial_blank: false,
+            error: false,
             doc_id: new_doc_id(),
             history_state: Value::Null,
         }
@@ -747,7 +750,7 @@ fn navigate_from(vm: &mut Vm, acc: &Rc<Host>, target: Option<Rc<Host>>, href: &s
 
 /// Navigate window `t` to `url` (see [`navigate_by`]), replacing its current session history
 /// entry if `replace`.
-pub fn navigate_with(vm: &mut Vm, source: &Host, t: &Rc<Host>, url: Url, replace: bool) {
+pub fn navigate_with(vm: &mut Vm, source: &Rc<Host>, t: &Rc<Host>, url: Url, replace: bool) {
     navigate_by(vm, source, t, url, replace.then_some(Kind::Replace), Initiation::default())
 }
 
@@ -758,7 +761,7 @@ pub fn navigate_with(vm: &mut Vm, source: &Host, t: &Rc<Host>, url: Url, replace
 /// top window's navigation is the embedder's.
 pub(crate) fn navigate_by(
     vm: &mut Vm,
-    source: &Host,
+    source: &Rc<Host>,
     t: &Rc<Host>,
     url: Url,
     how: Option<Kind>,
@@ -785,7 +788,7 @@ pub(crate) fn navigate_client(
 
 fn start_navigation(
     vm: &mut Vm,
-    source: &Host,
+    source: &Rc<Host>,
     t: &Rc<Host>,
     url: Url,
     how: Option<Kind>,
@@ -841,7 +844,7 @@ fn start_navigation(
             drop_planned(source, t);
             drop_queued(&p, container);
             let target = navigation_target(vm, source, url);
-            if std::ptr::eq(source, &*p) {
+            if Rc::ptr_eq(source, &p) {
                 crate::perf::container_navigation(&p, container);
             }
             let sandbox = crate::sandbox::creation_flags(&p, container);
@@ -985,7 +988,7 @@ fn abort_document(vm: &mut Vm, h: &Rc<Host>) {
 
 /// HTML §7.4.3: reload reuses the document URL record's resolved Blob entry,
 /// rather than reparsing its string against a store that may have been revoked.
-pub fn reload(vm: &mut Vm, source: &Host, target: &Rc<Host>, mut by: Initiation) {
+pub fn reload(vm: &mut Vm, source: &Rc<Host>, target: &Rc<Host>, mut by: Initiation) {
     if target.frames.borrow().destroyed || target.frames.borrow().unloading {
         return;
     }
@@ -1027,7 +1030,7 @@ pub fn reload(vm: &mut Vm, source: &Host, target: &Rc<Host>, mut by: Initiation)
 
 /// HTML §7.4 / URL §4.5: resolve the Blob entry before returning to author code.
 /// The queued document owns native bytes/origin, not an untraced managed value.
-pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
+pub(crate) fn navigation_target(vm: &Vm, source: &Rc<Host>, url: Url) -> NavTarget {
     if matches!(url.scheme(), "http" | "https") {
         // HTML §7.4.2.2 "navigate": the request's referrer is the initiating document (with
         // its referrer policy), and Fetch Metadata §2.4 says how its site relates.
@@ -1035,7 +1038,7 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
         if crate::service_worker::potentially_trustworthy(&url) {
             headers.push(("Sec-Fetch-Site".into(), fetch_site(source, &origin(source), &url).into()));
         }
-        return NavTarget::Request(Box::new(crate::net::HttpRequest {
+        let request = Box::new(crate::net::HttpRequest {
             method: "GET".into(),
             url,
             headers,
@@ -1048,7 +1051,8 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
             referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
             keepalive: false,
             site_for_cookies: None,
-        }));
+        });
+        return NavTarget::Request(request, None);
     }
     if crate::script_url::is(&url) {
         return crate::script_url::target(source, url);
@@ -1058,9 +1062,9 @@ pub(crate) fn navigation_target(vm: &Vm, source: &Host, url: Url) -> NavTarget {
         let base = matches_blank(&url).then(|| base_url(source, source.main()));
         return NavTarget::Url(url, Initiator { base, ..Initiator::of(source) });
     }
-    let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin)| {
+    let document = crate::blob::resolve_url_entry(source, &url).and_then(|(entry, origin, policies)| {
         let (bytes, content_type, _) = crate::blob::blob_data(vm, &entry)?;
-        let initiator = Initiator::of(source).with_origin(origin);
+        let initiator = Initiator { policies, ..Initiator::own(origin) };
         Some(BlobDocument { bytes: bytes.into(), content_type, initiator })
     });
     NavTarget::Blob { url, document }
@@ -1098,7 +1102,7 @@ pub(crate) fn submit_form(
     drop_submissions(source, |previous| previous == form);
     let Some(target) = existing_target(source, &submission.target) else { return };
     if crate::script_url::is(&submission.url) {
-        return crate::script_url::navigate(source, &target, submission.url, None);
+        return crate::script_url::submit(source, &target, submission.url);
     }
     // §4.10.21.3 "submit": a document's own form replaces it until it is completely loaded.
     // (A POST to the document's own URL adds an entry, as in other browsers: it is another
@@ -1173,6 +1177,10 @@ pub(crate) fn submit_now(
         crate::loader::wake(&target);
         return Ok(());
     }
+    if crate::violation::blocks_form(vm, source, &submission.url) {
+        crate::loader::wake(&target);
+        return Ok(());
+    }
     crate::navigation::abort_ongoing(vm, &target);
     let kind = if submission.replace { Kind::Replace } else { Kind::Push };
     if target.frames.borrow().destroyed || !allowed_by_event(vm, source, &target, kind, &submission.url, by) {
@@ -1203,7 +1211,7 @@ pub(crate) fn submit_now(
             headers
                 .push(("Sec-Fetch-Site".into(), fetch_site(source, &origin(source), &submission.url).into()));
         }
-        NavTarget::Request(Box::new(crate::net::HttpRequest {
+        let request = Box::new(crate::net::HttpRequest {
             method: method.into(),
             url: submission.url,
             headers,
@@ -1216,7 +1224,8 @@ pub(crate) fn submit_now(
             referrer_policy: crate::net::document_referrer_policy(source).unwrap_or_default(),
             keepalive: false,
             site_for_cookies: None,
-        }))
+        });
+        NavTarget::Request(request, Some(Rc::downgrade(source)))
     } else {
         NavTarget::Url(submission.url, Initiator::of(source))
     };
@@ -1249,12 +1258,14 @@ pub enum NavTarget {
     Script {
         url: Url,
         /// Who asks (none may, if its own scripts are off).
-        by: Option<Initiator>,
+        by: Option<crate::script_url::Asker>,
         initial: bool,
     },
     /// An iframe's `srcdoc` attribute.
     Srcdoc(String),
-    Request(Box<crate::net::HttpRequest>),
+    /// A request, and the window whose form it submits: that one's form-action directives are
+    /// about redirects too.
+    Request(Box<crate::net::HttpRequest>, Option<Weak<Host>>),
     Blob {
         url: Url,
         document: Option<BlobDocument>,
@@ -1280,7 +1291,7 @@ impl NavTarget {
     }
 
     /// What a reload of the document in a frame of `h` shows again without a fetch: a blob
-    /// URL's, a `srcdoc` attribute's or an about:blank document (HTML §7.4.1.1, a document state's resource).
+    /// URL's, a `srcdoc` attribute's, a data: URL's or an about:blank document (HTML §7.4.1.1, a document state's resource).
     pub(crate) fn snapshot(&self, h: &Host) -> Option<(Url, BlobDocument)> {
         match self {
             NavTarget::Blob { url, document: Some(document) } => Some((url.clone(), document.clone())),
@@ -1300,6 +1311,12 @@ impl NavTarget {
                     initiator: initiator.clone(),
                 };
                 Some((url.clone(), document))
+            }
+            // Nor do a data: URL's policies change (its document state's history policy container).
+            NavTarget::Url(url, initiator) if url.scheme() == "data" => {
+                let (content_type, body) = data_url(url)?;
+                let initiator = initiator.clone().with_origin(FrameOrigin::opaque());
+                Some((url.clone(), BlobDocument { bytes: body.into(), content_type, initiator }))
             }
             _ => None,
         }
@@ -2044,7 +2061,7 @@ pub fn navigate_now(
     crate::perf::begin_navigation(h);
     let url = match &target {
         NavTarget::Url(u, _) => Some(u.clone()),
-        NavTarget::Request(r) => Some(r.url.clone()),
+        NavTarget::Request(r, _) => Some(r.url.clone()),
         _ => None,
     };
     crate::perf::begin_frame_navigation(h, container, url.as_ref(), destination);
@@ -2079,13 +2096,27 @@ pub fn install(
     body: Vec<u8>,
     origin: FrameOrigin,
 ) -> Option<Rc<Host>> {
-    let initiator = if url.scheme() == "about" {
+    // (The embedder looked after redirects.)
+    let response = crate::net::HttpResponse {
+        url: url.clone(),
+        status: 200,
+        status_text: String::new(),
+        headers: policies.clone(),
+        body: Vec::new(),
+        body_error: None,
+        timing: None,
+    };
+    let refused = matches!(url.scheme(), "http" | "https") && refuses_framing(vm, h, &response);
+    let (body, policies) = if refused { Default::default() } else { (body, policies) };
+    let initiator = if refused {
+        failed()
+    } else if url.scheme() == "about" {
         Initiator::of(h)
     } else {
-        let policies = Rc::new(crate::integrity_policy::Policies::from_headers(&policies));
+        let policies = Rc::new(crate::integrity_policy::Policies::from_headers(&policies, &url));
         Initiator { policies, ..Initiator::own(origin) }
     };
-    let headers = FromHeaders { policies, ..Default::default() };
+    let headers = FromHeaders { policies, error: refused, ..Default::default() };
     install_document(
         vm,
         h,
@@ -2113,6 +2144,8 @@ pub(crate) struct FromHeaders {
     policies: Vec<(String, String)>,
     /// Not the response's but its request's: the referrer, for `document.referrer`.
     referrer: Option<Url>,
+    /// It stands for a response that isn't there.
+    error: bool,
     /// The window whose document a `javascript:` URL's replaces.
     replaces: Option<Rc<Host>>,
 }
@@ -2126,6 +2159,7 @@ impl FromHeaders {
     /// Give them to the document's window, before the document is parsed.
     pub(crate) fn apply(self, h: &Host) {
         *h.header_referrer_policy.borrow_mut() = self.referrer_policy;
+        h.frames.borrow_mut().error = self.error;
         if !self.policies.is_empty() {
             crate::integrity_policy::declare(h, &self.policies);
         }
@@ -2370,12 +2404,24 @@ fn failed() -> Initiator {
 /// keeps the one it has.
 pub(crate) fn load(
     vm: &mut Vm,
-    h: &Host,
+    h: &Rc<Host>,
     target: NavTarget,
     destination: &str,
     sandbox: crate::sandbox::Flags,
 ) -> Option<(LoadedDocument, Controller)> {
     let html = "text/html".to_string();
+    // (Requests are checked where they are made.)
+    let local = match &target {
+        NavTarget::Blob { url, .. } => Some(url),
+        NavTarget::Url(url, _) if url.scheme() == "data" => Some(url),
+        _ => None,
+    };
+    if let Some(url) = local.cloned() {
+        if frame_refused(vm, h, destination, &url, &url, false) {
+            let headers = FromHeaders { error: true, ..Default::default() };
+            return Some(((url, html, Vec::new(), failed(), headers), None));
+        }
+    }
     let doc = match target {
         NavTarget::ForClient(t, _) => return load(vm, h, *t, destination, sandbox),
         NavTarget::Blob { url, document: Some(document) } => {
@@ -2419,17 +2465,80 @@ pub(crate) fn load(
                 keepalive: false,
                 site_for_cookies: None,
             };
-            return load_request(vm, h, req, destination, sandbox);
+            return load_request(vm, h, req, None, destination, sandbox);
         }
-        NavTarget::Request(req) => return load_request(vm, h, *req, destination, sandbox),
+        NavTarget::Request(req, form) => return load_request(vm, h, *req, form, destination, sandbox),
     };
     Some((doc, None))
 }
 
+/// Whether the policies of window `h`, which a frame is in, refuse its document `url` (CSP3
+/// §6.1.8 frame-src), which it came to from `first`.
+fn frame_refused(vm: &mut Vm, h: &Host, destination: &str, first: &Url, url: &Url, redirected: bool) -> bool {
+    if destination == "document" {
+        return false;
+    }
+    let request = crate::csp::Request::plain(url, destination, redirected);
+    crate::violation::blocks_request(vm, h, first, &request)
+}
+
+/// The origins of window `h` and of those that it is in.
+pub fn origins(h: &Rc<Host>) -> Vec<FrameOrigin> {
+    std::iter::successors(Some(h.clone()), |w| parent_of(w).map(|(p, _)| p)).map(|w| origin(&w)).collect()
+}
+
+/// Whether the response `r` for a frame in window `h` refuses to be framed there.
+fn refuses_framing(vm: &mut Vm, h: &Rc<Host>, r: &crate::net::HttpResponse) -> bool {
+    let (refused, violated) = framing(&r.headers, &r.url, &origins(h));
+    for policy in violated {
+        crate::violation::report_framing(vm, h, policy, r);
+    }
+    refused
+}
+
+/// Whether the response of `url` with `headers` refuses to be framed in documents with the origins
+/// `ancestors`: CSP3 §6.4.2.2 frame-ancestors, or without one HTML §7.6 "X-Frame-Options". And the
+/// policies that this violates.
+pub fn framing(
+    headers: &[(String, String)],
+    url: &Url,
+    ancestors: &[FrameOrigin],
+) -> (bool, Vec<std::sync::Arc<crate::csp::Policy>>) {
+    let nowhere = Url::parse("about:blank").expect("about:blank parses");
+    let place = |o: &FrameOrigin| match o {
+        FrameOrigin::Tuple(o) => Url::parse(&o.serialize()).unwrap_or_else(|_| nowhere.clone()),
+        FrameOrigin::Opaque(_) => nowhere.clone(),
+    };
+    let list = crate::csp::List::from_headers(headers, url);
+    let about = |p: &std::sync::Arc<crate::csp::Policy>| p.directive("frame-ancestors").is_some();
+    let decided = list.0.iter().any(|p| about(p) && !p.report_only);
+    let violates = |p: &std::sync::Arc<crate::csp::Policy>| {
+        ancestors.iter().any(|o| p.refuses("frame-ancestors", &place(o), false))
+    };
+    let violated: Vec<_> = list.0.into_iter().filter(violates).collect();
+    if decided {
+        return (violated.iter().any(|p| !p.report_only), violated);
+    }
+    // HTML §7.6 step 4 on: the values, of all its headers.
+    let values: std::collections::BTreeSet<String> = headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("x-frame-options"))
+        .flat_map(|(_, v)| v.split(','))
+        .map(|v| v.trim_matches([' ', '\t']).to_ascii_lowercase())
+        .collect();
+    let known = |v: &str| values.contains(v);
+    if values.len() > 1 {
+        return (known("deny") || known("allowall") || known("sameorigin"), violated);
+    }
+    let own = FrameOrigin::of_url(url);
+    (known("deny") || known("sameorigin") && !ancestors.iter().all(|o| o.same(&own)), violated)
+}
+
 fn load_request(
     vm: &mut Vm,
-    h: &Host,
+    h: &Rc<Host>,
     mut req: crate::net::HttpRequest,
+    form: Option<Weak<Host>>,
     destination: &str,
     sandbox: crate::sandbox::Flags,
 ) -> Option<(LoadedDocument, Controller)> {
@@ -2456,7 +2565,22 @@ fn load_request(
         req.headers.push(("Sec-Fetch-Mode".into(), "navigate".into()));
         req.headers.push(("Sec-Fetch-Dest".into(), destination.into()));
     }
+    let mut refused = |vm: &mut Vm, url: &Url, redirected: bool| {
+        let submitted = form.as_ref().filter(|_| redirected).and_then(Weak::upgrade).is_some_and(|w| {
+            let list = crate::violation::policies(&w);
+            let realm = w.frames.borrow().realm;
+            let check = |vm: &mut Vm| {
+                let first = &first_url;
+                crate::violation::blocks_url(vm, &w, &list, "form-action", url, first, redirected)
+            };
+            vm.try_in_realm(realm, check).unwrap_or(false)
+        });
+        submitted || frame_refused(vm, h, destination, &first_url, url, redirected)
+    };
     let (result, controller) = loop {
+        if refused(vm, &req.url, hops > 0) {
+            break (Err(crate::violation::BLOCKED.to_string()), None);
+        }
         // A navigation request's redirect mode is "manual" (HTML "create navigation params
         // by fetching"); the network fallback below follows redirects itself.
         let mut offered = req.clone();
@@ -2523,9 +2647,9 @@ fn load_request(
             Some((worker, client, FetchOutcome::Respond(r, _))) => (Ok(*r), Some((Some(worker), client))),
             Some((_, _, FetchOutcome::Error(e))) => (Err(e), None),
             Some((worker, client, FetchOutcome::Fallback)) => {
-                (crate::net::fetch_now_navigate(vm, h, req), Some((Some(worker), client)))
+                (crate::net::fetch_now_navigate(vm, h, req, &mut refused), Some((Some(worker), client)))
             }
-            None => (crate::net::fetch_now_navigate(vm, h, req), kept),
+            None => (crate::net::fetch_now_navigate(vm, h, req, &mut refused), kept),
         };
     };
     // A navigation that ends up at another origin (one that the response's policies made
@@ -2538,6 +2662,14 @@ fn load_request(
             controller
         }
         _ => None,
+    };
+    let result = match result {
+        Ok(r) if destination != "document" && refuses_framing(vm, h, &r) => {
+            h.console.borrow_mut().push(format!("{} refused to be in a frame", r.url.href()));
+            u = r.url;
+            Err("refused to be in a frame".to_string())
+        }
+        r => r,
     };
     let doc = match result {
         // HTML §7.4.5 "attempt to populate the history entry's document" step 5: a response
@@ -2558,7 +2690,7 @@ fn load_request(
                 .unwrap_or_else(|| html.clone());
             let policies = crate::integrity_policy::headers(&r.headers);
             let initiator = Initiator {
-                policies: Rc::new(crate::integrity_policy::Policies::from_headers(&policies)),
+                policies: Rc::new(crate::integrity_policy::Policies::from_headers(&policies, &r.url)),
                 ..Initiator::own(FrameOrigin::of_url(&r.url))
             };
             let refresh: Vec<&str> = r
@@ -2578,16 +2710,34 @@ fn load_request(
                         bb_url::referrer::Policy::parse(&policy).unwrap_or_default(),
                     )
                 }),
-                replaces: None,
+                ..Default::default()
             };
             (r.url, ty, r.body, initiator, headers)
         }
         Err(e) => {
             log::debug!("frame {}: {e}", u.href());
-            (u, html, Vec::new(), failed(), FromHeaders::default())
+            (u, html, Vec::new(), failed(), FromHeaders { error: true, ..Default::default() })
         }
     };
     Some((doc, controller))
+}
+
+/// The self-origin of policies that window `h`'s document declares itself.
+pub(crate) fn self_origin(h: &Host) -> Option<Url> {
+    // (A sandbox takes the document's origin away, but not where its policy came from.)
+    if let Some(own) = crate::csp::self_origin(&h.url.borrow()) {
+        return Some(own);
+    }
+    let srcdoc = h.url.borrow().href_without_fragment() == "about:srcdoc";
+    if srcdoc {
+        if let Some((parent, _)) = parent_of(h) {
+            return self_origin(&parent);
+        }
+    }
+    match origin(h) {
+        FrameOrigin::Tuple(o) => Url::parse(&o.serialize()).ok(),
+        FrameOrigin::Opaque(_) => None,
+    }
 }
 
 /// Whether a response's `Content-Disposition` makes it a download (RFC 6266 §4.2: any type

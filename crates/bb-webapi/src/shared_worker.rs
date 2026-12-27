@@ -139,7 +139,8 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     // The script must be same origin (data: and blob: URLs too, the latter by their creator):
     // fetching it fails otherwise.
     let own = crate::worker::creator_origin(&h);
-    if !(url.scheme() == "data" || url.scheme() == "blob" || url.origin().same_origin(&own)) {
+    let same = url.scheme() == "data" || url.scheme() == "blob" || url.origin().same_origin(&own);
+    if crate::worker::refused(vm, &h, &url, "sharedworker") || !same {
         h.workers.borrow_mut().shared.push(handle(never()));
         error(&h);
         return Ok(Value::Object(o));
@@ -225,6 +226,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         module,
         credentials: crate::net::credentials_for(&h, if module { &credentials } else { "same-origin" }),
         creator_origin: own,
+        policies: (**h.integrity_policies.borrow()).clone(),
         net: h.embedder.worker_net(),
         ua: h.embedder.user_agent(),
         origin_ms: h.embedder.time_origin_ms() + h.embedder.now_ms(),
@@ -310,6 +312,10 @@ pub fn poll(vm: &mut Vm, h: &Host) -> bool {
     let any = !got.is_empty();
     for (o, m) in got {
         let r = match m {
+            FromWorker::Refused(r) => {
+                crate::violation::refused(vm, h, r);
+                Ok(())
+            }
             FromWorker::LoadFailed(why) => {
                 log::info!("a shared worker's script couldn't load: {why}");
                 crate::events::fire(vm, h, Value::Object(o), "error", false, false).map(|_| ())
@@ -340,6 +346,7 @@ struct SharedStart {
     module: bool,
     credentials: crate::net::Credentials,
     creator_origin: bb_url::Origin,
+    policies: crate::integrity_policy::Policies,
     net: Option<Arc<dyn WorkerNet>>,
     ua: String,
     origin_ms: f64,
@@ -376,6 +383,16 @@ fn leave_manager(closing: &AtomicBool, rx: &Receiver<ToShared>) -> Vec<Connect> 
     late
 }
 
+/// Every window waiting for this worker gets the error.
+fn failed(mut links: Vec<WorkerLink>, closing: &AtomicBool, rx: &Receiver<ToShared>, why: &str) {
+    while !links.is_empty() {
+        for l in &links {
+            l.send(FromWorker::LoadFailed(why.into()));
+        }
+        links = leave_manager(closing, rx).into_iter().map(|c| c.link).collect();
+    }
+}
+
 fn run_shared(s: SharedStart) {
     let self_tx = Mutex::new(s.self_tx);
     let wake: crate::worker::Waker = Arc::new(move || {
@@ -395,39 +412,43 @@ fn run_shared(s: SharedStart) {
     emb.set_referrer(s.referrer.clone(), s.referrer_policy.clone());
     emb.set_top_site(s.top_site.clone());
     let fetched = match s.source {
-        Some(r) => r.map(|src| (src, s.url.clone(), None)),
+        Some(r) => r.map(|src| (src, s.url.clone(), Vec::new())),
         None => emb.fetch_worker_script(&s.url, s.credentials),
     };
-    let (src, url, policy) = match fetched {
+    let link = s.first.link.clone();
+    let creator = crate::worker::Creator::new(&s.policies, "sharedworker", move |r| {
+        link.send(FromWorker::Refused(r));
+    });
+    let fetched = match fetched {
+        Ok((_, url, _)) if creator.refuses_end(&s.url, &url) => Err(crate::violation::BLOCKED.into()),
+        r => r,
+    };
+    let (src, url, headers) = match fetched {
         Ok(t) => t,
-        Err(e) => {
-            // Every window waiting for this worker gets the error.
-            loop {
-                for l in &links {
-                    let _ = l.send(FromWorker::LoadFailed(e.clone()));
-                }
-                let late = leave_manager(&s.closing, &s.rx);
-                if late.is_empty() {
-                    return;
-                }
-                links = late.into_iter().map(|c| c.link).collect();
-            }
-        }
+        Err(e) => return failed(links, &s.closing, &s.rx, &e),
     };
     // Its policy container: the response's Referrer-Policy; its scripts' referrer: itself.
+    let policy = crate::worker::referrer_policy_header(&headers);
     let worker_policy = policy.clone().unwrap_or_default();
     emb.set_referrer(Some(url.clone()), worker_policy.clone());
     let mut w = crate::Window::new_shared_worker(url.clone(), emb.clone(), &s.name);
     *w.host.worker_top_site.borrow_mut() = s.top_site.clone();
     *w.host.header_referrer_policy.borrow_mut() = policy;
+    let local = matches!(s.url.scheme(), "blob" | "data");
+    crate::integrity_policy::declare_worker(&w.host, (!local).then_some(&headers), s.policies);
     if s.module {
         w.host.workers.borrow_mut().module = true;
         // The entry module graph's static imports inherit the top-level fetch's options:
         // the creator's referrer policy, with the worker script as referrer. Dynamic
         // imports (fetched in later tasks) use the worker's own policy.
         emb.set_referrer(Some(url.clone()), s.referrer_policy.clone());
-        w.run_module_script(&src, &url.href());
+        w.host.csp.borrow_mut().creator = Some(creator);
+        let graph = w.prepare_worker_module(&src, &url.href());
         emb.set_referrer(Some(url.clone()), worker_policy);
+        match graph {
+            Some(id) => w.run_worker_module(id),
+            None => return failed(links, &s.closing, &s.rx, "its module graph couldn't load"),
+        }
     } else {
         w.run_script(&src);
     }

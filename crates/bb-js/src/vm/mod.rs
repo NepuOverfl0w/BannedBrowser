@@ -188,6 +188,9 @@ pub struct Vm {
     pub host: Option<Rc<dyn std::any::Any>>,
     /// Reports errors no script caught (jobs' errors; HTML §8.1.4.6 "report an exception").
     pub host_report: Option<fn(&mut Vm, Value)>,
+    /// HostEnsureCanCompileStrings (§19.2.1.2): whether the current realm may not compile this
+    /// source text.
+    pub host_refuses_code: Option<fn(&mut Vm, &str) -> bool>,
     /// The host's legacy platform object hooks.
     pub host_exotic: Option<Rc<dyn host::HostExotic>>,
     /// Whether a platform object of class `class` made in realm `realm` is the current
@@ -292,6 +295,7 @@ impl Vm {
             host_shares: None,
             host_realm_freed: None,
             host_report: None,
+            host_refuses_code: None,
             host_trace: None,
             window_proxy_target: None,
             host_serialize: None,
@@ -2539,6 +2543,15 @@ impl Vm {
         }
     }
 
+    /// Throws an EvalError if the host doesn't let the realm compile `source`.
+    pub fn may_compile(&mut self, source: &JsString) -> JsResult<()> {
+        let Some(refuses) = self.host_refuses_code else { return Ok(()) };
+        if refuses(self, &to_rust(source)) {
+            return Err(self.error(ErrorKind::Eval, "the page's policy doesn't allow compiling text as code"));
+        }
+        Ok(())
+    }
+
     /// `eval(...)` written as a call: a direct eval when it is %eval% (§13.3.6.1).
     fn op_call_eval(&mut self, f: Value, this: Value, args: Vec<Value>) -> JsResult<Option<Value>> {
         let is_eval = matches!(&f, Value::Object(o) if *o == self.realm.eval);
@@ -2549,6 +2562,7 @@ impl Vm {
             self.push(args.into_iter().next().unwrap_or_default());
             return Ok(None);
         };
+        self.may_compile(&src)?;
         let strict = self.strict();
         let env = self.top().env;
         let var_env = self.top().var_env;

@@ -418,7 +418,7 @@ fn open_new(
         crate::history::opened_at(vm, &w, u.clone());
     } else if let Some(u) = url {
         let mut t = frames::navigation_target(vm, source, u);
-        if let NavTarget::Request(r) = &mut t {
+        if let NavTarget::Request(r, _) = &mut t {
             if noreferrer {
                 r.referrer = None;
                 r.referrer_policy = "no-referrer".into();

@@ -684,6 +684,7 @@ pub fn clone_node_with(
     };
     h.started_scripts.borrow_mut().extend(started);
     crate::nonce::cloned(h, &pairs);
+    crate::violation::cloned(vm, h, &pairs)?;
     // DOM §4.5 "clone a node" step 2.2: copies are created with their `is` values, and those
     // with a definition get an upgrade reaction.
     crate::ce::enter(h);

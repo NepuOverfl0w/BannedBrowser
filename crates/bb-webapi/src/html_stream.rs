@@ -479,16 +479,8 @@ fn parsed(vm: &mut Vm, h: &Host, doc: u32, target: NodeId, before: usize, run_sc
         if h.scanned.get() as usize == before {
             h.scanned.set(end as u32);
         }
-        for &n in &placed {
-            let on = with_doc(vm, h, doc, |d| {
-                d.element(n).is_some_and(|e| e.attrs.iter().any(|a| a.name.starts_with("on")))
-            })
-            .unwrap_or(false);
-            if on {
-                if let Err(e) = crate::events::parsed_attributes(vm, h, NodeRef { doc, id: n }) {
-                    crate::events::report_exception(vm, e);
-                }
-            }
+        if let Err(e) = crate::violation::parsed(vm, h, doc, &placed) {
+            crate::events::report_exception(vm, e);
         }
         crate::image::parsed(vm, h, &placed);
         // As for nodes script inserts: links, refreshes and media elements start their work.

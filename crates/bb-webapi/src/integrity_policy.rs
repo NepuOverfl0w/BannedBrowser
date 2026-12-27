@@ -63,17 +63,21 @@ impl Policy {
 pub struct Policies {
     enforced: Policy,
     report_only: Policy,
-    /// Whether a Content-Security-Policy came with the response. It isn't enforced, but it
-    /// hides nonces (HTML §3.2.6.4).
+    /// The Content Security Policies: the response's, and what `<meta>` elements added.
+    pub csp: crate::csp::List,
+    /// Whether a Content-Security-Policy came with the response, which hides nonces (HTML
+    /// §3.2.6.4).
     pub(crate) header_csp: bool,
     /// Its Content-Security-Policy's sandboxing flags (HTML §7.1.5).
     pub sandbox: crate::sandbox::Flags,
 }
 
 impl Policies {
-    /// §3.8.1 "parse Integrity-Policy headers".
-    pub fn from_headers(headers: &[(String, String)]) -> Policies {
+    /// §3.8.1 "parse Integrity-Policy headers", and the other policies in the headers of the
+    /// response of `url`.
+    pub fn from_headers(headers: &[(String, String)], url: &Url) -> Policies {
         Policies {
+            csp: crate::csp::List::from_headers(headers, url),
             enforced: Policy::parse(headers, "integrity-policy"),
             report_only: Policy::parse(headers, "integrity-policy-report-only"),
             header_csp: headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("content-security-policy")),
@@ -81,9 +85,9 @@ impl Policies {
         }
     }
 
-    /// Whether no integrity policy could be about a request.
+    /// Whether no policy could be about a request.
     pub fn is_empty(&self) -> bool {
-        self.enforced == Policy::default() && self.report_only == Policy::default()
+        self.enforced == Policy::default() && self.report_only == Policy::default() && self.csp.is_empty()
     }
 
     /// Whether a request to `url` is one the policies are about (§3.8.2 steps 2-4): not one
@@ -109,6 +113,8 @@ pub fn headers(headers: &[(String, String)]) -> Vec<(String, String)> {
         "integrity-policy-report-only",
         "reporting-endpoints",
         "content-security-policy",
+        "content-security-policy-report-only",
+        "x-frame-options",
     ];
     headers.iter().filter(|(k, _)| names.iter().any(|n| k.eq_ignore_ascii_case(n))).cloned().collect()
 }
@@ -116,9 +122,19 @@ pub fn headers(headers: &[(String, String)]) -> Vec<(String, String)> {
 /// Give a response's `headers` to the window of its document (or an embedder's page), before
 /// the document is parsed.
 pub fn declare(h: &Host, headers: &[(String, String)]) {
-    let policies = Policies::from_headers(headers);
+    let policies = Policies::from_headers(headers, &h.url.borrow());
     crate::sandbox::restrict(h, policies.sandbox);
     set(h, Rc::new(policies));
+    let endpoints = crate::reporting::endpoints(headers, &h.url.borrow());
+    h.reports.borrow_mut().set_endpoints(endpoints);
+}
+
+/// Give a worker its policies (HTML §10.2.4 "run a worker", "initialize worker global scope's
+/// policy container"): those of its script's response, or `creator`'s for a script at a local
+/// URL (`headers` None).
+pub(crate) fn declare_worker(h: &Host, headers: Option<&[(String, String)]>, creator: Policies) {
+    let Some(headers) = headers else { return set(h, Rc::new(creator)) };
+    set(h, Rc::new(Policies::from_headers(headers, &h.url.borrow())));
     let endpoints = crate::reporting::endpoints(headers, &h.url.borrow());
     h.reports.borrow_mut().set_endpoints(endpoints);
 }
@@ -175,7 +191,10 @@ mod tests {
     use super::*;
 
     fn policies(name: &str, value: &str) -> Policies {
-        Policies::from_headers(&[(name.to_string(), value.to_string())])
+        Policies::from_headers(
+            &[(name.to_string(), value.to_string())],
+            &Url::parse("https://a.test").unwrap(),
+        )
     }
 
     #[test]

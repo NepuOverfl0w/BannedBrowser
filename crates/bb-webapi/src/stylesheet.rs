@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use bb_dom::{Document, NodeId};
 use bb_js::{JsResult, Vm};
 
-use crate::host::{with_doc, wrap, Host, NodeRef, Task};
+use crate::host::{with_doc, with_doc_mut, wrap, Host, NodeRef, Task};
 
 /// A window's stylesheet links: the current fetch of each, and the fetches in flight.
 #[derive(Default)]
@@ -254,6 +254,18 @@ fn report_blocked(vm: &mut Vm, h: &Host, n: NodeRef, by_parser: bool) -> JsResul
     // (So that `inserted` doesn't look at it again.)
     h.links.borrow_mut().current.insert(n.pack(), 0);
     if let Ok(url) = bb_url::Url::parse_with_base(href.trim(), Some(&crate::host::base_url(h, n.doc))) {
+        let nonce = crate::violation::nonce(vm, h, n).unwrap_or_default();
+        let request = crate::csp::Request {
+            url: &url,
+            destination: "style",
+            nonce: &nonce,
+            integrity: &integrity,
+            parser_inserted: false,
+            redirected: false,
+        };
+        if crate::violation::blocks_request(vm, h, &url, &request) {
+            with_doc_mut(vm, h, n.doc, |d| d.refuse_sheet(n.id, d.sheet_source(n.id)))?;
+        }
         crate::integrity_policy::blocked(vm, h, &url, "style", cors, &integrity);
     }
     Ok(())
@@ -332,6 +344,9 @@ pub fn fetched(
         }
         _ => false,
     };
+    if current && !import && matches!(&result, Err(e) if e == crate::violation::BLOCKED) {
+        with_doc_mut(vm, h, n.doc, |d| d.refuse_sheet(n.id, d.sheet_source(n.id)))?;
+    }
     // A sheet that loaded (and is still wanted) fetches its imports.
     let mut sheet_failed = false;
     if import {

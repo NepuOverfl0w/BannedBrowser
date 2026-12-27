@@ -131,6 +131,8 @@ pub struct Request {
     /// Fetch same-origin mode: reject before transport to any other origin,
     /// including intermediate redirects.
     pub allowed_origin: Option<bb_url::Origin>,
+    /// Asked about each URL that it is redirected to: false ends the fetch there.
+    pub redirects_to: Option<RedirectFilter>,
     /// Who asked for this request, for SameSite cookie rules (and the cache partition).
     pub cookie_context: cookies::CookieContext,
     /// How this request uses the HTTP cache.
@@ -143,6 +145,9 @@ pub struct Request {
     /// body is empty and its `streamed` is set. A redirect the fetch follows is not final.
     pub stream: Option<StreamSink>,
 }
+
+/// Decides about the URLs that a request is redirected to (see [`Request::redirects_to`]).
+pub type RedirectFilter = Arc<dyn Fn(&Url) -> bool + Send + Sync>;
 
 /// What a streamed response's sink is given (see [`Request::stream`]).
 pub enum StreamPart<'a> {
@@ -173,6 +178,7 @@ impl Request {
             credentials: true,
             credentials_origin: None,
             allowed_origin: None,
+            redirects_to: None,
             cookie_context: cookies::CookieContext::default(),
             cache_mode: cache::CacheMode::Default,
             referrer: None,
@@ -632,6 +638,9 @@ impl Client {
             // particular, a web response must never redirect into local files.
             if !matches!(next.scheme(), "http" | "https") {
                 return Err(NetError::new(NetErrorKind::Blocked, "non-HTTP redirect target"));
+            }
+            if req.redirects_to.as_ref().is_some_and(|allows| !allows(&next)) {
+                return Err(NetError::new(NetErrorKind::Blocked, "a policy refuses the redirect"));
             }
             // Fetch §4.4 HTTP-redirect fetch, steps 11–13.
             if (matches!(resp.status, 301 | 302) && req.method == "POST")

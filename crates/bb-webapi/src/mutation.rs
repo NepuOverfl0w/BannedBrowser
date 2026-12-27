@@ -660,6 +660,7 @@ fn handle_change_steps(
         if local == "nonce" {
             crate::nonce::attribute_changed(h, n);
         }
+        crate::violation::attribute_changed(vm, h, n, local)?;
         crate::shadow::attribute_changed(vm, h, n, local);
         crate::details::attribute_changed(vm, h, n, local, old_value.as_deref())?;
         crate::popover::attribute_changed(vm, h, n, local, old_value.as_deref())?;
@@ -866,6 +867,7 @@ pub fn replace_data(vm: &mut Vm, h: &Host, n: NodeRef, offset: u32, count: u32, 
             d.set_text(n.id, &s);
         }
     })?;
+    crate::violation::text_changed(vm, h, n)?;
     // Steps 8–11: live ranges.
     crate::range::replaced_data(h, n, offset, count, utf16_len(data) as u32);
     Ok(())
