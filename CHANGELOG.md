@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- The GUI tests put the browser's window at the top of the screen on Windows, which places each
+  new window lower: in the end a page's bottom edge was behind the taskbar. `bb-net`'s test of
+  streamed responses compares when the pieces arrive with each other, not with fixed times.
 - WPT now covers `web-animations/`; `bb-css`'s, `bb-dom`'s, `bb-style`'s, `bb-webapi`'s and
   `bb-engine`'s own tests and `tests/gui/animation.sh` cover easing, combining values, timing,
   events, frames that share a timeline, and that a page repaints only while something plays.

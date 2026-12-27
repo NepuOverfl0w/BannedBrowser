@@ -7,6 +7,7 @@
 //   driver key COMBO             e.g. ctrl+shift+t, Return, alt+Left, shift+F10
 //   driver type TEXT...          type text (as Unicode key events)
 //   driver activate PID          bring the process's main window to the front
+//   driver place PID X Y        move its main window (outer corner, physical pixels)
 //   driver resize PID W H        resize its main window (outer size, physical pixels)
 //   driver maximize PID          maximize its main window
 //   driver shot FILE.png         screenshot of the whole desktop
@@ -228,6 +229,9 @@ static class Driver
                 case "key": KeyCombo(args[1]); break;
                 case "type": TypeText(string.Join(" ", args, 1, args.Length - 1)); break;
                 case "activate": Activate(int.Parse(args[1])); break;
+                case "place":
+                    SetWindowPos(MainWindow(int.Parse(args[1])), IntPtr.Zero, int.Parse(args[2]), int.Parse(args[3]), 0, 0, 0x1 | 0x4);
+                    break;
                 case "resize":
                     SetWindowPos(MainWindow(int.Parse(args[1])), IntPtr.Zero, 0, 0, int.Parse(args[2]), int.Parse(args[3]), 0x2 | 0x4);
                     break;

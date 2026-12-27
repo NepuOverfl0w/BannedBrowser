@@ -253,9 +253,11 @@ fn streamed_responses_arrive_piece_by_piece() {
     let text: String = events.iter().skip(1).map(|(_, s)| s.as_str()).collect();
     assert_eq!(events[0].1, "head 200");
     assert_eq!(text, "piece 0\npiece 1\npiece 2\n");
-    // The head and the first piece came well before the last piece was sent (900 ms).
-    assert!(events[0].0 < 250, "{events:?}");
-    assert!(events[1].0 < 700, "{events:?}");
+    // The head and the first piece came well before the last piece, which was sent 600 ms after
+    // the first. (How soon the head comes depends on how fast the machine connects.)
+    let before_last = |i: usize| events.last().unwrap().0 - events[i].0;
+    assert!(before_last(0) > 600, "{events:?}");
+    assert!(before_last(1) > 300, "{events:?}");
 
     // A sink that says stop ends the fetch, and the connection serves the next request.
     let mut req = Request::get(url("/drip?n=5&ms=200"));

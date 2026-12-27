@@ -134,6 +134,12 @@ start_browser() {
       local t=0
       while [ $t -lt 50 ] && ! [ -r "/proc/$BB_PID/winpid" ]; do sleep 0.1; t=$((t+1)); done
       [ -r "/proc/$BB_PID/winpid" ] && BB_OS_PID=$(cat "/proc/$BB_PID/winpid")
+      # Windows puts each new window below the one before, in the end partly behind the
+      # taskbar, where a click on the page's bottom edge doesn't reach it.
+      if WAIT_TRIES=1 wait_state '.maximized == false'; then
+        drv place "$BB_OS_PID" 40 0
+        wait_state '.win_y < 100'
+      fi
     fi
     activate_window
     # Start with the pointer inside the page, never over window controls (on macOS, hovering
