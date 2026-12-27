@@ -1554,3 +1554,9 @@ pub fn submit_button(d: &bb_dom::Document, el: bb_dom::NodeId) -> bool {
     }
     d.is_html(el, "input") && matches!(d.input_type(el), bb_dom::InputType::Submit | bb_dom::InputType::Image)
 }
+
+/// Whether `n` is a disabled form control: such a one gets no `click` events, whether from input
+/// (HTML §4.10.19.5) or from `click()` (§6.5.3).
+pub fn is_disabled_control(d: &bb_dom::Document, n: bb_dom::NodeId) -> bool {
+    ["button", "input", "select", "textarea"].iter().any(|t| d.is_html(n, t)) && d.is_disabled(n)
+}

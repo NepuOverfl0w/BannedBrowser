@@ -484,6 +484,10 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     h.ready_state.set(ReadyState::Complete);
     let _ = fire_ready_state_change(vm, h);
     if h.window.get().is_some() {
+        // Handlers of the event can start transitions from the styles that the page has now.
+        if !crate::render_blocking::blocked(h) {
+            crate::animation::flush(vm, h);
+        }
         crate::perf::mark(h, crate::perf::Mark::LoadStart, None);
         crate::events::fire_at_window(vm, h, "load");
         crate::perf::mark(h, crate::perf::Mark::LoadEnd, None);

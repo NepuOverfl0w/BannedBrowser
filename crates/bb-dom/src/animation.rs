@@ -2,22 +2,15 @@
 //! stack" (Web Animations §5.4), for the cascade. The scripting side fills it in (it knows the
 //! animations and their timing); style computation interpolates the values.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use bb_css::easing::Easing;
 use bb_css::Declaration;
 
-use crate::{Document, NodeId};
+pub use bb_css::motion::Composite;
 
-/// How a keyframe's value combines with the value under it (§5.4.4).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Composite {
-    #[default]
-    Replace,
-    Add,
-    Accumulate,
-}
+use crate::{Document, NodeId};
 
 /// A keyframe with its longhands' values.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,6 +22,8 @@ pub struct Keyframe {
     /// Each property (a longhand or custom property) with the declaration that sets it, which
     /// may be a shorthand's.
     pub values: Vec<(String, Rc<Declaration>)>,
+    /// The properties that keep the value under the effect at this keyframe.
+    pub neutral: Vec<String>,
 }
 
 /// A keyframe effect that is in effect.
@@ -43,6 +38,8 @@ pub struct ActiveEffect {
     /// How often the values build upon the last keyframe's: the current iteration for the
     /// iteration composite operation "accumulate", else 0.
     pub accumulations: f64,
+    /// It is a transition, which goes above important declarations.
+    pub transition: bool,
 }
 
 impl PartialEq for ActiveEffect {
@@ -51,6 +48,7 @@ impl PartialEq for ActiveEffect {
             && self.progress == other.progress
             && self.before == other.before
             && self.accumulations == other.accumulations
+            && self.transition == other.transition
     }
 }
 
@@ -60,6 +58,19 @@ pub type AnimationTarget = (NodeId, Option<String>);
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AnimationState {
     stacks: HashMap<NodeId, Vec<(Option<String>, Vec<ActiveEffect>)>>,
+    /// How often stacks changed, and how often where they animate `display`.
+    changes: u64,
+    display_changes: u64,
+    /// What was detached since [`Document::take_removed`] was last called, if ever.
+    removed: Option<Vec<NodeId>>,
+}
+
+impl AnimationState {
+    pub(crate) fn detached(&mut self, id: NodeId) {
+        if let Some(r) = &mut self.removed {
+            r.push(id);
+        }
+    }
 }
 
 impl Document {
@@ -70,6 +81,24 @@ impl Document {
         }
         let of = self.animations.stacks.get(&id).into_iter().flatten();
         of.into_iter().find(|(p, _)| p.as_deref() == pseudo).map_or(&[], |(_, s)| s)
+    }
+
+    /// [`Document::generation`], but without the changes of effect stacks that don't animate
+    /// `display`: another one means that styles can differ in more than what animations set.
+    pub fn own_generation(&self) -> u64 {
+        self.generation - (self.animations.changes - self.animations.display_changes)
+    }
+
+    /// Whether anything has an effect stack.
+    pub fn has_effects(&self) -> bool {
+        !self.animations.stacks.is_empty()
+    }
+
+    /// The nodes that have left their trees since the last call, with what is in them now. (From
+    /// the first call on.)
+    pub fn take_removed(&mut self) -> HashSet<NodeId> {
+        let removed = self.animations.removed.replace(Vec::new()).unwrap_or_default();
+        removed.into_iter().flat_map(|id| self.shadow_including_descendants(id)).collect()
     }
 
     /// What has an effect stack.
@@ -85,6 +114,13 @@ impl Document {
         if self.effect_stack(*id, pseudo.as_deref()) == stack {
             return false;
         }
+        let display = |stack: &[ActiveEffect]| {
+            let frames = stack.iter().flat_map(|e| e.keyframes.iter());
+            frames.into_iter().any(|k| k.values.iter().any(|(n, _)| n == "display"))
+        };
+        if display(&stack) || display(self.effect_stack(*id, pseudo.as_deref())) {
+            self.animations.display_changes += 1;
+        }
         let of = self.animations.stacks.entry(*id).or_default();
         of.retain(|(p, _)| p != pseudo);
         if !stack.is_empty() {
@@ -94,6 +130,7 @@ impl Document {
             self.animations.stacks.remove(id);
         }
         self.generation += 1;
+        self.animations.changes += 1;
         true
     }
 }
@@ -112,6 +149,7 @@ mod tests {
             progress,
             before: false,
             accumulations: 0.0,
+            transition: false,
         };
         let generation = d.generation;
         assert!(d.set_effect_stack(&(e, None), vec![effect(0.5)]));

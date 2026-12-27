@@ -178,6 +178,8 @@ interfaces! {
     AnimationTimeline: None;
     DocumentTimeline: AnimationTimeline;
     Animation: EventTarget;
+    CSSAnimation: Animation;
+    CSSTransition: Animation;
     AnimationEffect: None;
     KeyframeEffect: AnimationEffect;
     MediaError: None;
@@ -922,6 +924,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::MediaQueryList => crate::media_query::setup(vm, proto),
         C::AnimationTimeline => crate::animation::setup_timeline(vm, proto),
         C::Animation => crate::animation::setup_animation(vm, proto),
+        C::CSSAnimation | C::CSSTransition => crate::animation::setup_css(vm, proto, c),
         C::AnimationEffect => crate::animation::setup_effect(vm, proto),
         C::KeyframeEffect => crate::animation::setup_keyframe_effect(vm, proto),
         C::HTMLMediaElement => {

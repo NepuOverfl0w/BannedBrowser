@@ -496,6 +496,10 @@ pub enum ObjectFit {
     ScaleDown,
 }
 
+thread_local! {
+    static NO_CSS: Rc<str> = Rc::from("");
+}
+
 /// All computed properties for one element (or pseudo-element).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComputedStyle {
@@ -532,6 +536,10 @@ pub struct ComputedStyle {
 
     // ---- not inherited ----
     pub display: Display,
+    /// `display` without what animations do to it.
+    pub unanimated_display: Display,
+    /// Some of the declarations it comes from are important.
+    pub has_important: bool,
     pub position: Position,
     pub float: Float,
     pub clear: Clear,
@@ -554,6 +562,9 @@ pub struct ComputedStyle {
     pub border_width: [f32; 4],
     pub border_style: [BorderStyle; 4],
     pub border_color: [Rgba; 4],
+    /// Which of the border colors (bits 0 to 3) and the background color (bit 4) are
+    /// `currentcolor`; the fields have what that is.
+    pub current_colors: u8,
     pub border_radius: [LP; 4],
     pub box_sizing: BoxSizing,
     pub overflow_x: Overflow,
@@ -590,6 +601,12 @@ pub struct ComputedStyle {
     pub translate: (LP, LP),
     /// `transform` isn't `none`, whatever its functions are.
     pub transformed: bool,
+    /// The functions as they were declared, or "" for an animated value.
+    pub transform_css: Rc<str>,
+    /// `animation-*`, if anything but initial.
+    pub animation: Option<Rc<crate::motion::Animations>>,
+    /// `transition-*`, if anything but initial.
+    pub transition: Option<Rc<crate::motion::Transitions>>,
 }
 
 impl ComputedStyle {
@@ -624,6 +641,8 @@ impl ComputedStyle {
             custom: Rc::new(Vec::new()),
             quotes_depth: 0,
             display: Display::Inline,
+            unanimated_display: Display::Inline,
+            has_important: false,
             position: Position::Static,
             float: Float::None,
             clear: Clear::None,
@@ -644,6 +663,7 @@ impl ComputedStyle {
             border_width: [3.0; 4],
             border_style: [BorderStyle::None; 4],
             border_color: [Rgba::BLACK; 4],
+            current_colors: 0b1111,
             border_radius: [LP::ZERO, LP::ZERO, LP::ZERO, LP::ZERO],
             box_sizing: BoxSizing::ContentBox,
             overflow_x: Overflow::Visible,
@@ -678,6 +698,9 @@ impl ComputedStyle {
             counter_increment: Vec::new(),
             translate: (LP::ZERO, LP::ZERO),
             transformed: false,
+            transform_css: NO_CSS.with(Rc::clone),
+            animation: None,
+            transition: None,
         }
     }
 
@@ -784,6 +807,42 @@ fn px(v: f32) -> String {
     }
 }
 
+/// A `display` value as CSS.
+pub fn display_value(d: Display) -> String {
+    keyword(&d)
+}
+
+impl ComputedStyle {
+    /// Whether the color property with bit `i` of `current_colors` is `currentcolor`.
+    pub(crate) fn set_current(&mut self, i: usize, current: bool) {
+        self.current_colors = self.current_colors & !(1 << i) | u8::from(current) << i;
+    }
+
+    /// Fill in the colors that are `currentcolor`.
+    pub(crate) fn settle_colors(&mut self) {
+        for (i, c) in self.border_color.iter_mut().chain([&mut self.background_color]).enumerate() {
+            if self.current_colors & 1 << i != 0 {
+                *c = self.color;
+            }
+        }
+    }
+}
+
+/// The color properties that are `currentcolor` in `s`.
+pub fn current_colors(s: &ComputedStyle) -> Vec<&'static str> {
+    let names = [
+        "border-top-color",
+        "border-right-color",
+        "border-bottom-color",
+        "border-left-color",
+        "background-color",
+    ];
+    let mut v: Vec<_> = (0..5).filter(|i| s.current_colors & 1 << i != 0).map(|i| names[i]).collect();
+    v.extend(s.outline_color.is_none().then_some("outline-color"));
+    v.extend(s.text_decoration_color.is_none().then_some("text-decoration-color"));
+    v
+}
+
 /// CSSOM §6.7.2 serialization of a color: `rgb(r, g, b)` or `rgba(r, g, b, a)`.
 pub fn css_color(c: Rgba) -> String {
     if c.a == 255 {
@@ -797,7 +856,7 @@ pub fn css_color(c: Rgba) -> String {
     }
 }
 
-fn lp(v: &LP) -> String {
+pub(crate) fn lp(v: &LP) -> String {
     match v {
         LP::Px(p) => px(*p),
         LP::Pct(p) => format!("{}%", rounded(*p)),
@@ -997,6 +1056,7 @@ pub fn css_values(s: &ComputedStyle, used: Option<(f32, f32)>) -> Vec<(String, S
     put("empty-cells", if s.empty_cells_show { "show".into() } else { "hide".into() });
     let (x, y) = s.border_spacing;
     put("border-spacing", if x == y { px(x) } else { format!("{} {}", px(x), px(y)) });
+    crate::motion::css_values(s, &mut put);
     for (name, value) in s.custom.iter() {
         put(name, bb_css::parser::serialize_cvs(value));
     }

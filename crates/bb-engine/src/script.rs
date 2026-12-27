@@ -10,98 +10,182 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use bb_dom::Document;
 use bb_layout::{ImageState, LayoutTree};
 use bb_net::{Client, Request};
-use bb_style::StyleMap;
+use bb_style::{StyleEnv, StyleMap, Stylist};
 use bb_url::Url;
 
 /// What the page's style and layout need, shared with the embedder so scripts' layout
 /// queries (getComputedStyle, getBoundingClientRect, …) can style and lay out the document
 /// they hold. The page keeps it current after each layout.
 pub struct LayoutCtx {
-    pub sheets: Vec<bb_style::Sheet>,
+    pub sheets: Rc<Vec<bb_style::Sheet>>,
     pub images: HashMap<String, ImageState>,
     pub base: Url,
     pub config: crate::PageConfig,
     /// The style markup `sheets` were collected from (see `crate::style_signature`).
     pub signature: Option<String>,
     pub client: Client,
-    /// The last query's results, by (document generation, node count).
-    pub(crate) cache: Option<((u64, usize), StyleMap, LayoutTree, bb_style::Stylist)>,
+    /// The state of the document that `signature` was last compared with.
+    checked: Option<Key>,
+    stylist: Option<Rc<Stylist>>,
+    /// The styles without animations, and as they are.
+    base_styles: Option<(Key, Rc<StyleMap>)>,
+    styles: Option<(Key, Rc<StyleMap>)>,
+    tree: Option<(Key, LayoutTree)>,
     /// The document's integrity policies, which its style sheets must satisfy.
     pub policies: Rc<bb_webapi::integrity_policy::Policies>,
     /// Scripting is enabled for the document (`<noscript>` isn't rendered then).
     pub scripting: bool,
 }
 
+/// A state of a document: its generation and node count.
+type Key = (u64, usize);
+
 impl LayoutCtx {
     pub fn new(base: Url, config: crate::PageConfig, client: Client) -> LayoutCtx {
         LayoutCtx {
-            sheets: Vec::new(),
+            sheets: Rc::default(),
             images: HashMap::new(),
             base,
             config,
             signature: None,
             client,
-            cache: None,
+            checked: None,
+            stylist: None,
+            base_styles: None,
+            styles: None,
+            tree: None,
             policies: Default::default(),
             scripting: true,
         }
     }
 
-    /// Styles and layout for `doc` as it is now (recomputed when it changed).
-    fn ensure(&mut self, doc: &Document) -> (&StyleMap, &LayoutTree) {
-        let key = (doc.generation, doc.len());
-        if self.cache.as_ref().map(|c| c.0) != Some(key) {
-            let c = &self.config;
-            let media = bb_css::MediaContext {
-                width: c.viewport.0,
-                height: c.viewport.1,
-                dark: c.prefers_dark,
-                print: false,
-                dppx: 1.0,
-            };
-            // Stylesheets as the document now has them (scripts can run before the page
-            // collected them, or add new ones).
+    fn media(&self) -> bb_css::MediaContext {
+        bb_css::MediaContext {
+            width: self.config.viewport.0,
+            height: self.config.viewport.1,
+            dark: self.config.prefers_dark,
+            print: false,
+            dppx: 1.0,
+        }
+    }
+
+    pub(crate) fn env(&self) -> StyleEnv {
+        let c = &self.config;
+        StyleEnv {
+            viewport: c.viewport,
+            prefers_dark: c.prefers_dark,
+            no_author_styles: c.no_author_styles,
+            min_font_size: 0.0,
+            container_margins: c.container_margins,
+        }
+    }
+
+    /// The page's sheets, images and settings are these now.
+    pub(crate) fn follow(
+        &mut self,
+        sheets: &Rc<Vec<bb_style::Sheet>>,
+        signature: &str,
+        config: crate::PageConfig,
+    ) {
+        if !Rc::ptr_eq(&self.sheets, sheets) {
+            self.sheets = sheets.clone();
+            self.stylist = None;
+        }
+        self.signature = Some(signature.to_string());
+        self.set_config(config);
+    }
+
+    pub(crate) fn set_config(&mut self, config: crate::PageConfig) {
+        let before = (self.env(), self.media());
+        self.config = config;
+        if before != (self.env(), self.media()) {
+            self.stylist = None;
+        }
+    }
+
+    /// The last layout isn't what it would be now: images came.
+    pub(crate) fn forget_layout(&mut self) {
+        self.tree = None;
+    }
+
+    /// The style sheets of `doc` as they are now, prepared for matching: scripts can run before
+    /// the page collected them, or add new ones.
+    pub(crate) fn stylist(&mut self, doc: &Document) -> Rc<Stylist> {
+        let key = (doc.own_generation(), doc.len());
+        if self.checked != Some(key) || self.stylist.is_none() {
+            self.checked = Some(key);
             let sig = crate::style_signature(doc);
             if self.signature.as_deref() != Some(sig.as_str()) {
-                let deadline = Instant::now() + c.subresource_timeout;
-                let author = if c.no_author_styles {
+                let deadline = Instant::now() + self.config.subresource_timeout;
+                let author = if self.config.no_author_styles {
                     Vec::new()
                 } else {
-                    crate::collect_stylesheets(
-                        &self.client,
-                        doc,
-                        &self.base,
-                        &media,
-                        deadline,
-                        &self.policies,
-                    )
+                    let (media, policies) = (self.media(), &self.policies);
+                    crate::collect_stylesheets(&self.client, doc, &self.base, &media, deadline, policies)
                 };
                 let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
                 if self.scripting {
                     sheets.push(bb_style::ua_scripting_sheet());
                 }
                 sheets.extend(author);
-                self.sheets = sheets;
+                self.sheets = Rc::new(sheets);
                 self.signature = Some(sig);
+                self.stylist = None;
             }
-            let c = &self.config;
-            let env = bb_style::StyleEnv {
-                viewport: c.viewport,
-                prefers_dark: c.prefers_dark,
-                no_author_styles: c.no_author_styles,
-                min_font_size: 0.0,
-                container_margins: c.container_margins,
-            };
-            let stylist = bb_style::Stylist::new(&self.sheets, media);
-            let styles = stylist.compute(doc, &env);
-            let res = crate::PageResources { base: &self.base, images: &self.images, canvases: None };
-            let mut tree = bb_layout::build_tree(doc, &styles, &res, c.viewport);
-            bb_layout::layout(&mut tree);
-            self.cache = Some((key, styles, tree, stylist));
         }
-        let c = self.cache.as_mut().expect("filled above");
-        c.2.sync_scroll(doc);
-        (&c.1, &c.2)
+        let media = self.media();
+        if self.stylist.is_none() {
+            (self.base_styles, self.styles, self.tree) = (None, None, None);
+        }
+        self.stylist.get_or_insert_with(|| Rc::new(Stylist::new(&self.sheets, media))).clone()
+    }
+
+    /// The styles of `doc` as it is now, without what animations do to more than `display`.
+    fn base_styles(&mut self, doc: &Document) -> Rc<StyleMap> {
+        let stylist = self.stylist(doc);
+        let key = (doc.own_generation(), doc.len());
+        match &self.base_styles {
+            Some((k, styles)) if *k == key => styles.clone(),
+            _ => {
+                let styles = Rc::new(stylist.compute_base(doc, &self.env()));
+                self.base_styles = Some((key, styles.clone()));
+                styles
+            }
+        }
+    }
+
+    /// The styles of `doc` as it is now (computed again when it changed).
+    pub(crate) fn styles(&mut self, doc: &Document) -> Rc<StyleMap> {
+        let stylist = self.stylist(doc);
+        let key = (doc.generation, doc.len());
+        match &self.styles {
+            Some((k, styles)) if *k == key => styles.clone(),
+            _ => {
+                let mut styles = self.base_styles(doc);
+                if doc.has_effects() {
+                    styles = Rc::new(stylist.compute_over(doc, &self.env(), &styles));
+                }
+                self.styles = Some((key, styles.clone()));
+                styles
+            }
+        }
+    }
+
+    /// Styles and layout for `doc` as it is now.
+    fn ensure(&mut self, doc: &Document) -> (Rc<StyleMap>, &mut LayoutTree) {
+        let styles = self.styles(doc);
+        let key = (doc.generation, doc.len());
+        if self.tree.as_ref().is_some_and(|(k, _)| *k != key) {
+            self.tree = None;
+        }
+        let (_, tree) = self.tree.get_or_insert_with(|| {
+            let res = crate::PageResources { base: &self.base, images: &self.images, canvases: None };
+            let mut tree = bb_layout::build_tree(doc, &styles, &res, self.config.viewport);
+            bb_layout::layout(&mut tree);
+            (key, tree)
+        });
+        tree.sync_scroll(doc);
+        (styles, tree)
     }
 
     /// The computed style of `node`'s pseudo-element `pe`, whether or not it has a box.
@@ -111,17 +195,8 @@ impl LayoutCtx {
         node: NodeId,
         pe: bb_css::selectors::PseudoElement,
     ) -> Option<bb_style::ComputedStyle> {
-        self.ensure(doc);
-        let c = &self.config;
-        let env = bb_style::StyleEnv {
-            viewport: c.viewport,
-            prefers_dark: c.prefers_dark,
-            no_author_styles: c.no_author_styles,
-            min_font_size: 0.0,
-            container_margins: c.container_margins,
-        };
-        let (_, styles, _, stylist) = self.cache.as_ref()?;
-        stylist.pseudo_style(doc, styles, node, pe, &env)
+        let (stylist, styles) = (self.stylist(doc), self.styles(doc));
+        stylist.pseudo_style(doc, &styles, node, pe, &self.env())
     }
 }
 
@@ -492,8 +567,9 @@ impl bb_webapi::Embedder for PageEmbedder {
         self.viewport.set((width, height));
         let mut ctx = self.layout.borrow_mut();
         if ctx.config.viewport != (width as f32, height as f32) {
-            ctx.config.viewport = (width as f32, height as f32);
-            ctx.cache = None;
+            let config = crate::PageConfig { viewport: (width as f32, height as f32), ..ctx.config };
+            ctx.set_config(config);
+            // (Which sheets there are can depend on it.)
             ctx.signature = None;
         }
     }
@@ -634,6 +710,15 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn user_agent(&self) -> String {
         self.client.user_agent().to_string()
     }
+    fn style_source(&self, doc: &Document) -> Option<bb_webapi::StyleSource> {
+        self.sync_viewport();
+        let mut ctx = self.layout.try_borrow_mut().ok()?;
+        Some(bb_webapi::StyleSource { stylist: ctx.stylist(doc), env: ctx.env() })
+    }
+    fn base_styles(&self, doc: &Document) -> Option<Rc<StyleMap>> {
+        self.sync_viewport();
+        Some(self.layout.try_borrow_mut().ok()?.base_styles(doc))
+    }
     fn computed_style(&self, doc: &Document, node: NodeId) -> Vec<(String, String)> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Vec::new() };
@@ -702,8 +787,7 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn element_at(&self, doc: &Document, (x, y): (f64, f64), scroll: (f64, f64)) -> Option<NodeId> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
-        ctx.ensure(doc);
-        let (_, _, tree, _) = ctx.cache.as_mut()?;
+        let (_, tree) = ctx.ensure(doc);
         tree.scroll = (scroll.0 as f32, scroll.1 as f32);
         let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
         tree.scroll = (0.0, 0.0);

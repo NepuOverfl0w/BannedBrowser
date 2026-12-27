@@ -96,9 +96,9 @@ pub struct Page {
     pub title: String,
     pub status: u16,
     pub secure: bool,
-    pub sheets: Vec<Sheet>,
+    pub sheets: Rc<Vec<Sheet>>,
     pub images: HashMap<String, ImageState>,
-    pub styles: StyleMap,
+    pub styles: Rc<StyleMap>,
     pub layout: LayoutTree,
     pub display_list: DisplayList,
     pub favicon_url: Option<Url>,
@@ -279,6 +279,12 @@ pub(crate) fn style_signature(doc: &Document) -> String {
             if doc.sheet_disabled(n) {
                 s.push('\u{3}');
             }
+            // Which media it is for, and which tree.
+            for name in ["media", "type"] {
+                s.push_str(doc.attr(n, name).unwrap_or(""));
+                s.push(' ');
+            }
+            s.push_str(&doc.tree_root(n).0.to_string());
         }
         if doc.is_html(n, "style") {
             s.push_str(&doc.text_content(n));
@@ -1065,9 +1071,9 @@ impl Page {
             title,
             status,
             secure,
-            sheets,
+            sheets: Rc::new(sheets),
             images,
-            styles,
+            styles: Rc::new(styles),
             layout: LayoutTree::empty(config.viewport),
             display_list: DisplayList::default(),
             favicon_url,
@@ -1136,6 +1142,7 @@ impl Page {
         w.swap_document(&mut self.doc);
         self.lend_frame_documents();
         f(&mut w);
+        w.update_styles();
         self.lend_frame_documents();
         w.swap_document(&mut self.doc);
         let dirty = w.take_dirty();
@@ -1197,27 +1204,13 @@ impl Page {
         }
         let sig = style_signature(&self.doc);
         if sig != self.style_signature {
+            // Collected with the page's settings, where they may not have been before.
+            let mut ctx = self.layout_ctx.borrow_mut();
+            ctx.base = self.base_url.clone();
+            ctx.set_config(self.config);
+            ctx.stylist(&self.doc);
+            self.sheets = ctx.sheets.clone();
             self.style_signature = sig;
-            let media = MediaContext {
-                width: self.config.viewport.0,
-                height: self.config.viewport.1,
-                dark: self.config.prefers_dark,
-                print: false,
-                dppx: 1.0,
-            };
-            let deadline = Instant::now() + self.config.subresource_timeout;
-            let author = if self.config.no_author_styles {
-                Vec::new()
-            } else {
-                let policies = self.layout_ctx.borrow().policies.clone();
-                collect_stylesheets(&self.client, &self.doc, &self.base_url, &media, deadline, &policies)
-            };
-            let mut sheets = bb_style::ua_sheets(self.doc.quirks_mode == bb_dom::QuirksMode::Quirks);
-            if self.layout_ctx.borrow().scripting {
-                sheets.push(bb_style::ua_scripting_sheet());
-            }
-            sheets.extend(author);
-            self.sheets = sheets;
         }
         self.restyle();
     }
@@ -1327,27 +1320,32 @@ impl Page {
 
     /// Recompute styles (e.g. after a viewport or color-scheme change), then lay out.
     pub fn restyle(&mut self) {
-        let media = MediaContext {
-            width: self.config.viewport.0,
-            height: self.config.viewport.1,
-            dark: self.config.prefers_dark,
-            print: false,
-            dppx: 1.0,
-        };
-        let env = StyleEnv {
-            viewport: self.config.viewport,
-            prefers_dark: self.config.prefers_dark,
-            no_author_styles: self.config.no_author_styles,
-            min_font_size: 0.0,
-            container_margins: self.config.container_margins,
-        };
         let ts = Instant::now();
-        self.styles = Stylist::new(&self.sheets, media).compute(&self.doc, &env);
+        if let Ok(mut ctx) = self.layout_ctx.try_borrow_mut() {
+            ctx.base = self.base_url.clone();
+            ctx.follow(&self.sheets, &self.style_signature, self.config);
+        }
+        self.update_animations();
+        self.styles = self.layout_ctx.borrow_mut().styles(&self.doc);
         self.stats.style_ms = ts.elapsed().as_millis();
         if self.page_host().is_some() {
             self.load_new_images();
         }
         self.relayout_styles_ready();
+    }
+
+    /// CSS animations and transitions start, stop and go by what the styles are now, before the
+    /// page is styled with them. (Those in frames do when scripts could have run.)
+    fn update_animations(&mut self) {
+        let Some(mut w) = self.script.take() else { return };
+        w.swap_document(&mut self.doc);
+        self.lend_frame_documents();
+        w.update_styles();
+        self.lend_frame_documents();
+        w.swap_document(&mut self.doc);
+        // (The page is restyled now.)
+        w.take_dirty();
+        self.script = Some(w);
     }
 
     /// Fetch images the page now uses that weren't loaded (scripts added `<img>` elements,
@@ -1421,12 +1419,8 @@ impl Page {
         self.doc.clear_dirty();
         if self.page_host().is_some() {
             if let Ok(mut c) = self.layout_ctx.try_borrow_mut() {
-                c.sheets = self.sheets.clone();
-                c.signature = Some(self.style_signature.clone());
                 c.images = self.images.clone();
-                c.base = self.base_url.clone();
-                c.config = self.config;
-                c.cache = None;
+                c.forget_layout();
             }
         }
     }

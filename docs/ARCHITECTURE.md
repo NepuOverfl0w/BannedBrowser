@@ -152,7 +152,24 @@ progress). bb-style's `animate` module applies the stacks in the cascade, betwee
 important declarations: it computes both keyframes' values in the element's context and mixes them,
 so relative units, `var()` and `inherit` follow the element. Easing functions are bb-css's. An
 animation that plays asks for frames (`animation::has_work`); a changed stack dirties the document
-as any mutation does, so each frame restyles and lays out the whole page.
+as any mutation does, so each frame lays out the whole page.
+
+CSS animations and transitions are Web Animations too, made by bb-webapi's `animation::css`.
+Whenever styles are looked at (a frame, `getComputedStyle()`, `getAnimations()`, an animation's
+members) and the document or its sheets have changed since, `flush` compares the styles without
+animations (the *before-change* and *after-change* styles of CSS Transitions §3) and starts,
+changes or cancels transitions, then makes the element's animations follow `animation-*`. It needs
+the page's sheets: the embedder lends its `Stylist` (`Embedder::style_source`) and the styles
+without animations (`Embedder::base_styles`). The grammar and the serialization of the
+`animation-*` and `transition-*` properties are in bb-css's `motion`, used by the cascade and the
+CSSOM alike.
+
+`Stylist` computes styles in two steps: `compute_base` without what is animated (but for
+`display`, which decides which elements have styles), kept until the document itself changes, and
+`compute_over`, which each frame computes only the animated elements and what inherits from them.
+Colours that are `currentcolor` are marked (`ComputedStyle::current_colors`), since they follow an
+animated `color` and don't transition by themselves. A small Bloom filter of the ids and classes
+above an element (`NameSet`) rules out most descendant selectors without walking up the tree.
 
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass

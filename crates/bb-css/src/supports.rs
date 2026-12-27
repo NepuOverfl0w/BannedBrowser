@@ -2,6 +2,7 @@
 //! actually implements.
 
 use crate::parser::Cv;
+use crate::Token;
 
 /// Properties (and value restrictions) we implement. Keep in sync with bb-style.
 fn supports_declaration(name: &str, value: &[Cv]) -> bool {
@@ -14,7 +15,18 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
         | "clear" | "line-height" | "max-width" | "min-width" | "box-sizing" | "border-radius"
         | "opacity" | "overflow" | "white-space" | "text-decoration" | "visibility" | "vertical-align"
         | "list-style" | "color-scheme" => true,
+        "z-index" => match value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
+            [Cv::Token(Token::Number { int, .. })] => *int,
+            [Cv::Token(Token::Ident(w))] => {
+                ["auto", "inherit", "initial", "unset", "revert"].iter().any(|k| w.eq_ignore_ascii_case(k))
+            }
+            _ => false,
+        },
         n if n.starts_with("--") => true,
+        n if crate::motion::property(n).is_some() => {
+            let n = crate::motion::property(n).unwrap_or(n);
+            crate::parser::contains_var(value) || crate::motion::specified(n, value).is_some()
+        }
         _ => false,
     }
 }

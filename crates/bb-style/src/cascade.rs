@@ -3,11 +3,13 @@
 use crate::animate::{self, Stage};
 use crate::computed::{ComputedStyle, Display, Float, Position};
 use crate::properties::{self, contains_var, substitute_vars, Ctx};
+use bb_css::parser::Keyframes;
 use bb_css::selectors::{matches, Combinator, Element, PseudoClass, PseudoElement, Selector, Simple};
 use bb_css::shorthands::{longhands, physical};
 use bb_css::{Declaration, MediaContext, MediaQueryList, Rule, Stylesheet};
 use bb_dom::{Document, Namespace, NodeData, NodeFlags, NodeId, QuirksMode};
 use rustc_hash::FxHashMap;
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -31,10 +33,83 @@ pub struct Sheet {
 
 struct IndexedRule {
     selector: Selector,
+    /// The ids and classes that its selector needs above the element.
+    above: NameSet,
     decls: Rc<Vec<Declaration>>,
     origin: Origin,
     order: u32,
     scope: Option<NodeId>,
+    /// It is in `@starting-style`.
+    starting: bool,
+}
+
+/// A set of ids and classes that can seem to have more than it does (a Bloom filter): most rules
+/// that need something above an element are ruled out by it without a walk up the tree.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct NameSet([u64; 4]);
+
+impl NameSet {
+    fn add(&mut self, kind: u8, name: &str) {
+        let mut h = rustc_hash::FxHasher::default();
+        (kind, name).hash(&mut h);
+        let h = h.finish();
+        for bits in [h >> 56, h >> 48 & 0xff] {
+            self.0[bits as usize >> 6] |= 1 << (bits & 63);
+        }
+    }
+
+    fn has_all(&self, of: &NameSet) -> bool {
+        self.0.iter().zip(of.0).all(|(a, b)| a & b == b)
+    }
+
+    /// What `sel` needs above its subject.
+    fn needed_by(sel: &Selector) -> NameSet {
+        let mut set = NameSet::default();
+        for (compound, combinator) in sel.compounds.iter().skip(1).zip(&sel.combinators) {
+            match combinator {
+                Combinator::Child | Combinator::Descendant => {}
+                Combinator::NextSibling | Combinator::SubsequentSibling => continue,
+                // (What follows is above the slot, in another tree.)
+                Combinator::Slotted => break,
+            }
+            for simple in compound {
+                match simple {
+                    Simple::Id(id) => set.add(0, id),
+                    Simple::Class(class) => set.add(1, class),
+                    _ => {}
+                }
+            }
+        }
+        set
+    }
+
+    /// The ids and classes above `node` in its tree. (In quirks mode, where they match in any
+    /// case, everything.)
+    fn above(doc: &Document, node: NodeId) -> NameSet {
+        if doc.quirks_mode == QuirksMode::Quirks {
+            return NameSet([u64::MAX; 4]);
+        }
+        let mut set = NameSet::default();
+        let mut at = doc.parent(node);
+        while let Some(n) = at {
+            if let bb_dom::NodeData::Element(e) = &doc.node(n).data {
+                if let Some(id) = e.id() {
+                    set.add(0, id);
+                }
+                e.classes().for_each(|c| set.add(1, c));
+            }
+            at = doc.parent(n);
+        }
+        set
+    }
+}
+
+/// What matching rules keeps from one element to the next.
+#[derive(Default)]
+struct Scratch {
+    candidates: Vec<usize>,
+    /// The ids and classes above the children of a node.
+    above: Option<(NodeId, NameSet)>,
 }
 
 /// `@font-face` rule data for the text layer.
@@ -61,28 +136,38 @@ pub struct Stylist {
     shadow_rules: bool,
     host_rules: Vec<usize>,
     slotted_rules: Vec<usize>,
+    /// The `@keyframes` rules, with the trees they are in.
+    keyframes: Vec<(Option<NodeId>, Rc<Keyframes>)>,
 }
 
-fn flatten_rules(
-    rules: &[Rule],
-    media: &MediaContext,
-    out: &mut Vec<(Rc<Vec<Declaration>>, Vec<Selector>)>,
-    faces: &mut Vec<FontFaceRule>,
-) {
+/// The rules of a sheet that apply.
+#[derive(Default)]
+struct Flat {
+    /// Declarations, selectors, and whether they are in `@starting-style`.
+    styles: Vec<(Rc<Vec<Declaration>>, Vec<Selector>, bool)>,
+    faces: Vec<FontFaceRule>,
+    keyframes: Vec<Rc<Keyframes>>,
+}
+
+fn flatten_rules(rules: &[Rule], media: &MediaContext, starting: bool, out: &mut Flat) {
     for r in rules {
         match r {
-            Rule::Style(sr) => out.push((Rc::new(sr.declarations.clone()), sr.selectors.clone())),
+            Rule::Style(sr) => {
+                out.styles.push((Rc::new(sr.declarations.clone()), sr.selectors.clone(), starting));
+            }
+            Rule::Keyframes(k) => out.keyframes.push(k.clone()),
+            Rule::StartingStyle(rules) => flatten_rules(rules, media, true, out),
             Rule::Media { query, rules } => {
                 if query.evaluate(media) {
-                    flatten_rules(rules, media, out, faces);
+                    flatten_rules(rules, media, starting, out);
                 }
             }
             Rule::Supports { supported, rules } => {
                 if *supported {
-                    flatten_rules(rules, media, out, faces);
+                    flatten_rules(rules, media, starting, out);
                 }
             }
-            Rule::Layer(rules) => flatten_rules(rules, media, out, faces),
+            Rule::Layer(rules) => flatten_rules(rules, media, starting, out),
             Rule::FontFace(decls) => {
                 let mut family = None;
                 let mut sources = Vec::new();
@@ -128,7 +213,7 @@ fn flatten_rules(
                     }
                 }
                 if let Some(family) = family {
-                    faces.push(FontFaceRule { family, sources, weight, italic });
+                    out.faces.push(FontFaceRule { family, sources, weight, italic });
                 }
             }
             Rule::Import { .. } => {} // resolved by the engine before building the Stylist
@@ -171,15 +256,18 @@ impl Stylist {
             shadow_rules: false,
             host_rules: Vec::new(),
             slotted_rules: Vec::new(),
+            keyframes: Vec::new(),
         };
         let mut order = 1u32;
         for sheet in sheets {
             if !sheet.media.evaluate(&media) {
                 continue;
             }
-            let mut flat = Vec::new();
-            flatten_rules(&sheet.stylesheet.rules, &media, &mut flat, &mut st.font_faces);
-            for (decls, selectors) in flat {
+            let mut flat = Flat::default();
+            flatten_rules(&sheet.stylesheet.rules, &media, false, &mut flat);
+            st.font_faces.append(&mut flat.faces);
+            st.keyframes.extend(flat.keyframes.into_iter().map(|k| (sheet.scope, k)));
+            for (decls, selectors, starting) in flat.styles {
                 for sel in selectors {
                     let idx = st.rules.len();
                     if let Some(pe) = sel.pseudo_element {
@@ -202,11 +290,13 @@ impl Stylist {
                         st.slotted_rules.push(idx);
                     }
                     st.rules.push(IndexedRule {
+                        above: NameSet::needed_by(&sel),
                         selector: sel,
                         decls: decls.clone(),
                         origin: sheet.origin,
                         order,
                         scope: sheet.scope,
+                        starting,
                     });
                     if host || slotted {
                         continue;
@@ -234,34 +324,49 @@ impl Stylist {
         self.rules.len()
     }
 
-    fn candidates(&self, el: &DomElement, out: &mut Vec<usize>) {
+    /// The `@keyframes` rule that `name` means in a rule of tree `scope`: the last one there, or
+    /// else in the trees around it (CSS Scoping §3.5).
+    pub fn keyframes(&self, doc: &Document, mut scope: Option<NodeId>, name: &str) -> Option<&Rc<Keyframes>> {
+        loop {
+            let found = self.keyframes.iter().rev().find(|(s, k)| *s == scope && k.name == name);
+            if let Some((_, k)) = found {
+                return Some(k);
+            }
+            scope = doc.shadow_host(scope?).and_then(|h| doc.containing_shadow_root(h));
+        }
+    }
+
+    /// The rules that can match `el`, which has `above` above it.
+    fn candidates(&self, el: &DomElement, above: &NameSet, out: &mut Vec<usize>) {
         out.clear();
+        let mut add =
+            |rules: &[usize]| out.extend(rules.iter().filter(|&&i| above.has_all(&self.rules[i].above)));
         let e = el.data();
         if let Some(id) = e.id() {
             if let Some(v) = self.by_id.get(id) {
-                out.extend_from_slice(v);
+                add(v);
             }
         }
         for c in e.classes() {
             if let Some(v) = self.by_class.get(c) {
-                out.extend_from_slice(v);
+                add(v);
             }
         }
         if let Some(v) = self.by_tag.get(e.name.as_str()) {
-            out.extend_from_slice(v);
+            add(v);
         }
-        out.extend_from_slice(&self.other);
+        add(&self.other);
         if el.doc.quirks_mode == QuirksMode::Quirks {
             // Class/id selectors match case-insensitively in quirks mode: scan all buckets.
             for (k, v) in self.by_class.iter() {
                 if e.classes().any(|c| c.eq_ignore_ascii_case(k) && c != k) {
-                    out.extend_from_slice(v);
+                    add(v);
                 }
             }
             if let Some(id) = e.id() {
                 for (k, v) in self.by_id.iter() {
                     if id.eq_ignore_ascii_case(k) && id != k {
-                        out.extend_from_slice(v);
+                        add(v);
                     }
                 }
             }
@@ -519,6 +624,14 @@ impl StyleMap {
         self.pseudo.get(&(id, kind))
     }
 
+    /// All of them, of elements and pseudo-elements.
+    pub fn all(&self) -> impl Iterator<Item = ((NodeId, Option<PseudoKind>), &Rc<ComputedStyle>)> {
+        let elements = self.styles.iter().enumerate();
+        elements
+            .filter_map(|(i, s)| Some(((NodeId(i as u32), None), s.as_ref()?)))
+            .chain(self.pseudo.iter().map(|((id, k), s)| ((*id, Some(*k)), s)))
+    }
+
     pub fn len(&self) -> usize {
         self.styles.iter().filter(|s| s.is_some()).count()
     }
@@ -529,7 +642,7 @@ impl StyleMap {
 }
 
 /// Inputs to style computation beyond the stylesheets.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StyleEnv {
     pub viewport: (f32, f32),
     pub prefers_dark: bool,
@@ -558,6 +671,26 @@ struct Matched<'a> {
     /// (origin and importance, encapsulation context, specificity, order).
     key: (u8, u8, u32, u32),
     decl: &'a Declaration,
+    /// The tree of its rule.
+    scope: Option<NodeId>,
+}
+
+/// What animations count.
+#[derive(Clone, Copy, PartialEq)]
+enum Effects {
+    All,
+    /// Only what they do to `display`.
+    Display,
+    None,
+}
+
+/// What a style is computed for.
+#[derive(Clone, Copy)]
+struct Pass<'a> {
+    env: &'a StyleEnv,
+    effects: Effects,
+    /// With the rules in `@starting-style`.
+    starting: bool,
 }
 
 fn push_rule<'r>(matched: &mut Vec<Matched<'r>>, r: &'r IndexedRule, depth: u8) {
@@ -570,6 +703,7 @@ fn push_rule<'r>(matched: &mut Vec<Matched<'r>>, r: &'r IndexedRule, depth: u8) 
                 r.order,
             ),
             decl: d,
+            scope: r.scope,
         });
     }
 }
@@ -608,6 +742,44 @@ fn rank(origin: Origin, important: bool) -> u8 {
 impl Stylist {
     /// Compute styles for all elements in `doc`.
     pub fn compute(&self, doc: &Document, env: &StyleEnv) -> StyleMap {
+        self.compute_all(doc, Pass { env, effects: Effects::All, starting: false }, None)
+    }
+
+    /// The same, where [`Stylist::compute_base`] gave `base` for this state of the document: only
+    /// what is animated, and what is in that, is computed again.
+    pub fn compute_over(&self, doc: &Document, env: &StyleEnv, base: &StyleMap) -> StyleMap {
+        self.compute_all(doc, Pass { env, effects: Effects::All, starting: false }, Some(base))
+    }
+
+    /// The same without what animations and transitions do, but for whether they show elements:
+    /// what they do to `display`.
+    pub fn compute_base(&self, doc: &Document, env: &StyleEnv) -> StyleMap {
+        self.compute_all(doc, Pass { env, effects: Effects::Display, starting: false }, None)
+    }
+
+    /// The style of element `node`, or its pseudo-element `pe`, with the rules in
+    /// `@starting-style` (CSS Transitions 2 §3.3); `parent` is what it inherits from. None if no
+    /// such rule is for it.
+    pub fn starting_style(
+        &self,
+        doc: &Document,
+        node: NodeId,
+        pe: Option<PseudoElement>,
+        parent: &ComputedStyle,
+        root_font_size: f32,
+        env: &StyleEnv,
+    ) -> Option<ComputedStyle> {
+        if !self.rules.iter().any(|r| r.starting) {
+            return None;
+        }
+        let style = |starting| {
+            let pass = Pass { env, effects: Effects::None, starting };
+            self.compute_element(doc, node, parent, root_font_size, pass, &mut Scratch::default(), pe)
+        };
+        Some(style(true)).filter(|s| *s != style(false))
+    }
+
+    fn compute_all(&self, doc: &Document, pass: Pass, known: Option<&StyleMap>) -> StyleMap {
         let mut map = StyleMap {
             styles: vec![None; doc.len()],
             pseudo: FxHashMap::default(),
@@ -616,24 +788,33 @@ impl Stylist {
         };
         let Some(root) = doc.document_element() else { return map };
         let base = Rc::new(ComputedStyle::initial());
-        let mut cand = Vec::new();
-        // Iterative pre-order traversal: (node, parent style).
-        let mut stack: Vec<(NodeId, Rc<ComputedStyle>, f32)> = vec![(root, base.clone(), 16.0)];
-        while let Some((node, parent, root_fs)) = stack.pop() {
+        let mut cand = Scratch::default();
+        // Iterative pre-order traversal: (node, parent style, root font size, whether the parent's
+        // style is a known one).
+        let mut stack: Vec<(NodeId, Rc<ComputedStyle>, f32, bool)> = vec![(root, base.clone(), 16.0, true)];
+        while let Some((node, parent, root_fs, same)) = stack.pop() {
             if !doc.node(node).is_element() {
                 continue;
             }
             let is_root = node == root;
-            let style = self.compute_element(
-                doc,
-                node,
-                &parent,
-                if is_root { 16.0 } else { root_fs },
-                env,
-                &mut cand,
-                None,
-            );
-            let style = Rc::new(style);
+            let still = known.filter(|_| same && doc.effect_stack(node, None).is_empty());
+            let still = still.and_then(|k| Some((k, k.get(node)?.clone())));
+            let over = known.filter(|_| same && still.is_none()).and_then(|k| k.get(node));
+            let over = over.and_then(|base| self.animated(doc, node, base, &parent, root_fs, pass));
+            let same = still.is_some();
+            let style = match (&still, over) {
+                (Some((_, style)), _) => style.clone(),
+                (None, Some(style)) => Rc::new(style),
+                (None, None) => Rc::new(self.compute_element(
+                    doc,
+                    node,
+                    &parent,
+                    if is_root { 16.0 } else { root_fs },
+                    pass,
+                    &mut cand,
+                    None,
+                )),
+            };
             let root_fs = if is_root { style.font_size } else { root_fs };
             if is_root {
                 map.root_dark = style.color_scheme_dark;
@@ -647,11 +828,23 @@ impl Stylist {
                     if !self.pseudo_rules.contains(&pe) {
                         continue;
                     }
-                    let ps = self.compute_element(doc, node, &style, root_fs, env, &mut cand, Some(pe));
-                    let has_content = ps.content.as_ref().is_some_and(|c| !c.is_empty());
-                    if (pe != PseudoElement::Marker && has_content && ps.display != Display::None)
-                        || pe == PseudoElement::Marker
-                    {
+                    if let Some((known, _)) = &still {
+                        if doc.effect_stack(node, Some(pe.name())).is_empty() {
+                            if let Some(ps) = known.pseudo(node, kind) {
+                                map.pseudo.insert((node, kind), ps.clone());
+                            }
+                            continue;
+                        }
+                    }
+                    let ps = self.compute_element(doc, node, &style, root_fs, pass, &mut cand, Some(pe));
+                    let there = if pe == PseudoElement::Marker {
+                        style.display == Display::ListItem
+                    } else {
+                        // (An animation can hide one, but not end by that.)
+                        ps.content.as_ref().is_some_and(|c| !c.is_empty())
+                            && (ps.display != Display::None || ps.unanimated_display != Display::None)
+                    };
+                    if there {
                         map.pseudo.insert((node, kind), Rc::new(ps));
                     }
                 }
@@ -659,7 +852,7 @@ impl Stylist {
                 // them in order.
                 let kids: Vec<NodeId> = doc.flat_children(node);
                 for &k in kids.iter().rev() {
-                    stack.push((k, style.clone(), root_fs));
+                    stack.push((k, style.clone(), root_fs, same));
                 }
             }
             map.styles[node.index()] = Some(style);
@@ -680,6 +873,35 @@ impl Stylist {
         map
     }
 
+    /// The style of element `node`, whose parent has the style `parent`, from the one it has
+    /// without animations: where they only do what doesn't change how other declarations compute,
+    /// and none of those are over them.
+    fn animated(
+        &self,
+        doc: &Document,
+        node: NodeId,
+        base: &ComputedStyle,
+        parent: &ComputedStyle,
+        root_font_size: f32,
+        pass: Pass,
+    ) -> Option<ComputedStyle> {
+        let stack = doc.effect_stack(node, None);
+        if base.has_important || pass.env.no_author_styles || !animate::is_separate(stack) {
+            return None;
+        }
+        let mut style = base.clone();
+        let ctx = Ctx {
+            parent,
+            root_font_size,
+            viewport: pass.env.viewport,
+            prefers_dark: pass.env.prefers_dark,
+            quirks: doc.quirks_mode == QuirksMode::Quirks,
+        };
+        animate::apply(&mut style, stack, Stage::Rest, &|_, _| true, &ctx);
+        style.settle_colors();
+        Some(style)
+    }
+
     /// The computed style of `node`'s pseudo-element `pe` (CSSOM §9 getComputedStyle),
     /// whether or not it generates a box: its rules over the element's style in `map`.
     /// None when the element has no style.
@@ -693,8 +915,8 @@ impl Stylist {
     ) -> Option<ComputedStyle> {
         let parent = map.get(node)?;
         let root_fs = doc.document_element().and_then(|r| map.get(r)).map_or(16.0, |s| s.font_size);
-        let mut cand = Vec::new();
-        Some(self.compute_element(doc, node, parent, root_fs, env, &mut cand, Some(pe)))
+        let pass = Pass { env, effects: Effects::All, starting: false };
+        Some(self.compute_element(doc, node, parent, root_fs, pass, &mut Scratch::default(), Some(pe)))
     }
 
     fn compute_element(
@@ -703,20 +925,24 @@ impl Stylist {
         node: NodeId,
         parent: &ComputedStyle,
         root_font_size: f32,
-        env: &StyleEnv,
-        cand: &mut Vec<usize>,
+        pass: Pass,
+        scratch: &mut Scratch,
         pseudo: Option<PseudoElement>,
     ) -> ComputedStyle {
+        let env = pass.env;
         // The element's tree: the document's rules style the document tree, a shadow tree's
         // its own (CSS Scoping §3); UA rules style every tree.
         let scope = doc.containing_shadow_root(node);
         let depth = if scope.is_some() { tree_depth(doc, scope) } else { 0 };
         let el = DomElement { doc, id: node, scope, featureless: false };
-        self.candidates(&el, cand);
+        let known = scratch.above.filter(|(p, _)| doc.parent(node) == Some(*p));
+        let above = known.map_or_else(|| NameSet::above(doc, node), |(_, set)| set);
+        scratch.above = doc.parent(node).map(|p| (p, above));
+        self.candidates(&el, &above, &mut scratch.candidates);
         let mut matched: Vec<Matched> = Vec::new();
-        for &i in cand.iter() {
+        for &i in &scratch.candidates {
             let r = &self.rules[i];
-            if r.selector.pseudo_element != pseudo {
+            if r.selector.pseudo_element != pseudo || (r.starting && !pass.starting) {
                 continue;
             }
             if env.no_author_styles && r.origin == Origin::Author {
@@ -736,6 +962,7 @@ impl Stylist {
                 for &i in &self.host_rules {
                     let r = &self.rules[i];
                     if r.scope == Some(sr)
+                        && (pass.starting || !r.starting)
                         && r.selector.pseudo_element == pseudo
                         && matches(&r.selector, host)
                     {
@@ -750,7 +977,11 @@ impl Stylist {
                 let el = DomElement { doc, id: node, scope: Some(tree), featureless: false };
                 for &i in &self.slotted_rules {
                     let r = &self.rules[i];
-                    if r.scope == Some(tree) && pseudo.is_none() && matches(&r.selector, el) {
+                    if r.scope == Some(tree)
+                        && (pass.starting || !r.starting)
+                        && pseudo.is_none()
+                        && matches(&r.selector, el)
+                    {
                         push_rule(&mut matched, r, tree_depth(doc, Some(tree)));
                     }
                 }
@@ -763,7 +994,7 @@ impl Stylist {
         if pseudo.is_none() && !env.no_author_styles {
             hints = crate::hints::presentational_hints_in(doc, node, env.container_margins);
             for d in &hints {
-                matched.push(Matched { key: (2, context_key(depth, false), 0, 0), decl: d });
+                matched.push(Matched { key: (2, context_key(depth, false), 0, 0), decl: d, scope });
             }
             inline = doc.attr(node, "style").map(bb_css::parse_declaration_list).unwrap_or_default();
             for d in &inline {
@@ -775,6 +1006,7 @@ impl Stylist {
                         u32::MAX,
                     ),
                     decl: d,
+                    scope,
                 });
             }
         }
@@ -788,6 +1020,7 @@ impl Stylist {
             quirks: doc.quirks_mode == QuirksMode::Quirks,
         };
         let mut style = ComputedStyle::inherit_from(parent);
+        style.has_important = matched.iter().any(|m| m.decl.important);
         if pseudo.is_some() {
             style.content = None;
         }
@@ -796,25 +1029,34 @@ impl Stylist {
 
         // What animates it, over all but its important declarations.
         let stack: &[bb_dom::ActiveEffect] = match pseudo {
-            _ if env.no_author_styles => &[],
+            _ if env.no_author_styles || pass.effects == Effects::None => &[],
             None => doc.effect_stack(node, None),
             Some(p) => doc.effect_stack(node, Some(p.name())),
         };
+        // (Transitions are over them, but for those of the browser's own sheets.)
         let mut important: Vec<&str> = Vec::new();
+        let mut fixed: Vec<&str> = Vec::new();
         if !stack.is_empty() {
             for m in matched.iter().filter(|m| m.decl.important) {
-                match longhands(&m.decl.name) {
-                    [] => important.push(physical(&m.decl.name)),
-                    l => important.extend(l),
+                let one = [physical(&m.decl.name)];
+                let names = if longhands(&m.decl.name).is_empty() { &one } else { longhands(&m.decl.name) };
+                important.extend(names);
+                if m.key.0 == rank(Origin::UserAgent, true) {
+                    fixed.extend(names);
                 }
             }
         }
         let animate = |style: &mut ComputedStyle, stage| {
             if !stack.is_empty() {
-                animate::apply(style, stack, stage, &|name| important.contains(&name), &ctx);
+                let wanted = |e: &bb_dom::ActiveEffect, name: &str| {
+                    !(if e.transition { &fixed } else { &important }).contains(&name)
+                        && (pass.effects == Effects::All || name == "display")
+                };
+                animate::apply(style, stack, stage, &wanted, &ctx);
             }
         };
 
+        let mut unanimated = None;
         // 1. Custom properties.
         if matched.iter().any(|m| m.decl.name.starts_with("--")) {
             let mut custom: Vec<(String, Rc<Vec<bb_css::Cv>>)> = (*parent.custom).clone();
@@ -826,7 +1068,13 @@ impl Stylist {
                     Some(m.decl.value.clone())
                 };
                 custom.retain(|(k, _)| *k != m.decl.name);
-                if let Some(v) = val {
+                let (keyword, inherited) = (val.as_deref().and_then(custom_keyword), &parent.custom);
+                if let Some(k) = keyword {
+                    // Custom properties inherit: `unset` is `inherit`.
+                    custom.extend(
+                        inherited.iter().filter(|(n, _)| k != "initial" && *n == m.decl.name).cloned(),
+                    );
+                } else if let Some(v) = val {
                     custom.push((m.decl.name.clone(), Rc::new(v)));
                 }
             }
@@ -863,11 +1111,20 @@ impl Stylist {
                     .filter(|m| !properties::is_early(&m.decl.name) && !m.decl.name.starts_with("--"))
                 {
                     apply_decl(&mut style, m.decl, &ctx);
+                    if m.scope.is_some() && m.decl.name.contains("animation") {
+                        if let Some(a) = &mut style.animation {
+                            Rc::make_mut(a).scope = m.scope.map(|s| s.0);
+                        }
+                    }
                 }
+                unanimated = (!stack.is_empty()).then_some(style.display);
                 animate(&mut style, Stage::Rest);
             }
         }
-        fixup(&mut style, is_root, parent);
+        fixup(&mut style, is_root);
+        style.settle_colors();
+        let unanimated = unanimated.map(|d| used_display(d, style.position, style.float, is_root));
+        style.unanimated_display = unanimated.unwrap_or(style.display);
         style
     }
 }
@@ -893,7 +1150,7 @@ pub(crate) fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) 
 }
 
 /// CSS 2 §9.7 relationships between display, position and float.
-fn fixup(style: &mut ComputedStyle, is_root: bool, _parent: &ComputedStyle) {
+fn fixup(style: &mut ComputedStyle, is_root: bool) {
     use crate::computed::Overflow;
     // CSS Overflow 3 §3.1: a box that scrolls one way clips the other way too.
     let scrolls = |o| matches!(o, Overflow::Hidden | Overflow::Scroll | Overflow::Auto);
@@ -909,12 +1166,25 @@ fn fixup(style: &mut ComputedStyle, is_root: bool, _parent: &ComputedStyle) {
     }
     if matches!(style.position, Position::Absolute | Position::Fixed) {
         style.float = Float::None;
-        style.display = style.display.blockify();
-    } else if style.float != Float::None || is_root {
-        style.display = style.display.blockify();
     }
-    if is_root && style.display == Display::Contents {
-        style.display = Display::Block;
+    style.display = used_display(style.display, style.position, style.float, is_root);
+}
+
+/// The CSS-wide keyword that the value of a custom property is, if it is one (CSS Variables §2).
+pub(crate) fn custom_keyword(v: &[bb_css::Cv]) -> Option<&'static str> {
+    let mut v = v.iter().filter(|c| !c.is_ws());
+    let word = v.next().filter(|_| v.next().is_none())?;
+    ["initial", "inherit", "unset", "revert", "revert-layer"].into_iter().find(|k| word.is_ident(k))
+}
+
+/// What `display` computes to by an element's place (CSS Display 3 §2.7).
+fn used_display(display: Display, position: Position, float: Float, is_root: bool) -> Display {
+    let out = matches!(position, Position::Absolute | Position::Fixed) || float != Float::None;
+    match display {
+        Display::None => display,
+        Display::Contents if is_root => Display::Block,
+        _ if out || is_root => display.blockify(),
+        _ => display,
     }
 }
 

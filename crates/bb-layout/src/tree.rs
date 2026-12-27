@@ -949,7 +949,9 @@ impl<'a> Builder<'a> {
         prev_space: &mut bool,
         word_start: &mut bool,
     ) {
-        let Some(ps) = self.styles.pseudo(node, kind).cloned() else { return };
+        let Some(ps) = self.styles.pseudo(node, kind).filter(|s| s.display != Display::None).cloned() else {
+            return;
+        };
         let Some(content) = ps.content.clone() else { return };
         let mut text = String::new();
         let mut q = ps.quotes_depth;

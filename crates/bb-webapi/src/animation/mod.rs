@@ -8,8 +8,11 @@
 //! animation changes ([`touch`]) and once a frame ([`update`], "update animations and send
 //! events").
 //!
-//! Not done yet: CSS animations and transitions, scroll timelines, group effects and triggers.
+//! CSS animations and transitions are animations too, which [`css`] makes from styles.
+//!
+//! Not done yet: scroll timelines, group effects and triggers.
 
+mod css;
 mod effect;
 mod keyframes;
 mod timing;
@@ -29,6 +32,8 @@ use crate::host::*;
 use crate::idl::{attr, callee_slots, op, rejected_this};
 use timing::{Phase, Timing};
 
+pub use css::setup_css;
+pub(crate) use css::{flush, flush_document, stale};
 pub use effect::{effect_ctor, setup_effect, setup_keyframe_effect};
 
 type R = JsResult<Value>;
@@ -38,6 +43,8 @@ const EFFECT: usize = 0;
 const TIMELINE: usize = 1;
 const READY: usize = 2;
 const FINISHED: usize = 3;
+/// The element of a CSS animation or transition.
+const OWNER: usize = 4;
 
 /// A document that shows nothing new for so long has no frame that says what time it is, in
 /// milliseconds.
@@ -53,6 +60,12 @@ pub struct State {
     /// The documents' default timelines.
     timelines: HashMap<u32, ObjRef>,
     clocks: HashMap<u32, Clock>,
+    /// What the windows' styles have made.
+    styled: HashMap<u32, css::Styled>,
+    /// CSS animations that changed since the last frame, which can have events.
+    unsampled: Vec<(ObjRef, u32)>,
+    /// So many style changes are under way, after which all effects are applied.
+    batch: u32,
 }
 
 struct Entry {
@@ -68,10 +81,11 @@ struct Entry {
 /// A pending animation event.
 struct Queued {
     animation: ObjRef,
+    /// The animation, or the element of a CSS animation.
+    target: Value,
     event: ObjRef,
     /// The scheduled event time.
     time: Option<f64>,
-    seq: u64,
     realm: u32,
 }
 
@@ -88,6 +102,11 @@ impl State {
         out.extend(self.entries.iter().filter(|e| live.realm(e.realm)).map(|e| e.animation));
         for q in self.events.iter().filter(|q| live.realm(q.realm)) {
             out.extend([q.animation, q.event]);
+            out.extend(q.target.as_object());
+        }
+        out.extend(self.unsampled.iter().filter(|(_, r)| live.realm(*r)).map(|(o, _)| *o));
+        for s in self.styled.iter().filter(|(r, _)| live.realm(**r)).map(|(_, s)| s) {
+            s.trace(out);
         }
         out.extend(self.timelines.iter().filter(|(d, _)| live.doc(**d)).map(|(_, o)| *o));
     }
@@ -98,6 +117,8 @@ impl State {
         self.events.retain(|e| e.realm != realm);
         self.timelines.retain(|d, _| !docs.contains(d));
         self.clocks.remove(&realm);
+        self.styled.remove(&realm);
+        self.unsampled.retain(|(_, r)| *r != realm);
     }
 }
 
@@ -105,11 +126,12 @@ fn realm_of(h: &Host) -> u32 {
     h.frames.borrow().realm
 }
 
-/// Whether window `h` needs frames for its animations.
+/// Whether window `h` has animations to update or events to send in frames.
 pub fn has_work(h: &Host) -> bool {
     let (state, realm) = (h.animations.borrow(), realm_of(h));
     state.entries.iter().any(|e| (e.runs || e.changed) && e.realm == realm)
         || state.events.iter().any(|q| q.realm == realm)
+        || state.unsampled.iter().any(|(_, r)| *r == realm)
 }
 
 // ---- timelines ----
@@ -317,6 +339,8 @@ struct Anim {
     notices: u64,
     /// What its effect was last applied to.
     applied: Option<(u32, AnimationTarget)>,
+    /// For CSS animations and transitions.
+    css: Option<Box<css::Css>>,
 }
 
 impl Default for Anim {
@@ -336,6 +360,7 @@ impl Default for Anim {
             notice: None,
             notices: 0,
             applied: None,
+            css: None,
         }
     }
 }
@@ -424,19 +449,24 @@ fn seq(vm: &mut Vm, o: ObjRef) -> u64 {
     with(vm, o, |a| a.seq)
 }
 
+fn next_seq() -> u64 {
+    static SEQ: AtomicU64 = AtomicU64::new(1);
+    SEQ.fetch_add(1, Ordering::Relaxed)
+}
+
 fn new_animation(
     vm: &mut Vm,
     h: &Host,
     effect: Option<ObjRef>,
     timeline: Option<ObjRef>,
+    class: C,
     proto: Option<ObjRef>,
 ) -> JsResult<ObjRef> {
-    static SEQ: AtomicU64 = AtomicU64::new(1);
-    let proto = proto.unwrap_or_else(|| h.proto(C::Animation));
-    let o = vm.new_host_object(Some(proto), C::Animation as u32, 0, false);
+    let proto = proto.unwrap_or_else(|| h.proto(class));
+    let o = vm.new_host_object(Some(proto), class as u32, 0, false);
     if let Some(ho) = vm.host_obj_mut(o) {
-        ho.slots = vec![Value::Null; 4];
-        ho.native = Some(Box::new(Anim { seq: SEQ.fetch_add(1, Ordering::Relaxed), ..Anim::default() }));
+        ho.slots = vec![Value::Null; 5];
+        ho.native = Some(Box::new(Anim { seq: next_seq(), ..Anim::default() }));
     }
     vm.with_roots([Value::Object(o)], |vm| {
         let ready = vm.new_promise(None);
@@ -577,6 +607,19 @@ fn reschedule(vm: &mut Vm, o: ObjRef, to: Pending) {
     }
 }
 
+/// A script plays animation `o`, which may be a canceled one that no element has any more: it is a
+/// script's now, the last of them (CSS Animations 2 §3.1).
+fn again(vm: &mut Vm, o: ObjRef) {
+    if play_state(vm, o) == Play::Idle {
+        with(vm, o, |a| {
+            if let Some(c) = a.css.as_mut().filter(|c| !c.owned && !c.listed) {
+                c.listed = true;
+                a.seq = next_seq();
+            }
+        });
+    }
+}
+
 /// §4.4.8 "play an animation".
 fn play(vm: &mut Vm, h: &Host, o: ObjRef, rewind: bool) -> JsResult<()> {
     let (now, end) = (timeline_now(vm, o), end_of(vm, o));
@@ -705,6 +748,7 @@ fn abort(vm: &mut Vm, p: Value) {
 /// §4.4.14 "cancel an animation".
 fn cancel(vm: &mut Vm, h: &Host, o: ObjRef) -> JsResult<()> {
     if play_state(vm, o) != Play::Idle {
+        css::canceled(vm, h, o)?;
         // "Reset an animation's pending tasks".
         let pending = with(vm, o, |a| {
             let pending = a.pending.take().is_some();
@@ -869,7 +913,7 @@ fn queue_event(
             // (Without the rounding errors of `at`.)
             let at = at.map(|t| now.filter(|n| (n - t).abs() < 1e-6).unwrap_or(t));
             let time = at.map(|t| t + origin + w.time_offset.get());
-            let queued = Queued { animation: o, event: e, time, seq: seq(vm, o), realm };
+            let queued = Queued { animation: o, target: Value::Object(o), event: e, time, realm };
             h.animations.borrow_mut().events.push(queued);
         }
         // Without a document for its timing the event is an ordinary task's.
@@ -912,8 +956,12 @@ fn touch(vm: &mut Vm, h: &Host, o: ObjRef) {
     let runs = active && rendered(vm, h, o) && (pending || (state == Play::Running && rate != 0.0));
     let keep = !removed && (runs || pending || state == Play::Running || relevant(vm, o));
     let realm = vm.host_realm(o).unwrap_or_else(|| realm_of(h));
+    let styled = with(vm, o, |a| a.css.is_some());
     {
         let mut s = h.animations.borrow_mut();
+        if styled && !s.unsampled.iter().any(|(x, _)| *x == o) {
+            s.unsampled.push((o, realm));
+        }
         let at = s.entries.binary_search_by_key(&seq, |e| e.seq);
         match (at, keep) {
             (Ok(i), true) => {
@@ -975,20 +1023,26 @@ fn listed(h: &Host) -> Vec<ObjRef> {
 fn active_effect(vm: &mut Vm, o: ObjRef) -> Option<ActiveEffect> {
     let e = effect_of(vm, o)?;
     let m = moment(vm, o);
-    effect::active(vm, e, m)
+    let transition = is_transition(vm, o);
+    effect::active(vm, e, m, transition)
+}
+
+fn is_transition(vm: &mut Vm, o: ObjRef) -> bool {
+    with(vm, o, |a| a.css.as_ref().is_some_and(|c| matches!(c.kind, css::Kind::Transition(_))))
 }
 
 /// Bring the effect stack of `t` in document `doc` up to date.
 fn apply(vm: &mut Vm, h: &Host, doc: u32, t: &AnimationTarget) {
-    let mut stack = Vec::new();
-    for o in listed(h) {
-        let same = effect_of(vm, o)
-            .and_then(|e| effect::target(vm, e))
-            .is_some_and(|(n, p)| n.doc == doc && n.id == t.0 && p == t.1);
-        if same {
-            stack.extend(active_effect(vm, o));
-        }
+    if h.animations.borrow().batch > 0 {
+        return;
     }
+    let mut own = listed(h);
+    own.retain(|o| {
+        let target = effect_of(vm, *o).and_then(|e| effect::target(vm, e));
+        target.is_some_and(|(n, p)| n.doc == doc && n.id == t.0 && p == t.1)
+    });
+    css::in_order(vm, h, &mut own);
+    let stack = own.into_iter().filter_map(|o| active_effect(vm, o)).collect();
     set_stack(h, doc, t, stack);
 }
 
@@ -1012,7 +1066,9 @@ pub(crate) fn apply_all(vm: &mut Vm, h: &Host) {
             stacks.extend(d.animated().into_iter().map(|t| ((i as u32, t), Vec::new())));
         }
     }
-    for o in listed(h) {
+    let mut all = listed(h);
+    css::in_order(vm, h, &mut all);
+    for o in all {
         let Some((n, p)) = effect_of(vm, o).and_then(|e| effect::target(vm, e)) else { continue };
         let target = (n.doc, (n.id, p));
         if let Some(e) = active_effect(vm, o) {
@@ -1035,10 +1091,11 @@ pub(crate) fn adopted(vm: &mut Vm, h: &Host) {
 /// §5.5 "remove replaced animations" of window `h`.
 fn remove_replaced(vm: &mut Vm, h: &Host) {
     let realm = realm_of(h);
-    let all: Vec<ObjRef> = {
+    let mut all: Vec<ObjRef> = {
         let s = h.animations.borrow();
         s.entries.iter().filter(|e| e.realm == realm).map(|e| e.animation).collect()
     };
+    css::in_order(vm, h, &mut all);
     for e in h.animations.borrow_mut().entries.iter_mut().filter(|e| e.realm == realm) {
         e.changed = false;
     }
@@ -1047,7 +1104,8 @@ fn remove_replaced(vm: &mut Vm, h: &Host) {
     let mut gone = Vec::new();
     for &o in all.iter().rev() {
         // "Replaceable".
-        let replaceable = timeline_now(vm, o).is_some()
+        let replaceable = with(vm, o, |a| a.css.as_ref().is_none_or(|c| !c.owned))
+            && timeline_now(vm, o).is_some()
             && play_state(vm, o) == Play::Finished
             && moment(vm, o).progress.is_some();
         let Some(e) = effect_of(vm, o).filter(|_| replaceable) else { continue };
@@ -1117,6 +1175,17 @@ pub(crate) fn update(vm: &mut Vm, h: &Rc<Host>) -> bool {
                     _ => update_finished(vm, h, o, false, false)?,
                 }
             }
+            let changed: Vec<ObjRef> = {
+                let mut s = h.animations.borrow_mut();
+                let (own, others) =
+                    std::mem::take(&mut s.unsampled).into_iter().partition(|(_, r)| *r == realm);
+                s.unsampled = others;
+                let own: Vec<(ObjRef, u32)> = own;
+                own.into_iter().map(|(o, _)| o).collect()
+            };
+            for o in changed {
+                css::sample(vm, h, o)?;
+            }
             remove_replaced(vm, h);
             apply_all(vm, h);
             Ok(())
@@ -1131,15 +1200,17 @@ pub(crate) fn update(vm: &mut Vm, h: &Rc<Host>) -> bool {
         events.extend::<Vec<Queued>>(now);
         s.events = later;
     }
-    events.sort_by(|a, b| {
-        let time = |q: &Queued| q.time.unwrap_or(f64::NEG_INFINITY);
-        time(a).total_cmp(&time(b)).then(a.seq.cmp(&b.seq))
-    });
-    let roots: Vec<Value> = events.iter().flat_map(|q| [q.event, q.animation]).map(Value::Object).collect();
+    let mut order: Vec<ObjRef> = events.iter().map(|q| q.animation).collect();
+    css::in_order(vm, h, &mut order);
+    events.sort_by_cached_key(|q| order.iter().position(|o| *o == q.animation));
+    let time = |q: &Queued| q.time.unwrap_or(f64::NEG_INFINITY);
+    events.sort_by(|a, b| time(a).total_cmp(&time(b)));
+    let objects = events.iter().flat_map(|q| [Value::Object(q.event), Value::Object(q.animation)]);
+    let roots: Vec<Value> = objects.chain(events.iter().map(|q| q.target.clone())).collect();
     vm.with_roots(roots, |vm| {
         for q in events {
             crate::begin_task(vm);
-            let r = crate::events::dispatch(vm, h, q.event, Value::Object(q.animation)).map(|_| ());
+            let r = crate::events::dispatch(vm, h, q.event, q.target).map(|_| ());
             crate::end_task(vm, h, r);
         }
     });
@@ -1151,7 +1222,23 @@ pub(crate) fn update(vm: &mut Vm, h: &Rc<Host>) -> bool {
 fn this_animation(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, ObjRef)> {
     this_of(vm, &c.this, C::Animation)?;
     let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
+    let h = host(vm)?;
+    follow_style(vm, &h, o);
+    Ok((h, o))
+}
+
+/// The same without looking at styles, for what doesn't depend on them.
+fn this_animation_now(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, ObjRef)> {
+    this_of(vm, &c.this, C::Animation)?;
+    let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
     Ok((host(vm)?, o))
+}
+
+/// A CSS animation is what the styles are now.
+fn follow_style(vm: &mut Vm, h: &Host, o: ObjRef) {
+    if let Some((n, _)) = css::owner(vm, o) {
+        flush_document(vm, h, n.doc);
+    }
 }
 
 /// `new Animation(effect, timeline)`.
@@ -1165,7 +1252,7 @@ pub fn animation_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let h = host(vm)?;
     let proto = proto_of(vm, &h, nt, C::Animation)?;
     let timeline = timeline.unwrap_or_else(|| Some(default_timeline(vm, &h, h.main())));
-    new_animation(vm, &h, effect, timeline, Some(proto)).map(Value::Object)
+    new_animation(vm, &h, effect, timeline, C::Animation, Some(proto)).map(Value::Object)
 }
 
 /// `element.animate(keyframes, options)`.
@@ -1180,7 +1267,7 @@ fn animate(vm: &mut Vm, c: NativeCall) -> R {
     vm.with_roots([Value::Object(effect)], |vm| {
         let made = vm.try_in_realm(realm_of(&owner), |vm| {
             let timeline = options.timeline.unwrap_or_else(|| Some(default_timeline(vm, &owner, n.doc)));
-            let o = new_animation(vm, &owner, Some(effect), timeline, None)?;
+            let o = new_animation(vm, &owner, Some(effect), timeline, C::Animation, None)?;
             with(vm, o, |a| a.id = options.id);
             play(vm, &owner, o, true)?;
             Ok(Value::Object(o))
@@ -1192,7 +1279,9 @@ fn animate(vm: &mut Vm, c: NativeCall) -> R {
 /// The relevant animations of the targets that `wanted` picks, in composite order.
 fn animations_of(vm: &mut Vm, h: &Host, wanted: &dyn Fn(&Host, NodeRef, Option<&str>) -> bool) -> R {
     let mut out = Vec::new();
-    for o in listed(h) {
+    let mut all = listed(h);
+    css::in_order(vm, h, &mut all);
+    for o in all {
         let Some((n, p)) = effect_of(vm, o).and_then(|e| effect::target(vm, e)) else { continue };
         if relevant(vm, o) && wanted(h, n, p.as_deref()) {
             out.push(Value::Object(o));
@@ -1212,6 +1301,7 @@ fn element_animations(vm: &mut Vm, c: NativeCall) -> R {
         Some(p) => Some(effect::pseudo_element(vm, &p)?),
         None => None,
     };
+    flush_document(vm, &h, n.doc);
     animations_of(vm, &h, &|h, t, p| {
         if t.doc != n.doc {
             return false;
@@ -1228,6 +1318,7 @@ fn element_animations(vm: &mut Vm, c: NativeCall) -> R {
 /// `getAnimations()` of documents and shadow roots: of the elements in its tree.
 fn tree_animations(vm: &mut Vm, c: NativeCall) -> R {
     let (h, n) = this_node(vm, &c.this, C::Node)?;
+    flush_document(vm, &h, n.doc);
     animations_of(vm, &h, &|h, t, _| {
         t.doc == n.doc
             && h.docs
@@ -1257,13 +1348,16 @@ fn commit_styles(vm: &mut Vm, h: &Host, o: ObjRef) -> JsResult<()> {
     if !has_style {
         return throw(vm, "NoModificationAllowedError", no_style);
     }
-    let own = seq(vm, o);
     let mut stack = Vec::new();
-    for other in listed(h) {
-        let below = seq(vm, other) < own
-            && effect_of(vm, other)
-                .and_then(|e| effect::target(vm, e))
-                .is_some_and(|(t, p)| t == n && p.is_none());
+    let mut all = listed(h);
+    if !all.contains(&o) {
+        all.push(o);
+    }
+    css::in_order(vm, h, &mut all);
+    for other in all.into_iter().take_while(|x| *x != o) {
+        let below = effect_of(vm, other)
+            .and_then(|e| effect::target(vm, e))
+            .is_some_and(|(t, p)| t == n && p.is_none());
         if below {
             stack.extend(active_effect(vm, other));
         }
@@ -1271,7 +1365,8 @@ fn commit_styles(vm: &mut Vm, h: &Host, o: ObjRef) -> JsResult<()> {
     // Its active interval includes its endpoints here.
     let current = current_time(vm, o);
     let m = timing_of(vm, o).committed(current);
-    stack.extend(effect::active(vm, e, m));
+    let transition = is_transition(vm, o);
+    stack.extend(effect::active(vm, e, m, transition));
     let t = (n.id, None);
     set_stack(h, n.doc, &t, stack);
     let values = if n.doc == h.main() && connected {
@@ -1323,6 +1418,7 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let (h, o) = this_animation(vm, &c)?;
             let e = interface_or_null(vm, &c.arg(0), C::AnimationEffect)?;
+            css::overrides(vm, o, &["effect"]);
             set_effect(vm, &h, o, e).map(|_| Value::Undefined)
         }),
     );
@@ -1334,6 +1430,7 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let (h, o) = this_animation(vm, &c)?;
             let t = interface_or_null(vm, &c.arg(0), C::AnimationTimeline)?;
+            css::remember(vm, o);
             set_timeline(vm, &h, o, t).map(|_| Value::Undefined)
         }),
     );
@@ -1348,7 +1445,7 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
         Some(|vm, c| {
             let (h, o) = this_animation(vm, &c)?;
             let t = double_or_null(vm, &c.arg(0))?;
-            set_start_time(vm, &h, o, t).map(|_| Value::Undefined)
+            css::playing(vm, o, |vm| set_start_time(vm, &h, o, t)).map(|_| Value::Undefined)
         }),
     );
     attr(
@@ -1360,7 +1457,8 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
             Ok(number_or_null(current_time(vm, o)))
         },
         Some(|vm, c| {
-            let (h, o) = this_animation(vm, &c)?;
+            // (Which doesn't depend on styles.)
+            let (h, o) = this_animation_now(vm, &c)?;
             let t = double_or_null(vm, &c.arg(0))?;
             set_current_time(vm, &h, o, t).map(|_| Value::Undefined)
         }),
@@ -1455,21 +1553,35 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
         },
         None,
     );
+    // (A look at the styles could cancel it, and then this were the next promise.)
     attr(
         vm,
         proto,
         "finished",
-        |vm, c| match this_animation(vm, &c) {
+        |vm, c| match this_animation_now(vm, &c) {
             Ok((_, o)) => Ok(slot(vm, o, FINISHED)),
             Err(_) => rejected_this(vm, "Animation"),
         },
         None,
     );
     ops! { vm, proto:
-        "cancel" => cancel;
+        "cancel" => |vm, h, o| {
+            css::overrides(vm, o, &["play"]);
+            cancel(vm, h, o)
+        };
         "finish" => finish;
-        "play" => |vm, h, o| play(vm, h, o, true);
-        "pause" => pause;
+        "play" => |vm, h, o| {
+            again(vm, o);
+            play(vm, h, o, true)?;
+            css::overrides(vm, o, &["play"]);
+            Ok(())
+        };
+        "pause" => |vm, h, o| {
+            again(vm, o);
+            pause(vm, h, o)?;
+            css::overrides(vm, o, &["play"]);
+            Ok(())
+        };
         // §4.4.18 "reverse an animation".
         "reverse" => |vm, h, o| {
             if timeline_now(vm, o).is_none() {
@@ -1479,7 +1591,7 @@ pub fn setup_animation(vm: &mut Vm, proto: ObjRef) {
                 let rate = a.effective_rate();
                 a.pending_rate.replace(if rate == 0.0 { 0.0 } else { -rate })
             });
-            let r = play(vm, h, o, true);
+            let r = css::playing(vm, o, |vm| play(vm, h, o, true));
             if r.is_err() {
                 with(vm, o, |a| a.pending_rate = before);
             }

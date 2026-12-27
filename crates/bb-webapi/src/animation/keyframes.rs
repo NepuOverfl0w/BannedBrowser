@@ -25,6 +25,113 @@ pub struct Frame {
     /// By the name of the IDL attribute, in the order they are applied: what isn't valid is
     /// left out.
     pub values: BTreeMap<String, Rc<Declaration>>,
+    /// The properties for which it has the element's own values, also by attribute names.
+    pub neutral: Vec<String>,
+}
+
+impl Frame {
+    fn at(offset: f64, easing: Easing) -> Frame {
+        Frame {
+            offset: Some(offset),
+            computed: offset,
+            easing,
+            composite: None,
+            values: BTreeMap::new(),
+            neutral: Vec::new(),
+        }
+    }
+}
+
+/// The IDL attribute name of a property.
+fn attribute(property: &str) -> String {
+    match property {
+        p if p.starts_with("--") => p.to_string(),
+        "float" => "cssFloat".to_string(),
+        "offset" => "cssOffset".to_string(),
+        p => crate::css::camel(p),
+    }
+}
+
+/// The keyframes of a CSS animation (CSS Animations 2 §3), with the easing of its element for
+/// those that have none.
+pub fn from_css(rule: &bb_css::parser::Keyframes, easing: &Easing) -> Vec<Frame> {
+    let mut frames: Vec<Frame> = Vec::new();
+    // What there is at each offset: the last that is specified counts.
+    let mut set: Vec<(f64, String)> = Vec::new();
+    for r in rule.frames.iter().rev() {
+        let last = |name: &str| r.declarations.iter().rev().find(|d| d.name == name && !d.important);
+        let single = |d: &Declaration| match d.value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
+            [c] => Some(c.clone()),
+            _ => None,
+        };
+        let own = last("animation-timing-function").and_then(single).and_then(|c| Easing::from_cv(&c));
+        let composite =
+            last("animation-composition").and_then(single).and_then(|c| bb_style::motion::composition(&c));
+        let own = own.unwrap_or_else(|| easing.clone());
+        for &offset in r.offsets.iter().rev() {
+            let known = frames
+                .iter()
+                .position(|f| f.computed == offset && f.easing == own && f.composite == composite);
+            let at = known.unwrap_or_else(|| {
+                frames.insert(0, Frame { composite, ..Frame::at(offset, own.clone()) });
+                0
+            });
+            for d in r.declarations.iter().rev() {
+                let d = Rc::new(d.clone());
+                let one = [physical(&d.name)];
+                let longs = longhands(&d.name);
+                for name in if longs.is_empty() { &one[..] } else { longs } {
+                    let name = attribute(name);
+                    let usable = !d.important
+                        && property_of(&name).is_some()
+                        && bb_style::properties::accepts(&d.name, &d.value);
+                    if usable && !set.iter().any(|(o, n)| *o == offset && *n == name) {
+                        set.push((offset, name.clone()));
+                        frames[at].values.insert(name, d.clone());
+                    }
+                }
+            }
+        }
+    }
+    if frames.iter().all(|f| f.values.is_empty()) {
+        return Vec::new();
+    }
+    frames.sort_by(|a, b| a.computed.total_cmp(&b.computed));
+    let mut all: Vec<String> = frames.iter().flat_map(|f| f.values.keys().cloned()).collect();
+    all.sort();
+    all.dedup();
+    for end in [0.0, 1.0] {
+        let missing: Vec<String> = all
+            .iter()
+            .filter(|n| !frames.iter().any(|f| f.computed == end && f.values.contains_key(*n)))
+            .cloned()
+            .collect();
+        if missing.is_empty() {
+            continue;
+        }
+        let same = |f: &Frame| {
+            f.computed == end && f.easing == *easing && f.composite.is_none_or(|c| c == Composite::Replace)
+        };
+        let at = frames.iter().position(same).unwrap_or_else(|| {
+            let i = frames.iter().position(|f| f.computed > end).unwrap_or(frames.len());
+            let f = Frame { composite: Some(Composite::Replace), ..Frame::at(end, easing.clone()) };
+            frames.insert(i, f);
+            i
+        });
+        frames[at].neutral = missing;
+    }
+    frames
+}
+
+/// The keyframes of a transition of `property`, between two values as CSS.
+pub fn between(property: &str, from: &str, to: &str) -> Vec<Frame> {
+    let frame = |offset, value: &str| {
+        let mut f = Frame::at(offset, Easing::Linear);
+        let parsed = bb_css::parse_declaration_list(&format!("{property}: {value}"));
+        f.values.extend(parsed.into_iter().map(|d| (attribute(property), Rc::new(d))));
+        f
+    };
+    vec![frame(0.0, from), frame(1.0, to)]
 }
 
 pub fn composite_name(c: Option<Composite>) -> &'static str {
@@ -207,6 +314,7 @@ pub fn process(vm: &mut Vm, arg: &Value) -> JsResult<Vec<Frame>> {
         easing: Easing::Linear,
         composite: None,
         values: BTreeMap::new(),
+        neutral: Vec::new(),
     };
     let key = PropKey::Sym(vm.realm.sym_iterator.clone());
     let mut frames: Vec<Frame> = Vec::new();
@@ -313,10 +421,24 @@ pub fn easing(vm: &mut Vm, text: &str) -> JsResult<Easing> {
     }
 }
 
-/// `getKeyframes()`: the frames as objects.
-pub fn to_objects(vm: &mut Vm, frames: &[Frame]) -> JsResult<Value> {
+/// `getKeyframes()`: the frames as objects. `value` has the computed values of properties as
+/// declarations set them, or (None) as they are, where those are what to show.
+pub fn to_objects(
+    vm: &mut Vm,
+    frames: &[Frame],
+    value: &dyn Fn(&str, Option<&Declaration>) -> Option<String>,
+) -> JsResult<Value> {
     let mut out: Vec<Value> = Vec::new();
     for f in frames {
+        let mut values: Vec<(&String, String)> = Vec::new();
+        for name in &f.neutral {
+            let own = property_of(name).and_then(|p| value(&p, None));
+            values.extend(own.map(|v| (name, v)));
+        }
+        if values.is_empty() && f.values.is_empty() && !f.neutral.is_empty() {
+            // (There is no style whose values it could have.)
+            continue;
+        }
         let o = vm.new_object();
         out.push(Value::Object(o));
         json_field(vm, o, "offset", f.offset.map_or(Value::Null, Value::Number))?;
@@ -324,7 +446,12 @@ pub fn to_objects(vm: &mut Vm, frames: &[Frame]) -> JsResult<Value> {
         json_field(vm, o, "easing", js(&f.easing.to_string()))?;
         json_field(vm, o, "composite", js(composite_name(f.composite)))?;
         for (name, d) in &f.values {
-            json_field(vm, o, name, js(&bb_css::parser::serialize_cvs(&d.value)))?;
+            let computed = property_of(name).and_then(|p| value(&p, Some(d)));
+            values.push((name, computed.unwrap_or_else(|| bb_css::parser::serialize_cvs(&d.value))));
+        }
+        values.sort();
+        for (name, v) in values {
+            json_field(vm, o, name, js(&v))?;
         }
     }
     Ok(Value::Object(vm.new_array(out)))
@@ -354,6 +481,7 @@ pub fn computed(frames: &[Frame], default: Composite) -> Vec<bb_dom::Keyframe> {
                 easing: f.easing.clone(),
                 composite: f.composite.unwrap_or(default),
                 values: values.into_iter().map(|(n, (_, d))| (n, d.clone())).collect(),
+                neutral: f.neutral.iter().filter_map(|n| property_of(n)).collect(),
             }
         })
         .collect()

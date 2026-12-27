@@ -194,25 +194,14 @@ fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
                 let (prefix, uri) = crate::parser::namespace_rule(&prelude)?;
                 CssomRule::Namespace { prefix, uri }
             }
+            "starting-style" if !prelude.iter().all(|c| c.is_ws()) => return None,
             "layer" | "container" | "scope" | "starting-style" if block.is_some() => {
                 CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth, ns), name }
             }
             // CSS Animations §3: `@keyframes <keyframes-name> { <keyframe rules> }`.
             "keyframes" => {
                 let block = block?;
-                let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
-                let name = match items.as_slice() {
-                    [Cv::Token(Token::Ident(n))]
-                        if !matches!(
-                            n.to_ascii_lowercase().as_str(),
-                            "none" | "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
-                        ) =>
-                    {
-                        n.clone()
-                    }
-                    [Cv::Token(Token::String(s))] => s.clone(),
-                    _ => return None,
-                };
+                let name = keyframes_name(&prelude)?;
                 let rules = crate::parser::raw_block_rules(&block).into_iter().filter_map(keyframe).collect();
                 CssomRule::Keyframes { name, rules }
             }
@@ -333,26 +322,67 @@ fn keyframe(raw: RawRule) -> Option<CssomRule> {
     match raw {
         RawRule::Qualified { prelude, block } => Some(CssomRule::Keyframe {
             key_text: key_selectors(&prelude)?,
-            declarations: parse_declarations_from(&block),
+            declarations: keyframe_declarations(&block),
         }),
         RawRule::At { .. } => None,
     }
 }
 
-/// CSS Animations §3.1 `<keyframe-selector>#`, serialized: "from" is 0% and "to" 100%.
-fn key_selectors(cvs: &[Cv]) -> Option<String> {
-    let mut out = Vec::new();
-    for part in cvs.split(|c| c.is_comma()) {
-        let items: Vec<&Cv> = part.iter().filter(|c| !c.is_ws()).collect();
-        let pct = match items.as_slice() {
-            [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("from") => 0.0,
-            [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("to") => 100.0,
-            [Cv::Token(Token::Percentage(p))] if (0.0..=100.0).contains(p) => *p,
-            _ => return None,
-        };
-        out.push(format!("{}%", crate::tokenizer::fmt_num(pct)));
+/// `<keyframes-name>` (CSS Animations §3): a string or custom identifier.
+pub(crate) fn keyframes_name(prelude: &[Cv]) -> Option<String> {
+    let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
+    match items.as_slice() {
+        [Cv::Token(Token::Ident(n))]
+            if !matches!(
+                n.to_ascii_lowercase().as_str(),
+                "none" | "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+            ) =>
+        {
+            Some(n.clone())
+        }
+        [Cv::Token(Token::String(s))] if !s.is_empty() => Some(s.clone()),
+        _ => None,
     }
-    Some(out.join(", "))
+}
+
+/// The declarations of a keyframe rule: none are important, and those of animations are only the
+/// ones that are about keyframes (CSS Animations 2 §3).
+pub(crate) fn keyframe_declarations(block: &[Cv]) -> Vec<Declaration> {
+    let mut all = parse_declarations_from(block);
+    all.retain(|d| {
+        let name = d.name.strip_prefix("-webkit-").unwrap_or(&d.name);
+        let own = ["animation-timing-function", "animation-composition"].contains(&name);
+        !d.important && (own || !name.starts_with("animation"))
+    });
+    all
+}
+
+/// CSS Animations §3.1 `<keyframe-selector>#`, in percent.
+fn key_percentages(cvs: &[Cv]) -> Option<Vec<f32>> {
+    cvs.split(|c| c.is_comma())
+        .map(|part| {
+            let items: Vec<&Cv> = part.iter().filter(|c| !c.is_ws()).collect();
+            match items.as_slice() {
+                [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("from") => Some(0.0),
+                [Cv::Token(Token::Ident(i))] if i.eq_ignore_ascii_case("to") => Some(100.0),
+                [Cv::Token(Token::Percentage(p))] if (0.0..=100.0).contains(p) => Some(*p),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// The same as offsets, from 0 to 1.
+pub(crate) fn key_offsets(cvs: &[Cv]) -> Option<Vec<f64>> {
+    // (Token values are single precision: 0.42 is meant to be 0.42.)
+    let exact = |p: f32| p.to_string().parse::<f64>().unwrap_or(p.into()) / 100.0;
+    Some(key_percentages(cvs)?.into_iter().map(exact).collect())
+}
+
+/// The same serialized: "from" is 0% and "to" 100%.
+fn key_selectors(cvs: &[Cv]) -> Option<String> {
+    let all = key_percentages(cvs)?;
+    Some(all.into_iter().map(|p| format!("{}%", crate::tokenizer::fmt_num(p))).collect::<Vec<_>>().join(", "))
 }
 
 /// CSS Paged Media §4.1 `<page-selector-list>`, serialized: each selector is an optional

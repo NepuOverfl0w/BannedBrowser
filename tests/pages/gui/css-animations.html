@@ -1,0 +1,25 @@
+<!doctype html>
+<title>CSS animations</title>
+<style>
+  body { margin: 0 }
+  button { position: absolute; width: 120px; height: 40px }
+  #go { left: 20px; top: 20px }
+  #moving { left: 20px; top: 100px; background: rgb(200, 220, 255);
+            transition: left .4s ease-in-out, background-color .4s }
+  #moving.on { left: 420px; background: rgb(255, 220, 120) }
+  #sliding { left: 20px; top: 180px; animation: slide .3s ease-out 2 alternate-reverse paused both }
+  .on ~ #sliding { animation-play-state: running }
+  @keyframes slide { to { left: 420px } }
+</style>
+<button id="go">Go</button>
+<button id="moving">Moving</button>
+<button id="sliding">Sliding</button>
+<script>
+  let ended = 0;
+  const end = e => { document.title = `CSS animations: ${++ended} ended`; };
+  go.onclick = () => { moving.className = "on"; };
+  moving.ontransitionend = e => { if (e.propertyName == "left") end(); };
+  sliding.onanimationend = end;
+  for (const b of [moving, sliding])
+    b.onclick = () => { document.title = `CSS animations: ${b.id} at ${b.offsetLeft}`; };
+</script>

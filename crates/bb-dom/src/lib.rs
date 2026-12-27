@@ -673,6 +673,7 @@ impl Document {
             return;
         }
         self.scrolls_after_remove(id);
+        self.animations.detached(id);
         self.detach_links(id);
         self.select_after_remove(id);
         self.forms_after_remove(id);

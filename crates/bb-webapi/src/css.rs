@@ -4,6 +4,8 @@
 //! `element.style` reads and writes the element's `style` attribute; computed values,
 //! boxes and hit tests come from the embedder (which owns style and layout).
 
+use bb_css::motion::property;
+use bb_css::shorthands::longhands;
 use std::rc::Rc;
 
 use bb_dom::Document;
@@ -33,6 +35,7 @@ const PROPERTIES: &[&str] = &[
     "align-self",
     "all",
     "animation",
+    "animation-composition",
     "animation-delay",
     "animation-direction",
     "animation-duration",
@@ -252,6 +255,7 @@ const PROPERTIES: &[&str] = &[
     "transform",
     "transform-origin",
     "transition",
+    "transition-behavior",
     "transition-delay",
     "transition-duration",
     "transition-property",
@@ -345,6 +349,78 @@ pub(crate) fn set_inline(vm: &mut Vm, h: &Host, n: NodeRef, set: &[(String, Stri
 
 /// The declarations an inline or computed style object has: (name, value, important).
 fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
+    let all = declared(h, kind);
+    if matches!(kind, CollKind::Computed(..)) || !all.iter().any(|d| property(&d.0).is_some()) {
+        return all;
+    }
+    // The shorthands `animation` and `transition` are there as their longhands.
+    let mut out: Vec<(String, String, bool)> = Vec::with_capacity(all.len());
+    for (name, value, important) in all {
+        let Some(parts) = motion_longhands(&name, &value) else {
+            // (Of these properties, one with `var()`; invalid ones aren't there.)
+            if property(&name).is_none() || value.contains("var(") {
+                out.push((name, value, important));
+            }
+            continue;
+        };
+        for (name, value) in parts {
+            out.retain(|x| x.0 != name);
+            out.push((name.to_string(), value, important));
+        }
+    }
+    out
+}
+
+/// What a declaration of `animation-*` or `transition-*` sets, if it is valid and one of those.
+fn motion_longhands(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
+    let name = property(name)?;
+    bb_css::motion::specified(name, &bb_css::parser::parse_component_values(value))
+}
+
+/// The shorthands that declaration blocks have as their longhands.
+const SHORTHANDS: [&str; 2] = ["animation", "transition"];
+
+/// The value and priority of property `name` in `ds`, which can be a shorthand of what is there.
+fn find(ds: &[(String, String, bool)], name: &str) -> Option<(String, bool)> {
+    if let Some(d) = ds.iter().find(|d| d.0 == name) {
+        return Some((d.1.clone(), d.2));
+    }
+    if !SHORTHANDS.contains(&name) {
+        return None;
+    }
+    let parts: Vec<_> = ds.iter().filter(|d| longhands(name).contains(&d.0.as_str())).collect();
+    let important = parts.first()?.2;
+    if parts.len() != longhands(name).len() || parts.iter().any(|d| d.2 != important) {
+        return None;
+    }
+    let get = |n: &str| parts.iter().find(|d| d.0 == n).map(|d| d.1.clone());
+    let value = bb_css::motion::shorthand(name, &get);
+    (!value.is_empty()).then_some((value, important))
+}
+
+/// Take property `name` out of `ds`, with its longhands. Returns whether there was any.
+fn take_out(ds: &mut Vec<(String, String, bool)>, name: &str) -> bool {
+    let n = ds.len();
+    let parts = if SHORTHANDS.contains(&name) { longhands(name) } else { &[] };
+    ds.retain(|d| d.0 != name && !parts.contains(&d.0.as_str()));
+    ds.len() != n
+}
+
+/// `ds` with longhands as shorthands where those can stand for them (CSSOM §6.6 "serialize a CSS
+/// declaration block").
+fn contracted(ds: &[(String, String, bool)]) -> Vec<(String, String, bool)> {
+    let mut out = ds.to_vec();
+    for name in SHORTHANDS {
+        let at = out.iter().position(|d| longhands(name).contains(&d.0.as_str()));
+        if let (Some(at), Some((value, important))) = (at, find(&out, name)) {
+            take_out(&mut out, name);
+            out.insert(at, (name.to_string(), value, important));
+        }
+    }
+    out
+}
+
+fn declared(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
     match kind {
         CollKind::InlineStyle(n) => {
             let text = {
@@ -383,7 +459,8 @@ pub fn decl_names(h: &Host, kind: &CollKind) -> Vec<String> {
 }
 
 fn serialize(ds: &[(String, String, bool)]) -> String {
-    ds.iter()
+    contracted(ds)
+        .iter()
         .map(|(n, v, imp)| if *imp { format!("{n}: {v} !important;") } else { format!("{n}: {v};") })
         .collect::<Vec<_>>()
         .join(" ")
@@ -402,7 +479,7 @@ fn this_decl(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, CollKind)> {
 /// Replace an inline style's declarations (the readonly computed ones refuse).
 fn write(vm: &mut Vm, h: &Host, kind: &CollKind, ds: &[(String, String, bool)]) -> JsResult<()> {
     if let CollKind::RuleStyle(id) = kind {
-        return crate::cssom::set_rule_declarations(vm, h, *id, ds);
+        return crate::cssom::set_rule_declarations(vm, h, *id, &contracted(ds));
     }
     let CollKind::InlineStyle(n) = kind else {
         return throw(vm, "NoModificationAllowedError", "computed styles are read-only");
@@ -427,7 +504,7 @@ fn set_property(vm: &mut Vm, h: &Host, kind: &CollKind, p: &str, v: &str, priori
     let p = property_name(p);
     let mut ds = decls(h, kind);
     if v.is_empty() {
-        ds.retain(|d| d.0 != p);
+        take_out(&mut ds, &p);
         return write(vm, h, kind, &ds);
     }
     let important = match priority.to_ascii_lowercase().as_str() {
@@ -440,6 +517,16 @@ fn set_property(vm: &mut Vm, h: &Host, kind: &CollKind, p: &str, v: &str, priori
     let [d] = parsed.as_slice() else { return Ok(()) };
     if d.name != p || d.important {
         return Ok(());
+    }
+    if property(&p).is_some() && !bb_css::parser::contains_var(&d.value) {
+        let Some(parts) = bb_css::motion::specified(&p, &d.value) else { return Ok(()) };
+        for (name, value) in parts {
+            match ds.iter_mut().find(|x| x.0 == name) {
+                Some(x) => (x.1, x.2) = (value, important),
+                None => ds.push((name.to_string(), value, important)),
+            }
+        }
+        return write(vm, h, kind, &ds);
     }
     let value = bb_css::parser::serialize_cvs(&d.value);
     match ds.iter_mut().find(|x| x.0 == p) {
@@ -459,7 +546,10 @@ fn prop_get(vm: &mut Vm, c: NativeCall) -> R {
     };
     let p = unalias(p);
     let (h, k) = this_decl(vm, &c)?;
-    let v = decls(&h, &k).into_iter().find(|d| d.0 == p).map(|d| d.1).unwrap_or_default();
+    if let CollKind::Computed(n, ..) = &k {
+        crate::animation::flush_document(vm, &h, n.doc);
+    }
+    let v = find(&decls(&h, &k), &p).map(|d| d.0).unwrap_or_default();
     Ok(js(&v))
 }
 
@@ -531,12 +621,15 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "getPropertyValue", 1, |vm, c| {
         let p = property_name(&rstr(vm, &c.arg(0))?);
         let (h, k) = this_decl(vm, &c)?;
-        Ok(js(&decls(&h, &k).into_iter().find(|d| d.0 == p).map(|d| d.1).unwrap_or_default()))
+        if let CollKind::Computed(n, ..) = &k {
+            crate::animation::flush_document(vm, &h, n.doc);
+        }
+        Ok(js(&find(&decls(&h, &k), &p).map(|d| d.0).unwrap_or_default()))
     });
     op(vm, proto, "getPropertyPriority", 1, |vm, c| {
         let p = property_name(&rstr(vm, &c.arg(0))?);
         let (h, k) = this_decl(vm, &c)?;
-        let imp = decls(&h, &k).into_iter().any(|d| d.0 == p && d.2);
+        let imp = find(&decls(&h, &k), &p).is_some_and(|d| d.1);
         Ok(js(if imp { "important" } else { "" }))
     });
     op(vm, proto, "setProperty", 2, |vm, c| {
@@ -554,16 +647,17 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
         let p = property_name(&rstr(vm, &c.arg(0))?);
         let (h, k) = this_decl(vm, &c)?;
         let mut ds = decls(&h, &k);
-        let old = ds.iter().find(|d| d.0 == p).map(|d| d.1.clone()).unwrap_or_default();
+        let old = find(&ds, &p).map(|d| d.0).unwrap_or_default();
         if matches!(k, CollKind::Computed(..)) {
             return throw(vm, "NoModificationAllowedError", "computed styles are read-only");
         }
-        if ds.iter().any(|d| d.0 == p) {
-            ds.retain(|d| d.0 != p);
+        if take_out(&mut ds, &p) {
             write(vm, &h, &k, &ds)?;
         }
         Ok(js(&old))
     });
+    // WebIDL §3.7.9.1: it has indexed properties.
+    crate::collections::array_iterable(vm, proto, false);
     for &p in PROPERTIES {
         let data = vec![js(p)];
         attr_with(vm, proto, &camel(p), prop_get, Some(prop_set), data.clone());
@@ -623,6 +717,7 @@ pub fn get_computed_style(vm: &mut Vm, c: NativeCall) -> R {
         Some(p) => ComputedOf::Pseudo(p),
         None => ComputedOf::Element,
     };
+    crate::animation::flush_document(vm, &h, n.doc);
     let values = if n.doc == h.main() {
         let docs = h.docs.borrow();
         computed_of(&h, &docs[h.main() as usize], n.id, &of)
@@ -869,6 +964,7 @@ fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
     if n.doc != h.main() {
         return Ok(None);
     }
+    crate::animation::flush(vm, h);
     let docs = match h.docs.try_borrow() {
         Ok(d) => d,
         Err(_) => return throw(vm, "InvalidStateError", "the document is busy"),

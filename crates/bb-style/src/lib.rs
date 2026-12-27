@@ -5,8 +5,10 @@ mod animate;
 mod cascade;
 pub mod computed;
 pub mod hints;
+pub mod motion;
 pub mod properties;
 
+pub use animate::{interpolates, transition_values, with_declaration, with_effects};
 pub use cascade::{DomElement, FontFaceRule, Origin, PseudoKind, Sheet, StyleEnv, StyleMap, Stylist};
 pub use computed::*;
 

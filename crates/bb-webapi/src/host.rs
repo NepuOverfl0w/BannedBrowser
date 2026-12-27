@@ -17,6 +17,13 @@ use bb_url::Url;
 
 use crate::class::{self, C};
 
+/// Where a document's styles come from ([`Embedder::style_source`]).
+#[derive(Clone)]
+pub struct StyleSource {
+    pub stylist: Rc<bb_style::Stylist>,
+    pub env: bb_style::StyleEnv,
+}
+
 /// A node: which document's arena, and its index there.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct NodeRef {
@@ -161,6 +168,17 @@ pub trait Embedder {
     /// embedder's network layer knows registrable domains.
     fn same_site(&self, a: &Url, b: &Url) -> bool {
         a.scheme() == b.scheme() && a.hostname() == b.hostname()
+    }
+    /// The style sheets for `_doc`, prepared for matching, and the environment they are for. The
+    /// same `Rc` as before means that they are the same. CSS animations and transitions need
+    /// this.
+    fn style_source(&self, _doc: &Document) -> Option<StyleSource> {
+        None
+    }
+    /// The styles of the whole document without what animations do (`compute_base`), if the
+    /// embedder keeps them.
+    fn base_styles(&self, _doc: &Document) -> Option<Rc<bb_style::StyleMap>> {
+        None
     }
     /// An element's computed values (CSSOM §9 getComputedStyle), as (property, CSS text).
     fn computed_style(&self, _doc: &Document, _node: NodeId) -> Vec<(String, String)> {

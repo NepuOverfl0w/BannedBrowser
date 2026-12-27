@@ -65,7 +65,7 @@ pub fn longhands(name: &str) -> &'static [&'static str] {
         "place-self" => "align-self" "justify-self";
         "text-decoration" => "text-decoration-line" "text-decoration-style" "text-decoration-color";
         "transition" => "transition-property" "transition-duration" "transition-timing-function"
-            "transition-delay";
+            "transition-delay" "transition-behavior";
     }
 }
 

@@ -108,7 +108,7 @@ use bb_dom::Document;
 use bb_js::{Value, Vm};
 use bb_url::Url;
 
-pub use host::{BoxInfo, Embedder, Host, NodeRef, OpenDisposition, ReadyState};
+pub use host::{BoxInfo, Embedder, Host, NodeRef, OpenDisposition, ReadyState, StyleSource};
 
 /// Instructions one script (or task) may run before it is stopped, so a runaway page can't
 /// hang its tab.
@@ -367,6 +367,13 @@ impl Window {
         })
     }
 
+    /// Whether styles can have changed since animations and transitions last followed them, for
+    /// an embedder that doesn't call [`Window::update_styles`] but runs frames.
+    pub fn has_new_styles(&self) -> bool {
+        let family = frames::family(&self.host);
+        family.iter().any(|h| !render_blocking::blocked(h) && animation::stale(h))
+    }
+
     /// Run queued tasks and the timers due now, in every window of the page (each in its
     /// realm); returns whether anything ran.
     pub fn run_tasks(&mut self) -> bool {
@@ -473,6 +480,10 @@ impl Window {
                 });
             }
         }
+        // Styles are updated for the frame, which can start animations.
+        for h in &shown {
+            animation::flush(&mut self.vm, h);
+        }
         // Animations that wait to play do so from this frame, those of its callbacks too.
         for h in shown.iter().filter(|h| !h.frames.borrow().destroyed) {
             let realm = h.frames.borrow().realm;
@@ -491,6 +502,14 @@ impl Window {
             ran |= self.vm.try_in_realm(realm, |vm| event_timing::report(vm, h)).unwrap_or(false);
         }
         ran
+    }
+
+    /// Start, change and stop CSS animations and transitions by what the styles are now: before
+    /// the embedder shows them.
+    pub fn update_styles(&mut self) {
+        for h in frames::family(&self.host).into_iter().filter(|h| !render_blocking::blocked(h)) {
+            animation::flush(&mut self.vm, &h);
+        }
     }
 
     fn begin_task(&mut self) {
@@ -717,6 +736,7 @@ impl Window {
         };
         let r = popover::pointer_event(&mut self.vm, &h, ty, target, e);
         let r = match (r, t) {
+            (Ok(()), Ok(_)) if events::click_is_lost(&h, ty, target) => Ok(false),
             (Ok(()), Ok(t)) => events::dispatch(&mut self.vm, &h, e, t),
             (Err(e), _) | (_, Err(e)) => Err(e),
         };

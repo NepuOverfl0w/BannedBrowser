@@ -2,7 +2,7 @@
 //! keyframe effect", §5.4 combining effects; interpolation as in CSS Values §9).
 //!
 //! An element's effect stack ([`Document::effect_stack`](bb_dom::Document::effect_stack)) is
-//! applied between its normal and its important declarations, in the stages the cascade
+//! applied between its normal and its important declarations (transitions: above them), in the stages the cascade
 //! computes values in: custom properties, those others depend on (font size, color), the rest.
 //! Values are combined as computed values, so only properties that [`ComputedStyle`] holds can
 //! animate, `transform` only as far as it is supported (translations).
@@ -14,7 +14,7 @@ use bb_css::calc::Calc;
 use bb_css::{Declaration, Rgba};
 use bb_dom::{ActiveEffect, Composite, Keyframe};
 
-use crate::cascade::apply_decl;
+use crate::cascade::{apply_decl, custom_keyword, StyleEnv};
 use crate::computed::*;
 use crate::properties::{contains_var, copy_property, is_early, substitute_vars, Ctx, SIDES};
 
@@ -38,13 +38,23 @@ impl Stage {
     }
 }
 
-/// Apply the effect stack `stack` to `style`, but not to the properties `skip` says are set by
-/// important declarations.
+/// Whether the effects of `stack` only set properties that no other declarations of the element go
+/// by: not `font-size`, `color`, or what `display` and `overflow` compute by.
+pub(crate) fn is_separate(stack: &[ActiveEffect]) -> bool {
+    let frames = stack.iter().flat_map(|e| e.keyframes.iter());
+    let mut names = frames.flat_map(|k| k.values.iter().map(|(n, _)| n).chain(&k.neutral));
+    names.all(|n| {
+        let linked = ["display", "position", "float", "overflow-x", "overflow-y"].contains(&n.as_str());
+        !linked && !n.starts_with("--") && !is_early(n)
+    })
+}
+
+/// Apply what effects of the stack `stack` do to the properties that `wanted` picks to `style`.
 pub(crate) fn apply(
     style: &mut ComputedStyle,
     stack: &[ActiveEffect],
     stage: Stage,
-    skip: &dyn Fn(&str) -> bool,
+    wanted: &dyn Fn(&ActiveEffect, &str) -> bool,
     ctx: &Ctx,
 ) {
     let mut done: BTreeSet<&str> = BTreeSet::new();
@@ -52,8 +62,8 @@ pub(crate) fn apply(
         let names: BTreeSet<&str> = e
             .keyframes
             .iter()
-            .flat_map(|k| k.values.iter().map(|(n, _)| n.as_str()))
-            .filter(|n| Stage::of(n) == stage && !skip(n))
+            .flat_map(|k| k.values.iter().map(|(n, _)| n).chain(&k.neutral).map(String::as_str))
+            .filter(|n| Stage::of(n) == stage && wanted(e, n))
             .collect();
         for name in names {
             let frames = Frames::of(&e.keyframes, name);
@@ -83,9 +93,13 @@ pub(crate) fn apply(
 fn set_custom(style: &mut ComputedStyle, name: &str, d: &Declaration) {
     let value =
         if contains_var(&d.value) { substitute_vars(&d.value, style, 0) } else { Some(d.value.clone()) };
+    // (What it would inherit isn't known here.)
+    if value.as_deref().and_then(custom_keyword).is_some_and(|k| k != "initial") {
+        return;
+    }
     let custom = Rc::make_mut(&mut style.custom);
     custom.retain(|(k, _)| k != name);
-    if let Some(v) = value {
+    if let Some(v) = value.filter(|v| custom_keyword(v).is_none()) {
         custom.push((name.to_string(), Rc::new(v)));
     }
 }
@@ -94,8 +108,9 @@ fn set_custom(style: &mut ComputedStyle, name: &str, d: &Declaration) {
 #[derive(Clone, Copy)]
 struct Frame<'a> {
     offset: f64,
-    /// None for the neutral keyframes at the ends, which stand for the value under the effect.
+    /// None at an end that has no keyframe.
     keyframe: Option<&'a Keyframe>,
+    /// None for the value under the effect.
     value: Option<&'a Declaration>,
 }
 
@@ -107,8 +122,12 @@ impl<'a> Frames<'a> {
         let mut v: Vec<Frame> = keyframes
             .iter()
             .filter_map(|k| {
-                let (_, d) = k.values.iter().find(|(n, _)| n == name)?;
-                Some(Frame { offset: k.offset, keyframe: Some(k), value: Some(d) })
+                let value = k.values.iter().find(|(n, _)| n == name).map(|(_, d)| &**d);
+                (value.is_some() || k.neutral.iter().any(|n| n == name)).then_some(Frame {
+                    offset: k.offset,
+                    keyframe: Some(k),
+                    value,
+                })
             })
             .collect();
         if !v.iter().any(|f| f.offset == 0.0) {
@@ -199,7 +218,8 @@ impl Op {
     fn int(self, a: i32, b: i32) -> i32 {
         let (wa, wb) = self.weights();
         // Halfway between two integers is the one towards positive infinity.
-        (f64::from(a) * wa + f64::from(b) * wb + 0.5).floor() as i32
+        // (Progress isn't exact.)
+        (f64::from(a) * wa + f64::from(b) * wb + 0.5 + 1e-4).floor() as i32
     }
 
     fn lp(self, a: &LP, b: &LP) -> LP {
@@ -276,22 +296,32 @@ impl Op {
 }
 
 /// Set property `name` of `dst` to its values in `a` and `b` combined, or one of the two if
-/// they don't combine (a "discrete" animation).
-fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedStyle, op: Op) {
+/// they don't combine (a "discrete" animation). Returns whether they do.
+fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedStyle, op: Op) -> bool {
     copy_property(name, dst, if op.second() { b } else { a });
     macro_rules! each {
-        ($how:ident: $($f:tt)+) => { dst.$($f)+ = op.$how(a.$($f)+, b.$($f)+) };
+        ($how:ident: $($f:tt)+) => {{
+            dst.$($f)+ = op.$how(a.$($f)+, b.$($f)+);
+            true
+        }};
     }
     macro_rules! some {
         ($how:ident: $($f:tt)+) => {
-            if let Some(v) = op.$how(&a.$($f)+, &b.$($f)+) {
-                dst.$($f)+ = v;
+            match op.$how(&a.$($f)+, &b.$($f)+) {
+                Some(v) => {
+                    dst.$($f)+ = v;
+                    true
+                }
+                None => false,
             }
         };
     }
     match name {
         "color" => each!(color: color),
-        "background-color" => each!(color: background_color),
+        "background-color" => {
+            dst.set_current(4, false);
+            each!(color: background_color)
+        }
         "outline-color" | "text-decoration-color" => {
             // (`currentcolor` is the color computed before these.)
             let of = |s: &ComputedStyle| {
@@ -304,26 +334,35 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
             } else {
                 dst.text_decoration_color = c;
             }
+            true
         }
         "opacity" => each!(num: opacity),
         "font-size" => each!(num: font_size),
         "font-weight" => {
             dst.font_weight =
                 op.num(a.font_weight.into(), b.font_weight.into()).round().clamp(1.0, 1000.0) as u16;
+            true
         }
         "line-height" => match (a.line_height, b.line_height) {
             (LineHeight::Number(x), LineHeight::Number(y)) => {
                 dst.line_height = LineHeight::Number(op.num(x, y));
+                true
             }
-            (LineHeight::Px(x), LineHeight::Px(y)) => dst.line_height = LineHeight::Px(op.num(x, y)),
-            _ => {}
+            (LineHeight::Px(x), LineHeight::Px(y)) => {
+                dst.line_height = LineHeight::Px(op.num(x, y));
+                true
+            }
+            _ => false,
         },
         "letter-spacing" => each!(num: letter_spacing),
         "word-spacing" => each!(num: word_spacing),
-        "text-indent" => dst.text_indent = op.lp(&a.text_indent, &b.text_indent),
+        "text-indent" => {
+            dst.text_indent = op.lp(&a.text_indent, &b.text_indent);
+            true
+        }
         "border-spacing" => {
             each!(num: border_spacing.0);
-            each!(num: border_spacing.1);
+            each!(num: border_spacing.1)
         }
         "width" => some!(lpa: width),
         "height" => some!(lpa: height),
@@ -332,14 +371,14 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
         "max-width" | "max-height" => {
             let of =
                 |s: &ComputedStyle| if name == "max-width" { &s.max_width } else { &s.max_height }.clone();
-            if let (Some(x), Some(y)) = (of(a), of(b)) {
-                let v = Some(op.lp(&x, &y));
-                if name == "max-width" {
-                    dst.max_width = v;
-                } else {
-                    dst.max_height = v;
-                }
+            let (Some(x), Some(y)) = (of(a), of(b)) else { return false };
+            let v = Some(op.lp(&x, &y));
+            if name == "max-width" {
+                dst.max_width = v;
+            } else {
+                dst.max_height = v;
             }
+            true
         }
         "top" => some!(lpa: top),
         "right" => some!(lpa: right),
@@ -348,26 +387,37 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
         "flex-basis" => some!(lpa: flex_basis),
         "flex-grow" => each!(num: flex_grow),
         "flex-shrink" => each!(num: flex_shrink),
-        "row-gap" => dst.row_gap = op.lp(&a.row_gap, &b.row_gap),
-        "column-gap" => dst.column_gap = op.lp(&a.column_gap, &b.column_gap),
+        "row-gap" => {
+            dst.row_gap = op.lp(&a.row_gap, &b.row_gap);
+            true
+        }
+        "column-gap" => {
+            dst.column_gap = op.lp(&a.column_gap, &b.column_gap);
+            true
+        }
         "order" => each!(int: order),
         "z-index" => {
-            if let (Some(x), Some(y)) = (a.z_index, b.z_index) {
-                dst.z_index = Some(op.int(x, y));
-            }
+            let (Some(x), Some(y)) = (a.z_index, b.z_index) else { return false };
+            dst.z_index = Some(op.int(x, y));
+            true
         }
         "outline-width" => each!(num: outline_width),
         "box-shadow" => some!(shadows: box_shadow),
         "vertical-align" => {
-            if let (VerticalAlign::Length(x), VerticalAlign::Length(y)) =
-                (&a.vertical_align, &b.vertical_align)
-            {
-                dst.vertical_align = VerticalAlign::Length(op.lp(x, y));
-            }
+            let (VerticalAlign::Length(x), VerticalAlign::Length(y)) = (&a.vertical_align, &b.vertical_align)
+            else {
+                return false;
+            };
+            dst.vertical_align = VerticalAlign::Length(op.lp(x, y));
+            true
         }
         "transform" => {
             dst.translate = (op.lp(&a.translate.0, &b.translate.0), op.lp(&a.translate.1, &b.translate.1));
             dst.transformed = a.transformed || b.transformed;
+            if a.transform_css != b.transform_css {
+                dst.transform_css = "".into();
+            }
+            true
         }
         "background-position-x" | "background-position-y" | "background-size" => {
             // (Without layers, there is one that doesn't show.)
@@ -375,20 +425,28 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
             if dst.background.is_empty() {
                 dst.background.push(BgLayer::default());
             }
+            let mut all = true;
             for (i, d) in dst.background.iter_mut().enumerate() {
                 let (x, y) = (layer(a, i).unwrap_or_default(), layer(b, i).unwrap_or_default());
                 match name {
                     "background-position-x" => d.pos_x = op.lp(&x.pos_x, &y.pos_x),
                     "background-position-y" => d.pos_y = op.lp(&x.pos_y, &y.pos_y),
                     _ => {
-                        if let (BgSize::Auto(xw, xh), BgSize::Auto(yw, yh)) = (&x.size, &y.size) {
-                            if let (Some(w), Some(h)) = (op.lpa(xw, yw), op.lpa(xh, yh)) {
-                                d.size = BgSize::Auto(w, h);
-                            }
+                        let size = match (&x.size, &y.size) {
+                            (BgSize::Auto(xw, xh), BgSize::Auto(yw, yh)) => op
+                                .lpa(xw, yw)
+                                .and_then(|w| Some(BgSize::Auto(w, op.lpa(xh, yh)?)))
+                                .or_else(|| (x.size == y.size).then(|| x.size.clone())),
+                            _ => (x.size == y.size).then(|| x.size.clone()),
+                        };
+                        match size {
+                            Some(s) => d.size = s,
+                            None => all = false,
                         }
                     }
                 }
             }
+            all
         }
         // CSS Display 4 §2.10, CSS 2 §11.2: shown all the while something is shown at one end.
         "visibility" | "display" => {
@@ -405,26 +463,96 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
                     copy_property(name, dst, if first { a } else { b });
                 }
             }
+            shows(a) != shows(b)
         }
         _ => {
             for (i, side) in SIDES.iter().enumerate() {
                 if let Some(rest) = name.strip_prefix("border-").and_then(|r| r.strip_prefix(side)) {
-                    match rest {
+                    return match rest {
                         "-width" => each!(num: border_width[i]),
-                        "-color" => each!(color: border_color[i]),
-                        _ => {}
-                    }
+                        "-color" => {
+                            dst.set_current(i, false);
+                            each!(color: border_color[i])
+                        }
+                        _ => break,
+                    };
                 } else if name.strip_prefix("margin-") == Some(side) {
-                    some!(lpa: margin[i]);
+                    return some!(lpa: margin[i]);
                 } else if name.strip_prefix("padding-") == Some(side) {
                     dst.padding[i] = op.lp(&a.padding[i], &b.padding[i]);
+                    return true;
                 }
             }
             if let Some(i) = corner(name) {
                 dst.border_radius[i] = op.lp(&a.border_radius[i], &b.border_radius[i]);
+                return true;
             }
+            false
         }
     }
+}
+
+/// Whether a transition of property `name` from its value in `a` to that in `b` isn't "discrete"
+/// (CSS Transitions §3: "can be interpolated"). `display` only counts as shown or not when it is
+/// allowed to at all.
+pub fn interpolates(name: &str, a: &ComputedStyle, b: &ComputedStyle) -> bool {
+    name != "display" && !name.starts_with("--") && combine(name, &mut a.clone(), a, b, Op::Mix(0.5))
+}
+
+/// `style` with nothing around it but the environment.
+fn alone<T>(env: &StyleEnv, f: impl FnOnce(&Ctx) -> T) -> T {
+    let parent = ComputedStyle::initial();
+    f(&Ctx {
+        parent: &parent,
+        root_font_size: parent.font_size,
+        viewport: env.viewport,
+        prefers_dark: env.prefers_dark,
+        quirks: false,
+    })
+}
+
+/// `style` with what `effects` do to it, whose keyframes have computed values.
+pub fn with_effects(style: &ComputedStyle, effects: &[ActiveEffect], env: &StyleEnv) -> ComputedStyle {
+    let mut s = style.clone();
+    alone(env, |ctx| {
+        for stage in [Stage::Custom, Stage::Early, Stage::Rest] {
+            apply(&mut s, effects, stage, &|_, _| true, ctx);
+        }
+    });
+    s.settle_colors();
+    s
+}
+
+/// `style` with a declaration applied.
+pub fn with_declaration(style: &ComputedStyle, d: &Declaration, env: &StyleEnv) -> ComputedStyle {
+    let mut s = style.clone();
+    if d.name.starts_with("--") {
+        set_custom(&mut s, &d.name, d);
+    } else {
+        alone(env, |ctx| apply_decl(&mut s, d, ctx));
+        s.settle_colors();
+    }
+    s
+}
+
+/// The properties that can have transitions, with their values as CSS: the longhands that
+/// computed styles hold, and custom properties.
+pub fn transition_values(s: &ComputedStyle) -> Vec<(String, String)> {
+    let mut v = css_values(s, None);
+    // (Shorthands, and what isn't animatable.)
+    v.retain(|(n, _)| {
+        !matches!(n.as_str(), "overflow" | "background-position" | "direction")
+            && bb_css::motion::property(n).is_none()
+    });
+    let transform = if !s.transformed {
+        "none".to_string()
+    } else if s.transform_css.is_empty() {
+        format!("translate({}, {})", lp(&s.translate.0), lp(&s.translate.1))
+    } else {
+        s.transform_css.to_string()
+    };
+    v.push(("transform".to_string(), transform));
+    v
 }
 
 /// The corner that `border-…-radius` property `name` is of.

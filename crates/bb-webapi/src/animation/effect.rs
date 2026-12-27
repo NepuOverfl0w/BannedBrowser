@@ -24,7 +24,7 @@ const ANIMATION: usize = 1;
 
 /// The state of a KeyframeEffect.
 #[derive(Clone, Default)]
-struct Effect {
+pub(super) struct Effect {
     timing: Timing,
     frames: Vec<Frame>,
     /// The frames for the cascade.
@@ -33,7 +33,49 @@ struct Effect {
     /// The iteration composite operation is "accumulate".
     accumulate: bool,
     /// The target's pseudo-element, by its name without colons.
-    pseudo: Option<String>,
+    pub pseudo: Option<String>,
+    /// The frames are those of a style sheet: what scripts see are their computed values.
+    styled: bool,
+}
+
+impl Effect {
+    /// The effect of a CSS animation or transition.
+    pub fn css(frames: Vec<Frame>, timing: Timing, composite: Composite) -> Effect {
+        let computed = Rc::new(keyframes::computed(&frames, composite));
+        Effect { timing, frames, computed, composite, styled: true, ..Effect::default() }
+    }
+}
+
+/// Bring the effect of a CSS animation up to date with its style.
+pub(super) fn restyle(
+    vm: &mut Vm,
+    h: &Host,
+    o: ObjRef,
+    timing: Timing,
+    frames: Option<Vec<Frame>>,
+    composite: Option<Composite>,
+) -> JsResult<()> {
+    let new_frames = with(vm, o, |e| {
+        let new = frames.is_some() || composite.is_some_and(|c| c != e.composite);
+        e.timing = timing;
+        e.composite = composite.unwrap_or(e.composite);
+        if let Some(f) = frames {
+            e.frames = f;
+        }
+        new
+    });
+    if new_frames {
+        changed(vm, h, o)
+    } else {
+        timing_changed(vm, h, o)
+    }
+}
+
+/// A script sets something of effect `o` that the style of its element would.
+fn overrides(vm: &mut Vm, o: ObjRef, what: &[&'static str]) {
+    if let Some(a) = animation_of(vm, o) {
+        super::css::overrides(vm, a, what);
+    }
 }
 
 fn with<T>(vm: &mut Vm, o: ObjRef, f: impl FnOnce(&mut Effect) -> T) -> T {
@@ -57,6 +99,10 @@ pub(super) fn animation_of(vm: &Vm, o: ObjRef) -> Option<ObjRef> {
 }
 
 pub(super) fn set_animation(vm: &mut Vm, o: ObjRef, animation: Option<ObjRef>) {
+    if animation.is_none() {
+        // (Without its CSS animation it has its keyframes as they are, from then on.)
+        with(vm, o, |e| e.styled = false);
+    }
     set_slot(vm, o, ANIMATION, object_or_null(animation));
 }
 
@@ -68,7 +114,12 @@ pub(super) fn target(vm: &Vm, o: ObjRef) -> Option<(NodeRef, Option<String>)> {
 /// Its "target properties".
 pub(super) fn properties(vm: &Vm, o: ObjRef) -> Vec<String> {
     let mut names: Vec<String> = get(vm, o)
-        .map(|e| e.computed.iter().flat_map(|k| k.values.iter().map(|(n, _)| n.clone())).collect())
+        .map(|e| {
+            e.computed
+                .iter()
+                .flat_map(|k| k.values.iter().map(|(n, _)| n).chain(&k.neutral).cloned())
+                .collect()
+        })
         .unwrap_or_default();
     names.sort();
     names.dedup();
@@ -76,14 +127,20 @@ pub(super) fn properties(vm: &Vm, o: ObjRef) -> Vec<String> {
 }
 
 /// What the effect does at moment `m`, for the cascade.
-pub(super) fn active(vm: &Vm, o: ObjRef, m: Moment) -> Option<ActiveEffect> {
+pub(super) fn active(vm: &Vm, o: ObjRef, m: Moment, transition: bool) -> Option<ActiveEffect> {
     let e = get(vm, o)?;
     let progress = m.progress?;
     if e.computed.is_empty() {
         return None;
     }
     let accumulations = m.iteration.filter(|i| e.accumulate && i.is_finite()).unwrap_or(0.0);
-    Some(ActiveEffect { keyframes: e.computed.clone(), progress, before: m.before, accumulations })
+    Some(ActiveEffect {
+        keyframes: e.computed.clone(),
+        progress,
+        before: m.before,
+        accumulations,
+        transition,
+    })
 }
 
 /// The effect has changed: its animation goes by it.
@@ -242,7 +299,7 @@ pub(super) fn new_effect(
     Ok((new_object(vm, h, target.clone(), e, proto), more))
 }
 
-fn new_object(vm: &mut Vm, h: &Host, target: Value, e: Effect, proto: Option<ObjRef>) -> ObjRef {
+pub(super) fn new_object(vm: &mut Vm, h: &Host, target: Value, e: Effect, proto: Option<ObjRef>) -> ObjRef {
     let proto = proto.unwrap_or_else(|| h.proto(C::KeyframeEffect));
     let o = vm.new_host_object(Some(proto), C::KeyframeEffect as u32, 0, false);
     if let Some(ho) = vm.host_obj_mut(o) {
@@ -275,7 +332,11 @@ pub fn effect_ctor(vm: &mut Vm, c: NativeCall) -> R {
 fn this_effect(vm: &mut Vm, c: &NativeCall, i: C) -> JsResult<(Rc<Host>, ObjRef)> {
     this_of(vm, &c.this, i)?;
     let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
-    Ok((host(vm)?, o))
+    let h = host(vm)?;
+    if let Some(a) = animation_of(vm, o) {
+        super::follow_style(vm, &h, a);
+    }
+    Ok((h, o))
 }
 
 /// An EffectTiming dictionary; `computed` has "auto" replaced.
@@ -335,6 +396,13 @@ pub fn setup_effect(vm: &mut Vm, proto: ObjRef) {
         let mut t = timing(vm, o);
         let easing = read_timing(vm, &c.arg(0), &mut t)?;
         check_timing(vm, &mut t, easing)?;
+        let mut set: Vec<&'static str> = Vec::new();
+        for name in ["delay", "direction", "duration", "fill", "iterations"] {
+            if !dict_get(vm, &c.arg(0), name)?.is_undefined() {
+                set.push(name);
+            }
+        }
+        overrides(vm, o, &set);
         with(vm, o, |e| e.timing = t);
         timing_changed(vm, &h, o).map(|_| Value::Undefined)
     });
@@ -389,6 +457,7 @@ pub fn setup_keyframe_effect(vm: &mut Vm, proto: ObjRef) {
                 "accumulate" => Composite::Accumulate,
                 _ => return Ok(Value::Undefined),
             };
+            overrides(vm, o, &["composite"]);
             with(vm, o, |e| e.composite = to);
             changed(vm, &h, o).map(|_| Value::Undefined)
         }),
@@ -413,14 +482,24 @@ pub fn setup_keyframe_effect(vm: &mut Vm, proto: ObjRef) {
         }),
     );
     op(vm, proto, "getKeyframes", 0, |vm, c| {
-        let (_, o) = this_effect(vm, &c, C::KeyframeEffect)?;
-        let frames = with(vm, o, |e| e.frames.clone());
-        keyframes::to_objects(vm, &frames)
+        let (h, o) = this_effect(vm, &c, C::KeyframeEffect)?;
+        let (frames, styled) = with(vm, o, |e| (e.frames.clone(), e.styled));
+        let target = target(vm, o).filter(|_| styled);
+        if let Some((n, _)) = &target {
+            super::flush_document(vm, &h, n.doc);
+        }
+        let window = target.as_ref().and_then(|(n, _)| crate::frames::doc_window(&h, n.doc));
+        let h = window.unwrap_or(h);
+        keyframes::to_objects(vm, &frames, &|property, d| {
+            let (n, pseudo) = target.as_ref()?;
+            super::css::keyframe_value(&h, *n, pseudo.as_deref(), property, d)
+        })
     });
     op(vm, proto, "setKeyframes", 1, |vm, c| {
         let (h, o) = this_effect(vm, &c, C::KeyframeEffect)?;
         let frames = keyframes::process(vm, &c.arg(0))?;
-        with(vm, o, |e| e.frames = frames);
+        overrides(vm, o, &["keyframes"]);
+        with(vm, o, |e| (e.frames, e.styled) = (frames, false));
         changed(vm, &h, o).map(|_| Value::Undefined)
     });
 }

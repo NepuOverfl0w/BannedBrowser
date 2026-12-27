@@ -22,11 +22,17 @@ fn frame(offset: f64, css: &str, composite: Composite) -> Keyframe {
             l => values.extend(l.iter().map(|n| (n.to_string(), d.clone()))),
         }
     }
-    Keyframe { offset, easing: Easing::Linear, composite, values }
+    Keyframe { offset, easing: Easing::Linear, composite, values, neutral: Vec::new() }
 }
 
 fn effect(progress: f64, frames: Vec<Keyframe>) -> ActiveEffect {
-    ActiveEffect { keyframes: Rc::new(frames), progress, before: false, accumulations: 0.0 }
+    ActiveEffect {
+        keyframes: Rc::new(frames),
+        progress,
+        before: false,
+        accumulations: 0.0,
+        transition: false,
+    }
 }
 
 /// An effect between two keyframes.
@@ -131,4 +137,118 @@ fn children_inherit_animated_values() {
     doc.set_effect_stack(&(a, None), vec![between(0.5, "color: #000", "color: #640000")]);
     let b = doc.get_element_by_id("b").expect("the child");
     assert_eq!(computed(&doc, b, "", "color"), "rgb(50, 0, 0)");
+}
+
+fn stylist(css: &str) -> bb_style::Stylist {
+    let mut sheets = bb_style::ua_sheets(false);
+    sheets.push(bb_style::Sheet {
+        origin: bb_style::Origin::Author,
+        stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
+        media: Default::default(),
+        scope: None,
+    });
+    bb_style::Stylist::new(&sheets, Default::default())
+}
+
+/// A frame only computes the styles of what is animated, and that gives the same ones.
+#[test]
+fn frames_compute_the_same_styles() {
+    let css = "#a { border: 2px solid; color: rgb(1, 2, 3); display: inline; overflow-x: clip }
+               p { width: 2em; color: green !important; opacity: .1 } #a > p { height: inherit }";
+    let env = StyleEnv::default();
+    let stylist = stylist(css);
+    for (from, to) in [
+        ("opacity: 0", "opacity: 1"),
+        ("height: 0", "height: 5em"),
+        ("color: red", "color: blue"),
+        ("font-size: 10px", "font-size: 20px"),
+        ("border-style: none; border-width: 0", "border-style: none; border-width: 8px"),
+        ("position: absolute", "position: absolute"),
+        ("float: left; overflow-y: auto", "float: left; overflow-y: auto"),
+        ("display: none", "display: none"),
+        ("--x: 1px; left: var(--x)", "--x: 1px; left: 5px"),
+    ] {
+        for on in ["a", "b"] {
+            let (mut doc, _) = page();
+            let n = doc.get_element_by_id(on).unwrap();
+            doc.set_effect_stack(&(n, None), vec![between(0.25, from, to)]);
+            let all = stylist.compute(&doc, &env);
+            let over = stylist.compute_over(&doc, &env, &stylist.compute_base(&doc, &env));
+            for e in ["a", "b"].map(|e| doc.get_element_by_id(e).unwrap()) {
+                assert_eq!(all.get(e), over.get(e), "{from} on {on}");
+            }
+        }
+    }
+}
+
+#[test]
+fn borders_and_backgrounds_follow_an_animated_color() {
+    let stack = || vec![between(0.5, "color: rgb(0, 0, 0)", "color: rgb(100, 200, 50)")];
+    for (css, property, value) in [
+        ("#a { border: 1px solid }", "border-left-color", "rgb(50, 100, 25)"),
+        ("#a { border-style: solid }", "border-left-color", "rgb(50, 100, 25)"),
+        ("#a { background: currentcolor }", "background-color", "rgb(50, 100, 25)"),
+        ("#a { border-color: red currentcolor }", "border-top-color", "rgb(255, 0, 0)"),
+        ("#a { border-color: red currentcolor }", "border-right-color", "rgb(50, 100, 25)"),
+    ] {
+        assert_eq!(get(css, stack(), property), value, "{css}");
+    }
+}
+
+#[test]
+fn custom_properties_take_css_wide_keywords() {
+    let doc = bb_html::parse_document(
+        "<!DOCTYPE html><div style='--w: 5px; --v: 6px'><p id=b style='--w: initial; --v: unset; \
+         width: var(--w, 7px); height: var(--v, 8px)'></p></div>",
+    );
+    let b = doc.get_element_by_id("b").unwrap();
+    assert_eq!(computed(&doc, b, "", "width"), "7px");
+    assert_eq!(computed(&doc, b, "", "height"), "6px");
+}
+
+/// Rules that need something above an element are found by what is above it.
+#[test]
+fn rules_match_by_what_is_above() {
+    for (html, css, matches) in [
+        ("<div class=x><div><p id=b></div></div>", ".x p", true),
+        ("<div class=x><div><p id=b></div></div>", ".x > p", false),
+        ("<div id=x><p id=b></div>", "#x p", true),
+        ("<div class=y><p id=b></div>", ".x p", false),
+        ("<div class=x></div><p id=b>", ".x p", false),
+        ("<div class=x></div><p id=b>", ".x + p", true),
+        ("<div class=y><div class=x></div><p id=b></div>", ".y .x ~ p", true),
+        ("<div class=z><div class=x></div><p id=b></div>", ".y .x ~ p", false),
+        ("<div class=x><p id=b></div>", ":is(.x, .q) p", true),
+        ("<div class=x><p id=b></div>", ":not(.q) > p", true),
+    ] {
+        let doc = bb_html::parse_document(&format!("<!DOCTYPE html>{html}"));
+        let b = doc.get_element_by_id("b").unwrap();
+        let color = computed(&doc, b, &format!("{css} {{ color: rgb(1, 2, 3) }}"), "color");
+        assert_eq!(color == "rgb(1, 2, 3)", matches, "{css}");
+    }
+    // Quirks mode: names match in any case.
+    let doc = bb_html::parse_document("<div class=X><p id=b></div>");
+    let b = doc.get_element_by_id("b").unwrap();
+    assert_eq!(computed(&doc, b, ".x p { color: rgb(1, 2, 3) }", "color"), "rgb(1, 2, 3)");
+}
+
+#[test]
+fn starting_styles_and_keyframes_are_found() {
+    let (doc, a) = page();
+    let env = StyleEnv::default();
+    let stylist = stylist(
+        "@keyframes k { to { left: 1px } } @keyframes k { to { left: 2px } }
+         #a { opacity: 1 } @starting-style { #a { opacity: 0 } }",
+    );
+    let frames = stylist.keyframes(&doc, None, "k").expect("the last rule wins");
+    assert_eq!(frames.frames[0].declarations, bb_css::parse_declaration_list("left: 2px"));
+    assert!(stylist.keyframes(&doc, None, "K").is_none());
+    let styles = stylist.compute(&doc, &env);
+    let opacity = |s: &bb_style::ComputedStyle| css_values(s, None).into_iter().find(|(k, _)| k == "opacity");
+    assert_eq!(opacity(styles.get(a).unwrap()).unwrap().1, "1");
+    let parent = styles.get(doc.body().unwrap()).unwrap();
+    let start = stylist.starting_style(&doc, a, None, parent, 16.0, &env).expect("a rule for it");
+    assert_eq!(opacity(&start).unwrap().1, "0");
+    let b = doc.get_element_by_id("b").unwrap();
+    assert!(stylist.starting_style(&doc, b, None, &start, 16.0, &env).is_none());
 }

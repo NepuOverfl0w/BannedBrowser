@@ -292,8 +292,9 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::TrackEvent => vec![("track", 'n', Value::Null)],
         // CSS Animations §4.1.1 AnimationEventInit.
         C::AnimationEvent => vec![
+            ("animation", 'n', Value::Null),
             ("animationName", 's', js("")),
-            ("elapsedTime", 'd', Value::Number(0.0)),
+            ("elapsedTime", 'D', Value::Number(0.0)),
             ("pseudoElement", 's', js("")),
         ],
         // Web Animations §6.9 AnimationPlaybackEventInit.
@@ -304,8 +305,9 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::MediaQueryListEvent => vec![("media", 's', js("")), ("matches", 'b', Value::Bool(false))],
         // CSS Transitions §6.1.1 TransitionEventInit.
         C::TransitionEvent => vec![
+            ("animation", 'n', Value::Null),
             ("propertyName", 's', js("")),
-            ("elapsedTime", 'd', Value::Number(0.0)),
+            ("elapsedTime", 'D', Value::Number(0.0)),
             ("pseudoElement", 's', js("")),
         ],
         // HTML §7.2.6.10.1 NavigateEventInit.
@@ -1937,6 +1939,7 @@ pub(crate) const HANDLERS: &[&str] = &[
     "ongotpointercapture",
     "onlostpointercapture",
     "onanimationstart",
+    "onanimationcancel",
     "onanimationend",
     "onanimationiteration",
     "ontransitionend",
@@ -2320,6 +2323,14 @@ pub fn trusted_event(vm: &mut Vm, h: &Host, class: C, ty: &str, bubbles: bool, c
     e
 }
 
+/// Whether event `ty` of real input is a click on a disabled form control of window `h`'s
+/// document, which isn't dispatched (HTML §4.10.19.5).
+pub fn click_is_lost(h: &Host, ty: &str, target: Option<bb_dom::NodeId>) -> bool {
+    let docs = h.docs.borrow();
+    let doc = docs.get(h.main() as usize);
+    ty == "click" && doc.zip(target).is_some_and(|(d, n)| crate::forms::is_disabled_control(d, n))
+}
+
 /// `__bbTestDriver(target, type, init)` (only when `Embedder::test_driver`): dispatch a
 /// trusted event of the interface its type belongs to (UI Events, Pointer Events) at an
 /// element, a document or a window, as real input would, with `init`'s fields; user
@@ -2405,6 +2416,9 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     }
     let target_node = node_of(vm, &target).filter(|n| n.doc == h.main()).map(|n| n.id);
     crate::popover::pointer_event(vm, &h, &ty, target_node, e)?;
+    if click_is_lost(&h, &ty, target_node) {
+        return Ok(Value::Bool(false));
+    }
     h.driver_click.set(ty == "click");
     let r = dispatch(vm, &h, e, target);
     h.driver_click.set(false);

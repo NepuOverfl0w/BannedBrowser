@@ -43,7 +43,7 @@ const KEYWORDS: [(&str, [f64; 4]); 4] = [
 ];
 
 /// A `<number>`, plain or from a math function.
-fn number(cvs: &[&Cv]) -> Option<f64> {
+pub fn number(cvs: &[&Cv]) -> Option<f64> {
     match cvs {
         // (Token values are single precision: 0.42 is meant to be 0.42.)
         [Cv::Token(Token::Number { value, .. })] => value.to_string().parse().ok(),
@@ -65,6 +65,11 @@ impl Easing {
         let cvs = parse_component_values(css);
         let items: Vec<&Cv> = cvs.iter().filter(|c| !c.is_ws()).collect();
         let [one] = items.as_slice() else { return None };
+        Easing::from_cv(one)
+    }
+
+    /// The `<easing-function>` that a component value is.
+    pub fn from_cv(one: &Cv) -> Option<Easing> {
         if let Some(word) = one.ident() {
             let word = word.to_ascii_lowercase();
             if let Some((keyword, [x1, y1, x2, y2])) = KEYWORDS.iter().find(|(k, _)| *k == word) {

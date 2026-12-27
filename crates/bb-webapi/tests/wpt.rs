@@ -91,6 +91,8 @@ const DIRS: &[&str] = &[
     "html/editing/editing-0",
     "close-watcher",
     "web-animations",
+    "css/css-animations",
+    "css/css-transitions",
     "css/cssom-view",
     "webstorage",
     "subresource-integrity",
@@ -131,6 +133,11 @@ add_completion_callback(function (tests, status) {
 });
 "#;
 
+/// Styles, with the document (its address, generation and node count) they are of.
+type CachedStyles = ((usize, u64, usize), Rc<bb_style::StyleMap>, Rc<bb_style::Stylist>);
+/// The same with the viewport and the sheets that came, and the sheets' signature.
+type CachedStylist = ((usize, u64, usize, (f64, f64), u64), String, Rc<bb_style::Stylist>);
+
 /// The clock: real time since the test started, plus the virtual time skipped while idle.
 struct TestEmbedder {
     clock: Rc<Cell<f64>>,
@@ -147,7 +154,9 @@ struct TestEmbedder {
     fetch_rx: RefCell<std::sync::mpsc::Receiver<FixtureCompletion>>,
     /// The last document styled for getComputedStyle: (document address, generation, node
     /// count, its sheets' markup) and its styles.
-    styles: RefCell<Option<((usize, u64, usize, String), bb_style::StyleMap, bb_style::Stylist)>>,
+    styles: RefCell<Option<CachedStyles>>,
+    base: RefCell<Option<CachedStyles>>,
+    stylist: RefCell<Option<CachedStylist>>,
     /// The style sheets the page fetches: their request ids, and by URL their responses once
     /// they have come (None until then, and if they failed).
     sheet_ids: RefCell<HashMap<u64, String>>,
@@ -227,6 +236,8 @@ impl TestEmbedder {
             fetch_tx,
             fetch_rx: RefCell::new(fetch_rx),
             styles: RefCell::new(None),
+            base: RefCell::new(None),
+            stylist: RefCell::new(None),
             sheet_ids: Default::default(),
             sheets: Default::default(),
             sheets_come: Cell::new(0),
@@ -347,14 +358,8 @@ impl TestEmbedder {
 }
 
 impl TestEmbedder {
-    /// Run `f` with the document's styles (from bb-style's cascade over the UA sheets and the
-    /// document's own, cached while the document and its sheets don't change) and the
-    /// Stylist that computed them.
-    fn with_styles<R: Default>(
-        &self,
-        doc: &bb_dom::Document,
-        f: impl FnOnce(&bb_style::StyleMap, &bb_style::Stylist) -> R,
-    ) -> R {
+    /// What the document's sheets are and hang on.
+    fn sheets_signature(&self, doc: &bb_dom::Document) -> String {
         let signature: String = doc
             .shadow_including_descendants(bb_dom::Document::ROOT)
             .into_iter()
@@ -364,32 +369,90 @@ impl TestEmbedder {
                 format!(
                     "{}\u{1}{:?}{}\u{1}{:?}{}\u{1}",
                     doc.text_content(n),
-                    doc.attr(n, "href"),
+                    // (Which media it is for, and which tree.)
+                    (["href", "media", "type"].map(|a| doc.attr(n, a)), doc.tree_root(n)),
                     doc.is_stylesheet_link(n),
                     doc.sheet_override(n),
                     doc.sheet_disabled(n)
                 )
             })
             .collect();
-        let signature = format!("{}\u{1}{}\u{1}{signature}", doc.adopted_generation, self.sheets_come.get());
         let (w, h) = self.viewport();
-        let signature = format!("{w}x{h}\u{1}{signature}");
-        let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len(), signature);
-        let mut cache = self.styles.borrow_mut();
-        if cache.as_ref().is_none_or(|(k, _, _)| *k != key) {
-            let media = self.media();
-            let (w, h) = (media.width, media.height);
+        format!("{w}x{h}\u{1}{}\u{1}{}\u{1}{signature}", doc.adopted_generation, self.sheets_come.get())
+    }
+
+    /// The document's sheets, prepared for matching (cached while they stay the same).
+    fn stylist(&self, doc: &bb_dom::Document) -> Rc<bb_style::Stylist> {
+        let state = (
+            doc as *const bb_dom::Document as usize,
+            doc.own_generation(),
+            doc.len(),
+            self.viewport(),
+            self.sheets_come.get(),
+        );
+        let mut cache = self.stylist.borrow_mut();
+        if let Some((_, _, stylist)) = cache.as_ref().filter(|c| c.0 == state) {
+            return stylist.clone();
+        }
+        let signature = self.sheets_signature(doc);
+        let known = cache.take().filter(|(s, sig, _)| s.0 == state.0 && *sig == signature);
+        let stylist = known.map(|k| k.2).unwrap_or_else(|| {
             let mut sheets = bb_style::ua_sheets(doc.quirks_mode == bb_dom::QuirksMode::Quirks);
             sheets.push(bb_style::ua_scripting_sheet());
             sheets.extend(self.author_sheets(doc));
-            let env = bb_style::StyleEnv { viewport: (w, h), ..Default::default() };
-            let stylist = bb_style::Stylist::new(&sheets, media);
-            let styles = stylist.compute(doc, &env);
-            *cache = Some((key, styles, stylist));
-            *self.layout.borrow_mut() = None;
+            Rc::new(bb_style::Stylist::new(&sheets, self.media()))
+        });
+        *cache = Some((state, signature, stylist.clone()));
+        stylist
+    }
+
+    fn style_env(&self) -> bb_style::StyleEnv {
+        let media = self.media();
+        bb_style::StyleEnv { viewport: (media.width, media.height), ..Default::default() }
+    }
+
+    /// The document's styles without what animations do.
+    fn base_of(&self, doc: &bb_dom::Document) -> Rc<bb_style::StyleMap> {
+        let stylist = self.stylist(doc);
+        let key = (doc as *const bb_dom::Document as usize, doc.own_generation(), doc.len());
+        let mut cache = self.base.borrow_mut();
+        if let Some((_, styles, _)) = cache.as_ref().filter(|(k, _, s)| *k == key && Rc::ptr_eq(s, &stylist))
+        {
+            return styles.clone();
         }
-        let Some((_, styles, stylist)) = cache.as_ref() else { return R::default() };
-        f(styles, stylist)
+        let styles = Rc::new(stylist.compute_base(doc, &self.style_env()));
+        *cache = Some((key, styles.clone(), stylist));
+        styles
+    }
+
+    /// The document's styles, from bb-style's cascade over the UA sheets and the document's own
+    /// (cached while the document and its sheets don't change), and the Stylist that computed
+    /// them.
+    fn styles_of(&self, doc: &bb_dom::Document) -> (Rc<bb_style::StyleMap>, Rc<bb_style::Stylist>) {
+        let stylist = self.stylist(doc);
+        let key = (doc as *const bb_dom::Document as usize, doc.generation, doc.len());
+        let mut cache = self.styles.borrow_mut();
+        if let Some((_, styles, s)) = cache.as_ref().filter(|(k, _, s)| *k == key && Rc::ptr_eq(s, &stylist))
+        {
+            return (styles.clone(), s.clone());
+        }
+        let mut styles = self.base_of(doc);
+        if doc.has_effects() {
+            styles = Rc::new(stylist.compute_over(doc, &self.style_env(), &styles));
+        }
+        *cache = Some((key, styles.clone(), stylist.clone()));
+        *self.layout.borrow_mut() = None;
+        (styles, stylist)
+    }
+
+    /// Run `f` with the document's styles.
+    fn with_styles<R: Default>(
+        &self,
+        doc: &bb_dom::Document,
+        f: impl FnOnce(&bb_style::StyleMap, &bb_style::Stylist) -> R,
+    ) -> R {
+        let (styles, stylist) = self.styles_of(doc);
+        f(&styles, &stylist)
     }
 
     /// Run `f` with the document's boxes, laid out as bb-engine does.
@@ -599,6 +662,12 @@ impl Embedder for TestEmbedder {
         }
         done
     }
+    fn style_source(&self, doc: &bb_dom::Document) -> Option<bb_webapi::StyleSource> {
+        Some(bb_webapi::StyleSource { stylist: self.stylist(doc), env: self.style_env() })
+    }
+    fn base_styles(&self, doc: &bb_dom::Document) -> Option<Rc<bb_style::StyleMap>> {
+        Some(self.base_of(doc))
+    }
     /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), with the
     /// used sizes that layout gives, as bb-engine answers it.
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
@@ -655,10 +724,8 @@ impl Embedder for TestEmbedder {
     ) -> Option<Vec<(String, String)>> {
         let pe = pseudo_element(pseudo)?;
         Some(self.with_styles(doc, |styles, stylist| {
-            let media = self.media();
-            let env = bb_style::StyleEnv { viewport: (media.width, media.height), ..Default::default() };
             stylist
-                .pseudo_style(doc, styles, node, pe, &env)
+                .pseudo_style(doc, styles, node, pe, &self.style_env())
                 .map(|st| bb_style::computed::css_values(&st, None))
                 .unwrap_or_default()
         }))
@@ -1401,7 +1468,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         {
             // A browser keeps rendering while it waits: animation frames come every 16 ms
             // of the page's clock (which runs in real time here too).
-            if w.has_animation_frames() && emb.now_ms() - last_frame >= 16.0 {
+            if (w.has_animation_frames() || w.has_new_styles()) && emb.now_ms() - last_frame >= 16.0 {
                 last_frame = emb.now_ms();
                 w.run_animation_frames();
                 continue;
@@ -1431,7 +1498,7 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
         }
         busy_rounds = 0;
         // Animation frames come every 16 ms (unless a timer is due sooner).
-        if w.has_animation_frames() {
+        if w.has_animation_frames() || w.has_new_styles() {
             let now = emb.now_ms();
             let step = w.next_timer_due().map_or(16.0, |t| (t - now).clamp(0.0, 16.0));
             clock.set(clock.get() + step);

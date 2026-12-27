@@ -432,7 +432,7 @@ pub fn serialize_tokens(tokens: &[Token]) -> String {
     let mut s = String::new();
     for t in tokens {
         match t {
-            Token::Ident(i) => s.push_str(i),
+            Token::Ident(i) => s.push_str(&crate::cssom::serialize_ident(i)),
             Token::Function(f) => {
                 s.push_str(f);
                 s.push('(');

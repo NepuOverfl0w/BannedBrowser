@@ -89,6 +89,42 @@ fn click_listeners_run_and_can_cancel() {
     assert!(!p.script_click(cx, cy), "the second click is canceled");
 }
 
+/// HTML §4.10.19.5: a disabled control gets no clicks, though it is where the pointer is.
+#[test]
+fn disabled_controls_get_no_clicks() {
+    let mut p = page(
+        "<!doctype html><button id=b disabled onclick='c.textContent += this.id' \
+         style='display:block;height:40px'>b</button><p id=c></p>",
+    );
+    let [x, y, w, h] = rect(&p, "b");
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    p.script_click(cx, cy);
+    assert_eq!(text(&p, "c"), "");
+    p.with_window(|w| {
+        w.run_script("b.disabled = false");
+    });
+    assert!(p.script_click(cx, cy));
+    assert_eq!(text(&p, "c"), "b");
+}
+
+/// The same sheets with other media, or in another tree, style the page anew.
+#[test]
+fn sheets_are_followed_when_their_media_or_tree_changes() {
+    let mut p = page(
+        "<!doctype html><style id=s media=print>div { height: 50px }</style>\
+         <div id=box style='width:9px'></div><p id=host></p><script>const height = () => box.offsetHeight;\
+         const seen = [height()]; s.media = 'screen'; seen.push(height()); s.media = 'print';\
+         seen.push(height()); s.removeAttribute('media'); seen.push(height());\
+         host.attachShadow({mode: 'open'}).append(s); seen.push(height()); document.title = seen;</script>",
+    );
+    p.run_scripts();
+    assert_eq!(p.doc.title(), "0,50,0,50,0");
+    p.with_window(|w| {
+        w.run_script("document.head.append(host.shadowRoot.firstChild)");
+    });
+    assert_eq!(rect(&p, "box")[3], 50.0);
+}
+
 #[test]
 fn a_click_fires_pointer_events_before_the_mouse_events() {
     let mut p = page(

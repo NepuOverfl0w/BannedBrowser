@@ -67,3 +67,111 @@ fn a_page_plays_an_animation_to_its_end() {
     assert_eq!(p.script_wakeup(), None);
     assert_eq!(at(&p, 250, 50), [255, 0, 0]);
 }
+
+/// Run the page's frames until `done`, which must come soon.
+fn run_until(p: &mut Page, what: &str, mut done: impl FnMut(&Page) -> bool) {
+    let start = Instant::now();
+    while !done(p) {
+        assert!(start.elapsed() < Duration::from_secs(20), "never: {what}");
+        std::thread::sleep(p.script_wakeup().unwrap_or_else(|| panic!("no frames: {what}")));
+        p.run_scripts();
+    }
+}
+
+/// Where the box is on the page's middle row.
+fn left(p: &Page) -> Option<usize> {
+    let c = p.render(0.0, 1.0, 400, 300);
+    let row = &c.pixels[50 * c.w as usize * 4..];
+    (0..400).position(|x| row[x * 4..x * 4 + 3] == [255, 0, 0])
+}
+
+/// Nothing keeps the page awake once what is under way is done.
+fn rests(p: &mut Page) -> bool {
+    (0..5).any(|_| {
+        p.run_scripts();
+        p.script_wakeup().is_none()
+    })
+}
+
+fn script(p: &mut Page, src: &str) {
+    p.with_window(|w| {
+        w.run_script(src);
+    });
+}
+
+const LOG: &str =
+    "for (const e of ['animationstart', 'animationiteration', 'animationend', 'transitionrun', \
+     'transitionstart', 'transitionend', 'transitioncancel']) d.addEventListener(e, v => { \
+     out.textContent += e + ':' + (v.animationName || v.propertyName) + ' ' });";
+
+#[test]
+fn a_css_animation_plays_and_ends() {
+    let mut p = page(&format!(
+        "{BOX}<style>@keyframes slide {{ from {{ left: 0 }} to {{ left: 200px }} }}
+         #d {{ animation: slide 200ms linear 2 forwards }}</style><script>{LOG}</script>"
+    ));
+    let mut seen = Vec::new();
+    run_until(&mut p, "the animation's end", |p| {
+        seen.extend(left(p));
+        text(p, "out").contains("animationend")
+    });
+    assert_eq!(text(&p, "out"), "animationstart:slide animationiteration:slide animationend:slide ");
+    assert!(seen.iter().any(|x| (1..200).contains(x)), "{seen:?}");
+    assert_eq!((at(&p, 150, 50), at(&p, 250, 50)), ([255, 255, 255], [255, 0, 0]));
+    // It asks for no more frames, and goes with its rule.
+    assert!(rests(&mut p));
+    script(&mut p, "d.style.animation = 'none'");
+    assert_eq!(at(&p, 50, 50), [255, 0, 0]);
+}
+
+#[test]
+fn a_transition_goes_to_the_new_style() {
+    let mut p = page(&format!(
+        "{BOX}<style>#d {{ left: 0; transition: left 100ms linear }} #d.on {{ left: 200px }}</style><script>{LOG}</script>"
+    ));
+    assert!(rests(&mut p));
+    script(&mut p, "d.className = 'on'");
+    let mut seen = Vec::new();
+    run_until(&mut p, "the transition's end", |p| {
+        seen.extend(left(p));
+        text(p, "out").contains("transitionend")
+    });
+    assert_eq!(text(&p, "out"), "transitionrun:left transitionstart:left transitionend:left ");
+    assert!(seen.is_sorted() && seen.iter().any(|x| (1..200).contains(x)), "{seen:?}");
+    assert_eq!(at(&p, 250, 50), [255, 0, 0]);
+    assert!(rests(&mut p));
+}
+
+#[test]
+fn an_element_that_goes_ends_its_animations() {
+    let mut p = page(&format!(
+        "{BOX}<style>@keyframes pulse {{ to {{ opacity: 0 }} }} #d {{ animation: pulse 1s infinite }}</style>"
+    ));
+    p.run_scripts();
+    assert!(p.script_wakeup().is_some());
+    script(&mut p, "d.style.display = 'none'; out.textContent = document.getAnimations().length");
+    assert_eq!(text(&p, "out"), "0");
+    assert!(rests(&mut p));
+}
+
+/// A dialog can fade out: `display` changes when the transition ends.
+#[test]
+fn an_element_can_fade_in_and_out() {
+    let mut p = page(
+        "<!doctype html><style>body{margin:0} #d{position:absolute;width:100px;height:100px;background:rgb(255,0,0);\
+         transition: opacity 100s linear, display 100s allow-discrete} #d[hidden]{opacity:0;display:none}\
+         @starting-style{#d{opacity:0}}</style><div id=d hidden></div>\
+         <script>const seek = t => d.getAnimations().forEach(a => { a.pause(); a.currentTime = t })</script>",
+    );
+    assert_eq!(at(&p, 50, 50), [255, 255, 255]);
+    script(&mut p, "d.hidden = false; seek(50000)");
+    assert_eq!(at(&p, 50, 50), [255, 128, 128]);
+    script(&mut p, "d.getAnimations().forEach(a => a.finish())");
+    p.run_scripts();
+    assert_eq!(at(&p, 50, 50), [255, 0, 0]);
+    script(&mut p, "d.hidden = true; seek(50000)");
+    assert_eq!(at(&p, 50, 50), [255, 128, 128]);
+    script(&mut p, "d.getAnimations().forEach(a => a.finish())");
+    p.run_scripts();
+    assert_eq!(at(&p, 50, 50), [255, 255, 255]);
+}

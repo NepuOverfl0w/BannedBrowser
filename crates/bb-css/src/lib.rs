@@ -6,6 +6,7 @@ pub mod color;
 pub mod cssom;
 pub mod easing;
 pub mod media;
+pub mod motion;
 pub mod parser;
 pub mod selectors;
 pub mod shorthands;

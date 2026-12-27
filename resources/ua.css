@@ -10,7 +10,7 @@ input[type=hidden i] { display: none !important; }
 dialog:not([open]) { display: none; }
 /* Popovers (HTML §15, the popover rules): one that isn't showing isn't rendered; one that is
    sits in the middle of the viewport. */
-[popover]:not(:popover-open):not(dialog[open]) { display: none !important; }
+[popover]:not(:popover-open):not(dialog[open]) { display: none; }
 [popover] {
   position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto;
   border: solid; padding: 0.25em; overflow: auto; color: CanvasText; background-color: Canvas;

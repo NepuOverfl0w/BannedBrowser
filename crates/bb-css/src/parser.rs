@@ -1,6 +1,8 @@
 //! CSS Syntax Level 3 §5 parsing: component values, rules, declarations,
 //! and BannedBrowser's stylesheet object model.
 
+use std::rc::Rc;
+
 use crate::media::MediaQueryList;
 use crate::selectors::{parse_selector_list_ns, Namespaces, SelectorList};
 use crate::tokenizer::{Token, Tokenizer};
@@ -67,6 +69,24 @@ pub enum Rule {
     FontFace(Vec<Declaration>),
     /// `@layer` blocks are flattened (layer ordering: TODO(css-cascade-5 §6.4)).
     Layer(Vec<Rule>),
+    Keyframes(Rc<Keyframes>),
+    /// `@starting-style` (CSS Transitions 2 §3.3).
+    StartingStyle(Vec<Rule>),
+}
+
+/// An `@keyframes` rule (CSS Animations §3).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Keyframes {
+    pub name: String,
+    pub frames: Vec<KeyframeRule>,
+}
+
+/// A rule in `@keyframes`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyframeRule {
+    /// What it is for, from 0 to 1.
+    pub offsets: Vec<f64>,
+    pub declarations: Vec<Declaration>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -89,9 +109,10 @@ impl Stylesheet {
             r.iter()
                 .map(|r| match r {
                     Rule::Style(_) => 1,
-                    Rule::Media { rules, .. } | Rule::Supports { rules, .. } | Rule::Layer(rules) => {
-                        count(rules)
-                    }
+                    Rule::Media { rules, .. }
+                    | Rule::Supports { rules, .. }
+                    | Rule::Layer(rules)
+                    | Rule::StartingStyle(rules) => count(rules),
                     _ => 0,
                 })
                 .sum()
@@ -497,11 +518,37 @@ fn convert_rules(raw: Vec<RawRule>, depth: usize, ns: &Namespaces) -> Vec<Rule> 
                         out.push(Rule::FontFace(parse_declarations_from(&block)));
                     }
                 }
-                _ => {} // @charset, @namespace, @keyframes, @page…: ignored for now
+                "keyframes" | "-webkit-keyframes" => {
+                    if let (Some(name), Some(block)) = (crate::cssom::keyframes_name(&prelude), block) {
+                        let frame = |raw| match raw {
+                            RawRule::Qualified { prelude, block } => Some(KeyframeRule {
+                                offsets: crate::cssom::key_offsets(&prelude)?,
+                                declarations: crate::cssom::keyframe_declarations(&block),
+                            }),
+                            RawRule::At { .. } => None,
+                        };
+                        let frames = raw_block_rules(&block).into_iter().filter_map(frame).collect();
+                        out.push(Rule::Keyframes(Rc::new(Keyframes { name, frames })));
+                    }
+                }
+                "starting-style" => {
+                    if let Some(block) = block.filter(|_| prelude.iter().all(|c| c.is_ws())) {
+                        out.push(Rule::StartingStyle(nested_rules(&block, depth, ns)));
+                    }
+                }
+                _ => {} // @charset, @namespace, @page…: ignored for now
             },
         }
     }
     out
+}
+
+pub fn contains_var(value: &[Cv]) -> bool {
+    value.iter().any(|cv| match cv {
+        Cv::Function(f, args) => f == "var" || contains_var(args),
+        Cv::Block(_, inner) => contains_var(inner),
+        _ => false,
+    })
 }
 
 #[cfg(test)]
@@ -534,6 +581,19 @@ mod tests {
     fn invalid_selector_dropped() {
         let ss = Stylesheet::parse("a:::b { color: red } p { color: blue }");
         assert_eq!(ss.style_rule_count(), 1);
+    }
+
+    #[test]
+    fn keyframes() {
+        let css =
+            "@media all { @keyframes a { from, 25.5% { left: 0 } 101% { left: 1px } to { left: 2px } } } \
+                   @-webkit-keyframes 'b c' {} @keyframes none { from { left: 0 } }";
+        let ss = Stylesheet::parse(css);
+        let Rule::Media { rules, .. } = &ss.rules[0] else { panic!() };
+        let Rule::Keyframes(k) = &rules[0] else { panic!() };
+        let offsets: Vec<&[f64]> = k.frames.iter().map(|f| f.offsets.as_slice()).collect();
+        assert_eq!((k.name.as_str(), offsets), ("a", vec![&[0.0, 0.255][..], &[1.0]]));
+        assert!(matches!(&ss.rules[1..], [Rule::Keyframes(k)] if k.name == "b c"));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 
 use crate::computed::*;
 use bb_css::calc::{parse_math_function, Calc};
+pub use bb_css::parser::contains_var;
 use bb_css::values::{parse_color, parse_color_cv, unit_from_str, ColorValue};
 use bb_css::{Cv, Length, Rgba, Token, Unit};
 use std::rc::Rc;
@@ -112,6 +113,19 @@ fn number(cv: &Cv) -> Option<f32> {
 
 fn color_of(cv: &Cv, style: &ComputedStyle) -> Option<Rgba> {
     parse_color_cv(cv).map(|c| c.resolve(style.color, style.color_scheme_dark))
+}
+
+fn is_current(cv: &Cv) -> bool {
+    cv.is_ident("currentcolor")
+}
+
+/// Whether a border shorthand has no other color.
+fn side_is_current(v: &[Cv]) -> bool {
+    v.iter().all(|c| is_current(c) || parse_color_cv(c).is_none())
+}
+
+fn copy_current(dst: &mut ComputedStyle, src: &ComputedStyle, i: usize) {
+    dst.set_current(i, src.current_colors & 1 << i != 0);
 }
 
 fn border_width_px(cv: &Cv, font_px: f32, ctx: &Ctx) -> Option<f32> {
@@ -755,7 +769,7 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "left" => cp!(left),
         "inset" => cp!(top, right, bottom, left),
         "width" => cp!(width, fit_width),
-        "transform" => cp!(translate, transformed),
+        "transform" => cp!(translate, transformed, transform_css),
         "height" => cp!(height, fit_height),
         "min-width" => cp!(min_width),
         "min-height" => cp!(min_height),
@@ -763,10 +777,16 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "max-height" => cp!(max_height),
         "margin" => cp!(margin),
         "padding" => cp!(padding),
-        "border" => cp!(border_width, border_style, border_color),
+        "border" => {
+            cp!(border_width, border_style, border_color);
+            (0..4).for_each(|i| copy_current(dst, src, i));
+        }
         "border-width" => cp!(border_width),
         "border-style" => cp!(border_style),
-        "border-color" => cp!(border_color),
+        "border-color" => {
+            cp!(border_color);
+            (0..4).for_each(|i| copy_current(dst, src, i));
+        }
         "border-radius" => cp!(border_radius),
         "box-sizing" => cp!(box_sizing),
         "overflow" => cp!(overflow_x, overflow_y),
@@ -774,8 +794,14 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "overflow-y" => cp!(overflow_y),
         "z-index" => cp!(z_index),
         "opacity" => cp!(opacity),
-        "background" => cp!(background_color, background),
-        "background-color" => cp!(background_color),
+        "background" => {
+            cp!(background_color, background);
+            copy_current(dst, src, 4);
+        }
+        "background-color" => {
+            cp!(background_color);
+            copy_current(dst, src, 4);
+        }
         "background-image"
         | "background-repeat"
         | "background-position"
@@ -810,6 +836,9 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "object-fit" => cp!(object_fit),
         "color-scheme" => cp!(color_scheme_dark, color_scheme_allows_dark),
         _ => {
+            if let Some(name) = bb_css::motion::property(name) {
+                return crate::motion::copy(name, dst, src);
+            }
             if let Some(i) = crate::animate::corner(name) {
                 dst.border_radius[i] = src.border_radius[i].clone();
             }
@@ -822,12 +851,14 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
                     dst.border_width[i] = src.border_width[i];
                     dst.border_style[i] = src.border_style[i];
                     dst.border_color[i] = src.border_color[i];
+                    copy_current(dst, src, i);
                 } else if name == format!("border-{s}-width") {
                     dst.border_width[i] = src.border_width[i];
                 } else if name == format!("border-{s}-style") {
                     dst.border_style[i] = src.border_style[i];
                 } else if name == format!("border-{s}-color") {
                     dst.border_color[i] = src.border_color[i];
+                    copy_current(dst, src, i);
                 }
             }
         }
@@ -924,6 +955,9 @@ pub fn apply(style: &mut ComputedStyle, name: &str, value: &[Cv], ctx: &Ctx) -> 
 
 fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option<()> {
     let fs = s.font_size;
+    if let Some(name) = bb_css::motion::property(name) {
+        return crate::motion::apply(s, name, v);
+    }
     match name {
         "color" => {
             let c = parse_color(v)?;
@@ -1229,6 +1263,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             s.border_width = [w; 4];
             s.border_style = [st; 4];
             s.border_color = [c; 4];
+            (0..4).for_each(|i| s.set_current(i, side_is_current(v)));
         }
         "border-width" => {
             let vals: Vec<f32> =
@@ -1242,6 +1277,8 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
         "border-color" => {
             let vals: Vec<Rgba> = items(v).iter().map(|c| color_of(c, s)).collect::<Option<_>>()?;
             s.border_color = four(vals)?;
+            let current = four(items(v).into_iter().map(is_current).collect())?;
+            current.into_iter().enumerate().for_each(|(i, c)| s.set_current(i, c));
         }
         "border-radius" => {
             let it = items(v);
@@ -1304,7 +1341,10 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             };
             s.opacity = o.clamp(0.0, 1.0);
         }
-        "background-color" => s.background_color = color_of(single(v)?, s)?,
+        "background-color" => {
+            s.background_color = color_of(single(v)?, s)?;
+            s.set_current(4, is_current(single(v)?));
+        }
         "background" => {
             let layers_src: Vec<&[Cv]> = v.split(|c| c.is_comma()).collect();
             let mut layers = Vec::new();
@@ -1319,6 +1359,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 layers.push(layer);
             }
             s.background_color = color.unwrap_or(Rgba::TRANSPARENT);
+            s.set_current(4, v.iter().any(is_current));
             s.background = if layers.iter().all(|l| l.image.is_none()) { Vec::new() } else { layers };
         }
         "background-image" => {
@@ -1593,6 +1634,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             let it = items(v);
             if it.len() == 1 && it[0].is_ident("none") {
                 (s.translate, s.transformed) = ((LP::ZERO, LP::ZERO), false);
+                s.transform_css = "".into();
                 return Some(());
             }
             let mut tx = LP::ZERO;
@@ -1617,6 +1659,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 }
             }
             (s.translate, s.transformed) = ((tx, ty), true);
+            s.transform_css = bb_css::parser::serialize_cvs(v).into();
         }
         _ => {
             for (i, side) in SIDES.iter().enumerate() {
@@ -1638,6 +1681,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                     s.border_width[i] = w;
                     s.border_style[i] = st;
                     s.border_color[i] = c;
+                    s.set_current(i, side_is_current(v));
                     return Some(());
                 }
                 if n == format!("border-{side}-width") {
@@ -1650,6 +1694,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 }
                 if n == format!("border-{side}-color") {
                     s.border_color[i] = color_of(single(v)?, s)?;
+                    s.set_current(i, is_current(single(v)?));
                     return Some(());
                 }
             }
@@ -1831,14 +1876,6 @@ pub fn substitute_vars(value: &[Cv], style: &ComputedStyle, depth: usize) -> Opt
         }
     }
     Some(out)
-}
-
-pub fn contains_var(value: &[Cv]) -> bool {
-    value.iter().any(|cv| match cv {
-        Cv::Function(f, args) => f == "var" || contains_var(args),
-        Cv::Block(_, inner) => contains_var(inner),
-        _ => false,
-    })
 }
 
 /// Turn a `ColorValue` (from HTML hints etc.) into RGBA for this element.

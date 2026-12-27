@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-animations/` and `css/css-transitions/`; `bb-css`'s, `bb-style`'s and
+  `bb-engine`'s own tests and `tests/gui/css-animations.sh` cover them too, and that a frame, which
+  computes only the styles that something animates, gets the same ones as computing them all.
 - The GUI tests put the browser's window at the top of the screen on Windows, which places each
   new window lower: in the end a page's bottom edge was behind the taskbar. `bb-net`'s test of
   streamed responses compares when the pieces arrive with each other, not with fixed times.
@@ -178,6 +181,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   behind its page's.
 
 ### Performance
+- Rules that need a class or an id above an element are ruled out without a walk up the tree, and
+  animation frames compute only the styles of what is animated: a WPT page with hundreds of such
+  rules runs in half the time.
 - `String.prototype.replace` and `split` with a RegExp that script hasn't customized no
   longer make a result array for each match or run the matcher where a match can't start:
   3 to 10 times faster. `JSON.stringify` writes into one buffer (twice as fast), and typed
@@ -191,14 +197,20 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- CSS animations and transitions: `@keyframes` and the `animation-*` properties (with several
+  animations, `animation-composition`, pseudo-elements and shadow trees), the `transition-*`
+  properties with reversing and interrupted transitions, `@starting-style` and
+  `transition-behavior: allow-discrete` (so that dialogs, popovers and other elements can fade in
+  and out), their events, and `CSSAnimation` and `CSSTransition` for `getAnimations()`. Still
+  missing: transforms other than translations, properties that BannedBrowser doesn't have yet
+  (such as `filter`), and timelines that follow scrolling.
 - `element.animate()` and the Web Animations API: pages can animate elements and their
   pseudo-elements, and play, pause, seek, reverse, speed up, finish or cancel that, with
   `Animation`, `KeyframeEffect`, `DocumentTimeline`, `getAnimations()`, `commitStyles()`,
   `finished` and `ready` promises and `finish`, `cancel` and `remove` events. Lengths,
   percentages, numbers, colours, shadows and background positions change smoothly, with all of
   CSS's easing functions (`linear()`, `cubic-bezier()`, `steps()`) and additive effects; other
-  properties flip halfway. Still missing: CSS animations and transitions, transforms other than
-  translations, and timelines that follow scrolling.
+  properties flip halfway.
 - `getComputedStyle()` answers for background position, size, repeat and attachment, corner
   radii, box shadows, outline and text decoration colours, `text-decoration-line`,
   `align-content`, `object-fit`, the list and table properties and lengths in
@@ -1304,6 +1316,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Disabled buttons, inputs, selects and text areas no longer get `click` events from the mouse.
+- A change of a style sheet's `media` attribute, or moving a `<style>` into another tree, takes
+  effect at once.
+- A border without a colour of its own has the element's text colour, not black, and follows it
+  when it changes; custom properties understand `inherit`, `initial` and `unset`.
+- CSSStyleDeclaration can be iterated, `animation` and `transition` set and give back their
+  longhands, and the AnimationEvent and TransitionEvent constructors refuse infinite times.
 - An element that a `scroll` listener removes no longer gets `scrollend` in the same frame, which
   happened when the end of a smooth scroll came late.
 - `contentWindow` and `contentDocument` of a frame that another window's script made are no
