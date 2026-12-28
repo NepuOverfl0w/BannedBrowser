@@ -1788,6 +1788,7 @@ pub(crate) fn create_host(
     let realm = vm.create_realm();
     let main = parent.nodes.add_document(doc, "text/html", realm);
     let child = Rc::new(Host::new_in(parent.nodes.clone(), main, url, embedder));
+    child.embedder.window_made(&child);
     {
         let mut f = child.frames.borrow_mut();
         f.realm = realm;

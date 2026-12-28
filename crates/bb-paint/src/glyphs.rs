@@ -88,7 +88,7 @@ fn bold_shift(size: f32) -> f32 {
 }
 
 fn render_glyph(key: GlyphKey, size: f32) -> CachedGlyph {
-    let mut fs = FontSystem::lock();
+    let fs = FontSystem::lock();
     if let Some(r) = fs.raster_glyph(key.font, key.glyph, size) {
         drop(fs);
         if let Ok(img) = bb_image::decode(&r.png) {
@@ -102,8 +102,8 @@ fn render_glyph(key: GlyphKey, size: f32) -> CachedGlyph {
         }
         return CachedGlyph::Empty;
     }
-    let Some(outline) = fs.outline(key.font, key.glyph, size) else { return CachedGlyph::Empty };
     drop(fs);
+    let Some(outline) = bb_text::outline(key.font, key.glyph, size) else { return CachedGlyph::Empty };
     if outline.cmds.is_empty() {
         return CachedGlyph::Empty;
     }
@@ -208,17 +208,14 @@ pub fn draw_glyphs_on<C: Canvas + ?Sized>(canvas: &mut C, run: &GlyphRun, plane:
             continue;
         }
         let at = plane.after(&Plane::translate(x.into(), y.into()));
-        let mut fs = FontSystem::lock();
-        if fs.raster_glyph(font, id, size).is_some() {
-            drop(fs);
+        if FontSystem::lock().raster_glyph(font, id, size).is_some() {
             let key = GlyphKey { font, glyph: id, size: (size * 8.0).round() as u32, sub: 0, bold, italic };
             if let CachedGlyph::Bitmap { img, x, y, w, h } = &*cached(key, size) {
                 canvas.draw_image_on(img, Rect::new(*x, *y, *w, *h), f32::from(color.a) / 255.0, true, &at);
             }
             continue;
         }
-        let Some(outline) = fs.outline(font, id, size) else { continue };
-        drop(fs);
+        let Some(outline) = bb_text::outline(font, id, size) else { continue };
         let mut path = glyph_path(&outline.cmds, 0.0, italic);
         if bold {
             let wider = path.transform(1.0, 1.0, bold_shift(size), 0.0);

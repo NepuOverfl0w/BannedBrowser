@@ -1761,8 +1761,8 @@ pub(crate) fn set_rule_declarations(
         match &mut r.data {
             CssomRule::Style { declarations, .. }
             | CssomRule::Page { declarations, .. }
-            | CssomRule::FontFace { declarations }
             | CssomRule::Keyframe { declarations, .. } => *declarations = parsed,
+            CssomRule::FontFace { declarations } => *declarations = bb_css::font_face::valid(parsed),
             _ => {}
         }
         r.sheet

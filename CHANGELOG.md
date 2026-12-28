@@ -9,9 +9,11 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-fonts/` and `css/css-font-loading/`, and the runner's pages load their fonts
+  themselves; `bb-text`'s and `bb-css`'s own tests, `bb-engine`'s `fonts` test and a reftest cover web
+  fonts too, also with damaged files.
 - WPT now covers `css/css-grid/`; `bb-css`'s and `bb-layout`'s own tests and a reftest cover grids too,
-  also with random styles. The WPT runner registers the Ahem font for the tests, whose pages load it
-  with `@font-face`, which layout can't do yet.
+  also with random styles.
 - WPT now covers `trusted-types/`; `bb-webapi`'s `trusted_types` test covers it too. The WPT runner
   gives the pages that it makes for `.window.js` and `.any.js` tests the headers of the script, as
   WPT's server does.
@@ -223,6 +225,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Web fonts**: text is in the fonts that pages bring with `@font-face`, with scripts on or off, in
+  frames and form controls too. TrueType, OpenType, WOFF and WOFF2 files work, also variable ones,
+  which take the weight and slant that the text has. Only the fonts that a page's text needs
+  are loaded (`unicode-range`); a new page waits for them for as long as `font-display` lets it hide
+  text (three seconds at most, by default) and then shows another font until they come. `size-adjust`
+  and the metric overrides work, and `document.fonts` has the rules of linked sheets too.
 - **CSS Grid Layout** (Level 2): `display: grid` and `inline-grid` with fixed, flexible (`fr`),
   `minmax()`, `fit-content()`, `repeat()` (`auto-fill`, `auto-fit`) and content-sized tracks, named
   lines and areas, `span`, automatic placement (`dense` too), implicit tracks, gaps, `order`, and
@@ -1400,6 +1408,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Relative URLs in linked and imported style sheets are relative to the sheet, not to the page.
+- Invalid `@font-face` descriptors aren't in `CSSFontFaceRule`'s style, and URLs, `local()` names and
+  strings with line breaks are serialized so that they can be parsed again.
+- `FontFaceSet` can't be constructed by scripts, as the spec has it now.
 - Text fields are as wide as the font's digits make them, as in other browsers (they were a bit
   narrower), and can stretch in a flex or grid container.
 - A `<canvas>` with a `max-width` keeps its proportions: its attributes had been taken for a style.

@@ -114,13 +114,13 @@ fn document_fonts_is_a_set_with_events_and_a_ready_promise() {
            await new Promise(res => setTimeout(res, 0));\
            r.push(events.join(','));\
            r.push(fonts.delete(f), fonts.delete(f), fonts.size);\
-           var own = new FontFaceSet([f]); r.push(own.size, own.has(f));\
+           try { new FontFaceSet([f]); } catch (e) { r.push(e.name); }\
            out = r.join('|');\
          })().catch(e => { out = 'error ' + e; });");
     assert_eq!(
         got,
         "true|true|loaded|0|true|true|1|loading|false|true|true|true|loaded|true|1|true|1|1|true|\
-         SyntaxError|loading:0,done:1|true|false|0|1|true"
+         SyntaxError|loading:0,done:1|true|false|0|TypeError"
     );
 }
 
@@ -202,7 +202,7 @@ fn font_face_rules_are_css_connected_faces_that_load_when_used() {
     );
     assert_eq!(
         got,
-        "2|Css Mono|Unused|700|unloaded|loaded|unloaded|InvalidModificationError|false|2|false|60"
+        "2|Css Mono|Unused|bold|unloaded|loaded|unloaded|InvalidModificationError|false|2|false|60"
     );
 }
 

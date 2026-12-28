@@ -153,6 +153,7 @@ impl Window {
         let mut doc = Document::new();
         doc.url = url.href();
         let host = Rc::new(Host::new(doc, url, embedder));
+        host.embedder.window_made(&host);
         if let Some(n) = worker {
             {
                 let mut workers = host.workers.borrow_mut();
@@ -536,6 +537,25 @@ impl Window {
     pub fn update_styles(&mut self) {
         for h in frames::family(&self.host).into_iter().filter(|h| !render_blocking::blocked(h)) {
             animation::flush(&mut self.vm, &h);
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| fonts::update(vm, &h));
+        }
+    }
+
+    /// Load the fonts that the text of the window's document needs as it is now, or with `frames`
+    /// that of its frames' documents, and wait for them as long as that text is better not shown
+    /// without them. The load event waits for them, too.
+    pub fn load_fonts(&mut self, frames: bool, wait: bool) {
+        for h in frames::family(&self.host) {
+            if Rc::ptr_eq(&h, &self.host) == frames || h.frames.borrow().destroyed {
+                continue;
+            }
+            let realm = h.frames.borrow().realm;
+            self.vm.try_in_realm(realm, |vm| {
+                begin_task(vm);
+                fonts::load_needed(vm, &h, wait);
+                end_task(vm, &h, Ok(()));
+            });
         }
     }
 
@@ -866,6 +886,7 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
             host::Task::DialogClose(n) => dialog::run_close(vm, h, n),
             host::Task::Select(n) => forms::run_select(vm, h, n),
             host::Task::ImageLoad(n, generation) => image::run_load(vm, h, n, generation),
+            host::Task::Fonts(keys) => fonts::run_wanted(vm, h, &keys),
             host::Task::NavigateTop(target, how) => auxiliary::navigate_now(vm, h, target, how),
             host::Task::Traverse(jump, source) => history::traverse_now(vm, h, jump, source),
             host::Task::Storage(change) => storage::fire(vm, h, *change),

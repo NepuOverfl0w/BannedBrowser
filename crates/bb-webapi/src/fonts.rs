@@ -2,18 +2,21 @@
 //! (`document.fonts`) and workers (`self.fonts`), and FontFaceSetLoadEvent (§3.1).
 //!
 //! A FontFace's payload indexes `FontState::faces`; its loaded promise and resolving
-//! functions are in its object's slots. A face's font data loads into bb-text's font
-//! system (`FontSystem::add_web_face`), and the loaded faces of a FontFaceSet make the
-//! `bb_text::FontScope` that canvas text resolves its families in (`scope_for`). Fonts from
-//! CSS `@font-face` rules aren't part of the sets yet (no CSS-connected faces).
+//! functions are in its object's slots. The faces of a FontFaceSet make a `bb_text::FontScope`:
+//! that of a document is what its text and canvases find their fonts in (`scope`).
+//!
+//! A document's set has a CSS-connected face for each of its `@font-face` rules (`sync_css`).
+//! These load once text needs them, which layout tells: see `Window::load_fonts` and `want`.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use bb_css::font_face::{self, FontDisplay, FontFace, Source, Values, DESCRIPTORS};
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::vm::PropKey;
 use bb_js::{JsResult, Value, Vm};
+use bb_text::{FaceState, FontScope, ScopeFace, WebFont};
 use bb_url::Url;
 
 use crate::class::C;
@@ -43,37 +46,59 @@ impl Status {
     }
 }
 
-/// The FontFaceDescriptors members, in the order of `DESCRIPTORS`.
-const DESCRIPTORS: [(&str, &str); 10] = [
-    ("style", "normal"),
-    ("weight", "normal"),
-    ("stretch", "normal"),
-    ("unicodeRange", "U+0-10FFFF"),
-    ("featureSettings", "normal"),
-    ("variationSettings", "normal"),
-    ("display", "auto"),
-    ("ascentOverride", "normal"),
-    ("descentOverride", "normal"),
-    ("lineGapOverride", "normal"),
-];
-
-/// One `src` entry: a URL, or a local() font name (which never loads here: no local fonts
-/// are exposed to pages).
-#[derive(Clone, Debug)]
-pub enum Source {
-    Url(String),
-    Local,
-}
-
 pub struct Face {
     family: String,
-    descriptors: [String; 10],
+    /// The values of `DESCRIPTORS`.
+    descriptors: Values,
     status: Status,
     /// The `src` list ([[Urls]]), for a face made from a string.
     sources: Option<Vec<Source>>,
-    font: Option<bb_text::FontId>,
+    font: Option<Arc<WebFont>>,
     /// A CSS-connected face (§2.3): made from an `@font-face` rule of its document.
     css: bool,
+    /// When it started to load.
+    started: f64,
+    /// It came too late to be shown (CSS Fonts 4 §4.9).
+    late: bool,
+}
+
+impl Face {
+    fn new(family: String, descriptors: Values, sources: Option<Vec<Source>>) -> Face {
+        Face {
+            family,
+            descriptors,
+            status: Status::Unloaded,
+            sources,
+            font: None,
+            css: false,
+            started: 0.0,
+            late: false,
+        }
+    }
+
+    /// Its family, in quotes if it couldn't do without. (None after it failed to be made.)
+    fn family_text(&self) -> String {
+        match &self.family {
+            f if self.descriptors[0].is_empty() || parse_family(f).as_ref() == Some(f) => f.clone(),
+            f => bb_css::cssom::serialize_string(f),
+        }
+    }
+
+    fn in_scope(&self, key: u64) -> ScopeFace {
+        let state = match (self.status, &self.font) {
+            (Status::Loaded, Some(f)) if !self.late => FaceState::Loaded(f.clone()),
+            (Status::Loaded | Status::Error, _) => FaceState::Failed,
+            _ if self.late => FaceState::Failed,
+            (Status::Loading, _) => FaceState::Loading,
+            (Status::Unloaded, _) => FaceState::Unloaded,
+        };
+        ScopeFace {
+            key,
+            family: self.family.clone(),
+            descriptors: Arc::new(bb_style::font_face::descriptors(&self.descriptors)),
+            state,
+        }
+    }
 }
 
 /// A FontFaceSet's state.
@@ -86,8 +111,8 @@ pub struct Set {
     loading: Vec<(u64, ObjRef)>,
     loaded: Vec<ObjRef>,
     failed: Vec<ObjRef>,
-    /// The scope of its loaded faces (None: not built since the last change).
-    scope: Option<Arc<bb_text::FontScope>>,
+    /// Its faces for text (None: not built since the last change).
+    scope: Option<Arc<FontScope>>,
 }
 
 /// A FontFaceSet load() call waiting for its faces.
@@ -104,10 +129,20 @@ pub struct FontState {
     /// The FontFaceSet of each document (by document index; a worker uses its main index).
     by_doc: HashMap<u32, usize>,
     waiters: Vec<Waiter>,
-    /// Each document's CSS-connected faces, in rule order: (rule key, face id, object).
-    css: HashMap<u32, Vec<(String, u64, ObjRef)>>,
-    /// The document state each document's faces were last synced with: (generation, nodes).
-    synced: HashMap<u32, (u64, usize)>,
+    /// Each document's CSS-connected faces, in rule order: (rule, face id, object).
+    css: HashMap<u32, Vec<(FontFace, u64, ObjRef)>>,
+    /// The style sheets that each document's faces were last synced with.
+    synced: HashMap<u32, Synced>,
+    /// The requests for fonts that haven't come yet.
+    fetching: Vec<u64>,
+    /// The document's load event waits for those.
+    load_waiting: bool,
+}
+
+enum Synced {
+    Sheets(Rc<bb_style::Stylist>),
+    /// (Generation, nodes) of the document, for an embedder that has no sheets.
+    Markup((u64, usize)),
 }
 
 impl FontState {
@@ -156,214 +191,8 @@ fn set_slot(vm: &mut Vm, o: ObjRef, i: usize, v: Value) {
     }
 }
 
-// ---- descriptor parsing (CSS Fonts §4) ----
-
-fn is_ident(s: &str) -> bool {
-    let s = s.strip_prefix('-').unwrap_or(s);
-    s.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_' || !c.is_ascii())
-        && s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-' || !c.is_ascii())
-}
-
-fn number(s: &str) -> Option<f64> {
-    if s.is_empty() || s.ends_with('.') || s.contains(char::is_whitespace) {
-        return None;
-    }
-    s.parse::<f64>().ok().filter(|v| v.is_finite())
-}
-
-fn percentage(s: &str) -> Option<f64> {
-    number(s.strip_suffix('%')?).filter(|v| *v >= 0.0)
-}
-
-fn unquote(s: &str) -> Option<String> {
-    let q = s.chars().next()?;
-    if (q == '"' || q == '\'') && s.len() >= 2 && s.ends_with(q) {
-        Some(s[1..s.len() - 1].to_string())
-    } else {
-        None
-    }
-}
-
-/// `<family-name>`: a string, or identifiers (not CSS-wide keywords or generic families).
 fn parse_family(s: &str) -> Option<String> {
-    let s = s.trim();
-    if let Some(u) = unquote(s) {
-        return Some(u);
-    }
-    let words: Vec<&str> = s.split_ascii_whitespace().collect();
-    let bad_first = |w: &str| {
-        matches!(
-            w.to_ascii_lowercase().as_str(),
-            "inherit"
-                | "initial"
-                | "unset"
-                | "default"
-                | "revert"
-                | "revert-layer"
-                | "serif"
-                | "sans-serif"
-                | "monospace"
-                | "cursive"
-                | "fantasy"
-                | "system-ui"
-        )
-    };
-    if words.is_empty() || !words.iter().all(|w| is_ident(w)) || (words.len() == 1 && bad_first(words[0])) {
-        return None;
-    }
-    Some(words.join(" "))
-}
-
-/// Whether `v` is a valid value of descriptor `i` (CSS Fonts §4.2–§4.10).
-fn valid_descriptor(i: usize, v: &str) -> bool {
-    let v = v.trim();
-    let lower = v.to_ascii_lowercase();
-    let words: Vec<&str> = lower.split_ascii_whitespace().collect();
-    match DESCRIPTORS[i].0 {
-        "style" => match words.as_slice() {
-            ["normal"] | ["italic"] | ["oblique"] => true,
-            ["oblique", rest @ ..] if rest.len() <= 2 => rest
-                .iter()
-                .all(|a| a.strip_suffix("deg").and_then(number).is_some_and(|d| (-90.0..=90.0).contains(&d))),
-            _ => false,
-        },
-        "weight" => match words.as_slice() {
-            ["normal"] | ["bold"] => true,
-            ws if !ws.is_empty() && ws.len() <= 2 => {
-                ws.iter().all(|w| number(w).is_some_and(|n| (1.0..=1000.0).contains(&n)))
-            }
-            _ => false,
-        },
-        "stretch" => match words.as_slice() {
-            [w] => {
-                matches!(
-                    *w,
-                    "normal"
-                        | "ultra-condensed"
-                        | "extra-condensed"
-                        | "condensed"
-                        | "semi-condensed"
-                        | "semi-expanded"
-                        | "expanded"
-                        | "extra-expanded"
-                        | "ultra-expanded"
-                ) || percentage(w).is_some()
-            }
-            [a, b] => percentage(a).is_some() && percentage(b).is_some(),
-            _ => false,
-        },
-        "unicodeRange" => !v.is_empty() && v.split(',').all(|r| valid_urange(r.trim())),
-        "display" => matches!(lower.as_str(), "auto" | "block" | "swap" | "fallback" | "optional"),
-        "ascentOverride" | "descentOverride" | "lineGapOverride" => {
-            lower == "normal" || percentage(&lower).is_some()
-        }
-        // font-feature-settings / font-variation-settings: normal, or a comma list of a
-        // 4-character string and an optional value.
-        _ => {
-            lower == "normal"
-                || (!v.is_empty()
-                    && v.split(',').all(|item| {
-                        let item = item.trim();
-                        let (tag, rest) = match item.find(|c: char| c.is_whitespace()) {
-                            Some(i) => (&item[..i], item[i..].trim()),
-                            None => (item, ""),
-                        };
-                        unquote(tag)
-                            .is_some_and(|t| t.len() == 4 && t.chars().all(|c| (' '..='~').contains(&c)))
-                            && (rest.is_empty() || rest == "on" || rest == "off" || number(rest).is_some())
-                    }))
-        }
-    }
-}
-
-/// A `<urange>`: U+ then hex digits with `?` wildcards, or a hex range.
-fn valid_urange(r: &str) -> bool {
-    let Some(body) = r.strip_prefix("U+").or_else(|| r.strip_prefix("u+")) else { return false };
-    let hex = |s: &str| !s.is_empty() && s.len() <= 6 && s.chars().all(|c| c.is_ascii_hexdigit());
-    match body.split_once('-') {
-        Some((a, b)) => hex(a) && hex(b),
-        None => {
-            let digits = body.trim_end_matches('?');
-            !body.is_empty()
-                && body.len() <= 6
-                && digits.chars().all(|c| c.is_ascii_hexdigit())
-                && body[digits.len()..].chars().all(|c| c == '?')
-        }
-    }
-}
-
-/// The `src` descriptor's list (CSS Fonts §4.3): url()s, with optional format()/tech(),
-/// and local()s. None when it doesn't parse.
-fn parse_src(s: &str) -> Option<Vec<Source>> {
-    let mut out = Vec::new();
-    for item in split_top_level(s) {
-        let item = item.trim();
-        let lower = item.to_ascii_lowercase();
-        if lower.starts_with("url(") {
-            let close = closing_paren(item)?;
-            let inner = item[4..close].trim();
-            let url = unquote(inner).unwrap_or_else(|| inner.to_string());
-            let rest = item[close + 1..].trim().to_ascii_lowercase();
-            if !(rest.is_empty() || rest.starts_with("format(") || rest.starts_with("tech(")) {
-                return None;
-            }
-            out.push(Source::Url(url));
-        } else if lower.starts_with("local(") && item.ends_with(')') {
-            parse_family(&item[6..item.len() - 1])?;
-            out.push(Source::Local);
-        } else {
-            return None;
-        }
-    }
-    (!out.is_empty()).then_some(out)
-}
-
-/// The first ")" of `s` outside quotes: the end of its url().
-fn closing_paren(s: &str) -> Option<usize> {
-    let mut quote = None;
-    for (i, c) in s.char_indices() {
-        match (quote, c) {
-            (Some(q), c) if c == q => quote = None,
-            (Some(_), _) => {}
-            (None, '"' | '\'') => quote = Some(c),
-            (None, ')') => return Some(i),
-            _ => {}
-        }
-    }
-    None
-}
-
-/// Split at commas outside parentheses and quotes.
-fn split_top_level(s: &str) -> Vec<&str> {
-    let (mut depth, mut quote, mut start, mut out) = (0i32, None, 0, Vec::new());
-    for (i, c) in s.char_indices() {
-        match (quote, c) {
-            (Some(q), c) if c == q => quote = None,
-            (Some(_), _) => {}
-            (None, '"' | '\'') => quote = Some(c),
-            (None, '(') => depth += 1,
-            (None, ')') => depth -= 1,
-            (None, ',') if depth == 0 => {
-                out.push(&s[start..i]);
-                start = i + 1;
-            }
-            _ => {}
-        }
-    }
-    out.push(&s[start..]);
-    out
-}
-
-/// The weight and italic flag a face registers with (the first of a range).
-fn weight_and_style(f: &Face) -> (u16, bool) {
-    let w = f.descriptors[1].to_ascii_lowercase();
-    let weight = match w.split_ascii_whitespace().next() {
-        Some("bold") => 700,
-        Some(n) => number(n).map_or(400, |v| v.round() as u16),
-        None => 400,
-    };
-    let style = f.descriptors[0].to_ascii_lowercase();
-    (weight, style.starts_with("italic") || style.starts_with("oblique"))
+    font_face::parse_family(&bb_css::parse_component_values(s))
 }
 
 // ---- FontFace ----
@@ -392,45 +221,45 @@ pub fn font_face_ctor(vm: &mut Vm, c: NativeCall) -> R {
     // FontFaceDescriptors, read in member order (lexicographic).
     let dict = c.arg(2);
     let mut given: Vec<(usize, String)> = Vec::new();
-    let mut order: Vec<usize> = (0..DESCRIPTORS.len()).collect();
-    order.sort_by_key(|&i| DESCRIPTORS[i].0);
-    for i in order {
-        match crate::host::dict_get(vm, &dict, DESCRIPTORS[i].0)? {
+    // (`stretch` is `width` by its name of old, and counts if that isn't there.)
+    let width = descriptor("width");
+    let mut order: Vec<(&str, usize)> = DESCRIPTORS.iter().enumerate().map(|(i, d)| (d.0, i)).collect();
+    order.retain(|d| d.0 != "sizeAdjust"); // (It is in no dictionary.)
+    order.push(("stretch", width));
+    order.sort_unstable();
+    for (name, i) in order {
+        match crate::host::dict_get(vm, &dict, name)? {
             Value::Undefined => {}
-            v => given.push((i, rstr(vm, &v)?)),
+            v => {
+                given.retain(|g| g.0 != i);
+                given.push((i, rstr(vm, &v)?));
+            }
         }
     }
     let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
         Value::Object(p) => p,
         _ => h.proto(C::FontFace),
     };
-    let mut descriptors = DESCRIPTORS.map(|(_, d)| d.to_string());
+    let mut descriptors = font_face::initial_values();
     let mut ok = true;
-    let family = parse_family(&family_arg);
-    ok &= family.is_some();
+    // What isn't quite a family name is one as a string.
+    let quoted = family_arg.starts_with(['"', '\'']);
+    let family = parse_family(&family_arg).filter(|f| quoted || *f == family_arg).unwrap_or(family_arg);
     for (i, v) in given {
-        if valid_descriptor(i, &v) {
-            descriptors[i] = v.trim().to_string();
-        } else {
-            ok = false;
+        match font_face::parse_value(i, &v) {
+            Some(v) => descriptors[i] = v,
+            None => ok = false,
         }
     }
     let sources = match &source_text {
         Some(t) => {
-            let s = parse_src(t);
+            let s = font_face::parse_sources(&bb_css::parse_component_values(t));
             ok &= s.is_some();
             s
         }
         None => None,
     };
-    let face = Face {
-        family: family.unwrap_or_default(),
-        descriptors,
-        status: Status::Unloaded,
-        sources,
-        font: None,
-        css: false,
-    };
+    let face = Face::new(family, descriptors, sources);
     let (id, o) = new_face(vm, &h, proto, face);
     if !ok {
         // A family, descriptor or source that doesn't parse: the attributes become the
@@ -461,6 +290,7 @@ fn new_face(vm: &mut Vm, h: &Host, proto: ObjRef, face: Face) -> (u64, ObjRef) {
     };
     let o = vm.new_host_object(Some(proto), C::FontFace as u32, id, false);
     let p = vm.new_promise(None);
+    vm.mark_promise_handled(p); // (Nobody has to ask how it went.)
     let (resolve, reject) = vm.create_resolving_functions(p);
     set_slot(vm, o, F_LOADED, Value::Object(p));
     set_slot(vm, o, F_RESOLVE, resolve);
@@ -468,19 +298,14 @@ fn new_face(vm: &mut Vm, h: &Host, proto: ObjRef, face: Face) -> (u64, ObjRef) {
     (id, o)
 }
 
-/// Decode `bytes` as face `id`'s font into the font system.
+/// Decode `bytes` as face `id`'s font.
 fn add_font(h: &Host, id: u64, bytes: &[u8]) -> bool {
-    let (family, weight, italic) = {
-        let st = h.fonts.borrow();
-        let Some(f) = st.faces.get(id as usize) else { return false };
-        let (w, i) = weight_and_style(f);
-        (f.family.clone(), w, i)
-    };
-    let font = bb_text::FontSystem::lock().add_web_face(&family, bytes, weight, italic);
+    let font = WebFont::parse(bytes);
+    let ok = font.is_some();
     if let Some(f) = h.fonts.borrow_mut().faces.get_mut(id as usize) {
         f.font = font;
     }
-    font.is_some()
+    ok
 }
 
 /// Queue a task that settles face `o` as loaded (or as failed to parse).
@@ -521,6 +346,15 @@ fn set_status(
         let mut st = h.fonts.borrow_mut();
         let Some(f) = st.faces.get_mut(id as usize) else { return Ok(()) };
         f.status = status;
+        let now = h.embedder.now_ms();
+        match status {
+            Status::Loading => f.started = now,
+            Status::Loaded => f.late |= f.css && now - f.started > FontDisplay::of(&f.descriptors).deadline(),
+            _ => {}
+        }
+    }
+    if status != Status::Loading {
+        invalidate(h, id);
     }
     match status {
         Status::Loaded => {
@@ -579,9 +413,22 @@ fn fetch_source(
 ) -> JsResult<()> {
     let base = crate::host::base_url(h, h.main());
     for (j, s) in sources.iter().enumerate().skip(i) {
-        let Source::Url(u) = s else { continue };
-        let Ok(url) = Url::parse_with_base(u, Some(&base)) else { continue };
-        crate::net::start_font(vm, h, url, (id, o, sources.clone(), j));
+        let url = match s {
+            Source::Url(u) => u,
+            Source::Local(name) => {
+                let font = bb_text::FontSystem::lock().local_font(name);
+                if font.is_none() {
+                    continue;
+                }
+                if let Some(f) = h.fonts.borrow_mut().faces.get_mut(id as usize) {
+                    f.font = font;
+                }
+                return set_status(vm, h, id, o, Status::Loaded, None);
+            }
+        };
+        let Ok(url) = Url::parse_with_base(url, Some(&base)) else { continue };
+        let request = crate::net::start_font(vm, h, url, (id, o, sources.clone(), j));
+        h.fonts.borrow_mut().fetching.push(request);
         return Ok(());
     }
     set_status(vm, h, id, o, Status::Error, None)
@@ -591,15 +438,31 @@ fn fetch_source(
 pub(crate) fn fetched(
     vm: &mut Vm,
     h: &Rc<Host>,
+    request: u64,
     (id, o, sources, i): FontRequest,
     result: Result<crate::net::HttpResponse, String>,
 ) -> JsResult<()> {
-    if let Ok(resp) = result {
-        if (200..300).contains(&resp.status) && add_font(h, id, &resp.body) {
-            return set_status(vm, h, id, o, Status::Loaded, None);
-        }
+    h.fonts.borrow_mut().fetching.retain(|r| *r != request);
+    let font = result.is_ok_and(|r| (200..300).contains(&r.status) && add_font(h, id, &r.body));
+    let r = match font {
+        true => set_status(vm, h, id, o, Status::Loaded, None),
+        false => fetch_source(vm, h, id, o, sources, i + 1),
+    };
+    let fire = {
+        let mut st = h.fonts.borrow_mut();
+        st.fetching.is_empty() && std::mem::take(&mut st.load_waiting)
+    };
+    if fire {
+        crate::loader::fire_load(vm, h);
     }
-    fetch_source(vm, h, id, o, sources, i + 1)
+    r
+}
+
+/// The document's load event, held back while fonts load.
+pub(crate) fn hold_load(h: &Host) -> bool {
+    let mut st = h.fonts.borrow_mut();
+    st.load_waiting = !st.fetching.is_empty();
+    st.load_waiting
 }
 
 /// A font source request in flight: (face id, face object, its sources, which one).
@@ -612,8 +475,8 @@ pub fn setup_font_face(vm: &mut Vm, proto: ObjRef) {
         "family",
         |vm, c| {
             let (h, id, _) = this_face(vm, &c)?;
-            let f = h.fonts.borrow().faces.get(id as usize).map(|f| f.family.clone()).unwrap_or_default();
-            Ok(js(&f))
+            let st = h.fonts.borrow();
+            Ok(js(&st.faces.get(id as usize).map(Face::family_text).unwrap_or_default()))
         },
         Some(|vm, c| {
             let v = rstr(vm, &c.arg(0))?;
@@ -628,7 +491,8 @@ pub fn setup_font_face(vm: &mut Vm, proto: ObjRef) {
             Ok(Value::Undefined)
         }),
     );
-    for (i, (name, _)) in DESCRIPTORS.iter().enumerate() {
+    let stretch = ("stretch", descriptor("width"));
+    for (name, i) in DESCRIPTORS.iter().enumerate().map(|(i, d)| (d.0, i)).chain([stretch]) {
         crate::idl::attr_with(
             vm,
             proto,
@@ -643,11 +507,11 @@ pub fn setup_font_face(vm: &mut Vm, proto: ObjRef) {
                 let i = descriptor_index(vm, &c);
                 let v = rstr(vm, &c.arg(0))?;
                 let (h, id, _) = this_face(vm, &c)?;
-                if !valid_descriptor(i, &v) {
+                let Some(v) = font_face::parse_value(i, &v) else {
                     return throw(vm, "SyntaxError", &format!("not a valid {} descriptor", DESCRIPTORS[i].0));
-                }
+                };
                 if let Some(f) = h.fonts.borrow_mut().faces.get_mut(id as usize) {
-                    f.descriptors[i] = v.trim().to_string();
+                    f.descriptors[i] = v;
                 }
                 invalidate(&h, id);
                 Ok(Value::Undefined)
@@ -671,16 +535,21 @@ pub fn setup_font_face(vm: &mut Vm, proto: ObjRef) {
         proto,
         "loaded",
         |vm, c| {
-            let (_, _, o) = this_face(vm, &c)?;
+            let Ok((_, _, o)) = this_face(vm, &c) else { return crate::idl::rejected_this(vm, "FontFace") };
             Ok(slot(vm, o, F_LOADED))
         },
         None,
     );
     op(vm, proto, "load", 0, |vm, c| {
-        let (h, id, o) = this_face(vm, &c)?;
+        let Ok((h, id, o)) = this_face(vm, &c) else { return crate::idl::rejected_this(vm, "FontFace") };
         load(vm, &h, id, o)?;
         Ok(slot(vm, o, F_LOADED))
     });
+}
+
+/// The index in `DESCRIPTORS` of the one that FontFace calls `name`.
+fn descriptor(name: &str) -> usize {
+    DESCRIPTORS.iter().position(|d| d.0 == name).unwrap_or_default()
 }
 
 fn descriptor_index(vm: &Vm, c: &NativeCall) -> usize {
@@ -690,29 +559,36 @@ fn descriptor_index(vm: &Vm, c: &NativeCall) -> usize {
     }
 }
 
-/// Face `id` changed: the scopes of the sets holding it are rebuilt on next use.
+/// Face `id` changed: so did the scopes of the sets that have it.
 fn invalidate(h: &Host, id: u64) {
-    for s in h.fonts.borrow_mut().sets.iter_mut() {
-        if s.members.iter().any(|m| m.0 == id) {
-            s.scope = None;
-        }
+    let sets: Vec<usize> = {
+        let st = h.fonts.borrow();
+        let has = |s: &Set| s.members.iter().any(|m| m.0 == id);
+        st.sets.iter().enumerate().filter(|(_, s)| has(s)).map(|(i, _)| i).collect()
+    };
+    for s in sets {
+        changed(h, s);
+    }
+}
+
+/// Set `s` changed: a document whose it is may show other fonts now.
+fn changed(h: &Host, s: usize) {
+    let mut st = h.fonts.borrow_mut();
+    st.sets[s].scope = None;
+    for (&doc, _) in st.by_doc.iter().filter(|(_, &i)| i == s) {
+        h.mark_doc_dirty(doc);
     }
 }
 
 // ---- FontFaceSet ----
 
-fn new_set(vm: &mut Vm, h: &Host, proto: Option<ObjRef>) -> (usize, ObjRef) {
+fn new_set(vm: &mut Vm, h: &Host) -> (usize, ObjRef) {
     let index = {
         let mut st = h.fonts.borrow_mut();
         st.sets.push(Set::default());
         st.sets.len() - 1
     };
-    let o = vm.new_host_object(
-        Some(proto.unwrap_or_else(|| h.proto(C::FontFaceSet))),
-        C::FontFaceSet as u32,
-        index as u64,
-        false,
-    );
+    let o = vm.new_host_object(Some(h.proto(C::FontFaceSet)), C::FontFaceSet as u32, index as u64, false);
     h.fonts.borrow_mut().sets[index].obj = Some(o);
     // The ready promise starts resolved: nothing is loading.
     let p = vm.new_promise(None);
@@ -731,7 +607,7 @@ fn set_of_doc(vm: &mut Vm, h: &Host, doc: u32) -> ObjRef {
     if let Some(o) = existing {
         return o;
     }
-    let (i, o) = new_set(vm, h, None);
+    let (i, o) = new_set(vm, h);
     h.fonts.borrow_mut().by_doc.insert(doc, i);
     o
 }
@@ -745,7 +621,7 @@ pub fn setup_document(vm: &mut Vm, proto: ObjRef) {
         |vm, c| {
             let (h, n) = crate::host::this_node(vm, &c.this, C::Document)?;
             let o = set_of_doc(vm, &h, n.doc);
-            sync_css(vm, &h, n.doc)?;
+            load_used(vm, &h, n.doc)?;
             Ok(Value::Object(o))
         },
         None,
@@ -767,10 +643,16 @@ pub fn setup_worker_global(vm: &mut Vm, g: ObjRef) {
     );
 }
 
+/// The FontFaceSet `c` is a call for, with the document's rules as they are now.
 fn this_set(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, usize, ObjRef)> {
     let (_, id) = this_of(vm, &c.this, C::FontFaceSet)?;
     let Value::Object(o) = c.this else { return vm.type_error("Illegal invocation") };
-    Ok((host(vm)?, id as usize, o))
+    let (h, s) = (host(vm)?, id as usize);
+    let doc = h.fonts.borrow().by_doc.iter().find(|(_, &i)| i == s).map(|(&doc, _)| doc);
+    if let Some(doc) = doc {
+        sync_css(vm, &h, doc)?;
+    }
+    Ok((h, s, o))
 }
 
 fn face_arg(vm: &mut Vm, v: &Value) -> JsResult<(u64, ObjRef)> {
@@ -778,26 +660,6 @@ fn face_arg(vm: &mut Vm, v: &Value) -> JsResult<(u64, ObjRef)> {
         (Some((class, id)), Value::Object(o)) if class == C::FontFace as u32 => Ok((id, *o)),
         _ => vm.type_error("the argument is not a FontFace"),
     }
-}
-
-/// new FontFaceSet(initialFaces) (§3).
-pub fn font_face_set_ctor(vm: &mut Vm, c: NativeCall) -> R {
-    let Some(nt) = c.new_target else { return vm.type_error("FontFaceSet requires 'new'") };
-    let h = host(vm)?;
-    let faces = vm.iterate_to_vec(&c.arg(0))?;
-    let mut initial = Vec::new();
-    for f in faces {
-        initial.push(face_arg(vm, &f)?);
-    }
-    let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
-        Value::Object(p) => Some(p),
-        _ => None,
-    };
-    let (index, o) = new_set(vm, &h, proto);
-    for (id, f) in initial {
-        add(vm, &h, index, id, f);
-    }
-    Ok(Value::Object(o))
 }
 
 /// add() (§3.3): a loading face makes the set loading.
@@ -811,9 +673,9 @@ fn add(vm: &mut Vm, h: &Rc<Host>, s: usize, id: u64, f: ObjRef) {
             return;
         }
         set.members.push((id, f));
-        set.scope = None;
         status
     };
+    changed(h, s);
     if status == Status::Loading {
         start_loading(vm, h, s, id, f);
     }
@@ -856,7 +718,6 @@ fn finish_loading(vm: &mut Vm, h: &Host, s: usize, id: u64, f: ObjRef, ok: bool)
         if set.loading.len() == before {
             None
         } else {
-            set.scope = None;
             if ok {
                 set.loaded.push(f);
             } else {
@@ -867,10 +728,7 @@ fn finish_loading(vm: &mut Vm, h: &Host, s: usize, id: u64, f: ObjRef, ok: bool)
                 .then(|| (std::mem::take(&mut set.loaded), std::mem::take(&mut set.failed), set.obj))
         }
     };
-    let Some((loaded, failed, Some(o))) = done else {
-        h.fonts.borrow_mut().sets[s].scope = None;
-        return Ok(());
-    };
+    let Some((loaded, failed, Some(o))) = done else { return Ok(()) };
     let resolve = slot(vm, o, S_RESOLVE);
     set_slot(vm, o, S_SETTLED, Value::Bool(true));
     set_slot(vm, o, S_RESOLVE, Value::Undefined);
@@ -911,20 +769,27 @@ fn fire_load_event(vm: &mut Vm, c: NativeCall) -> R {
     Ok(Value::Undefined)
 }
 
-/// The faces of set `s` that match CSS font shorthand `font` (§3.5 "find the matching font
-/// faces": by family name); Err when it doesn't parse.
-fn matching(h: &Host, s: usize, font: &str) -> Result<Vec<(u64, ObjRef)>, ()> {
-    let parsed = bb_paint::canvas2d::parse_font(font).ok_or(())?;
-    let families: Vec<String> = parsed.families.iter().map(|f| f.to_ascii_lowercase()).collect();
+/// The faces of set `s` for `text` in the CSS font shorthand `font` (§3.4 "find the matching font
+/// faces"); Err when it doesn't parse.
+fn matching(h: &Host, s: usize, font: &str, text: &str) -> Result<Vec<(u64, ObjRef)>, ()> {
+    let font = bb_paint::canvas2d::parse_font(font).ok_or(())?;
+    let style = bb_text::TextStyle { families: font.families, weight: font.weight, italic: font.italic };
     let st = h.fonts.borrow();
-    Ok(st.sets[s]
-        .members
-        .iter()
-        .filter(|(id, _)| {
-            st.faces.get(*id as usize).is_some_and(|f| families.contains(&f.family.to_ascii_lowercase()))
-        })
-        .copied()
-        .collect())
+    let members = &st.sets[s].members;
+    // (Those that failed count, too.)
+    let face = |(id, _): &(u64, ObjRef)| {
+        Some(ScopeFace { state: FaceState::Unloaded, ..st.faces.get(*id as usize)?.in_scope(*id) })
+    };
+    let keys = FontScope::new(members.iter().filter_map(face).collect()).faces_for(&style, text);
+    Ok(members.iter().filter(|m| keys.contains(&m.0)).copied().collect())
+}
+
+/// The `text` argument of load() and check().
+fn text_arg(vm: &mut Vm, c: &NativeCall) -> JsResult<String> {
+    match c.arg(1) {
+        Value::Undefined => Ok(" ".into()),
+        v => rstr(vm, &v),
+    }
 }
 
 /// Settle the FontFaceSet load() promises whose faces have all loaded, or one failed.
@@ -982,11 +847,11 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
             let set = &mut st.sets[s];
             let before = set.members.len();
             set.members.retain(|m| m.0 != id);
-            set.scope = None;
             set.members.len() != before
         };
         // A loading face leaves the set's loading list too (as if it finished).
         if removed {
+            changed(&h, s);
             finish_loading(vm, &h, s, id, f, true)?;
             if let Some(set) = h.fonts.borrow_mut().sets.get_mut(s) {
                 set.loaded.retain(|x| *x != f);
@@ -1009,9 +874,8 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
         for (id, f) in members {
             finish_loading(vm, &h, s, id, f, true)?;
         }
-        let mut st = h.fonts.borrow_mut();
-        st.sets[s].loaded.clear();
-        st.sets[s].scope = None;
+        h.fonts.borrow_mut().sets[s].loaded.clear();
+        changed(&h, s);
         Ok(Value::Undefined)
     });
     op(vm, proto, "has", 1, |vm, c| {
@@ -1066,14 +930,12 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
     });
     // load(font, text) (§3.5): load the matching faces; a promise of them.
     op(vm, proto, "load", 1, |vm, c| {
-        let (h, s, _) = this_set(vm, &c)?;
+        let Ok((h, s, _)) = this_set(vm, &c) else { return crate::idl::rejected_this(vm, "FontFaceSet") };
         let font = rstr(vm, &c.arg(0))?;
-        if !matches!(c.arg(1), Value::Undefined) {
-            rstr(vm, &c.arg(1))?;
-        }
+        let text = text_arg(vm, &c)?;
         let p = vm.new_promise(None);
         let (resolve, reject) = vm.create_resolving_functions(p);
-        match matching(&h, s, &font) {
+        match matching(&h, s, &font, &text) {
             Err(()) => {
                 let e = crate::exception::make(vm, "SyntaxError", "not a CSS font value");
                 vm.call(&reject, Value::Undefined, vec![e])?;
@@ -1092,10 +954,8 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "check", 1, |vm, c| {
         let (h, s, _) = this_set(vm, &c)?;
         let font = rstr(vm, &c.arg(0))?;
-        if !matches!(c.arg(1), Value::Undefined) {
-            rstr(vm, &c.arg(1))?;
-        }
-        let Ok(faces) = matching(&h, s, &font) else {
+        let text = text_arg(vm, &c)?;
+        let Ok(faces) = matching(&h, s, &font, &text) else {
             return throw(vm, "SyntaxError", "not a CSS font value");
         };
         let st = h.fonts.borrow();
@@ -1110,7 +970,7 @@ pub fn setup_font_face_set(vm: &mut Vm, proto: ObjRef) {
         proto,
         "ready",
         |vm, c| {
-            let (_, _, o) = this_set(vm, &c)?;
+            let Ok((_, _, o)) = this_set(vm, &c) else { return crate::idl::rejected_this(vm, "FontFaceSet") };
             Ok(slot(vm, o, S_READY))
         },
         None,
@@ -1147,6 +1007,20 @@ fn members_iter(vm: &mut Vm, c: &NativeCall, pairs: bool) -> R {
     vm.call(&values, Value::Object(a), vec![])
 }
 
+/// The `fontfaces` of a FontFaceSetLoadEventInit: a sequence of FontFaces, as a frozen array.
+pub(crate) fn faces_init(vm: &mut Vm, v: &Value) -> R {
+    let faces = match v {
+        Value::Undefined => Vec::new(),
+        v => crate::host::sequence(vm, v)?,
+    };
+    for f in &faces {
+        face_arg(vm, f)?;
+    }
+    let a = vm.new_array(faces);
+    vm.set_integrity(a, true)?;
+    Ok(Value::Object(a))
+}
+
 /// FontFaceSetLoadEvent's `fontfaces` (a frozen array; empty by default).
 pub fn setup_load_event(vm: &mut Vm, proto: ObjRef) {
     attr(
@@ -1176,178 +1050,210 @@ fn is_css(h: &Host, id: u64) -> bool {
 
 // ---- CSS-connected faces (§2.3, §4.1) ----
 
-/// The `@font-face` rules of document `doc`'s `<style>` sheets (linked sheets aren't read
-/// here yet).
-fn css_rules(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<Vec<bb_style::FontFaceRule>> {
-    let texts = crate::host::with_doc(vm, h, doc, |d| {
+/// The `@font-face` rules of document `doc`, if they can have changed since they were last synced.
+fn css_rules(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<Option<Vec<bb_style::FontFaceRule>>> {
+    if let Some(source) = crate::host::with_doc(vm, h, doc, |d| h.embedder.style_source(d))? {
+        let same = |s: &Synced| matches!(s, Synced::Sheets(s) if Rc::ptr_eq(s, &source.stylist));
+        if h.fonts.borrow().synced.get(&doc).is_some_and(same) {
+            return Ok(None);
+        }
+        let rules = source.stylist.font_faces.clone();
+        h.fonts.borrow_mut().synced.insert(doc, Synced::Sheets(source.stylist));
+        return Ok(Some(rules));
+    }
+    // An embedder without styles: those in `<style>`s.
+    let state = crate::host::with_doc(vm, h, doc, |d| (d.generation, d.len()))?;
+    if matches!(h.fonts.borrow().synced.get(&doc), Some(Synced::Markup(s)) if *s == state) {
+        return Ok(None);
+    }
+    h.fonts.borrow_mut().synced.insert(doc, Synced::Markup(state));
+    let sheets: Vec<bb_style::Sheet> = crate::host::with_doc(vm, h, doc, |d| {
         d.shadow_including_descendants(bb_dom::Document::ROOT)
             .into_iter()
             .filter(|&n| d.is_html(n, "style") && d.tree_root(n) == bb_dom::Document::ROOT)
-            .map(|n| d.text_content(n))
-            .collect::<Vec<_>>()
+            .map(|n| bb_style::Sheet {
+                origin: bb_style::Origin::Author,
+                stylesheet: Rc::new(bb_css::Stylesheet::parse(&d.text_content(n))),
+                media: Default::default(),
+                scope: None,
+            })
+            .collect()
     })?;
-    if !texts.iter().any(|t| t.to_ascii_lowercase().contains("@font-face")) {
-        return Ok(Vec::new());
-    }
-    let sheets: Vec<bb_style::Sheet> = texts
-        .iter()
-        .map(|css| bb_style::Sheet {
-            origin: bb_style::Origin::Author,
-            stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
-            media: Default::default(),
-            scope: None,
-        })
-        .collect();
     let media = bb_css::MediaContext { width: 800.0, height: 600.0, dark: false, print: false, dppx: 1.0 };
-    Ok(bb_style::Stylist::new(&sheets, media).font_faces)
+    Ok(Some(bb_style::Stylist::new(&sheets, media).font_faces))
 }
 
 /// Bring document `doc`'s set up to date with its `@font-face` rules: a CSS-connected face
-/// for each (first in the set, in rule order), and faces of removed rules leave. A face
-/// whose family an element with text uses starts loading (CSS Fonts §4.8.1: fonts load
-/// when used).
+/// for each (first in the set, in rule order), and faces of removed rules leave.
 pub(crate) fn sync_css(vm: &mut Vm, h: &Rc<Host>, doc: u32) -> JsResult<()> {
-    // Nothing to do while the document is unchanged since the last sync.
-    let Ok(state) = crate::host::with_doc(vm, h, doc, |d| (d.generation, d.len())) else { return Ok(()) };
-    if h.fonts.borrow().synced.get(&doc) == Some(&state) {
+    if h.docs.borrow().get(doc as usize).is_none() {
+        return Ok(()); // (A worker has no document.)
+    }
+    let Some(rules) = css_rules(vm, h, doc)? else { return Ok(()) };
+    let rules: Vec<FontFace> = rules.iter().filter_map(|r| FontFace::of(&r.declarations)).collect();
+    let mut old = h.fonts.borrow_mut().css.remove(&doc).unwrap_or_default();
+    if rules.iter().eq(old.iter().map(|o| &o.0)) {
+        h.fonts.borrow_mut().css.insert(doc, old);
         return Ok(());
     }
-    h.fonts.borrow_mut().synced.insert(doc, state);
-    let rules = css_rules(vm, h, doc)?;
-    let had_any = h.fonts.borrow().css.get(&doc).is_some_and(|v| !v.is_empty());
-    if rules.is_empty() && !had_any {
-        return Ok(());
-    }
-    let set_obj = set_of_doc(vm, h, doc);
+    set_of_doc(vm, h, doc);
     let set = h.fonts.borrow().by_doc[&doc];
-    let base = crate::host::base_url(h, doc);
-    let old = h.fonts.borrow_mut().css.remove(&doc).unwrap_or_default();
-    let mut current = Vec::new();
+    let mut current: Vec<(FontFace, u64, ObjRef)> = Vec::new();
     for r in rules {
-        let key = format!("{}\u{1}{:?}\u{1}{}\u{1}{}", r.family, r.sources, r.weight, r.italic);
-        if let Some(pos) =
-            old.iter().position(|o| o.0 == key && !current.iter().any(|c: &(String, u64, ObjRef)| c.1 == o.1))
-        {
-            current.push(old[pos].clone());
+        if let Some(pos) = old.iter().position(|o| o.0 == r) {
+            current.push(old.swap_remove(pos));
             continue;
         }
-        let sources = r
-            .sources
-            .iter()
-            .filter_map(|u| bb_url::Url::parse_with_base(u, Some(&base)).ok())
-            .map(|u| Source::Url(u.href()))
-            .collect();
-        let mut descriptors = DESCRIPTORS.map(|(_, d)| d.to_string());
-        descriptors[0] = if r.italic { "italic" } else { "normal" }.to_string();
-        descriptors[1] = r.weight.to_string();
-        let face = Face {
-            family: r.family.clone(),
-            descriptors,
-            status: Status::Unloaded,
-            sources: Some(sources),
-            font: None,
-            css: true,
-        };
+        let face =
+            Face { css: true, ..Face::new(r.family.clone(), r.values.clone(), Some(r.sources.clone())) };
         let proto = h.proto(C::FontFace);
         let (id, o) = new_face(vm, h, proto, face);
-        current.push((key, id, o));
+        current.push((r, id, o));
     }
     // The set's members: the CSS-connected faces first, then the script-added ones.
     {
         let mut st = h.fonts.borrow_mut();
         let st = &mut *st;
-        let rest: Vec<(u64, ObjRef)> = st.sets[set]
-            .members
-            .iter()
-            .filter(|m| st.faces.get(m.0 as usize).is_some_and(|f| !f.css))
-            .copied()
-            .collect();
+        let faces = &st.faces;
+        let scripts = |m: &&(u64, ObjRef)| faces.get(m.0 as usize).is_some_and(|f| !f.css);
+        let set = &mut st.sets[set];
         let mut members: Vec<(u64, ObjRef)> = current.iter().map(|c| (c.1, c.2)).collect();
-        members.extend(rest);
-        st.sets[set].members = members;
-        st.sets[set].scope = None;
-        st.sets[set].loading.retain(|l| {
-            current.iter().any(|c| c.1 == l.0) || st.faces.get(l.0 as usize).is_some_and(|f| !f.css)
-        });
-        st.css.insert(doc, current.clone());
+        members.extend(set.members.iter().filter(scripts));
+        set.members = members;
+        st.css.insert(doc, current);
     }
-    let _ = set_obj;
-    // Load the unloaded ones that text in the document uses.
-    let unloaded: Vec<(u64, ObjRef, String)> = {
-        let st = h.fonts.borrow();
-        current
-            .iter()
-            .filter_map(|c| {
-                let f = st.faces.get(c.1 as usize)?;
-                (f.status == Status::Unloaded).then(|| (c.1, c.2, f.family.to_ascii_lowercase()))
-            })
-            .collect()
-    };
-    if unloaded.is_empty() {
-        return Ok(());
-    }
-    let used = used_families(vm, h, doc)?;
-    for (id, o, family) in unloaded {
-        if used.contains(&family) {
-            load(vm, h, id, o)?;
-        }
+    changed(h, set);
+    // §3.2: faces whose rules went no longer load for the set.
+    for (_, id, o) in old {
+        finish_loading(vm, h, set, id, o, true)?;
+        h.fonts.borrow_mut().sets[set].loaded.retain(|x| *x != o);
     }
     Ok(())
 }
 
-/// The font families (lowercased) of the elements of document `doc` that have text.
-fn used_families(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<std::collections::HashSet<String>> {
-    crate::host::with_doc(vm, h, doc, |d| {
-        let mut out = std::collections::HashSet::new();
+/// Load the CSS-connected faces that the text of document `doc` needs (CSS Fonts 4 §4.8.1).
+fn load_used(vm: &mut Vm, h: &Rc<Host>, doc: u32) -> JsResult<()> {
+    sync_css(vm, h, doc)?;
+    let unloaded = scope(h, doc).is_some_and(|s| s.has_unloaded());
+    if !unloaded || h.docs.borrow().get(doc as usize).is_none() {
+        return Ok(());
+    }
+    let keys = crate::host::with_doc(vm, h, doc, |d| h.embedder.wanted_fonts(d))?;
+    let keys = match keys {
+        Some(keys) => keys,
+        None => named_fonts(vm, h, doc)?,
+    };
+    load_faces(vm, h, doc, &keys)
+}
+
+/// Faces that have been loading for too long to be shown count as failed (CSS Fonts 4 §4.9): others
+/// can be needed then.
+fn give_up_late(h: &Host) {
+    let now = h.embedder.now_ms();
+    let late: Vec<u64> = {
+        let mut st = h.fonts.borrow_mut();
+        let late = |f: &Face| {
+            let over = now - f.started > FontDisplay::of(&f.descriptors).deadline();
+            f.css && !f.late && f.status == Status::Loading && over
+        };
+        let faces = st.faces.iter_mut().enumerate().filter(|(_, f)| late(f));
+        faces.map(|(i, f)| (i as u64, f.late = true).0).collect()
+    };
+    late.into_iter().for_each(|id| invalidate(h, id));
+}
+
+/// Load those faces of document `doc`.
+fn load_faces(vm: &mut Vm, h: &Rc<Host>, doc: u32, keys: &[u64]) -> JsResult<()> {
+    let faces: Vec<(u64, ObjRef)> = {
+        let st = h.fonts.borrow();
+        let Some(set) = st.by_doc.get(&doc).map(|&i| &st.sets[i]) else { return Ok(()) };
+        set.members.iter().filter(|m| keys.contains(&m.0)).copied().collect()
+    };
+    for (id, o) in faces {
+        load(vm, h, id, o)?;
+    }
+    Ok(())
+}
+
+/// For an embedder that doesn't lay out documents: the faces of document `doc` whose families the
+/// style attributes of its elements name.
+fn named_fonts(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<Vec<u64>> {
+    let families: Vec<String> = crate::host::with_doc(vm, h, doc, |d| {
+        let mut out = Vec::new();
         for n in d.shadow_including_descendants(bb_dom::Document::ROOT) {
-            if d.element(n).is_none() {
-                continue;
-            }
-            let has_text = d
-                .children(n)
-                .any(|c| matches!(&d.node(c).data, bb_dom::NodeData::Text(t) if !t.trim().is_empty()));
-            if !has_text {
-                continue;
-            }
-            let mut families: Vec<String> = h
-                .embedder
-                .computed_style(d, n)
-                .into_iter()
-                .filter(|(k, _)| k == "font-family")
-                .map(|(_, v)| v)
-                .collect();
-            // An embedder without styles: the element's own style attribute.
-            if families.is_empty() {
-                if let Some(style) = d.style_attribute(n) {
-                    for decl in style.split(';') {
-                        if let Some((k, v)) = decl.split_once(':') {
-                            match k.trim().to_ascii_lowercase().as_str() {
-                                "font-family" => families.push(v.to_string()),
-                                "font" => families
-                                    .extend(bb_paint::canvas2d::parse_font(v).map(|f| f.families.join(","))),
-                                _ => {}
-                            }
-                        }
-                    }
-                }
-            }
-            for v in families {
-                for f in split_top_level(&v) {
-                    let f = f.trim();
-                    out.insert(unquote(f).unwrap_or_else(|| f.to_string()).to_ascii_lowercase());
-                }
+            for decl in bb_css::parse_declaration_list(d.style_attribute(n).unwrap_or_default()) {
+                let value = bb_css::parser::serialize_cvs(&decl.value);
+                let font = match decl.name.as_str() {
+                    "font-family" => format!("10px {value}"),
+                    "font" => value,
+                    _ => continue,
+                };
+                out.extend(bb_paint::canvas2d::parse_font(&font).into_iter().flat_map(|f| f.families));
             }
         }
         out
-    })
+    })?;
+    let st = h.fonts.borrow();
+    let named = |id: &u64| {
+        let family = st.faces.get(*id as usize).map(|f| f.family.to_lowercase());
+        families.iter().any(|f| Some(f.to_lowercase()) == family)
+    };
+    Ok(st.css.get(&doc).into_iter().flatten().map(|c| c.1).filter(named).collect())
 }
 
-// ---- canvas ----
+/// The window's document as it is shown needs these faces (by their keys in its `scope`): they are
+/// loaded by a task.
+pub fn want(h: &Rc<Host>, keys: Vec<u64>) {
+    let unloaded =
+        |id: &u64| h.fonts.borrow().faces.get(*id as usize).is_some_and(|f| f.status == Status::Unloaded);
+    let keys: Vec<u64> = keys.into_iter().filter(unloaded).collect();
+    if !keys.is_empty() {
+        h.tasks.borrow_mut().push_back(crate::host::Task::Fonts(keys));
+    }
+}
 
-/// The web fonts that a canvas's text may use: those loaded in the FontFaceSet of the
-/// canvas element's document, or of the global (an OffscreenCanvas).
-pub(crate) fn scope_for(h: &Host, element: Option<NodeRef>) -> Option<Arc<bb_text::FontScope>> {
-    let doc = element.map_or(h.main(), |n| n.doc);
+/// Run `want`'s task.
+pub(crate) fn run_wanted(vm: &mut Vm, h: &Rc<Host>, keys: &[u64]) -> JsResult<()> {
+    load_faces(vm, h, h.main(), keys)
+}
+
+/// The document's `@font-face` rules can be others than they were.
+pub(crate) fn update(vm: &mut Vm, h: &Rc<Host>) {
+    give_up_late(h);
+    if let Err(e) = sync_css(vm, h, h.main()) {
+        crate::events::report_exception(vm, e);
+    }
+}
+
+/// Load the fonts that the window's document needs now. With `wait`, as long as its text is better
+/// not shown without them (CSS Fonts 4 §4.9).
+pub(crate) fn load_needed(vm: &mut Vm, h: &Rc<Host>, wait: bool) {
+    give_up_late(h);
+    if let Err(e) = load_used(vm, h, h.main()) {
+        crate::events::report_exception(vm, e);
+    }
+    if !wait {
+        return;
+    }
+    let start = std::time::Instant::now();
+    loop {
+        let (ids, period) = {
+            let st = h.fonts.borrow();
+            let loading = st.faces.iter().filter(|f| f.css && f.status == Status::Loading);
+            let periods = loading.map(|f| FontDisplay::of(&f.descriptors).block_period());
+            (st.fetching.clone(), periods.fold(0.0, f64::max))
+        };
+        if ids.is_empty() || start.elapsed().as_secs_f64() * 1000.0 >= period {
+            break;
+        }
+        if !crate::stylesheet::step_fetches(vm, h, &ids) {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+}
+
+/// The fonts of document `doc` of a window: the faces in its FontFaceSet.
+pub(crate) fn scope(h: &Host, doc: u32) -> Option<Arc<FontScope>> {
     let mut st = h.fonts.borrow_mut();
     let st = &mut *st;
     let &i = st.by_doc.get(&doc)?;
@@ -1355,13 +1261,50 @@ pub(crate) fn scope_for(h: &Host, element: Option<NodeRef>) -> Option<Arc<bb_tex
     if set.members.is_empty() {
         return None;
     }
+    let faces = &st.faces;
+    let build = || {
+        let face = |&(id, _): &(u64, ObjRef)| Some(faces.get(id as usize)?.in_scope(id));
+        Arc::new(FontScope::new(set.members.iter().filter_map(face).collect()))
+    };
     if set.scope.is_none() {
-        let faces = &st.faces;
-        let loaded = set.members.iter().filter_map(|(id, _)| {
-            let f = faces.get(*id as usize)?;
-            (f.status == Status::Loaded).then_some((f.family.clone(), f.font?))
-        });
-        set.scope = Some(Arc::new(bb_text::FontScope::new(loaded)));
+        set.scope = Some(build());
     }
-    set.scope.clone().filter(|s| !s.is_empty())
+    set.scope.clone()
+}
+
+/// The fonts of a window's document, for its layout.
+pub fn document_scope(h: &Host) -> Option<Arc<FontScope>> {
+    scope(h, h.main())
+}
+
+// ---- canvas ----
+
+/// The web fonts that the text of a canvas can use: those of the canvas element's document, or of
+/// the global (an OffscreenCanvas).
+pub(crate) fn canvas_scope(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    element: Option<NodeRef>,
+) -> JsResult<Option<Arc<FontScope>>> {
+    let doc = element.map_or(h.main(), |n| n.doc);
+    sync_css(vm, h, doc)?;
+    Ok(scope(h, doc))
+}
+
+/// A canvas's `text` was drawn or measured: load the faces it needs, for the next time.
+pub(crate) fn canvas_used(
+    vm: &mut Vm,
+    h: &Rc<Host>,
+    element: Option<NodeRef>,
+    font: &str,
+    text: &str,
+) -> JsResult<()> {
+    let doc = element.map_or(h.main(), |n| n.doc);
+    let Some(scope) = scope(h, doc).filter(|s| s.has_unloaded()) else { return Ok(()) };
+    let Some(font) = bb_paint::canvas2d::parse_font(font) else { return Ok(()) };
+    let style = bb_text::TextStyle { families: font.families, weight: font.weight, italic: font.italic };
+    let mut keys = Default::default();
+    let chars = text.chars().collect();
+    bb_text::FontSystem::lock().wanted_faces(&scope, &style, &chars, &mut keys);
+    load_faces(vm, h, doc, &keys.into_iter().collect::<Vec<_>>())
 }

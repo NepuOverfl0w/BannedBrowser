@@ -31,6 +31,8 @@ pub struct LayoutCtx {
     base_styles: Option<(Key, Rc<StyleMap>)>,
     styles: Option<(Key, Rc<StyleMap>)>,
     tree: Option<(Key, LayoutTree)>,
+    /// The web fonts of a document without a window.
+    pub own_fonts: Option<std::sync::Arc<bb_text::FontScope>>,
     /// The document's policies, which what it loads must satisfy.
     pub policies: Rc<bb_webapi::integrity_policy::Policies>,
     /// The document's window, which hears of their violations.
@@ -57,6 +59,7 @@ impl LayoutCtx {
             base_styles: None,
             styles: None,
             tree: None,
+            own_fonts: None,
             policies: Default::default(),
             host: Default::default(),
             told: Default::default(),
@@ -66,6 +69,14 @@ impl LayoutCtx {
 
     pub(crate) fn guard(&self) -> crate::policy::Guard {
         crate::policy::Guard::new(self.policies.clone(), self.host.upgrade(), self.told.clone())
+    }
+
+    /// The document's web fonts.
+    pub(crate) fn fonts(&self) -> Option<std::sync::Arc<bb_text::FontScope>> {
+        match self.host.upgrade() {
+            Some(host) => bb_webapi::fonts::document_scope(&host),
+            None => self.own_fonts.clone(),
+        }
     }
 
     fn media(&self) -> bb_css::MediaContext {
@@ -191,11 +202,13 @@ impl LayoutCtx {
     fn ensure(&mut self, doc: &Document) -> (Rc<StyleMap>, &mut LayoutTree) {
         let styles = self.styles(doc);
         let key = (doc.generation, doc.len());
-        if self.tree.as_ref().is_some_and(|(k, _)| *k != key) {
+        let fonts = self.fonts();
+        let same = |t: &LayoutTree| t.fonts.as_ref().map(|f| f.id()) == fonts.as_ref().map(|f| f.id());
+        if self.tree.as_ref().is_some_and(|(k, t)| *k != key || !same(t)) {
             self.tree = None;
         }
         let (_, tree) = self.tree.get_or_insert_with(|| {
-            let res = crate::PageResources { base: &self.base, images: &self.images, canvases: None };
+            let res = crate::PageResources { base: &self.base, images: &self.images, canvases: None, fonts };
             let mut tree = bb_layout::build_tree(doc, &styles, &res, self.config.viewport);
             bb_layout::layout(&mut tree);
             (key, tree)
@@ -721,6 +734,16 @@ impl bb_webapi::Embedder for PageEmbedder {
         self.sync_viewport();
         let mut ctx = self.layout.try_borrow_mut().ok()?;
         Some(bb_webapi::StyleSource { stylist: ctx.stylist(doc), env: ctx.env() })
+    }
+    fn wanted_fonts(&self, doc: &Document) -> Option<Vec<u64>> {
+        self.sync_viewport();
+        let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Some(Vec::new()) };
+        Some(bb_layout::fonts::wanted(ctx.ensure(doc).1))
+    }
+    fn window_made(&self, host: &Rc<bb_webapi::Host>) {
+        if let Ok(mut layout) = self.layout.try_borrow_mut() {
+            layout.host = Rc::downgrade(host);
+        }
     }
     fn base_styles(&self, doc: &Document) -> Option<Rc<StyleMap>> {
         self.sync_viewport();

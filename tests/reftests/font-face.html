@@ -1,0 +1,19 @@
+<!doctype html>
+<title>@font-face: text is in the page's fonts, by weight and character, with their metrics</title>
+<link rel="match" href="font-face-ref.html">
+<style>
+@font-face { font-family: Boxes; src: url(../../crates/bb-text/testdata/boxes.woff2) format("woff2"); }
+@font-face { font-family: Var; src: url(../../crates/bb-text/testdata/var.woff2); font-weight: 100 900; }
+@font-face { font-family: Half; src: url(../../crates/bb-text/testdata/boxes.woff); size-adjust: 50%; }
+@font-face { font-family: Mixed; src: url(missing.woff2), url(../../crates/bb-text/testdata/boxes.ttf); unicode-range: U+20-41; }
+@font-face { font-family: Mixed; src: url(../../crates/bb-text/testdata/var.ttf); unicode-range: U+42-43; }
+@font-face { font-family: High; src: url(../../crates/bb-text/testdata/boxes.woff2); ascent-override: 200%; descent-override: 0%; line-gap-override: 0%; }
+body { margin: 0; color: #063; }
+p { margin: 0; font-size: 100px; line-height: 1; position: absolute; }
+</style>
+<p style="left: 0; top: 0; font-family: Boxes">AA</p>
+<p style="left: 200px; top: 0; font-family: Var; font-weight: 900">AA</p>
+<p style="left: 0; top: 120px; font-family: Half">AA</p>
+<p style="left: 200px; top: 120px; font-family: Mixed">AA</p>
+<p style="left: 0; top: 240px; font-family: High; line-height: normal; background: #fc0">A</p>
+<p style="left: 200px; top: 240px; font: 50px Boxes; letter-spacing: 10px">A A</p>

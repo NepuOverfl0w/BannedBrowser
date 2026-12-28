@@ -468,8 +468,8 @@ pub fn fire_load(vm: &mut Vm, h: &Host) {
     if let Err(e) = crate::cssom::fire_style_loads(vm, h) {
         crate::events::report_exception(vm, e);
     }
-    // Images still loading delay the load event; the last one fires it.
-    if crate::image::hold_load(h) || crate::stylesheet::hold_load(h) {
+    // Images, style sheets and fonts still loading delay the load event; the last one fires it.
+    if crate::image::hold_load(h) || crate::stylesheet::hold_load(h) || crate::fonts::hold_load(h) {
         return;
     }
     // HTML §4.12.1.1: a script element whose fetch is in progress delays the load event.

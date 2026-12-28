@@ -7,6 +7,7 @@ pub mod checked;
 pub mod color;
 pub mod cssom;
 pub mod easing;
+pub mod font_face;
 pub mod grid;
 pub mod length;
 pub mod matrix;

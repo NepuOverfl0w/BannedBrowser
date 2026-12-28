@@ -5,6 +5,7 @@
 //! and by each tab's worker thread). Panics inside the pipeline are caught and
 //! turned into the "BannedBrowser hit a snag" page.
 
+mod fonts;
 pub mod forms;
 mod frames;
 pub mod interact;
@@ -90,7 +91,7 @@ pub struct LoadStats {
 }
 
 /// See `Page::layout_key`.
-type LayoutKey = (u64, usize, (f32, f32));
+type LayoutKey = (u64, usize, (f32, f32), Option<u64>);
 
 /// A loaded page: DOM, styles, layout and display list.
 pub struct Page {
@@ -110,6 +111,8 @@ pub struct Page {
     pub layout: LayoutTree,
     /// What `layout` was made for, with `styles`.
     laid_out: Option<LayoutKey>,
+    /// Its web fonts, if it has no window.
+    fonts: fonts::Faces,
     pub display_list: DisplayList,
     pub favicon_url: Option<Url>,
     /// The origins of the documents around it, if no window knows them (scripting is off).
@@ -174,9 +177,13 @@ pub(crate) struct PageResources<'a> {
     pub(crate) base: &'a Url,
     pub(crate) images: &'a HashMap<String, ImageState>,
     pub(crate) canvases: Option<&'a HashMap<bb_dom::NodeId, Arc<bb_image::Image>>>,
+    pub(crate) fonts: Option<Arc<bb_text::FontScope>>,
 }
 
 impl Resources for PageResources<'_> {
+    fn fonts(&self) -> Option<Arc<bb_text::FontScope>> {
+        self.fonts.clone()
+    }
     fn image(&self, url: &str) -> ImageState {
         self.images.get(url).cloned().unwrap_or(ImageState::Loading)
     }
@@ -584,12 +591,12 @@ pub(crate) fn collect_stylesheets(
                 resolve_imports(client, ss, base, m, media, deadline, guard, 0, &mut out);
             }
             Src::Edited(css, u, m) => {
-                let ss = Stylesheet::parse(&css);
+                let ss = parse_sheet(&css, &u);
                 resolve_imports(client, ss, &u, m, media, deadline, guard, 0, &mut out);
             }
             Src::External(r, m) => {
                 if let Some(Some(css)) = fetched.get(&r.key()) {
-                    let ss = Stylesheet::parse(css);
+                    let ss = parse_sheet(css, &r.url);
                     resolve_imports(client, ss, &r.url, m, media, deadline, guard, 0, &mut out);
                 }
             }
@@ -599,6 +606,12 @@ pub(crate) fn collect_stylesheets(
         }
     }
     out
+}
+
+/// The style sheet `css` from `url`, which what it refers to is relative to.
+fn parse_sheet(css: &str, url: &Url) -> Stylesheet {
+    // (A mere fragment is of the document: CSS Values 4 §4.5.4.)
+    Stylesheet::parse_at(css, &|u| url.join(u.trim()).ok().filter(|_| !u.starts_with('#')).map(|u| u.href()))
 }
 
 /// Inline `@import`ed sheets before the importing sheet (CSS Cascade 4 §2).
@@ -635,7 +648,7 @@ fn resolve_imports(
                 continue;
             }
             if let Some(Some(css)) = texts.get(&u.href()) {
-                resolve_imports(client, Stylesheet::parse(css), &u, m, ctx, deadline, guard, depth + 1, out);
+                resolve_imports(client, parse_sheet(css, &u), &u, m, ctx, deadline, guard, depth + 1, out);
             }
         }
     }
@@ -961,7 +974,6 @@ impl Page {
                 layout_ctx.clone(),
             ));
             let mut w = bb_webapi::Window::new(url.clone(), emb);
-            layout_ctx.borrow_mut().host = Rc::downgrade(&w.host);
             w.host.docs.borrow_mut()[0].encoding = encoding;
             let nav = NAV_FETCH.with(|n| n.borrow_mut().take());
             let refresh = REFRESH.with(|r| r.borrow_mut().take());
@@ -1121,6 +1133,7 @@ impl Page {
         };
         let ts = Instant::now();
         let stylist = Stylist::new(&sheets, media);
+        let has_fonts = !stylist.font_faces.is_empty();
         let styles = stylist.compute(&doc, &env);
         stats.style_ms = ts.elapsed().as_millis();
         // Images (after styles, so background images are known).
@@ -1168,6 +1181,7 @@ impl Page {
             styles: Rc::new(styles),
             layout: LayoutTree::empty(config.viewport),
             laid_out: None,
+            fonts: Default::default(),
             display_list: DisplayList::default(),
             favicon_url,
             within: WITHIN.with(|w| w.borrow().clone()),
@@ -1197,10 +1211,26 @@ impl Page {
             script_title_changed: false,
             layout_ctx,
         };
-        page.relayout_styles_ready();
+        {
+            let mut ctx = page.layout_ctx.borrow_mut();
+            ctx.base = page.base_url.clone();
+            ctx.follow(&page.sheets, &page.style_signature, page.config);
+        }
+        let has_fonts =
+            has_fonts || page.page_host().is_some_and(|h| bb_webapi::fonts::document_scope(&h).is_some());
+        if has_fonts {
+            // (The page is laid out here if it gets any.)
+            page.with_window(|w| w.load_fonts(false, true));
+        }
+        if page.laid_out.is_none() {
+            page.relayout_styles_ready();
+        }
         page.load_frames(client);
         // HTML §13.2.7 "the end": the load event once subresources are in.
-        page.with_window(|w| w.fire_load());
+        page.with_window(|w| {
+            w.load_fonts(true, true);
+            w.fire_load();
+        });
         if page.page_host().is_none() {
             page.land();
         }
@@ -1453,9 +1483,11 @@ impl Page {
     }
 
     /// What the layout depends on besides the styles and images: the document (as
-    /// `Document::own_generation` has it, without what animations do) and the viewport.
+    /// `Document::own_generation` has it, without what animations do), the viewport and the
+    /// web fonts.
     fn layout_key(&self) -> LayoutKey {
-        (self.doc.own_generation(), self.doc.len(), self.config.viewport)
+        let fonts = self.layout_ctx.try_borrow().ok().and_then(|c| c.fonts());
+        (self.doc.own_generation(), self.doc.len(), self.config.viewport, fonts.map(|f| f.id()))
     }
 
     /// Mark the style of `n`, which matches `:hover` or the like now or no longer does: nothing
@@ -1539,11 +1571,22 @@ impl Page {
     fn relayout_styles_ready(&mut self) {
         let tl = Instant::now();
         self.refresh_canvases();
-        let res =
-            PageResources { base: &self.base_url, images: &self.images, canvases: Some(&self.canvas_images) };
-        let mut tree = bb_layout::build_tree(&self.doc, &self.styles, &res, self.config.viewport);
-        bb_layout::layout(&mut tree);
-        self.layout = tree;
+        self.sync_fonts();
+        loop {
+            let res = PageResources {
+                base: &self.base_url,
+                images: &self.images,
+                canvases: Some(&self.canvas_images),
+                fonts: self.layout_ctx.try_borrow().ok().and_then(|c| c.fonts()),
+            };
+            let mut tree = bb_layout::build_tree(&self.doc, &self.styles, &res, self.config.viewport);
+            bb_layout::layout(&mut tree);
+            self.layout = tree;
+            // (Each round, a face that wasn't loaded is or has failed.)
+            if !self.load_wanted_fonts() {
+                break;
+            }
+        }
         self.laid_out = Some(self.layout_key());
         self.moved_under_pointer();
         self.layout.scroll = (0.0, self.scroll_y);

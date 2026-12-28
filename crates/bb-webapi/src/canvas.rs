@@ -394,20 +394,18 @@ fn with_text_ctx<T>(
     vm: &mut Vm,
     c: &NativeCall,
     draw: bool,
+    text: &str,
     f: impl FnOnce(&mut Context2D) -> T,
 ) -> JsResult<T> {
     let (h, key, _) = ctx_key(vm, c)?;
     let element = (key & crate::offscreen::OFFSCREEN == 0).then(|| NodeRef::unpack(key));
-    // The document's @font-face rules (a worker has no document).
-    let doc = element.map_or(h.main(), |n| n.doc);
-    if h.docs.borrow().get(doc as usize).is_some() {
-        crate::fonts::sync_css(vm, &h, doc)?;
-    }
-    let scope = crate::fonts::scope_for(&h, element);
-    with_ctx(vm, c, draw, |x| {
+    let scope = crate::fonts::canvas_scope(vm, &h, element)?;
+    let (r, font) = with_ctx(vm, c, draw, |x| {
         x.fonts = scope;
-        f(x)
-    })
+        (f(x), x.state.font.clone())
+    })?;
+    crate::fonts::canvas_used(vm, &h, element, &font, text)?;
+    Ok(r)
 }
 
 /// `unrestricted double` arguments as f32: None if any is not finite (the many methods
@@ -1249,7 +1247,7 @@ pub fn setup_context(vm: &mut Vm, proto: ObjRef) {
         ctx_key(vm, &c)?;
         crate::idl::require(vm, &c, 1)?;
         let s = rstr(vm, &c.arg(0))?;
-        let m = with_text_ctx(vm, &c, false, |x| x.measure_text(&s))?;
+        let m = with_text_ctx(vm, &c, false, &s, |x| x.measure_text(&s))?;
         let h = host(vm)?;
         let o = vm.new_host_object(Some(h.proto(C::TextMetrics)), C::TextMetrics as u32, 0, false);
         let vals = [
@@ -1591,7 +1589,7 @@ fn text_op(vm: &mut Vm, c: &NativeCall, stroke: bool) -> R {
         Value::Undefined => None,
         v => Some(vm.to_number(&v)? as f32),
     };
-    with_text_ctx(vm, c, true, |cx| cx.text(&s, x, y, max, stroke))?;
+    with_text_ctx(vm, c, true, &s, |cx| cx.text(&s, x, y, max, stroke))?;
     Ok(Value::Undefined)
 }
 

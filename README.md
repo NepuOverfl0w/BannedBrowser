@@ -171,7 +171,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | CSS grid | ✅ · subgrid 📋 |
 | Positioning (relative/absolute/fixed) | ✅ · sticky 🚧 |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |
-| Fonts: system fonts, fallback (CJK, Thai, Arabic, emoji) | ✅ · `@font-face` 📋 |
+| Fonts: system fonts, fallback (CJK, Thai, Arabic, emoji), web fonts (`@font-face`; TrueType, OpenType, WOFF, WOFF2, variable fonts) | ✅ |
 | Bidi text | 🚧 basic reordering |
 | Frames: `<frameset>`, `<iframe>` (src/srcdoc), link targets, per-frame scrolling, frame navigations in history | ✅ |
 | SVG | 📋 |
@@ -365,9 +365,9 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 - [x] M2 HTML
 - [ ] M3 CSS & style (mostly done)
 - [ ] M4 Layout I (mostly done)
-- [ ] M5 Paint (mostly done; 75 reftests)
+- [ ] M5 Paint (mostly done; 76 reftests)
 - [ ] M6 GUI shell core (started)
-- [ ] M7 Layout II (`@font-face`, …; transforms and grid done)
+- [ ] M7 Layout II (vertical text, subgrid, …; web fonts, transforms and grid done)
 - [x] M8 Forms, cookies, profile storage, HTTP cache
 - [ ] M9 Bookmarks, history, downloads, settings, Reader View, passwords
 - [ ] M10 JavaScript (engine done: all of test262; Web APIs in progress)

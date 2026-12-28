@@ -114,13 +114,10 @@ struct Scratch {
     above: Option<(NodeId, NameSet)>,
 }
 
-/// `@font-face` rule data for the text layer.
-#[derive(Debug, Clone)]
+/// An `@font-face` rule, whose descriptors `bb_css::font_face` reads.
+#[derive(Debug, Clone, PartialEq)]
 pub struct FontFaceRule {
-    pub family: String,
-    pub sources: Vec<String>,
-    pub weight: u16,
-    pub italic: bool,
+    pub declarations: Rc<Vec<Declaration>>,
 }
 
 /// A stylesheet set prepared for matching.
@@ -130,6 +127,8 @@ pub struct Stylist {
     by_class: FxHashMap<String, Vec<usize>>,
     by_tag: FxHashMap<String, Vec<usize>>,
     other: Vec<usize>,
+    /// The document's `@font-face` rules. (Those in shadow trees aren't: CSS Scoping §3.4 has them
+    /// for their trees only.)
     pub font_faces: Vec<FontFaceRule>,
     pub media: MediaContext,
     /// Pseudo-elements that at least one rule targets.
@@ -173,52 +172,7 @@ fn flatten_rules(rules: &[Rule], media: &MediaContext, starting: bool, out: &mut
             }
             Rule::Layer(rules) => flatten_rules(rules, media, starting, out),
             Rule::FontFace(decls) => {
-                let mut family = None;
-                let mut sources = Vec::new();
-                let mut weight = 400;
-                let mut italic = false;
-                for d in decls {
-                    match d.name.as_str() {
-                        "font-family" => {
-                            family = d.value.iter().find_map(|c| match c {
-                                bb_css::Cv::Token(bb_css::Token::String(s))
-                                | bb_css::Cv::Token(bb_css::Token::Ident(s)) => Some(s.clone()),
-                                _ => None,
-                            })
-                        }
-                        "src" => {
-                            for cv in &d.value {
-                                match cv {
-                                    bb_css::Cv::Token(bb_css::Token::Url(u)) => sources.push(u.clone()),
-                                    bb_css::Cv::Function(f, args) if f == "url" => {
-                                        if let Some(bb_css::Cv::Token(bb_css::Token::String(s))) =
-                                            args.iter().find(|c| !c.is_ws())
-                                        {
-                                            sources.push(s.clone());
-                                        }
-                                    }
-                                    _ => {}
-                                }
-                            }
-                        }
-                        "font-weight" => {
-                            if let Some(bb_css::Cv::Token(bb_css::Token::Number { value, .. })) =
-                                d.value.iter().find(|c| !c.is_ws())
-                            {
-                                weight = *value as u16;
-                            } else if d.value.iter().any(|c| c.is_ident("bold")) {
-                                weight = 700;
-                            }
-                        }
-                        "font-style" => {
-                            italic = d.value.iter().any(|c| c.is_ident("italic") || c.is_ident("oblique"))
-                        }
-                        _ => {}
-                    }
-                }
-                if let Some(family) = family {
-                    out.faces.push(FontFaceRule { family, sources, weight, italic });
-                }
+                out.faces.push(FontFaceRule { declarations: Rc::new(decls.clone()) });
             }
             Rule::Import { .. } => {} // resolved by the engine before building the Stylist
         }
@@ -270,7 +224,9 @@ impl Stylist {
             }
             let mut flat = Flat::default();
             flatten_rules(&sheet.stylesheet.rules, &media, false, &mut flat);
-            st.font_faces.append(&mut flat.faces);
+            if sheet.scope.is_none() {
+                st.font_faces.append(&mut flat.faces);
+            }
             st.keyframes.extend(flat.keyframes.into_iter().map(|k| (sheet.scope, k)));
             for (decls, selectors, starting) in flat.styles {
                 for sel in selectors {

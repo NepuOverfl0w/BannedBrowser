@@ -296,6 +296,7 @@ dependencies = [
 name = "bb-paint"
 version = "0.2.0-dev"
 dependencies = [
+ "bb-css",
  "bb-image",
  "bb-text",
  "log",
@@ -327,6 +328,7 @@ dependencies = [
  "bb-css",
  "bb-dom",
  "bb-html",
+ "bb-text",
  "log",
  "rustc-hash",
 ]
@@ -335,6 +337,7 @@ dependencies = [
 name = "bb-text"
 version = "0.2.0-dev"
 dependencies = [
+ "brotli-decompressor",
  "flate2",
  "fontdb",
  "log",

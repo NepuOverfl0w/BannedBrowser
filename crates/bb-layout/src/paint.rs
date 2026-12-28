@@ -14,6 +14,7 @@ use bb_paint::{
 use bb_style::{
     BgRepeat, BgSize, BorderStyle, ComputedStyle, Float, Image, ListStyleType, Position, Visibility,
 };
+use bb_text::FontScope;
 
 pub fn color(c: Rgba) -> Color {
     Color::rgba(c.r, c.g, c.b, c.a)
@@ -593,7 +594,7 @@ impl<'a> Painter<'a> {
         if decos.is_empty() || width <= 0.0 {
             return;
         }
-        let fl = crate::inline::font_list(text_style);
+        let fl = crate::inline::font_list(self.tree.fonts.as_deref(), text_style);
         let m = bb_text::FontSystem::lock().metrics(fl.primary());
         let size = text_style.font_size;
         let thick = (m.underline_thickness * size).max(1.0);
@@ -620,7 +621,7 @@ impl<'a> Painter<'a> {
         let Some(m) = b.marker.clone() else { return };
         let (cx, cy, _, _) = b.content_rect();
         let s = &m.style;
-        let (asc, _, _, _) = crate::inline::metrics(s);
+        let (asc, _, _, _) = crate::inline::metrics(self.tree.fonts.as_deref(), s);
         let baseline = first_baseline(self.tree, id).unwrap_or(cy + asc);
         let fs = s.font_size;
         if let Some(img) = &m.image {
@@ -656,7 +657,7 @@ impl<'a> Painter<'a> {
         if m.text.is_empty() {
             return;
         }
-        let shaped = crate::inline::shape(&m.text, s);
+        let shaped = crate::inline::shape(self.tree.fonts.as_deref(), &m.text, s);
         let mut x = cx - shaped.width + off.0;
         let mut gl = Vec::new();
         for g in &shaped.glyphs {
@@ -882,8 +883,8 @@ impl<'a> Painter<'a> {
     }
 
     fn text_at(&mut self, text: &str, s: &ComputedStyle, x: f32, top: f32, col: Rgba) {
-        let shaped = crate::inline::shape(text, s);
-        let (a, _) = crate::inline::inline_extents(s);
+        let shaped = crate::inline::shape(self.tree.fonts.as_deref(), text, s);
+        let (a, _) = crate::inline::inline_extents(self.tree.fonts.as_deref(), s);
         let mut gx = x;
         let mut gl = Vec::new();
         for g in &shaped.glyphs {
@@ -900,12 +901,20 @@ impl<'a> Painter<'a> {
     }
 
     fn paint_control(&mut self, c: &Control, r: Rect, s: &ComputedStyle) {
-        let (a, d) = crate::inline::inline_extents(s);
+        let (a, d) = crate::inline::inline_extents(self.tree.fonts.as_deref(), s);
         let line_top = r.y + ((r.h - (a + d)) / 2.0).max(0.0);
         match c {
             Control::TextField { value, placeholder, password, edit, .. } => {
                 let col = if *placeholder { Rgba::rgb(0x75, 0x75, 0x75) } else { s.color };
-                let g = FieldGeometry::single(value, *placeholder, *password, edit.as_ref(), r, s);
+                let g = FieldGeometry::single(
+                    self.tree.fonts.as_deref(),
+                    value,
+                    *placeholder,
+                    *password,
+                    edit.as_ref(),
+                    r,
+                    s,
+                );
                 self.dl.push(Item::PushClip { rect: r, radii: None });
                 if let Some(e) = edit.as_ref().filter(|_| !*placeholder) {
                     if let Some((sa, sb)) = e.selection {
@@ -928,7 +937,14 @@ impl<'a> Painter<'a> {
             }
             Control::TextArea { value, placeholder, edit, .. } => {
                 let col = if *placeholder { Rgba::rgb(0x75, 0x75, 0x75) } else { s.color };
-                let g = FieldGeometry::multi(value, *placeholder, edit.as_ref(), r, s);
+                let g = FieldGeometry::multi(
+                    self.tree.fonts.as_deref(),
+                    value,
+                    *placeholder,
+                    edit.as_ref(),
+                    r,
+                    s,
+                );
                 self.dl.push(Item::PushClip { rect: r, radii: None });
                 for (i, (start, line)) in g.lines().enumerate() {
                     let top = r.y + i as f32 * g.line_h - g.scroll_y;
@@ -1016,6 +1032,7 @@ const SELECTION: Color = Color::rgba(0x7c, 0x5c, 0xff, 0x55);
 /// caret visible. Painting and click-to-caret hit testing share it, so a click lands where the
 /// text was drawn.
 pub struct FieldGeometry<'a> {
+    fonts: Option<&'a FontScope>,
     value: &'a str,
     password: bool,
     style: &'a ComputedStyle,
@@ -1026,9 +1043,16 @@ pub struct FieldGeometry<'a> {
 }
 
 impl<'a> FieldGeometry<'a> {
-    fn new(value: &'a str, password: bool, r: Rect, s: &'a ComputedStyle) -> Self {
-        let (a, d) = crate::inline::inline_extents(s);
+    fn new(
+        fonts: Option<&'a FontScope>,
+        value: &'a str,
+        password: bool,
+        r: Rect,
+        s: &'a ComputedStyle,
+    ) -> Self {
+        let (a, d) = crate::inline::inline_extents(fonts, s);
         FieldGeometry {
+            fonts,
             value,
             password,
             style: s,
@@ -1041,6 +1065,7 @@ impl<'a> FieldGeometry<'a> {
 
     /// A single-line field (`<input>`).
     pub fn single(
+        fonts: Option<&'a FontScope>,
         value: &'a str,
         placeholder: bool,
         password: bool,
@@ -1048,7 +1073,7 @@ impl<'a> FieldGeometry<'a> {
         r: Rect,
         s: &'a ComputedStyle,
     ) -> Self {
-        let mut g = Self::new(value, password && !placeholder, r, s);
+        let mut g = Self::new(fonts, value, password && !placeholder, r, s);
         if let Some(e) = edit.filter(|_| !placeholder) {
             let cx = g.width_of(value, e.caret);
             g.scroll_x = (cx - r.w + 2.0).max(0.0);
@@ -1058,13 +1083,14 @@ impl<'a> FieldGeometry<'a> {
 
     /// A multi-line field (`<textarea>`; lines are not wrapped).
     pub fn multi(
+        fonts: Option<&'a FontScope>,
         value: &'a str,
         placeholder: bool,
         edit: Option<&EditView>,
         r: Rect,
         s: &'a ComputedStyle,
     ) -> Self {
-        let mut g = Self::new(value, false, r, s);
+        let mut g = Self::new(fonts, value, false, r, s);
         if let Some(e) = edit.filter(|_| !placeholder) {
             let (li, start) = g.line_of(e.caret);
             let line = g.line(li, start);
@@ -1078,7 +1104,7 @@ impl<'a> FieldGeometry<'a> {
     fn width_of(&self, text: &str, byte: usize) -> f32 {
         let prefix = &text[..boundary(text, byte)];
         let shown = if self.password { "•".repeat(prefix.chars().count()) } else { prefix.to_string() };
-        crate::inline::shape(&shown, self.style).width
+        crate::inline::shape(self.fonts, &shown, self.style).width
     }
 
     /// (line index, start byte) of the line holding byte `i`.
@@ -1157,14 +1183,23 @@ pub fn text_control_offset_at(tree: &LayoutTree, node: bb_dom::NodeId, x: f32, y
             if *placeholder {
                 return Some(0);
             }
-            let g = FieldGeometry::single(value, false, *password, edit.as_ref(), content, &lb.style);
+            let g = FieldGeometry::single(
+                tree.fonts.as_deref(),
+                value,
+                false,
+                *password,
+                edit.as_ref(),
+                content,
+                &lb.style,
+            );
             Some(g.offset_at(0, x))
         }
         Control::TextArea { value, placeholder, edit, .. } => {
             if *placeholder {
                 return Some(0);
             }
-            let g = FieldGeometry::multi(value, false, edit.as_ref(), content, &lb.style);
+            let g =
+                FieldGeometry::multi(tree.fonts.as_deref(), value, false, edit.as_ref(), content, &lb.style);
             let li = ((y - content.y + g.scroll_y) / g.line_h.max(1.0)).floor().max(0.0) as usize;
             Some(g.offset_at(li, x))
         }

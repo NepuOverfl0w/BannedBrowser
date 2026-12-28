@@ -1575,7 +1575,7 @@ pub fn start_navigation_preload(
 
 /// Fetch a font (CSS Fonts §4.8.2 "font fetching requirements"): a CORS request with
 /// destination "font" and same-origin credentials.
-pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRequest) {
+pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRequest) -> u64 {
     let credentials = match crate::frames::origin(h) {
         crate::frames::FrameOrigin::Tuple(o) => Credentials::SameOrigin(o),
         _ => Credentials::Omit,
@@ -1597,7 +1597,7 @@ pub fn start_font(vm: &mut Vm, h: &Host, url: Url, request: crate::fonts::FontRe
         keepalive: false,
         site_for_cookies: None,
     };
-    start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined);
+    start(vm, h, req, Pending::Font(Box::new(request)), Value::Undefined)
 }
 
 /// The type of a list of reports (Reporting §2.4). Unlike it, a policy's report goes to other
@@ -2954,7 +2954,7 @@ pub fn complete_opaque(vm: &mut Vm, h: &Rc<Host>, id: u64, resp: HttpResponse, t
             Ok(())
         }
         // A font is a CORS request: an opaque response is a network error.
-        Pending::Font(r) => crate::fonts::fetched(vm, h, *r, Err("opaque response".into())),
+        Pending::Font(r) => crate::fonts::fetched(vm, h, id, *r, Err("opaque response".into())),
         Pending::Style(n, generation, cors, import) => {
             let result = match resp.body_error.clone() {
                 Some(e) => Err(e),
@@ -3372,7 +3372,7 @@ pub fn complete(vm: &mut Vm, h: &Rc<Host>, id: u64, result: Result<HttpResponse,
             crate::image::fetched(vm, h, n, generation, result, cross)?
         }
         Pending::Script(s, _) => crate::loader::script_fetched(vm, h, s, script_response(result)),
-        Pending::Font(r) => crate::fonts::fetched(vm, h, *r, result)?,
+        Pending::Font(r) => crate::fonts::fetched(vm, h, id, *r, result)?,
         Pending::Report(url, _) => {
             if result.is_ok_and(|r| r.status == 410) {
                 h.reports.borrow_mut().remove_endpoint(&url);
@@ -3412,7 +3412,7 @@ pub fn start_style(
         method: "GET".into(),
         url,
         // Fetch §4.1 main fetch step 12 (the style destination's Accept).
-        headers: vec![("accept".into(), "text/css,*/*;q=0.1".into())],
+        headers: vec![("accept".into(), STYLE_ACCEPT.into())],
         body: None,
         credentials: cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
         allowed_origin: None,
@@ -3450,6 +3450,9 @@ pub fn start_track(vm: &mut Vm, h: &Host, url: Url, cors: Option<&str>, n: NodeR
     start(vm, h, req, Pending::Track(n, generation, cors.is_some()), Value::Undefined)
 }
 
+/// The `Accept` header of requests for style sheets (Fetch §4.1).
+const STYLE_ACCEPT: &str = "text/css,*/*;q=0.1";
+
 /// Start a preload, prefetch or modulepreload link's fetch (HTML §4.6.7).
 pub fn start_preload(
     vm: &mut Vm,
@@ -3460,10 +3463,12 @@ pub fn start_preload(
     generation: u64,
     kind: crate::preload::Kind,
 ) {
+    // (Fetch §4.1: what a destination accepts.)
+    let accept = if kind.destination == "style" { STYLE_ACCEPT } else { "*/*" };
     let req = HttpRequest {
         method: "GET".into(),
         url,
-        headers: vec![("accept".into(), "*/*".into())],
+        headers: vec![("accept".into(), accept.into())],
         body: None,
         credentials: kind.cors.map_or(Credentials::Include, |c| credentials_for(h, c)),
         allowed_origin: None,

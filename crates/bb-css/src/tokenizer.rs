@@ -17,6 +17,8 @@ pub enum Token {
         int: bool,
     },
     Percentage(f32),
+    /// `U+26`, `U+4??` or `U+0-7F`, in a `unicode-range` descriptor.
+    UnicodeRange(u32, u32),
     Dimension {
         value: f32,
         unit: String,
@@ -38,6 +40,7 @@ pub enum Token {
 pub struct Tokenizer {
     chars: Vec<char>,
     pos: usize,
+    descriptor: Descriptor,
 }
 
 fn is_name_start(c: char) -> bool {
@@ -50,6 +53,27 @@ fn is_name(c: char) -> bool {
 
 fn is_ws(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n')
+}
+
+/// Where in a `unicode-range` descriptor a tokenizer is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Descriptor {
+    No,
+    /// After its name.
+    Name,
+    Value,
+}
+
+/// The ranges of a `<urange>#` (CSS Syntax §7.2); None if `s` isn't one.
+pub fn unicode_ranges(s: &str) -> Option<Vec<(u32, u32)>> {
+    let one = |part: &str| {
+        let mut t = Tokenizer::new(part.trim());
+        match t.unicode_range()? {
+            Token::UnicodeRange(a, b) if t.peek(0).is_none() && a <= b && b <= 0x10ffff => Some((a, b)),
+            _ => None,
+        }
+    };
+    s.split(',').map(one).collect()
 }
 
 impl Tokenizer {
@@ -70,7 +94,7 @@ impl Tokenizer {
                 c => chars.push(c),
             }
         }
-        Tokenizer { chars, pos: 0 }
+        Tokenizer { chars, pos: 0, descriptor: Descriptor::No }
     }
 
     fn peek(&self, n: usize) -> Option<char> {
@@ -129,6 +153,61 @@ impl Tokenizer {
 
     // CSS Syntax §4.3.1 consume a token
     pub fn next_token(&mut self) -> Option<Token> {
+        let t = match (self.descriptor, self.peek(0)) {
+            (Descriptor::Value, Some('u' | 'U')) => self.unicode_range(),
+            _ => None,
+        };
+        let t = t.or_else(|| self.consume_token())?;
+        // (The syntax has these tokens only where a `unicode-range` descriptor is parsed.)
+        self.descriptor = match (&t, self.descriptor) {
+            (Token::Ident(name), Descriptor::No) if name.eq_ignore_ascii_case("unicode-range") => {
+                Descriptor::Name
+            }
+            (Token::Whitespace, d) => d,
+            (Token::Colon, Descriptor::Name) => Descriptor::Value,
+            (Token::Semicolon | Token::RightCurly, _) | (_, Descriptor::No | Descriptor::Name) => {
+                Descriptor::No
+            }
+            (_, Descriptor::Value) => Descriptor::Value,
+        };
+        Some(t)
+    }
+
+    /// CSS Syntax §4.3.14 "consume a unicode-range token", if there is one.
+    pub(crate) fn unicode_range(&mut self) -> Option<Token> {
+        let hex = |c: Option<char>| c.and_then(|c| c.to_digit(16));
+        if !matches!(self.peek(0), Some('u' | 'U'))
+            || self.peek(1) != Some('+')
+            || (hex(self.peek(2)).is_none() && self.peek(2) != Some('?'))
+        {
+            return None;
+        }
+        self.pos += 2;
+        let number = |t: &mut Self| {
+            let (mut v, mut digits) = (0, 0);
+            while let Some(d) = hex(t.peek(0)).filter(|_| digits < 6) {
+                (v, digits) = (v * 16 + d, digits + 1);
+                t.pos += 1;
+            }
+            (v, digits)
+        };
+        let (start, mut digits) = number(self);
+        if self.peek(0) == Some('?') && digits < 6 {
+            let (mut low, mut high) = (start, start);
+            while self.peek(0) == Some('?') && digits < 6 {
+                (low, high, digits) = (low * 16, high * 16 + 15, digits + 1);
+                self.pos += 1;
+            }
+            return Some(Token::UnicodeRange(low, high));
+        }
+        if self.peek(0) == Some('-') && hex(self.peek(1)).is_some() {
+            self.pos += 1;
+            return Some(Token::UnicodeRange(start, number(self).0));
+        }
+        Some(Token::UnicodeRange(start, start))
+    }
+
+    fn consume_token(&mut self) -> Option<Token> {
         self.consume_comments();
         let c = self.peek(0)?;
         self.pos += 1;
@@ -445,17 +524,10 @@ pub fn serialize_tokens(tokens: &[Token]) -> String {
                 s.push('#');
                 s.push_str(h);
             }
-            Token::String(st) => {
-                s.push('"');
-                s.push_str(&st.replace('\\', "\\\\").replace('"', "\\\""));
-                s.push('"');
-            }
+            Token::String(st) => s.push_str(&crate::cssom::serialize_string(st)),
             Token::BadString => s.push_str("\"\n"),
-            Token::Url(u) => {
-                s.push_str("url(");
-                s.push_str(u);
-                s.push(')');
-            }
+            // (CSSOM §2.1 "serialize a URL".)
+            Token::Url(u) => s.push_str(&format!("url({})", crate::cssom::serialize_string(u))),
             Token::BadUrl => s.push_str("url()"),
             Token::Delim(c) => s.push(*c),
             Token::Number { value, .. } => s.push_str(&fmt_num(*value)),
@@ -463,6 +535,8 @@ pub fn serialize_tokens(tokens: &[Token]) -> String {
                 s.push_str(&fmt_num(*v));
                 s.push('%');
             }
+            Token::UnicodeRange(a, b) if a == b => s.push_str(&format!("U+{a:X}")),
+            Token::UnicodeRange(a, b) => s.push_str(&format!("U+{a:X}-{b:X}")),
             Token::Dimension { value, unit } => {
                 s.push_str(&fmt_num(*value));
                 s.push_str(unit);
@@ -502,6 +576,35 @@ mod tests {
 
     fn toks(s: &str) -> Vec<Token> {
         Tokenizer::new(s).tokenize()
+    }
+
+    #[test]
+    fn unicode_range_descriptors_have_ranges() {
+        let tokens = toks("unicode-range: U+1E00-1eff, u+4??,U+26; a: u+a");
+        let ranges: Vec<_> = tokens.iter().filter(|t| matches!(t, Token::UnicodeRange(..))).collect();
+        assert_eq!(
+            ranges,
+            [
+                &Token::UnicodeRange(0x1e00, 0x1eff),
+                &Token::UnicodeRange(0x400, 0x4ff),
+                &Token::UnicodeRange(0x26, 0x26)
+            ]
+        );
+        assert_eq!(serialize_tokens(&tokens[..9]), "unicode-range: U+1E00-1EFF, U+400-4FF,U+26");
+        // Selectors keep their tokens.
+        assert_eq!(toks("u+a").len(), 3);
+        assert_eq!(unicode_ranges("U+0-10FFFF , U+??????"), None);
+        assert_eq!(unicode_ranges(" U+0-10FFFF , U+3?"), Some(vec![(0, 0x10ffff), (0x30, 0x3f)]));
+        for bad in ["", "U+", "U+-1", "U+5-4", "U+1234567", "U+110000", "U+4?-5", "U+1,", "26"] {
+            assert_eq!(unicode_ranges(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn serialized_urls_mean_the_same() {
+        let url = "data:a (b)\\'\"\n)";
+        let again = toks(&serialize_tokens(&[Token::Url(url.into())]));
+        assert_eq!(again, [Token::Function("url".into()), Token::String(url.into()), Token::RightParen]);
     }
 
     #[test]

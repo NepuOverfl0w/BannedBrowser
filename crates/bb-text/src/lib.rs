@@ -2,15 +2,22 @@
 //! matching with generic-family mapping, per-character fallback, shaping
 //! (`rustybuzz`), glyph outlines, and UAX #14 line-break opportunities.
 //!
-//! Font files are loaded once and kept for the life of the process (a font
-//! cache that never shrinks), which lets shaped faces borrow `'static` data.
+//! Installed font files are loaded once and kept for the life of the process (a font
+//! cache that never shrinks), which lets shaped faces borrow `'static` data. Those of
+//! pages go when their pages do (`web.rs`).
 
 pub mod edit;
+mod sfnt;
+mod web;
 mod woff;
+mod woff2;
+
+pub use web::{FaceDescriptors, FaceState, FontScope, ScopeFace, Slope, TextStyle, WebFont};
 
 use rustc_hash::FxHashMap;
 use rustybuzz::ttf_parser;
 use std::sync::{Arc, Mutex, OnceLock};
+use web::Instance;
 
 /// Index of a loaded font face.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -37,16 +44,88 @@ impl Metrics {
     }
 }
 
+impl Default for Metrics {
+    fn default() -> Metrics {
+        Metrics {
+            ascent: 0.8,
+            descent: 0.2,
+            line_gap: 0.0,
+            x_height: 0.5,
+            cap_height: 0.7,
+            underline_offset: 0.1,
+            underline_thickness: 0.05,
+            strikeout_offset: 0.3,
+        }
+    }
+}
+
+/// Where a face's font is.
+#[derive(Clone)]
+enum Source {
+    Installed(&'static [u8], u32, Box<rustybuzz::Face<'static>>),
+    Web(Instance),
+}
+
+impl Default for Source {
+    /// No font (any more).
+    fn default() -> Source {
+        Source::Web(Instance { font: std::sync::Weak::new(), coordinates: Vec::new() })
+    }
+}
+
+impl Source {
+    fn with<R>(&self, f: impl FnOnce(&rustybuzz::Face<'_>) -> R) -> Option<R> {
+        match self {
+            Source::Installed(_, _, face) => Some(f(face)),
+            Source::Web(w) => w.with(f),
+        }
+    }
+}
+
+#[derive(Default)]
 struct Face {
-    data: &'static [u8],
-    index: u32,
-    hb: rustybuzz::Face<'static>,
+    source: Source,
+    /// Font units per em (fewer make its glyphs bigger: `size-adjust`).
     upem: f32,
     metrics: Metrics,
     family: String,
     weight: u16,
     italic: bool,
     has_color_bitmaps: bool,
+    /// The characters it is for (none: all).
+    ranges: Vec<(u32, u32)>,
+}
+
+impl Face {
+    /// What `hb` says of itself, for glyphs `adjust` times their size.
+    fn describe(hb: &rustybuzz::Face<'_>, family: &str, adjust: f32) -> Face {
+        let upem = (hb.units_per_em().max(1) as f32 / adjust.max(1e-6)).min(1e9);
+        let m = |v: i16| v as f32 / upem;
+        let ul = hb.underline_metrics();
+        let st = hb.strikeout_metrics();
+        let ascent = m(hb.ascender());
+        let descent = -m(hb.descender());
+        let metrics = Metrics {
+            ascent,
+            descent,
+            line_gap: m(hb.line_gap()),
+            x_height: hb.x_height().map(m).unwrap_or(ascent * 0.5),
+            cap_height: hb.capital_height().map(m).unwrap_or(ascent * 0.7),
+            underline_offset: ul.map(|u| -m(u.position)).unwrap_or(0.1),
+            underline_thickness: ul.map(|u| m(u.thickness)).unwrap_or(0.05).max(0.04),
+            strikeout_offset: st.map(|s| m(s.position)).unwrap_or(ascent * 0.3),
+        };
+        let has_color_bitmaps = hb.tables().cbdt.is_some() || hb.tables().sbix.is_some();
+        Face { upem, metrics, family: family.to_string(), has_color_bitmaps, ..Default::default() }
+    }
+}
+
+/// The face that a web font is with some descriptors, for text of some weight and slant.
+struct WebFace {
+    descriptors: FaceDescriptors,
+    weight: u16,
+    italic: bool,
+    id: FontId,
 }
 
 /// One positioned glyph of shaped text (px units).
@@ -74,17 +153,19 @@ pub struct ShapedText {
     pub synthetic_italic: bool,
 }
 
-/// A resolved font list: primary face first, then the CSS fallbacks.
+/// A resolved font list, in the order that characters look for their glyphs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FontList {
     pub faces: Arc<[FontId]>,
+    primary: FontId,
     pub weight: u16,
     pub italic: bool,
 }
 
 impl FontList {
+    /// The "first available font" (CSS Fonts 4 §5.2), whose metrics lines have.
     pub fn primary(&self) -> FontId {
-        self.faces[0]
+        self.primary
     }
 }
 
@@ -253,45 +334,10 @@ pub struct FontSystem {
     cmaps: FxHashMap<fontdb::ID, Option<Arc<[u8]>>>,
     shape_cache: FxHashMap<(String, Arc<[FontId]>, u32, u16, bool), Arc<ShapedText>>,
     outline_cache: FxHashMap<(FontId, u16), Arc<Outline>>,
-    /// Families registered from web fonts (`@font-face`), name → faces.
-    web_fonts: FxHashMap<String, Vec<FontId>>,
-    /// Faces added for font scopes, by (family, weight, italic, data hash): the same font
-    /// loaded again reuses its face.
-    scoped_faces: FxHashMap<(String, u16, bool, u64), FontId>,
+    /// The faces that web fonts (by id) are.
+    web_faces: FxHashMap<u64, Vec<WebFace>>,
     /// Font lists resolved in a scope, by (families, weight, italic, scope id).
     scoped_cache: FxHashMap<(Vec<String>, u16, bool, u64), FontList>,
-}
-
-/// Web fonts that one document or worker added (CSS Font Loading: its FontFaceSet's loaded
-/// faces), by lowercased family name. Families here hide other fonts of the same name for
-/// the text that resolves in this scope. Each change makes a new scope (with a new id).
-#[derive(Debug, Clone, Default)]
-pub struct FontScope {
-    families: FxHashMap<String, Vec<FontId>>,
-    id: u64,
-}
-
-impl FontScope {
-    /// A scope with `faces` as (family, face).
-    pub fn new(faces: impl IntoIterator<Item = (String, FontId)>) -> FontScope {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-        let mut families: FxHashMap<String, Vec<FontId>> = FxHashMap::default();
-        for (family, face) in faces {
-            let list = families.entry(family.to_ascii_lowercase()).or_default();
-            if !list.contains(&face) {
-                list.push(face);
-            }
-        }
-        FontScope { families, id: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.families.is_empty()
-    }
-
-    fn has_any(&self, families: &[String]) -> bool {
-        families.iter().any(|f| self.families.contains_key(&f.to_ascii_lowercase()))
-    }
 }
 
 static GLOBAL: OnceLock<Mutex<FontSystem>> = OnceLock::new();
@@ -366,8 +412,7 @@ impl FontSystem {
             cmaps: FxHashMap::default(),
             shape_cache: FxHashMap::default(),
             outline_cache: FxHashMap::default(),
-            web_fonts: FxHashMap::default(),
-            scoped_faces: FxHashMap::default(),
+            web_faces: FxHashMap::default(),
             scoped_cache: FxHashMap::default(),
         }
     }
@@ -406,92 +451,123 @@ impl FontSystem {
     ) -> Option<FontId> {
         // Intentionally leaked: the font cache lives for the whole process.
         let data: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-        let hb = rustybuzz::Face::from_slice(data, index)?;
-        let upem = hb.units_per_em() as f32;
-        let m = |v: i16| v as f32 / upem;
-        let ul = hb.underline_metrics();
-        let st = hb.strikeout_metrics();
-        let ascent = m(hb.ascender());
-        let descent = -m(hb.descender());
-        let metrics = Metrics {
-            ascent,
-            descent,
-            line_gap: m(hb.line_gap()),
-            x_height: hb.x_height().map(m).unwrap_or(ascent * 0.5),
-            cap_height: hb.capital_height().map(m).unwrap_or(ascent * 0.7),
-            underline_offset: ul.map(|u| -m(u.position)).unwrap_or(0.1),
-            underline_thickness: ul.map(|u| m(u.thickness)).unwrap_or(0.05).max(0.04),
-            strikeout_offset: st.map(|s| m(s.position)).unwrap_or(ascent * 0.3),
-        };
-        let has_color_bitmaps = hb.tables().cbdt.is_some() || hb.tables().sbix.is_some();
+        let hb = Box::new(rustybuzz::Face::from_slice(data, index)?);
+        let mut face = Face::describe(&hb, &family, 1.0);
+        (face.weight, face.italic, face.source) = (weight, italic, Source::Installed(data, index, hb));
         let id = FontId(self.faces.len() as u32);
-        self.faces.push(Face { data, index, hb, upem, metrics, family, weight, italic, has_color_bitmaps });
+        self.faces.push(face);
         Some(id)
     }
 
-    /// Register a downloaded web font (`@font-face`). TTF/OTF only for now
-    /// (TODO(css-fonts-4 §4.3): WOFF/WOFF2 decoding).
-    pub fn register_web_font(
-        &mut self,
-        family: &str,
-        bytes: Vec<u8>,
-        weight: u16,
-        italic: bool,
-    ) -> Option<FontId> {
-        let id = self.register_bytes(bytes, 0, family.to_string(), weight, italic)?;
-        self.web_fonts.entry(family.to_ascii_lowercase()).or_default().push(id);
-        self.list_cache.clear();
-        self.shape_cache.clear();
-        Some(id)
-    }
-
-    /// Add a web font's file (TrueType/OpenType, or WOFF 1.0) as a face of `family` with
-    /// the given weight and style, for a [`FontScope`] (CSS Font Loading's FontFace). None
-    /// when the data isn't a usable font. Loading the same data again gives the same face.
-    pub fn add_web_face(&mut self, family: &str, bytes: &[u8], weight: u16, italic: bool) -> Option<FontId> {
-        use std::hash::{Hash, Hasher};
-        let mut hasher = rustc_hash::FxHasher::default();
-        bytes.hash(&mut hasher);
-        let key = (family.to_string(), weight, italic, hasher.finish());
-        if let Some(f) = self.scoped_faces.get(&key) {
-            return Some(*f);
+    /// The face that `face` of a scope is for text of `weight`: `font` where that is on its axes.
+    fn web_face(&mut self, face: &ScopeFace, font: &Arc<WebFont>, weight: u16, italic: bool) -> FontId {
+        let d = &*face.descriptors;
+        let weight = weight.clamp(d.weight.0, d.weight.1);
+        let known = self.web_faces.get(&font.id);
+        let same = |k: &&WebFace| k.descriptors == *d && k.weight == weight && k.italic == italic;
+        if let Some(k) = known.and_then(|k| k.iter().find(same)) {
+            return k.id;
         }
-        let sfnt = if bytes.starts_with(b"wOFF") { woff::decode(bytes)? } else { bytes.to_vec() };
-        let id = self.register_bytes(sfnt, 0, family.to_string(), weight, italic)?;
-        self.scoped_faces.insert(key, id);
-        Some(id)
+        self.drop_unused();
+        let instance = Instance::new(font, d, weight, italic);
+        let id = FontId(self.faces.len() as u32);
+        let mut face =
+            instance.with(|hb| Face::describe(hb, &face.family, d.size_adjust)).unwrap_or_default();
+        face.weight = weight;
+        face.italic = d.slope != Slope::Normal;
+        face.ranges = d.ranges.clone();
+        // CSS Fonts 5 §2.1: these are of the font size as `size-adjust` has it.
+        for (of, with) in [
+            (&mut face.metrics.ascent, d.ascent),
+            (&mut face.metrics.descent, d.descent),
+            (&mut face.metrics.line_gap, d.line_gap),
+        ] {
+            *of = with.map_or(*of, |v| v * d.size_adjust);
+        }
+        face.source = Source::Web(instance);
+        self.faces.push(face);
+        let known = WebFace { descriptors: d.clone(), weight, italic, id };
+        self.web_faces.entry(font.id).or_default().push(known);
+        id
     }
 
-    /// The face of `faces` that best matches `weight` and `italic` (CSS Fonts §5.2, simplified
-    /// to style first, then the nearest weight).
-    fn best_of(&self, faces: &[FontId], weight: u16, italic: bool) -> Option<FontId> {
-        faces
-            .iter()
-            .min_by_key(|f| {
-                let face = &self.faces[f.0 as usize];
-                (face.italic != italic) as i32 * 1000 + (face.weight as i32 - weight as i32).abs()
+    /// How many web fonts there are faces of (those that no page has any more go first).
+    pub fn web_fonts_in_use(&mut self) -> usize {
+        self.drop_unused();
+        self.web_faces.len()
+    }
+
+    /// Forget what is known of the web fonts that no page has any more.
+    fn drop_unused(&mut self) {
+        let faces = &mut self.faces;
+        let mut gone = rustc_hash::FxHashSet::default();
+        self.web_faces.retain(|_, instances| {
+            let ids = instances.iter().map(|i| i.id);
+            let used = ids.clone().all(|i| match &faces[i.0 as usize].source {
+                Source::Web(w) => w.font.strong_count() > 0,
+                Source::Installed(..) => true,
+            });
+            if !used {
+                gone.extend(ids);
+            }
+            used
+        });
+        if gone.is_empty() {
+            return;
+        }
+        for id in &gone {
+            faces[id.0 as usize] = Face::default();
+        }
+        self.outline_cache.retain(|(f, _), _| !gone.contains(f));
+        self.shape_cache.retain(|k, _| !k.1.iter().any(|f| gone.contains(f)));
+        self.scoped_cache.retain(|_, l| !l.faces.iter().any(|f| gone.contains(f)));
+    }
+
+    /// The installed font with full name or PostScript name `name` (CSS Fonts 4 §4.3.3.1
+    /// `local()`).
+    pub fn local_font(&mut self, name: &str) -> Option<Arc<WebFont>> {
+        let wanted = name.to_lowercase();
+        let named = self.db.faces().find(|f| f.post_script_name.to_lowercase() == wanted).map(|f| f.id);
+        let id = named.or_else(|| {
+            // (A full name starts with the family's: only those files are read for theirs.)
+            let family =
+                |f: &&fontdb::FaceInfo| f.families.iter().any(|n| wanted.starts_with(&n.0.to_lowercase()));
+            let ids: Vec<fontdb::ID> = self.db.faces().filter(family).map(|f| f.id).collect();
+            ids.into_iter().find(|&id| {
+                let full = self.db.with_face_data(id, |data, index| {
+                    let face = ttf_parser::Face::parse(data, index).ok()?;
+                    let names =
+                        face.names().into_iter().filter(|n| n.name_id == ttf_parser::name_id::FULL_NAME);
+                    let english = |n: &ttf_parser::name::Name| n.language_id == 0x409;
+                    let name = names.clone().find(english).or_else(|| { names }.next())?;
+                    name.to_string()
+                });
+                full.flatten().is_some_and(|f| f.to_lowercase() == wanted)
             })
-            .copied()
+        })?;
+        let face = self.load(id)?;
+        match &self.faces[face.0 as usize].source {
+            Source::Installed(data, index, _) => WebFont::installed(data, *index),
+            Source::Web(_) => None,
+        }
     }
 
-    fn query_in(
-        &mut self,
-        scope: Option<&FontScope>,
-        family: &str,
-        weight: u16,
-        italic: bool,
-    ) -> Option<FontId> {
-        if let Some(faces) = scope.and_then(|s| s.families.get(&family.to_ascii_lowercase())) {
-            return self.best_of(faces, weight, italic);
-        }
-        self.query(family, weight, italic)
+    /// The installed font that `family` stands for: a generic one's, or the one with that name
+    /// or in its place.
+    fn installed(&mut self, family: &str, weight: u16, italic: bool) -> Option<FontId> {
+        let lower = family.to_ascii_lowercase();
+        let candidates = if is_generic(&lower) {
+            generic_candidates(&lower)
+        } else {
+            if let Some(f) = self.query(family, weight, italic) {
+                return Some(f);
+            }
+            alias_candidates(&lower)
+        };
+        candidates.iter().find_map(|c| self.query(c, weight, italic))
     }
 
     fn query(&mut self, family: &str, weight: u16, italic: bool) -> Option<FontId> {
-        if let Some(faces) = self.web_fonts.get(&family.to_ascii_lowercase()) {
-            let faces = faces.clone();
-            return self.best_of(&faces, weight, italic);
-        }
         let style = if italic { fontdb::Style::Italic } else { fontdb::Style::Normal };
         let q = fontdb::Query {
             families: &[fontdb::Family::Name(family)],
@@ -554,28 +630,16 @@ impl FontSystem {
         };
         let mut saw_generic = false;
         for fam in families {
-            let lower = fam.to_ascii_lowercase();
-            if is_generic(&lower) {
-                saw_generic = true;
-                for c in generic_candidates(&lower) {
-                    if let Some(f) = self.query(c, weight, italic) {
-                        push(Some(f), &mut faces);
-                        break;
+            if let Some(scope) = scope.filter(|s| s.has(fam)) {
+                for face in scope.matching(fam, weight, italic) {
+                    if let FaceState::Loaded(font) = &face.state {
+                        push(Some(self.web_face(face, font, weight, italic)), &mut faces);
                     }
                 }
-            } else {
-                let direct = self.query_in(scope, fam, weight, italic);
-                if direct.is_some() {
-                    push(direct, &mut faces);
-                } else {
-                    for c in alias_candidates(&lower) {
-                        if let Some(f) = self.query(c, weight, italic) {
-                            push(Some(f), &mut faces);
-                            break;
-                        }
-                    }
-                }
+                continue;
             }
+            saw_generic |= is_generic(&fam.to_ascii_lowercase());
+            push(self.installed(fam, weight, italic), &mut faces);
         }
         if !saw_generic || faces.is_empty() {
             // Browser default: serif.
@@ -596,20 +660,13 @@ impl FontSystem {
         if faces.is_empty() {
             log::error!("no usable fonts found on this system");
         }
-        FontList { faces: faces.into(), weight, italic }
+        let space = |f: &&FontId| web::in_ranges(&self.faces[f.0 as usize].ranges, 0x20);
+        let primary = faces.iter().find(space).or(faces.first()).copied().unwrap_or(FontId(u32::MAX));
+        FontList { faces: faces.into(), primary, weight, italic }
     }
 
     pub fn metrics(&self, f: FontId) -> Metrics {
-        self.faces.get(f.0 as usize).map(|f| f.metrics).unwrap_or(Metrics {
-            ascent: 0.8,
-            descent: 0.2,
-            line_gap: 0.0,
-            x_height: 0.5,
-            cap_height: 0.7,
-            underline_offset: 0.1,
-            underline_thickness: 0.05,
-            strikeout_offset: 0.3,
-        })
+        self.faces.get(f.0 as usize).map(|f| f.metrics).unwrap_or_default()
     }
 
     pub fn family_name(&self, f: FontId) -> &str {
@@ -617,7 +674,13 @@ impl FontSystem {
     }
 
     pub fn has_glyph(&self, f: FontId, c: char) -> bool {
-        self.faces.get(f.0 as usize).is_some_and(|face| face.hb.glyph_index(c).is_some_and(|g| g.0 != 0))
+        let Some(face) = self.faces.get(f.0 as usize) else { return false };
+        match &face.source {
+            Source::Installed(_, _, hb) => hb.glyph_index(c).is_some_and(|g| g.0 != 0),
+            Source::Web(w) => {
+                web::in_ranges(&face.ranges, c.into()) && w.font.upgrade().is_some_and(|f| f.covers(c.into()))
+            }
+        }
     }
 
     /// Whether installed face `id` has a glyph for `c`, by its `cmap` table (OpenType, "cmap").
@@ -726,13 +789,13 @@ impl FontSystem {
         let mut cur: Option<(usize, FontId)> = None;
         for (i, c) in text.char_indices() {
             let font = if is_follower(c) {
-                cur.map(|(_, f)| f).unwrap_or(list.faces[0])
+                cur.map(|(_, f)| f).unwrap_or(list.primary)
             } else {
                 let mut f = list.faces.iter().copied().find(|&f| self.has_glyph(f, c));
                 if f.is_none() {
                     f = self.fallback_for(c, list.weight, list.italic);
                 }
-                f.unwrap_or(list.faces[0])
+                f.unwrap_or(list.primary)
             };
             match cur {
                 Some((start, cf)) if cf != font => {
@@ -746,14 +809,14 @@ impl FontSystem {
         if let Some((start, f)) = cur {
             segments.push((start, text.len(), f));
         }
-        let primary = list.faces[0];
+        let primary = list.primary;
         for (start, end, font) in segments {
             let face = &self.faces[font.0 as usize];
             let scale = size / face.upem;
             let mut buf = rustybuzz::UnicodeBuffer::new();
             buf.push_str(&text[start..end]);
             buf.guess_segment_properties();
-            let shaped = rustybuzz::shape(&face.hb, &[], buf);
+            let Some(shaped) = face.source.with(|hb| rustybuzz::shape(hb, &[], buf)) else { continue };
             for (info, pos) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
                 let g = Glyph {
                     font,
@@ -804,9 +867,7 @@ impl FontSystem {
             return Some(o.clone());
         }
         let face = self.faces.get(font.0 as usize)?;
-        let mut sink = OutlineSink { cmds: Vec::new(), scale: 1.0 / face.upem };
-        face.hb.outline_glyph(ttf_parser::GlyphId(glyph), &mut sink);
-        let o = Arc::new(Outline { cmds: sink.cmds });
+        let o = Arc::new(draw(&face.source, face.upem, glyph));
         self.outline_cache.insert((font, glyph), o.clone());
         Some(o)
     }
@@ -817,18 +878,22 @@ impl FontSystem {
         if !face.has_color_bitmaps {
             return None;
         }
-        let img = face.hb.glyph_raster_image(ttf_parser::GlyphId(glyph), size.round().max(1.0) as u16)?;
-        if img.format != ttf_parser::RasterImageFormat::PNG {
-            return None;
-        }
-        let k = size / img.pixels_per_em as f32;
-        Some(RasterGlyph {
-            png: img.data.to_vec(),
-            x: img.x as f32 * k,
-            y: -(img.y as f32 + img.height as f32) * k,
-            width: img.width as f32 * k,
-            height: img.height as f32 * k,
-        })
+        face.source.with(|hb| {
+            // (`size-adjust` changes the units per em.)
+            let size = size * hb.units_per_em() as f32 / face.upem;
+            let img = hb.glyph_raster_image(ttf_parser::GlyphId(glyph), size.round().max(1.0) as u16)?;
+            if img.format != ttf_parser::RasterImageFormat::PNG {
+                return None;
+            }
+            let k = size / f32::from(img.pixels_per_em.max(1));
+            Some(RasterGlyph {
+                png: img.data.to_vec(),
+                x: img.x as f32 * k,
+                y: -(img.y as f32 + img.height as f32) * k,
+                width: img.width as f32 * k,
+                height: img.height as f32 * k,
+            })
+        })?
     }
 
     /// Whether any installed face covers `c` (independent of the fallback logic).
@@ -845,16 +910,41 @@ impl FontSystem {
         })
     }
 
-    /// Raw font data, for consumers that need it.
-    pub fn face_data(&self, font: FontId) -> Option<(&'static [u8], u32)> {
-        self.faces.get(font.0 as usize).map(|f| (f.data, f.index))
-    }
-
     /// Advance width of a single character in the primary font (e.g. `ch` units).
     pub fn char_advance(&mut self, list: &FontList, size: f32, c: char) -> f32 {
         let mut b = [0u8; 4];
         self.shape(c.encode_utf8(&mut b), list, size).width
     }
+}
+
+/// The outline of glyph `glyph` for 1 px per em.
+fn draw(source: &Source, upem: f32, glyph: u16) -> Outline {
+    /// (Noto's largest have some 30.)
+    const COMPONENTS: usize = 2000;
+    let mut sink = OutlineSink { cmds: Vec::new(), scale: 1.0 / upem };
+    source.with(|hb| {
+        if matches!(source, Source::Installed(..)) || web::components(hb, glyph, COMPONENTS) < COMPONENTS {
+            hb.outline_glyph(ttf_parser::GlyphId(glyph), &mut sink);
+        }
+    });
+    Outline { cmds: sink.cmds }
+}
+
+/// `FontSystem::outline`, of the shared font system. Everybody waits for that, so what drawing a
+/// page's font takes is spent without it.
+pub fn outline(font: FontId, glyph: u16, size: f32) -> Option<Outline> {
+    let mut fs = FontSystem::lock();
+    if !fs.outline_cache.contains_key(&(font, glyph)) {
+        let face = fs.faces.get(font.0 as usize)?;
+        if let Source::Web(_) = face.source {
+            let (source, upem) = (face.source.clone(), face.upem);
+            drop(fs);
+            let o = Arc::new(draw(&source, upem, glyph));
+            fs = FontSystem::lock();
+            fs.outline_cache.insert((font, glyph), o);
+        }
+    }
+    fs.outline(font, glyph, size)
 }
 
 /// The first strong bidi direction in `text` (UAX #9 P2): Some(true) for RTL.

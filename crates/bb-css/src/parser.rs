@@ -96,7 +96,18 @@ pub struct Stylesheet {
 
 impl Stylesheet {
     pub fn parse(css: &str) -> Stylesheet {
-        let tokens = Tokenizer::new(css).tokenize();
+        Self::from_tokens(Tokenizer::new(css).tokenize())
+    }
+
+    /// The sheet `css`, whose `url()`s `resolve` makes absolute: they are relative to the sheet, not
+    /// to the documents that use it (CSS Values 4 §4.5).
+    pub fn parse_at(css: &str, resolve: &dyn Fn(&str) -> Option<String>) -> Stylesheet {
+        let mut tokens = Tokenizer::new(css).tokenize();
+        crate::cssom::absolutize(&mut tokens, resolve);
+        Self::from_tokens(tokens)
+    }
+
+    fn from_tokens(tokens: Vec<Token>) -> Stylesheet {
         let mut p = Parser { tokens, pos: 0 };
         let rules = p.consume_rule_list(true);
         let ns = sheet_namespaces(&rules);

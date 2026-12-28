@@ -129,8 +129,8 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
     r
 }
 
-fn text_width(text: &str, style: &bb_style::ComputedStyle) -> f32 {
-    crate::inline::shape(text, style).width
+fn text_width(l: &Layout, text: &str, style: &bb_style::ComputedStyle) -> f32 {
+    crate::inline::shape(l.tree.fonts.as_deref(), text, style).width
 }
 
 /// Border-box size of a replaced element. `used_w` is a border-box width
@@ -163,8 +163,8 @@ pub fn replaced_size(l: &mut Layout, id: BoxId, used_w: Option<f32>, cb_w: f32) 
                 // Broken image without dimensions: render its alt text inline.
                 match alt.as_deref().filter(|a| !a.trim().is_empty()) {
                     Some(a) => {
-                        let (asc, desc) = crate::inline::inline_extents(&style);
-                        (Some(text_width(a, &style) + 4.0), Some(asc + desc), None)
+                        let (asc, desc) = crate::inline::inline_extents(l.tree.fonts.as_deref(), &style);
+                        (Some(text_width(l, a, &style) + 4.0), Some(asc + desc), None)
                     }
                     None => (Some(0.0), Some(0.0), None),
                 }
@@ -181,23 +181,23 @@ pub fn replaced_size(l: &mut Layout, id: BoxId, used_w: Option<f32>, cb_w: f32) 
             }
         }
         Replaced::Control(c) => {
-            let (asc, desc, normal, _) = crate::inline::metrics(&style);
+            let (asc, desc, normal, _) = crate::inline::metrics(l.tree.fonts.as_deref(), &style);
             let line = style.line_height_px(normal).max(asc + desc);
             match c {
                 Control::TextField { size, .. } => {
-                    let ch = text_width("0", &style);
+                    let ch = text_width(l, "0", &style);
                     (Some(ch * *size as f32), Some(line), None)
                 }
                 Control::TextArea { cols, rows, .. } => {
-                    let ch = text_width("0", &style);
+                    let ch = text_width(l, "0", &style);
                     (Some(ch * *cols as f32), Some(line * *rows as f32), None)
                 }
                 Control::Checkbox { .. } => (Some(13.0), Some(13.0), Some(1.0)),
                 Control::Select { label, options } => {
                     let widest = options
                         .iter()
-                        .map(|o| text_width(o, &style))
-                        .fold(text_width(label, &style), f32::max);
+                        .map(|o| text_width(l, o, &style))
+                        .fold(text_width(l, label, &style), f32::max);
                     (Some(widest + 18.0), Some(line), None)
                 }
             }

@@ -598,7 +598,6 @@ fn constructor(c: C) -> Option<(NativeFn, u32)> {
         C::Path2D => (crate::canvas::path2d_ctor, 0),
         C::OffscreenCanvas => (crate::offscreen::ctor, 2),
         C::FontFace => (crate::fonts::font_face_ctor, 2),
-        C::FontFaceSet => (crate::fonts::font_face_set_ctor, 1),
         C::FontFaceSetLoadEvent => (crate::events::event_ctor, 1),
         C::XMLSerializer => (crate::xml::xml_serializer_ctor, 0),
         C::StaticRange => (crate::range::static_range_ctor, 1),

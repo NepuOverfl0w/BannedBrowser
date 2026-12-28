@@ -130,7 +130,9 @@ fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
             "supports" => {
                 CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, depth, ns) }
             }
-            "font-face" => CssomRule::FontFace { declarations: parse_declarations_from(&block?) },
+            "font-face" => CssomRule::FontFace {
+                declarations: crate::font_face::valid(parse_declarations_from(&block?)),
+            },
             "import" => {
                 if block.is_some() {
                     return None;
@@ -580,6 +582,12 @@ fn grouping(head: &str, rules: &[CssomRule]) -> String {
 /// document's, such as a constructed sheet's: CSSOM §6.1.2 `baseURL`).
 pub fn absolutize_urls(css: &str, resolve: &dyn Fn(&str) -> Option<String>) -> String {
     let mut tokens = crate::tokenizer::Tokenizer::new(css).tokenize();
+    absolutize(&mut tokens, resolve);
+    crate::tokenizer::serialize_tokens(&tokens)
+}
+
+/// `absolutize_urls` for tokens.
+pub(crate) fn absolutize(tokens: &mut [Token], resolve: &dyn Fn(&str) -> Option<String>) {
     for i in 0..tokens.len() {
         match &tokens[i] {
             Token::Url(u) => {
@@ -601,7 +609,6 @@ pub fn absolutize_urls(css: &str, resolve: &dyn Fn(&str) -> Option<String>) -> S
             _ => {}
         }
     }
-    crate::tokenizer::serialize_tokens(&tokens)
 }
 
 /// A whole sheet's text, for the cascade.
@@ -921,7 +928,7 @@ mod tests {
         let abs = |u: &str| Some(format!("https://x.test/{u}"));
         assert_eq!(
             absolutize_urls("a { b: url(p.png) url( \"q.png\") }", &abs),
-            "a { b: url(https://x.test/p.png) url( \"https://x.test/q.png\") }"
+            "a { b: url(\"https://x.test/p.png\") url( \"https://x.test/q.png\") }"
         );
     }
 }

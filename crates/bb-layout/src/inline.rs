@@ -3,7 +3,7 @@
 use crate::block::{Bfc, Layout};
 use crate::tree::{BoxId, BoxKind, Control, Line, LineItem, Replaced};
 use bb_style::{ComputedStyle, Float, Position, TextAlign, VerticalAlign};
-use bb_text::{FontList, FontSystem, ShapedText};
+use bb_text::{FontList, FontScope, FontSystem, ShapedText};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -54,14 +54,14 @@ pub fn collect_items(l: &Layout, id: BoxId, out: &mut Vec<Item>) {
     }
 }
 
-pub fn font_list(style: &ComputedStyle) -> FontList {
+pub fn font_list(fonts: Option<&FontScope>, style: &ComputedStyle) -> FontList {
     let italic = style.font_style != bb_style::FontStyle::Normal;
-    FontSystem::lock().resolve(&style.font_family, style.font_weight, italic)
+    FontSystem::lock().resolve_in(fonts, &style.font_family, style.font_weight, italic)
 }
 
 /// Font metrics (ascent, descent, normal line height, x-height) in px.
-pub fn metrics(style: &ComputedStyle) -> (f32, f32, f32, f32) {
-    let fl = font_list(style);
+pub fn metrics(fonts: Option<&FontScope>, style: &ComputedStyle) -> (f32, f32, f32, f32) {
+    let fl = font_list(fonts, style);
     let fs = FontSystem::lock();
     let m = fs.metrics(fl.primary());
     let size = style.font_size;
@@ -69,15 +69,15 @@ pub fn metrics(style: &ComputedStyle) -> (f32, f32, f32, f32) {
 }
 
 /// The half-leading inline box extents (above, below baseline) for a style.
-pub fn inline_extents(style: &ComputedStyle) -> (f32, f32) {
-    let (a, d, normal, _) = metrics(style);
+pub fn inline_extents(fonts: Option<&FontScope>, style: &ComputedStyle) -> (f32, f32) {
+    let (a, d, normal, _) = metrics(fonts, style);
     let lh = style.line_height_px(normal);
     let half = (lh - (a + d)) / 2.0;
     (a + half, d + half)
 }
 
-pub fn shape(text: &str, style: &ComputedStyle) -> Arc<ShapedText> {
-    let fl = font_list(style);
+pub fn shape(fonts: Option<&FontScope>, text: &str, style: &ComputedStyle) -> Arc<ShapedText> {
+    let fl = font_list(fonts, style);
     let mut fs = FontSystem::lock();
     // TODO(css-fonts-4 §6.4): synthesize small-caps.
     let size = style.font_size;
@@ -132,7 +132,7 @@ fn paragraph_breaks(items: &[Item]) -> (Vec<(usize, usize)>, Vec<(usize, bool)>)
     (ranges, breaks)
 }
 
-fn pieces_for(items: &[Item]) -> Vec<Piece> {
+fn pieces_for(fonts: Option<&FontScope>, items: &[Item]) -> Vec<Piece> {
     let (ranges, breaks) = paragraph_breaks(items);
     let is_break = |pos: usize| breaks.binary_search_by_key(&pos, |b| b.0).is_ok();
     let mut out = Vec::new();
@@ -182,12 +182,12 @@ fn pieces_for(items: &[Item]) -> Vec<Piece> {
                 }
                 continue;
             }
-            let glyphs = shape(slice, style);
+            let glyphs = shape(fonts, slice, style);
             let collapsible = !style.white_space.preserves_spaces();
             let trailing =
                 if collapsible && slice.ends_with(' ') && slice.trim_end_matches(' ').len() < slice.len() {
                     let n = slice.len() - slice.trim_end_matches(' ').len();
-                    shape(&" ".repeat(n), style).width
+                    shape(fonts, &" ".repeat(n), style).width
                 } else {
                     0.0
                 };
@@ -212,7 +212,7 @@ fn pieces_for(items: &[Item]) -> Vec<Piece> {
 pub fn inline_intrinsic(l: &mut Layout, id: BoxId) -> (f32, f32) {
     let mut items = Vec::new();
     collect_items(l, id, &mut items);
-    let pieces = pieces_for(&items);
+    let pieces = pieces_for(l.tree.fonts.as_deref(), &items);
     let mut min: f32 = 0.0;
     let mut max: f32 = 0.0;
     let mut line: f32 = 0.0;
@@ -380,9 +380,11 @@ fn finish_line(
 pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: &mut Bfc) -> f32 {
     let mut items = Vec::new();
     collect_items(l, id, &mut items);
-    let mut pieces = pieces_for(&items);
+    let fonts = l.tree.fonts.clone();
+    let fonts = fonts.as_deref();
+    let mut pieces = pieces_for(fonts, &items);
     let block_style = l.tree.boxes[id].style.clone();
-    let (strut_a, strut_d) = inline_extents(&block_style);
+    let (strut_a, strut_d) = inline_extents(fonts, &block_style);
     let ctx = LineCtx {
         indent: block_style.text_indent.resolve(cw),
         block_style,
@@ -472,7 +474,7 @@ pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: 
                             let slice = &text[p.start..p.end];
                             if !style.white_space.preserves_spaces() && slice.starts_with(' ') {
                                 p.start += slice.len() - slice.trim_start_matches(' ').len();
-                                let g = shape(&text[p.start..p.end], style);
+                                let g = shape(fonts, &text[p.start..p.end], style);
                                 p.width = g.width;
                                 p.glyphs = g;
                                 if p.start >= p.end {
@@ -682,7 +684,7 @@ fn atomic_baseline(l: &Layout, a: BoxId) -> f32 {
     let mbox_h = b.h + b.margin[0] + b.margin[2];
     let in_box = |y: f32| y - b.y + b.margin[0];
     match &b.kind {
-        BoxKind::Replaced(_) => control_baseline(b).map_or(mbox_h, in_box),
+        BoxKind::Replaced(_) => control_baseline(l.tree.fonts.as_deref(), b).map_or(mbox_h, in_box),
         _ => {
             let overflow_visible = matches!(b.style.overflow_x, bb_style::Overflow::Visible);
             match last_baseline(l.tree, a) {
@@ -694,14 +696,14 @@ fn atomic_baseline(l: &Layout, a: BoxId) -> f32 {
 }
 
 /// Absolute y of the baseline of a form control that has one.
-fn control_baseline(b: &crate::tree::LBox) -> Option<f32> {
+fn control_baseline(fonts: Option<&FontScope>, b: &crate::tree::LBox) -> Option<f32> {
     let (_, top, _, h) = b.content_rect();
     let BoxKind::Replaced(Replaced::Control(c)) = &b.kind else { return None };
     match c {
         // That of the text, which is in the middle; the bottom of what is ticked. (HTML doesn't say
         // yet: https://github.com/whatwg/html/issues/5065.)
         Control::TextField { .. } | Control::Select { .. } => {
-            let (asc, desc) = inline_extents(&b.style);
+            let (asc, desc) = inline_extents(fonts, &b.style);
             Some(top + ((h - asc - desc) / 2.0).max(0.0) + asc)
         }
         Control::Checkbox { .. } => Some(top + h),
@@ -714,7 +716,7 @@ fn control_baseline(b: &crate::tree::LBox) -> Option<f32> {
 pub fn own_baseline(t: &crate::tree::LayoutTree, id: BoxId, last: bool) -> Option<f32> {
     let b = &t.boxes[id];
     let y = match &b.kind {
-        BoxKind::Replaced(_) => control_baseline(b),
+        BoxKind::Replaced(_) => control_baseline(t.fonts.as_deref(), b),
         BoxKind::Grid | BoxKind::Flex if last => b.last_baseline,
         BoxKind::Table => table_baseline(t, id, last),
         _ if last => last_baseline(t, id),
@@ -850,7 +852,9 @@ fn build_line(
     let mut above: f32 = 0.0;
     let mut below: f32 = 0.0;
     let mut to_edges = Vec::new();
-    let (_, _, _, parent_xh) = metrics(block_style);
+    let fonts = l.tree.fonts.clone();
+    let fonts = fonts.as_deref();
+    let (_, _, _, parent_xh) = metrics(fonts, block_style);
     struct V {
         shift: f32,
         a: f32,
@@ -862,7 +866,7 @@ fn build_line(
             Placed::Text { piece, .. } => {
                 let pc = piece_at(pieces, *piece);
                 let Item::Text { style, .. } = &items[pc.item] else { unreachable!() };
-                let (a, d) = inline_extents(style);
+                let (a, d) = inline_extents(fonts, style);
                 let visible = pc.end > pc.start;
                 (style.clone(), a, d, visible)
             }
@@ -874,7 +878,7 @@ fn build_line(
             }
             Placed::SpanEdge { id, .. } => {
                 let s = l.tree.boxes[*id].style.clone();
-                let (a, d) = inline_extents(&s);
+                let (a, d) = inline_extents(fonts, &s);
                 let b = &l.tree.boxes[*id];
                 let has_box = b.border[0] + b.padding[0] + b.border[2] + b.padding[2] > 0.0;
                 (s, a, d, has_box)
@@ -894,11 +898,11 @@ fn build_line(
                 mid - parent_xh / 2.0
             }
             VerticalAlign::TextTop => {
-                let (pa, _, _, _) = metrics(block_style);
+                let (pa, _, _, _) = metrics(fonts, block_style);
                 a - pa
             }
             VerticalAlign::TextBottom => {
-                let (_, pd, _, _) = metrics(block_style);
+                let (_, pd, _, _) = metrics(fonts, block_style);
                 -(d - pd)
             }
             VerticalAlign::Length(ref lpv) => -lpv.resolve(0.0),
@@ -997,7 +1001,7 @@ fn build_line(
     for (id, sx, ex, first, last) in spans_done {
         let s = l.tree.boxes[id].style.clone();
         let (a, d) = {
-            let (fa, fd, _, _) = metrics(&s);
+            let (fa, fd, _, _) = metrics(fonts, &s);
             (fa, fd)
         };
         let b = &l.tree.boxes[id];

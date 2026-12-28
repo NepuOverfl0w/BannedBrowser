@@ -6,6 +6,7 @@
 pub mod block;
 pub mod find;
 pub mod flex;
+pub mod fonts;
 pub mod grid;
 pub mod inline;
 pub mod intrinsic;

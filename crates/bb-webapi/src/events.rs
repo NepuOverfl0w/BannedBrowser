@@ -342,7 +342,7 @@ fn init_fields(c: C) -> Vec<(&'static str, char, Value)> {
         C::SubmitEvent => vec![("submitter", 'n', Value::Null)],
         C::PageTransitionEvent => vec![("persisted", 'b', Value::Bool(false))],
         // CSS Font Loading §3.1 FontFaceSetLoadEventInit.
-        C::FontFaceSetLoadEvent => vec![("fontfaces", 'a', Value::Undefined)],
+        C::FontFaceSetLoadEvent => vec![("fontfaces", 'W', Value::Undefined)],
         // UI Events §5.7.1 CompositionEventInit; §A.2.2 TextEvent (legacy, same data).
         C::CompositionEvent | C::TextEvent => [ui, vec![("data", 's', js(""))]].concat(),
         // HTML §6.11.5 DragEventInit.
@@ -547,6 +547,8 @@ pub fn event_ctor(vm: &mut Vm, c: NativeCall) -> R {
             // sequence<MessagePort> as a FrozenArray.
             ('P', _) if v.is_undefined() => crate::worker::frozen_ports(vm, Vec::new()),
             ('P', _) => crate::worker::ports_arg(vm, &v)?,
+            // sequence<FontFace> as a FrozenArray.
+            ('W', _) => crate::fonts::faces_init(vm, &v)?,
             ('R', _) => {
                 if !vm.host_data(&v).is_some_and(|(k, _)| k == C::Request as u32) {
                     return vm.type_error("FetchEvent needs a Request request");

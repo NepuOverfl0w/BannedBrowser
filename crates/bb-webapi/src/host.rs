@@ -175,6 +175,13 @@ pub trait Embedder {
     fn style_source(&self, _doc: &Document) -> Option<StyleSource> {
         None
     }
+    /// The faces in the window's `fonts::document_scope` that `_doc`'s text needs and that aren't
+    /// loaded, by their keys. (None: the embedder doesn't lay documents out.)
+    fn wanted_fonts(&self, _doc: &Document) -> Option<Vec<u64>> {
+        None
+    }
+    /// The window that the embedder is for.
+    fn window_made(&self, _host: &Rc<Host>) {}
     /// The styles of the whole document without what animations do (`compute_base`), if the
     /// embedder keeps them.
     fn base_styles(&self, _doc: &Document) -> Option<Rc<bb_style::StyleMap>> {
@@ -383,6 +390,8 @@ pub enum Task {
     /// An img element's image fetch and decode (HTML §4.8.4.3), for one run of "update the
     /// image data".
     ImageLoad(NodeRef, u64),
+    /// Load these faces, which the window's document needs (`fonts::want`).
+    Fonts(Vec<u64>),
     /// Navigate this window's top-level traversable, an auxiliary one this page's scripts
     /// opened (HTML §7.4.2.2; see `auxiliary.rs`).
     NavigateTop(crate::frames::NavTarget, crate::history::Handling),
@@ -1152,6 +1161,7 @@ impl Host {
                 | Task::DialogClose(..)
                 | Task::Select(..)
                 | Task::ImageLoad(..)
+                | Task::Fonts(..)
                 | Task::NavigateTop(..)
                 | Task::Pointer(..)
                 | Task::Refused(..)

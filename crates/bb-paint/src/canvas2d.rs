@@ -1797,9 +1797,8 @@ impl Context2D {
         // The actual bounding box from the glyph outlines.
         let (mut minx, mut maxx, mut miny, mut maxy) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
         let mut pen = 0.0;
-        let mut fs = bb_text::FontSystem::lock();
         for g in &shaped.glyphs {
-            if let Some(o) = fs.outline(g.font, g.id, size) {
+            if let Some(o) = bb_text::outline(g.font, g.id, size) {
                 for cmd in &o.cmds {
                     let pts: &[(f32, f32)] = &match *cmd {
                         bb_text::OutlineCmd::MoveTo(x, y) | bb_text::OutlineCmd::LineTo(x, y) => vec![(x, y)],
@@ -1880,9 +1879,8 @@ impl Context2D {
         let mut path = CanvasPath::new();
         let mut pen = 0.0;
         {
-            let mut fs = bb_text::FontSystem::lock();
             for g in &shaped.glyphs {
-                if let Some(o) = fs.outline(g.font, g.id, size) {
+                if let Some(o) = bb_text::outline(g.font, g.id, size) {
                     let gx = |px: f32| x0 + (pen + g.x_offset + px) * squeeze;
                     let gy = |py: f32| base + py - g.y_offset;
                     for cmd in &o.cmds {
@@ -1994,15 +1992,25 @@ pub fn parse_font(s: &str) -> Option<Font> {
         }
         rest = &t[end..];
     }
-    let families: Vec<String> = rest
-        .split(',')
-        .map(|f| f.trim().trim_matches('"').trim_matches('\'').to_string())
-        .filter(|f| !f.is_empty())
-        .collect();
-    if families.is_empty() {
-        return None;
-    }
+    let families = parse_families(rest)?;
     Some(Font { italic, weight, size, families })
+}
+
+/// A `font-family` value (CSS Fonts 4 §3.1): strings, generic families, and names that are made of
+/// identifiers.
+fn parse_families(s: &str) -> Option<Vec<String>> {
+    use bb_css::{Cv, Token};
+    let family = |item: &[Cv]| {
+        let parts: Vec<&Cv> = item.iter().filter(|c| !c.is_ws()).collect();
+        if let [Cv::Token(Token::String(s))] = parts[..] {
+            return Some(s.clone());
+        }
+        let words: Vec<&str> = parts.iter().map(|c| c.ident()).collect::<Option<_>>()?;
+        let reserved = ["inherit", "initial", "unset", "default", "revert", "revert-layer"];
+        let is_reserved = words.len() == 1 && reserved.iter().any(|r| words[0].eq_ignore_ascii_case(r));
+        (!words.is_empty() && !is_reserved).then(|| words.join(" "))
+    };
+    bb_css::parse_component_values(s).split(|c| c.is_comma()).map(family).collect()
 }
 
 fn parse_size(s: &str) -> Option<f32> {

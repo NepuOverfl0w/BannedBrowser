@@ -111,6 +111,8 @@ const DIRS: &[&str] = &[
     "html/rendering/widgets",
     "trusted-types",
     "css/css-grid",
+    "css/css-font-loading",
+    "css/css-fonts",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -179,6 +181,8 @@ struct TestEmbedder {
     layout: RefCell<Option<bb_layout::LayoutTree>>,
     /// A frame's parent window and its container element there, which sizes its viewport.
     container: RefCell<Option<(std::rc::Weak<bb_webapi::Host>, bb_dom::NodeId)>>,
+    /// Its window.
+    host: RefCell<std::rc::Weak<bb_webapi::Host>>,
     /// The viewport of a top-level window.
     size: Cell<(f64, f64)>,
 }
@@ -208,10 +212,14 @@ type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 /// A top-level window's viewport, as WPT's reftests have it.
 const VIEWPORT: (f64, f64) = (800.0, 600.0);
 
-/// Layout without images: they have the size their attributes and styles give them.
-struct NoImages;
+/// What layout asks for: the document's web fonts, but no images (they have the size their
+/// attributes and styles give them).
+struct Fonts(Option<std::sync::Arc<bb_text::FontScope>>);
 
-impl bb_layout::Resources for NoImages {
+impl bb_layout::Resources for Fonts {
+    fn fonts(&self) -> Option<std::sync::Arc<bb_text::FontScope>> {
+        self.0.clone()
+    }
     fn image(&self, _url: &str) -> bb_layout::ImageState {
         bb_layout::ImageState::Loading
     }
@@ -252,6 +260,7 @@ impl TestEmbedder {
             top: RefCell::new(None),
             layout: RefCell::new(None),
             container: RefCell::new(None),
+            host: RefCell::default(),
             size: Cell::new(VIEWPORT),
         }
     }
@@ -289,7 +298,7 @@ impl TestEmbedder {
             let bb_css::Rule::Import { url, media } = rule else { continue };
             let Ok(url) = Url::parse_with_base(url.trim(), Some(base)) else { continue };
             let Some(text) = self.sheet_text(&url, None).filter(|_| depth < 5) else { continue };
-            let sheet = Rc::new(bb_css::Stylesheet::parse(&text));
+            let sheet = Rc::new(parse_sheet(&text, &url));
             self.add_imports(&sheet, &url, scope, depth + 1, out);
             out.push(bb_style::Sheet {
                 origin: bb_style::Origin::Author,
@@ -340,7 +349,10 @@ impl TestEmbedder {
             if let Some(css) = css {
                 let media = e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default();
                 let scope = doc.containing_shadow_root(n);
-                let stylesheet = Rc::new(bb_css::Stylesheet::parse(&css));
+                let stylesheet = Rc::new(match &own_base {
+                    Some(url) if e.name == "link" => parse_sheet(&css, url),
+                    _ => bb_css::Stylesheet::parse(&css),
+                });
                 if let Some(base) = own_base.filter(|_| media.evaluate(&self.media())) {
                     self.add_imports(&stylesheet, &base, scope, 0, &mut out);
                 }
@@ -467,10 +479,18 @@ impl TestEmbedder {
         f: impl FnOnce(&mut bb_layout::LayoutTree) -> R,
     ) -> R {
         let (w, h) = self.viewport();
+        let host = self.host.borrow().upgrade();
+        let fonts = host.and_then(|h| bb_webapi::fonts::document_scope(&h));
         self.with_styles(doc, |styles, _| {
             let mut layout = self.layout.borrow_mut();
+            if layout
+                .as_ref()
+                .is_some_and(|t| t.fonts.as_ref().map(|f| f.id()) != fonts.as_ref().map(|f| f.id()))
+            {
+                *layout = None;
+            }
             let tree = layout.get_or_insert_with(|| {
-                let mut tree = bb_layout::build_tree(doc, styles, &NoImages, (w as f32, h as f32));
+                let mut tree = bb_layout::build_tree(doc, styles, &Fonts(fonts), (w as f32, h as f32));
                 bb_layout::layout(&mut tree);
                 tree
             });
@@ -483,6 +503,12 @@ impl TestEmbedder {
         let (w, h) = self.viewport();
         bb_css::MediaContext { width: w as f32, height: h as f32, dark: false, print: false, dppx: 1.0 }
     }
+}
+
+/// The style sheet `css` from `url`, which what it refers to is relative to.
+fn parse_sheet(css: &str, url: &Url) -> bb_css::Stylesheet {
+    let resolve = |u: &str| Url::parse_with_base(u.trim(), Some(url)).ok().map(|u| u.href());
+    bb_css::Stylesheet::parse_at(css, &|u| resolve(u).filter(|_| !u.starts_with('#')))
 }
 
 /// The pseudo-elements bb-style computes, by getComputedStyle's name for them.
@@ -669,6 +695,12 @@ impl Embedder for TestEmbedder {
     }
     fn style_source(&self, doc: &bb_dom::Document) -> Option<bb_webapi::StyleSource> {
         Some(bb_webapi::StyleSource { stylist: self.stylist(doc), env: self.style_env() })
+    }
+    fn wanted_fonts(&self, doc: &bb_dom::Document) -> Option<Vec<u64>> {
+        Some(self.with_layout(doc, |tree| bb_layout::fonts::wanted(tree)))
+    }
+    fn window_made(&self, host: &Rc<bb_webapi::Host>) {
+        *self.host.borrow_mut() = Rc::downgrade(host);
     }
     fn base_styles(&self, doc: &bb_dom::Document) -> Option<Rc<bb_style::StyleMap>> {
         Some(self.base_of(doc))
@@ -1456,6 +1488,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     // HTML §13.2.7: the parent's load waits for its child navigables, including their
     // scripts and byte decoding. Match the real engine's initial-load lifecycle.
     w.settle_frames();
+    w.load_fonts(false, false);
+    w.load_fonts(true, false);
     w.fire_load();
     let mut results = None;
     let real_start = std::time::Instant::now();
@@ -1468,6 +1502,8 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     let real_budget = std::time::Duration::from_secs(20).mul_f64(timeout_multiplier());
     for _ in 0..200_000 {
         w.run_tasks();
+        w.load_fonts(false, false);
+        w.load_fonts(true, false);
         if let Ok(bb_js::Value::String(s)) = w.vm.run_script("self.__wpt_results || ''") {
             let s = bb_js::vm::to_rust(&s);
             if !s.is_empty() {
@@ -1793,11 +1829,6 @@ fn wpt() {
         "third_party/wpt/resources missing: run scripts/fetch-spec-tests.sh"
     );
     let _server = wpt_server::Server::start(&root());
-    // Pages load the tests' own font with `@font-face`, which layout doesn't do yet: it is installed,
-    // as the tests once asked for.
-    if let Ok(ahem) = std::fs::read(root().join("fonts/Ahem.ttf")) {
-        bb_text::FontSystem::lock().register_web_font("Ahem", ahem, 400, false);
-    }
     let mut files = Vec::new();
     for d in DIRS {
         collect(&root().join(d), d, &mut files);

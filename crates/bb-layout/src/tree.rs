@@ -27,6 +27,10 @@ pub trait Resources {
     fn is_visited(&self, _url: &str) -> bool {
         false
     }
+    /// The fonts the document has of its own.
+    fn fonts(&self) -> Option<Arc<bb_text::FontScope>> {
+        None
+    }
     /// A canvas element's bitmap (premultiplied, as an image), if scripts drew into it.
     fn canvas(&self, _node: NodeId) -> Option<Arc<bb_image::Image>> {
         None
@@ -492,6 +496,8 @@ pub struct LayoutTree {
     pub scrollers: Vec<BoxId>,
     /// The changes of elements' scroll positions that `sync_scroll` has seen.
     pub(crate) scrolls_seen: Option<u64>,
+    /// The document's own fonts.
+    pub fonts: Option<Arc<bb_text::FontScope>>,
     /// Box for each element node that generated one.
     pub node_box: rustc_hash::FxHashMap<NodeId, BoxId>,
 }
@@ -512,6 +518,7 @@ impl LayoutTree {
             has_transforms: false,
             scrollers: Vec::new(),
             scrolls_seen: None,
+            fonts: None,
             node_box: Default::default(),
         }
     }
@@ -1172,6 +1179,7 @@ pub fn build_tree(
         res,
         tree: LayoutTree {
             quirks: doc.quirks_mode == bb_dom::QuirksMode::Quirks,
+            fonts: res.fonts(),
             ..LayoutTree::empty(viewport)
         },
         counters: Vec::new(),
