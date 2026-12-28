@@ -1,0 +1,24 @@
+<!doctype html>
+<title>grid items are in their areas, aligned and painted as units</title>
+<link rel="match" href="grid-areas-ref.html">
+<style>
+  body { margin: 0 }
+  .g { display: grid; position: relative; width: 300px; margin-bottom: 10px; background: silver }
+  .page { grid: "head head" 20px "nav main" 60px / 1fr 3fr; gap: 10px }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px }
+  .cards div { height: 20px; background: teal }
+  .mid { grid-template: 50px / 100px 100px; place-content: center; place-items: center; height: 60px }
+  .mid div { width: 30px; height: 30px; background: navy }
+</style>
+<div class="g page">
+  <div style="grid-area: main; background: green"></div>
+  <div style="grid-area: nav; background: blue"></div>
+  <div style="grid-area: head; background: maroon"></div>
+  <div style="grid-area: main; position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; background: yellow"></div>
+</div>
+<div class="g cards"><div></div><div></div><div style="grid-column: span 2"></div></div>
+<div class="g mid"><div></div><div style="align-self: end; order: -1"></div></div>
+<div class="g" style="grid-template-rows: 20px 20px">
+  <div><div style="float: left; width: 100px; height: 40px; background: red"></div></div>
+  <div style="background: lime"></div>
+</div>

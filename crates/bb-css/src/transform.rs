@@ -248,7 +248,7 @@ pub fn angle(c: &Cv) -> Option<f64> {
 pub type Px<'a> = &'a dyn Fn(&Length) -> Option<f32>;
 
 /// The value of a math function that isn't of a length or percentage.
-fn calculated(c: &Cv, kinds: &[Kind], px: Px) -> Option<f64> {
+pub fn calculated(c: &Cv, kinds: &[Kind], px: Px) -> Option<f64> {
     let calc = math(c).filter(|m| m.kind().is_some_and(|k| kinds.contains(&k)))?;
     Some(exact(calc.resolved(px)?.eval_px(&crate::length::PxOnly, 1.0)))
 }
@@ -646,7 +646,7 @@ pub fn specified(name: &str, v: &[Cv]) -> Option<String> {
 }
 
 /// A valid component as it is serialized; a zero gets `unit`.
-fn text(c: &Cv, unit: &str) -> String {
+pub(crate) fn text(c: &Cv, unit: &str) -> String {
     let raw = || crate::parser::serialize_cvs(std::slice::from_ref(c));
     match c {
         c if is_zero(c) => format!("0{unit}"),

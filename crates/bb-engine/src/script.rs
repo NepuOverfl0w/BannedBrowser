@@ -732,7 +732,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         let (styles, tree) = ctx.ensure(doc);
         let Some(st) = styles.get(node) else { return Vec::new() };
         let used = bb_layout::used_boxes(tree, node);
-        bb_style::computed::css_values(st, used)
+        bb_style::computed::css_values(st, used.as_ref())
     }
     fn computed_transform(&self, doc: &Document, node: NodeId) -> Option<String> {
         self.sync_viewport();

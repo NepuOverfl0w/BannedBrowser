@@ -98,7 +98,7 @@ cosmic-text, tiny-skia, url, hyper, reqwest, egui, gtk, servo, boa, … (full li
 | HTML tokenizer + tree builder (all insertion modes) | Decompression: `flate2`, `brotli-decompressor` |
 | DOM | Text encodings: `encoding_rs` |
 | CSS tokenizer, parser, selectors, media queries, cascade, `calc()`, `var()` | Font files/discovery: `fontdb` (+`ttf-parser`) |
-| Block/inline/float/table/flex/positioned layout | Shaping: `rustybuzz`; Unicode tables: `unicode-*` |
+| Block/inline/float/table/flex/grid/positioned layout | Shaping: `rustybuzz`; Unicode tables: `unicode-*` |
 | Anti-aliased rasterizer, gradients, shadows, clipping, glyph cache | Image codecs: `png`, `zune-jpeg`, `gif`, `image-webp` (BMP/ICO are ours) |
 | The browser chrome toolkit and icons | Clipboard: `arboard`; profile database: `rusqlite` (SQLite) |
 | JavaScript engine (`bb-js`) and every Web API | OS random numbers: `getrandom` |
@@ -168,6 +168,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | HTML tables (colspan/rowspan, auto + fixed) | ✅ |
 | Buttons with anything in them: icons, images, styled text, flex containers | ✅ |
 | Flexbox | 🚧 basic |
+| CSS grid | ✅ · subgrid 📋 |
 | Positioning (relative/absolute/fixed) | ✅ · sticky 🚧 |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |
 | Fonts: system fonts, fallback (CJK, Thai, Arabic, emoji) | ✅ · `@font-face` 📋 |
@@ -364,9 +365,9 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 - [x] M2 HTML
 - [ ] M3 CSS & style (mostly done)
 - [ ] M4 Layout I (mostly done)
-- [ ] M5 Paint (mostly done; 70 reftests)
+- [ ] M5 Paint (mostly done; 75 reftests)
 - [ ] M6 GUI shell core (started)
-- [ ] M7 Layout II (grid, `@font-face`, …; transforms done)
+- [ ] M7 Layout II (`@font-face`, …; transforms and grid done)
 - [x] M8 Forms, cookies, profile storage, HTTP cache
 - [ ] M9 Bookmarks, history, downloads, settings, Reader View, passwords
 - [ ] M10 JavaScript (engine done: all of test262; Web APIs in progress)

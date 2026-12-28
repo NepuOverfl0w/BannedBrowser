@@ -3,6 +3,8 @@
 use bb_css::Rgba;
 pub use bb_css::LP;
 
+pub use bb_css::align::{Align, Alignment};
+
 use crate::transform::UsedBoxes;
 use std::rc::Rc;
 
@@ -385,19 +387,12 @@ pub enum FlexWrap {
     WrapReverse,
 }
 
-/// justify-content / align-* keyword subset.
+/// The sizes that go by the contents of a box (CSS Sizing 3 §3.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Align {
-    Auto,
-    Normal,
-    Stretch,
-    Start,
-    End,
-    Center,
-    Baseline,
-    SpaceBetween,
-    SpaceAround,
-    SpaceEvenly,
+pub enum Fit {
+    MinContent,
+    MaxContent,
+    FitContent,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -465,8 +460,11 @@ pub struct ComputedStyle {
     pub height: LPA,
     /// `width` (or `height`) is a content-based keyword (`fit-content`; `min-content` and
     /// `max-content` are taken for it), with `Auto` above: the box doesn't fill what it is given.
-    pub fit_width: bool,
-    pub fit_height: bool,
+    pub fit_width: Option<Fit>,
+    pub fit_height: Option<Fit>,
+    /// The same of `min-width` and `max-width`, which are `auto` and `none` then.
+    pub min_fit: Option<Fit>,
+    pub max_fit: Option<Fit>,
     pub min_width: LPA,
     pub min_height: LPA,
     pub max_width: MaxSize,
@@ -501,16 +499,21 @@ pub struct ComputedStyle {
     pub flex_grow: f32,
     pub flex_shrink: f32,
     pub flex_basis: LPA,
-    pub justify_content: Align,
-    pub align_items: Align,
-    pub align_self: Align,
-    pub align_content: Align,
-    pub row_gap: LP,
-    pub column_gap: LP,
+    pub justify_content: Alignment,
+    pub justify_items: Alignment,
+    pub justify_self: Alignment,
+    pub align_items: Alignment,
+    pub align_self: Alignment,
+    pub align_content: Alignment,
+    /// `Auto` is `normal`.
+    pub row_gap: LPA,
+    pub column_gap: LPA,
     pub order: i32,
     pub object_fit: ObjectFit,
     pub counter_reset: Vec<(String, i32)>,
     pub counter_increment: Vec<(String, i32)>,
+    /// The properties that make grids and place what is in them, if any is anything but initial.
+    pub grid: Option<Rc<crate::grid::Grid>>,
     /// The properties that transform boxes, if any is anything but initial.
     pub transforms: Option<Rc<crate::transform::Transforms>>,
     /// `animation-*`, if anything but initial.
@@ -564,8 +567,10 @@ impl ComputedStyle {
             left: LPA::Auto,
             width: LPA::Auto,
             height: LPA::Auto,
-            fit_width: false,
-            fit_height: false,
+            fit_width: None,
+            fit_height: None,
+            min_fit: None,
+            max_fit: None,
             min_width: LPA::Auto,
             min_height: LPA::Auto,
             max_width: None,
@@ -598,16 +603,19 @@ impl ComputedStyle {
             flex_grow: 0.0,
             flex_shrink: 1.0,
             flex_basis: LPA::Auto,
-            justify_content: Align::Normal,
-            align_items: Align::Normal,
-            align_self: Align::Auto,
-            align_content: Align::Normal,
-            row_gap: LP::ZERO,
-            column_gap: LP::ZERO,
+            justify_content: Alignment::NORMAL,
+            justify_items: Alignment::NORMAL,
+            justify_self: Alignment::AUTO,
+            align_items: Alignment::NORMAL,
+            align_self: Alignment::AUTO,
+            align_content: Alignment::NORMAL,
+            row_gap: LPA::Auto,
+            column_gap: LPA::Auto,
             order: 0,
             object_fit: ObjectFit::Fill,
             counter_reset: Vec::new(),
             counter_increment: Vec::new(),
+            grid: None,
             transforms: None,
             animation: None,
             transition: None,
@@ -694,6 +702,8 @@ impl ComputedStyle {
             color_scheme_allows_dark: parent.color_scheme_allows_dark,
             custom: parent.custom.clone(),
             quotes_depth: parent.quotes_depth,
+            // CSS Box Alignment 3 §7.1: `legacy` is for what is in the box, too.
+            justify_items: if parent.justify_items.legacy { parent.justify_items } else { Alignment::NORMAL },
             ..init
         }
     }
@@ -888,7 +898,7 @@ fn shadows(all: &[Shadow]) -> String {
 
 /// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
 /// `used` is what layout made of the element's box, for the ones that are used values.
-pub fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>) -> Vec<(String, String)> {
+pub fn css_values(s: &ComputedStyle, used: Option<&UsedBoxes>) -> Vec<(String, String)> {
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
     put("display", keyword(&s.display));
@@ -940,20 +950,34 @@ pub fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>) -> Vec<(String, St
     put("letter-spacing", if s.letter_spacing == 0.0 { "normal".into() } else { px(s.letter_spacing) });
     put("word-spacing", px(s.word_spacing));
     put("text-indent", lp(&s.text_indent));
+    let fitted = |f: Option<Fit>, other: String| match f {
+        Some(Fit::MinContent) => "min-content".into(),
+        Some(Fit::MaxContent) => "max-content".into(),
+        Some(Fit::FitContent) => "fit-content".into(),
+        None => other,
+    };
     let (w, h) = match used {
-        Some(UsedBoxes { border: (w, h), .. }) if s.box_sizing == BoxSizing::BorderBox => (px(w), px(h)),
-        Some(UsedBoxes { content: (w, h), .. }) => (px(w), px(h)),
-        None => (lpa(&s.width), lpa(&s.height)),
+        Some(UsedBoxes { border: (w, h), .. }) if s.box_sizing == BoxSizing::BorderBox => (px(*w), px(*h)),
+        Some(UsedBoxes { content: (w, h), .. }) => (px(*w), px(*h)),
+        None => (fitted(s.fit_width, lpa(&s.width)), fitted(s.fit_height, lpa(&s.height))),
     };
     put("width", w);
     put("height", h);
-    put("min-width", lpa(&s.min_width));
+    // (TODO(CSS Sizing 3 §5.1): `auto` is 0px, but in flex and grid items and with an `aspect-ratio`,
+    // which isn't kept yet.)
+    put("min-width", fitted(s.min_fit, lpa(&s.min_width)));
     put("min-height", lpa(&s.min_height));
-    put("max-width", s.max_width.as_ref().map_or("none".into(), lp));
+    put("max-width", fitted(s.max_fit, s.max_width.as_ref().map_or("none".into(), lp)));
     put("max-height", s.max_height.as_ref().map_or("none".into(), lp));
     for (i, side) in ["top", "right", "bottom", "left"].iter().enumerate() {
-        put(&format!("margin-{side}"), lpa(&s.margin[i]));
-        put(&format!("padding-{side}"), lp(&s.padding[i]));
+        // CSSOM §9: these are used values, which matters for percentages.
+        let used =
+            |percent: bool, of: fn(&UsedBoxes) -> [f32; 4]| used.filter(|_| percent).map(|u| px(of(u)[i]));
+        let (margin, padding) = (&s.margin[i], &s.padding[i]);
+        let v = used(margin.has_percent(), |u| u.margin);
+        put(&format!("margin-{side}"), v.unwrap_or_else(|| lpa(margin)));
+        let v = used(padding.has_percent(), |u| u.padding);
+        put(&format!("padding-{side}"), v.unwrap_or_else(|| lp(padding)));
         put(&format!("border-{side}-width"), px(s.border_width[i]));
         put(&format!("border-{side}-style"), keyword(&s.border_style[i]));
         put(&format!("border-{side}-color"), css_color(s.border_color[i]));
@@ -977,10 +1001,17 @@ pub fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>) -> Vec<(String, St
     put("flex-grow", format!("{}", s.flex_grow));
     put("flex-shrink", format!("{}", s.flex_shrink));
     put("flex-basis", lpa(&s.flex_basis));
-    put("justify-content", keyword(&s.justify_content));
-    put("align-items", keyword(&s.align_items));
-    put("align-self", keyword(&s.align_self));
-    put("align-content", keyword(&s.align_content));
+    for (name, items, own, content) in [
+        ("align", s.align_items, s.align_self, s.align_content),
+        ("justify", s.justify_items, s.justify_self, s.justify_content),
+    ] {
+        put(&format!("{name}-items"), items.to_string());
+        put(&format!("{name}-self"), own.to_string());
+        put(&format!("{name}-content"), content.to_string());
+    }
+    for (name, gap) in [("row-gap", &s.row_gap), ("column-gap", &s.column_gap)] {
+        put(name, if gap.is_auto() { "normal".into() } else { lpa(gap) });
+    }
     put("order", s.order.to_string());
     put("cursor", keyword(&s.cursor));
     put("direction", if s.direction_rtl { "rtl".into() } else { "ltr".into() });
@@ -1015,6 +1046,7 @@ pub fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>) -> Vec<(String, St
     put("empty-cells", if s.empty_cells_show { "show".into() } else { "hide".into() });
     let (x, y) = s.border_spacing;
     put("border-spacing", if x == y { px(x) } else { format!("{} {}", px(x), px(y)) });
+    crate::grid::css_values(s, used.and_then(|u| u.tracks.as_ref()), &mut put);
     crate::transform::css_values(s, used, &mut put);
     crate::motion::css_values(s, &mut put);
     for (name, value) in s.custom.iter() {

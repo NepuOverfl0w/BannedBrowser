@@ -168,6 +168,14 @@ impl LayoutTree {
         self.has_transforms && self.parent_element(id).is_some_and(|p| self.preserves_3d(p))
     }
 
+    /// Whether it is an item of a flex or grid container. Those are painted like inline blocks (CSS
+    /// Flexbox 1 §4, CSS Grid 2 §6).
+    pub fn is_item(&self, id: BoxId) -> bool {
+        let b = &self.boxes[id];
+        !matches!(b.kind, BoxKind::Text(_) | BoxKind::LineBreak)
+            && b.parent.is_some_and(|p| matches!(self.boxes[p].kind, BoxKind::Flex | BoxKind::Grid))
+    }
+
     /// Whether it is painted as a stacking context (or as if it were one).
     pub fn is_stacking(&self, id: BoxId) -> bool {
         let b = &self.boxes[id];

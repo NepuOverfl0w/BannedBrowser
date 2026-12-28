@@ -4,6 +4,7 @@
 mod animate;
 mod cascade;
 pub mod computed;
+pub mod grid;
 pub mod hints;
 pub mod motion;
 pub mod properties;

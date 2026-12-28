@@ -8,6 +8,8 @@ use bb_style::{Align, FlexDirection, FlexWrap, Position};
 
 struct ItemInfo {
     id: BoxId,
+    /// How wide it is laid out already.
+    measured: Option<f32>,
     base: f32,
     hypo: f32,
     min_main: f32,
@@ -24,12 +26,14 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
     let row = matches!(style.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
     let reverse = matches!(style.flex_direction, FlexDirection::RowReverse | FlexDirection::ColumnReverse);
     let wrap = style.flex_wrap != FlexWrap::NoWrap;
-    let main_gap = if row { style.column_gap.resolve(cw) } else { style.row_gap.resolve(ch.unwrap_or(0.0)) };
-    let cross_gap = if row { style.row_gap.resolve(ch.unwrap_or(0.0)) } else { style.column_gap.resolve(cw) };
+    let column_gap = style.column_gap.resolve(cw).unwrap_or(0.0);
+    let row_gap = style.row_gap.resolve(ch.unwrap_or(0.0)).unwrap_or(0.0);
+    let (main_gap, cross_gap) = if row { (column_gap, row_gap) } else { (row_gap, column_gap) };
     let mut kids: Vec<BoxId> = l.tree.boxes[id].children.clone();
     kids.retain(|&k| {
         let b = &l.tree.boxes[k];
         if matches!(b.style.position, Position::Absolute | Position::Fixed) {
+            l.tree.boxes[k].static_pos = (cx, cy);
             l.abs_queue.push(k);
             false
         } else {
@@ -48,7 +52,8 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
             let b = &l.tree.boxes[k];
             (b.margin[0], b.margin[1], b.margin[2], b.margin[3])
         };
-        let (min_c, max_c) = crate::intrinsic::intrinsic_widths(l, k);
+        let (min_c, max_c) = l.preferred_widths(k);
+        let mut measured = None;
         let base = if row {
             match lpa(&s.flex_basis, cw) {
                 Some(b) => {
@@ -72,12 +77,15 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                     }
                     let mut bfc = Bfc::default();
                     l.layout_contents(k, None, &mut bfc, false);
+                    measured = Some(w);
                     l.tree.boxes[k].h
                 }
             }
         };
         let min_main = if row {
-            if s.min_width.is_auto() {
+            if s.min_fit.is_some() {
+                min_c
+            } else if s.min_width.is_auto() {
                 min_c.min(base)
             } else {
                 lpa(&s.min_width, cw).unwrap_or(0.0)
@@ -87,6 +95,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
         };
         items.push(ItemInfo {
             id: k,
+            measured,
             base,
             hypo: base.max(min_main),
             min_main,
@@ -155,20 +164,22 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 line_cross = line_cross.max(ch_item);
             } else {
                 let w = l.specified_border_width(k, cw);
-                let (_, maxc) = crate::intrinsic::intrinsic_widths(l, k);
-                let stretch =
-                    matches!(effective_align(l, id, k), Align::Stretch | Align::Normal) && w.is_none();
+                let (_, maxc) = l.preferred_widths(k);
+                let stretch = matches!(effective_align(l, id, k), Cross::Stretch) && w.is_none();
                 let ww = w.unwrap_or(if stretch {
                     (cw - items[i].margin_cross.0 - items[i].margin_cross.1).max(0.0)
                 } else {
                     maxc.min(cw)
                 });
-                let b = &mut l.tree.boxes[k];
-                b.w = ww;
-                b.x = 0.0;
-                b.y = 0.0;
-                let mut bfc = Bfc::default();
-                l.layout_contents(k, None, &mut bfc, false);
+                // (Once is enough: twice at each level would be very often in nested ones.)
+                if items[i].measured != Some(ww) {
+                    let b = &mut l.tree.boxes[k];
+                    b.w = ww;
+                    b.x = 0.0;
+                    b.y = 0.0;
+                    let mut bfc = Bfc::default();
+                    l.layout_contents(k, None, &mut bfc, false);
+                }
                 l.stretch_height(k, l.tree.boxes[k].h.max(items[i].main));
                 line_cross = line_cross.max(ww + items[i].margin_cross.0 + items[i].margin_cross.1);
             }
@@ -186,14 +197,25 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
         let gaps = main_gap * (line.len().saturating_sub(1)) as f32;
         let used: f32 = line.iter().map(|&i| items[i].main + items[i].margin_main).sum::<f32>() + gaps;
         let avail_main = if main_size.is_finite() { main_size } else { used };
-        let free = (avail_main - used).max(0.0);
+        let free = avail_main - used;
         let n = line.len() as f32;
-        let (mut pos, between) = match style.justify_content {
-            Align::End => (free, 0.0),
-            Align::Center => (free / 2.0, 0.0),
-            Align::SpaceBetween if n > 1.0 => (0.0, free / (n - 1.0)),
-            Align::SpaceAround => (free / n / 2.0, free / n),
-            Align::SpaceEvenly => (free / (n + 1.0), free / (n + 1.0)),
+        let how = style.justify_content;
+        let fits = free >= 0.0 || how.safe != Some(true);
+        let to_end = match how.at {
+            Align::FlexEnd => true,
+            Align::End => !reverse,
+            Align::Start => reverse,
+            Align::Left if row => reverse != style.direction_rtl,
+            Align::Right if row => reverse == style.direction_rtl,
+            Align::Left | Align::Right => reverse,
+            _ => false,
+        };
+        let (mut pos, between) = match how.at {
+            _ if to_end && fits => (free, 0.0),
+            Align::Center if fits => (free / 2.0, 0.0),
+            Align::SpaceBetween if n > 1.0 && free > 0.0 => (0.0, free / (n - 1.0)),
+            Align::SpaceAround if free > 0.0 => (free / n / 2.0, free / n),
+            Align::SpaceEvenly if free > 0.0 => (free / (n + 1.0), free / (n + 1.0)),
             _ => (0.0, 0.0),
         };
         for &i in line {
@@ -207,9 +229,9 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 l.tree.boxes[k].style.width.is_auto()
             };
             let cross_off = match align {
-                Align::End => line_cross - item_cross - m1,
-                Align::Center => (line_cross - item_cross - m0 - m1) / 2.0 + m0,
-                Align::Stretch | Align::Normal if spec_cross && row => {
+                Cross::End => line_cross - item_cross - m1,
+                Cross::Center => (line_cross - item_cross - m0 - m1) / 2.0 + m0,
+                Cross::Stretch if spec_cross && row => {
                     l.stretch_height(k, (line_cross - m0 - m1).max(item_cross));
                     m0
                 }
@@ -259,6 +281,22 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
             crate::translate(l.tree, it.id, to.0, to.1);
         }
     }
+    // CSS Flexbox 1 §8.5 "Flex Container Baselines": those of the item where the first line starts,
+    // and of the one where the last ends. (Lines and items are in their order, whichever way that
+    // goes; what counts is what is nearest to the start.)
+    if let (Some(first), Some(last)) = (lines.first(), lines.last()) {
+        let (first, last) = if back { (last, first) } else { (first, last) };
+        let start = if row { reverse } else { flip_y };
+        let end_of = |line: &Vec<usize>, end: bool| if end { line.last() } else { line.first() }.copied();
+        let baseline = |i: Option<usize>, last: bool| {
+            let k = items[i?].id;
+            let b = &l.tree.boxes[k];
+            Some(crate::inline::own_baseline(l.tree, k, last).unwrap_or(b.y + b.h))
+        };
+        let of = (baseline(end_of(first, start), false), baseline(end_of(last, !start), true));
+        let b = &mut l.tree.boxes[id];
+        (b.baseline, b.last_baseline) = of;
+    }
     if row {
         total_cross
     } else {
@@ -271,11 +309,35 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
     }
 }
 
-fn effective_align(l: &Layout, container: BoxId, item: BoxId) -> Align {
-    let s = &l.tree.boxes[item].style;
-    if s.align_self != Align::Auto {
-        s.align_self
+/// Where an item is in its line, from where the lines begin.
+#[derive(Clone, Copy, PartialEq)]
+enum Cross {
+    Start,
+    Center,
+    End,
+    Stretch,
+}
+
+fn effective_align(l: &Layout, container: BoxId, item: BoxId) -> Cross {
+    let (s, around) = (&l.tree.boxes[item].style, &l.tree.boxes[container].style);
+    let row = matches!(around.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
+    // The lines go the other way than text does (`flex-start` is where they begin, `start` where that
+    // does).
+    let back = around.flex_wrap == FlexWrap::WrapReverse;
+    let other = !row && s.direction_rtl != around.direction_rtl;
+    let end = match crate::grid::self_alignment(s, around, 1).at {
+        Align::Normal | Align::Stretch | Align::Auto => return Cross::Stretch,
+        Align::Center => return Cross::Center,
+        Align::FlexEnd => true,
+        Align::End | Align::LastBaseline => !back,
+        Align::Start => back,
+        Align::SelfStart => back != other,
+        Align::SelfEnd => back == other,
+        _ => false,
+    };
+    if end {
+        Cross::End
     } else {
-        l.tree.boxes[container].style.align_items
+        Cross::Start
     }
 }

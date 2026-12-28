@@ -295,7 +295,7 @@ impl<'a> Painter<'a> {
         self.cut_piece(id, start);
     }
 
-    /// A float or an inline-level box: painted at once like a stacking context, but what is
+    /// A float, an inline-level box or an item: painted at once like a stacking context, but what is
     /// positioned in it belongs to the one around it (CSS 2 Appendix E).
     fn paint_atomically(&mut self, id: BoxId, off: (f32, f32)) {
         self.bg_border(id, off);
@@ -404,7 +404,10 @@ impl<'a> Painter<'a> {
 
     fn skip_in_flow_walk(&self, c: BoxId) -> bool {
         let b = &self.tree.boxes[c];
-        self.creates_stacking(c) || b.style.float != Float::None || b.is_atomic_inline()
+        self.creates_stacking(c)
+            || b.style.float != Float::None
+            || b.is_atomic_inline()
+            || self.tree.is_item(c)
     }
 
     fn walk_blocks(&mut self, id: BoxId, off: (f32, f32)) {
@@ -430,7 +433,7 @@ impl<'a> Painter<'a> {
         let kids = self.tree.boxes[id].children.clone();
         for c in kids {
             let b = &self.tree.boxes[c];
-            if self.creates_stacking(c) || b.is_atomic_inline() {
+            if self.creates_stacking(c) || b.is_atomic_inline() || self.tree.is_item(c) {
                 continue;
             }
             let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
@@ -449,11 +452,15 @@ impl<'a> Painter<'a> {
     fn walk_inline(&mut self, id: BoxId, off: (f32, f32)) {
         let kids = self.tree.boxes[id].children.clone();
         for c in kids {
+            let b = &self.tree.boxes[c];
+            let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
+            if self.tree.is_item(c) && !self.creates_stacking(c) {
+                self.paint_atomically(c, o);
+                continue;
+            }
             if self.skip_in_flow_walk(c) {
                 continue;
             }
-            let b = &self.tree.boxes[c];
-            let o = (off.0 + b.rel_offset.0, off.1 + b.rel_offset.1);
             let clip = self.push_overflow_clip(c, o);
             let o = self.enter(c, o);
             self.paint_own_inline(c, o);

@@ -217,6 +217,7 @@ pub enum BoxKind {
     TableColumnGroup,
     LineBreak,
     Flex,
+    Grid,
 }
 
 /// How the box of a button lays out what is in it (HTML §15.5.14). It is as wide as that if its
@@ -313,14 +314,28 @@ pub struct LBox {
     /// How far that can go.
     pub scroll_range: Option<crate::scroll::ScrollRange>,
     pub baseline: Option<f32>,
+    /// The same of its last line, for a grid.
+    pub last_baseline: Option<f32>,
+    /// What layout made of a grid container.
+    pub grid: Option<Rc<crate::grid::Info>>,
+    /// The height that it has got from the grid that it is in, for `height: auto`.
+    pub given_h: Option<f32>,
     /// Cached (min-content, max-content) border-box widths.
     pub intrinsic: Option<(f32, f32)>,
+    /// The same of its contents, whatever width it has itself.
+    pub fitting: (f32, f32),
+    /// The padding and border that both have, where percentages are nothing.
+    pub fitting_extra: f32,
+    /// The size of the grid area that it is in, which its offsets are relative to.
+    pub area: Option<(f32, f32)>,
     /// How high it would be for its contents: its border box without `height`, `min-height`, ….
     pub natural_h: f32,
     /// Bottom of all content including overflow (absolute).
     pub content_bottom: f32,
     /// Static position for absolutely positioned boxes.
     pub static_pos: (f32, f32),
+    /// The size of what it is aligned in there, if it can be.
+    pub static_size: Option<(f32, f32)>,
     pub laid_out: bool,
     /// Decoded background images, one per `background` layer (None = not loaded / gradient).
     pub bg_images: Vec<Option<Arc<bb_image::Image>>>,
@@ -353,10 +368,17 @@ impl LBox {
             scroll: (0.0, 0.0),
             scroll_range: None,
             baseline: None,
+            last_baseline: None,
+            grid: None,
+            given_h: None,
             intrinsic: None,
+            fitting: (0.0, 0.0),
+            fitting_extra: 0.0,
+            area: None,
             natural_h: 0.0,
             content_bottom: 0.0,
             static_pos: (0.0, 0.0),
+            static_size: None,
             laid_out: false,
             bg_images: Vec::new(),
         }
@@ -402,7 +424,11 @@ impl LBox {
     pub fn is_stacking(&self) -> bool {
         // (Text has its parent's style, but is no box of its own.)
         !matches!(self.kind, BoxKind::Text(_) | BoxKind::LineBreak)
-            && (self.style.position != Position::Static || self.style.opacity < 1.0 || self.is_transformed())
+            && (self.style.position != Position::Static
+                || self.style.opacity < 1.0
+                || self.is_transformed()
+                // CSS Flexbox 1 §5.4, CSS Grid 2 §6.5.
+                || self.style.in_flex && self.style.z_index.is_some())
     }
 
     /// Content box (absolute).
@@ -421,6 +447,9 @@ impl LBox {
             border: (self.w, self.h),
             content: (w, h),
             inset: (x - self.x, y - self.y),
+            margin: self.margin,
+            padding: self.padding,
+            tracks: self.grid.as_ref().map(|g| g.tracks.clone()),
         }
     }
 
@@ -834,10 +863,8 @@ impl<'a> Builder<'a> {
                 }
                 let button = if label.is_some() || html && name == "button" {
                     match style.display {
-                        Display::Flex | Display::InlineFlex if label.is_none() => Some(ButtonBox::Plain),
-                        // (There is no grid layout yet: what is centered in the grid is at least that.)
-                        Display::Grid | Display::InlineGrid
-                            if label.is_none() && style.align_items != bb_style::Align::Center =>
+                        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+                            if label.is_none() =>
                         {
                             Some(ButtonBox::Plain)
                         }
@@ -857,8 +884,9 @@ impl<'a> Builder<'a> {
                     }
                     Display::Inline => BoxKind::Inline,
                     Display::InlineBlock => BoxKind::InlineBlock,
-                    Display::Block | Display::FlowRoot | Display::ListItem | Display::Grid => BoxKind::Block,
+                    Display::Block | Display::FlowRoot | Display::ListItem => BoxKind::Block,
                     Display::Flex | Display::InlineFlex => BoxKind::Flex,
+                    Display::Grid | Display::InlineGrid => BoxKind::Grid,
                     Display::Table | Display::InlineTable => BoxKind::Table,
                     Display::TableRowGroup | Display::TableHeaderGroup | Display::TableFooterGroup => {
                         BoxKind::TableRowGroup
@@ -883,12 +911,12 @@ impl<'a> Builder<'a> {
                         BoxKind::TableColumn { span }
                     }
                     Display::TableColumnGroup => BoxKind::TableColumnGroup,
-                    Display::InlineGrid => BoxKind::InlineBlock,
                     Display::None | Display::Contents => unreachable!(),
                 };
-                // inline-table / inline-flex: atomic inline wrapper around the table/flex box.
-                let wrapper = matches!(style.display, Display::InlineTable | Display::InlineFlex)
-                    && button != Some(ButtonBox::Centered);
+                // inline-table / inline-flex / inline-grid: atomic inline wrapper around the box.
+                let wrapper =
+                    matches!(style.display, Display::InlineTable | Display::InlineFlex | Display::InlineGrid)
+                        && button != Some(ButtonBox::Centered);
                 let target_parent = if wrapper {
                     let mut ws = ComputedStyle::inherit_from(&style);
                     ws.display = Display::InlineBlock;
@@ -943,6 +971,7 @@ impl<'a> Builder<'a> {
                         | BoxKind::TableCell { .. }
                         | BoxKind::TableCaption
                         | BoxKind::Flex
+                        | BoxKind::Grid
                 ) {
                     *prev_space = true; // new block: leading whitespace collapses away
                 }
@@ -968,6 +997,7 @@ impl<'a> Builder<'a> {
                         | BoxKind::TableCell { .. }
                         | BoxKind::TableCaption
                         | BoxKind::Flex
+                        | BoxKind::Grid
                         | BoxKind::Table
                 ) {
                     *prev_space = true;
@@ -1236,9 +1266,17 @@ fn fixup(tree: &mut LayoutTree, id: BoxId) {
         | BoxKind::InlineBlock
         | BoxKind::TableCell { .. }
         | BoxKind::TableCaption
-        | BoxKind::Flex => {
+        | BoxKind::Flex
+        | BoxKind::Grid => {
             wrap_stray_table_parts(tree, id);
-            anonymous_blocks(tree, id, matches!(kind, BoxKind::Flex));
+            let items = matches!(kind, BoxKind::Flex | BoxKind::Grid);
+            anonymous_blocks(tree, id, items);
+            let mut kids = std::mem::take(&mut tree.boxes[id].children);
+            if items && kids.iter().any(|&k| tree.boxes[k].style.order != 0) {
+                // They are painted in that order, too (CSS Flexbox 1 §5.4, CSS Grid 2 §6.3).
+                kids.sort_by_key(|&k| if tree.boxes[k].anonymous { 0 } else { tree.boxes[k].style.order });
+            }
+            tree.boxes[id].children = kids;
         }
         BoxKind::Inline => {
             // Block-in-inline: CSS 2 §9.2.1.1 splits the inline. We approximate by
@@ -1376,13 +1414,14 @@ fn wrap_stray_table_parts(tree: &mut LayoutTree, id: BoxId) {
 }
 
 /// Wrap each run of inline-level content in an anonymous block, if there are block-level boxes beside
-/// it (CSS 2 §9.2.1.1) or `id` is a flex container (CSS Flexbox §4).
-fn anonymous_blocks(tree: &mut LayoutTree, id: BoxId, flex: bool) {
+/// it (CSS 2 §9.2.1.1) or `id` is a flex or grid container
+/// (CSS Flexbox 1 §4, CSS Grid 2 §6).
+fn anonymous_blocks(tree: &mut LayoutTree, id: BoxId, items: bool) {
     let kids = tree.boxes[id].children.clone();
     let is_block_level = |b: &LBox| !b.is_inline_level() && !b.is_out_of_flow();
     let has_block = kids.iter().any(|&k| is_block_level(&tree.boxes[k]));
     let has_inline = kids.iter().any(|&k| tree.boxes[k].is_inline_level() && !is_ws_text(&tree.boxes[k]));
-    if !(has_block || flex) || !has_inline {
+    if !(has_block || items) || !has_inline {
         if has_block {
             // Drop whitespace-only text between blocks.
             let kept: Vec<BoxId> = kids.into_iter().filter(|&k| !is_ws_text(&tree.boxes[k])).collect();

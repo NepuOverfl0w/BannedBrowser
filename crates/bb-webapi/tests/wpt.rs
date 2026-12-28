@@ -110,6 +110,7 @@ const DIRS: &[&str] = &[
     "uievents",
     "html/rendering/widgets",
     "trusted-types",
+    "css/css-grid",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -681,7 +682,7 @@ impl Embedder for TestEmbedder {
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
         let used = self.with_layout(doc, |tree| bb_layout::used_boxes(tree, node));
         self.with_styles(doc, |styles, _| {
-            styles.get(node).map(|st| bb_style::computed::css_values(st, used)).unwrap_or_default()
+            styles.get(node).map(|st| bb_style::computed::css_values(st, used.as_ref())).unwrap_or_default()
         })
     }
     fn box_info(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Option<bb_webapi::BoxInfo> {
@@ -1792,6 +1793,11 @@ fn wpt() {
         "third_party/wpt/resources missing: run scripts/fetch-spec-tests.sh"
     );
     let _server = wpt_server::Server::start(&root());
+    // Pages load the tests' own font with `@font-face`, which layout doesn't do yet: it is installed,
+    // as the tests once asked for.
+    if let Ok(ahem) = std::fs::read(root().join("fonts/Ahem.ttf")) {
+        bb_text::FontSystem::lock().register_web_font("Ahem", ahem, 400, false);
+    }
     let mut files = Vec::new();
     for d in DIRS {
         collect(&root().join(d), d, &mut files);

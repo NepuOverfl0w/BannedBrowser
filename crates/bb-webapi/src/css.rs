@@ -4,7 +4,7 @@
 //! `element.style` reads and writes the element's `style` attribute; computed values,
 //! boxes and hit tests come from the embedder (which owns style and layout).
 
-use bb_css::checked::property;
+use bb_css::checked::{property, SHORTHANDS};
 use bb_css::shorthands::longhands;
 use std::rc::Rc;
 
@@ -151,9 +151,12 @@ const PROPERTIES: &[&str] = &[
     "grid-auto-rows",
     "grid-column",
     "grid-column-end",
+    "grid-column-gap",
     "grid-column-start",
     "grid-row",
+    "grid-gap",
     "grid-row-end",
+    "grid-row-gap",
     "grid-row-start",
     "grid-template",
     "grid-template-areas",
@@ -289,6 +292,9 @@ const ALIASES: &[(&str, &str)] = &[
     ("-webkit-appearance", "appearance"),
     ("-webkit-box-shadow", "box-shadow"),
     ("-webkit-filter", "filter"),
+    ("grid-column-gap", "column-gap"),
+    ("grid-gap", "gap"),
+    ("grid-row-gap", "row-gap"),
     ("-webkit-perspective", "perspective"),
     ("-webkit-perspective-origin", "perspective-origin"),
     ("-webkit-backface-visibility", "backface-visibility"),
@@ -366,7 +372,7 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
     if matches!(kind, CollKind::Computed(..)) || !all.iter().any(|d| property(&d.0).is_some()) {
         return all;
     }
-    // The shorthands `animation` and `transition` are there as their longhands.
+    // Of these properties, shorthands are there as their longhands.
     let mut out: Vec<(String, String, bool)> = Vec::with_capacity(all.len());
     for (name, value, important) in all {
         let Some(parts) = checked_longhands(&name, &value) else {
@@ -390,9 +396,6 @@ fn checked_longhands(name: &str, value: &str) -> Option<Vec<(&'static str, Strin
     bb_css::checked::specified(name, &bb_css::parser::parse_component_values(value))
 }
 
-/// The shorthands that declaration blocks have as their longhands.
-const SHORTHANDS: [&str; 2] = ["animation", "transition"];
-
 /// The value and priority of property `name` in `ds`, which can be a shorthand of what is there.
 fn find(ds: &[(String, String, bool)], name: &str) -> Option<(String, bool)> {
     if let Some(d) = ds.iter().find(|d| d.0 == name) {
@@ -407,7 +410,7 @@ fn find(ds: &[(String, String, bool)], name: &str) -> Option<(String, bool)> {
         return None;
     }
     let get = |n: &str| parts.iter().find(|d| d.0 == n).map(|d| d.1.clone());
-    let value = bb_css::motion::shorthand(name, &get);
+    let value = bb_css::checked::shorthand(name, &get);
     (!value.is_empty()).then_some((value, important))
 }
 
@@ -424,6 +427,10 @@ fn take_out(ds: &mut Vec<(String, String, bool)>, name: &str) -> bool {
 fn contracted(ds: &[(String, String, bool)]) -> Vec<(String, String, bool)> {
     let mut out = ds.to_vec();
     for name in SHORTHANDS {
+        // (With a variable in it, a shorthand is there as it is.)
+        if out.iter().any(|d| d.0 == *name) {
+            continue;
+        }
         let at = out.iter().position(|d| longhands(name).contains(&d.0.as_str()));
         if let (Some(at), Some((value, important))) = (at, find(&out, name)) {
             take_out(&mut out, name);

@@ -1,11 +1,12 @@
 //! `bb-layout` — box tree construction and layout: block flow with margin
 //! collapsing, inline formatting with UAX #14 line breaking, floats, HTML
-//! tables, basic flexbox, positioned boxes, list markers and replaced
+//! tables, basic flexbox, grids, positioned boxes, list markers and replaced
 //! elements; plus display-list generation and hit testing.
 
 pub mod block;
 pub mod find;
 pub mod flex;
+pub mod grid;
 pub mod inline;
 pub mod intrinsic;
 pub mod map;
@@ -34,7 +35,7 @@ pub fn translate(tree: &mut LayoutTree, id: BoxId, dx: f32, dy: f32) {
         bx.content_bottom += dy;
         bx.static_pos.0 += dx;
         bx.static_pos.1 += dy;
-        if let Some(bl) = bx.baseline.as_mut() {
+        for bl in [&mut bx.baseline, &mut bx.last_baseline].into_iter().flatten() {
             *bl += dy;
         }
         for line in bx.lines.iter_mut() {
@@ -75,7 +76,7 @@ pub fn layout(tree: &mut LayoutTree) {
         r.y = 0.0;
         r.w = vw;
     }
-    let mut l = Layout { tree, abs_queue: Vec::new() };
+    let mut l = Layout::new(tree);
     let mut bfc = Bfc::default();
     let kids = l.tree.boxes[root].children.clone();
     let mut y = 0.0;
@@ -202,6 +203,8 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         let place = if is_stacking {
             // (In thousandths of a px: what is as near is in the usual order.)
             Some(((near * 1e3).round() as i64, s.z_index.unwrap_or(0), POSITIONED, order))
+        } else if tree.is_item(id) {
+            Some((0, 0, INLINES, order))
         } else if s.float != Float::None {
             Some((0, 0, FLOATS, order))
         } else if b.is_atomic_inline() {
@@ -522,7 +525,6 @@ mod tests {
         }
     }
 
-    /// Lay out `html` in an 800x600 viewport and run `f` with the boxes of its elements.
     /// The document of `html`, laid out in a viewport of 800×600.
     fn laid_out(html: &str) -> (bb_dom::Document, LayoutTree) {
         let doc = bb_html::parse_document(html);
@@ -542,6 +544,7 @@ mod tests {
         (doc, tree)
     }
 
+    /// Lay out `html` in an 800x600 viewport and run `f` with the boxes of its elements.
     fn boxes(html: &str, f: impl Fn(&dyn Fn(&str) -> Option<ElementBox>, &LayoutTree)) {
         let (doc, tree) = laid_out(html);
         f(&|id| element_box(&tree, &doc, doc.get_element_by_id(id)?), &tree);
@@ -865,5 +868,157 @@ mod tests {
         assert_eq!(at("flex-direction:column-reverse"), [(5.0, 40.0), (0.0, 30.0)]);
         assert_eq!(at("flex-direction:column-reverse;height:auto"), [(5.0, 10.0), (0.0, 0.0)]);
         assert_eq!(at("flex-wrap:wrap-reverse"), [(5.0, 40.0), (35.0, 50.0)]);
+    }
+
+    /// Where the elements `a`, `b`, … in a grid 300px wide with that style are.
+    fn in_grid(css: &str, inside: &str, names: &[&str]) -> Vec<[f32; 4]> {
+        let (doc, tree) = laid_out(&format!(
+            "<!doctype html><style>body{{margin:0}} #g{{display:grid;width:300px;{css}}} \
+             i{{display:block;width:20px;height:10px}}</style><div id=g>{inside}</div>"
+        ));
+        names.iter().map(|n| rect(element_box(&tree, &doc, doc.get_element_by_id(n).unwrap()))).collect()
+    }
+
+    /// CSS Grid Layout 2 §12: how big tracks are.
+    #[test]
+    fn grid_tracks_are_sized() {
+        let three = |css: &str| {
+            let inside = "<div id=a><i></i></div><div id=b><i style='width:60px'></i></div><div id=c></div>";
+            in_grid(css, inside, &["a", "b", "c"]).iter().map(|r| (r[0], r[2])).collect::<Vec<_>>()
+        };
+        let columns = |v: &str| three(&format!("grid-template-columns:{v}"));
+        assert_eq!(columns("60px 1fr 2fr"), [(0.0, 60.0), (60.0, 80.0), (140.0, 160.0)]);
+        // A flexible track isn't narrower than what is in it.
+        assert_eq!(columns("250px 1fr 1fr"), [(0.0, 250.0), (250.0, 60.0), (310.0, 0.0)]);
+        // `auto` tracks share what is left.
+        assert_eq!(columns("auto auto 100px"), [(0.0, 80.0), (80.0, 120.0), (200.0, 100.0)]);
+        assert_eq!(
+            columns("max-content fit-content(30px) minmax(10px, 40px)")[1..],
+            [(20.0, 60.0), (80.0, 40.0)]
+        );
+        assert_eq!(
+            three("grid-template-columns:repeat(auto-fill,minmax(90px,1fr))"),
+            [(0.0, 100.0), (100.0, 100.0), (200.0, 100.0)]
+        );
+        assert_eq!(
+            three("grid-template-columns:repeat(3,40px);column-gap:10px;justify-content:center"),
+            [(80.0, 40.0), (130.0, 40.0), (180.0, 40.0)]
+        );
+        assert_eq!(
+            three("grid-template-columns:repeat(3,40px);justify-content:space-between;direction:rtl"),
+            [(260.0, 40.0), (130.0, 40.0), (0.0, 40.0)]
+        );
+    }
+
+    /// §8, §9, §10: where items are, those in named areas and out of flow too.
+    #[test]
+    fn grid_items_are_placed_and_aligned() {
+        let css = "grid-template:'h h' 30px 'n m' 50px / 100px 200px;position:relative;";
+        let inside = "<div id=a style='grid-area:m'></div><div id=b style='grid-area:h'></div>\
+             <i id=c style='grid-area:n;place-self:end center'></i>\
+             <i id=d style='grid-area:m;position:absolute;right:5px;bottom:0'></i>\
+             <i id=e style='grid-area:m;position:absolute;align-self:center'></i>";
+        assert_eq!(
+            in_grid(css, inside, &["a", "b", "c", "d", "e"]),
+            [
+                [100.0, 30.0, 200.0, 50.0],
+                [0.0, 0.0, 300.0, 30.0],
+                [40.0, 70.0, 20.0, 10.0],
+                [275.0, 70.0, 20.0, 10.0],
+                [100.0, 50.0, 20.0, 10.0],
+            ]
+        );
+        let css = "grid-template-columns:100px 100px;align-items:baseline;line-height:0;";
+        let tall = |n: &str, h: u32| format!("<div id={n}><img width=5 height={h}></div>");
+        let at = in_grid(css, &(tall("a", 10) + &tall("b", 40)), &["a", "b"]);
+        assert_eq!((at[0][1], at[1][1]), (30.0, 0.0));
+    }
+
+    /// Whatever the style, a grid is laid out in the end, with sizes that are numbers.
+    #[test]
+    fn any_grid_can_be_laid_out() {
+        const TRACKS: [&str; 14] = [
+            "none",
+            "auto",
+            "1fr 0.2fr",
+            "repeat(auto-fill,1px)",
+            "repeat(auto-fit,minmax(7%,1fr))",
+            "0 0",
+            "minmax(max-content,3px) auto 5fr",
+            "repeat(9999,1px)",
+            "[a] 1e30px [b]",
+            "fit-content(10%) 40%",
+            "repeat(auto-fill,[x] 0px)",
+            "min-content 1e38fr 1e-30fr",
+            "calc(50% - 100px) 1fr",
+            "[a a] 9px [a]",
+        ];
+        const LINES: [&str; 12] = [
+            "auto",
+            "1",
+            "-1",
+            "span 3",
+            "99999999",
+            "-99999999",
+            "span 99999999",
+            "a",
+            "a 3",
+            "span b",
+            "2 / 2",
+            "span a / -3",
+        ];
+        const REST: [&str; 14] = [
+            "",
+            "gap:7px 200%",
+            "place-content:space-evenly",
+            "place-items:last baseline center",
+            "grid-auto-flow:column dense",
+            "direction:rtl",
+            "height:50px;min-height:90%",
+            "width:min-content",
+            "display:inline-grid;max-width:10%",
+            "grid-template-areas:'a b' 'a .'",
+            "grid-auto-rows:1fr 2%",
+            "position:absolute;inset:0",
+            "align-items:baseline;width:0",
+            "place-items:safe end",
+        ];
+        let mut seed = 0x2545_f491u64;
+        let mut pick = |of: &[&'static str]| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            of[(seed >> 33) as usize % of.len()]
+        };
+        for _ in 0..400 {
+            let mut html = String::from("<!doctype html>");
+            for _ in 0..2 {
+                html +=
+                    &format!(
+                    "<div id=a style=\"display:grid;grid-template-columns:{};grid-template-rows:{};{};{}\">",
+                    pick(&TRACKS), pick(&TRACKS), pick(&REST), pick(&REST)
+                );
+                for _ in 0..3 {
+                    let (row, column) = (pick(&LINES), pick(&LINES));
+                    html +=
+                        &format!("<p style=\"grid-row:{row};grid-column:{column};{}\">a b</p>", pick(&REST));
+                }
+            }
+            let (_, tree) = laid_out(&html);
+            assert!(tree.boxes.iter().all(|b| (b.x + b.y + b.w + b.h).is_finite()), "{html}");
+        }
+    }
+
+    /// Containers in containers don't take twice as long for each.
+    #[test]
+    fn deep_containers_are_laid_out_once() {
+        for css in ["display:grid", "display:flex;flex-direction:column", "display:grid;align-items:center"] {
+            let html = format!(
+                "<!doctype html>{}x{}",
+                format!("<div style='{css}'>").repeat(40),
+                "</div>".repeat(40)
+            );
+            let start = std::time::Instant::now();
+            laid_out(&html);
+            assert!(start.elapsed().as_secs() < 20, "{css}");
+        }
     }
 }

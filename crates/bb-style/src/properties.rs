@@ -647,30 +647,6 @@ fn parse_counters(v: &[Cv], default: i32) -> Option<Vec<(String, i32)>> {
     Some(out)
 }
 
-fn align_kw(s: &str) -> Option<Align> {
-    Some(match s {
-        "auto" => Align::Auto,
-        "normal" => Align::Normal,
-        "stretch" => Align::Stretch,
-        "start" | "flex-start" | "self-start" | "left" => Align::Start,
-        "end" | "flex-end" | "self-end" | "right" => Align::End,
-        "center" => Align::Center,
-        "baseline" | "first" | "last" => Align::Baseline,
-        "space-between" => Align::SpaceBetween,
-        "space-around" => Align::SpaceAround,
-        "space-evenly" => Align::SpaceEvenly,
-        _ => return None,
-    })
-}
-
-fn parse_align(v: &[Cv]) -> Option<Align> {
-    // Ignore safe/unsafe/first/last prefixes.
-    let ids: Vec<String> =
-        items(v).iter().filter_map(|c| c.ident().map(|s| s.to_ascii_lowercase())).collect();
-    let last = ids.iter().rev().find(|s| !matches!(s.as_str(), "safe" | "unsafe"))?;
-    align_kw(last)
-}
-
 /// Properties that inherit (for `inherit`/`unset`/`initial` handling).
 pub fn is_inherited(name: &str) -> bool {
     matches!(
@@ -710,7 +686,7 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
     macro_rules! cp {
         ($($f:ident),*) => {{ $( dst.$f = src.$f.clone(); )* }};
     }
-    match name {
+    match bb_css::align::property(name).unwrap_or(name) {
         "color" => cp!(color),
         "font-family" => cp!(font_family),
         "font-size" => cp!(font_size),
@@ -747,9 +723,9 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "inset" => cp!(top, right, bottom, left),
         "width" => cp!(width, fit_width),
         "height" => cp!(height, fit_height),
-        "min-width" => cp!(min_width),
+        "min-width" => cp!(min_width, min_fit),
         "min-height" => cp!(min_height),
-        "max-width" => cp!(max_width),
+        "max-width" => cp!(max_width, max_fit),
         "max-height" => cp!(max_height),
         "margin" => cp!(margin),
         "padding" => cp!(padding),
@@ -802,9 +778,14 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "flex-shrink" => cp!(flex_shrink),
         "flex-basis" => cp!(flex_basis),
         "justify-content" => cp!(justify_content),
+        "justify-items" => cp!(justify_items),
+        "justify-self" => cp!(justify_self),
         "align-items" => cp!(align_items),
         "align-self" => cp!(align_self),
         "align-content" => cp!(align_content),
+        "place-content" => cp!(align_content, justify_content),
+        "place-items" => cp!(align_items, justify_items),
+        "place-self" => cp!(align_self, justify_self),
         "gap" => cp!(row_gap, column_gap),
         "row-gap" => cp!(row_gap),
         "column-gap" => cp!(column_gap),
@@ -817,6 +798,9 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
             }
             if let Some(name) = bb_css::transform::property(name) {
                 return crate::transform::copy(name, dst, src);
+            }
+            if let Some(name) = bb_css::grid::property(name) {
+                return crate::grid::copy(name, dst, src);
             }
             if let Some(i) = crate::animate::corner(name) {
                 dst.border_radius[i] = src.border_radius[i].clone();
@@ -934,11 +918,34 @@ pub fn apply(style: &mut ComputedStyle, name: &str, value: &[Cv], ctx: &Ctx) -> 
 
 fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option<()> {
     let fs = s.font_size;
+    // (Some have older names.)
+    let name = bb_css::align::property(name).unwrap_or(name);
     if let Some(name) = bb_css::motion::property(name) {
         return crate::motion::apply(s, name, v);
     }
     if let Some(name) = bb_css::transform::property(name) {
         return crate::transform::apply(s, name, v, &|l| Some(length_px(l, fs, ctx)));
+    }
+    if let Some(name) = bb_css::grid::property(name) {
+        return crate::grid::apply(s, name, v, &|l| Some(length_px(l, fs, ctx)));
+    }
+    if let Some(name) = bb_css::align::property(name).filter(|n| !n.ends_with("gap")) {
+        for (name, a) in bb_css::align::parse(name, v)? {
+            match name {
+                "align-content" => s.align_content = a,
+                "align-items" => s.align_items = a,
+                "align-self" => s.align_self = a,
+                "justify-content" => s.justify_content = a,
+                "justify-self" => s.justify_self = a,
+                // CSS Box Alignment 3 §7.1: only `legacy` is as in the element around it.
+                _ if a.legacy && a.at == Align::Normal => {
+                    let around = ctx.parent.justify_items;
+                    s.justify_items = if around.legacy { around } else { Alignment::NORMAL };
+                }
+                _ => s.justify_items = a,
+            }
+        }
+        return Some(());
     }
     match name {
         "color" => {
@@ -1166,13 +1173,17 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
         }
         "width" | "height" | "min-width" | "min-height" => {
             let c = single(v)?;
-            let mut fit = false;
+            let mut fit = None;
             let val = if let Some(id) = c.ident().map(|x| x.to_ascii_lowercase()) {
                 match id.as_str() {
                     "auto" => LPA::Auto,
-                    // (min-width and min-height: approximated as auto for now.)
+                    // (min-height: approximated as auto for now.)
                     "min-content" | "max-content" | "fit-content" | "-moz-fit-content" => {
-                        fit = true;
+                        fit = Some(match id.as_str() {
+                            "min-content" => Fit::MinContent,
+                            "max-content" => Fit::MaxContent,
+                            _ => Fit::FitContent,
+                        });
                         LPA::Auto
                     }
                     "-webkit-fill-available" | "stretch" | "-moz-available" => LPA::Auto,
@@ -1192,24 +1203,28 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             match name {
                 "width" => (s.width, s.fit_width) = (val, fit),
                 "height" => (s.height, s.fit_height) = (val, fit),
-                "min-width" => s.min_width = val,
+                "min-width" => (s.min_width, s.min_fit) = (val, fit),
                 _ => s.min_height = val,
             }
         }
         "max-width" | "max-height" => {
             let c = single(v)?;
+            let mut fit = None;
             let val = if c.ident().is_some() {
-                match c.ident()?.to_ascii_lowercase().as_str() {
-                    "none" | "max-content" | "min-content" | "fit-content" | "-moz-available" | "stretch" => {
-                        None
-                    }
+                // (max-height: these are approximated as none for now.)
+                fit = match c.ident()?.to_ascii_lowercase().as_str() {
+                    "none" | "-moz-available" | "stretch" => None,
+                    "min-content" => Some(Fit::MinContent),
+                    "max-content" => Some(Fit::MaxContent),
+                    "fit-content" => Some(Fit::FitContent),
                     _ => return None,
-                }
+                };
+                None
             } else {
                 Some(parse_lp(c, fs, ctx, true)?)
             };
             if name == "max-width" {
-                s.max_width = val;
+                (s.max_width, s.max_fit) = (val, fit);
             } else {
                 s.max_height = val;
             }
@@ -1580,25 +1595,26 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             let c = single(v)?;
             s.flex_basis = if c.is_ident("content") { LPA::Auto } else { parse_lpa(c, fs, ctx, false)? };
         }
-        "justify-content" => s.justify_content = parse_align(v)?,
-        "align-items" => s.align_items = parse_align(v)?,
-        "align-self" => s.align_self = parse_align(v)?,
-        "align-content" => s.align_content = parse_align(v)?,
-        "gap" | "grid-gap" => {
-            let vals: Vec<LP> = items(v)
-                .iter()
-                .map(|c| if c.is_ident("normal") { Some(LP::ZERO) } else { parse_lp(c, fs, ctx, false) })
-                .collect::<Option<_>>()?;
-            s.row_gap = vals.first()?.clone();
-            s.column_gap = vals.get(1).unwrap_or(&vals[0]).clone();
-        }
-        "row-gap" | "grid-row-gap" => {
-            s.row_gap = parse_lp(single(v)?, fs, ctx, false)
-                .or_else(|| (ident(v)? == "normal").then_some(LP::ZERO))?
-        }
-        "column-gap" | "grid-column-gap" => {
-            s.column_gap = parse_lp(single(v)?, fs, ctx, false)
-                .or_else(|| (ident(v)? == "normal").then_some(LP::ZERO))?
+        "gap" | "row-gap" | "column-gap" => {
+            let one = |c: &&Cv| {
+                if c.is_ident("normal") {
+                    return Some(LPA::Auto);
+                }
+                Some(match parse_lp(c, fs, ctx, false)? {
+                    LP::Px(v) | LP::Pct(v) if v < 0.0 && !matches!(c, Cv::Function(..)) => return None,
+                    LP::Px(v) => LPA::LP(LP::Px(v.max(0.0))),
+                    v => LPA::LP(v),
+                })
+            };
+            let vals: Vec<LPA> = items(v).iter().map(one).collect::<Option<_>>()?;
+            match (name, vals.as_slice()) {
+                ("row-gap", [v]) => s.row_gap = v.clone(),
+                ("column-gap", [v]) => s.column_gap = v.clone(),
+                ("gap", [row, .., column] | [row @ column]) if vals.len() <= 2 => {
+                    (s.row_gap, s.column_gap) = (row.clone(), column.clone());
+                }
+                _ => return None,
+            }
         }
         "order" => s.order = number(single(v)?)? as i32,
         "object-fit" => {

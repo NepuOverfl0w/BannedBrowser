@@ -680,20 +680,9 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32) {
 fn atomic_baseline(l: &Layout, a: BoxId) -> f32 {
     let b = &l.tree.boxes[a];
     let mbox_h = b.h + b.margin[0] + b.margin[2];
-    let (_, top, _, h) = b.content_rect();
     let in_box = |y: f32| y - b.y + b.margin[0];
     match &b.kind {
-        BoxKind::Replaced(Replaced::Control(c)) => match c {
-            // That of the text, which is in the middle; the bottom of what is ticked. (HTML doesn't say
-            // yet: https://github.com/whatwg/html/issues/5065.)
-            Control::TextField { .. } | Control::Select { .. } => {
-                let (asc, desc) = inline_extents(&b.style);
-                in_box(top + ((h - asc - desc) / 2.0).max(0.0) + asc)
-            }
-            Control::Checkbox { .. } => in_box(top + h),
-            Control::TextArea { .. } => mbox_h,
-        },
-        BoxKind::Replaced(_) => mbox_h,
+        BoxKind::Replaced(_) => control_baseline(b).map_or(mbox_h, in_box),
         _ => {
             let overflow_visible = matches!(b.style.overflow_x, bb_style::Overflow::Visible);
             match last_baseline(l.tree, a) {
@@ -704,11 +693,41 @@ fn atomic_baseline(l: &Layout, a: BoxId) -> f32 {
     }
 }
 
+/// Absolute y of the baseline of a form control that has one.
+fn control_baseline(b: &crate::tree::LBox) -> Option<f32> {
+    let (_, top, _, h) = b.content_rect();
+    let BoxKind::Replaced(Replaced::Control(c)) = &b.kind else { return None };
+    match c {
+        // That of the text, which is in the middle; the bottom of what is ticked. (HTML doesn't say
+        // yet: https://github.com/whatwg/html/issues/5065.)
+        Control::TextField { .. } | Control::Select { .. } => {
+            let (asc, desc) = inline_extents(&b.style);
+            Some(top + ((h - asc - desc) / 2.0).max(0.0) + asc)
+        }
+        Control::Checkbox { .. } => Some(top + h),
+        Control::TextArea { .. } => None,
+    }
+}
+
+/// Absolute y of the first or last baseline of `id`, for what it is aligned with (CSS Box Alignment 3
+/// §9.1).
+pub fn own_baseline(t: &crate::tree::LayoutTree, id: BoxId, last: bool) -> Option<f32> {
+    let b = &t.boxes[id];
+    let y = match &b.kind {
+        BoxKind::Replaced(_) => control_baseline(b),
+        BoxKind::Grid | BoxKind::Flex if last => b.last_baseline,
+        BoxKind::Table => table_baseline(t, id, last),
+        _ if last => last_baseline(t, id),
+        _ => first_baseline(t, id),
+    };
+    Some(if t.is_scroll_container(id) { y?.clamp(b.y, b.y + b.h) } else { y? })
+}
+
 /// Absolute y of the baseline of an inline-block: that of its last line (CSS 2 §10.8.1), or of the
-/// flex container or table that it is the wrapper of.
+/// flex or grid container or table that it is the wrapper of.
 fn last_baseline(t: &crate::tree::LayoutTree, id: BoxId) -> Option<f32> {
     let b = &t.boxes[id];
-    if matches!(b.kind, BoxKind::Flex | BoxKind::Table) {
+    if matches!(b.kind, BoxKind::Flex | BoxKind::Grid | BoxKind::Table) {
         return first_baseline(t, id);
     }
     if let Some(line) = b.lines.last() {
@@ -723,9 +742,38 @@ fn last_baseline(t: &crate::tree::LayoutTree, id: BoxId) -> Option<f32> {
     b.children.iter().rev().find_map(of)
 }
 
+/// Absolute y of the baseline of the first or last row of a table.
+fn table_baseline(t: &crate::tree::LayoutTree, id: BoxId, last: bool) -> Option<f32> {
+    let children = |id: BoxId| t.boxes[id].children.iter().copied();
+    let mut rows: Vec<BoxId> = children(id)
+        .filter(|&g| matches!(t.boxes[g].kind, BoxKind::TableRowGroup))
+        .flat_map(children)
+        .collect();
+    rows.sort_by(|&a, &b| t.boxes[a].y.total_cmp(&t.boxes[b].y));
+    if last {
+        rows.reverse();
+    }
+    let on_baseline = |&c: &BoxId| t.boxes[c].style.vertical_align == VerticalAlign::Baseline;
+    let row = *rows.first()?;
+    let own = children(row).filter(on_baseline).find_map(|c| first_baseline(t, c));
+    // CSS 2 §17.5.3: else the lowest that the contents of a cell go.
+    own.or_else(|| {
+        let bottoms = children(row).map(|c| {
+            let (_, y, _, h) = t.boxes[c].content_rect();
+            y + h
+        });
+        bottoms.reduce(f32::max)
+    })
+}
+
 /// Absolute y of the first line's baseline inside `id`, if any.
 pub fn first_baseline(t: &crate::tree::LayoutTree, id: BoxId) -> Option<f32> {
     let b = &t.boxes[id];
+    match b.kind {
+        BoxKind::Grid | BoxKind::Flex => return b.baseline,
+        BoxKind::Table => return table_baseline(t, id, false),
+        _ => {}
+    }
     if let Some(line) = b.lines.first() {
         return Some(line.baseline);
     }
@@ -801,7 +849,7 @@ fn build_line(
     let mut has_text = false;
     let mut above: f32 = 0.0;
     let mut below: f32 = 0.0;
-    let mut top_aligned: Vec<f32> = Vec::new();
+    let mut to_edges = Vec::new();
     let (_, _, _, parent_xh) = metrics(block_style);
     struct V {
         shift: f32,
@@ -857,7 +905,7 @@ fn build_line(
             VerticalAlign::Top | VerticalAlign::Bottom => 0.0,
         };
         if matches!(va, VerticalAlign::Top | VerticalAlign::Bottom) {
-            top_aligned.push(a + d);
+            to_edges.push((va == VerticalAlign::Bottom, a + d));
         } else {
             let include = is_text || matches!(p, Placed::Atomic { .. }) || !quirks;
             if include {
@@ -873,10 +921,15 @@ fn build_line(
         above = above.max(strut_a);
         below = below.max(strut_d);
     }
-    let mut h = above + below;
-    for t in &top_aligned {
-        h = h.max(*t);
+    // What is at the top or the bottom of the line makes it go on at the other side of the rest.
+    for (bottom, high) in to_edges {
+        if bottom {
+            above = above.max(high - below);
+        } else {
+            below = below.max(high - above);
+        }
     }
+    let h = above + below;
     let baseline = y + above;
     let mut out = Vec::new();
     let mut extra_x = 0.0;

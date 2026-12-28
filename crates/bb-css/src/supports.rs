@@ -8,7 +8,7 @@ use crate::Token;
 fn supports_declaration(name: &str, value: &[Cv]) -> bool {
     let v: Vec<String> = value.iter().filter_map(|c| c.ident().map(|s| s.to_ascii_lowercase())).collect();
     match name {
-        "display" => !v.iter().any(|x| matches!(x.as_str(), "grid" | "inline-grid" | "subgrid" | "ruby")),
+        "display" => !v.iter().any(|x| matches!(x.as_str(), "subgrid" | "ruby")),
         "position" => !v.iter().any(|x| x == "sticky"),
         "color" | "background" | "background-color" | "margin" | "padding" | "border" | "width"
         | "height" | "font" | "font-size" | "font-family" | "font-weight" | "text-align" | "float"

@@ -35,7 +35,7 @@ so the next frame restyles and relays it out.
 | `bb-text` | Font discovery (fontdb), CSS font matching + aliases, web fonts in `FontScope`s (one per document or worker; WOFF 1.0 unwrapped in `woff.rs`), per-character fallback (each face's `cmap` is read once and kept), shaping (rustybuzz), outlines, UAX #14/#9 helpers, the text editing model shared by the chrome and page form controls (`edit.rs`) |
 | `bb-image` | PNG/JPEG/GIF/WebP via allowed codecs; own BMP/ICO decoders; premultiplied RGBA. `color.rs`: colour management (ICC matrix/TRC profiles, the canvas's predefined colour spaces, conversions through XYZ D50); `decode` converts to sRGB, `decode_tagged` keeps an image's profile |
 | `bb-paint` | Paths, exact-area anti-aliased rasterizer (nonzero and even-odd), gradients, clips, layers, blur shadows, glyph cache, display list renderer; `canvas2d.rs`: the canvas 2D context's drawing model (state stack, stroker, gradients, patterns, compositing and blending, shadows, images, text, SVG path data; a bitmap in the context's colour space, with an extended-range float layer for float16 contexts) |
-| `bb-layout` | Box tree, block/inline/float/table/flex/positioned layout, list markers, replaced elements, scroll containers, display-list generation, hit testing |
+| `bb-layout` | Box tree, block/inline/float/table/flex/grid/positioned layout, list markers, replaced elements, scroll containers, display-list generation, hit testing |
 | `bb-engine` | Page pipeline (fetch → … → display list), parallel subresources, internal `about:` pages, error pages, frames (`frames.rs`; a scripted page's frames render their frame windows' documents, lent back to the windows while scripts run), focus and interaction with page content (`interact.rs`), form submission (`forms.rs`), the page's script host (`script.rs`: the `bb-webapi` Embedder that fetches scripts, answers style and layout queries, loads script-inserted images and scripts, and turns input into DOM events), canvas bitmaps handed to layout as replaced content |
 | `bb-profile` | The profile directory's SQLite database (schema version 2; version 1 files are migrated on open): persistent cookies (keyed with their CHIPS partition) and `localStorage` (saved by a background thread shortly after changes and at exit), prefs (window size); an exclusive lock per session, damaged files moved aside, newer schemas left alone |
 | `bb-ui` | Chrome toolkit: theme, original vector icons, text helpers, text-field model |
@@ -206,6 +206,17 @@ A `<button>` is a block container like others (`LBox::button`), with three diffe
 (`Layout::shift_contents`, with what they need in `LBox::natural_h`), and it is a formatting context
 of its own. One that is a flex container is laid out as that. The label of an `<input>` button is an
 anonymous text box in it.
+
+Grids (CSS Grid Layout 2) go through three modules. `bb_css::grid` parses the properties into a
+`Grid<L>`, where `L` is how lengths are kept: as text for what style sheets and scripts see, as
+computed values (`bb_style::grid::Grid`) for layout and animation; `bb_css::align` does the same for
+the alignment properties, which flex containers and positioned boxes share. bb-layout's `grid::place`
+finds the lines and cells of each item, `grid::tracks` runs the track sizing algorithm (§12) on one
+axis and asks a `Contributions` how big the items want to be, and `grid::layout_grid` does columns,
+rows, alignment and baselines. An item can be measured several times, so `Layout::laid` and
+`heights` remember what came out for which width and area: else nested grids would take
+exponentially long. `LBox::grid` keeps the tracks for `getComputedStyle()` and for the
+positioned boxes in the grid's areas.
 
 The document keeps the innermost element that the mouse is over (`Document::set_hovered`) and the one
 that it presses (`set_pressed`); whether an element is `:hover` or `:active` follows from that, along

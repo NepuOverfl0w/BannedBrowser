@@ -206,11 +206,11 @@ impl Op {
     }
 
     /// The result for values that don't combine is one of them: is it the second?
-    fn second(self) -> bool {
+    pub(crate) fn second(self) -> bool {
         !matches!(self, Op::Mix(p) if p < 0.5)
     }
 
-    fn num(self, a: f32, b: f32) -> f32 {
+    pub(crate) fn num(self, a: f32, b: f32) -> f32 {
         let (wa, wb) = self.weights();
         (f64::from(a) * wa + f64::from(b) * wb) as f32
     }
@@ -380,14 +380,9 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
         "flex-basis" => some!(lpa: flex_basis),
         "flex-grow" => each!(num: flex_grow),
         "flex-shrink" => each!(num: flex_shrink),
-        "row-gap" => {
-            dst.row_gap = op.lp(&a.row_gap, &b.row_gap);
-            true
-        }
-        "column-gap" => {
-            dst.column_gap = op.lp(&a.column_gap, &b.column_gap);
-            true
-        }
+        "row-gap" => some!(lpa: row_gap),
+        "column-gap" => some!(lpa: column_gap),
+        name if bb_css::grid::property(name).is_some() => crate::grid::combine(name, dst, a, b, op),
         "order" => each!(int: order),
         "z-index" => {
             let (Some(x), Some(y)) = (a.z_index, b.z_index) else { return false };
@@ -529,6 +524,7 @@ pub fn transition_values(s: &ComputedStyle) -> Vec<(String, String)> {
     v.retain(|(n, _)| {
         !matches!(n.as_str(), "overflow" | "background-position" | "direction")
             && bb_css::motion::property(n).is_none()
+            && !bb_css::checked::SHORTHANDS.contains(&n.as_str())
     });
     // (As functions, which `getComputedStyle` doesn't tell.)
     if let Some((_, value)) = v.iter_mut().find(|(n, _)| n == "transform") {
@@ -584,8 +580,8 @@ fn clamp(name: &str, s: &mut ComputedStyle) {
         "max-height" => s.max_height.iter_mut().for_each(positive),
         "flex-grow" => s.flex_grow = s.flex_grow.max(0.0),
         "flex-shrink" => s.flex_shrink = s.flex_shrink.max(0.0),
-        "row-gap" => positive(&mut s.row_gap),
-        "column-gap" => positive(&mut s.column_gap),
+        "row-gap" => positive_or_auto(&mut s.row_gap),
+        "column-gap" => positive_or_auto(&mut s.column_gap),
         "outline-width" => s.outline_width = s.outline_width.max(0.0),
         "background-size" => {
             for layer in &mut s.background {

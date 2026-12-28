@@ -30,7 +30,7 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
             );
             let mut mn: f32 = 0.0;
             let mut mx: f32 = 0.0;
-            let gap = style.column_gap.resolve(0.0);
+            let gap = style.column_gap.resolve(0.0).unwrap_or(0.0);
             for (i, c) in kids.iter().enumerate() {
                 if l.tree.boxes[*c].is_out_of_flow() {
                     continue;
@@ -47,6 +47,7 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
             }
             (mn, mx)
         }
+        BoxKind::Grid => crate::grid::grid_intrinsic(l, id),
         _ => {
             if l.has_inline_content(id) {
                 crate::inline::inline_intrinsic(l, id)
@@ -78,10 +79,19 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
             }
         }
     };
+    l.tree.boxes[id].fitting = (min + extra, max.max(min) + extra);
+    l.tree.boxes[id].fitting_extra = extra;
+    let fitting = (min, max.max(min));
+    match style.fit_width {
+        Some(bb_style::Fit::MinContent) => max = min,
+        Some(bb_style::Fit::MaxContent) => min = max,
+        _ => {}
+    }
+    let inner = |v: f32| if style.box_sizing == BoxSizing::BorderBox { (v - extra).max(0.0) } else { v };
     // Specified widths override content sizes (percentages behave as auto here).
     if !style.width.has_percent() {
         if let Some(w) = lpa(&style.width, 0.0) {
-            let bw = if style.box_sizing == BoxSizing::BorderBox { (w - extra).max(0.0) } else { w };
+            let bw = inner(w);
             if matches!(kind, BoxKind::TableCell { .. }) {
                 // Cells: the specified width acts as a minimum preferred width.
                 max = max.max(bw).max(min);
@@ -94,16 +104,24 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
     }
     if let Some(mxw) = &style.max_width {
         if !mxw.has_percent() {
-            let v = mxw.resolve(0.0);
+            let v = inner(mxw.resolve(0.0));
             max = max.min(v);
             min = min.min(v);
         }
     }
     if !style.min_width.has_percent() {
-        if let Some(v) = lpa(&style.min_width, 0.0) {
+        if let Some(v) = lpa(&style.min_width, 0.0).map(inner) {
             min = min.max(v);
             max = max.max(v);
         }
+    }
+    if let Some(f) = style.max_fit {
+        let most = if f == bb_style::Fit::MinContent { fitting.0 } else { fitting.1 };
+        (min, max) = (min.min(most), max.min(most));
+    }
+    if let Some(f) = style.min_fit {
+        let least = if f == bb_style::Fit::MaxContent { fitting.1 } else { fitting.0 };
+        (min, max) = (min.max(least), max.max(least));
     }
     let max = max.max(min);
     let r = (min + extra, max + extra);

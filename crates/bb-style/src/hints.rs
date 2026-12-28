@@ -308,7 +308,10 @@ pub fn presentational_hints_in(
             }
         }
         "img" | "object" | "embed" | "iframe" | "video" | "canvas" | "input" => {
-            if name != "input" || a("type").is_some_and(|t| t.eq_ignore_ascii_case("image")) {
+            // (Those of a canvas are how big its bitmap is, those of a text field how much text it
+            // shows; layout asks for them itself.)
+            let hinted = !matches!(name, "input" | "canvas");
+            if hinted || a("type").is_some_and(|t| t.eq_ignore_ascii_case("image")) {
                 if let Some(w) = a("width").and_then(parse_dimension) {
                     add("width", &w);
                 }
@@ -327,19 +330,6 @@ pub fn presentational_hints_in(
             if name == "img" || name == "object" {
                 if let Some(b) = a("border").and_then(parse_uint) {
                     add("border", &format!("{b}px solid"));
-                }
-            }
-            if name == "input" {
-                if let Some(sz) = a("size").and_then(parse_uint) {
-                    let text_like = a("type").is_none_or(|t| {
-                        matches!(
-                            t.to_ascii_lowercase().as_str(),
-                            "text" | "search" | "url" | "tel" | "email" | "password" | ""
-                        )
-                    });
-                    if text_like && sz > 0 {
-                        add("width", &format!("{}ch", sz));
-                    }
                 }
             }
             if name == "iframe"
@@ -422,19 +412,7 @@ pub fn presentational_hints_in(
                 }
             }
         }
-        "pre" | "listing" | "xmp" => {
-            if e.has_attr("wrap") {
-                add("white-space", "pre-wrap");
-            }
-        }
-        "textarea" => {
-            if let Some(c) = a("cols").and_then(parse_uint) {
-                add("width", &format!("{}ch", c.max(1)));
-            }
-            if let Some(r) = a("rows").and_then(parse_uint) {
-                add("height", &format!("{}em", r.max(1) as f32 * 1.2));
-            }
-        }
+        "pre" | "listing" | "xmp" if e.has_attr("wrap") => add("white-space", "pre-wrap"),
         _ => {}
     }
     if css.is_empty() {

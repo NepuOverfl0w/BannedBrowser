@@ -148,13 +148,18 @@ pub(crate) fn copy(name: &str, dst: &mut ComputedStyle, src: &ComputedStyle) {
 }
 
 /// The size of the box that percentages refer to.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct UsedBoxes {
     /// The border box, in px.
     pub border: (f32, f32),
     pub content: (f32, f32),
     /// Where the content box begins in the border box.
     pub inset: (f32, f32),
+    /// Its margins and paddings: top, right, bottom, left.
+    pub margin: [f32; 4],
+    pub padding: [f32; 4],
+    /// The tracks of a grid container.
+    pub tracks: Option<crate::grid::UsedTracks>,
 }
 
 impl UsedBoxes {
@@ -171,7 +176,7 @@ impl UsedBoxes {
 
 /// The resolved values of these properties, or the computed ones without `used` boxes. `transform`
 /// is a matrix.
-pub(crate) fn css_values(s: &ComputedStyle, used: Option<UsedBoxes>, put: &mut dyn FnMut(&str, String)) {
+pub(crate) fn css_values(s: &ComputedStyle, used: Option<&UsedBoxes>, put: &mut dyn FnMut(&str, String)) {
     let initial = Transforms::default();
     let t = s.transforms.as_deref().unwrap_or(&initial);
     let size = used.map(|u| u.reference(t.reference).1);

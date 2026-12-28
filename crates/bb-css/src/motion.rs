@@ -525,16 +525,8 @@ pub fn specified(name: &str, v: &[Cv]) -> Option<Vec<(&'static str, String)>> {
     Some(out)
 }
 
-/// The value of shorthand `name` where its longhands have those that `get` returns, or "" if
-/// it can't stand for them.
-pub fn shorthand(name: &str, get: &dyn Fn(&str) -> Option<String>) -> String {
-    let values: Option<Vec<(&str, String)>> = longhands(name).iter().map(|n| Some((*n, get(n)?))).collect();
-    let Some(values) = values.filter(|v| !v.is_empty()) else { return String::new() };
-    let wide = |v: &str| WIDE.contains(&v);
-    if values.iter().any(|(_, v)| wide(v)) {
-        let first = &values[0].1;
-        return if values.iter().all(|(_, v)| v == first) { first.clone() } else { String::new() };
-    }
+/// The value of shorthand `name` for longhands with those values, or "" if there is none.
+pub(crate) fn shorthand(name: &str, values: &[(&str, String)]) -> String {
     let mut out = String::new();
     let mut put = |n: &'static str, v: String| {
         if n == name {
@@ -542,7 +534,7 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> Option<String>) -> String {
         }
     };
     let (mut a, mut t) = (Animations::default(), Transitions::default());
-    for (n, v) in &values {
+    for (n, v) in values {
         let v = crate::parser::parse_component_values(v);
         if a.set(n, &v).or_else(|| t.set(n, &v)).is_none() {
             return String::new();

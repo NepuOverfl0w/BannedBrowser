@@ -314,9 +314,11 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
     let style = l.tree.boxes[id].style.clone();
     let mut y = cy;
     // Captions (top).
-    let caption_top = style.caption_side == CaptionSide::Top;
-    let place_captions = |l: &mut Layout, y: &mut f32| {
+    let place_captions = |l: &mut Layout, y: &mut f32, side: CaptionSide| {
         for &c in &g.captions {
+            if l.tree.boxes[c].style.caption_side != side {
+                continue;
+            }
             let mut bfc = Bfc::default();
             l.resolve_box_model(c, cw);
             let top = *y + l.tree.boxes[c].margin[0];
@@ -324,9 +326,7 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
             *y = l.tree.boxes[c].y + l.tree.boxes[c].h + out.value();
         }
     };
-    if caption_top {
-        place_captions(l, &mut y);
-    }
+    place_captions(l, &mut y, CaptionSide::Top);
     let n = g.ncols;
     let avail = (cw - hs * (n as f32 + 1.0)).max(0.0);
     let widths = if style.table_layout == TableLayout::Fixed && !style.width.is_auto() {
@@ -469,9 +469,7 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
         l.tree.boxes[c.id].h = h;
     }
     y = ry;
-    if !caption_top {
-        place_captions(l, &mut y);
-    }
+    place_captions(l, &mut y, CaptionSide::Bottom);
     let content_h = y - cy;
     let mut h = content_h + l.vert_extra(id);
     if let Some(sh) = spec_h {

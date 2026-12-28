@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-grid/`; `bb-css`'s and `bb-layout`'s own tests and a reftest cover grids too,
+  also with random styles. The WPT runner registers the Ahem font for the tests, whose pages load it
+  with `@font-face`, which layout can't do yet.
 - WPT now covers `trusted-types/`; `bb-webapi`'s `trusted_types` test covers it too. The WPT runner
   gives the pages that it makes for `.window.js` and `.any.js` tests the headers of the script, as
   WPT's server does.
@@ -200,6 +203,8 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   behind its page's.
 
 ### Performance
+- Columns of flex containers in each other took twice as long to lay out for each one more (25 took
+  half a minute); now each is laid out once.
 - When new styles differ only in colors, backgrounds, shadows and the like (as most `:hover` rules
   and many animations do), the page is painted again but no longer laid out.
 - Rules that need a class or an id above an element are ruled out without a walk up the tree, and
@@ -218,6 +223,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **CSS Grid Layout** (Level 2): `display: grid` and `inline-grid` with fixed, flexible (`fr`),
+  `minmax()`, `fit-content()`, `repeat()` (`auto-fill`, `auto-fit`) and content-sized tracks, named
+  lines and areas, `span`, automatic placement (`dense` too), implicit tracks, gaps, `order`, and
+  alignment of tracks and items, on shared baselines too. Positioned boxes can be in a grid area. The
+  shorthands `grid`, `grid-template`, `grid-area`, `place-items` and the like work in style sheets and
+  for scripts, `getComputedStyle()` tells the sizes of the tracks, and animations change them
+  smoothly. Not yet: subgrids, vertical text, `grid-lanes`.
+- `width: min-content` and `max-content`, and those and `fit-content` for `min-width` and `max-width`.
+- `justify-self`, `align-self` and their containers' properties place positioned boxes between their
+  insets; flex containers know `start`, `end`, `safe` and the other newer values.
 - **Clicks with the mouse and with keys** do what a page's own `click()` does: buttons with
   `popovertarget` or `commandfor` open their popovers and dialogs, `<form method=dialog>` closes its
   dialog, a click on a label is one on its control too, and Enter or Space on a button, link, check
@@ -1385,6 +1400,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Text fields are as wide as the font's digits make them, as in other browsers (they were a bit
+  narrower), and can stretch in a flex or grid container.
+- A `<canvas>` with a `max-width` keeps its proportions: its attributes had been taken for a style.
+- Flex items paint one after the other, each with all that is in it; a float in one could cover
+  the next, and `z-index` did nothing on them.
+- What is at the `top` or `bottom` of a line makes it higher on the other side only.
+- A caption with another `caption-side` than its table's is on that side, and `min-height` does
+  nothing on table cells, as in other browsers.
+- `getComputedStyle()` gives margins and paddings in percent as they are used, in pixels.
+- Floats and positioned boxes that shrink to fit count their padding in percent.
 - The frames of a `<frameset>` hear of the mouse, know their size (`innerWidth` was 0), and have
   boxes for `getBoundingClientRect()` and `elementFromPoint()`.
 - `:scope` in `querySelector()`, `querySelectorAll()`, `matches()` and `closest()` is the element
