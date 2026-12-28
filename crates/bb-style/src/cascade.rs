@@ -399,6 +399,8 @@ pub struct DomElement<'a> {
     pub scope: Option<NodeId>,
     /// A shadow host as its own shadow tree's rules see it (CSS Scoping §3.1).
     pub featureless: bool,
+    /// What `:scope` matches (Selectors 4 §8.4 "scoping root"), if not the root of the document.
+    pub root: Option<NodeId>,
 }
 
 impl<'a> DomElement<'a> {
@@ -411,11 +413,18 @@ impl<'a> DomElement<'a> {
 
     /// A plain element of the document tree.
     pub fn new(doc: &'a Document, id: NodeId) -> Self {
-        DomElement { doc, id, scope: None, featureless: false }
+        DomElement { doc, id, scope: None, featureless: false, root: None }
+    }
+
+    /// An element that a script matches a selector against at `root` (DOM §4.2.6 "scope-match a
+    /// selectors string").
+    pub fn scoped(doc: &'a Document, id: NodeId, root: NodeId) -> Self {
+        let root = Some(root).filter(|&r| doc.node(r).is_element());
+        DomElement { root, ..DomElement::new(doc, id) }
     }
 
     fn wrap(&self, id: Option<NodeId>) -> Option<Self> {
-        id.map(|id| DomElement { doc: self.doc, id, scope: self.scope, featureless: false })
+        id.map(|id| DomElement { id, featureless: false, ..*self })
     }
 
     fn is_link(&self) -> bool {
@@ -436,7 +445,7 @@ impl<'a> Element for DomElement<'a> {
         } else if self.scope == Some(p) {
             // The top of the shadow tree: its host, featureless (CSS Scoping §3.1).
             let host = self.doc.shadow_host(p)?;
-            Some(DomElement { doc: self.doc, id: host, scope: self.scope, featureless: true })
+            Some(DomElement { id: host, featureless: true, ..*self })
         } else {
             None
         }
@@ -452,7 +461,7 @@ impl<'a> Element for DomElement<'a> {
         while !self.doc.node(p).is_element() {
             p = self.doc.parent_or_host(p)?;
         }
-        Some(DomElement { doc: self.doc, id: p, scope: None, featureless: false })
+        Some(DomElement { id: p, scope: None, featureless: false, ..*self })
     }
     fn assigned_slot(&self) -> Option<Self> {
         // The slot in the scope's tree this element is (after flattening) assigned to.
@@ -460,7 +469,7 @@ impl<'a> Element for DomElement<'a> {
         let mut s = self.doc.find_slot(self.id, false)?;
         loop {
             if self.doc.tree_root(s) == scope {
-                return Some(DomElement { doc: self.doc, id: s, scope: self.scope, featureless: false });
+                return Some(DomElement { id: s, featureless: false, ..*self });
             }
             s = self.doc.find_slot(s, false)?;
         }
@@ -597,7 +606,7 @@ impl<'a> Element for DomElement<'a> {
             }
             PseudoClass::InRange => self.doc.out_of_range(self.id) == Some(false),
             PseudoClass::OutOfRange => self.doc.out_of_range(self.id) == Some(true),
-            PseudoClass::Scope => self.is_root(),
+            PseudoClass::Scope => self.root.map_or_else(|| self.is_root(), |r| r == self.id),
             PseudoClass::Default => e.has_attr("checked") || e.has_attr("selected"),
             // HTML §4.16.3: a checkbox whose indeterminate IDL attribute is true, or a progress
             // element without a value.
@@ -971,7 +980,7 @@ impl Stylist {
         // its own (CSS Scoping §3); UA rules style every tree.
         let scope = doc.containing_shadow_root(node);
         let depth = if scope.is_some() { tree_depth(doc, scope) } else { 0 };
-        let el = DomElement { doc, id: node, scope, featureless: false };
+        let el = DomElement { scope, ..DomElement::new(doc, node) };
         let known = scratch.above.filter(|(p, _)| doc.parent(node) == Some(*p));
         let above = known.map_or_else(|| NameSet::above(doc, node), |(_, set)| set);
         scratch.above = doc.parent(node).map(|p| (p, above));
@@ -995,7 +1004,7 @@ impl Stylist {
         if self.shadow_rules && !env.no_author_styles {
             // CSS Scoping §3.2.1: a host's shadow tree's `:host` rules.
             if let Some(sr) = doc.shadow_root(node) {
-                let host = DomElement { doc, id: node, scope: Some(sr), featureless: true };
+                let host = DomElement { scope: Some(sr), featureless: true, ..DomElement::new(doc, node) };
                 for &i in &self.host_rules {
                     let r = &self.rules[i];
                     if r.scope == Some(sr)
@@ -1011,7 +1020,7 @@ impl Stylist {
             let mut slot = doc.find_slot(node, false);
             while let Some(s) = slot {
                 let tree = doc.tree_root(s);
-                let el = DomElement { doc, id: node, scope: Some(tree), featureless: false };
+                let el = DomElement { scope: Some(tree), ..DomElement::new(doc, node) };
                 for &i in &self.slotted_rules {
                     let r = &self.rules[i];
                     if r.scope == Some(tree)

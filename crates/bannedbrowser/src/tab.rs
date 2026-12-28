@@ -79,6 +79,11 @@ pub enum TabCmd {
         key: PageKey,
         mods: KeyMods,
     },
+    /// It is let go of.
+    KeyUp {
+        key: PageKey,
+        mods: KeyMods,
+    },
     /// Typed or pasted text for the focused text control.
     Text(String),
     /// The user picked an option in a `<select>` drop-down.
@@ -756,15 +761,21 @@ fn handle(
                 notify(id, TabEvent::Clicked { link: None, open: LinkOpen::Current });
                 return;
             }
-            let Some(hit) = p.link_hit_at(x, y) else {
-                // Not a link: the click's activation behaviour (form controls, a <summary>
-                // toggling its <details>, ...).
-                if !new_tab {
-                    let before = p.focused();
-                    let out = p.activate_at(x, y);
-                    apply_outcome(id, client, notify, p, last_render, render, out, before);
-                }
-                notify(id, TabEvent::Clicked { link: None, open: LinkOpen::Current });
+            // What the page leaves to the browser: a link to follow, a form to submit, a drop-down
+            // list, and with scripts off all that the click does.
+            let before = p.focused();
+            let mut out = if mouse.button == 1 {
+                Outcome { follow: p.link_hit_at(x, y), ..Outcome::default() }
+            } else {
+                p.activate_at(x, y)
+            };
+            let Some(hit) = out.follow.take() else {
+                let elsewhere =
+                    |s: &bb_engine::FormSubmission| new_tab && !bb_engine::runs_script(&s.request.url);
+                let link = out.submit.take_if(|(s, _)| elsewhere(s)).map(|(s, _)| s.request);
+                let open = if link.is_some() { LinkOpen::BackgroundTab } else { LinkOpen::Current };
+                apply_outcome(id, client, notify, p, last_render, render, out, before);
+                notify(id, TabEvent::Clicked { link, open });
                 return;
             };
             if hit.url.scheme() == BB_ACTION {
@@ -787,14 +798,21 @@ fn handle(
             let Some(p) = page.as_mut() else { return };
             let before = p.focused();
             if p.script_key_down(key, mods) {
-                let out = p.key(key, mods);
+                let out = p.key_down(key, mods);
                 let changed = out.repaint;
                 apply_outcome(id, client, notify, p, last_render, render, out, before);
                 if changed && matches!(key, PageKey::Backspace | PageKey::Delete | PageKey::Cut) {
                     p.script_input();
                 }
             }
-            p.script_key_up(key, mods);
+            after_script_event(id, notify, p, last_render, render);
+        }
+        TabCmd::KeyUp { key, mods } => {
+            let Some(p) = page.as_mut() else { return };
+            let before = p.focused();
+            let go = p.script_key_up(key, mods);
+            let out = p.key_up(key, mods, go);
+            apply_outcome(id, client, notify, p, last_render, render, out, before);
             after_script_event(id, notify, p, last_render, render);
         }
         TabCmd::Text(text) => {

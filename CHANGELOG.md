@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-engine`'s `clicks` test and `tests/gui/clicks.sh` cover what clicks and keys activate. Tab and
+  Space in the WPT runner hold and let go of what they are pressed on, as in the browser.
 - WPT now covers all of `content-security-policy/`; `bb-webapi`'s and `bb-engine`'s
   `content_security` tests cover it too, the latter over real HTTP with scripts on and off.
 - WPT now covers `html/rendering/widgets/`; four reftests and `bb-engine`'s `buttons` test cover what
@@ -213,6 +215,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Clicks with the mouse and with keys** do what a page's own `click()` does: buttons with
+  `popovertarget` or `commandfor` open their popovers and dialogs, `<form method=dialog>` closes its
+  dialog, a click on a label is one on its control too, and Enter or Space on a button, link, check
+  box or summary sends the page a `click` event, which it can cancel. Enter in a text field clicks
+  the form's default button. Space clicks when it is let go of, and the button looks pressed until
+  then; moving the focus away gives the click up. An image button tells where it was clicked.
+- Pages hear `keyup` when a key is really let go of, and `repeat` says that a key is held.
 - **Content Security Policy** (CSP Level 3): the policies in a page's headers and `<meta>` elements
   decide which scripts, styles, images, fonts, media, frames, workers and connections it may load
   (also after a redirect), whether inline code, `eval()` and `javascript:` URLs run, where forms go,
@@ -1367,6 +1376,10 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- The frames of a `<frameset>` hear of the mouse, know their size (`innerWidth` was 0), and have
+  boxes for `getBoundingClientRect()` and `elementFromPoint()`.
+- `:scope` in `querySelector()`, `querySelectorAll()`, `matches()` and `closest()` is the element
+  they are called on, not the root of the document (`el.querySelector(":scope > p")` found nothing).
 - An image or link that a page put into another window's or a blank frame's document as markup never
   loaded.
 - Text directly in a flex container didn't show, or took the container's border and background.

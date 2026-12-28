@@ -134,6 +134,10 @@ pub struct Page {
     /// Where the mouse is, if this is the top-level page, and what it presses.
     pub(crate) pointer: pointer::Pointer,
     pub(crate) press: Vec<pointer::Press>,
+    /// What the click that `release` told the page of leaves to the browser, in which window.
+    clicked: Option<(Rc<bb_webapi::Host>, bb_webapi::activation::UserAct)>,
+    /// What the Space key is held on, to be clicked when it is let go of.
+    held: Option<NodeId>,
     /// A newly focused area to reveal; absent for `focus({preventScroll:true})`.
     pub focus_scroll: Option<bb_paint::Rect>,
     /// A submission was blocked by an invalid control: its rect (page coordinates) and the
@@ -1181,6 +1185,8 @@ impl Page {
             focus_scroll: None,
             pointer: Default::default(),
             press: Vec::new(),
+            clicked: None,
+            held: None,
             validation_report: None,
             script: window,
             frame_host,

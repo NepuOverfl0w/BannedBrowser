@@ -238,25 +238,16 @@ impl PageEmbedder {
     fn frame_viewport(&self, doc: &Document, container: NodeId) -> (f32, f32) {
         self.sync_viewport();
         let mut parent = self.layout.borrow_mut();
-        let (_, tree) = parent.ensure(doc);
-        tree.node_box
-            .get(&container)
-            .map(|&i| {
+        let size = if let Some(frames) = crate::frames::frameset_rects(doc, parent.config.viewport) {
+            frames.iter().find(|(n, _)| *n == container).map(|(_, r)| (r.w, r.h))
+        } else {
+            let (_, tree) = parent.ensure(doc);
+            tree.node_box.get(&container).map(|&i| {
                 let (_, _, w, h) = tree.boxes[i].content_rect();
                 (w, h)
             })
-            .or_else(|| {
-                let fs = doc.body().filter(|&n| doc.is_html(n, "frameset"))?;
-                crate::frames::layout_frameset(doc, fs, parent.config.viewport).items.iter().find_map(
-                    |item| match item {
-                        bb_paint::Item::SubDocument { id, rect } if *id == container.0 => {
-                            Some((rect.w, rect.h))
-                        }
-                        _ => None,
-                    },
-                )
-            })
-            .unwrap_or((300.0, 150.0))
+        };
+        size.unwrap_or((300.0, 150.0))
     }
 
     /// A synchronous layout query can follow a parent style mutation in the very same
@@ -776,6 +767,18 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn box_info(&self, doc: &Document, node: NodeId) -> Option<bb_webapi::BoxInfo> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
+        if let Some(frames) = crate::frames::frameset_rects(doc, ctx.config.viewport) {
+            let (_, r) = frames.into_iter().find(|(n, _)| *n == node)?;
+            let [x, y, w, h] = [r.x, r.y, r.w, r.h].map(f64::from);
+            return Some(bb_webapi::BoxInfo {
+                border: [x, y, w, h],
+                plain: [x, y, w, h],
+                to_padding: Some(bb_paint::Plane::translate(-x, -y)),
+                client: [0.0, 0.0, w, h],
+                scroll: (w, h),
+                ..Default::default()
+            });
+        }
         let (_, tree) = ctx.ensure(doc);
         let b = bb_layout::element_box(tree, doc, node)?;
         Some(bb_webapi::BoxInfo {
@@ -810,6 +813,10 @@ impl bb_webapi::Embedder for PageEmbedder {
     fn element_at(&self, doc: &Document, (x, y): (f64, f64), scroll: (f64, f64)) -> Option<NodeId> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
+        if let Some(frames) = crate::frames::frameset_rects(doc, ctx.config.viewport) {
+            let hit = frames.iter().find(|(_, r)| r.contains(x as f32, y as f32));
+            return hit.map(|(n, _)| *n).or_else(|| doc.body());
+        }
         let (_, tree) = ctx.ensure(doc);
         tree.scroll = (scroll.0 as f32, scroll.1 as f32);
         let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
@@ -889,10 +896,20 @@ impl Page {
             ("keyCode", Value::Number(key_code)),
             ("shiftKey", Value::Bool(m.shift)),
             ("ctrlKey", Value::Bool(m.primary || m.word)),
+            ("repeat", Value::Bool(m.repeat)),
         ]
     }
 
-    /// keydown for `k` (UI Events §5.6): false if the page canceled it.
+    /// The fields of keypress for a key that makes character `c` (UI Events §7.2.1, §7.3.1).
+    fn press_fields(mut fields: Vec<(&'static str, Value)>, c: char) -> Vec<(&'static str, Value)> {
+        fields.retain(|(name, _)| *name != "keyCode");
+        let code = Value::Number(f64::from(c as u32));
+        fields.extend([("charCode", code.clone()), ("keyCode", code)]);
+        fields
+    }
+
+    /// keydown for `k` (UI Events §5.6), and keypress if it makes a character: false if the page
+    /// canceled what the key does.
     pub fn script_key_down(&mut self, k: PageKey, m: KeyMods) -> bool {
         self.input_modality(true);
         if let Some(i) = self.focus.frame {
@@ -908,24 +925,40 @@ impl Page {
         self.with_window(|w| {
             proceed = w.dispatch_ui(C::KeyboardEvent, "keydown", target, true, true, &fields)
         });
+        // (Not for shortcuts. A page that cancels Space's still gets the click of it, as in other
+        // browsers.)
+        let character = match k {
+            PageKey::Enter => '\r',
+            PageKey::Space => ' ',
+            _ => return proceed,
+        };
+        if proceed && !m.primary {
+            let target = self.key_target();
+            let fields = Self::press_fields(fields, character);
+            self.with_window(|w| {
+                let go = w.dispatch_ui(C::KeyboardEvent, "keypress", target, true, true, &fields);
+                proceed = go || k == PageKey::Space;
+            });
+        }
         proceed
     }
 
-    /// keyup for `k`.
-    pub fn script_key_up(&mut self, k: PageKey, m: KeyMods) {
+    /// keyup for `k`: false if the page canceled what that does (`key_up`).
+    pub fn script_key_up(&mut self, k: PageKey, m: KeyMods) -> bool {
         if let Some(i) = self.focus.frame {
-            self.in_frame(i, |p| p.script_key_up(k, m));
-            return;
+            return self.in_frame(i, |p| p.script_key_up(k, m));
         }
         if self.script.is_none() {
-            return;
+            return true;
         }
         let target = self.key_target();
         let (key, code) = key_names(k);
         let fields = Self::key_fields(key, code, key_code(k), m);
+        let mut proceed = true;
         self.with_window(|w| {
-            w.dispatch_ui(C::KeyboardEvent, "keyup", target, true, false, &fields);
+            proceed = w.dispatch_ui(C::KeyboardEvent, "keyup", target, true, true, &fields);
         });
+        proceed
     }
 
     /// keydown and keypress for typed text: false if the page canceled them.
@@ -940,11 +973,12 @@ impl Page {
         let target = self.key_target();
         let code = text.chars().next().map_or(0.0, |c| c.to_ascii_uppercase() as u32 as f64);
         let fields = Self::key_fields(text, "", code, KeyMods::default());
+        let press = Self::press_fields(fields.clone(), text.chars().next().unwrap_or_default());
         let mut proceed = true;
         self.with_window(|w| {
             proceed = w.dispatch_ui(C::KeyboardEvent, "keydown", target, true, true, &fields)
-                && w.dispatch_ui(C::KeyboardEvent, "keypress", target, true, true, &fields);
-            w.dispatch_ui(C::KeyboardEvent, "keyup", target, true, false, &fields);
+                && w.dispatch_ui(C::KeyboardEvent, "keypress", target, true, true, &press);
+            w.dispatch_ui(C::KeyboardEvent, "keyup", target, true, true, &fields);
         });
         proceed
     }
@@ -983,16 +1017,6 @@ impl Page {
         }
         let mut proceed = true;
         self.with_window(|w| proceed = w.dispatch_ui(C::Event, ty, Some(n), true, cancelable, &[]));
-        proceed
-    }
-
-    /// The submit event at `form` before a submission; false if a listener canceled it.
-    pub(crate) fn script_submit(&mut self, form: NodeId, submitter: Option<NodeId>) -> bool {
-        if self.script.is_none() {
-            return true;
-        }
-        let mut proceed = true;
-        self.with_window(|w| proceed = w.fire_submit(form, submitter));
         proceed
     }
 

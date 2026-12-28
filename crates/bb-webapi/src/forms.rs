@@ -6,6 +6,7 @@ use bb_dom::NodeData;
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::{JsResult, Value, Vm};
 
+use crate::activation::{is_browsers, leave, UserAct};
 use crate::class::C;
 use crate::collections::{collection, CollKind};
 use crate::host::*;
@@ -1343,8 +1344,17 @@ pub fn request_submit(
             doc.attr(form.id, "novalidate").is_some()
                 || submitter.is_some_and(|s| doc.attr(s.id, "formnovalidate").is_some())
         })?;
-        if !skip_validation && !check_form(vm, h, form)? {
-            return Ok(());
+        if !skip_validation {
+            let invalid = invalid_controls(vm, h, form)?;
+            if !invalid.is_empty() {
+                // §4.10.21.2 "interactively validate the constraints" step 3.
+                // TODO: for requestSubmit() and reportValidity(), too.
+                let shown = invalid.iter().find(|(_, shown)| *shown);
+                if let Some((n, _)) = shown.filter(|_| is_browsers(h, trusted)) {
+                    leave(h, UserAct::Invalid(n.id));
+                }
+                return Ok(());
+            }
         }
         if crate::events::fire_submit(vm, h, form, submitter)? {
             submit(vm, h, form, submitter, trusted)?;
@@ -1408,6 +1418,11 @@ pub fn submit(
         )
     })?;
     let Some(mut submission) = submission else { return Ok(()) };
+    if is_browsers(h, trusted) {
+        crate::frames::drop_submissions(h, |previous| previous == form);
+        leave(h, UserAct::Submit(submission.into()));
+        return Ok(());
+    }
     if let Some(source) = crate::frames::family(h).into_iter().find(|source| std::ptr::eq(source.as_ref(), h))
     {
         let mut by = Initiation::by_element(submitter.unwrap_or(form), trusted);
@@ -1482,16 +1497,22 @@ pub fn check_element(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<(bool, bool)
 }
 
 /// §4.10.21.2 "statically validate the constraints" of a form: `invalid` at each invalid
-/// candidate; returns whether all were valid.
-pub fn check_form(vm: &mut Vm, h: &Host, form: NodeRef) -> JsResult<bool> {
+/// candidate; returns these, each with whether that event wasn't canceled.
+fn invalid_controls(vm: &mut Vm, h: &Host, form: NodeRef) -> JsResult<Vec<(NodeRef, bool)>> {
     let controls = with_doc(vm, h, form.doc, |d| d.form_controls(form.id))?;
-    let mut ok = true;
+    let mut out = Vec::new();
     for c in controls {
-        if !check_element(vm, h, form.with(c))?.0 {
-            ok = false;
+        let (valid, shown) = check_element(vm, h, form.with(c))?;
+        if !valid {
+            out.push((form.with(c), shown));
         }
     }
-    Ok(ok)
+    Ok(out)
+}
+
+/// Whether all of a form's controls are valid (`invalid` is fired at the others).
+pub fn check_form(vm: &mut Vm, h: &Host, form: NodeRef) -> JsResult<bool> {
+    Ok(invalid_controls(vm, h, form)?.is_empty())
 }
 
 /// The constraint validation API on a control interface (§4.10.21.3): willValidate,

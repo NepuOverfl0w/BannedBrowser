@@ -37,6 +37,45 @@ fn frameset_loads_nested_frames_with_rects() {
     assert_eq!(p.frames[2].page.config.viewport, (814.0, 530.0));
 }
 
+/// The user's click on a targeted link does what the link says, as following it by hand does.
+#[test]
+fn clicks_follow_targeted_links() {
+    let client = new_client(Vec::new());
+    for scripting in [true, false] {
+        let config = PageConfig { viewport: (900.0, 500.0), scripting, ..Default::default() };
+        let mut p = Page::load(&client, &page_url("index.html"), config);
+        let nav = p.frames[1].rect;
+        let links = |p: &Page, y: f32| {
+            p.link_hit_at(nav.x + 80.0, y).is_some_and(|h| h.url.href().ends_with("links.html"))
+        };
+        let y = (0..400).map(|y| nav.y + y as f32).find(|&y| links(&p, y)).unwrap() + 4.0;
+        let hit = p.click(nav.x + 80.0, y).follow.expect("the click follows the link");
+        assert_eq!((hit.target.as_str(), hit.frame_path.as_slice()), ("main", &[1][..]));
+        assert_eq!(p.follow_link(&client, hit), LinkDisposition::Frame);
+        assert_eq!(titles(&p), ["banner", "nav", "Links"], "scripting: {scripting}");
+    }
+}
+
+/// The frames of a frameset have boxes for scripts and the mouse.
+#[test]
+fn framesets_frames_hear_of_the_mouse() {
+    let frame = "data:text/html,<title>x</title><body style='margin:0'><a href=b.html \
+        style='display:block;height:100px'>link</a><script>document.title = innerWidth + 'x' + innerHeight; \
+        for (const t of ['mousemove', 'mousedown', 'click']) addEventListener(t, e => \
+        document.title += ` ${t} ${e.target.localName} ${e.clientX},${e.clientY}`)</script>";
+    let html = format!(
+        "<html><script>onload = () => {{ const r = document.querySelector('frame + frame').getBoundingClientRect(); \
+         document.title = [r.x, r.y, r.width, r.height, document.elementFromPoint(150, 50).src.slice(0, 5)]; }}\
+         </script><frameset cols='100,*' border=0><frame src='about:blank'><frame src=\"{frame}\"></frameset>"
+    );
+    let url = Url::parse("https://example.test/").unwrap();
+    let config = PageConfig { viewport: (900.0, 500.0), ..Default::default() };
+    let mut p = Page::from_html(&new_client(Vec::new()), &html, &url, config, 200, false);
+    p.click(150.0, 60.0);
+    assert_eq!(p.doc.title(), "100,0,800,500,data:");
+    assert_eq!(p.frames[1].page.doc.title(), "800x500 mousedown a 50,60 click a 50,60");
+}
+
 #[test]
 fn targeted_links_navigate_frames() {
     let client = new_client(Vec::new());

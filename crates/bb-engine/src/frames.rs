@@ -248,6 +248,16 @@ pub(crate) fn layout_frameset(doc: &Document, frameset: NodeId, viewport: (f32, 
     dl
 }
 
+/// Where the frames of a document with a `<frameset>` for its body are, which has no other boxes.
+pub(crate) fn frameset_rects(doc: &Document, viewport: (f32, f32)) -> Option<Vec<(NodeId, Rect)>> {
+    let set = doc.body().filter(|&b| doc.is_html(b, "frameset"))?;
+    let frame = |item: &Item| match item {
+        Item::SubDocument { id, rect } => Some((NodeId(*id), *rect)),
+        _ => None,
+    };
+    Some(layout_frameset(doc, set, viewport).items.iter().filter_map(frame).collect())
+}
+
 fn lay_set(doc: &Document, set: NodeId, r: Rect, border: f32, on: bool, dl: &mut DisplayList, depth: usize) {
     if depth > 16 {
         return;

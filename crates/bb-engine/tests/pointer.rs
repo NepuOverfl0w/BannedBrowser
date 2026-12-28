@@ -294,9 +294,9 @@ fn a_press_moves_the_focus_unless_it_is_canceled() {
     p.activate_at(5.0, 110.0);
     assert_eq!(focused(&p).as_deref(), Some("a"));
     // A label gives its control the focus when it is clicked.
-    assert!(p.script_click(2.0, 160.0));
+    p.press(2.0, 160.0, &Mouse::default());
     assert_eq!(focused(&p), None);
-    p.activate_at(2.0, 160.0);
+    assert!(p.release(2.0, 160.0, &Mouse::default(), true));
     assert_eq!(focused(&p).as_deref(), Some("d"));
 }
 

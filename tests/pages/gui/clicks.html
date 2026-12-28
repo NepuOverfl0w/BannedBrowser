@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Clicks: ready</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  main > * { position: absolute; left: 60px; height: 40px; box-sizing: border-box; }
+  button { width: 200px; border: 2px solid #334; background: #eef; }
+  button:active { background: #ef476f; color: white; }
+  [popover], dialog { margin: 0; inset: 60px auto auto 400px; padding: 20px; border: 2px solid #334; background: #ffd166; }
+</style>
+<main>
+  <button id="menu" popovertarget="pop" style="top: 60px">Popover</button>
+  <button id="ask" commandfor="dlg" command="show-modal" style="top: 120px">Dialog</button>
+  <label id="label" for="box" style="top: 185px; width: 120px">Label of a box</label>
+  <input id="box" type="checkbox" style="left: 200px; top: 185px; width: 20px; height: 20px">
+  <button id="count" style="top: 240px">Count</button>
+  <form id="search" style="top: 300px"><input id="field"><button id="go" name="go" value="1">Search</button></form>
+</main>
+<div id="pop" popover>A popover</div>
+<dialog id="dlg"><form method="dialog"><button id="ok" value="fine">OK</button></form></dialog>
+<script>
+  const tell = what => { document.title = "Clicks: " + what; };
+  pop.ontoggle = e => tell("popover " + e.newState);
+  dlg.ontoggle = e => { if (dlg.open) tell("dialog open"); };
+  dlg.onclose = () => tell("dialog closed, " + dlg.returnValue);
+  // (A click on the label is one on the box, which is checked already when it hears of it.)
+  box.onclick = e => tell(`box ${box.checked ? "on" : "off"}, by the ${e.isTrusted ? "user" : "page"}`);
+  let n = 0;
+  count.onkeydown = e => { if (e.key === " ") tell("held"); };
+  count.onclick = e => tell(`count ${++n}`);
+  go.onclick = () => tell("default button");
+  search.onsubmit = e => { e.preventDefault(); tell(document.title.slice(8) + " submits " + field.value); };
+</script>

@@ -143,6 +143,17 @@ what is left over comes back for the page itself (`TabEvent::WheelUnconsumed`). 
 keeps turning at one place, `Document::wheel_target` keeps it at the element where it began, and
 the shell does the same for the page. Keys scroll without an event (`Page::scroll_at`).
 
+What a click does (DOM's *activation behavior*) is in bb-webapi's `activation` module, for the
+user's clicks and for scripts' `click()` alike: it follows links, checks boxes, opens popovers, runs
+commands, submits forms and passes a label's click on. Some of it only the browser can do for the
+user: follow a link where the held keys say, send the tab to a form's action, open a drop-down's
+list, show what is wrong with a form. While a click of the user is dispatched
+(`activation::for_browser`), those are noted as a `UserAct` instead and returned to bb-engine, whose
+`interact` module makes them the `Outcome` that the tab acts on. A page without scripts has no
+window, so there bb-engine's own, smaller activation is used. The shell sends a key's press and
+release separately (`TabCmd::Key`, `TabCmd::KeyUp`); what Space is held on is
+`Document::set_held`, which `:active` matches and the release clicks.
+
 Web Animations go through four crates. bb-webapi's `animation` module has the objects and their
 timing; `Window::run_animation_frames` updates them once a frame ("update animations and send
 events"), and any change a script makes counts at once. What the animations do to an element at the

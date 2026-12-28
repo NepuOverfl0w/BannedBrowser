@@ -11,6 +11,8 @@ use crate::{LinkHit, Page};
 use bb_dom::{Document, InputType, NodeId};
 use bb_paint::Rect;
 use bb_text::edit::TextField;
+use bb_webapi::activation::UserAct;
+use bb_webapi::pointer::Keys;
 use std::collections::HashMap;
 
 /// What kind of element has focus; the browser uses it to decide which keys go to the page.
@@ -76,6 +78,8 @@ pub struct KeyMods {
     pub word: bool,
     /// Ctrl/Cmd+Home/End: to the start/end of the whole text.
     pub primary: bool,
+    /// The key is held down, and this is not the first time it is told of.
+    pub repeat: bool,
 }
 
 /// One row of a `<select>` drop-down.
@@ -225,6 +229,9 @@ impl Page {
     pub fn set_window_focus(&mut self, on: bool) -> bool {
         let mut changed = self.focus.window_focus != on;
         self.focus.window_focus = on;
+        if !on {
+            self.let_go_of_key();
+        }
         for f in &mut self.frames {
             changed |= f.page.set_window_focus(on);
         }
@@ -242,6 +249,7 @@ impl Page {
         }
         let left = self.focus.node.take();
         self.focus.editor = None;
+        self.let_go_of_key();
         if had {
             self.rebuild_display();
         }
@@ -330,6 +338,9 @@ impl Page {
                 ed
             });
         }
+        if self.held != n {
+            self.let_go_of_key();
+        }
         let left = self.focus.node.filter(|&o| Some(o) != n);
         let start = if left.is_some() { self.focus.edit_start.take() } else { None };
         if self.focus.node != n {
@@ -386,13 +397,11 @@ impl Page {
 
     // ----- mouse -----
 
-    /// A primary click at a page point that isn't on a link: what `focus_at` and then
-    /// `activate_at` do.
+    /// The user clicks at a page point: the mouse goes there, the primary button is pressed and let
+    /// go of, and what the page leaves to the browser is done.
     pub fn click(&mut self, x: f32, y: f32) -> Outcome {
-        self.input_modality(false);
-        let changed = self.focus_at(x, y);
-        let mut out = self.activate_at(x, y);
-        out.repaint |= changed;
+        let mut out = if self.script_click(x, y) { self.activate_at(x, y) } else { Outcome::default() };
+        out.repaint |= self.script_repaint;
         out
     }
 
@@ -450,24 +459,27 @@ impl Page {
         true
     }
 
-    /// What a primary click at a page point that isn't on a link does: activation behaviour
-    /// (§6.5 / §4.10), `<summary>` toggling, label activation. `image_point` handling and form
-    /// submission are reported in the outcome.
+    /// What a primary click at a page point does, after `release` has told the page of it and the
+    /// page left it to the browser. In a page with scripts, the click's activation behavior is
+    /// bb-webapi's (`bb_webapi::activation`), and this is only the rest of it, and drop-down lists.
+    /// Links to follow and form submissions are reported in the outcome.
     pub fn activate_at(&mut self, x: f32, y: f32) -> Outcome {
+        if let Some((window, act)) = self.clicked.take() {
+            return self.path_to(&window).map_or_else(Outcome::default, |path| self.act_in(&path, act));
+        }
         if let Some((i, lx, ly)) = self.frame_at(x, y) {
-            let container = self.frames[i].node;
-            let mut out = self.in_frame(i, |p| p.activate_at(lx, ly));
-            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
-                return Outcome::default();
-            };
-            if let Some((_, path)) = out.submit.as_mut() {
-                path.insert(0, i);
-            }
-            if let Some(p) = out.popup.as_mut() {
-                p.frame_path.insert(0, i);
-                p.rect = self.frames[i].outward(p.rect);
-            }
-            return out;
+            return self.outcome_in_frame(i, |p| p.activate_at(lx, ly));
+        }
+        if self.script.is_some() {
+            let select = self.control_at(x, y).filter(|&n| {
+                // (Not if the page kept the press from giving it the focus.)
+                focus_kind(&self.doc, n) == Some(FocusKind::Select) && self.focus.node == Some(n)
+            });
+            let Some(select) = select else { return Outcome::default() };
+            return Outcome { popup: self.select_popup(select), ..Outcome::used() };
+        }
+        if let Some(follow) = self.link_hit_at(x, y) {
+            return Outcome { follow: Some(follow), ..Outcome::used() };
         }
         let Some(mut el) = self.control_at(x, y) else { return Outcome::default() };
         if self.doc.is_html(el, "label") {
@@ -490,16 +502,13 @@ impl Page {
                 let c = self.doc.checkedness(el);
                 self.doc.set_checkedness(el, !c);
                 self.relayout_styles_ready();
-                self.script_changed(el);
             }
             Some(FocusKind::Radio) => {
                 if !self.doc.checkedness(el) {
                     self.doc.set_checkedness(el, true);
                     self.relayout_styles_ready();
-                    self.script_changed(el);
                 }
             }
-            // (Not if the page kept the press from giving it the focus.)
             Some(FocusKind::Select) if self.focus.node == Some(el) => out.popup = self.select_popup(el),
             Some(FocusKind::Button) => {
                 // The click point inside an image button, for its x/y entries.
@@ -519,14 +528,84 @@ impl Page {
         out
     }
 
-    /// The details element of a summary toggles `open`.
+    /// What `f` does in frame `i`, as an outcome of this page.
+    fn outcome_in_frame(&mut self, i: usize, f: impl FnOnce(&mut Page) -> Outcome) -> Outcome {
+        let Some(container) = self.frames.get(i).map(|f| f.node) else { return Outcome::default() };
+        let mut out = self.in_frame(i, f);
+        // (Its scripts may have taken frames away.)
+        let Some(i) = self.frames.iter().position(|f| f.node == container) else {
+            return Outcome::default();
+        };
+        if let Some((_, path)) = out.submit.as_mut() {
+            path.insert(0, i);
+        }
+        if let Some(link) = out.follow.as_mut() {
+            link.frame_path.insert(0, i);
+        }
+        if let Some(p) = out.popup.as_mut() {
+            p.frame_path.insert(0, i);
+            p.rect = self.frames[i].outward(p.rect);
+        }
+        out
+    }
+
+    /// Do what the user's click in the frame at `path` left to the browser.
+    fn act_in(&mut self, path: &[usize], act: UserAct) -> Outcome {
+        if let Some((&i, rest)) = path.split_first() {
+            return self.outcome_in_frame(i, |p| p.act_in(rest, act));
+        }
+        match act {
+            UserAct::Link(n) if n.index() < self.doc.len() => {
+                Outcome { follow: self.link_hit_for(n), ..Outcome::used() }
+            }
+            UserAct::Link(_) => Outcome::used(),
+            UserAct::Submit(s) => Outcome { submit: Some(((*s).into(), Vec::new())), ..Outcome::used() },
+            UserAct::Choose(n) => {
+                // (Not if a listener gave the focus to something else.)
+                let here = self.focus.node == Some(n) && n.index() < self.doc.len();
+                Outcome { popup: here.then(|| self.select_popup(n)).flatten(), ..Outcome::used() }
+            }
+            UserAct::Invalid(n) => {
+                self.report_invalid(n);
+                Outcome::changed()
+            }
+        }
+    }
+
+    /// The user clicks `n`, which has the focus, with a key.
+    fn key_click(&mut self, n: NodeId, m: KeyMods) -> Outcome {
+        if self.script.is_some() {
+            let keys = Keys { shift: m.shift, ctrl: m.primary || m.word, ..Keys::default() };
+            let mut act = None;
+            self.with_window(|w| act = w.key_click(n, keys));
+            return act.map_or_else(Outcome::used, |act| self.act_in(&[], act));
+        }
+        match focus_kind(&self.doc, n) {
+            Some(FocusKind::Checkbox) => {
+                let c = self.doc.checkedness(n);
+                self.doc.set_checkedness(n, !c);
+                self.relayout_styles_ready();
+            }
+            Some(FocusKind::Radio) if !self.doc.checkedness(n) => {
+                self.doc.set_checkedness(n, true);
+                self.relayout_styles_ready();
+            }
+            Some(FocusKind::Button) => {
+                let submit = self.activate_button(n, None).map(|s| (s, Vec::new()));
+                return Outcome { submit, ..Outcome::changed() };
+            }
+            Some(FocusKind::Link) => return Outcome { follow: self.link_hit_for(n), ..Outcome::used() },
+            Some(FocusKind::Summary) => self.toggle_details(n),
+            _ => {}
+        }
+        Outcome::changed()
+    }
+
+    /// The details element of a summary toggles `open`, in a page without scripts.
     fn toggle_details(&mut self, summary: NodeId) {
         if let Some(details) = self.details_for_summary(summary) {
             let open = self.doc.attr(details, "open").is_some();
-            if self.script.is_some() {
-                // Through the DOM, so scripts get the toggle event and mutation records.
-                self.with_window(|w| w.set_attribute(details, "open", if open { None } else { Some("") }));
-            } else if open {
+            if open {
                 self.doc.remove_attr(details, "open");
             } else {
                 self.doc.set_attr(details, "open", "");
@@ -536,22 +615,14 @@ impl Page {
         }
     }
 
-    /// A button's activation behaviour: submit or reset its form owner.
+    /// A button's activation behaviour in a page without scripts: submit or reset its form owner.
     fn activate_button(&mut self, el: NodeId, point: Option<(i32, i32)>) -> Option<FormSubmission> {
         let form = self.doc.form_owner(el)?;
         if forms::is_submit_button(&self.doc, el) {
             return self.submit_form(form, Some(el), point);
         }
         if forms::is_reset_button(&self.doc, el) {
-            // HTML §4.10.21.5 "reset": a cancelable reset event first.
-            if !self.script_event("reset", form, true) {
-                return None;
-            }
-            if self.script.is_some() {
-                self.with_window(|w| w.reset_form(form));
-            } else {
-                self.doc.reset_form(form);
-            }
+            self.doc.reset_form(form);
             if let Some(ed) = self.focus.editor.as_mut() {
                 if let Some(n) = self.focus.node {
                     ed.set_text(&self.doc.control_value(n));
@@ -562,9 +633,9 @@ impl Page {
         None
     }
 
-    /// §4.10.21.3 submit, after "interactively validate the constraints" (§4.10.21.2; unless
-    /// `novalidate` / `formnovalidate`): with an invalid control, the first one whose
-    /// `invalid` event wasn't canceled gets focus and its message is reported instead.
+    /// §4.10.21.3 submit in a page without scripts, after "interactively validate the constraints" (§4.10.21.2; unless
+    /// `novalidate` / `formnovalidate`): with an invalid control, the first one gets focus and its
+    /// message is reported instead.
     fn submit_form(
         &mut self,
         form: NodeId,
@@ -579,77 +650,47 @@ impl Page {
         let novalidate = self.doc.attr(form, "novalidate").is_some()
             || submitter.is_some_and(|s| self.doc.attr(s, "formnovalidate").is_some());
         if !novalidate {
-            // (invalid control, its `invalid` event wasn't canceled)
-            let invalid: Vec<(NodeId, bool)> = if self.script.is_some() {
-                let mut out = Vec::new();
-                self.with_window(|w| out = w.invalid_controls(form));
-                out
-            } else {
-                self.doc
-                    .form_controls(form)
-                    .into_iter()
-                    .filter(|&c| self.doc.is_validation_candidate(c) && !self.doc.is_valid_control(c))
-                    .map(|c| (c, true))
-                    .collect()
-            };
-            if !invalid.is_empty() {
-                // If every `invalid` event was canceled nothing is reported, but the form still
-                // isn't submitted.
-                if let Some(&(bad, _)) = invalid.iter().find(|x| x.1) {
-                    self.focus_node(Some(bad));
-                    let msg = self.doc.validation_message(bad);
-                    if let Some(r) = bb_layout::node_rects(&self.layout, &self.doc, bad)
-                        .into_iter()
-                        .reduce(|a, b| a.union(&b))
-                    {
-                        self.validation_report = Some((r, msg));
-                    }
-                }
+            let invalid = self
+                .doc
+                .form_controls(form)
+                .into_iter()
+                .find(|&c| self.doc.is_validation_candidate(c) && !self.doc.is_valid_control(c));
+            if let Some(bad) = invalid {
+                self.report_invalid(bad);
                 return None;
             }
-        }
-        // Step 6.3: the submit event, unless the form submits itself.
-        if !self.script_submit(form, submitter.filter(|&s| s != form)) {
-            return None;
         }
         forms::submission(&self.doc, form, submitter, point, &self.url, &self.link_base(), self.encoding)
     }
 
-    /// §4.10.21.2 implicit submission from a text control in `form`.
-    fn implicit_submission(&mut self, control: NodeId) -> Option<FormSubmission> {
-        let form = self.doc.form_owner(control)?;
-        let controls = self.doc.form_controls(form);
-        if let Some(&default) = controls.iter().find(|&&c| forms::is_submit_button(&self.doc, c)) {
-            if self.doc.is_disabled(default) {
-                return None;
+    /// Control `bad` gets the focus, and its message is to be shown at it.
+    fn report_invalid(&mut self, bad: NodeId) {
+        if bad.index() >= self.doc.len() {
+            return;
+        }
+        self.focus_node(Some(bad));
+        let msg = self.doc.validation_message(bad);
+        let rects = bb_layout::node_rects(&self.layout, &self.doc, bad);
+        if let Some(r) = rects.into_iter().reduce(|a, b| a.union(&b)) {
+            self.validation_report = Some((r, msg));
+        }
+    }
+
+    /// §4.10.21.2 implicit submission: Enter in `control`.
+    fn implicit_submission(&mut self, control: NodeId) -> Outcome {
+        if self.script.is_some() {
+            // What was typed is committed first, as in other engines.
+            if self.focus.edit_start.is_some() {
+                self.committed(Some(control));
+                self.focus.edit_start = Some(self.doc.control_value(control));
             }
-            return self.submit_form(form, Some(default), None);
+            let mut act = None;
+            self.with_window(|w| act = w.implicit_submission(control));
+            return act.map_or_else(Outcome::used, |act| self.act_in(&[], act));
         }
-        let blocking = controls
-            .iter()
-            .filter(|&&c| {
-                self.doc.is_html(c, "input")
-                    && matches!(
-                        self.doc.input_type(c),
-                        InputType::Text
-                            | InputType::Search
-                            | InputType::Url
-                            | InputType::Tel
-                            | InputType::Email
-                            | InputType::Password
-                            | InputType::Date
-                            | InputType::Month
-                            | InputType::Week
-                            | InputType::Time
-                            | InputType::DateTimeLocal
-                            | InputType::Number
-                    )
-            })
-            .count();
-        if blocking > 1 {
-            return None;
-        }
-        self.submit_form(form, None, None)
+        let of = bb_webapi::form_submission::implicit(&self.doc, control);
+        let submit = of.and_then(|(form, button)| self.submit_form(form, button, None));
+        Outcome { submit: submit.map(|s| (s, Vec::new())), ..Outcome::changed() }
     }
 
     // ----- selects -----
@@ -759,8 +800,51 @@ impl Page {
         Outcome::changed()
     }
 
-    /// A key press while the page has focus.
+    /// A key is pressed and let go of while the page has focus.
     pub fn key(&mut self, key: PageKey, m: KeyMods) -> Outcome {
+        let down = self.key_down(key, m);
+        let up = self.key_up(key, m, true);
+        if up.consumed {
+            up
+        } else {
+            down
+        }
+    }
+
+    /// A key is let go of, which the page has heard of; `go`: it left what that does to the browser.
+    /// Space clicks what it was pressed on (HTML leaves the keys to platforms: this is what other
+    /// browsers do).
+    pub fn key_up(&mut self, key: PageKey, m: KeyMods, go: bool) -> Outcome {
+        if let Some(i) = self.focus.frame {
+            return self.outcome_in_frame(i, |p| p.key_up(key, m, go));
+        }
+        let Some(n) = self.held.filter(|_| key == PageKey::Space) else { return Outcome::default() };
+        self.let_go_of_key();
+        if go && self.focus.node == Some(n) {
+            self.key_click(n, m)
+        } else {
+            Outcome::used()
+        }
+    }
+
+    /// The Space key is held on `n`, which is `:active` meanwhile.
+    fn hold(&mut self, n: NodeId) -> Outcome {
+        if self.held != Some(n) {
+            self.set_held(Some(n));
+        }
+        Outcome::used()
+    }
+
+    /// Whatever Space is held on won't be clicked.
+    fn let_go_of_key(&mut self) {
+        if self.held.is_some() {
+            self.set_held(None);
+        }
+    }
+
+    /// A key is pressed while the page has focus (what Space does to buttons and the like comes with
+    /// `key_up`).
+    pub fn key_down(&mut self, key: PageKey, m: KeyMods) -> Outcome {
         if key == PageKey::Tab {
             self.unpress();
         }
@@ -770,24 +854,11 @@ impl Page {
                 self.focus.frame = None;
                 return Outcome::default();
             };
-            let mut out = self.in_frame(i, |p| p.key(key, m));
-            let Some(i) = self.frames.iter().position(|f| f.node == container) else {
-                return Outcome::default();
-            };
-            if let Some((_, path)) = out.submit.as_mut() {
-                path.insert(0, i);
-            }
-            if let Some(h) = out.follow.as_mut() {
-                h.frame_path.insert(0, i);
-            }
-            if let Some(p) = out.popup.as_mut() {
-                let Some(f) = self.frames.get(i) else { return Outcome::default() };
-                p.frame_path.insert(0, i);
-                p.rect = f.outward(p.rect);
-            }
+            let out = self.outcome_in_frame(i, |p| p.key_down(key, m));
             // Tab past the frame's last element continues in this document.
             if key == PageKey::Tab && out.focus_exit.is_some() {
-                return self.tab_from_frame(i, !m.shift);
+                let i = self.frames.iter().position(|f| f.node == container);
+                return i.map_or_else(Outcome::default, |i| self.tab_from_frame(i, !m.shift));
             }
             return out;
         }
@@ -810,22 +881,13 @@ impl Page {
                 | PageKey::Right => Outcome { repaint: self.step_select(n, key), ..Outcome::used() },
                 _ => Outcome::default(),
             },
-            FocusKind::Checkbox if key == PageKey::Space => {
-                let c = self.doc.checkedness(n);
-                self.doc.set_checkedness(n, !c);
-                self.relayout_styles_ready();
-                self.script_changed(n);
-                Outcome::changed()
+            FocusKind::Checkbox | FocusKind::Radio | FocusKind::Button | FocusKind::Summary
+                if key == PageKey::Space =>
+            {
+                self.hold(n)
             }
+            FocusKind::Checkbox | FocusKind::Radio if key == PageKey::Enter => self.implicit_submission(n),
             FocusKind::Radio => match key {
-                PageKey::Space => {
-                    if !self.doc.checkedness(n) {
-                        self.doc.set_checkedness(n, true);
-                        self.relayout_styles_ready();
-                        self.script_changed(n);
-                    }
-                    Outcome::changed()
-                }
                 // Arrows move to and check the next/previous radio in the group.
                 PageKey::Up | PageKey::Down | PageKey::Left | PageKey::Right => {
                     let group: Vec<NodeId> = self
@@ -842,25 +904,17 @@ impl Page {
                         (i + 1) % len
                     };
                     let r = group[j];
-                    self.doc.set_checkedness(r, true);
                     self.focus_node(Some(r));
-                    self.relayout_styles_ready();
-                    self.script_changed(r);
+                    // (A listener may have given the focus to something else.)
+                    if r.index() < self.doc.len() {
+                        return Outcome { repaint: true, ..self.key_click(r, m) };
+                    }
                     Outcome::changed()
                 }
                 _ => Outcome::default(),
             },
-            FocusKind::Button if matches!(key, PageKey::Space | PageKey::Enter) => {
-                let submit = self.activate_button(n, None).map(|s| (s, Vec::new()));
-                Outcome { submit, ..Outcome::changed() }
-            }
-            FocusKind::Link if key == PageKey::Enter => {
-                let follow = self.link_hit_for(n);
-                Outcome { follow, ..Outcome::used() }
-            }
-            FocusKind::Summary if matches!(key, PageKey::Space | PageKey::Enter) => {
-                self.toggle_details(n);
-                Outcome::changed()
+            FocusKind::Button | FocusKind::Link | FocusKind::Summary if key == PageKey::Enter => {
+                self.key_click(n, m)
             }
             _ => Outcome::default(),
         }
@@ -915,11 +969,7 @@ impl Page {
                     ed.insert("\n");
                 }
             }
-            PageKey::Enter => {
-                out.submit = self.implicit_submission(n).map(|s| (s, Vec::new()));
-                out.repaint = true;
-                return out;
-            }
+            PageKey::Enter => return self.implicit_submission(n),
             // Space arrives as text; Escape, Up/Down in single-line fields etc. aren't used.
             PageKey::Backspace | PageKey::Delete | PageKey::Undo | PageKey::Redo => {}
             _ => return Outcome::default(),

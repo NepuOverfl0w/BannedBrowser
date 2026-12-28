@@ -702,9 +702,11 @@ pub struct Host {
     pub frames: RefCell<crate::frames::FrameState>,
     /// HTML §7.2.2 the window's current event.
     pub current_event: Cell<Option<ObjRef>>,
-    /// Set while the WPT runner's `test_driver` input dispatches a trusted click: the runner
-    /// is the browser there, so the click gets the DOM's activation behavior (DOM §2.9).
-    pub driver_click: Cell<bool>,
+    /// While the user's click is dispatched in a browser: what of its activation behavior is the
+    /// browser's to do (`activation::for_browser`).
+    pub left_to_browser: RefCell<Option<Option<crate::activation::UserAct>>>,
+    /// The selected coordinate of the image button that was activated last (HTML §4.10.5.1.19).
+    pub selected_coordinate: Cell<Option<(NodeRef, (i32, i32))>>,
     /// Queued details toggle event tasks (HTML §4.11.1).
     pub toggles: RefCell<crate::details::Toggles>,
     /// The popovers of the window's document (HTML §6.12).
@@ -1082,7 +1084,8 @@ impl Host {
             fonts: RefCell::default(),
             frames: RefCell::default(),
             current_event: Cell::new(None),
-            driver_click: Cell::new(false),
+            left_to_browser: RefCell::new(None),
+            selected_coordinate: Cell::new(None),
             toggles: RefCell::default(),
             popovers: RefCell::default(),
             dialogs: RefCell::default(),

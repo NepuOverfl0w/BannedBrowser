@@ -9,9 +9,9 @@
 // view; other pointer actions do hit test. This runner has no text editing (that lives in
 // bb-engine). Keys send key events:
 // they don't type into text controls; an uncanceled Tab (or Shift+Tab) moves focus;
-// Space on a button and Enter on a link or button do click it (HTML's activation by key).
-// `:hover` and `:active` match what the mouse is over and presses (as bb-engine's pages do it; a
-// held Space key makes nothing `:active` there yet).
+// Space on a button or summary and Enter on one or a link do click it (HTML's activation by key).
+// `:hover` and `:active` match what the mouse is over and presses, and what Space is held on (as
+// bb-engine's pages do it).
 // The browser doesn't pan by touch yet, and its keys scroll what is under the pointer rather than
 // the box that has the focus: input that should do so is rejected, and its test fails instead of
 // waiting for the scrolling until it times out.
@@ -187,14 +187,19 @@
   }
 
   // The elements a key activates (HTML §6.6.3 activation behavior by keyboard): Space
-  // on buttons and check boxes when it's released, Enter on buttons and links.
+  // on buttons, summaries and check boxes when it's released, Enter on buttons, summaries and links.
   function activatedBy(target, key) {
     if (!target || target.nodeType !== 1 || target.namespaceURI !== "http://www.w3.org/1999/xhtml") {
       return false;
     }
+    if (target.matches(":disabled")) {
+      return false;
+    }
     const name = target.localName;
     const type = name === "input" ? (target.type || "").toLowerCase() : "";
-    const button = name === "button" || ["button", "submit", "reset", "image"].includes(type);
+    const button = name === "button" || ["button", "submit", "reset", "image"].includes(type)
+      || (name === "summary" && target.parentElement && target.parentElement.localName === "details"
+          && target.parentElement.querySelector(":scope > summary") === target);
     if (key === " ") {
       return button || ["checkbox", "radio"].includes(type);
     }
@@ -223,6 +228,9 @@
     }
     if (init.key === " ") {
       state.spaceDown = go ? target : null;
+      if (go && activatedBy(target, " ")) {
+        dispatch(target.ownerDocument.defaultView || window, ":pointer", {what: "space", on: target, ...modifiers()});
+      }
     }
     // UI Events §5.6.2 (legacy keypress): keys that produce a character, and Enter.
     // (Shortcuts don't.)
@@ -246,6 +254,9 @@
     if (init.key === " ") {
       const down = state.spaceDown;
       state.spaceDown = null;
+      if (down && down.nodeType === 1) {
+        dispatch(down.ownerDocument.defaultView || window, ":pointer", {what: "space", ...modifiers()});
+      }
       if (go && down === target && activatedBy(target, " ")) {
         keyClick(target);
         await task();

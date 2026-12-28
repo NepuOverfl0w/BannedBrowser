@@ -44,14 +44,13 @@ fn frame_click_keys_and_form_events_reach_the_child_realm() {
     let f = &p.frames[0];
     let (x, y) = point(&f.page, "t");
     let (x, y) = (x + f.rect.x, y + f.rect.y);
-    assert!(p.script_click(x, y));
     p.click(x, y);
     assert!(p.script_text_key("x"));
     p.insert_text("x");
     p.script_input();
     assert!(p.script_key_down(PageKey::Tab, KeyMods::default()));
-    p.key(PageKey::Tab, KeyMods::default());
-    p.script_key_up(PageKey::Tab, KeyMods::default());
+    p.key_down(PageKey::Tab, KeyMods::default());
+    assert!(p.script_key_up(PageKey::Tab, KeyMods::default()));
     let child = &p.frames[0].page;
     let log = text(child, "log");
     assert!(log.contains("click:t:true"), "{log}");
@@ -208,7 +207,6 @@ fn nested_frames_dispatch_to_the_innermost_window_and_can_cancel_keys() {
     let g = &f.page.frames[0];
     let (x, y) = point(&g.page, "t");
     let (x, y) = (x + f.rect.x + g.rect.x, y + f.rect.y + g.rect.y);
-    assert!(p.script_click(x, y));
     p.click(x, y);
     assert!(!p.script_text_key("q"));
     assert_eq!(text(&p.frames[0].page.frames[0].page, "log"), "true:q");
@@ -242,9 +240,8 @@ fn a_frame_can_remove_itself_during_a_click_listener() {
     let f = &p.frames[0];
     let (x, y) = point(&f.page, "b");
     let (x, y) = (x + f.rect.x, y + f.rect.y);
-    p.script_click(x, y);
-    assert!(p.frames.is_empty());
     p.click(x, y);
+    assert!(p.frames.is_empty());
     p.key(PageKey::Tab, KeyMods::default());
 }
 

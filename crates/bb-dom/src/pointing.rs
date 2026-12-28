@@ -26,6 +26,7 @@ pub struct Told {
 pub(crate) struct Pointing {
     hovered: Option<NodeId>,
     pressed: Option<NodeId>,
+    held: Option<NodeId>,
     /// What scripts were told that pointers are over.
     told: Vec<(Teller, Told)>,
     /// The elements that match `:hover` and `:active`, in this generation of the document.
@@ -63,6 +64,14 @@ impl Document {
         self.repoint(1, |p| p.pressed = n)
     }
 
+    /// The Space key is held on `n`, or let go of: only `n` itself matches `:active`, as in other
+    /// browsers. Returns what [`Document::set_pressed`] does.
+    pub fn set_held(&mut self, n: Option<NodeId>) -> Vec<NodeId> {
+        let was = std::mem::replace(&mut self.pointing.held, n);
+        let changed = was.into_iter().chain(n).filter(|_| was != n);
+        changed.filter(|&n| !self.is_active_by_mouse(n)).collect()
+    }
+
     fn repoint(&mut self, which: usize, set: impl FnOnce(&mut Pointing)) -> Vec<NodeId> {
         let before = self.pointed_chain(which);
         set(&mut self.pointing);
@@ -83,6 +92,10 @@ impl Document {
 
     /// Whether `n` matches `:active`.
     pub fn is_active(&self, n: NodeId) -> bool {
+        self.pointing.held == Some(n) || self.is_active_by_mouse(n)
+    }
+
+    fn is_active_by_mouse(&self, n: NodeId) -> bool {
         self.pointing.pressed.is_some() && self.in_chain(1, n)
     }
 
@@ -134,6 +147,9 @@ impl Document {
             }
             self.pointing.told = told;
         }
+        if self.pointing.held.is_some_and(|n| self.is_shadow_including_inclusive_ancestor(root, n)) {
+            self.pointing.held = None;
+        }
         let p = &self.pointing;
         if p.hovered.is_none() && p.pressed.is_none() {
             return;
@@ -166,6 +182,17 @@ mod tests {
             d.append_child(parent, child);
         }
         (d, [html, body, label, b, input])
+    }
+
+    #[test]
+    fn only_what_a_key_is_held_on_is_active() {
+        let (mut d, [_, _, label, _, input]) = doc();
+        assert_eq!(d.set_held(Some(input)), [input]);
+        assert!(d.is_active(input) && !d.is_active(label));
+        assert!(d.set_held(Some(input)).is_empty());
+        d.detach(input);
+        assert!(!d.is_active(input));
+        assert_eq!(d.set_held(None), []);
     }
 
     #[test]

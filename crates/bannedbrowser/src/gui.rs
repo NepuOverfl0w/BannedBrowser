@@ -12,6 +12,7 @@ use bb_ui::textfield::TextField;
 use bb_ui::{Painter, Theme};
 use bb_url::Url;
 use crossbeam_channel::Sender;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
@@ -21,7 +22,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 use winit::window::{CursorIcon, Window, WindowId};
 
 const TAB_STRIP_H: f32 = 40.0;
@@ -141,6 +142,12 @@ struct BrowserWindow {
     hover: Target,
     pressed: Target,
     modifiers: ModifiersState,
+    /// The keys that are down of which a page has heard: which tab's, and as what.
+    keys_down: Vec<(PhysicalKey, u64, PageKey)>,
+    /// The key press that is being handled went to the page of this tab.
+    key_sent: Cell<Option<(u64, PageKey)>>,
+    /// It comes of a key that is held down.
+    key_repeats: bool,
     canvas: SoftwareCanvas,
     dirty: bool,
     /// Links to open in background tabs (Ctrl/Cmd+click, middle-click).
@@ -522,6 +529,9 @@ impl App {
             hover: Target::None,
             pressed: Target::None,
             modifiers: ModifiersState::empty(),
+            keys_down: Vec::new(),
+            key_sent: Cell::new(None),
+            key_repeats: false,
             canvas: SoftwareCanvas::new(size.width.max(1), size.height.max(1)),
             dirty: true,
             pending_background: Vec::new(),
@@ -1124,6 +1134,13 @@ impl BrowserWindow {
     }
 
     /// Tell the active tab whether the page has keyboard focus (caret and focus ring).
+    /// The modifier keys that are down, for a page.
+    fn key_mods(&self) -> KeyMods {
+        let m = self.modifiers;
+        let word = if cfg!(target_os = "macos") { m.alt_key() } else { m.control_key() };
+        KeyMods { shift: m.shift_key(), word, primary: primary(m), repeat: false }
+    }
+
     fn sync_window_focus(&mut self) {
         let on = !self.url_focused
             && !self.find.as_ref().is_some_and(|f| f.focused)
@@ -1971,7 +1988,13 @@ impl ApplicationHandler<UserEvent> for App {
                 state_changed = true;
             }
             // The test state reports window position and focus.
-            WindowEvent::Moved(_) | WindowEvent::Focused(_) => state_changed = true,
+            WindowEvent::Moved(_) | WindowEvent::Focused(_) => {
+                // (Other windows get the keys from now on.)
+                if matches!(event, WindowEvent::Focused(false)) {
+                    bw.keys_down.clear();
+                }
+                state_changed = true;
+            }
             WindowEvent::ThemeChanged(t) => {
                 bw.os_dark = self.force_dark.unwrap_or(t == winit::window::Theme::Dark);
                 if !bw.private {
@@ -2218,8 +2241,22 @@ impl ApplicationHandler<UserEvent> for App {
                 if event.state == ElementState::Pressed =>
             {
                 bw.validation = None;
+                bw.key_repeats = event.repeat;
                 state_changed |= self.key(&mut bw, el, &event.logical_key, event.text.as_deref());
+                if let Some((tab, key)) = bw.key_sent.take() {
+                    bw.keys_down.retain(|k| k.0 != event.physical_key);
+                    bw.keys_down.push((event.physical_key, tab, key));
+                }
                 bw.dirty = true;
+            }
+            WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => {
+                if let Some(i) = bw.keys_down.iter().position(|k| k.0 == event.physical_key) {
+                    let (_, tab, key) = bw.keys_down.remove(i);
+                    let mods = bw.key_mods();
+                    if let Some(t) = bw.tabs.iter().find(|t| t.id == tab) {
+                        let _ = t.tx.send(TabCmd::KeyUp { key, mods });
+                    }
+                }
             }
             _ => {}
         }
@@ -2802,13 +2839,12 @@ impl App {
         let m = bw.modifiers;
         let p = primary(m);
         let mac = cfg!(target_os = "macos");
-        let mods = KeyMods {
-            shift: m.shift_key(),
-            word: if mac { m.alt_key() } else { m.control_key() },
-            primary: p,
-        };
+        let mods = KeyMods { repeat: bw.key_repeats, ..bw.key_mods() };
         let Some(t) = bw.tab() else { return false };
         let send = |cmd: TabCmd| {
+            if let TabCmd::Key { key, .. } = cmd {
+                bw.key_sent.set(Some((t.id, key)));
+            }
             let _ = t.tx.send(cmd);
             true
         };
@@ -2873,11 +2909,10 @@ impl App {
                     | PageKey::Home
                     | PageKey::End
             ),
-            (FocusKind::Radio, Some(k)) => {
-                matches!(k, PageKey::Space | PageKey::Up | PageKey::Down | PageKey::Left | PageKey::Right)
+            (FocusKind::Radio, Some(PageKey::Up | PageKey::Down | PageKey::Left | PageKey::Right)) => true,
+            (FocusKind::Radio | FocusKind::Checkbox | FocusKind::Button | FocusKind::Summary, Some(k)) => {
+                matches!(k, PageKey::Space | PageKey::Enter)
             }
-            (FocusKind::Checkbox, Some(k)) => k == PageKey::Space,
-            (FocusKind::Button | FocusKind::Summary, Some(k)) => matches!(k, PageKey::Space | PageKey::Enter),
             (FocusKind::Link, Some(k)) => k == PageKey::Enter,
             _ => false,
         };
@@ -2921,6 +2956,7 @@ impl App {
                 if let Some(t) = bw.tab() {
                     let mods = KeyMods::default();
                     let _ = t.tx.send(TabCmd::Key { key: PageKey::Tab, mods });
+                    bw.key_sent.set(Some((t.id, PageKey::Tab)));
                 }
                 return true;
             }

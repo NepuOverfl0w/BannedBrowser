@@ -637,7 +637,7 @@ pub fn setup_html_element(vm: &mut Vm, proto: ObjRef) {
         if with_doc(vm, &h, n.doc, |d| crate::forms::is_disabled_control(d, n.id))? {
             return Ok(Value::Undefined);
         }
-        crate::events::fire_synthetic_click(vm, &h, n)?;
+        crate::events::fire_synthetic_click(vm, &h, n, false, Default::default())?;
         Ok(Value::Undefined)
     });
     crate::focus::setup_element(vm, proto);

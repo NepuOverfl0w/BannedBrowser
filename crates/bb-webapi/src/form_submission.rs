@@ -140,3 +140,32 @@ pub fn submission_of(
     let source = NavSource { element: Some(submitter.unwrap_or(form)), entries };
     Some(FormSubmission { url, post, target, source, replace: false })
 }
+
+/// HTML §4.10.21.2 "implicit submission" from `control` (Enter in a text control): its form, and the
+/// default button to click if there is one. None if nothing is submitted.
+pub fn implicit(doc: &Document, control: NodeId) -> Option<(NodeId, Option<NodeId>)> {
+    let form = doc.form_owner(control)?;
+    let controls = doc.form_controls(form);
+    if let Some(&default) = controls.iter().find(|&&c| is_submit_button(doc, c)) {
+        return (!doc.is_disabled(default)).then_some((form, Some(default)));
+    }
+    let blocks = |&&c: &&NodeId| {
+        use InputType::*;
+        doc.is_html(c, "input")
+            && matches!(
+                doc.input_type(c),
+                Text | Search
+                    | Url
+                    | Tel
+                    | Email
+                    | Password
+                    | Date
+                    | Month
+                    | Week
+                    | Time
+                    | DateTimeLocal
+                    | Number
+            )
+    };
+    (controls.iter().filter(blocks).count() <= 1).then_some((form, None))
+}

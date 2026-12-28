@@ -4,7 +4,7 @@
 //!
 //! Constraint validation is bb-dom's (`validity.rs`); the page checks it before submitting.
 //! Script and native submissions share request construction in bb-webapi.
-//! `method="dialog"` is not implemented yet.
+//! `method="dialog"` is bb-webapi's too, so it does nothing in a page without scripts.
 
 use bb_dom::{Document, InputType, NodeId};
 

@@ -4775,9 +4775,6 @@ dom/nodes/Document-createEvent.https.html	touchevent should be an alias for Touc
 dom/nodes/Document-getElementById.html	Calling document.getElementById with an empty string argument.
 dom/nodes/Document-importNode.html	Import an Attr node with namespace/prefix correctly.
 dom/nodes/DocumentFragment-getElementById.html	Empty string ID values
-dom/nodes/Element-closest.html	Element.closest with context node 'test4' and selector ':has(> :scope)'
-dom/nodes/Element-closest.html	Element.closest with context node 'test4' and selector ':scope'
-dom/nodes/Element-closest.html	Element.closest with context node 'test4' and selector 'select > :scope'
 dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html	Element-getElementsByTagName-change-document-HTMLNess
 dom/nodes/Element-matches.html	Detached Element.matches: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
 dom/nodes/Element-matches.html	Fragment Element.matches: Attribute presence selector, matching title attribute, case insensitivity (with no refNodes): #attr-presence [*|TiTlE]
@@ -4806,11 +4803,6 @@ dom/nodes/Node-textContent.html	Element with children set to undefined
 dom/nodes/Node-textContent.html	Element with descendants set to undefined
 dom/nodes/Node-textContent.html	Element with empty text node as child set to undefined
 dom/nodes/Node-textContent.html	Element without children set to undefined
-dom/nodes/ParentNode-querySelector-All-scope.html	querySelector
-dom/nodes/ParentNode-querySelector-All-scope.html	querySelector comma separated
-dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll
-dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll comma separated
-dom/nodes/ParentNode-querySelector-All-scope.html	querySelectorAll with :scope > child should only match direct children
 dom/nodes/ParentNode-querySelector-All.html	Detached Element.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
 dom/nodes/ParentNode-querySelector-All.html	Document.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
 dom/nodes/ParentNode-querySelector-All.html	Fragment.querySelectorAll: Attribute presence selector, matching title attribute, case insensitivity: #attr-presence [*|TiTlE]
@@ -4821,13 +4813,8 @@ dom/nodes/ParentNode-querySelector-escapes.html	"eof�" should match with "#eof
 dom/nodes/ParentNode-querySelector-escapes.html	"surrogateSecond\udd11" should never match with "#surrogateSecond\\dd11"
 dom/nodes/ParentNode-querySelector-host-pseudo-class.html	Using :host pseudo-class selector in shadow DOM
 dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html	match namespace attriubte selector with universal prefix
-dom/nodes/ParentNode-querySelector-scope-in-not.html	:scope nested in :not should select one element per [data-main] scope
-dom/nodes/ParentNode-querySelector-scope.html	querySelector with :scope
-dom/nodes/ParentNode-querySelector-scope.html	querySelectorAll with :scope
 dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html	div:nth-child(2) should select #first when preceded by a style inside shadow root
 dom/nodes/ParentNode-querySelector-xml-capitalization.window.js	Child combinator
-dom/nodes/ParentNode-querySelectorAll-scope-change.html	Change the scope of querySelectorAll
-dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html	:scope child selector on element with colon-prefixed class
 dom/nodes/ParentNode-querySelectors-namespaces.html	querySelectorAll must work with namespace attribute selectors on SVG
 dom/nodes/ParentNode-replaceChildren.html	Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.
 dom/nodes/ParentNode-replaceChildren.html	Document.replaceChildren() with a doctype, replacing an existing doctype and element.
@@ -5312,8 +5299,6 @@ event-timing/event-click-visibilitychange.html	*
 event-timing/event-retarget.html	Event Timing: target reports the last Event Target, i.e. nothing from shadow DOM.
 event-timing/first-input-shadow-dom.html	Event Timing: test first input on shadow DOM.
 event-timing/interactionid-keypress.html	Event Timing: compare event timing interactionId for keypress.
-event-timing/interactionid-label-click.html	*
-event-timing/interactionid-label-click.html	Event Timing: interactionId for clicks forwarded form controls is zero.
 event-timing/interactionid-press-key-as-input.html	Event Timing: compare event timing interactionId for key press as input.
 event-timing/modal-dialog-interrupt-paint.html	Event Timing: showing modal dialogs is an alternative end point.
 event-timing/selection-autoscroll.html	*
@@ -9928,7 +9913,6 @@ html/semantics/forms/textfieldselection/selection-readonly-keyboard.tentative.ht
 html/semantics/forms/textfieldselection/selection-readonly-keyboard.tentative.html	Shift+Arrow keys modify selection range in readonly input
 html/semantics/forms/textfieldselection/selection-start-end-extra.html	Removing child nodes in non-dirty textarea should make selection{Start,End} 0
 html/semantics/forms/textfieldselection/selection.html	test scrollLeft preservation for input
-html/semantics/forms/the-button-element/active-onblur.html	Buttons should clear :active when the user tabs away from them while holding spacebar.
 html/semantics/forms/the-button-element/button-activate.html	*
 html/semantics/forms/the-button-element/button-activate.html	button activation behaviour submits form
 html/semantics/forms/the-button-element/button-type.html	a button in auto state with a command or commandfor attribute should return button type
@@ -9971,8 +9955,6 @@ html/semantics/forms/the-button-element/controls-inside-link-activation.tentativ
 html/semantics/forms/the-form-element/form-nameditem.html	The form attribute should be taken into account for named getters (multiple elements)
 html/semantics/forms/the-input-element/change-set-value.html	Change event when restoring pre-focused value then setting it again
 html/semantics/forms/the-input-element/change-to-empty-value.html	Change event when clearing an input
-html/semantics/forms/the-input-element/checkable-active-onblur.html	Checkboxes should clear :active when the user tabs away from them while holding spacebar.
-html/semantics/forms/the-input-element/checkable-active-onblur.html	Radios should clear :active when the user tabs away from them while holding spacebar.
 html/semantics/forms/the-input-element/checkbox-defaultIndeterminate.tentative.html	Canceling a click with preventDefault leaves indeterminateness dirty
 html/semantics/forms/the-input-element/checkbox-defaultIndeterminate.tentative.html	Clicking a checkbox makes both checkedness and indeterminateness dirty
 html/semantics/forms/the-input-element/checkbox-defaultIndeterminate.tentative.html	Content attribute changes update indeterminate while it is not dirty
@@ -10100,7 +10082,6 @@ html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts ac
 html/semantics/forms/the-input-element/selection-pointer.html	Selecting texts across <input type=week> should not cancel selection
 html/semantics/forms/the-input-element/type-change-in-keypress-listener.html	characters are not dropped when type changes to password during keypress
 html/semantics/forms/the-label-element/label-attributes.sub.html	A labelable element is moved to iframe.
-html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html	Click forwarded from label to control preserves pointer metadata
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Base appearance listbox selects should not be focusable.
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select multiple>
 html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html	Keyboard behavior for base appearance <select size=4>
@@ -10383,7 +10364,6 @@ html/semantics/interactive-elements/commands/option/option-accesskey.html	The ac
 html/semantics/interactive-elements/commands/option/option-accesskey.html	The access key of an option toggles it in a select with multiple
 html/semantics/interactive-elements/contextmenu-historical.html	:default must not match menuitems
 html/semantics/interactive-elements/the-details-element/closed-details-layout-apis.tentative.html	Verifies the layout results of elements inside a closed <details> based on the usage of content-visibility:hidden.
-html/semantics/interactive-elements/the-details-element/details-keyboard-activation.html	Details activation with space bar
 html/semantics/interactive-elements/the-details-element/details-toggle-source-commandfor.tentative.html	ToggleEvent.source on <details> elements: command invokers.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click details.
 html/semantics/interactive-elements/the-details-element/details-toggle-source.html	ToggleEvent.source on <details> elements: click summary.
@@ -10477,7 +10457,6 @@ html/semantics/interactive-elements/the-dialog-element/toggle-events.html	*
 html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should coalesce asynchronous toggle events.
 html/semantics/interactive-elements/the-dialog-element/toggle-events.html	dialog.show() should fire beforetoggle and toggle events.
 html/semantics/interactive-elements/the-dialog-element/top-layer-position.html	Verifies that position:static and position:relative computed to position:absolute in the top layer.
-html/semantics/interactive-elements/the-summary-element/activation-behavior.html	Should stay closed if another summary element precedes the summary
 html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking a <label> doesn't open <details>
 html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking a <video> doesn't open <details>
 html/semantics/interactive-elements/the-summary-element/interactive-content.html	Clicking an <audio> element doesn't open <details>

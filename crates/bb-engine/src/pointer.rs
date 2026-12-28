@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bb_dom::NodeId;
-use bb_webapi::pointer::{Input, MOUSE};
+use bb_webapi::pointer::{Input, Released, MOUSE};
 use bb_webapi::Host;
 
 pub use bb_webapi::pointer::{Hears as HearsMouse, Keys};
@@ -196,6 +196,18 @@ impl Page {
         }
     }
 
+    /// The frame whose window is `w`, as a path from this page.
+    pub(crate) fn path_to(&self, w: &Rc<Host>) -> Option<Vec<usize>> {
+        if self.page_host().is_some_and(|h| Rc::ptr_eq(&h, w)) {
+            return Some(Vec::new());
+        }
+        self.frames.iter().enumerate().find_map(|(i, f)| {
+            let mut path = f.page.path_to(w)?;
+            path.insert(0, i);
+            Some(path)
+        })
+    }
+
     /// Whether `w` is the window of this page or of a frame in it.
     fn has_window(&self, w: &Rc<Host>) -> bool {
         self.page_host().is_some_and(|h| Rc::ptr_eq(&h, w))
@@ -215,7 +227,18 @@ impl Page {
 
     fn set_pressed(&mut self, n: Option<NodeId>) {
         let changed = self.doc.set_pressed(n);
-        if self.pointing_changed(&changed, true) {
+        self.active_changed(&changed);
+    }
+
+    /// The Space key is held on `n`, or on nothing.
+    pub(crate) fn set_held(&mut self, n: Option<NodeId>) {
+        self.held = n;
+        let changed = self.doc.set_held(n);
+        self.active_changed(&changed);
+    }
+
+    fn active_changed(&mut self, changed: &[NodeId]) {
+        if self.pointing_changed(changed, true) {
             self.script_repaint = true;
         }
     }
@@ -263,19 +286,20 @@ impl Page {
     /// Button `m.button` is let go of at a page point: the page gets the events of that, and with
     /// `click` those of a click, if it is one: at what is around both the element it was pressed
     /// over and this one, or what has captured the mouse. Returns whether the browser is to do what
-    /// a click there does: the page didn't cancel it, and pressed was the same control or link, if
-    /// any.
+    /// a click there does (`activate_at`): the page didn't cancel it, and pressed was the same
+    /// control or link, if any.
     pub fn release(&mut self, x: f32, y: f32, m: &Mouse, click: bool) -> bool {
         let to = (x, y - self.scroll_y);
         (self.pointer.at, self.pointer.last) = (Some(to), *m);
         let was = self.is_pressed(m.button);
         let same = self.release_at(Some((x, y)), m.button);
         let input = self.input(to, m);
-        let mut proceed = click;
-        self.with_window(|w| proceed = w.pointer_released(&input, click && was));
+        let mut done = Released { go: click, act: None };
+        self.with_window(|w| done = w.pointer_released(&input, click && was));
+        self.clicked = done.act;
         self.script_repaint |= self.follow_capture();
         self.settled();
-        proceed && was && same
+        done.go && was && (same || self.clicked.is_some())
     }
 
     /// The button isn't pressed any longer. Returns whether (x, y) is on the same control or link

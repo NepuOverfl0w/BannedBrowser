@@ -1,18 +1,63 @@
-//! Activation behavior for clicks scripts dispatch (`element.click()`, `dispatchEvent` of a
-//! click MouseEvent): DOM §2.9 "dispatch" steps 5 (the activation target), 11 (legacy-pre-
+//! Activation behavior of clicks, those of scripts (`element.click()`, `dispatchEvent` of a
+//! click MouseEvent) and the user's own with the mouse or a key: DOM §2.9 "dispatch" steps 5 (the activation target), 11 (legacy-pre-
 //! activation behavior), 13 (legacy-canceled-activation behavior) and 14 (activation
 //! behavior), with HTML's behaviors for checkboxes and radio buttons (§4.10.5.1.15–16), submit
 //! and reset buttons (§4.10.6, §4.10.5.1.19–21), links (§4.6.4 "follow the hyperlink"),
 //! labels (§4.10.4) and summaries (§4.11.2).
 //!
-//! The browser performs the default actions of the user's own (trusted) clicks itself, so
-//! these run for untrusted clicks only.
+//! What only the browser can do for the user (a link may go to a new tab, a message is shown at an
+//! invalid control) it is told of: see [`UserAct`].
 
 use bb_dom::{InputType, NodeId};
-use bb_js::{JsResult, Vm};
+use bb_js::vm::heap::ObjRef;
+use bb_js::{JsResult, Value, Vm};
 
+use crate::events::{get_field, is_trusted};
+use crate::form_submission::FormSubmission;
 use crate::host::*;
 use crate::navigation::Initiation;
+use crate::pointer::Keys;
+
+// A label's click is going on, which clicks its control.
+thread_local!(static ACTIVATING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// What is left to the browser of what the user's click does.
+#[derive(Debug, Clone, PartialEq)]
+pub enum UserAct {
+    /// Follow a link of the document.
+    Link(NodeId),
+    /// Navigate with a form's data.
+    Submit(Box<FormSubmission>),
+    /// Show the options of a drop-down list (whose label was clicked).
+    Choose(NodeId),
+    /// A form isn't submitted because of this control: give it the focus and say what is wrong
+    /// (HTML §4.10.21.2 "interactively validate the constraints" step 3).
+    Invalid(NodeId),
+}
+
+/// Run `f`, which dispatches a click of the user in window `h`; what that leaves to the browser is
+/// returned as well.
+pub(crate) fn for_browser<T>(h: &Host, f: impl FnOnce() -> T) -> (T, Option<UserAct>) {
+    let before = h.left_to_browser.replace(Some(None));
+    let r = f();
+    (r, h.left_to_browser.replace(before).flatten())
+}
+
+/// Whether the browser does what the user's (`trusted`) click in window `h` does now: this crate
+/// itself does it for scripts, and all of it for the WPT runner.
+pub(crate) fn is_browsers(h: &Host, trusted: bool) -> bool {
+    trusted && h.left_to_browser.borrow().is_some()
+}
+
+pub(crate) fn leave(h: &Host, act: UserAct) {
+    *h.left_to_browser.borrow_mut() = Some(Some(act));
+}
+
+/// The details element that `n` is the summary of (HTML §4.11.2 "summary for its parent details").
+fn details_of(d: &bb_dom::Document, n: NodeId) -> Option<NodeId> {
+    let details = d.parent(n).filter(|&p| d.is_html(n, "summary") && d.is_html(p, "details"))?;
+    (d.children(details).find(|&c| d.is_html(c, "summary")) == Some(n)).then_some(details)
+}
 
 /// What legacy-pre-activation changed, to undo if the click is canceled.
 pub enum Saved {
@@ -36,7 +81,7 @@ pub fn has_activation(d: &bb_dom::Document, n: NodeId) -> bool {
         // A label with a labeled control (one without does nothing, so a button around it
         // stays the activation target).
         || d.is_html(n, "label") && d.labeled_control(n).is_some()
-        || d.is_html(n, "summary") && d.parent(n).is_some_and(|p| d.is_html(p, "details"))
+        || details_of(d, n).is_some()
 }
 
 /// DOM §2.9 step 5: the target if it has activation behavior, else (for bubbling events) the
@@ -120,15 +165,40 @@ fn interactive(d: &bb_dom::Document, n: NodeId) -> bool {
     }
 }
 
-/// Activation behavior of `t` for an event whose target was `origin`.
+/// The coordinate that a click at `at` in the viewport selects in image button `n` (HTML
+/// §4.10.5.1.19): from the corner of the image.
+fn selected(vm: &mut Vm, h: &Host, n: NodeRef, at: (f64, f64)) -> JsResult<Option<(i32, i32)>> {
+    let Some(b) = crate::css::box_info_of(vm, h, n)? else { return Ok(None) };
+    let scroll = crate::scroll::position(h);
+    let Some((x, y)) = b.in_padding(at.0 + scroll.0, at.1 + scroll.1) else { return Ok(None) };
+    let style = with_doc(vm, h, n.doc, |d| h.embedder.computed_style(d, n.id))?;
+    let padding = |side: &str| {
+        let value = style.iter().find(|(name, _)| name == side).and_then(|(_, v)| v.strip_suffix("px"));
+        value.and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0)
+    };
+    Ok(Some(((x - padding("padding-left")).max(0.0) as i32, (y - padding("padding-top")).max(0.0) as i32)))
+}
+
+/// Where in the viewport the user clicked with click event `e`, if that was with a pointer.
+fn place(vm: &Vm, e: ObjRef) -> Option<(f64, f64)> {
+    let number = |name: &str| match get_field(vm, e, name) {
+        Some(Value::Number(n)) => Some(n),
+        _ => None,
+    };
+    number("pointerId").filter(|&id| id >= 0.0)?;
+    Some((number("clientX")?, number("clientY")?))
+}
+
+/// Activation behavior of `t` for click event `e`, whose target was `origin`.
 pub fn activate(
     vm: &mut Vm,
     h: &Host,
     t: NodeRef,
     saved: &Saved,
     origin: Option<NodeRef>,
-    trusted: bool,
+    e: ObjRef,
 ) -> JsResult<()> {
+    let trusted = is_trusted(vm, e);
     enum What {
         Changed,
         Submit(NodeId),
@@ -189,8 +259,7 @@ pub fn activate(
                     What::Label
                 }
             }
-            _ if d.is_html(n, "summary") => d.parent(n).map_or(What::Nothing, What::Summary),
-            _ => What::Nothing,
+            _ => details_of(d, n).map_or(What::Nothing, What::Summary),
         }
     })?;
     match what {
@@ -205,6 +274,14 @@ pub fn activate(
             // HTML §4.10.21.3 "submit" from a submitter: the submit event, then the embedder
             // submits (only the window's document submits).
             if t.doc == h.main() {
+                let image = with_doc(vm, h, t.doc, |d| {
+                    d.is_html(t.id, "input") && d.input_type(t.id) == InputType::Image
+                })?;
+                if image {
+                    let at = place(vm, e).filter(|_| trusted && !ACTIVATING.with(|a| a.get()));
+                    let point = at.map(|at| selected(vm, h, t, at)).transpose()?.flatten();
+                    h.selected_coordinate.set(point.map(|p| (t, p)));
+                }
                 crate::forms::request_submit(vm, h, t.with(form), Some(t), trusted)?;
             }
         }
@@ -224,6 +301,13 @@ pub fn activate(
                 h.console.borrow_mut().push("the sandbox blocked a download".into());
                 return Ok(());
             }
+            if is_browsers(h, trusted) && t.doc == h.main() {
+                return with_doc(vm, h, t.doc, |d| connected(d, t.id)).map(|here| {
+                    if here {
+                        leave(h, UserAct::Link(t.id))
+                    }
+                });
+            }
             if let Some(w) = window {
                 if let Some(u) = crate::html::link_url(vm, h, t)?.0 {
                     let by = Initiation { download, ..Initiation::by_element(t, trusted) };
@@ -238,16 +322,19 @@ pub fn activate(
             // A label whose control is a non-interactive labelable element (meter, output,
             // progress, a form-associated custom element) gets that click back: like other
             // engines, a label's click doesn't run label activation again while it is going on.
-            thread_local!(static ACTIVATING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
             if let Some(c) = control.filter(|_| !ACTIVATING.with(|a| a.get())) {
-                // The user's clicks give it the focus as well, as in other engines.
+                // The user's clicks give it the focus as well and it hears of a trusted click, as in
+                // other engines.
                 if trusted {
                     crate::focus::focusing_steps(vm, h, t.with(c))?;
                 }
                 ACTIVATING.with(|a| a.set(true));
-                let r = crate::events::fire_synthetic_click(vm, h, t.with(c));
+                let r = crate::events::forward_click(vm, h, e, t.with(c));
                 ACTIVATING.with(|a| a.set(false));
-                r?;
+                let select = with_doc(vm, h, t.doc, |d| d.is_html(c, "select") && connected(d, c))?;
+                if r? && select && is_browsers(h, trusted) && t.doc == h.main() {
+                    leave(h, UserAct::Choose(c));
+                }
             }
         }
         What::Summary(details) => {
@@ -264,4 +351,43 @@ pub fn activate(
         crate::command::activate(vm, h, t, origin)?;
     }
     Ok(())
+}
+
+impl crate::Window {
+    /// The user clicks element `n` of the window's document with a key, while `keys` are down. What
+    /// that leaves to the browser is returned.
+    pub fn key_click(&mut self, n: NodeId, keys: Keys) -> Option<UserAct> {
+        self.user_task(|vm, h| {
+            if crate::events::click_is_lost(h, "click", Some(n)) {
+                return Ok(());
+            }
+            crate::events::fire_synthetic_click(vm, h, NodeRef { doc: h.main(), id: n }, true, keys)
+        })
+    }
+
+    /// HTML §4.10.21.2 "implicit submission": the user presses Enter in `control`.
+    pub fn implicit_submission(&mut self, control: NodeId) -> Option<UserAct> {
+        self.user_task(|vm, h| {
+            let doc = h.main();
+            let of = with_doc(vm, h, doc, |d| crate::form_submission::implicit(d, control))?;
+            match of {
+                Some((_, Some(button))) => {
+                    let button = NodeRef { doc, id: button };
+                    crate::events::fire_synthetic_click(vm, h, button, true, Keys::default())
+                }
+                Some((form, None)) => {
+                    crate::forms::request_submit(vm, h, NodeRef { doc, id: form }, None, true)
+                }
+                None => Ok(()),
+            }
+        })
+    }
+
+    fn user_task(&mut self, f: impl FnOnce(&mut Vm, &Host) -> JsResult<()>) -> Option<UserAct> {
+        let h = self.host.clone();
+        self.begin_task();
+        let (r, act) = for_browser(&h, || f(&mut self.vm, &h));
+        self.end_task(r);
+        act
+    }
 }

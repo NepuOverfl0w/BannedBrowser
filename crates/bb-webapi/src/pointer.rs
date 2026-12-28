@@ -12,6 +12,7 @@ use bb_dom::{Document, NodeId, Teller, Told};
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::{JsResult, Value, Vm};
 
+use crate::activation::{for_browser, UserAct};
 use crate::class::C;
 use crate::events::{set_field, trusted_event};
 use crate::frames::{self, family, top_of};
@@ -54,6 +55,17 @@ pub struct Keys {
     pub ctrl: bool,
     pub alt: bool,
     pub meta: bool,
+}
+
+impl Keys {
+    /// In the fields of event `e`.
+    pub(crate) fn tell(self, vm: &mut Vm, e: ObjRef) {
+        let fields =
+            [("shiftKey", self.shift), ("ctrlKey", self.ctrl), ("altKey", self.alt), ("metaKey", self.meta)];
+        for (name, v) in fields {
+            set_field(vm, e, name, Value::Bool(v));
+        }
+    }
 }
 
 /// Where a pointer is, and what changed.
@@ -359,10 +371,7 @@ fn dispatch(vm: &mut Vm, h: &Rc<Host>, n: NodeId, ty: &str, i: &Input, about: Ab
         return Ok(false);
     }
     let t = wrap(vm, h, NodeRef { doc: h.main(), id: n })?;
-    h.driver_click.set(i.drives && ty == "click");
-    let r = crate::events::dispatch(vm, h, e, t);
-    h.driver_click.set(false);
-    r
+    crate::events::dispatch(vm, h, e, t)
 }
 
 fn event(
@@ -403,10 +412,7 @@ fn event(
         let v = if whole && (name.ends_with('X') || name.ends_with('Y')) { v.floor() } else { v };
         set_field(vm, e, name, Value::Number(v));
     }
-    let k = i.keys;
-    for (name, v) in [("shiftKey", k.shift), ("ctrlKey", k.ctrl), ("altKey", k.alt), ("metaKey", k.meta)] {
-        set_field(vm, e, name, Value::Bool(v));
-    }
+    i.keys.tell(vm, e);
     if let Some(n) = about.related {
         let v = wrap(vm, h, NodeRef { doc: h.main(), id: n })?;
         set_field(vm, e, "relatedTarget", v);
@@ -814,9 +820,24 @@ fn count(p: &Pointer, i: &Input) -> u32 {
     p.click.as_ref().filter(near).map_or(1, |c| c.count + 1)
 }
 
-/// The button is let go of. `click` tells whether that can be a click. Returns whether the browser
-/// is to do what one there does: there was one, and the page didn't cancel it.
-fn released(vm: &mut Vm, top: &Rc<Host>, i: &Input, click: bool) -> bool {
+/// What came of letting go of a button.
+#[derive(Default)]
+pub struct Released {
+    /// The browser is to do what a click there does besides its activation behavior: there was one,
+    /// and the page didn't cancel it.
+    pub go: bool,
+    /// What that behavior leaves to the browser, in which window.
+    pub act: Option<(Rc<Host>, UserAct)>,
+}
+
+impl From<bool> for Released {
+    fn from(go: bool) -> Released {
+        Released { go, act: None }
+    }
+}
+
+/// The button is let go of. `click` tells whether that can be a click.
+fn released(vm: &mut Vm, top: &Rc<Host>, i: &Input, click: bool) -> Released {
     note(top, i);
     drag_thumb(top, i);
     let thumb = with(top, i.id, |p| p.thumb.take().filter(|_| i.button == 0)).flatten();
@@ -829,7 +850,7 @@ fn released(vm: &mut Vm, top: &Rc<Host>, i: &Input, click: bool) -> bool {
         }
         (down, p.down.is_empty(), p.quiet, p.capture.clone(), count(p, i))
     }) else {
-        return click;
+        return click.into();
     };
     // (A finger that went on was no tap.)
     let far = |d: &Down| {
@@ -885,11 +906,11 @@ fn released(vm: &mut Vm, top: &Rc<Host>, i: &Input, click: bool) -> bool {
     // is, and not if it is back (HTML §4.10.5.1.15).
     let dragged = thumb.filter(|t| t.crossed && t.is_whole());
     let hit = match (&dragged, hit) {
-        (Some(t), _) if !t.over => return false,
+        (Some(t), _) if !t.over => return false.into(),
         (Some(t), hit) => live(&t.switch).map(|(w, n)| (w, n, hit.map_or(i.at, |(_, _, at)| at))),
         (None, hit) => hit,
     };
-    let Some((w, n, at)) = hit else { return down.is_some() };
+    let Some((w, n, at)) = hit else { return down.is_some().into() };
     let count = with(top, i.id, |p| {
         let same = p.click.as_ref().is_some_and(|c| same(&c.target, &place(&w, n)));
         let count = if same { count } else { 1 };
@@ -898,19 +919,20 @@ fn released(vm: &mut Vm, top: &Rc<Host>, i: &Input, click: bool) -> bool {
         count
     });
     if !connected(&w, n) {
-        return true;
+        return true.into();
     }
     let about = About { at, detail: count.unwrap_or(1), ..about };
+    let ty = if i.button == 0 { "click" } else { "auxclick" };
+    let mut click = || fire(vm, &w, n, ty, i, about);
+    let (go, act) = if i.drives { (click(), None) } else { for_browser(&w, click) };
     if dragged.is_some() {
-        // (The browser's own click would be at the pointer.)
-        fire(vm, &w, n, "click", &Input { drives: true, ..*i }, about);
-        return false;
+        // (The browser would do more to what is at the pointer.)
+        return false.into();
     }
-    let go = fire(vm, &w, n, if i.button == 0 { "click" } else { "auxclick" }, i, about);
     if i.button == 0 && about.detail == 2 && connected(&w, n) {
         fire(vm, &w, n, "dblclick", i, about);
     }
-    go
+    Released { go, act: act.map(|act| (w, act)) }
 }
 
 /// The thumb of a switch (HTML §4.10.5.1.15, `<input type=checkbox switch>`) as a pointer drags it
@@ -1067,9 +1089,8 @@ impl crate::Window {
         pressed(&mut self.vm, &top, i)
     }
 
-    /// `i.button` was let go of; `click` tells whether that can be a click. Returns whether the
-    /// browser is to do what one there does.
-    pub fn pointer_released(&mut self, i: &Input, click: bool) -> bool {
+    /// `i.button` was let go of; `click` tells whether that can be a click.
+    pub fn pointer_released(&mut self, i: &Input, click: bool) -> Released {
         let top = top_of(&self.host);
         released(&mut self.vm, &top, i, click)
     }
@@ -1153,9 +1174,19 @@ pub(crate) fn driver(vm: &mut Vm, h: &Rc<Host>, init: &Value) -> R {
         "down" => What::Down,
         "up" => What::Up,
         "move" => What::Move,
-        // Only the modifier keys have changed (and Tab lets go of what is pressed).
+        // Only the modifier keys have changed (and Tab lets go of what is pressed). Space presses the
+        // element that it will click.
         _ => {
             top_of(h).pointers.borrow_mut().keys = keys;
+            if what == "space" || what == "tab" {
+                let v = dict_get(vm, init, "on")?;
+                let n = crate::host::node_of(vm, &v).filter(|n| n.doc == h.main()).map(|n| n.id);
+                let mut docs = h.docs.borrow_mut();
+                let d = &mut docs[h.main() as usize];
+                if let Some(&first) = d.set_held(n).first() {
+                    d.mark_style_dirty(first);
+                }
+            }
             if what == "tab" {
                 point(&top_of(h), &[], Some(false));
             }

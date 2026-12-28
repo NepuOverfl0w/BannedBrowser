@@ -89,8 +89,8 @@
   * A `click` goes to the element that it names, at its middle, without scrolling it into view and
     whatever covers it. An action whose origin is an element goes to what is there, or to the element
     if that is nothing (outside of the viewport).
-  * `send_keys` and key actions send key events; Space on a button or check box and Enter on a button
-    or link send a click.
+  * `send_keys` and key actions send key events; Space on a button, check box or summary (when it is
+    let go of) and Enter on a button, link or summary send a click.
   * An uncanceled Tab keydown moves focus along the document's sequential focus navigation
     order (Shift+Tab backwards; bb-dom's `Document::sequential_focus_order`, with open
     popovers after their invokers), and an uncanceled primary-button mousedown focuses the

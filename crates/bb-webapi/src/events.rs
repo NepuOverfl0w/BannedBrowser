@@ -1620,13 +1620,9 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
     let f0 = flags(vm, e);
     let bubbles = f0 & BUBBLES != 0;
     let composed = f0 & COMPOSED != 0;
-    // Step 3: a script's click event gets the activation behavior of its target (or the
-    // nearest inclusive ancestor in its path with one); the browser does that itself for
-    // trusted clicks.
-    // (The WPT runner's emulated input is the browser's own: its clicks activate too.)
-    let driver = h.driver_click.replace(false);
+    // Step 5.4: a click gets the activation behavior of its target (or the nearest inclusive
+    // ancestor in its path with one).
     let is_activation = ty == "click"
-        && (f0 & TRUSTED == 0 || driver)
         && matches!(vm.host_data(&Value::Object(e)), Some((c, _)) if class::implements(c, C::MouseEvent));
     let mut activation: Option<NodeRef> = None;
     let has_activation = |vm: &mut Vm, v: &Value| -> JsResult<Option<NodeRef>> {
@@ -1759,7 +1755,7 @@ fn dispatch_inner(vm: &mut Vm, h: &Host, e: ObjRef, target: Value, ty: String) -
                 crate::activation::canceled(vm, h, t, &saved)?;
             } else {
                 let origin = node_of(vm, &target);
-                crate::activation::activate(vm, h, t, &saved, origin, is_trusted(vm, e))?;
+                crate::activation::activate(vm, h, t, &saved, origin, e)?;
             }
         }
         return Ok(f & CANCELED == 0);
@@ -2602,10 +2598,7 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     if click_is_lost(&h, &ty, target_node) {
         return Ok(Value::Bool(false));
     }
-    h.driver_click.set(ty == "click");
-    let r = dispatch(vm, &h, e, target);
-    h.driver_click.set(false);
-    let r = r?;
+    let r = dispatch(vm, &h, e, target)?;
     crate::popover::input_event(vm, &h, &ty, key.as_deref(), target_node, r)?;
     crate::fullscreen::key_event(vm, &h, &ty, key.as_deref())?;
     // The runner is the browser here: an uncanceled Tab moves focus (Shift+Tab backwards).
@@ -2616,14 +2609,45 @@ pub fn test_driver_dispatch(vm: &mut Vm, c: NativeCall) -> R {
     Ok(Value::Bool(r))
 }
 
-/// HTMLElement.click (HTML §6.5.3): a synthetic, untrusted click, of no pointer (Pointer Events
-/// §4.2.12.1).
-pub fn fire_synthetic_click(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<()> {
-    let e = new_event(vm, h, C::PointerEvent, None, "click", INITIALIZED | BUBBLES | CANCELABLE | COMPOSED);
+/// The click `e` of a label is one of its control `n` as well (HTML §4.10.4), of the same pointer.
+/// Returns whether that wasn't canceled.
+pub fn forward_click(vm: &mut Vm, h: &Host, e: ObjRef, n: NodeRef) -> JsResult<bool> {
+    let trust = flags(vm, e) & TRUSTED;
+    let f = INITIALIZED | BUBBLES | CANCELABLE | COMPOSED | trust;
+    let click = new_event(vm, h, C::PointerEvent, None, "click", f);
+    // (A script's click can be a MouseEvent, which has fewer fields.)
+    for (name, _, d) in init_fields(C::PointerEvent) {
+        let v = get_field(vm, e, name).filter(|_| name != "relatedTarget").unwrap_or(match name {
+            "pointerId" => Value::Number(-1.0),
+            _ => d,
+        });
+        set_field(vm, click, name, v);
+    }
+    if let Some(w) = h.window.get() {
+        let view = crate::frames::expose(vm, Value::Object(w));
+        set_field(vm, click, "view", view);
+    }
+    let t = wrap(vm, h, n)?;
+    dispatch(vm, h, click, t)
+}
+
+/// HTML §6.5.2 "fire a synthetic pointer event" `click` at `n`, of no pointer (Pointer Events
+/// §4.2.12.1): `trusted` if it is the user who clicks, in another way than with a pointer.
+pub fn fire_synthetic_click(
+    vm: &mut Vm,
+    h: &Host,
+    n: NodeRef,
+    trusted: bool,
+    keys: crate::pointer::Keys,
+) -> JsResult<()> {
+    let trust = if trusted { TRUSTED } else { 0 };
+    let f = INITIALIZED | BUBBLES | CANCELABLE | COMPOSED | trust;
+    let e = new_event(vm, h, C::PointerEvent, None, "click", f);
     for (name, _, d) in init_fields(C::PointerEvent) {
         set_field(vm, e, name, d);
     }
     set_field(vm, e, "pointerId", Value::Number(-1.0));
+    keys.tell(vm, e);
     if let Some(w) = h.window.get() {
         let view = crate::frames::expose(vm, Value::Object(w));
         set_field(vm, e, "view", view);

@@ -106,8 +106,6 @@ fn a_button_in_a_form_submits_it_by_what_is_in_it() {
            <button id=a style='display:block'><i id=i style='display:block;width:40px;height:20px'></i></button>
          </form><script>var told = '';</script>",
     );
-    p.press(20.0, 10.0, &Mouse::default());
-    p.release(20.0, 10.0, &Mouse::default(), true);
     p.click(20.0, 10.0);
     assert_eq!(eval(&mut p, "told"), "a");
 }

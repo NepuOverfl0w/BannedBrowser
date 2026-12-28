@@ -887,8 +887,10 @@ fn construct_entries(
 ) -> JsResult<ObjRef> {
     let mut list = Vec::new();
     {
+        let selected = h.selected_coordinate.get().filter(|(n, _)| submitter.map(|s| f.with(s)) == Some(*n));
+        let selected = selected.map(|(_, at)| at);
         let (raw, sources) = crate::host::with_doc(vm, h, f.doc, |d| {
-            bb_dom::form_data::entry_list_with_file_sources(d, f.id, submitter, None, encoding)
+            bb_dom::form_data::entry_list_with_file_sources(d, f.id, submitter, selected, encoding)
         })?;
         let mut sources = sources.into_iter().peekable();
         for (index, (name, v)) in raw.into_iter().enumerate() {

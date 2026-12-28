@@ -603,57 +603,6 @@ impl Window {
             .flatten()
     }
 
-    /// Fire the submit event at form `form` of the window's document, with its submitter;
-    /// false if a listener canceled it (HTML §4.10.21.3 "submit" step 6.3).
-    pub fn fire_submit(&mut self, form: bb_dom::NodeId, submitter: Option<bb_dom::NodeId>) -> bool {
-        let h = self.host.clone();
-        self.begin_task();
-        let r = events::fire_submit(
-            &mut self.vm,
-            &h,
-            NodeRef { doc: h.main(), id: form },
-            submitter.map(|id| NodeRef { doc: h.main(), id }),
-        );
-        let proceed = *r.as_ref().unwrap_or(&true);
-        self.end_task(r.map(|_| ()));
-        proceed
-    }
-
-    /// Set (`Some`) or remove an attribute of element `n` of the window's document through
-    /// the DOM's "change an attribute" steps (records, reactions, element steps): for changes
-    /// the browser makes itself, such as a summary click opening its details.
-    pub fn set_attribute(&mut self, n: bb_dom::NodeId, name: &str, value: Option<&str>) {
-        let h = self.host.clone();
-        self.begin_task();
-        let r =
-            crate::mutation::set_or_remove(&mut self.vm, &h, NodeRef { doc: h.main(), id: n }, name, value);
-        self.end_task(r);
-    }
-
-    /// HTML §4.10.21.2 "statically validate the constraints" of form `form` of the window's
-    /// document (a submission is about to happen): its invalid controls, each with whether
-    /// its `invalid` event wasn't canceled.
-    pub fn invalid_controls(&mut self, form: bb_dom::NodeId) -> Vec<(bb_dom::NodeId, bool)> {
-        let h = self.host.clone();
-        self.begin_task();
-        let mut out = Vec::new();
-        let controls =
-            h.docs.borrow().get(h.main() as usize).map(|d| d.form_controls(form)).unwrap_or_default();
-        let mut r = Ok(());
-        for c in controls {
-            match forms::check_element(&mut self.vm, &h, NodeRef { doc: h.main(), id: c }) {
-                Ok((true, _)) => {}
-                Ok((false, shown)) => out.push((c, shown)),
-                Err(e) => {
-                    r = Err(e);
-                    break;
-                }
-            }
-        }
-        self.end_task(r);
-        out
-    }
-
     /// The user follows a link or submits a form of window `source` (`by`: which) that navigates
     /// window `target` to `url`; `post`: with a POST request. The page may handle it itself
     /// (HTML §7.4.2.2 "navigate").
@@ -718,15 +667,6 @@ impl Window {
         let r = crate::focus::update(&mut self.vm, &h, h.main(), old, new);
         self.end_task(r);
         // Listeners may have moved it again; the embedder hears about that as a request.
-    }
-
-    /// Reset form `form` of the window's document (a reset button the user clicked, after
-    /// its reset event): with its form-associated custom elements' callbacks.
-    pub fn reset_form(&mut self, form: bb_dom::NodeId) {
-        let h = self.host.clone();
-        self.begin_task();
-        let r = crate::forms::reset(&mut self.vm, &h, NodeRef { doc: h.main(), id: form });
-        self.end_task(r);
     }
 
     /// A captured script form request for the embedder's top-level navigable.

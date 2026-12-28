@@ -488,7 +488,8 @@ pub fn submit_form(vm: &mut Vm, h: &Host, form: NodeRef, submitter: Option<NodeR
         let result = submitter.and_then(|s| {
             if d.is_html(s.id, "input") && d.input_type(s.id) == bb_dom::InputType::Image {
                 // The selected coordinate (none without a pointer).
-                return Some("0,0".to_string());
+                let at = h.selected_coordinate.get().filter(|(n, _)| *n == s).map_or((0, 0), |(_, at)| at);
+                return Some(format!("{},{}", at.0, at.1));
             }
             d.attr(s.id, "value").map(str::to_string)
         });

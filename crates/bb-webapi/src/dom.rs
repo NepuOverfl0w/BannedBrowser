@@ -956,7 +956,7 @@ fn query(vm: &mut Vm, h: &Host, n: NodeRef, sel: &str, first: bool) -> JsResult<
         for x in d.descendants(n.id) {
             if x != n.id
                 && d.node(x).is_element()
-                && bb_css::selectors::matches_any(&list, bb_style::DomElement::new(d, x))
+                && bb_css::selectors::matches_any(&list, bb_style::DomElement::scoped(d, x, n.id))
             {
                 out.push(n.with(x));
                 if first {
@@ -968,13 +968,15 @@ fn query(vm: &mut Vm, h: &Host, n: NodeRef, sel: &str, first: bool) -> JsResult<
     })
 }
 
-/// Element.matches / closest.
-fn matches_selector(vm: &mut Vm, h: &Host, n: NodeRef, sel: &str) -> JsResult<bool> {
+/// Element.matches / closest: whether `n` matches, where `:scope` is `root`.
+fn matches_selector(vm: &mut Vm, h: &Host, n: NodeRef, sel: &str, root: NodeRef) -> JsResult<bool> {
     let cvs = bb_css::parser::parse_component_values(sel);
     let Some(list) = bb_css::selectors::parse_selector_list(&cvs) else {
         return throw(vm, "SyntaxError", &format!("'{sel}' is not a valid selector"));
     };
-    with_doc(vm, h, n.doc, |d| bb_css::selectors::matches_any(&list, bb_style::DomElement::new(d, n.id)))
+    with_doc(vm, h, n.doc, |d| {
+        bb_css::selectors::matches_any(&list, bb_style::DomElement::scoped(d, n.id, root.id))
+    })
 }
 
 /// ChildNode (DOM §4.2.8) on Element, CharacterData and DocumentType.
@@ -2232,7 +2234,7 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
         let sel = rstr(vm, &c.arg(0))?;
         let (h, n) = el_this(vm, &c)?;
         // Validate once.
-        matches_selector(vm, &h, n, &sel)?;
+        matches_selector(vm, &h, n, &sel, n)?;
         let chain = with_doc(vm, &h, n.doc, |d| {
             std::iter::once(n.id)
                 .chain(d.ancestors(n.id))
@@ -2240,7 +2242,7 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
                 .collect::<Vec<_>>()
         })?;
         for x in chain {
-            if matches_selector(vm, &h, n.with(x), &sel)? {
+            if matches_selector(vm, &h, n.with(x), &sel, n)? {
                 return wrap(vm, &h, n.with(x));
             }
         }
@@ -2253,7 +2255,7 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
             }
             let sel = rstr(vm, &c.arg(0))?;
             let (h, n) = el_this(vm, &c)?;
-            Ok(Value::Bool(matches_selector(vm, &h, n, &sel)?))
+            Ok(Value::Bool(matches_selector(vm, &h, n, &sel, n)?))
         });
     }
     op(vm, proto, "insertAdjacentElement", 2, |vm, c| {

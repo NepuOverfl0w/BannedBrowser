@@ -1118,7 +1118,7 @@ pub(crate) fn submit_form(
 
 /// Drop window `h`'s planned submissions of the forms that `which` chooses. The documents they
 /// would have replaced may go on to their load events.
-fn drop_submissions(h: &Host, which: impl Fn(NodeRef) -> bool) {
+pub(crate) fn drop_submissions(h: &Host, which: impl Fn(NodeRef) -> bool) {
     let mut targets = Vec::new();
     h.tasks.borrow_mut().retain(|task| match task {
         Task::Submit(form, nav, ..) if which(*form) => {

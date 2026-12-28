@@ -93,7 +93,7 @@ proptest! {
                     }
                 }
                 Act::Key(k, shift, word) => {
-                    let out = p.key(KEYS[k as usize], KeyMods { shift, word, primary: word && shift });
+                    let out = p.key(KEYS[k as usize], KeyMods { shift, word, primary: word && shift, repeat: false });
                     if out.popup.is_some() {
                         popup = out.popup;
                     }
