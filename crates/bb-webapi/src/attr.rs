@@ -15,6 +15,7 @@ use crate::collections::CollKind;
 use crate::exception::throw;
 use crate::host::*;
 use crate::idl::{attr, op};
+use crate::trusted_types::Input;
 
 fn key(n: NodeRef, ns: Namespace, local: &str) -> (u64, String, String) {
     (n.pack(), ns.url().to_string(), local.to_string())
@@ -64,8 +65,15 @@ pub fn value(vm: &mut Vm, a: &AttrRec) -> JsResult<String> {
 pub fn set_value(vm: &mut Vm, this: &Value, v: &str) -> JsResult<()> {
     let id = attr_id(vm, this)?;
     let h = host(vm)?;
-    let rec = h.attrs.borrow().get(id as usize).cloned();
-    let Some(a) = rec else { return Ok(()) };
+    // DOM §4.9 "set an existing attribute value".
+    let rec = || h.attrs.borrow().get(id as usize).cloned();
+    let Some(a) = rec() else { return Ok(()) };
+    let v = &match a.owner {
+        Some(o) => crate::trusted_types::compliant_attribute(vm, &h, o, a.ns, &a.local, &Input::string(v))?,
+        None => v.to_string(),
+    };
+    // (A Trusted Types policy's function may have moved it to another element.)
+    let Some(a) = rec() else { return Ok(()) };
     match a.owner {
         Some(o) => crate::mutation::set_attr(vm, &h, o, a.ns, a.prefix.clone(), &a.local, v)?,
         None => {
@@ -316,7 +324,11 @@ pub fn setup_element_attr_nodes(vm: &mut Vm, proto: ObjRef) {
 /// DOM §4.9 "set an attribute": returns the Attr it replaced (or null).
 fn set_attribute_node(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, v: &Value) -> JsResult<Value> {
     let id = attr_id(vm, v)?;
-    let Some(a) = h.attrs.borrow().get(id as usize).cloned() else { return Ok(Value::Null) };
+    let rec = || h.attrs.borrow().get(id as usize).cloned();
+    let Some(a) = rec() else { return Ok(Value::Null) };
+    let text = value(vm, &a)?;
+    let text = crate::trusted_types::compliant_attribute(vm, h, n, a.ns, &a.local, &Input::string(&text))?;
+    let Some(a) = rec() else { return Ok(Value::Null) };
     if let Some(o) = a.owner {
         if o != n {
             return throw(vm, "InUseAttributeError", "the attribute belongs to another element");
@@ -334,7 +346,7 @@ fn set_attribute_node(vm: &mut Vm, h: &Rc<Host>, n: NodeRef, v: &Value) -> JsRes
         detach_attr(h, n, o);
     }
     // "replace an attribute" or "append an attribute".
-    crate::mutation::set_attr(vm, h, n, a.ns, a.prefix.clone(), &a.local, &a.value)?;
+    crate::mutation::set_attr(vm, h, n, a.ns, a.prefix.clone(), &a.local, &text)?;
     if let Some(r) = h.attrs.borrow_mut().get_mut(id as usize) {
         r.owner = Some(n);
         r.doc = n.doc;

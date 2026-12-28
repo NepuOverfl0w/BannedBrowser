@@ -46,6 +46,7 @@ use bb_url::Url;
 use crate::class::C;
 use crate::host::{dict_get, host, js, rstr, this_of, Embedder, Host};
 use crate::idl::{attr, attr_with, callee_slots, op};
+use crate::trusted_types::{compliant, Input, Type};
 use crate::worker::{Waker, WorkerNet};
 
 type R = JsResult<Value>;
@@ -880,7 +881,7 @@ fn register(vm: &mut Vm, c: NativeCall) -> R {
         return rejected(vm, "InvalidStateError", "the document isn't active");
     }
     let base = crate::host::base_url(&h, h.main());
-    let href = rstr(vm, &c.arg(0))?;
+    let script = Input::from_url(vm, &c.arg(0))?;
     let opts = c.arg(1);
     let scope = match dict_get(vm, &opts, "scope")? {
         Value::Undefined => None,
@@ -901,6 +902,7 @@ fn register(vm: &mut Vm, c: NativeCall) -> R {
             other => return vm.type_error(&format!("'{other}' is not a ServiceWorkerUpdateViaCache")),
         },
     };
+    let href = compliant(vm, &h, Type::ScriptUrl, &script, "ServiceWorkerContainer register")?;
     // Start Register.
     let Ok(mut script) = Url::parse_with_base(&href, Some(&base)) else {
         return rejected(vm, "TypeError", &format!("'{href}' is not a valid URL"));
@@ -1198,7 +1200,10 @@ fn check_ready(vm: &mut Vm, h: &Host) {
 }
 
 pub fn setup_container(vm: &mut Vm, proto: ObjRef) {
-    op(vm, proto, "register", 1, register);
+    op(vm, proto, "register", 1, |vm, c| match register(vm, c) {
+        Err(e) => crate::net::settled(vm, |_| Err(e)),
+        promise => promise,
+    });
     op(vm, proto, "getRegistration", 0, get_registration);
     op(vm, proto, "getRegistrations", 0, get_registrations);
     op(vm, proto, "startMessages", 0, |vm, c| {

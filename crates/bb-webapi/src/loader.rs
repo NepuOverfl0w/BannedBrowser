@@ -18,6 +18,7 @@ use bb_js::{JsResult, Value, Vm};
 
 use crate::class::C;
 use crate::host::*;
+use crate::trusted_types::{compliant_in, Input, Type};
 
 /// HTML §13.2.6.4.4: the script elements the parser created (nodes `from` on of document
 /// `doc`) have "force async" false.
@@ -837,6 +838,22 @@ const JS_TYPES: &[&str] = &[
     "text/x-javascript",
 ];
 
+/// The child text content of `s`.
+fn child_text(d: &Document, s: NodeId) -> String {
+    d.children(s).filter_map(|x| d.node(x).as_text()).collect()
+}
+
+/// The parser closed script `s`: what it says may run (Trusted Types §4.1.2.2), unless a script
+/// changed it meanwhile.
+pub(crate) fn trust_parsed(vm: &mut Vm, h: &Host, s: NodeRef) {
+    if h.internals.borrow().script_texts.contains_key(&s.pack()) {
+        return;
+    }
+    if let Ok(text) = with_doc(vm, h, s.doc, |d| child_text(d, s.id)) {
+        crate::trusted_types::trust_script(h, s, &text);
+    }
+}
+
 /// HTML §4.12.1.1 "prepare the script element".
 pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) {
     // "If scripting is disabled for el, then return."
@@ -846,6 +863,13 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
     if h.started_scripts.borrow().contains(&s.pack()) {
         return;
     }
+    if parser_inserted {
+        trust_parsed(vm, h, s);
+    }
+    // (Only a connected one is prepared, so nothing is asked about others.)
+    let text = with_doc(vm, h, s.doc, |d| d.is_connected(s.id).then(|| child_text(d, s.id)));
+    let Ok(Some(text)) = text else { return };
+    let Some(text) = crate::trusted_types::script_text(vm, h, s, text) else { return };
     let info = with_doc(vm, h, s.doc, |d| {
         let connected = d.is_connected(s.id);
         (
@@ -855,12 +879,9 @@ pub fn prepare_script(vm: &mut Vm, h: &Host, s: NodeRef, parser_inserted: bool) 
             d.attr(s.id, "async").is_some(),
             d.attr(s.id, "nomodule").is_some(),
             connected,
-            d.descendants(s.id)
-                .filter_map(|x| d.node(x).as_text().filter(|_| d.parent(x) == Some(s.id)))
-                .collect::<String>(),
         )
     });
-    let Ok((ty, src, defer, is_async, nomodule, connected, text)) = info else { return };
+    let Ok((ty, src, defer, is_async, nomodule, connected)) = info else { return };
     // §4.12.1.1: a script with "force async" set is async like one with the attribute.
     let is_async = is_async || !h.unforced_scripts.borrow().contains(&s.pack());
     if !connected || s.doc != h.main() {
@@ -1392,14 +1413,19 @@ fn fire_at(vm: &mut Vm, h: &Host, n: NodeRef, ty: &str) {
 
 /// document.write / writeln (HTML §8.4.3).
 pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Value> {
-    let mut text = String::new();
+    let mut parts = Vec::with_capacity(c.args.len());
     for a in &c.args {
-        text.push_str(&rstr(vm, a)?);
+        parts.push(Input::from(vm, a)?);
     }
+    let (h, n) = this_node(vm, &c.this, C::Document)?;
+    let sink = if newline { "Document writeln" } else { "Document write" };
+    let mut text = compliant_in(vm, &h, n.doc, Type::Html, &Input::joined(&parts), sink)?;
     if newline {
         text.push('\n');
     }
-    let (h, n) = this_node(vm, &c.this, C::Document)?;
+    if !crate::dom::is_html_doc(&h, n.doc) {
+        return crate::exception::throw(vm, "InvalidStateError", "document.write needs an HTML document");
+    }
     // Step 3: not while the parser is constructing a custom element.
     if n.doc == h.main() && h.throw_on_dynamic_markup.get() > 0 {
         return crate::exception::throw(
@@ -1412,9 +1438,6 @@ pub fn document_write(vm: &mut Vm, c: &NativeCall, newline: bool) -> JsResult<Va
         // Documents without a browsing context have no parser to write to (not done yet).
         log::debug!("document.write to a document that isn't a window's ignored");
         return Ok(Value::Undefined);
-    }
-    if h.doc_types.borrow().get(h.main() as usize).map(String::as_str) != Some("text/html") {
-        return crate::exception::throw(vm, "InvalidStateError", "document.write needs an HTML document");
     }
     // Step 5: no insertion point means a new document (unless an external script is running).
     // The document's own parser has one only while it runs a script (HTML §13.2.6.4.8).

@@ -12,6 +12,7 @@ use crate::class::C;
 use crate::exception::throw;
 use crate::host::*;
 use crate::idl::{attr, constant, op};
+use crate::trusted_types::{compliant, Input, Type};
 
 type R = JsResult<Value>;
 
@@ -558,6 +559,7 @@ pub fn setup_global_scope(vm: &mut Vm, g: ObjRef, on: ObjRef) {
     if let Ok(h) = host(vm) {
         crate::perf::install(vm, &h, on);
         crate::blob::install_crypto(vm, &h, on);
+        crate::trusted_types::install(vm, &h, on);
     }
 }
 
@@ -677,17 +679,25 @@ fn viewport(vm: &mut Vm, i: usize) -> R {
 /// setTimeout / setInterval (HTML §8.6 "timer initialization steps").
 fn set_timer(vm: &mut Vm, c: &NativeCall, repeat: bool) -> R {
     let handler = c.arg(0);
-    let handler = if vm.is_callable(&handler) { handler } else { js(&rstr(vm, &handler)?) };
-    // HTML §8.6 step 9.6.1 "EnsureCSPDoesNotBlockStringCompilation", as in browsers when the
-    // timer is set.
-    if let Value::String(source) = &handler {
-        if crate::violation::blocks_eval(vm, &bb_js::vm::to_rust(source)) {
-            return Ok(Value::Number(0.0));
-        }
-    }
+    // WebIDL converts all arguments first.
+    let code = if vm.is_callable(&handler) { None } else { Some(Input::from(vm, &handler)?) };
     let timeout = vm.to_int32(&c.arg(1))?.max(0) as f64;
     let args = c.args.iter().skip(2).cloned().collect();
     let h = host(vm)?;
+    // HTML §8.6 step 9.6.1: Trusted Types and "EnsureCSPDoesNotBlockStringCompilation", as in
+    // browsers when the timer is set.
+    let handler = match code {
+        None => handler,
+        Some(code) => {
+            let global = if h.workers.borrow().inside { "WorkerGlobalScope" } else { "Window" };
+            let sink = format!("{global} {}", if repeat { "setInterval" } else { "setTimeout" });
+            let source = compliant(vm, &h, Type::Script, &code, &sink)?;
+            if crate::violation::blocks_eval(vm, &source) {
+                return Ok(Value::Number(0.0));
+            }
+            js(&source)
+        }
+    };
     // HTML §8.6 steps 5 and 10: a timer set from a timer task is one level deeper, and
     // beyond level 5 waits at least 4 ms.
     let nesting = h.timer_nesting.get().unwrap_or(0);

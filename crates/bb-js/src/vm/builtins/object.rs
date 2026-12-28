@@ -4,7 +4,7 @@ use super::super::heap::*;
 use super::super::object::PropDesc;
 use super::super::realm::{self, accessor, method, method_sym, value};
 use super::super::value::{js_str, to_rust, PropKey, Value};
-use super::super::{ErrorKind, JsResult, Vm};
+use super::super::{Compiling, ErrorKind, JsResult, Vm};
 use super::object_arg;
 use std::rc::Rc;
 
@@ -502,14 +502,23 @@ fn function_ctor(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     };
     let prefix = ["function", "function*", "async function", "async function*"][kind as usize];
     let n = c.args.len();
-    let mut params = Vec::new();
-    for a in c.args.iter().take(n.saturating_sub(1)) {
-        params.push(to_rust(&vm.to_string(a)?));
+    let mut strings = Vec::with_capacity(n);
+    for a in &c.args {
+        // (What the host has code for isn't stringified: "dynamic code brand checks".)
+        strings.push(match vm.host_code_for_eval.and_then(|f| f(vm, a)) {
+            Some(s) => s,
+            None => vm.to_string(a)?,
+        });
     }
-    let body = if n > 0 { to_rust(&vm.to_string(&c.args[n - 1])?) } else { String::new() };
+    let params: Vec<String> = strings.iter().take(n.saturating_sub(1)).map(|s| to_rust(s)).collect();
+    let body = strings.last().map_or_else(String::new, |s| to_rust(s));
     let p = params.join(",");
     let source = format!("{prefix} anonymous({p}\n) {{\n{body}\n}}");
-    vm.may_compile(&super::super::value::js_str(&source))?;
+    vm.may_compile(&Compiling {
+        source: &super::super::value::js_str(&source),
+        function: true,
+        args: &c.args.iter().zip(&strings).collect::<Vec<_>>(),
+    })?;
     // Parameters and body must each parse on their own (no `){` injection).
     let check_params = format!("({prefix} ({p}\n) {{}})");
     let check_body = format!("({prefix} () {{\n{body}\n}})");

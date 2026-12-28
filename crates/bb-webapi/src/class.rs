@@ -284,6 +284,12 @@ interfaces! {
     Selection: None;
     DOMParser: None;
     Sanitizer: None;
+    TrustedHTML: None;
+    TrustedScript: None;
+    TrustedScriptURL: None;
+    TrustedHTMLParserOptions: None;
+    TrustedTypePolicy: None;
+    TrustedTypePolicyFactory: None;
     XMLSerializer: None;
     Blob: None;
     File: Blob;
@@ -694,6 +700,11 @@ fn exposed_in_worker(c: C, scope: Scope) -> bool {
             | C::FileReaderSync
             | C::FormData
             | C::Crypto
+            | C::TrustedHTML
+            | C::TrustedScript
+            | C::TrustedScriptURL
+            | C::TrustedTypePolicy
+            | C::TrustedTypePolicyFactory
             | C::Worker
             | C::WorkerGlobalScope
             | C::DedicatedWorkerGlobalScope
@@ -1080,6 +1091,11 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         C::Selection => crate::selection::setup_selection(vm, proto),
         C::DOMParser => crate::xml::setup_dom_parser(vm, proto),
         C::Sanitizer => crate::sanitizer::setup_sanitizer(vm, proto),
+        C::TrustedHTML | C::TrustedScript | C::TrustedScriptURL => {
+            crate::trusted_types::setup_string(vm, proto, c)
+        }
+        C::TrustedTypePolicy => crate::trusted_types::setup_policy(vm, proto, worker),
+        C::TrustedTypePolicyFactory => crate::trusted_types::setup_factory(vm, proto),
         C::Blob => crate::blob::setup_blob(vm, proto),
         C::File => crate::blob::setup_file(vm, proto),
         C::FileList => crate::file_list::setup(vm, proto),

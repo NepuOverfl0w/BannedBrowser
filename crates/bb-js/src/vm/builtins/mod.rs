@@ -95,10 +95,11 @@ fn install_global(vm: &mut Vm) {
     constant(vm, g, "undefined", Value::Undefined);
     value(vm, g, "globalThis", Value::Object(g));
     let e = method(vm, g, "eval", 1, |vm, c| {
-        if let Value::String(s) = c.arg(0) {
-            vm.may_compile(&s)?;
+        let arg = c.arg(0);
+        match vm.code_for_eval(&arg)? {
+            Some(source) => vm.indirect_eval(Value::String(source)),
+            None => Ok(arg),
         }
-        vm.indirect_eval(c.arg(0))
     });
     vm.realm.eval = e;
     method(vm, g, "isNaN", 1, |vm, c| Ok(Value::Bool(vm.to_number(&c.arg(0))?.is_nan())));

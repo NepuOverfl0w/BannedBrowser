@@ -16,6 +16,7 @@ use crate::exception::throw;
 use crate::host::*;
 use crate::idl::{attr, constant, op};
 use crate::tree;
+use crate::trusted_types::{Input, Type};
 
 type R = JsResult<Value>;
 
@@ -1226,8 +1227,16 @@ fn setup_document_misc(vm: &mut Vm, proto: ObjRef) {
     // execCommand and the queries answer as for an unsupported command.
     op(vm, proto, "execCommand", 1, |vm, c| {
         crate::idl::require(vm, &c, 1)?;
-        this_node(vm, &c.this, C::Document)?;
-        rstr(vm, &c.arg(0))?;
+        let command = rstr(vm, &c.arg(0))?;
+        let value = match c.arg(2) {
+            Value::Undefined => Input::string(""),
+            v => Input::from(vm, &v)?,
+        };
+        let (h, n) = this_node(vm, &c.this, C::Document)?;
+        if command.eq_ignore_ascii_case("insertHTML") {
+            let sink = "Document execCommand";
+            crate::trusted_types::compliant_in(vm, &h, n.doc, Type::Html, &value, sink)?;
+        }
         Ok(Value::Bool(false))
     });
     for name in ["queryCommandEnabled", "queryCommandIndeterm", "queryCommandState", "queryCommandSupported"]
@@ -2137,18 +2146,21 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     });
     op(vm, proto, "setAttribute", 2, |vm, c| {
         let q = rstr(vm, &c.arg(0))?;
-        let v = rstr(vm, &c.arg(1))?;
+        let v = Input::from(vm, &c.arg(1))?;
         let (h, n) = el_this(vm, &c)?;
         if !valid_attribute_local_name(&q) {
             return throw(vm, "InvalidCharacterError", &format!("'{q}' is not a valid attribute name"));
         }
-        let target = with_doc(vm, &h, n.doc, |d| match attr_index_by_name(&h, n, d, &q) {
+        let find = |d: &Document| match attr_index_by_name(&h, n, d, &q) {
             Some(i) => {
                 d.element(n.id).map(|e| (e.attrs[i].ns, e.attrs[i].prefix.clone(), e.attrs[i].name.clone()))
             }
             None => Some((Namespace::None, None, lookup_name(&h, n, d, &q))),
-        })?;
-        if let Some((ns, prefix, local)) = target {
+        };
+        let Some((ns, _, local)) = with_doc(vm, &h, n.doc, find)? else { return Ok(Value::Undefined) };
+        let v = crate::trusted_types::compliant_attribute(vm, &h, n, ns, &local, &v)?;
+        // (A Trusted Types policy's function may have changed the attributes.)
+        if let Some((ns, prefix, local)) = with_doc(vm, &h, n.doc, find)? {
             crate::mutation::set_attr(vm, &h, n, ns, prefix, &local, &v)?;
         }
         Ok(Value::Undefined)
@@ -2156,9 +2168,10 @@ pub fn setup_element(vm: &mut Vm, proto: ObjRef) {
     op(vm, proto, "setAttributeNS", 3, |vm, c| {
         let ns = rstr_opt(vm, &c.arg(0), false)?;
         let q = rstr(vm, &c.arg(1))?;
-        let v = rstr(vm, &c.arg(2))?;
+        let v = Input::from(vm, &c.arg(2))?;
         let (h, n) = el_this(vm, &c)?;
         let (ns, prefix, local) = validate_and_extract(vm, ns, &q, false)?;
+        let v = crate::trusted_types::compliant_attribute(vm, &h, n, ns, &local, &v)?;
         crate::mutation::set_attr(vm, &h, n, ns, prefix, &local, &v)?;
         Ok(Value::Undefined)
     });

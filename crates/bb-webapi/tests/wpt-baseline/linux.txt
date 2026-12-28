@@ -873,13 +873,6 @@ content-security-policy/reporting-api/reporting-api-sends-reports-on-violation-f
 content-security-policy/reporting-api/reporting-api-sends-reports-on-violation-for-worklet-import.https.sub.html	A blocked static import in an AudioWorklet is reported on the creator document.
 content-security-policy/reporting-api/reporting-api-sends-reports-on-violation-for-worklet-import.https.sub.html	Violation report status OK.
 content-security-policy/reporting-api/reporting-api-works-on-frame-ancestors.https.sub.html	Violation report status OK.
-content-security-policy/reporting/report-clips-sample.https.html	Async Function constructor is also clipped.
-content-security-policy/reporting/report-clips-sample.https.html	AsyncGenerator Function constructor is also clipped.
-content-security-policy/reporting/report-clips-sample.https.html	Function constructor - the other kind of eval - is clipped.
-content-security-policy/reporting/report-clips-sample.https.html	Generator Function constructor is also clipped.
-content-security-policy/reporting/report-clips-sample.https.html	Trusted Types violation sample is clipped to 40 characters excluded the sink name.
-content-security-policy/reporting/report-clips-sample.https.html	Unsafe eval violation sample is clipped to 40 characters.
-content-security-policy/reporting/report-clips-sample.https.html	Unsafe indirect eval violation sample is clipped to 40 characters.
 content-security-policy/reporting/report-cross-origin-no-cookies.sub.html	*
 content-security-policy/reporting/report-frame-ancestors-no-parent-cookies.sub.html	Test report cookies.
 content-security-policy/reporting/report-only-in-meta.sub.html	*
@@ -891,19 +884,6 @@ content-security-policy/sandbox/autoplay-disabled-by-csp.html	csp-derived sandbo
 content-security-policy/script-src/audioworklet-eval-blocked.https.html	eval() in an AudioWorklet should be blocked by CSP
 content-security-policy/script-src/audioworklet-trusted-types-eval-blocked.https.html	eval() in an AudioWorklet should be blocked by CSP
 content-security-policy/script-src/nonce-enforce-blocked.html	Unnonced scripts generate reports.
-content-security-policy/script-src/script-src-trusted_types_eval_DedicatedWorker.html	*
-content-security-policy/script-src/script-src-trusted_types_eval_multiple_policies_allowed.window.js	*
-content-security-policy/script-src/script-src-trusted_types_eval_multiple_policies_blocked.window.js	*
-content-security-policy/script-src/script-src-trusted_types_eval_multiple_policies_report_only.window.js	*
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies.window.js	*
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies_without_default_policy.window.js	*
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies_without_default_policy.window.js	Direct `eval` is allowed but reported by both checks.
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies_without_default_policy.window.js	Indirect `eval` is allowed but reported by both checks.
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies_without_default_policy.window.js	`new Function` is allowed but reported by both checks.
-content-security-policy/script-src/script-src-trusted_types_eval_report_only_policies_without_default_policy.window.js	`setTimeout` is allowed but reported by both checks.
-content-security-policy/script-src/script-src-trusted_types_eval_with_report_only_require_trusted_types_eval.html	*
-content-security-policy/script-src/script-src-trusted_types_eval_with_require_trusted_types_eval.html	*
-content-security-policy/script-src/script-src-trusted_types_eval_without_default_policy.window.js	*
 content-security-policy/script-src/tentative/script-url-allowed-by-hash.https.html	A parseable url-hash should ignore hostname allowlists - header
 content-security-policy/script-src/tentative/script-url-allowed-by-hash.https.html	A parseable url-hash should ignore hostname allowlists - metatag
 content-security-policy/script-src/tentative/script-url-allowed-by-hash.https.html	default-src should allow script by its url hash - header
@@ -961,7 +941,23 @@ content-security-policy/securitypolicyviolation/securitypolicyviolation-block-im
 content-security-policy/securitypolicyviolation/securitypolicyviolation-block-image.sub.html	Non-redirected same-origin URLs are not stripped.
 content-security-policy/securitypolicyviolation/source-file-blob-scheme.html	Violations from data:-URL scripts have a sourceFile of 'blob'
 content-security-policy/securitypolicyviolation/source-file-data-scheme.html	Violations from data:-URL scripts have a sourceFile of 'data'
-content-security-policy/securitypolicyviolation/source-file.html	*
+content-security-policy/securitypolicyviolation/source-file.html	Basic HTTP URL
+content-security-policy/securitypolicyviolation/source-file.html	Basic HTTPS URL
+content-security-policy/securitypolicyviolation/source-file.html	Basic WS URL
+content-security-policy/securitypolicyviolation/source-file.html	Basic WSS URL
+content-security-policy/securitypolicyviolation/source-file.html	Custom protocol
+content-security-policy/securitypolicyviolation/source-file.html	Fragment
+content-security-policy/securitypolicyviolation/source-file.html	Invalid URL
+content-security-policy/securitypolicyviolation/source-file.html	Port
+content-security-policy/securitypolicyviolation/source-file.html	Query
+content-security-policy/securitypolicyviolation/source-file.html	User
+content-security-policy/securitypolicyviolation/source-file.html	User:password
+content-security-policy/securitypolicyviolation/source-file.html	about:blank
+content-security-policy/securitypolicyviolation/source-file.html	about:custom
+content-security-policy/securitypolicyviolation/source-file.html	blob:
+content-security-policy/securitypolicyviolation/source-file.html	data:
+content-security-policy/securitypolicyviolation/source-file.html	file:
+content-security-policy/securitypolicyviolation/source-file.html	javascript:
 content-security-policy/securitypolicyviolation/targeting-for-inline-handler-connected-after-set.html	targeting-for-inline-handler-connected-after-set
 content-security-policy/securitypolicyviolation/targeting-for-inline-handler-in-markup-disconnected-after-set.html	targeting-for-inline-handler-in-markup-disconnected-after-set
 content-security-policy/securitypolicyviolation/targeting-for-inline-handler-in-shadow-dom.html	targeting-for-inline-handler-in-shadow-dom
@@ -5085,36 +5081,7 @@ dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html	NodeFilter is cross-
 dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html	NodeFilter is cross-realm plain object without 'acceptNode' property
 domparsing/XMLSerializer-serializeToString.html	Check if a prefix bound to an empty namespace URI ("no namespace") serialize
 domparsing/XMLSerializer-serializeToString.html	Check if no special handling for XLink namespace unlike HTML serializer.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	CharacterData.streamAfterHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	CharacterData.streamBeforeHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	CharacterData.streamReplaceWithHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	ShadowRoot.streamAppendHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	ShadowRoot.streamHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	ShadowRoot.streamPrependHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAfterHTMLUnsafe on a DocumentFragment child with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAfterHTMLUnsafe on a detached node with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAfterHTMLUnsafe on head (parent is the html element) with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAfterHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAppendHTMLUnsafe on a <script> with no default policy throws TypeError before NotSupportedError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAppendHTMLUnsafe on the html element with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamAppendHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamBeforeHTMLUnsafe on a DocumentFragment child with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamBeforeHTMLUnsafe on a detached node with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamBeforeHTMLUnsafe on head (parent is the html element) with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamBeforeHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamHTMLUnsafe on a <script> with no default policy throws TypeError before NotSupportedError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamPrependHTMLUnsafe on a <script> with no default policy throws TypeError before NotSupportedError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamPrependHTMLUnsafe on the html element with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamPrependHTMLUnsafe with trusted types and no default policy throws.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe on a DocumentFragment child with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe on a detached node with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe on head (parent is the html element) with no default policy throws TypeError before HierarchyRequestError.
-domparsing/all-stream-methods-with-trusted-types-no-policy.html	streamReplaceWithHTMLUnsafe with trusted types and no default policy throws.
 domparsing/insert_adjacent_html.html	Inserting kids of the <html> element should not do weird things with implied <body>/<head> tags
-domparsing/positional-methods-with-parser-options.html	*
-domparsing/positional-methods-with-trusted-types-no-createParserOptions.html	*
-domparsing/positional-methods-with-trusted-types.html	*
 domparsing/stream-fragment-context.html	streamAppendHTML: unclosed <style> is popped on close()
 domparsing/stream-fragment-context.html	streamAppendHTMLUnsafe: unclosed <style> is popped on close()
 domparsing/stream-fragment-context.html	streamHTML: unclosed <style> is popped on close()
@@ -5193,68 +5160,6 @@ domparsing/stream-html-sanitizer.html	element.streamHTMLUnsafe: replaceWithChild
 domparsing/stream-html-sanitizer.html	element.streamPrependHTMLUnsafe: replaceWithChildrenElements preserves ownerDocument and does not attach inner declarative shadow root
 domparsing/stream-html-sanitizer.html	element.streamReplaceWithHTMLUnsafe: replaceWithChildrenElements preserves ownerDocument and does not attach inner declarative shadow root
 domparsing/stream-html-with-declarative-shadow-root.html	streamHTMLUnsafe does not enable declarative shadow roots for subsequent innerHTML or document.write()
-domparsing/stream-html-with-trusted-types-adopt.tentative.html	*
-domparsing/stream-html-with-trusted-types-createParserOptions-order.html	*
-domparsing/stream-html-with-trusted-types-error-in-policy.html	*
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamAfterHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamAppendHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamBeforeHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamPrependHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-from-non-tt.tentative.html	streamReplaceWithHTMLUnsafe called from non-TT document on an element adopted into a TT document throws TypeError.
-domparsing/stream-html-with-trusted-types-no-createParserOptions.html	*
-domparsing/stream-html-with-trusted-types-pass-trusted.html	*
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamAfterHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamAfterHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamAfterHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamAppendHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamAppendHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Element streamAppendHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamBeforeHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamBeforeHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamBeforeHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Element streamHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamPrependHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamPrependHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Element streamPrependHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamReplaceWithHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Element.streamReplaceWithHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamReplaceWithHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamAppendHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamAppendHTMLUnsafe in report-only mode returns a WritableStream and reports sink "ShadowRoot streamAppendHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamHTMLUnsafe in report-only mode returns a WritableStream and reports sink "ShadowRoot streamHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamPrependHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	ShadowRoot.streamPrependHTMLUnsafe in report-only mode returns a WritableStream and reports sink "ShadowRoot streamPrependHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamAfterHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamAfterHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamAfterHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamBeforeHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamBeforeHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamBeforeHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamReplaceWithHTML in report-only mode does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-report-only.html	Text.streamReplaceWithHTMLUnsafe in report-only mode returns a WritableStream and reports sink "Node streamReplaceWithHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamAfterHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamAfterHTMLUnsafe reports a Trusted Types violation with sink "Node streamAfterHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamAppendHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamAppendHTMLUnsafe reports a Trusted Types violation with sink "Element streamAppendHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamBeforeHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamBeforeHTMLUnsafe reports a Trusted Types violation with sink "Node streamBeforeHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamHTMLUnsafe reports a Trusted Types violation with sink "Element streamHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamPrependHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamPrependHTMLUnsafe reports a Trusted Types violation with sink "Element streamPrependHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamReplaceWithHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Element.streamReplaceWithHTMLUnsafe reports a Trusted Types violation with sink "Node streamReplaceWithHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamAppendHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamAppendHTMLUnsafe reports a Trusted Types violation with sink "ShadowRoot streamAppendHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamHTMLUnsafe reports a Trusted Types violation with sink "ShadowRoot streamHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamPrependHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	ShadowRoot.streamPrependHTMLUnsafe reports a Trusted Types violation with sink "ShadowRoot streamPrependHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamAfterHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamAfterHTMLUnsafe reports a Trusted Types violation with sink "Node streamAfterHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamBeforeHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamBeforeHTMLUnsafe reports a Trusted Types violation with sink "Node streamBeforeHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamReplaceWithHTML does not report a Trusted Types violation
-domparsing/stream-html-with-trusted-types-reporting.html	Text.streamReplaceWithHTMLUnsafe reports a Trusted Types violation with sink "Node streamReplaceWithHTMLUnsafe"
-domparsing/stream-html-with-trusted-types-runScripts-can-be-turned-on.html	*
-domparsing/stream-html-with-trusted-types-runScripts-off.html	*
-domparsing/stream-html-with-trusted-types-sanitizer.html	*
 domparsing/stream-insertion-logic.html	Cross-realm streamBeforeHTMLUnsafe creates WritableStream and HierarchyRequestError in this's relevant realm
 domparsing/stream-insertion-logic.html	streamAfterHTMLUnsafe: adoption agency at the root after ref_node displacement keeps existing nodes and errors the stream
 domparsing/stream-insertion-logic.html	streamAfterHTMLUnsafe: child of replaceWithChildrenElements as first token after ref_node displacement is created in an inert document
@@ -5268,7 +5173,6 @@ domparsing/stream-insertion-logic.html	streamPrependHTMLUnsafe: child of replace
 domparsing/stream-insertion-logic.html	streamReplaceWithHTMLUnsafe: adoption agency at the root after ref_node displacement keeps existing nodes and errors the stream
 domparsing/stream-insertion-logic.html	streamReplaceWithHTMLUnsafe: child of replaceWithChildrenElements as first token after ref_node displacement is created in an inert document
 domparsing/style_attribute_html.html	Parsing of invalid style attribute
-domparsing/unsafe-and-trusted-types-external-scripts-async.html	*
 encoding/encodeInto-tail-unmodified.any.js	*
 encoding/encodeInto-tail-unmodified.any.js#serviceworker	*
 encoding/encodeInto-tail-unmodified.any.js#sharedworker	*
@@ -8410,10 +8314,6 @@ html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingC
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Element)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CanvasRenderingContext2D interface: operation drawFocusIfNeeded(Path2D, Element)
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	CustomStateSet interface: setlike<DOMString>
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("div") must inherit property "innerHTML" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("div") must inherit property "outerHTML" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("noscript") must inherit property "innerHTML" with the proper type
-html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Element interface: document.createElement("noscript") must inherit property "outerHTML" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: attribute pixelFormat
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	ImageData interface: new ImageData(10, 10) must inherit property "pixelFormat" with the proper type
 html/dom/idlharness.https.html?exclude=(Document|Window|HTML.+)	Location interface: stringifier
@@ -8501,7 +8401,6 @@ html/dom/idlharness.https.html?include=(Document|Window)	Window interface: attri
 html/dom/idlharness.https.html?include=(Document|Window)	Window interface: window must inherit property "originAgentCluster" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: attribute accessKeyLabel
 html/dom/idlharness.https.html?include=HTML.+	HTMLElement interface: document.createElement("noscript") must inherit property "accessKeyLabel" with the proper type
-html/dom/idlharness.https.html?include=HTML.+	HTMLIFrameElement interface: document.createElement("iframe") must inherit property "srcdoc" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: attribute controls
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: document.createElement("img") must inherit property "controls" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLImageElement interface: new Image() must inherit property "controls" with the proper type
@@ -8511,7 +8410,6 @@ html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: docu
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: document.createElement("marquee") must inherit property "stop()" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation start()
 html/dom/idlharness.https.html?include=HTML.+	HTMLMarqueeElement interface: operation stop()
-html/dom/idlharness.https.html?include=HTML.+	HTMLScriptElement interface: document.createElement("script") must inherit property "src" with the proper type
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface object length
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface object name
 html/dom/idlharness.https.html?include=HTML.+	HTMLSelectedContentElement interface: existence and properties of interface object
@@ -12893,6 +12791,136 @@ subresource-integrity/signatures/tentative/inline.html	multiple `signature`, inv
 subresource-integrity/signatures/tentative/inline.html	multiple `signature`, no `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, invalid `integrity` => blocked
 subresource-integrity/signatures/tentative/inline.html	valid `signature`, no `integrity` => blocked
+trusted-types/Document-write-appending-line-feed.html	document.write() with String arguments only.
+trusted-types/Document-write-appending-line-feed.html	document.write() with TrustedHTML arguments only.
+trusted-types/Document-write-appending-line-feed.html	document.write() with TrustedHTML for all but one argument.
+trusted-types/Document-write-appending-line-feed.html	document.writeln() with String arguments only.
+trusted-types/Document-write-appending-line-feed.html	document.writeln() with TrustedHTML arguments only.
+trusted-types/Document-write-appending-line-feed.html	document.writeln() with TrustedHTML for all but one argument.
+trusted-types/Document-write.html	document.writeln(String, String)
+trusted-types/Document-write.html	document.writeln(TrustedHTML, String)
+trusted-types/Document-write.html	document.writeln(TrustedHTML, TrustedHTML)
+trusted-types/HTMLElement-generic.html	*
+trusted-types/SVGScriptElement-internal-slot.html	*
+trusted-types/SVGScriptElement-internal-slot.html	Test TT application when manipulating <script> elements during loading.
+trusted-types/block-string-assignment-to-Document-write.html	`document.writeln(string)` observes default policy
+trusted-types/block-string-assignment-to-Document-write.html	`document.writeln(string, TrustedHTML)` observes default policy
+trusted-types/block-string-assignment-to-Document-write.html	`document.writeln(string, string)` observes default policy
+trusted-types/block-string-assignment-to-Document-write.html	document.writeln with html assigned via policy (successful URL transformation).
+trusted-types/block-string-assignment-to-Document-write.html	document.writeln with multiple trusted arguments.
+trusted-types/block-text-node-insertion-into-svg-script-element.html	Spot tests around script + innerHTML interaction with default policy.
+trusted-types/block-text-node-insertion-into-svg-script-element.html	Spot tests around script + innerHTML interaction.
+trusted-types/block-text-node-insertion-into-svg-script-element.html	Test a failing default policy. svg:script
+trusted-types/block-text-node-insertion-into-svg-script-element.html	Test that default policy applies with module script. svg:script
+trusted-types/block-text-node-insertion-into-svg-script-element.html	Test that default policy applies. svg:script
+trusted-types/script-enforcement-003.html	*
+trusted-types/script-enforcement-003.html	Script source set via Element.textContent drops trustworthiness.
+trusted-types/script-enforcement-003.html	Script source set via Node.textContent drops trustworthiness.
+trusted-types/script-enforcement-003.html	Script source set via TrustedHTML sink Element.innerHTML drops trustworthiness.
+trusted-types/script-enforcement-003.html	Script source set via TrustedHTML sink Element.outerHTML drops trustworthiness.
+trusted-types/script-enforcement-003.html	Script source set via TrustedHTML sink Element.setHTMLUnsafe() drops trustworthiness.
+trusted-types/script-enforcement-003.html	The SVGScriptElement is initially trusted.
+trusted-types/script-enforcement-004.html	Default policy when normalizing script source via Element.normalize().
+trusted-types/script-enforcement-004.html	Default policy when splitting script source via Text.splitText().
+trusted-types/script-enforcement-004.html	Default policy's calls when cloning a script via Node.cloneNode().
+trusted-types/script-enforcement-004.html	Default policy's calls when cloning a script via Range.cloneContents().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.after().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.appendData().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.before().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.data.
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.deleteData().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.insertData().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.remove().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.replaceData().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via CharacterData.replaceWith().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.append().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.innerHTML.
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.moveBefore().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.outerHTML.
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.prepend().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.replaceChildren().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Element.setHTMLUnsafe().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.appendChild().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.insertAdjacentHTML().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.insertAdjacentText().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.insertBefore().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.nodeValue.
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.removeChild().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Node.replaceChild().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via Range.deleteContents().
+trusted-types/script-enforcement-004.html	Default policy's calls when setting script source via SVGScriptElement.textContent.
+trusted-types/script-enforcement-004.html	Default policy's calls when setting source via Range.insertNode().
+trusted-types/script-enforcement-004.html	Verify when the default policy is called for script set source via Node.textContent.
+trusted-types/script-enforcement-005.html	Empty SVGScriptElement is executed if the default policy makes it non-empty.
+trusted-types/script-enforcement-005.html	Non-empty SVGScriptElement is not executed if the default policy makes it empty.
+trusted-types/script-enforcement-006.html	Untrusted HTMLScriptElement of two importmap type use the source text returned by the default policy.
+trusted-types/script-enforcement-007.html	Untrusted SVGScriptElement of importmap type uses the source text returned by the default policy.
+trusted-types/script-enforcement-007.html	Untrusted SVGScriptElement of module type uses the source text returned by the default policy.
+trusted-types/script-enforcement-007.html	Untrusted SVGScriptElement of two importmap type use the source text returned by the default policy.
+trusted-types/script-enforcement-007.html	Untrusted SVGScriptElement with classic type uses the source text returned by the default policy.
+trusted-types/script-enforcement-008.https.html	Untrusted HTMLScriptElement of two importmap types use the source text returned by the default policy for inline CSP check.
+trusted-types/script-enforcement-008.https.html	script-src CSP directive is properly set.
+trusted-types/script-enforcement-009.https.html	Untrusted SVGScriptElement of 2 importmap types use the source text returned by the default policy for inline CSP check.
+trusted-types/script-enforcement-009.https.html	Untrusted SVGScriptElement of importmap type uses the source text returned by the default policy for inline CSP check.
+trusted-types/script-enforcement-009.https.html	Untrusted SVGScriptElement of module type uses the source text returned by the default policy for inline CSP check.
+trusted-types/script-enforcement-009.https.html	Untrusted SVGScriptElement with classic type uses the source text returned by the default policy for inline CSP check.
+trusted-types/script-enforcement-009.https.html	script-src CSP directive is properly set.
+trusted-types/script-enforcement-011.html	Changing script's type from classic to module in the default policy works.
+trusted-types/script-enforcement-011.html	Changing script's type from module to classic in the default policy works.
+trusted-types/script-enforcement-013.html	SVG script is untrusted even if source was set before TrustedTypes got enabled.
+trusted-types/script-enforcement-015.html	SVG script is untrusted even if meta tag for require-trusted-types-for is removed.
+trusted-types/script-enforcement-017.html	SVG script with type=module is untrusted even if source was set before TrustedTypes got enabled.
+trusted-types/set-event-handlers-content-attributes.tentative.html	DIV.setAttribute("onbegin", "unsafe_handler()") calls default policy
+trusted-types/set-event-handlers-content-attributes.tentative.html	DIV.setAttribute("onwaitingforkey", "unsafe_handler()") calls default policy
+trusted-types/should-sink-type-mismatch-violation-be-blocked-by-csp-002-worker.html	Location of required-trusted-types-for violations.
+trusted-types/should-sink-type-mismatch-violation-be-blocked-by-csp-003.html	Location of required-trusted-types-for violations.
+trusted-types/should-trusted-type-policy-creation-be-blocked-by-csp-004-worker.html	Location of trusted-types violations.
+trusted-types/should-trusted-type-policy-creation-be-blocked-by-csp-005.html	Location of trusted-types violations.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral is supported
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: A very important emoji works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: Basic string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: Bound method works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: Empty string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: Multi-line string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedHTML.fromLiteral: Normalization of value works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral is supported
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: A very important emoji works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: Basic string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: Bound method works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: Empty string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: Multi-line string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScript.fromLiteral: No normalization of value occurs.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral is supported
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: A very important emoji works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: Basic string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: Bound method works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: Empty string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: Multi-line string literal works.
+trusted-types/trusted-types-from-literal.tentative.html	TrustedScriptURL.fromLiteral: No normalization of value occurs.
+trusted-types/trusted-types-reporting-for-DedicatedWorker-ServiceWorkerContainer-register.https.html	No violation reported for ServiceWorkerContainer register with TrustedScriptURL.
+trusted-types/trusted-types-reporting-for-DedicatedWorker-ServiceWorkerContainer-register.https.html	Violation report for ServiceWorkerContainer register with plain string.
+trusted-types/trusted-types-reporting-for-SVGScriptElement-children-change.html	inline check violation report when the script text is changed by manipulating its children.
+trusted-types/trusted-types-reporting-for-SVGScriptElement-children-change.html	sink mismatch violation report when the script text is changed by manipulating its children.
+trusted-types/trusted-types-reporting-for-ServiceWorker-ServiceWorkerContainer-register.https.html	No violation reported for ServiceWorkerContainer register with TrustedScriptURL.
+trusted-types/trusted-types-reporting-for-ServiceWorker-ServiceWorkerContainer-register.https.html	Violation report for ServiceWorkerContainer register with plain string.
+trusted-types/trusted-types-reporting-for-SharedWorker-ServiceWorkerContainer-register.https.html	No violation reported for ServiceWorkerContainer register with TrustedScriptURL.
+trusted-types/trusted-types-reporting-for-SharedWorker-ServiceWorkerContainer-register.https.html	Violation report for ServiceWorkerContainer register with plain string.
+trusted-types/trusted-types-reporting.html	Trusted Type violation report: sample for SVGScriptElement href assignment
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to SVGScriptElement.className.baseVal w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to SVGScriptElement.className.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to SVGScriptElement.href.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to SVGUseElement.href.baseVal w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to SVGUseElement.href.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to attached SVGScriptElement.href via setAttribute.
+trusted-types/trusted-types-svg-script-set-href.html	Assign TrustedScriptURL to non-attached SVGScriptElement.href via setAttribute.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGScriptElement.className.baseVal w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGScriptElement.className.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGScriptElement.href.baseVal  w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGScriptElement.href.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGUseElement.href.baseVal w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to SVGUseElement.href.baseVal.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to attached SVGScriptElement.href via setAttribute w/ default policy.
+trusted-types/trusted-types-svg-script-set-href.html	Assign string to non-attached SVGScriptElement.href via setAttribute w/ default policy.
 uievents/interface/keyboard-accesskey-click-event.html	*
 uievents/interface/keyboard-accesskey-click-event.html	Test that the Keyboard generated click does not fire pointer or mouse events for button
 uievents/interface/keyboard-accesskey-click-event.html	Test that the Keyboard generated click does not fire pointer or mouse events for inputbutton

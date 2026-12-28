@@ -11,6 +11,7 @@ use crate::class::C;
 use crate::exception::throw;
 use crate::host::{arg_node, host, js, rstr, this_of, with_doc, with_doc_mut, wrap, Host, NodeRef};
 use crate::idl::op;
+use crate::trusted_types::{Input, Type};
 
 type R = JsResult<Value>;
 
@@ -80,7 +81,7 @@ pub fn setup_dom_parser(vm: &mut Vm, proto: ObjRef) {
     // HTML §8.5.1 parseFromString(string, type).
     op(vm, proto, "parseFromString", 2, |vm, c| {
         this_of(vm, &c.this, C::DOMParser)?;
-        let text = rstr(vm, &c.arg(0))?;
+        let text = Input::from(vm, &c.arg(0))?;
         let ty = rstr(vm, &c.arg(1))?;
         if !matches!(
             ty.as_str(),
@@ -99,6 +100,8 @@ pub fn setup_dom_parser(vm: &mut Vm, proto: ObjRef) {
             (Some(o), Some(r)) => (o, r),
             _ => (host(vm)?, vm.cur_realm),
         };
+        let sink = "DOMParser parseFromString";
+        let text = crate::trusted_types::compliant(vm, &h, Type::Html, &text, sink)?;
         let parse = move |vm: &mut Vm| -> R {
             let url = h.docs.borrow().get(h.main() as usize).map(|d| d.url.clone()).unwrap_or_default();
             let idx = if ty == "text/html" {

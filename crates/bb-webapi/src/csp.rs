@@ -428,9 +428,28 @@ impl Policy {
             .any(|(algorithm, value)| hash(algorithm, source.as_bytes()) == standard(value))
     }
 
-    /// §4.4 whether text can't be compiled as JavaScript.
-    pub fn refuses_eval(&self) -> bool {
-        self.sources("script-src").is_some_and(|l| !has(l, "'unsafe-eval'"))
+    /// §4.4 whether text can't be compiled as JavaScript. `trusted`: the page enforces Trusted
+    /// Types for it.
+    pub fn refuses_eval(&self, trusted: bool) -> bool {
+        let allows = |l| has(l, "'unsafe-eval'") || trusted && has(l, "'trusted-types-eval'");
+        self.sources("script-src").is_some_and(|l| !allows(l))
+    }
+
+    /// Whether `require-trusted-types-for` names the injection sinks for scripts (Trusted Types
+    /// §4.2.1).
+    pub fn requires_trusted_types(&self) -> bool {
+        self.directive("require-trusted-types-for").is_some_and(|l| has(l, "'script'"))
+    }
+
+    /// Trusted Types §4.2.4 "should Trusted Type policy creation be blocked", for one policy:
+    /// whether `trusted-types` is against a policy named `name`, given that there is one already
+    /// or not.
+    pub fn refuses_policy(&self, name: &str, exists: bool) -> bool {
+        let Some(list) = self.directive("trusted-types") else { return false };
+        // The tt-policy-name production.
+        let is_name = |c: char| c.is_ascii_alphanumeric() || "-#=_/@.%".contains(c);
+        let named = !name.is_empty() && name.chars().all(is_name) && list.iter().any(|e| e == name);
+        exists && !has(list, "'allow-duplicates'") || !named && !list.iter().any(|e| e == "*")
     }
 
     /// Whether `url` isn't among the sources of directive `name` itself (base-uri §6.3.1,
@@ -660,9 +679,32 @@ mod tests {
         assert!(refuses(&format!("default-src {hash}"), Script, "y", None));
         assert!(refuses(&format!("default-src {hash}"), StyleAttribute, "x", None));
         assert!(!refuses(&format!("default-src {hash} 'unsafe-hashes'"), StyleAttribute, "x", None));
-        assert!(policy("script-src 'self'").refuses_eval());
-        assert!(!policy("script-src 'unsafe-eval'").refuses_eval());
-        assert!(policy("script-src 'wasm-unsafe-eval'").refuses_eval());
-        assert!(!policy("img-src 'none'").refuses_eval());
+        assert!(policy("script-src 'self'").refuses_eval(true));
+        assert!(!policy("script-src 'unsafe-eval'").refuses_eval(false));
+        assert!(policy("script-src 'wasm-unsafe-eval'").refuses_eval(false));
+        assert!(!policy("img-src 'none'").refuses_eval(false));
+        assert!(!policy("script-src 'trusted-types-eval'").refuses_eval(true));
+        assert!(policy("script-src 'trusted-types-eval'").refuses_eval(false));
+    }
+
+    #[test]
+    fn trusted_types_directives() {
+        assert!(policy("require-trusted-types-for 'script'").requires_trusted_types());
+        assert!(!policy("require-trusted-types-for script").requires_trusted_types());
+        assert!(!policy("require-trusted-types-for").requires_trusted_types());
+        assert!(!policy("trusted-types a").requires_trusted_types());
+        let refuses = |text: &str, name, exists| policy(text).refuses_policy(name, exists);
+        assert!(!refuses("img-src *", "a", true));
+        assert!(refuses("trusted-types", "a", false));
+        assert!(refuses("trusted-types 'none'", "a", false));
+        assert!(refuses("trusted-types 'none'", "'none'", false));
+        assert!(!refuses("trusted-types 'none' a", "a", false));
+        assert!(refuses("trusted-types a", "A", false));
+        assert!(refuses("trusted-types a", "a", true));
+        assert!(!refuses("trusted-types a 'allow-duplicates'", "a", true));
+        assert!(!refuses("trusted-types *", "any name", false));
+        assert!(refuses("trusted-types *", "any name", true));
+        assert!(refuses("trusted-types *-x", "a-x", false));
+        assert!(refuses("trusted-types a+b", "a+b", false));
     }
 }

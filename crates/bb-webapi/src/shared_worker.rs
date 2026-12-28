@@ -25,6 +25,7 @@ use crate::class::C;
 use crate::exception::throw;
 use crate::host::{dict_get, host, js, rstr, this_of, Embedder, Host, Task};
 use crate::idl::attr;
+use crate::trusted_types::{compliant, Input, Type};
 use crate::worker::{FromWorker, WorkerEmbedder, WorkerLink, WorkerNet};
 
 type R = JsResult<Value>;
@@ -89,7 +90,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if c.args.is_empty() {
         return vm.type_error("SharedWorker needs a script URL");
     }
-    let href = rstr(vm, &c.arg(0))?;
+    let script = Input::from_url(vm, &c.arg(0))?;
     // (DOMString or SharedWorkerOptions): a string is the name.
     let opts = c.arg(1);
     let (name, module, credentials, extended) = match &opts {
@@ -114,6 +115,7 @@ pub fn shared_worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         v => (rstr(vm, v)?, false, "same-origin".to_string(), false),
     };
     let h = host(vm)?;
+    let href = compliant(vm, &h, Type::ScriptUrl, &script, "SharedWorker constructor")?;
     let Some(url) = crate::host::encoding_parse_url(&h, h.main(), &href) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };

@@ -1126,7 +1126,7 @@ fn convert_body(vm: &mut Vm, kind: u8, o: ObjRef, bytes: Vec<u8>) -> R {
 }
 
 /// A promise already settled with the result of `f`.
-fn settled<F: FnOnce(&mut Vm) -> R>(vm: &mut Vm, f: F) -> R {
+pub(crate) fn settled<F: FnOnce(&mut Vm) -> R>(vm: &mut Vm, f: F) -> R {
     let p = vm.new_promise(None);
     let (res, rej) = vm.create_resolving_functions(p);
     match f(vm) {

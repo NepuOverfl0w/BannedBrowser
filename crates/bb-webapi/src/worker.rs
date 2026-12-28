@@ -24,6 +24,7 @@ use crate::exception::throw;
 use crate::host::{dict_get, host, js, rstr, this_of, Embedder, Host};
 use crate::idl::{attr, attr_with, op};
 use crate::net::{HttpRequest, HttpResponse};
+use crate::trusted_types::{compliant, Input, Type};
 use crate::violation::Refusal;
 
 type R = JsResult<Value>;
@@ -211,6 +212,8 @@ pub struct WorkerState {
     pub name: String,
     /// A module worker (its global's importScripts throws).
     pub module: bool,
+    /// The Host is a worker's own.
+    pub inside: bool,
 }
 
 impl WorkerState {
@@ -658,7 +661,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
     if c.args.is_empty() {
         return vm.type_error("Worker needs a script URL");
     }
-    let href = rstr(vm, &c.arg(0))?;
+    let script = Input::from_url(vm, &c.arg(0))?;
     let opts = c.arg(1);
     // WebIDL dictionary conversion visits members in lexicographic order,
     // including credentials even when a classic worker will not use it.
@@ -676,6 +679,7 @@ pub fn worker_ctor(vm: &mut Vm, c: NativeCall) -> R {
         },
     };
     let h = host(vm)?;
+    let href = compliant(vm, &h, Type::ScriptUrl, &script, "Worker constructor")?;
     let Some(url) = crate::host::encoding_parse_url(&h, h.main(), &href) else {
         return throw(vm, "SyntaxError", &format!("'{href}' is not a valid URL"));
     };
@@ -1387,9 +1391,16 @@ fn setup_global_common(vm: &mut Vm, g: ObjRef) {
             return vm.type_error("importScripts() can't be used in a module worker");
         }
         let base = h.url.borrow().clone();
-        let mut urls = Vec::with_capacity(c.args.len());
+        let mut scripts = Vec::with_capacity(c.args.len());
         for a in &c.args {
-            let s = rstr(vm, a)?;
+            scripts.push(Input::from_url(vm, a)?);
+        }
+        let mut hrefs = Vec::with_capacity(scripts.len());
+        for s in &scripts {
+            hrefs.push(compliant(vm, &h, Type::ScriptUrl, s, "WorkerGlobalScope importScripts")?);
+        }
+        let mut urls = Vec::with_capacity(hrefs.len());
+        for s in hrefs {
             match Url::parse_with_base(&s, Some(&base)) {
                 Ok(u) => urls.push(u),
                 Err(_) => return throw(vm, "SyntaxError", &format!("'{s}' is not a valid URL")),

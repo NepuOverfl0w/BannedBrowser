@@ -135,6 +135,16 @@ const MAX_FRAMES: usize = 4000;
 const MAX_NESTED_RUNS: usize = 200;
 const GC_EVERY: usize = 200_000;
 
+/// What the host is asked to allow to compile (HostEnsureCanCompileStrings).
+pub struct Compiling<'a> {
+    /// The whole source text.
+    pub source: &'a JsString,
+    /// By the Function constructor or one of its kin, not `eval`.
+    pub function: bool,
+    /// The arguments it was made of, and as strings: the parameters and then the body.
+    pub args: &'a [(&'a Value, &'a JsString)],
+}
+
 pub struct Vm {
     pub heap: Heap,
     pub realm: Realm,
@@ -188,9 +198,12 @@ pub struct Vm {
     pub host: Option<Rc<dyn std::any::Any>>,
     /// Reports errors no script caught (jobs' errors; HTML §8.1.4.6 "report an exception").
     pub host_report: Option<fn(&mut Vm, Value)>,
-    /// HostEnsureCanCompileStrings (§19.2.1.2): whether the current realm may not compile this
-    /// source text.
-    pub host_refuses_code: Option<fn(&mut Vm, &str) -> bool>,
+    /// HostEnsureCanCompileStrings (§19.2.1.2): whether the current realm may not compile what
+    /// it is asked to.
+    pub host_refuses_code: Option<fn(&mut Vm, &Compiling) -> bool>,
+    /// HostGetCodeForEval (the "dynamic code brand checks" proposal): the source text that an
+    /// object given to `eval` stands for, if it is one of the host's that do.
+    pub host_code_for_eval: Option<fn(&Vm, &Value) -> Option<JsString>>,
     /// The host's legacy platform object hooks.
     pub host_exotic: Option<Rc<dyn host::HostExotic>>,
     /// Whether a platform object of class `class` made in realm `realm` is the current
@@ -296,6 +309,7 @@ impl Vm {
             host_realm_freed: None,
             host_report: None,
             host_refuses_code: None,
+            host_code_for_eval: None,
             host_trace: None,
             window_proxy_target: None,
             host_serialize: None,
@@ -2543,13 +2557,28 @@ impl Vm {
         }
     }
 
-    /// Throws an EvalError if the host doesn't let the realm compile `source`.
-    pub fn may_compile(&mut self, source: &JsString) -> JsResult<()> {
+    /// Throws an EvalError if the host doesn't let the realm compile what `code` says.
+    pub fn may_compile(&mut self, code: &Compiling) -> JsResult<()> {
         let Some(refuses) = self.host_refuses_code else { return Ok(()) };
-        if refuses(self, &to_rust(source)) {
+        if refuses(self, code) {
             return Err(self.error(ErrorKind::Eval, "the page's policy doesn't allow compiling text as code"));
         }
         Ok(())
+    }
+
+    /// The source text that `eval(arg)` runs, if it runs any (PerformEval steps 2–3: a string,
+    /// or an object that the host has code for) and may.
+    pub fn code_for_eval(&mut self, arg: &Value) -> JsResult<Option<JsString>> {
+        let source = match arg {
+            Value::String(s) => s.clone(),
+            Value::Object(_) => match self.host_code_for_eval.and_then(|f| f(self, arg)) {
+                Some(s) => s,
+                None => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        self.may_compile(&Compiling { source: &source, function: false, args: &[(arg, &source)] })?;
+        Ok(Some(source))
     }
 
     /// `eval(...)` written as a call: a direct eval when it is %eval% (§13.3.6.1).
@@ -2558,11 +2587,11 @@ impl Vm {
         if !is_eval {
             return self.op_call(f, this, args);
         }
-        let Some(Value::String(src)) = args.first().cloned() else {
-            self.push(args.into_iter().next().unwrap_or_default());
+        let arg = args.into_iter().next().unwrap_or_default();
+        let Some(src) = self.code_for_eval(&arg)? else {
+            self.push(arg);
             return Ok(None);
         };
-        self.may_compile(&src)?;
         let strict = self.strict();
         let env = self.top().env;
         let var_env = self.top().var_env;

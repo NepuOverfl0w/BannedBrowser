@@ -14,6 +14,7 @@ use crate::exception::throw;
 use crate::host::*;
 use crate::idl::{attr, attr_with, callee_slots, op};
 use crate::tree;
+use crate::trusted_types::{Input, Type};
 
 /// How a reflected attribute converts (HTML §2.6.1).
 #[derive(Clone, Copy)]
@@ -359,6 +360,15 @@ fn reflect_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         Reflect::ULong(d) | Reflect::Clamped(d, _, _) => {
             let x = vm.to_uint32(&c.arg(0))?;
             Some(if x > 2147483647 { d } else { x }.to_string())
+        }
+        // An iframe's `srcdoc` and a script's `src` may want trusted strings.
+        Reflect::Str | Reflect::Url if matches!(name.as_str(), "src" | "srcdoc") => {
+            let input = match kind {
+                Reflect::Url => Input::from_url(vm, &c.arg(0))?,
+                _ => Input::from(vm, &c.arg(0))?,
+            };
+            let (h, n) = this_node(vm, &c.this, C::Element)?;
+            Some(crate::trusted_types::compliant_attribute(vm, &h, n, Namespace::None, &name, &input)?)
         }
         _ => Some(rstr(vm, &c.arg(0))?),
     };
@@ -864,6 +874,26 @@ fn inner_text_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     Ok(Value::Undefined)
 }
 
+/// The setters of a script element's `innerText`, `textContent` and `text` (HTML §4.12.1): what
+/// they put there may run.
+fn script_text_set(vm: &mut Vm, c: NativeCall, name: &str) -> JsResult<Value> {
+    // (`textContent` is nullable, `innerText` [LegacyNullToEmptyString].)
+    let input = match (name, c.arg(0)) {
+        ("textContent", Value::Undefined) => Input::string(""),
+        ("text", v) => Input::from(vm, &v)?,
+        (_, v) => Input::from_nullable(vm, &v)?,
+    };
+    let (h, n) = this_node(vm, &c.this, C::HTMLScriptElement)?;
+    let sink = format!("HTMLScriptElement {name}");
+    let text = crate::trusted_types::compliant_in(vm, &h, n.doc, Type::Script, &input, &sink)?;
+    crate::trusted_types::trust_script(&h, n, &text);
+    let c = NativeCall { args: vec![js(&text)], ..c };
+    match name {
+        "innerText" => inner_text_set(vm, c),
+        _ => crate::dom::text_content_set(vm, c),
+    }
+}
+
 fn outer_text_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let v = rstr_null_empty(vm, &c.arg(0))?;
     let (h, n) = this_node(vm, &c.this, C::HTMLElement)?;
@@ -901,45 +931,24 @@ pub fn outer_html_get(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     Ok(js(&s))
 }
 
-/// HTML §13.4 fragment parsing with `context`, imported into document `doc` as a fragment.
-/// Scripts in it never run (they are marked "already started").
-pub fn parse_fragment_into(
+/// HTML §8.5.2 "fragment parsing algorithm steps" for the legacy members (innerHTML and the
+/// like), with `context`: the nodes, imported into document `doc` as a fragment. The scripts in
+/// it never run (they are marked "already started") unless `options` let them. (Those are the
+/// member's own, or those that a Trusted Types policy gave it.)
+pub(crate) fn parse_fragment_into(
     vm: &mut Vm,
     h: &Host,
     doc: u32,
     context: NodeRef,
     markup: &str,
-) -> JsResult<NodeRef> {
-    parse_fragment_scripts(vm, h, doc, context, markup, false, false)
-}
-
-/// [`parse_fragment_into`] with declarative shadow roots allowed (HTML §8.4.1 "unsafely set
-/// HTML").
-pub fn parse_fragment_shadow(
-    vm: &mut Vm,
-    h: &Host,
-    doc: u32,
-    context: NodeRef,
-    markup: &str,
-) -> JsResult<NodeRef> {
-    parse_fragment_scripts(vm, h, doc, context, markup, false, true)
-}
-
-/// Fragment parsing; `scripts_run` leaves the scripts able to run when inserted.
-fn parse_fragment_scripts(
-    vm: &mut Vm,
-    h: &Host,
-    doc: u32,
-    context: NodeRef,
-    markup: &str,
-    scripts_run: bool,
-    shadow_roots: bool,
+    options: &crate::html_insert::Options,
 ) -> JsResult<NodeRef> {
     // XML documents use the XML fragment parsing algorithm (HTML §13.4).
     if !crate::dom::is_html_doc(h, doc) {
         return crate::xml::parse_fragment(vm, h, doc, context, markup);
     }
-    parse_html_fragment(vm, h, doc, context, markup, scripts_run, shadow_roots, None)
+    let config = crate::sanitizer::config_from_options(vm, options.sanitizer.as_ref(), false)?;
+    parse_html_fragment(vm, h, doc, context, markup, options.run_scripts, false, config.as_ref())
 }
 
 /// HTML §8.5.2 "fragment parsing algorithm steps" for the HTML insertion methods (not the
@@ -1002,6 +1011,13 @@ fn parse_html_fragment(
     if !scripts_run {
         h.unforced_scripts.borrow_mut().extend(scripts.iter().copied());
     }
+    if scripts_run {
+        for &(_, new) in pairs.iter().filter(|(old, _)| !eof_scripts.contains(old)) {
+            if with_doc(vm, h, doc, |d| d.is_html(new, "script"))? {
+                crate::loader::trust_parsed(vm, h, NodeRef { doc, id: new });
+            }
+        }
+    }
     h.started_scripts.borrow_mut().extend(scripts);
     // The parser appended their attributes: details elements' steps run.
     crate::violation::fragment_parsed(vm, h, doc, before)?;
@@ -1018,7 +1034,14 @@ fn parse_html_fragment(
 /// Range.createContextualFragment (HTML "DOM parsing and serialization APIs"): parse
 /// `markup` in the context of `node` (the range's start node). Unlike innerHTML, its
 /// scripts run when the fragment is inserted.
-pub fn create_contextual_fragment(vm: &mut Vm, h: &Host, node: NodeRef, markup: &str) -> JsResult<NodeRef> {
+pub(crate) fn create_contextual_fragment(
+    vm: &mut Vm,
+    h: &Host,
+    node: NodeRef,
+    markup: &Input,
+) -> JsResult<NodeRef> {
+    let sink = "Range createContextualFragment";
+    let (markup, options) = crate::trusted_types::compliant_markup(vm, h, node, markup, sink, true)?;
     // Steps 1–5: the context element.
     let element = with_doc(vm, h, node.doc, |d| match &d.node(node.id).data {
         NodeData::Element(_) => Some(node.id),
@@ -1035,16 +1058,15 @@ pub fn create_contextual_fragment(vm: &mut Vm, h: &Host, node: NodeRef, markup: 
         Some(e) if !is_html_root => node.with(e),
         _ => node.with(with_doc_mut(vm, h, node.doc, |d| d.create_html_element("body"))?),
     };
-    crate::ce::with_reactions(vm, h, |vm| {
-        parse_fragment_scripts(vm, h, node.doc, context, markup, true, false)
-    })
+    crate::ce::with_reactions(vm, h, |vm| parse_fragment_into(vm, h, node.doc, context, &markup, &options))
 }
 
 pub fn inner_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
-    let v = rstr_null_empty(vm, &c.arg(0))?;
+    let v = Input::from_nullable(vm, &c.arg(0))?;
     let (h, n) = this_node(vm, &c.this, C::Node)?;
     crate::ce::with_reactions(vm, &h, |vm| {
-        let frag = parse_fragment_into(vm, &h, n.doc, n, &v)?;
+        let (v, options) = crate::trusted_types::compliant_markup(vm, &h, n, &v, "Element innerHTML", false)?;
+        let frag = parse_fragment_into(vm, &h, n.doc, n, &v, &options)?;
         let target = with_doc(vm, &h, n.doc, |d| d.template_of(n.id))?.map_or(n, |t| n.with(t));
         tree::replace_all(vm, &h, Some(frag), target)?;
         Ok(Value::Undefined)
@@ -1052,8 +1074,9 @@ pub fn inner_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
 }
 
 pub fn outer_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
-    let v = rstr_null_empty(vm, &c.arg(0))?;
+    let v = Input::from_nullable(vm, &c.arg(0))?;
     let (h, n) = this_node(vm, &c.this, C::Element)?;
+    let (v, options) = crate::trusted_types::compliant_markup(vm, &h, n, &v, "Element outerHTML", false)?;
     let Some(parent) = with_doc(vm, &h, n.doc, |d| d.parent(n.id))? else { return Ok(Value::Undefined) };
     let parent_kind = with_doc(vm, &h, n.doc, |d| match d.node(parent).data {
         NodeData::Document => 0,
@@ -1070,7 +1093,7 @@ pub fn outer_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         n.with(parent)
     };
     crate::ce::with_reactions(vm, &h, |vm| {
-        let frag = parse_fragment_into(vm, &h, n.doc, context, &v)?;
+        let frag = parse_fragment_into(vm, &h, n.doc, context, &v, &options)?;
         tree::replace(vm, &h, n, frag, n.with(parent))?;
         Ok(Value::Undefined)
     })
@@ -1078,8 +1101,10 @@ pub fn outer_html_set(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
 
 pub fn insert_adjacent_html(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
     let w = rstr(vm, &c.arg(0))?.to_ascii_lowercase();
-    let markup = rstr(vm, &c.arg(1))?;
+    let markup = Input::from(vm, &c.arg(1))?;
     let (h, n) = this_node(vm, &c.this, C::Element)?;
+    let sink = "Element insertAdjacentHTML";
+    let (markup, options) = crate::trusted_types::compliant_markup(vm, &h, n, &markup, sink, false)?;
     let parent = with_doc(vm, &h, n.doc, |d| d.parent(n.id))?;
     let context = match w.as_str() {
         "beforebegin" | "afterend" => {
@@ -1102,7 +1127,7 @@ pub fn insert_adjacent_html(vm: &mut Vm, c: NativeCall) -> JsResult<Value> {
         }
     };
     crate::ce::with_reactions(vm, &h, |vm| {
-        let frag = parse_fragment_into(vm, &h, n.doc, context, &markup)?;
+        let frag = parse_fragment_into(vm, &h, n.doc, context, &markup, &options)?;
         crate::dom::insert_adjacent(vm, &h, n, &w, frag)?;
         Ok(Value::Undefined)
     })
@@ -1403,9 +1428,15 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "src", "src", Url);
             s(vm, &["type", "charset", "crossOrigin", "integrity", "referrerPolicy", "event"]);
             reflect(vm, proto, "htmlFor", "for", Str);
-            // Trusted Types §4.1 gives the interface its own of these.
-            attr(vm, proto, "innerText", inner_text_get, Some(inner_text_set));
-            attr(vm, proto, "textContent", crate::dom::text_content_get, Some(crate::dom::text_content_set));
+            // The interface has its own of these, which take trusted strings.
+            attr(vm, proto, "innerText", inner_text_get, Some(|vm, c| script_text_set(vm, c, "innerText")));
+            attr(
+                vm,
+                proto,
+                "textContent",
+                crate::dom::text_content_get,
+                Some(|vm, c| script_text_set(vm, c, "textContent")),
+            );
             // HTML §4.12.1 async: true when "force async" is or the attribute is present; the
             // setter clears "force async".
             attr(
@@ -1428,7 +1459,7 @@ pub fn setup_element_interface(vm: &mut Vm, c: C, proto: ObjRef) {
             reflect(vm, proto, "defer", "defer", Bool);
             reflect(vm, proto, "noModule", "nomodule", Bool);
             // HTML §4.12.1: text is the child text content; setting it is string replace all.
-            attr(vm, proto, "text", child_text_get, Some(crate::dom::text_content_set));
+            attr(vm, proto, "text", child_text_get, Some(|vm, c| script_text_set(vm, c, "text")));
         }
         C::HTMLLinkElement => {
             crate::collections::setup_blocking(vm, proto);

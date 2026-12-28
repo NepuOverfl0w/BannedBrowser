@@ -519,11 +519,13 @@ pub fn setup_shadow_root(vm: &mut Vm, proto: ObjRef) {
             Ok(js(&serialize(vm, &h, n, false, &[])?))
         },
         Some(|vm, c| {
-            let v = rstr_null_empty(vm, &c.arg(0))?;
+            let v = crate::trusted_types::Input::from_nullable(vm, &c.arg(0))?;
             let (h, n, i) = root_this(vm, &c)?;
             crate::ce::with_reactions(vm, &h, |vm| {
+                let (v, options) =
+                    crate::trusted_types::compliant_markup(vm, &h, n, &v, "ShadowRoot innerHTML", false)?;
                 let previous = h.ce.borrow_mut().parse_target.replace(n);
-                let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v);
+                let frag = crate::html::parse_fragment_into(vm, &h, n.doc, n.with(i.host), &v, &options);
                 h.ce.borrow_mut().parse_target = previous;
                 crate::tree::replace_all(vm, &h, Some(frag?), n)?;
                 Ok(Value::Undefined)

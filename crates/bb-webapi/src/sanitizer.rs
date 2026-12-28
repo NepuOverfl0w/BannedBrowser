@@ -649,7 +649,7 @@ pub fn baseline_remove_elements() -> Vec<Name> {
 
 /// The event handler content attributes (HTML §8.1.8.2): those of HTML elements, Document
 /// and Window objects, and the Fullscreen API's.
-fn event_handler_attributes() -> impl Iterator<Item = &'static str> {
+pub(crate) fn event_handler_attributes() -> impl Iterator<Item = &'static str> {
     crate::events::HANDLERS
         .iter()
         .chain(crate::events::WINDOW_HANDLERS)
@@ -1323,6 +1323,25 @@ fn configure(vm: &mut Vm, mut c: Config, permissive: bool) -> JsResult<Config> {
     Ok(c)
 }
 
+/// The canonical configuration of a sanitizer that was given to an Unsafe method (Trusted Types
+/// §3.5 "get a sanitizer from dictionary").
+pub(crate) fn resolve(vm: &mut Vm, input: &SanitizerInput) -> JsResult<Config> {
+    let config = match input {
+        SanitizerInput::Default => builtin_default(),
+        SanitizerInput::Sanitizer(c) | SanitizerInput::Dict(c) => c.clone(),
+    };
+    configure(vm, config, true)
+}
+
+/// A Sanitizer object with this configuration.
+pub(crate) fn new_object(vm: &mut Vm, proto: ObjRef, config: Config) -> Value {
+    let o = vm.new_host_object(Some(proto), C::Sanitizer as u32, 0, false);
+    if let Some(ho) = vm.host_obj_mut(o) {
+        ho.native = Some(Box::new(config));
+    }
+    Value::Object(o)
+}
+
 /// §8.6.4 "get a sanitizer config from options", given the converted `sanitizer` member
 /// (None when absent): None for no sanitizing.
 pub fn config_from_options(
@@ -1351,21 +1370,13 @@ pub fn sanitizer_ctor(vm: &mut Vm, c: NativeCall) -> R {
     let Some(nt) = c.new_target else { return vm.type_error("Sanitizer requires 'new'") };
     let input =
         if c.args.is_empty() { SanitizerInput::Default } else { convert_input(vm, &c.arg(0), false)? };
-    let dict = match input {
-        SanitizerInput::Default => builtin_default(),
-        SanitizerInput::Sanitizer(c) | SanitizerInput::Dict(c) => c,
-    };
-    let config = configure(vm, dict, true)?;
+    let config = resolve(vm, &input)?;
     let h = host(vm)?;
     let proto = match vm.get(nt, &PropKey::lit("prototype"))? {
         Value::Object(p) => p,
         _ => h.proto(C::Sanitizer),
     };
-    let o = vm.new_host_object(Some(proto), C::Sanitizer as u32, 0, false);
-    if let Some(ho) = vm.host_obj_mut(o) {
-        ho.native = Some(Box::new(config));
-    }
-    Ok(Value::Object(o))
+    Ok(new_object(vm, proto, config))
 }
 
 /// Run `f` on `this` Sanitizer's configuration.

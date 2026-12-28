@@ -163,6 +163,9 @@ pub struct Rec {
 
 /// DOM §4.3.2 "queue a mutation record".
 pub fn queue_record(vm: &mut Vm, h: &Host, rec: Rec) -> JsResult<()> {
+    if rec.kind != Kind::Attributes {
+        crate::trusted_types::text_changed(vm, h, rec.target)?;
+    }
     if !h.mo.borrow().any() {
         return Ok(());
     }

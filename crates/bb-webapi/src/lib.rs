@@ -95,6 +95,7 @@ pub mod tables;
 pub mod text_track;
 pub mod traversal;
 pub mod tree;
+pub mod trusted_types;
 pub mod url;
 pub mod urlpattern;
 pub mod violation;
@@ -153,7 +154,11 @@ impl Window {
         doc.url = url.href();
         let host = Rc::new(Host::new(doc, url, embedder));
         if let Some(n) = worker {
-            host.workers.borrow_mut().name = n.to_string();
+            {
+                let mut workers = host.workers.borrow_mut();
+                workers.name = n.to_string();
+                workers.inside = true;
+            }
             host.ready_state.set(ReadyState::Complete);
         }
         let mut vm = Vm::new();
@@ -198,7 +203,8 @@ impl Window {
             }
         });
         vm.host_report = Some(report);
-        vm.host_refuses_code = Some(violation::blocks_eval);
+        vm.host_refuses_code = Some(trusted_types::blocks_code);
+        vm.host_code_for_eval = Some(trusted_types::code_for_eval);
         vm.host_serialize = Some(worker::host_serialize);
         vm.host_deserialize = Some(worker::host_deserialize);
         vm.host_deserialize_fields = Some(worker::host_deserialize_fields);

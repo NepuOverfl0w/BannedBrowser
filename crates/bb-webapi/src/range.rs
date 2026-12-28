@@ -1067,7 +1067,7 @@ pub fn setup_range(vm: &mut Vm, proto: ObjRef, ctor: ObjRef) {
         if c.args.is_empty() {
             return vm.type_error("createContextualFragment needs 1 argument");
         }
-        let markup = crate::host::rstr(vm, &c.arg(0))?;
+        let markup = crate::trusted_types::Input::from(vm, &c.arg(0))?;
         let (h, _, r) = range_this(vm, &c.this, C::Range)?;
         let context = if r.attr_root.is_some() {
             NodeRef { doc: range_document(&h, &r), id: Document::ROOT }

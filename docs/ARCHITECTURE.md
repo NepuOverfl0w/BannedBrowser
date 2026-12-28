@@ -334,7 +334,7 @@ Each thing is asked about where it starts:
 - requests in `net::start`, `fetch_now_cors` (each redirect again), `loader.rs` (scripts and
   modules), `websocket.rs`, `eventsource.rs`, `media.rs` and `fonts.rs`;
 - inline scripts in `loader::prepare_script`, handlers when their code is compiled, `eval` through
-  bb-js's `host_refuses_code`;
+  bb-js's `host_refuses_code` (`trusted_types.rs` is asked first);
 - frames, forms and `javascript:` URLs in `frames.rs` and `script_url.rs`, and a response's
   `frame-ancestors` and `X-Frame-Options` in `frames::framing`;
 - a worker's script and its imports by its creator's policies on the worker's thread
@@ -348,6 +348,20 @@ What bb-engine loads itself (images, `@import`s, the icon) goes through its `pol
 has the same `Policies` and queues what is violated as a task of the page's window, once. Its
 `RedirectFilter` lets bb-net ask about each redirect. With scripts off there is no window:
 `violation::hold` goes over the parsed document, and nothing is reported.
+
+### Trusted Types
+
+`trusted_types.rs` has the interfaces and the one question that every injection sink asks. A sink
+converts its argument to an `Input` (a string, or a trusted one of any realm), and `compliant` gives
+the string to use: the trusted one's own, what the default policy makes of a plain one, or a
+TypeError when a policy with `require-trusted-types-for 'script'` is enforced. Markup sinks use
+`compliant_markup` or `compliant_input`, which may also change the parser's options. A node's sinks
+follow the window of its document (`global_of`), not the one whose function was called.
+
+A script element's trusted text is a hash in `internals::State::script_texts`, set by the parser and
+by the element's setters; `loader::prepare_script` compares it with the element's text, so what was
+put there with other DOM methods goes through the default policy. bb-js passes `eval` and `Function`
+what they were called with (`Compiling`), and `host_code_for_eval` tells it a TrustedScript's string.
 
 ## Which navigations replace a history entry
 

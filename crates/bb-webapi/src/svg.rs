@@ -9,6 +9,7 @@ use crate::class::C;
 use crate::host::{host, js, rstr, this_node, this_of, with_doc, Host, NodeRef};
 use crate::html::{reflect, Reflect};
 use crate::idl::{attr, attr_with, callee_slots};
+use crate::trusted_types::Input;
 
 /// An attribute that is an SVGAnimatedString: the same object each time.
 fn animated(vm: &mut Vm, proto: ObjRef, name: &'static str) {
@@ -82,8 +83,9 @@ pub fn setup_animated_string(vm: &mut Vm, proto: ObjRef) {
         "baseVal",
         get,
         Some(|vm, c| {
-            let v = rstr(vm, &c.arg(0))?;
+            let v = Input::from(vm, &c.arg(0))?;
             let (h, n, name, ns) = attribute(vm, &c.this)?;
+            let v = crate::trusted_types::compliant_attribute(vm, &h, n, ns, &name, &v)?;
             crate::mutation::set_attr(vm, &h, n, ns, None, &name, &v)?;
             Ok(Value::Undefined)
         }),

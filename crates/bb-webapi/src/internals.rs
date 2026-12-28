@@ -126,6 +126,8 @@ pub struct State {
     aria_refs: HashMap<(u64, &'static str), AriaRef>,
     /// Elements' nonces that differ from their content attributes (see `nonce.rs`).
     pub nonces: HashMap<u64, String>,
+    /// What script elements may run without asking (a hash, see `trusted_types.rs`).
+    pub script_texts: HashMap<u64, u64>,
     /// SVG elements' SVGAnimatedString objects, by attribute (see `svg.rs`).
     pub animated: HashMap<(u64, String), ObjRef>,
 }
@@ -166,6 +168,7 @@ impl State {
         self.seen.retain(|&n, _| !dead(n));
         self.aria_refs.retain(|(n, _), _| !dead(*n));
         self.nonces.retain(|&n, _| !dead(n));
+        self.script_texts.retain(|&n, _| !dead(n));
         self.animated.retain(|(n, _), _| !dead(*n));
     }
 
@@ -179,6 +182,13 @@ impl State {
                     ho.id = to;
                 }
                 self.animated.insert((to, name), o);
+            }
+        }
+        if !self.script_texts.is_empty() {
+            for (old, new) in pairs {
+                if let Some(v) = self.script_texts.remove(old) {
+                    self.script_texts.insert(*new, v);
+                }
             }
         }
         if !self.nonces.is_empty() {

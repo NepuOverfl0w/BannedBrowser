@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `trusted-types/`; `bb-webapi`'s `trusted_types` test covers it too. The WPT runner
+  gives the pages that it makes for `.window.js` and `.any.js` tests the headers of the script, as
+  WPT's server does.
 - `bb-engine`'s `clicks` test and `tests/gui/clicks.sh` cover what clicks and keys activate. Tab and
   Space in the WPT runner hold and let go of what they are pressed on, as in the browser.
 - WPT now covers all of `content-security-policy/`; `bb-webapi`'s and `bb-engine`'s
@@ -222,6 +225,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   the form's default button. Space clicks when it is let go of, and the button looks pressed until
   then; moving the focus away gives the click up. An image button tells where it was clicked.
 - Pages hear `keyup` when a key is really let go of, and `repeat` says that a key is held.
+- **Trusted Types:** a page whose Content Security Policy says `require-trusted-types-for 'script'`
+  can't put plain strings where they would run as code (`innerHTML`, `document.write()`, event handler
+  attributes, scripts' text and URLs, `eval()`, timers, workers, `javascript:` URLs and the rest):
+  they must come from a policy that the page made with `trustedTypes.createPolicy()`, or its default
+  policy sees them first. `trusted-types` limits which policies there may be, `'trusted-types-eval'`
+  allows `eval()` of vouched-for code, and a TrustedHTMLParserOptions vouches for how markup is parsed.
 - **Content Security Policy** (CSP Level 3): the policies in a page's headers and `<meta>` elements
   decide which scripts, styles, images, fonts, media, frames, workers and connections it may load
   (also after a redirect), whether inline code, `eval()` and `javascript:` URLs run, where forms go,

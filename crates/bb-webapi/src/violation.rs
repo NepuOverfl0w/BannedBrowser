@@ -185,12 +185,15 @@ pub fn nonce(vm: &mut Vm, h: &Host, n: NodeRef) -> Option<String> {
     nonceable.unwrap_or(false).then_some(nonce)
 }
 
-/// §4.4 "EnsureCSPDoesNotBlockStringCompilation": whether `source` can't be compiled.
+/// The end of §4.4 "EnsureCSPDoesNotBlockStringCompilation": whether `source` can't be compiled.
+/// (`trusted_types.rs` has its start.)
 pub fn blocks_eval(vm: &mut Vm, source: &str) -> bool {
     let Ok(h) = host(vm) else { return false };
     let mut blocked = false;
-    for policy in policies(&h).0 {
-        if policy.refuses_eval() {
+    let list = policies(&h).0;
+    let trusted = list.iter().any(|p| !p.report_only && p.requires_trusted_types());
+    for policy in list {
+        if policy.refuses_eval(trusted) {
             blocked |= !policy.report_only;
             let sample = sample(&policy, "script-src", source);
             report(vm, &h, policy, "script-src", "eval".into(), sample, None);
@@ -220,6 +223,59 @@ pub fn blocks_url(
     blocked
 }
 
+/// Trusted Types §4.2.3 "should sink type mismatch violation be blocked": report that `sink` was
+/// given the string `source`, and say whether a policy keeps it out.
+pub fn blocks_sink(vm: &mut Vm, h: &Host, sink: &str, source: &str) -> bool {
+    let list = policies(h).0;
+    let named = format!("{sink}|{}", clip(source));
+    trusted(vm, h, list, "require-trusted-types-for", "trusted-types-sink", &named, |p| {
+        p.requires_trusted_types()
+    })
+}
+
+/// Trusted Types §4.2.4 "should Trusted Type policy creation be blocked", for a policy `name`
+/// when there is one already or not.
+pub fn blocks_policy(vm: &mut Vm, h: &Host, name: &str, exists: bool) -> bool {
+    let list = policies(h).0;
+    trusted(vm, h, list, "trusted-types", "trusted-types-policy", clip(name), |p| {
+        p.refuses_policy(name, exists)
+    })
+}
+
+/// Report what the policies of `list` that `refuses` picks have against `sample`, and say whether
+/// one of them is enforced.
+fn trusted(
+    vm: &mut Vm,
+    h: &Host,
+    list: Vec<Arc<Policy>>,
+    directive: &str,
+    resource: &str,
+    sample: &str,
+    refuses: impl Fn(&Policy) -> bool,
+) -> bool {
+    let mut blocked = false;
+    for policy in list {
+        if refuses(&policy) {
+            blocked |= !policy.report_only;
+            let code = Code { sample: sample.to_string(), hash: hash(&sample) };
+            report(vm, h, policy, directive, resource.into(), code, None);
+        }
+    }
+    blocked
+}
+
+/// The sample of `source` that a report has: its first 40 characters (code units; the half of a
+/// surrogate pair brings the other one).
+fn clip(source: &str) -> &str {
+    let mut units = 0;
+    let end = source.char_indices().find(|(_, c)| {
+        let full = units >= SAMPLE;
+        units += c.len_utf16();
+        full
+    });
+    end.map_or(source, |(i, _)| &source[..i])
+}
+
 /// The code that a violation is about.
 #[derive(Default)]
 struct Code {
@@ -229,7 +285,7 @@ struct Code {
 
 fn sample(policy: &Policy, directive: &str, source: &str) -> Code {
     let sample = match policy.wants_sample(directive) {
-        true => source.chars().take(SAMPLE).collect(),
+        true => clip(source).to_string(),
         false => String::new(),
     };
     Code { sample, hash: hash(&source) }

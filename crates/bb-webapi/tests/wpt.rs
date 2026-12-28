@@ -109,6 +109,7 @@ const DIRS: &[&str] = &[
     "pointerevents",
     "uievents",
     "html/rendering/widgets",
+    "trusted-types",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -1374,6 +1375,12 @@ fn run_file(rel: &str) -> (usize, usize, Vec<String>) {
     // Top-level substituted HTML and response pipes must use the fixture server
     // too, rather than parsing the unprocessed source from disk.
     let mut doc_headers: Vec<(String, String)> = Vec::new();
+    // A generated page has the headers of the script it is for (tools/serve/serve.py, where the
+    // last header of a name counts).
+    for (name, value) in &headers {
+        doc_headers.retain(|(n, _)| !n.eq_ignore_ascii_case(name));
+        doc_headers.push((name.clone(), value.clone()));
+    }
     let (src, encoding) = if file_rel.ends_with(".html") {
         let response = serve(
             bb_webapi::net::HttpRequest {

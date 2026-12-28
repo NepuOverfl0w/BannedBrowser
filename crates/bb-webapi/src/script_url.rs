@@ -143,6 +143,19 @@ fn evaluate(vm: &mut Vm, target: &Rc<Host>, url: &Url, by: Option<&Asker>) -> Ou
         return Outcome::Nothing;
     }
     let container = frames::parent_of(target).map(|(_, container)| container);
+    // Trusted Types §4.2.1.1: what the document asking says about the URL.
+    let source = by.window.upgrade().filter(|w| !w.frames.borrow().destroyed);
+    let made = match source {
+        Some(source) => crate::trusted_types::script_url(vm, &source, url),
+        None if by.initiator.policies.csp.0.iter().any(|p| !p.report_only && p.requires_trusted_types()) => {
+            None
+        }
+        None => Some(url.clone()),
+    };
+    // (The policy's function may have removed the frame.)
+    let Some(url) = made.as_ref().filter(|_| !target.frames.borrow().destroyed) else {
+        return Outcome::Nothing;
+    };
     if by.refused(vm, target, container, url) {
         return Outcome::Nothing;
     }

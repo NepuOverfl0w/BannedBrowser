@@ -20,7 +20,9 @@ use bb_js::{JsResult, Value, Vm};
 use crate::class::C;
 use crate::exception::throw;
 use crate::host::*;
-use crate::html_insert::{context_of, convert_options, is_html_element, parent_for_insertion, Mode, Options};
+use crate::html_insert::{
+    context_of, is_html_element, options_argument, parent_for_insertion, Mode, Options,
+};
 use crate::idl::op;
 
 type R = JsResult<Value>;
@@ -85,9 +87,12 @@ fn slots(vm: &Vm, c: &NativeCall) -> (usize, ObjRef) {
 
 /// The method steps: find the target and reference child, run "stream HTML", then remove
 /// what the method replaces.
-fn stream_method(vm: &mut Vm, c: &NativeCall, iface: C, kind: Kind, mode: Mode) -> R {
-    let options = convert_options(vm, &c.arg(0), mode)?;
+fn stream_method(vm: &mut Vm, c: &NativeCall, iface: C, kind: Kind, mode: Mode, sink: &str) -> R {
+    let mut options = options_argument(vm, &c.arg(0), mode)?;
     let (h, n) = this_node(vm, &c.this, iface)?;
+    if mode == Mode::Unsafe {
+        options = crate::trusted_types::compliant_options_in(vm, &h, n.doc, options, sink)?;
+    }
     let (target, reference) = match kind {
         Kind::Set | Kind::Append | Kind::Prepend => {
             // HTML §8.5.2 "target for HTML insertion": a template's contents, else the node.
@@ -389,6 +394,7 @@ fn run_steps(vm: &mut Vm, h: &Host, id: usize, state: ObjRef) -> JsResult<()> {
         match pause {
             Some(Pause::Script(s)) => {
                 let s = NodeRef { doc, id: s };
+                crate::loader::trust_parsed(vm, h, s);
                 if run_scripts && doc == h.main() {
                     let deferred = with_doc(vm, h, doc, |d| {
                         let module =
@@ -554,9 +560,13 @@ pub fn setup_into(vm: &mut Vm, proto: ObjRef, iface: C) {
     macro_rules! method {
         ($name:literal, $kind:expr, $mode:expr) => {
             if iface == C::ShadowRoot {
-                op(vm, proto, $name, 0, |vm, c| stream_method(vm, &c, C::ShadowRoot, $kind, $mode));
+                op(vm, proto, $name, 0, |vm, c| {
+                    stream_method(vm, &c, C::ShadowRoot, $kind, $mode, concat!("ShadowRoot ", $name))
+                });
             } else {
-                op(vm, proto, $name, 0, |vm, c| stream_method(vm, &c, C::Element, $kind, $mode));
+                op(vm, proto, $name, 0, |vm, c| {
+                    stream_method(vm, &c, C::Element, $kind, $mode, concat!("Element ", $name))
+                });
             }
         };
     }
@@ -574,9 +584,13 @@ pub fn setup_beside(vm: &mut Vm, proto: ObjRef, iface: C) {
     macro_rules! method {
         ($name:literal, $kind:expr, $mode:expr) => {
             if iface == C::CharacterData {
-                op(vm, proto, $name, 0, |vm, c| stream_method(vm, &c, C::CharacterData, $kind, $mode));
+                op(vm, proto, $name, 0, |vm, c| {
+                    stream_method(vm, &c, C::CharacterData, $kind, $mode, concat!("Node ", $name))
+                });
             } else {
-                op(vm, proto, $name, 0, |vm, c| stream_method(vm, &c, C::Element, $kind, $mode));
+                op(vm, proto, $name, 0, |vm, c| {
+                    stream_method(vm, &c, C::Element, $kind, $mode, concat!("Node ", $name))
+                });
             }
         };
     }

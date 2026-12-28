@@ -16,6 +16,7 @@ use crate::exception::throw;
 use crate::host::*;
 use crate::idl::op;
 use crate::sanitizer::SanitizerInput;
+use crate::trusted_types::{From, Input};
 
 type R = JsResult<Value>;
 
@@ -43,6 +44,17 @@ enum Position {
 pub(crate) struct Options {
     pub(crate) sanitizer: Option<SanitizerInput>,
     pub(crate) run_scripts: bool,
+    /// They are a TrustedHTMLParserOptions object's (see `trusted_types.rs`).
+    pub(crate) trusted: bool,
+}
+
+/// The options argument of a method: a TrustedHTMLParserOptions object, for an Unsafe one, or a
+/// dictionary.
+pub(crate) fn options_argument(vm: &mut Vm, v: &Value, mode: Mode) -> JsResult<Options> {
+    match crate::trusted_types::parser_options(vm, v).filter(|_| mode == Mode::Unsafe) {
+        Some(options) => Ok(options),
+        None => convert_options(vm, v, mode),
+    }
 }
 
 pub(crate) fn convert_options(vm: &mut Vm, v: &Value, mode: Mode) -> JsResult<Options> {
@@ -59,7 +71,7 @@ pub(crate) fn convert_options(vm: &mut Vm, v: &Value, mode: Mode) -> JsResult<Op
     let s = dict_get(vm, v, "sanitizer")?;
     let sanitizer =
         if s.is_undefined() { None } else { Some(crate::sanitizer::convert_input(vm, &s, true)?) };
-    Ok(Options { sanitizer, run_scripts })
+    Ok(Options { sanitizer, run_scripts, trusted: false })
 }
 
 /// The element whose template contents `frag` is, if it is a template's contents.
@@ -206,12 +218,29 @@ fn insert_html(
     })
 }
 
-/// A method on Element or ShadowRoot that inserts into it.
-fn into_method(vm: &mut Vm, c: &NativeCall, iface: C, pos: Position, mode: Mode) -> R {
+/// The arguments of a method on `this`, an `iface`: the markup and options, which for an Unsafe
+/// method Trusted Types may have a say in (as `sink`).
+fn arguments(
+    vm: &mut Vm,
+    c: &NativeCall,
+    iface: C,
+    mode: Mode,
+    sink: &str,
+) -> JsResult<(std::rc::Rc<Host>, NodeRef, String, Options)> {
     crate::idl::require(vm, c, 1)?;
-    let html = rstr(vm, &c.arg(0))?;
-    let options = convert_options(vm, &c.arg(1), mode)?;
+    let html = Input::from(vm, &c.arg(0))?;
+    let options = options_argument(vm, &c.arg(1), mode)?;
     let (h, n) = this_node(vm, &c.this, iface)?;
+    let (html, options) = match mode {
+        Mode::Safe => (html.text(), options),
+        Mode::Unsafe => crate::trusted_types::compliant_input_in(vm, &h, n, &html, options, sink)?,
+    };
+    Ok((h, n, html, options))
+}
+
+/// A method on Element or ShadowRoot that inserts into it.
+fn into_method(vm: &mut Vm, c: &NativeCall, iface: C, pos: Position, mode: Mode, sink: &str) -> R {
+    let (h, n, html, options) = arguments(vm, c, iface, mode, sink)?;
     // HTML §8.5.2 "target for HTML insertion": a template's contents, else the node.
     let target = with_doc(vm, &h, n.doc, |d| d.template_of(n.id))?.map_or(n, |t| n.with(t));
     insert_html(vm, &h, n, target, pos, &html, &options, mode)?;
@@ -219,11 +248,8 @@ fn into_method(vm: &mut Vm, c: &NativeCall, iface: C, pos: Position, mode: Mode)
 }
 
 /// A NonDocumentTypeChildNode method (on Element or CharacterData).
-fn beside_method(vm: &mut Vm, c: &NativeCall, iface: C, pos: Position, mode: Mode) -> R {
-    crate::idl::require(vm, c, 1)?;
-    let html = rstr(vm, &c.arg(0))?;
-    let options = convert_options(vm, &c.arg(1), mode)?;
-    let (h, n) = this_node(vm, &c.this, iface)?;
+fn beside_method(vm: &mut Vm, c: &NativeCall, iface: C, pos: Position, mode: Mode, sink: &str) -> R {
+    let (h, n, html, options) = arguments(vm, c, iface, mode, sink)?;
     insert_html(vm, &h, n, n, pos, &html, &options, mode)?;
     Ok(Value::Undefined)
 }
@@ -233,9 +259,13 @@ pub fn setup_into(vm: &mut Vm, proto: ObjRef, iface: C) {
     macro_rules! method {
         ($name:literal, $pos:expr, $mode:expr) => {
             if iface == C::ShadowRoot {
-                op(vm, proto, $name, 1, |vm, c| into_method(vm, &c, C::ShadowRoot, $pos, $mode));
+                op(vm, proto, $name, 1, |vm, c| {
+                    into_method(vm, &c, C::ShadowRoot, $pos, $mode, concat!("ShadowRoot ", $name))
+                });
             } else {
-                op(vm, proto, $name, 1, |vm, c| into_method(vm, &c, C::Element, $pos, $mode));
+                op(vm, proto, $name, 1, |vm, c| {
+                    into_method(vm, &c, C::Element, $pos, $mode, concat!("Element ", $name))
+                });
             }
         };
     }
@@ -252,9 +282,13 @@ pub fn setup_beside(vm: &mut Vm, proto: ObjRef, iface: C) {
     macro_rules! method {
         ($name:literal, $pos:expr, $mode:expr) => {
             if iface == C::CharacterData {
-                op(vm, proto, $name, 1, |vm, c| beside_method(vm, &c, C::CharacterData, $pos, $mode));
+                op(vm, proto, $name, 1, |vm, c| {
+                    beside_method(vm, &c, C::CharacterData, $pos, $mode, concat!("Node ", $name))
+                });
             } else {
-                op(vm, proto, $name, 1, |vm, c| beside_method(vm, &c, C::Element, $pos, $mode));
+                op(vm, proto, $name, 1, |vm, c| {
+                    beside_method(vm, &c, C::Element, $pos, $mode, concat!("Node ", $name))
+                });
             }
         };
     }
@@ -271,9 +305,20 @@ pub fn setup_beside(vm: &mut Vm, proto: ObjRef, iface: C) {
 /// declarative shadow roots allowed, sanitized as the options say.
 fn parse_document(vm: &mut Vm, c: &NativeCall, mode: Mode) -> R {
     crate::idl::require(vm, c, 1)?;
-    let html = rstr(vm, &c.arg(0))?;
-    let options = convert_options(vm, &c.arg(1), Mode::Safe)?;
+    let html = Input::from(vm, &c.arg(0))?;
+    let options = match crate::trusted_types::parser_options(vm, &c.arg(1)) {
+        Some(options) if mode == Mode::Unsafe => options,
+        // (There is no `runScripts` for these.)
+        _ => convert_options(vm, &c.arg(1), Mode::Safe)?,
+    };
     let h = host(vm)?;
+    let (html, options) = match mode {
+        Mode::Safe => (html.text(), options),
+        Mode::Unsafe => {
+            let sink = "Document parseHTMLUnsafe";
+            crate::trusted_types::compliant_input(vm, &h, &html, options, sink, false, From::Author)?
+        }
+    };
     let config = crate::sanitizer::config_from_options(vm, options.sanitizer.as_ref(), mode == Mode::Safe)?;
     let mut doc = bb_html::parse_document_with_shadow_roots(&html);
     if let Some(config) = &config {
