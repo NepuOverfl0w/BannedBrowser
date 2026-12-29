@@ -459,6 +459,9 @@ impl<'a> Layout<'a> {
         let (cx, cy, cw, _) = self.tree.boxes[id].content_rect_with_w();
         let content_h_for_children =
             spec_h.map(|h| (self.clamp_height(id, h, cb_h) - self.vert_extra(id)).max(0.0));
+        // (An anonymous box isn't the containing block of what is in it.)
+        let inner_h = if self.tree.boxes[id].anonymous { cb_h } else { content_h_for_children };
+        self.tree.boxes[id].inner_h = inner_h;
         let own_bfc = self.is_bfc_root(id);
         let mut local = Bfc::default();
         let bfc_ref: &mut Bfc = if own_bfc { &mut local } else { bfc };
@@ -483,9 +486,7 @@ impl<'a> Layout<'a> {
             BoxKind::Grid => crate::grid::layout_grid(self, id, (cx, cy, cw), content_h_for_children, cb_h),
             _ => {
                 if self.has_inline_content(id) {
-                    // (An anonymous box isn't the containing block of what is in it.)
-                    let height = if self.tree.boxes[id].anonymous { cb_h } else { content_h_for_children };
-                    crate::inline::layout_inline(self, id, (cx, cy, cw), height, bfc_ref)
+                    crate::inline::layout_inline(self, id, (cx, cy, cw), inner_h, bfc_ref)
                 } else {
                     let (h, out) = self.layout_block_children(
                         id,
@@ -548,9 +549,12 @@ impl<'a> Layout<'a> {
         }
     }
 
-    /// Box `id`, whose height is `auto`, is laid out: it gets to be `h` high.
-    pub fn stretch_height(&mut self, id: BoxId, h: f32) {
+    /// Box `id`, whose height is `auto`, is laid out: it gets to be `h` high. That is `definite` if it
+    /// doesn't depend on what is in what it is in.
+    pub fn stretch_height(&mut self, id: BoxId, h: f32, definite: bool) {
+        let inner = (h - self.vert_extra(id)).max(0.0);
         let b = &mut self.tree.boxes[id];
+        b.inner_h = definite.then_some(inner);
         let above = |h: f32| ((h - b.natural_h) / 2.0).max(0.0);
         let more = above(h) - above(b.h);
         b.h = h;
@@ -579,7 +583,10 @@ impl<'a> Layout<'a> {
         for c in kids {
             let cs = self.tree.boxes[c].style.clone();
             if matches!(cs.position, Position::Absolute | Position::Fixed) {
-                self.tree.boxes[c].static_pos = (cx, cursor + pending.value());
+                let rtl = self.tree.boxes[id].style.direction_rtl;
+                let b = &mut self.tree.boxes[c];
+                b.static_pos = (if rtl { cx + cw } else { cx }, cursor + pending.value());
+                b.static_right = rtl;
                 self.abs_queue.push(c);
                 continue;
             }
@@ -713,17 +720,7 @@ impl<'a> Layout<'a> {
             self.tree.boxes[id].fixed = true;
             self.tree.has_fixed = true;
         }
-        let (cbx, cby, cbw, cbh) = match cb {
-            Some(c) => {
-                let b = &self.tree.boxes[c];
-                match &b.grid {
-                    // CSS Grid Layout 2 §9.1.
-                    Some(g) => g.area(&s, b.style.direction_rtl, b.padding_rect(), b.content_rect()),
-                    None => b.padding_rect(),
-                }
-            }
-            None => (0.0, 0.0, self.tree.viewport.0, self.tree.viewport.1),
-        };
+        let (cbx, cby, cbw, cbh) = self.tree.area_around(id);
         self.resolve_box_model(id, cbw);
         if cb.is_some_and(|c| self.tree.boxes[c].grid.is_some() && self.tree.boxes[id].parent == Some(c)) {
             let b = &mut self.tree.boxes[id];
@@ -785,6 +782,7 @@ impl<'a> Layout<'a> {
             }
             (Some(l), _) => cbx + l + ml,
             (None, Some(r)) => cbx + cbw - r - mr - w,
+            (None, None) if self.tree.boxes[id].static_right => sx - mr - w,
             (None, None) => sx + ml + self.static_offset(id, 0, w + ml + mr),
         };
         {
@@ -878,22 +876,12 @@ impl<'a> Layout<'a> {
     fn compute_relative_offset(&mut self, i: BoxId) {
         let s = self.tree.boxes[i].style.clone();
         if s.position == Position::Relative {
-            let b = &self.tree.boxes[i];
-            let around = b.parent.map(|p| self.tree.boxes[p].content_rect_with_w().2);
-            let cb_w = b.area.map(|a| a.0).or(around).unwrap_or(self.tree.viewport.0);
-            let cb_h = b.area.map(|a| a.1);
-            let dx = match (lpa(&s.left, cb_w), lpa(&s.right, cb_w)) {
-                (Some(l), _) => l,
-                (None, Some(r)) => -r,
-                _ => 0.0,
-            };
-            let base = cb_h.unwrap_or(0.0);
-            let dy = match (lpa(&s.top, base), lpa(&s.bottom, base)) {
-                (Some(t), _) if !s.top.has_percent() || cb_h.is_some() => t,
-                (None, Some(b)) if !s.bottom.has_percent() || cb_h.is_some() => -b,
-                _ => 0.0,
-            };
-            self.tree.boxes[i].rel_offset = (dx, dy);
+            // Where both are set, the one at the end gives way, by the direction of the containing block.
+            let around = self.tree.block_around(i).unwrap_or(self.tree.root);
+            let rtl = self.tree.boxes[around].style.direction_rtl;
+            let Some([Some(top), Some(right), _, Some(left)]) = self.tree.used_insets(i) else { return };
+            let (l, r) = (!s.left.is_auto(), !s.right.is_auto());
+            self.tree.boxes[i].rel_offset = (if r && (rtl || !l) { -right } else { left }, top);
         }
     }
 }

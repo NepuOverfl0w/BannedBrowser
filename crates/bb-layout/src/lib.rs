@@ -9,6 +9,7 @@ pub mod flex;
 pub mod fonts;
 pub mod grid;
 pub mod inline;
+mod insets;
 pub mod intrinsic;
 pub mod map;
 pub mod paint;
@@ -440,16 +441,14 @@ pub fn scroll_containers(tree: &LayoutTree, node: bb_dom::NodeId) -> Vec<bb_dom:
 /// The used boxes of `node`, if it has a box that `width` and `height` apply to: a non-replaced
 /// inline box doesn't (CSSOM §9 "resolved value").
 pub fn used_boxes(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<bb_style::transform::UsedBoxes> {
-    let id = *tree.node_box.get(&node)?;
-    let b = &tree.boxes[id];
-    if matches!(b.kind, BoxKind::Inline) {
-        return None;
-    }
-    let mut used = b.used();
-    if b.is_sticky() {
-        used.insets = tree.sticky_insets(id);
-    }
-    Some(used)
+    let b = &tree.boxes[*tree.node_box.get(&node)?];
+    (!matches!(b.kind, BoxKind::Inline)).then(|| b.used())
+}
+
+/// What layout made of the properties of `node` whose resolved values are used ones.
+pub fn used_values(tree: &LayoutTree, node: bb_dom::NodeId) -> bb_style::transform::Used {
+    let insets = tree.node_box.get(&node).and_then(|&id| tree.used_insets(id));
+    bb_style::transform::Used { boxes: used_boxes(tree, node), insets }
 }
 
 /// The size of the document's scrolling area (CSSOM View §2): its boxes' reach from its origin,

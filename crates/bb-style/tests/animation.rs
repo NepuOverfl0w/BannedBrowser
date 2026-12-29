@@ -49,7 +49,7 @@ fn get(css: &str, stack: Vec<ActiveEffect>, property: &str) -> String {
 
 fn computed(doc: &Document, n: NodeId, css: &str, property: &str) -> String {
     let styles = style_document(doc, &[css], &StyleEnv::default());
-    let values = css_values(styles.get(n).expect("a style"), None);
+    let values = css_values(styles.get(n).expect("a style"), &Default::default());
     values.into_iter().find(|(k, _)| k == property).map(|(_, v)| v).unwrap_or_default()
 }
 
@@ -244,7 +244,9 @@ fn starting_styles_and_keyframes_are_found() {
     assert_eq!(frames.frames[0].declarations, bb_css::parse_declaration_list("left: 2px"));
     assert!(stylist.keyframes(&doc, None, "K").is_none());
     let styles = stylist.compute(&doc, &env);
-    let opacity = |s: &bb_style::ComputedStyle| css_values(s, None).into_iter().find(|(k, _)| k == "opacity");
+    let opacity = |s: &bb_style::ComputedStyle| {
+        css_values(s, &Default::default()).into_iter().find(|(k, _)| k == "opacity")
+    };
     assert_eq!(opacity(styles.get(a).unwrap()).unwrap().1, "1");
     let parent = styles.get(doc.body().unwrap()).unwrap();
     let start = stylist.starting_style(&doc, a, None, parent, 16.0, &env).expect("a rule for it");

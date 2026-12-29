@@ -414,6 +414,36 @@ fn find(ds: &[(String, String, bool)], name: &str) -> Option<(String, bool)> {
     (!value.is_empty()).then_some((value, important))
 }
 
+/// The value and priority of property `name` in a style object.
+fn value_of(h: &Host, kind: &CollKind, name: &str) -> Option<(String, bool)> {
+    let ds = decls(h, kind);
+    let found = find(&ds, name);
+    if found.is_some() || !matches!(kind, CollKind::Computed(..)) {
+        return found;
+    }
+    // What is known has the physical longhands (CSS Logical Properties 1 §4): the others stand for
+    // those.
+    let get = |n: &str| ds.iter().find(|d| d.0 == bb_css::shorthands::physical(n)).map(|d| d.1.clone());
+    let sides = ["margin", "padding", "inset", "border-width", "border-style", "border-color"];
+    let base = name.strip_suffix("-block").or(name.strip_suffix("-inline")).unwrap_or(name);
+    if !sides.contains(&base) {
+        return get(name).map(|v| (v, false));
+    }
+    let values: Option<Vec<String>> = longhands(name).iter().map(|n| get(n)).collect();
+    let mut values = values.filter(|v| !v.is_empty())?;
+    // (A value is left out where it is that of the opposite side, or of the only one there is.)
+    if values.len() == 4 && values[3] == values[1] {
+        values.pop();
+    }
+    if values.len() == 3 && values[2] == values[0] {
+        values.pop();
+    }
+    if values.len() == 2 && values[1] == values[0] {
+        values.pop();
+    }
+    Some((values.join(" "), false))
+}
+
 /// Take property `name` out of `ds`, with its longhands. Returns whether there was any.
 fn take_out(ds: &mut Vec<(String, String, bool)>, name: &str) -> bool {
     let n = ds.len();
@@ -573,7 +603,7 @@ fn prop_get(vm: &mut Vm, c: NativeCall) -> R {
     if let CollKind::Computed(n, ..) = &k {
         crate::animation::flush_document(vm, &h, n.doc);
     }
-    let v = find(&decls(&h, &k), &p).map(|d| d.0).unwrap_or_default();
+    let v = value_of(&h, &k, &p).map(|d| d.0).unwrap_or_default();
     Ok(js(&v))
 }
 
@@ -648,7 +678,7 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
         if let CollKind::Computed(n, ..) = &k {
             crate::animation::flush_document(vm, &h, n.doc);
         }
-        Ok(js(&find(&decls(&h, &k), &p).map(|d| d.0).unwrap_or_default()))
+        Ok(js(&value_of(&h, &k, &p).map(|d| d.0).unwrap_or_default()))
     });
     op(vm, proto, "getPropertyPriority", 1, |vm, c| {
         let p = property_name(&rstr(vm, &c.arg(0))?);

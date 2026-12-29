@@ -210,6 +210,11 @@ when that is scrolled, so the display list is made again then (`Page::place_fixe
 doesn't shift an older picture of such a page (`Page::has_fixed`). What there is to scroll to doesn't
 hang on where they are.
 
+What insets are relative to is in the `insets` module: `area_around` for absolutely positioned boxes (also
+in inline boxes, whose area goes from their first fragment to their last one) and `size_around` for
+relatively positioned ones, where `LBox::inner_h` is the height that percentages are of, if it is known.
+`used_insets` gives their used values, from the finished layout, for `getComputedStyle()`.
+
 A `<button>` is a block container like others (`LBox::button`), with three differences (HTML
 §15.5.14): its width is what its contents need, they stand in the middle of its height
 (`Layout::shift_contents`, with what they need in `LBox::natural_h`), and it is a formatting context

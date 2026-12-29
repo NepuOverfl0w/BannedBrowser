@@ -1,0 +1,23 @@
+<!doctype html>
+<title>what the insets of positioned boxes are relative to</title>
+<link rel="match" href="used-insets-ref.html">
+<style>
+  body { margin: 0; font: 20px/20px monospace }
+  .box { float: left; position: relative; width: 100px; height: 100px; margin: 0 10px 10px 0; background: silver }
+  .k { width: 20px; height: 20px; background: green }
+  .a { position: absolute }
+  .r { position: relative }
+  .t { display: inline-block; width: 30px; height: 20px }
+</style>
+<!-- percentages of heights that are known -->
+<div class="box"><div class="k r" style="top: 50%; left: 25%"></div></div>
+<div class="box"><div style="height: 50%"><div class="k r" style="bottom: -40%"></div></div></div>
+<div class="box"><div class="a" style="top: 10px; bottom: 10px"><div class="k r" style="top: 25%"></div></div></div>
+<div class="box" style="height: auto; min-height: 100px"><div class="k r" style="top: 50%"></div></div>
+<!-- inline boxes: one line, two lines, and moved -->
+<div class="box" style="clear: left"><i class="t"></i><span class="r"><i class="t"></i><i class="k a" style="right: 0"></i></span></div>
+<div class="box"><i class="t"></i><span class="r"><i class="t"></i><br><i class="t"></i><i class="k a" style="left: 0; bottom: 0; top: 0; width: auto; height: auto; right: 0"></i></span></div>
+<div class="box"><span class="r" style="top: 30px; left: 30px"><i class="t"></i><i class="k a" style="left: 0"></i></span></div>
+<!-- from right to left: the static position, and which side gives way -->
+<div class="box" style="clear: left; direction: rtl"><div class="k a"></div></div>
+<div class="box" style="direction: rtl"><div class="k r" style="left: 10px; right: 30px"></div></div>

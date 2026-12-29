@@ -390,3 +390,22 @@ fn the_wheel_stays_with_what_it_began_at() {
     // After a pause the wheel is the box's.
     assert_eq!(wheel(&mut p, 20.0, 20.0, 700.0), (0.0, 0.0));
 }
+
+/// CSSOM §9: the used values of insets, by all of their names, and the four sides of others at once.
+#[test]
+fn computed_insets_and_sides() {
+    let p = page(
+        "http://a.test/",
+        "<!doctype html><div style='position:relative;width:200px;height:100px'>\
+         <div id=k style='position:absolute;top:10%;left:5px;width:20px;height:10px;margin:0 1px;\
+         padding:1px 2px 3px'></div></div><p id=s style='top:10%;margin:4px'></p><p id=out></p><script>\
+         const c = getComputedStyle(k), n = getComputedStyle(s);\
+         out.textContent = [c.top, c.right, c.bottom, c.left, c.inset, c.insetInline, c.insetBlockEnd,\
+         c.getPropertyValue('inset-inline-start'), c.margin, c.padding, c.paddingBlock, n.margin, n.inset]\
+         .join('; ')</script>",
+        PageConfig::default(),
+    );
+    let want = "10px; 169px; 76px; 5px; 10px 169px 76px 5px; 5px 169px; 76px; 5px; 0px 1px; 1px 2px 3px; \
+         1px 3px; 4px; 10% auto auto";
+    assert_eq!(text(&p, "out"), want);
+}

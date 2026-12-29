@@ -519,7 +519,7 @@ pub fn with_declaration(style: &ComputedStyle, d: &Declaration, env: &StyleEnv) 
 /// The properties that can have transitions, with their values as CSS: the longhands that
 /// computed styles hold, and custom properties.
 pub fn transition_values(s: &ComputedStyle) -> Vec<(String, String)> {
-    let mut v = css_values(s, None);
+    let mut v = css_values(s, &Default::default());
     // (Shorthands, and what isn't animatable.)
     v.retain(|(n, _)| {
         !matches!(n.as_str(), "overflow" | "background-position" | "direction")

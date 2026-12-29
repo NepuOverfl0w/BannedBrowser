@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-layout`'s own tests, `bb-engine`'s `scrolling` test and a reftest cover what insets are relative to
+  and their used values.
 - WPT now covers `css/css-position/`; `bb-layout`'s own tests, also with random trees, `bb-engine`'s
   `scrolling` test, a reftest and `tests/gui/scrolling.sh` cover sticky positioning too.
 - WPT now covers `css/css-fonts/` and `css/css-font-loading/`, and the runner's pages load their fonts
@@ -1420,6 +1422,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `getComputedStyle()` gives the used `top`, `right`, `bottom` and `left` of positioned boxes, in px also
+  for `auto` and percentages (CSSOM §9), and has values for `margin`, `padding`, `inset`, the sides of
+  `border` and the flow-relative names such as `margin-inline-start`, which were empty.
+- `top` and `bottom` of a relatively positioned box can be percentages of a height that is known; they
+  did nothing outside grids.
+- An inline box that is positioned is the containing block of the absolutely positioned boxes in it,
+  over all of its lines; they were put at the corner of the page.
+- What is positioned absolutely without insets is on the right in text from right to left, and there
+  `right` wins over `left` for relatively positioned boxes.
+- Floats and blocks among text can have percentage heights.
 - Fonts that a style sheet of another origin loads aren't in `performance.getEntries()`: scripts can't
   read such a sheet.
 - A page's load event is a task of its own once its fonts are there, and comes before the timers that

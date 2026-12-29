@@ -730,9 +730,9 @@ impl Embedder for TestEmbedder {
     /// getComputedStyle from bb-style's cascade (UA sheets and the document's own), with the
     /// used sizes that layout gives, as bb-engine answers it.
     fn computed_style(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Vec<(String, String)> {
-        let used = self.with_layout(doc, |tree| bb_layout::used_boxes(tree, node));
+        let used = self.with_layout(doc, |tree| bb_layout::used_values(tree, node));
         self.with_styles(doc, |styles, _| {
-            styles.get(node).map(|st| bb_style::computed::css_values(st, used.as_ref())).unwrap_or_default()
+            styles.get(node).map(|st| bb_style::computed::css_values(st, &used)).unwrap_or_default()
         })
     }
     fn box_info(
@@ -797,7 +797,7 @@ impl Embedder for TestEmbedder {
         Some(self.with_styles(doc, |styles, stylist| {
             stylist
                 .pseudo_style(doc, styles, node, pe, &self.style_env())
-                .map(|st| bb_style::computed::css_values(&st, None))
+                .map(|st| bb_style::computed::css_values(&st, &Default::default()))
                 .unwrap_or_default()
         }))
     }

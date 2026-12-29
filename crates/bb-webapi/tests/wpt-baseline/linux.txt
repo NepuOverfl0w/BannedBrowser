@@ -11429,26 +11429,6 @@ css/css-position/overlay/overlay-valid.html	e.style['overlay'] = "unset" should 
 css/css-position/parsing/bottom-invalid.html	e.style['bottom'] = "10px 20%" should not set the property value
 css/css-position/parsing/bottom-invalid.html	e.style['bottom'] = "60" should not set the property value
 css/css-position/parsing/bottom-invalid.html	e.style['bottom'] = "min-content" should not set the property value
-css/css-position/parsing/inset-computed.html	Property inset-block-end value '-40%'
-css/css-position/parsing/inset-computed.html	Property inset-block-end value 'auto'
-css/css-position/parsing/inset-computed.html	Property inset-block-end value 'calc(10px + 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-block-end value 'calc(10px - 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-block-end value 'calc(50% + 60px)'
-css/css-position/parsing/inset-computed.html	Property inset-block-start value '-40%'
-css/css-position/parsing/inset-computed.html	Property inset-block-start value 'auto'
-css/css-position/parsing/inset-computed.html	Property inset-block-start value 'calc(10px + 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-block-start value 'calc(10px - 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-block-start value 'calc(50% + 60px)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-end value '-40%'
-css/css-position/parsing/inset-computed.html	Property inset-inline-end value 'auto'
-css/css-position/parsing/inset-computed.html	Property inset-inline-end value 'calc(10px + 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-end value 'calc(10px - 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-end value 'calc(50% + 60px)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-start value '-40%'
-css/css-position/parsing/inset-computed.html	Property inset-inline-start value 'auto'
-css/css-position/parsing/inset-computed.html	Property inset-inline-start value 'calc(10px + 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-start value 'calc(10px - 0.5em)'
-css/css-position/parsing/inset-computed.html	Property inset-inline-start value 'calc(50% + 60px)'
 css/css-position/parsing/inset-invalid.html	e.style['inset-block'] = "0deg" should not set the property value
 css/css-position/parsing/inset-invalid.html	e.style['inset-block'] = "10" should not set the property value
 css/css-position/parsing/inset-invalid.html	e.style['inset-block'] = "calc(20deg)" should not set the property value
@@ -11523,14 +11503,6 @@ css/css-position/position-absolute-in-inline-dynamic.html	inline box padding cha
 css/css-position/position-absolute-in-inline-dynamic.html	relatively positioned inline box moves
 css/css-position/position-absolute-in-inline-dynamic.html	text appended to the inline box; absolutely positioned box 'left: 0; top: 0'
 css/css-position/position-absolute-in-inline-dynamic.html	text removed from the inline box; absolutely positioned box 'left: 0; top: 0'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'bottom: 0; right: 0'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'top: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'bottom: 0; right: 0'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'top: 0; left: 0'
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; single line; absolutely positioned box 'bottom: 0; right: 0'
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; single line; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; single line; absolutely positioned box 'inset: 0; width: auto; height: auto'
@@ -11539,14 +11511,6 @@ css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no dec
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; two lines; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; two lines; absolutely positioned box 'inset: 0; width: auto; height: auto'
 css/css-position/position-absolute-in-inline-vertical-lr.html	inline box 'no decoration'; two lines; absolutely positioned box 'top: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'bottom: 0; right: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'top: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'bottom: 0; right: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'top: 0; left: 0'
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; single line; absolutely positioned box 'bottom: 0; right: 0'
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; single line; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; single line; absolutely positioned box 'inset: 0; width: auto; height: auto'
@@ -11555,14 +11519,6 @@ css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; two lines; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; two lines; absolutely positioned box 'inset: 0; width: auto; height: auto'
 css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-lr; inline box 'no decoration'; two lines; absolutely positioned box 'top: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'bottom: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; single line; absolutely positioned box 'top: 0; right: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'bottom: 0; left: 0'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: 100%; height: 100%'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'inset: 0; width: auto; height: auto'
-css/css-position/position-absolute-in-inline-vertical-writing-modes.html	writing-mode: vertical-rl; inline box 'border: 10px solid; border-inline-start-width: 30px; padding: 5px; padding-inline-end: 7px'; two lines; absolutely positioned box 'top: 0; right: 0'
 css/css-position/position-absolute-margin-auto-001.html	.target 1
 css/css-position/position-absolute-percentage-height.html	#target height matches containing block height, and target parent width matches #target width
 css/css-position/position-absolute-percentage-height.html	#target height matches containing block height, and target parent width matches #target width after resize
@@ -11633,30 +11589,7 @@ css/css-position/position-absolute-with-negative-sized-imcb.html	.abspos 9
 css/css-position/position-fixed-dynamic-containing-block.html	contain: paint removed
 css/css-position/position-fixed-dynamic-containing-block.html	filter removed
 css/css-position/position-fixed-dynamic-containing-block.html	filter removed from an inline box
-css/css-position/position-relative-015.html	Chain of resolvable percentages, top: 50%
-css/css-position/position-relative-015.html	Fixed height containing block, top: 50%
-css/css-position/position-relative-015.html	Grid item stretched, top: 50%
-css/css-position/position-relative-015.html	Grid item with 50% track, top: 50%
-css/css-position/position-relative-015.html	Grid item with auto track (stretched to 200px), top: 50%
-css/css-position/position-relative-015.html	Grid item with fixed 100px track, top: 50%
-css/css-position/position-relative-015.html	OOF with implicit height, top: 50%
-css/css-position/position-relative-015.html	Percentage height containing block, top: 50%
-css/css-position/position-relative-015.html	calc() fixed height, top: 50%
-css/css-position/position-relative-015.html	calc() with resolvable percentage, top: 50%
 css/css-position/position-relative-015.html	stretch height, top: 50%
-css/css-position/position-relative-016.html	Nested abspos containing blocks, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block in auto-height ancestor, height: 100%, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block in auto-height ancestor, height: 100%, display: inline, child top: 100%
-css/css-position/position-relative-016.html	abspos containing block in percentage chain, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block inside abspos with fixed height, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 100%, child bottom: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 100%, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 100%, display: inline, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 100%, display: inline-block, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 50%, child bottom: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: 50%, child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: calc(100% - 0px), child top: 50%
-css/css-position/position-relative-016.html	abspos containing block, height: calc(50% + 50px), child top: 50%
 css/css-position/position-relative-016.html	abspos containing block, height: stretch, child bottom: 50%
 css/css-position/position-relative-016.html	abspos containing block, height: stretch, child top: 50%
 css/css-position/position-relative-aspect-ratio-001.html	Auto width block + aspect-ratio 2/1, top: 50%
@@ -13457,7 +13390,6 @@ css/cssom/caretRangeFromPoint.tentative.html	document.caretRangeFromPoint() shou
 css/cssom/caretRangeFromPoint.tentative.html	document.caretRangeFromPoint() should return null for a document with no viewport
 css/cssom/caretRangeFromPoint.tentative.html	document.caretRangeFromPoint() should return null if given coordinates outside of the viewport
 css/cssom/computed-style-005.html	absolute_computed_margins
-css/cssom/computed-style-005.html	relative_computed_left_and_right
 css/cssom/computed-style-005.html	relative_computed_margins
 css/cssom/css-style-attr-decl-block.html	Changes to CSS declaration block after a base URL change
 css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setting invalid value on CSS declaration block shouldn't queue mutation record
@@ -13539,636 +13471,44 @@ css/cssom/getComputedStyle-display-none-shadow-invalidation.html	getComputedStyl
 css/cssom/getComputedStyle-display-none-shadow-invalidation.html	getComputedStyle gets invalidated in nested shadow trees of a display: none shadow host
 css/cssom/getComputedStyle-dynamic-subdoc.html	getComputedStyle cross-doc properly reflects media query changes
 css/cssom/getComputedStyle-inset-inline-containing-block-vertical.html	Resolved bottom measures the inline containing block's physical height
-css/cssom/getComputedStyle-inset-inline-containing-block-vertical.html	Resolved right measures the inline containing block's physical width
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	horizontal-tb rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-lr rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-absolute.html	vertical-rl rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	horizontal-tb rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-lr rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
 css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - Percentages absolutize the computed value when overconstrained
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-fixed.html	vertical-rl rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-grid.html	Position absolute getComputedStyle insets for display: grid (ltr)
-css/cssom/getComputedStyle-insets-grid.html	Position absolute getComputedStyle insets for display: grid (rtl)
 css/cssom/getComputedStyle-insets-grid.html	Position absolute getComputedStyle insets for display: grid (slr)
-css/cssom/getComputedStyle-insets-grid.html	Position absolute getComputedStyle insets for display: grid (vlr)
 css/cssom/getComputedStyle-insets-grid.html	Position absolute getComputedStyle insets for display: grid (vrl)
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	horizontal-tb rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-lr rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl ltr inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside horizontal-tb rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-lr rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl ltr - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl ltr - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves to used value
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl rtl - Percentages are absolutized into pixels
-css/cssom/getComputedStyle-insets-relative.html	vertical-rl rtl inside vertical-rl rtl - calc() is absolutized into pixels
-css/cssom/getComputedStyle-insets-relpos-block-in-inline.html	bottom
-css/cssom/getComputedStyle-insets-relpos-block-in-inline.html	left
-css/cssom/getComputedStyle-insets-relpos-block-in-inline.html	right
-css/cssom/getComputedStyle-insets-relpos-block-in-inline.html	top
-css/cssom/getComputedStyle-insets-relpos-inline-002.html	bottom
-css/cssom/getComputedStyle-insets-relpos-inline-002.html	left
-css/cssom/getComputedStyle-insets-relpos-inline-002.html	right
-css/cssom/getComputedStyle-insets-relpos-inline-002.html	top
-css/cssom/getComputedStyle-insets-relpos-inline.html	OOF with left auto right fixed in relpos inline container
-css/cssom/getComputedStyle-insets-relpos-inline.html	OOF with left auto right fixed in relpos inline container with mixed directions
-css/cssom/getComputedStyle-insets-relpos-inline.html	OOF with left fixed right auto in relpos inline container
-css/cssom/getComputedStyle-insets-relpos-inline.html	OOF with left fixed right auto in relpos inline container with mixed directions
 css/cssom/getComputedStyle-logical-enumeration.html	Logical properties in enumeration of computed style
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for font-size: calc(100% + 20px)
 css/cssom/getComputedStyle-math-function-percentage.html	getComputedStyle() returns computed value for font-size: calc(50% + 1rem)
@@ -14330,8 +13670,6 @@ css/cssom/page-descriptors.html	CSSPageDescriptors does not expose properties th
 css/cssom/page-descriptors.html	CSSPageDescriptors exposes "page-orientation"
 css/cssom/page-descriptors.html	CSSPageDescriptors exposes "size"
 css/cssom/preferred-stylesheet-order.html	Preferred stylesheet where insertion order is reversed tree order
-css/cssom/resolved-border-width.html	checkbox
-css/cssom/resolved-border-width.html	radio
 css/cssom/rule-restrictions.html	@keyframe
 css/cssom/rule-restrictions.html	@page
 css/cssom/selectorSerialize.html	escaped character in attribute name with any namespace
@@ -14621,7 +13959,6 @@ custom-elements/registries/upgrade.html	Elements inside a template contents Docu
 custom-elements/state/state-css-selector-nth-of.html	state selector has influence on nth-of when state is applied
 custom-elements/state/state-css-selector-nth-of.html	style is invalided on clear()
 custom-elements/state/state-pseudo-class.html	:state(foo) and ::part()
-custom-elements/state/state-pseudo-class.html	:state(foo) and :host()
 custom-elements/state/state-pseudo-class.html	:state(foo) serialization
 custom-elements/throw-on-dynamic-markup-insertion-counter-construct.html	document.open(URL) must NOT throw an InvalidStateError when synchronously constructing a custom element
 custom-elements/throw-on-dynamic-markup-insertion-counter-reactions.html	document.open(URL) must NOT throw an InvalidStateError when processing custom element reactions for a synchronous constructed custom element
@@ -20104,7 +19441,6 @@ html/semantics/forms/the-select-element/select-popover-position-with-zoom.tentat
 html/semantics/forms/the-select-element/select-popover-position-with-zoom.tentative.html	The popover should be bottom right positioned
 html/semantics/forms/the-select-element/select-popover-position-with-zoom.tentative.html	The popover should be top left positioned
 html/semantics/forms/the-select-element/select-popover-position-with-zoom.tentative.html	The popover should be top right positioned
-html/semantics/forms/the-select-element/select-required-attribute.tentative.html	Test required attribute
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking an option in a list box sets its dirtiness
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking an option in a select with multiple sets its dirtiness
 html/semantics/forms/the-select-element/select-user-selection-dirtiness.html	Clicking the selected option in a list box sets its dirtiness

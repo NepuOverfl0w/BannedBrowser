@@ -182,7 +182,8 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                     let mut bfc = Bfc::default();
                     l.layout_contents(k, None, &mut bfc, false);
                 }
-                l.stretch_height(k, l.tree.boxes[k].h.max(items[i].main));
+                // (CSS Flexbox 1 §9.8: a flexed size is definite if the container's is.)
+                l.stretch_height(k, l.tree.boxes[k].h.max(items[i].main), ch.is_some());
                 line_cross = line_cross.max(ww + items[i].margin_cross.0 + items[i].margin_cross.1);
             }
         }
@@ -234,7 +235,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 Cross::End => line_cross - item_cross - m1,
                 Cross::Center => (line_cross - item_cross - m0 - m1) / 2.0 + m0,
                 Cross::Stretch if spec_cross && row => {
-                    l.stretch_height(k, (line_cross - m0 - m1).max(item_cross));
+                    l.stretch_height(k, (line_cross - m0 - m1).max(item_cross), !wrap && ch.is_some());
                     m0
                 }
                 _ => m0,

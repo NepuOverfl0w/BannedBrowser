@@ -5,7 +5,7 @@ pub use bb_css::LP;
 
 pub use bb_css::align::{Align, Alignment};
 
-use crate::transform::UsedBoxes;
+use crate::transform::{Used, UsedBoxes};
 use std::rc::Rc;
 
 /// `<length-percentage> | auto`.
@@ -898,7 +898,8 @@ fn shadows(all: &[Shadow]) -> String {
 
 /// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
 /// `used` is what layout made of the element's box, for the ones that are used values.
-pub fn css_values(s: &ComputedStyle, used: Option<&UsedBoxes>) -> Vec<(String, String)> {
+pub fn css_values(s: &ComputedStyle, used: &Used) -> Vec<(String, String)> {
+    let (insets, used) = (used.insets, used.boxes.as_ref());
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
     put("display", keyword(&s.display));
@@ -982,8 +983,7 @@ pub fn css_values(s: &ComputedStyle, used: Option<&UsedBoxes>) -> Vec<(String, S
         put(&format!("border-{side}-style"), keyword(&s.border_style[i]));
         put(&format!("border-{side}-color"), css_color(s.border_color[i]));
     }
-    // (TODO(CSSOM §9): those of other positioned boxes are used values, too.)
-    let insets = used.and_then(|u| u.insets).map(|i| i.map(|v| v.map_or("auto".into(), px)));
+    let insets = insets.map(|i| i.map(|v| v.map_or("auto".into(), px)));
     let [top, right, bottom, left] =
         insets.unwrap_or_else(|| [&s.top, &s.right, &s.bottom, &s.left].map(lpa));
     put("top", top);

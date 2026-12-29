@@ -873,7 +873,7 @@ pub fn accepts(name: &str, value: &[Cv]) -> bool {
         return true;
     }
     let initial = ComputedStyle::initial();
-    let known = crate::computed::css_values(&initial, None);
+    let known = crate::computed::css_values(&initial, &Default::default());
     let is_known = |n: &str| known.iter().any(|(k, _)| k == n);
     let parts = longhands(name);
     if !(is_known(physical(name)) || (!parts.is_empty() && parts.iter().all(|p| is_known(p)))) {

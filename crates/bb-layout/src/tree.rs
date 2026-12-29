@@ -324,6 +324,8 @@ pub struct LBox {
     pub grid: Option<Rc<crate::grid::Info>>,
     /// The height that it has got from the grid that it is in, for `height: auto`.
     pub given_h: Option<f32>,
+    /// How high its content box is for percentages of that, if that doesn't depend on what is in it.
+    pub inner_h: Option<f32>,
     /// Cached (min-content, max-content) border-box widths.
     pub intrinsic: Option<(f32, f32)>,
     /// The same of its contents, whatever width it has itself.
@@ -338,6 +340,8 @@ pub struct LBox {
     pub content_bottom: f32,
     /// Static position for absolutely positioned boxes.
     pub static_pos: (f32, f32),
+    /// That is where its right edge is, in something that goes from right to left.
+    pub static_right: bool,
     /// The size of what it is aligned in there, if it can be.
     pub static_size: Option<(f32, f32)>,
     pub laid_out: bool,
@@ -375,6 +379,7 @@ impl LBox {
             last_baseline: None,
             grid: None,
             given_h: None,
+            inner_h: None,
             intrinsic: None,
             fitting: (0.0, 0.0),
             fitting_extra: 0.0,
@@ -382,6 +387,7 @@ impl LBox {
             natural_h: 0.0,
             content_bottom: 0.0,
             static_pos: (0.0, 0.0),
+            static_right: false,
             static_size: None,
             laid_out: false,
             bg_images: Vec::new(),
@@ -453,7 +459,6 @@ impl LBox {
             inset: (x - self.x, y - self.y),
             margin: self.margin,
             padding: self.padding,
-            insets: None,
             tracks: self.grid.as_ref().map(|g| g.tracks.clone()),
         }
     }

@@ -548,11 +548,14 @@ pub fn layout_inline(
                 finish_line(l, &mut lb, &mut st, &ctx, bfc, true, false, &span_stack, &pieces, &items)
             }
             Item::Float(f) => {
-                l.layout_float(f, cx, cw, None, st.y, bfc);
+                l.layout_float(f, cx, cw, cb_h, st.y, bfc);
                 st.band = bfc.band(st.y, st.y + ctx.est_h, cx, cx + cw);
             }
             Item::Abs(a) => {
-                l.tree.boxes[a].static_pos = (st.band.0 + lb.width, st.y);
+                let rtl = ctx.block_style.direction_rtl;
+                let b = &mut l.tree.boxes[a];
+                b.static_pos = (if rtl { st.band.1 - lb.width } else { st.band.0 + lb.width }, st.y);
+                b.static_right = rtl;
                 l.abs_queue.push(a);
             }
             Item::Block(bid) => {
@@ -564,7 +567,7 @@ pub fn layout_inline(
                 let mut tmp = Bfc::default();
                 l.resolve_box_model(bid, cw);
                 let top = st.y + l.tree.boxes[bid].margin[0];
-                let out = l.layout_block(bid, cx, cw, None, top, &mut tmp, false);
+                let out = l.layout_block(bid, cx, cw, cb_h, top, &mut tmp, false);
                 st.y = l.tree.boxes[bid].y + l.tree.boxes[bid].h + out.value();
                 st.band = bfc.band(st.y, st.y + ctx.est_h, cx, cx + cw);
             }

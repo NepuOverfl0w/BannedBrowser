@@ -754,8 +754,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Vec::new() };
         let (styles, tree) = ctx.ensure(doc);
         let Some(st) = styles.get(node) else { return Vec::new() };
-        let used = bb_layout::used_boxes(tree, node);
-        bb_style::computed::css_values(st, used.as_ref())
+        bb_style::computed::css_values(st, &bb_layout::used_values(tree, node))
     }
     fn computed_transform(&self, doc: &Document, node: NodeId) -> Option<String> {
         self.sync_viewport();
@@ -783,7 +782,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return Some(Vec::new()) };
         Some(
             ctx.pseudo_style(doc, node, pe)
-                .map(|st| bb_style::computed::css_values(&st, None))
+                .map(|st| bb_style::computed::css_values(&st, &Default::default()))
                 .unwrap_or_default(),
         )
     }

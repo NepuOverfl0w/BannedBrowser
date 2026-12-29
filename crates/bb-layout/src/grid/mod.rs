@@ -337,7 +337,7 @@ impl Layout<'_> {
             }
             if let Some(h) = stretched.filter(|_| same && !self.minds_height(k)) {
                 // Only its own box is another then.
-                return self.stretch_height(k, h);
+                return self.stretch_height(k, h, true);
             }
         }
         self.resolve_box_model(k, area.0);

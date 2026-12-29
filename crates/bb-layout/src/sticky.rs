@@ -122,25 +122,13 @@ impl LayoutTree {
         }
         // (Vertical margins do nothing for inline boxes.)
         let margin = if inline { [0.0, b.margin[1], 0.0, b.margin[3]] } else { b.margin };
-        // The containing block (CSS 2 §10.1); a table's for all parts of it. (Items of a grid can go
-        // through all of it in browsers, although their grid area should be that.)
-        let in_table = matches!(
-            b.kind,
-            BoxKind::TableRowGroup | BoxKind::TableRow | BoxKind::TableCell { .. } | BoxKind::TableCaption
-        );
-        let contains = |&p: &BoxId| match self.boxes[p].kind {
-            BoxKind::Inline => false,
-            BoxKind::Table => true,
-            _ => !in_table && !self.boxes[p].anonymous,
-        };
-        let around = std::iter::successors(b.parent, |&p| self.boxes[p].parent)
-            .find(contains)
-            .filter(|&p| p != self.root);
         Some(Sticky {
             id,
             rect,
             margin,
-            around,
+            // (Items of a grid can go through all of it in browsers, although their grid area should be
+            // that.)
+            around: self.block_around(id),
             scrollers: [0, 1].map(|axis| self.scroller_along(id, axis)),
             fixed: self.is_fixed(id),
         })
@@ -364,9 +352,9 @@ mod tests {
         let mut p = Laid::new(html);
         assert_eq!(p.tops([0.0, 100.0]), [35.0, 35.0]);
         let k = p.0.get_element_by_id("k").unwrap();
-        let used = used_boxes(&p.1, k).unwrap().insets;
+        let used = used_values(&p.1, k).insets;
         assert_eq!(used, Some([Some(10.0), None, None, None]));
-        assert_eq!(used_boxes(&p.1, p.0.get_element_by_id("s").unwrap()).unwrap().insets, None);
+        assert_eq!(used_values(&p.1, p.0.get_element_by_id("s").unwrap()).insets, None);
     }
 
     #[test]

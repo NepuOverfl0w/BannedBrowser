@@ -11,7 +11,7 @@ fn page(html: &str) -> Page {
 
 fn color(p: &Page, id: &str) -> String {
     let n = p.doc.get_element_by_id(id).unwrap();
-    let values = bb_style::computed::css_values(p.styles.get(n).unwrap(), None);
+    let values = bb_style::computed::css_values(p.styles.get(n).unwrap(), &Default::default());
     values.into_iter().find(|(k, _)| k == "color").unwrap().1
 }
 
