@@ -1549,22 +1549,6 @@ css/css-flexbox/align-items-baseline-row-vert.html	#target > div 1
 css/css-flexbox/align-items-baseline-row-vert.html	#target > div 2
 css/css-flexbox/align-items-baseline-row-vert.html	#target > div 3
 css/css-flexbox/align-items-baseline-row-vert.html	#target > div 5
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 1
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 10
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 11
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 12
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 13
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 14
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 15
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 16
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 2
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 3
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 4
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 5
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 6
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 7
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 8
-css/css-flexbox/align-self-baseline-with-flex-wrap.html	.box > span 9
 css/css-flexbox/alignment/flex-align-baseline-001.html	#target > div 1
 css/css-flexbox/alignment/flex-align-baseline-001.html	#target > div 2
 css/css-flexbox/alignment/flex-align-baseline-001.html	#target > div 3
@@ -11819,6 +11803,13 @@ css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 5: colu
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 6: rows, parent align-content space-between
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 7: columns, nested subgrid inside a subgrid
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 8: columns, subgrid's own justify-content is ignored
+css/css-nesting/nesting-layer.html	@layer can be nested
+css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert from a CSSNestedDeclarationsRule
+css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to a CSSNestedDeclarationsRule
+css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to a nested rule
+css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to scoped declarations
+css/css-nesting/set-selector-text.html	Outer selectorText text mutation with inner @container rule
+css/css-nesting/set-selector-text.html	Outer selectorText text mutation with inner @scope rule
 css/css-position/backdrop-inherit-computed.html	Apply inherited custom property to background-color
 css/css-position/backdrop-inherit-computed.html	Implicitly inherited color-scheme
 css/css-position/backdrop-tree-abiding-slotted.html	::backdrop is tree-abiding and should be allowed after ::slotted()
@@ -16017,8 +16008,6 @@ css/cssom/computed-style-005.html	absolute_computed_margins
 css/cssom/computed-style-005.html	relative_computed_margins
 css/cssom/css-style-attr-decl-block.html	Changes to CSS declaration block after a base URL change
 css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setting invalid value on CSS declaration block shouldn't queue mutation record
-css/cssom/css-style-reparse.html	style.innerHTML modification
-css/cssom/css-style-reparse.html	style.textContent modification
 css/cssom/cssom-fontfacerule-constructors.html	The style attribute must return a CSSFontFaceDescriptors block
 css/cssom/cssom-fontfacerule.html	CSSStyleDeclaration values are represented within CSSFontFaceRule
 css/cssom/cssom-getPropertyValue-common-checks.html	Properties serialize their computed initial value when representable
@@ -16057,7 +16046,6 @@ css/cssom/cssstyledeclaration-csstext.html	overwriting with invalid value
 css/cssom/cssstyledeclaration-mutationrecord-002.html	CSSStyleDeclaration.setPropertyValue doesn't queue a mutation record when setting invalid values
 css/cssom/cssstyledeclaration-mutationrecord-003.html	CSSStyleDeclaration.removeProperty doesn't queue a mutation record when not actually removed, invoked from setPropertyValue
 css/cssom/cssstyledeclaration-mutationrecord-005.html	CSSStyleDeclaration.setPropertyValue doesn't queue a mutation record when setting invalid values
-css/cssom/cssstyledeclaration-nested.html	CSSNestedDeclarationBlock cssom interactions
 css/cssom/cssstyledeclaration-registered-custom-properties.html	Only relevant custom properties are included
 css/cssom/cssstyledeclaration-registered-custom-properties.html	Registered custom properties are included in CSSComputedStyleDeclaration
 css/cssom/cssstyledeclaration-removeProperty-all.html	CSSStyleDeclaration.removeProperty("all")
@@ -16179,7 +16167,6 @@ css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-wid
 css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-width & min-height 'auto' keyword behaves as expected on element with id="display-none-subtree-grid-item"
 css/cssom/getComputedStyle-resolved-min-size-auto.html	Resolved value of min-width & min-height 'auto' keyword behaves as expected on element with id="display-none-subtree-valid-aspect-ratio"
 css/cssom/getComputedStyle-ruby-width-height.html	Resolved width of a block-level ruby is the used value
-css/cssom/grouping-rule-no-nested-declarations.html	Declaration inside @media in nesting context is correctly wrapped as CSSNestedDeclarations
 css/cssom/idlharness.html	CSS namespace: property descriptor
 css/cssom/idlharness.html	CSSMarginRule interface object length
 css/cssom/idlharness.html	CSSMarginRule interface object name
@@ -16367,8 +16354,6 @@ css/cssom/shorthand-values.html	The serialization of outline-width: 2px; outline
 css/cssom/shorthand-values.html	The serialization of overflow-x: scroll; overflow-y: hidden; should be canonical.
 css/cssom/shorthand-values.html	The serialization of overflow-x: scroll; overflow-y: scroll; should be canonical.
 css/cssom/shorthand-values.html	The serialization of padding-top: 1px; padding-right: 2px; padding-bottom: 3px; padding-left: 4px; should be canonical.
-css/cssom/style-attr-stray-braces.tentative.html	cssText setter: @foo{}z-index: 1
-css/cssom/style-attr-stray-braces.tentative.html	style attribute: @foo{}z-index: 1
 css/cssom/style-background-position-longhands.html	background sets background-position-x and background-position-y
 css/cssom/style-background-position-longhands.html	background-position sets background-position-x and background-position-y
 css/cssom/style-background-position-longhands.html	background-position-x and background-position-y set background-position
@@ -20884,12 +20869,8 @@ html/semantics/disabled-elements/event-propagate-disabled.tentative.html	click()
 html/semantics/disabled-elements/event-propagate-disabled.tentative.html	click() on <my-control disabled="">Text</my-control>, observed from <my-control>
 html/semantics/document-metadata/interactions-of-styling-and-scripting/conditionally-block-rendering-on-link-media-attr.html	Both style sheets loaded via the link elements should be registered as style sheets for the document after 2 seconds
 html/semantics/document-metadata/interactions-of-styling-and-scripting/conditionally-block-rendering-on-link-media-attr.html	Only the style sheet loaded via a link element whose media attribute matches the environment should block following script execution
-html/semantics/document-metadata/interactions-of-styling-and-scripting/dynamic-render-blocking-link-stylesheet-does-not-block-script.html	Script-created render-blocking link stylesheet is not script-blocking
 html/semantics/document-metadata/interactions-of-styling-and-scripting/dynamic-render-blocking-style-element-does-not-block-script.html	Script-created render-blocking style element is not script-blocking
-html/semantics/document-metadata/interactions-of-styling-and-scripting/link-stylesheet-with-non-match-media-does-not-block-render.tentative.html	   Delayed Stylesheet imported using link tag should not block rendering   or JS execution when media doesn't match. 
-html/semantics/document-metadata/interactions-of-styling-and-scripting/script-created-link-stylesheet-does-not-block-script.html	Script-created link stylesheet is not script-blocking
 html/semantics/document-metadata/interactions-of-styling-and-scripting/script-created-style-element-does-not-block-script.html	Script-created style element is not script-blocking
-html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-match-block-script.html	Style element is script-blocking when media matches
 html/semantics/document-metadata/interactions-of-styling-and-scripting/style-element-media-not-match-does-not-block-script.html	Style element is not script-blocking when media doesn't match
 html/semantics/document-metadata/styling/LinkStyle.html	The LinkStyle interface's sheet attribute must return StyleSheet object; the disabled attribute must be same as the StyleSheet's disabled attribute
 html/semantics/document-metadata/the-base-element/base_about_blank.html	base element in about:blank document should resolve against its fallback base URI
@@ -21096,10 +21077,7 @@ html/semantics/document-metadata/the-meta-element/http-equiv-and-name-2.html	<me
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-removal.html	Removal of <meta> with content-language should not reset pragma directive
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-end.html	Whitespace at end of content attribute should be ignored for content-language
 html/semantics/document-metadata/the-meta-element/pragma-directives/http-equiv-lang-whitespace-start.html	Whitespace at start of content attribute should be ignored for content-language
-html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: inserting a Comment node
 html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: mutating a Comment node
-html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: removing a Comment node
-html/semantics/document-metadata/the-style-element/mutations.window.js	Mutating the style element: using normalize()
 html/semantics/document-metadata/the-style-element/no-browsing-context-import.html	*
 html/semantics/document-metadata/the-style-element/no-browsing-context-import.html	Connected style elements load imports even without a browsing context
 html/semantics/document-metadata/the-style-element/style-error-01.html	*

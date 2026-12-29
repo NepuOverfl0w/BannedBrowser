@@ -1,7 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc 2a22768b37afaab4746b3d21ba7a2d52178699d1a6069e3296543dfd4b18959b # shrinks to idx = [44, 2, 14, 0, 14]
