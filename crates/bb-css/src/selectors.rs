@@ -2,6 +2,8 @@
 //!
 //! Matching is generic over [`Element`], so `bb-css` has no DOM dependency.
 
+use std::rc::Rc;
+
 use crate::parser::Cv;
 use crate::tokenizer::Token;
 
@@ -133,6 +135,93 @@ pub enum Simple {
         case_insensitive: Option<bool>,
     },
     Pseudo(PseudoClass),
+    /// CSS Nesting §3 `&`: what the selectors of the rule around it match; None before
+    /// [`Selector::nest`], or in a rule that isn't nested, where it is `:where(:scope)`.
+    Nesting(Option<Parent>),
+    /// An invalid selector in a forgiving list that has `&` in it, as it was written: it matches
+    /// nothing, but isn't dropped (CSS Nesting §3.3, "nest-containing").
+    Invalid(String),
+}
+
+/// The selectors that `&` stands for, shared by the rules nested in one.
+#[derive(Debug, Clone)]
+pub struct Parent(Rc<Outer>);
+
+#[derive(Debug)]
+struct Outer {
+    list: SelectorList,
+    /// Some of them can match a shadow host from its shadow tree.
+    host: bool,
+    /// Some of them have `:hover` or `:active` in them.
+    pointed: bool,
+    /// Those without `:has()`, where there are others: `&` means them in `:has()`, which can't be in
+    /// itself (Selectors 4 §4.5).
+    without_has: Option<Parent>,
+    cost: u32,
+}
+
+/// The same selectors, not just equal ones.
+impl PartialEq for Parent {
+    fn eq(&self, other: &Parent) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+/// How many simple selectors matching a selector can come to, with those that each `&` in it stands
+/// for: `& & {}` in itself again and again doubles that every time. Rules with more are dropped.
+const MOST_NESTED: u32 = 1 << 16;
+
+impl Parent {
+    /// For rules in one with selectors `list`. Those for pseudo-elements aren't represented by `&`
+    /// (CSS Nesting §3, as in `:is()`).
+    pub fn new(list: &[Selector]) -> Parent {
+        let of_element = |s: &&Selector| s.pseudo_element.is_none() && !s.is_slotted();
+        let list: SelectorList = list.iter().filter(of_element).cloned().collect();
+        let mut pointed = Vec::new();
+        list.iter().for_each(|s| s.pointed(&mut pointed));
+        let without_has = list
+            .iter()
+            .any(Selector::has_has)
+            .then(|| Parent::new(&list.iter().filter(|s| !s.has_has()).cloned().collect::<Vec<_>>()));
+        Parent(Rc::new(Outer {
+            without_has,
+            host: list.iter().any(|s| host_part(&s.compounds[0]) != HostPart::None),
+            pointed: !pointed.is_empty(),
+            cost: list.iter().fold(0, |sum, s| sum.saturating_add(s.cost())),
+            list,
+        }))
+    }
+
+    pub fn selectors(&self) -> &[Selector] {
+        &self.0.list
+    }
+}
+
+/// Whether a compound selector can match a shadow host that its shadow tree's rules look at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostPart {
+    None,
+    /// It can match hosts and other elements.
+    Some,
+    /// It has `:host` or `:host-context()` in it, and matches nothing else.
+    Only,
+}
+
+/// CSS Scoping §3.1: only `:host` and `:host-context()` match a featureless host, and what stands
+/// for lists with them.
+pub fn host_part(compound: &[Simple]) -> HostPart {
+    use PseudoClass as P;
+    let lists = |l: &[Selector]| l.iter().any(|s| host_part(&s.compounds[0]) != HostPart::None);
+    let mut part = HostPart::None;
+    for s in compound {
+        match s {
+            Simple::Pseudo(P::Host(_) | P::HostContext(_)) => return HostPart::Only,
+            Simple::Pseudo(P::Is(l) | P::Where(l)) if lists(l) => part = HostPart::Some,
+            Simple::Nesting(Some(p)) if p.0.host => part = HostPart::Some,
+            _ => {}
+        }
+    }
+    part
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,6 +267,63 @@ impl Pointed {
 }
 
 impl Selector {
+    /// Whether it is for what is in a slot: `::slotted()`.
+    pub fn is_slotted(&self) -> bool {
+        self.combinators.contains(&Combinator::Slotted)
+    }
+
+    /// Make each `&` in it mean `parent`; false if it would take too long to match then.
+    pub fn nest(&mut self, parent: &Parent) -> bool {
+        self.put(parent);
+        self.cost() <= MOST_NESTED
+    }
+
+    /// Whether there is a `:has()` in it.
+    fn has_has(&self) -> bool {
+        use PseudoClass as P;
+        self.compounds.iter().flatten().any(|s| match s {
+            Simple::Pseudo(P::Has(_)) => true,
+            Simple::Pseudo(P::Not(l) | P::Is(l) | P::Where(l) | P::Host(Some(l)) | P::HostContext(l)) => {
+                l.iter().any(Selector::has_has)
+            }
+            Simple::Nesting(Some(p)) => p.0.without_has.is_some(),
+            _ => false,
+        })
+    }
+
+    fn put(&mut self, parent: &Parent) {
+        use PseudoClass as P;
+        for s in self.compounds.iter_mut().flatten() {
+            match s {
+                Simple::Nesting(to) => *to = Some(parent.clone()),
+                Simple::Pseudo(P::Has(l)) => {
+                    let parent = parent.0.without_has.as_ref().unwrap_or(parent);
+                    l.iter_mut().for_each(|s| s.put(parent));
+                }
+                Simple::Pseudo(P::Not(l) | P::Is(l) | P::Where(l) | P::Host(Some(l)) | P::HostContext(l)) => {
+                    l.iter_mut().for_each(|s| s.put(parent))
+                }
+                _ => {}
+            }
+        }
+        self.specificity = specificity(self);
+    }
+
+    /// See [`MOST_NESTED`].
+    fn cost(&self) -> u32 {
+        use PseudoClass as P;
+        let all = |l: &[Selector]| l.iter().fold(1u32, |sum, s| sum.saturating_add(s.cost()));
+        self.compounds.iter().flatten().fold(1, |sum, s| {
+            sum.saturating_add(match s {
+                Simple::Nesting(Some(p)) => p.0.cost,
+                Simple::Pseudo(
+                    P::Not(l) | P::Is(l) | P::Where(l) | P::Has(l) | P::Host(Some(l)) | P::HostContext(l),
+                ) => all(l),
+                _ => 1,
+            })
+        })
+    }
+
     /// Add what it asks of the elements that its `:hover`s and `:active`s are about to `out`.
     pub fn pointed(&self, out: &mut Vec<Pointed>) {
         self.pointed_in(&[], false, out);
@@ -203,11 +349,19 @@ impl Selector {
                         | P::Host(_)
                         | P::HostContext(_)
                 ),
+                Simple::Nesting(Some(p)) => p.0.host || p.0.pointed,
                 _ => false,
             };
             also.extend(compound.iter().filter(|s| !lists(s)).cloned());
             for s in compound {
-                let Simple::Pseudo(p) = s else { continue };
+                let p = match s {
+                    Simple::Pseudo(p) => p,
+                    Simple::Nesting(Some(p)) if p.0.pointed => {
+                        p.0.list.iter().for_each(|s| s.pointed_in(&also, host, out));
+                        continue;
+                    }
+                    _ => continue,
+                };
                 match p {
                     P::Hover | P::Active => {
                         let new = Pointed { active: *p == P::Active, host, also: also.clone() };
@@ -353,9 +507,70 @@ pub fn parse_selector_list_ns(cvs: &[Cv], ns: &Namespaces) -> Option<SelectorLis
     }
 }
 
-/// Forgiving selector list (for `:is()` / `:where()`): invalid entries dropped.
+/// The selectors of a rule in a style rule (CSS Nesting §3.1): relative ones, where `&` is implied
+/// before a combinator that one starts with, and before one without any `&`.
+pub fn parse_nested_selector_list(cvs: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
+    parse_relative_to(cvs, ns, Some(Simple::Nesting(None)))
+}
+
+/// The selectors of a rule in `@scope` (CSS Cascade 6 §3.5.3): relative ones too, but only a
+/// combinator at the start of one implies the `:scope` before it.
+pub fn parse_scoped_selector_list(cvs: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
+    parse_relative_to(cvs, ns, None)
+}
+
+fn parse_relative_to(cvs: &[Cv], ns: &Namespaces, implied: Option<Simple>) -> Option<SelectorList> {
+    let one = |part: &[Cv]| {
+        let start = part.iter().position(|c| !c.is_ws())?;
+        let lead = match &part[start] {
+            c if c.is_delim('>') => Some(Combinator::Child),
+            c if c.is_delim('+') => Some(Combinator::NextSibling),
+            c if c.is_delim('~') => Some(Combinator::SubsequentSibling),
+            _ => None,
+        };
+        let mut sel = parse_complex(&part[start + usize::from(lead.is_some())..], ns)?;
+        let anchor = match (&implied, lead) {
+            (Some(s), Some(_)) => s.clone(),
+            (Some(s), None) if !contains_nesting(part) => s.clone(),
+            (None, Some(_)) => Simple::Pseudo(PseudoClass::Scope),
+            _ => return Some(sel),
+        };
+        sel.combinators.push(lead.unwrap_or(Combinator::Descendant));
+        sel.compounds.push(vec![anchor]);
+        sel.specificity = specificity(&sel);
+        Some(sel)
+    };
+    cvs.split(|c| c.is_comma()).map(one).collect()
+}
+
+/// CSS Nesting §3.3 "contains the nesting selector": whether there is an `&` anywhere in `cvs`.
+fn contains_nesting(cvs: &[Cv]) -> bool {
+    cvs.iter().any(|c| match c {
+        Cv::Function(_, inner) | Cv::Block(_, inner) => contains_nesting(inner),
+        c => c.is_delim('&'),
+    })
+}
+
+/// A selector in a pseudo-class: not one for a pseudo-element (Selectors 4 §4.2).
+fn parse_inner(cvs: &[Cv], ns: &Namespaces) -> Option<Selector> {
+    parse_complex(cvs, ns).filter(|s| s.pseudo_element.is_none() && !s.is_slotted())
+}
+
+/// Forgiving selector list (for `:is()` / `:where()`): invalid entries are dropped, or kept as they
+/// are if they have `&` in them (CSS Nesting §3.3).
 fn parse_forgiving(cvs: &[Cv], ns: &Namespaces) -> SelectorList {
-    cvs.split(|c| c.is_comma()).filter_map(|p| parse_complex(p, ns)).collect()
+    let one = |part: &[Cv]| {
+        parse_inner(part, ns).or_else(|| {
+            let text = contains_nesting(part).then(|| crate::parser::serialize_cvs(part))?;
+            Some(Selector {
+                compounds: vec![vec![Simple::Invalid(text)]],
+                combinators: Vec::new(),
+                pseudo_element: None,
+                specificity: 0,
+            })
+        })
+    };
+    cvs.split(|c| c.is_comma()).filter_map(one).collect()
 }
 
 fn parse_complex(cvs: &[Cv], ns: &Namespaces) -> Option<Selector> {
@@ -500,6 +715,10 @@ fn parse_compound(cur: &mut Cursor) -> Option<Compound> {
                 cur.next();
                 out.push(parse_attr(inner)?);
             }
+            Some(c) if c.is_delim('&') => {
+                cur.next();
+                out.push(Simple::Nesting(None));
+            }
             Some(Cv::Token(Token::Colon)) => {
                 cur.next();
                 if matches!(cur.peek(), Some(Cv::Token(Token::Colon))) {
@@ -620,7 +839,7 @@ fn parse_pseudo_class(n: &str) -> Option<PseudoClass> {
 fn parse_functional(name: &str, args: &[Cv], ns: &Namespaces) -> Option<PseudoClass> {
     use PseudoClass as P;
     Some(match name {
-        "not" => P::Not(parse_selector_list_ns(args, ns)?),
+        "not" => P::Not(args.split(|c| c.is_comma()).map(|p| parse_inner(p, ns)).collect::<Option<_>>()?),
         "is" | "matches" | "-webkit-any" | "-moz-any" => P::Is(parse_forgiving(args, ns)),
         "where" => P::Where(parse_forgiving(args, ns)),
         "has" => P::Has(parse_relative_list(args, ns)?),
@@ -707,7 +926,7 @@ fn parse_relative_list(args: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
         } else {
             None
         };
-        let mut s = parse_complex(&p, ns)?;
+        let mut s = parse_inner(&p, ns)?;
         // Encode the anchor as a trailing combinator with an empty compound.
         s.combinators.push(lead.unwrap_or(Combinator::Descendant));
         s.compounds.push(Vec::new());
@@ -832,10 +1051,11 @@ pub fn parse_anb(args: &[Cv]) -> Option<(i32, i32)> {
 /// Selectors §17 specificity, packed as a<<20 | b<<10 | c.
 pub fn specificity(sel: &Selector) -> u32 {
     let (mut a, mut b, mut c) = (0u32, 0u32, 0u32);
-    fn list_max(list: &SelectorList) -> (u32, u32, u32) {
+    fn list_max(list: &[Selector]) -> (u32, u32, u32) {
+        // (Each has its own already.)
         list.iter()
             .map(|s| {
-                let v = specificity(s);
+                let v = s.specificity;
                 (v >> 20, (v >> 10) & 1023, v & 1023)
             })
             .max()
@@ -851,7 +1071,16 @@ pub fn specificity(sel: &Selector) -> u32 {
                 | Simple::NoNamespace
                 | Simple::Namespace(..)
                 | Simple::AnyNamespace
-                | Simple::DefaultNamespace(_) => {}
+                | Simple::DefaultNamespace(_)
+                | Simple::Invalid(_)
+                | Simple::Nesting(None) => {}
+                // CSS Nesting §3.4: as of `:is()` with the selectors of the rule around it.
+                Simple::Nesting(Some(p)) => {
+                    let (x, y, z) = list_max(&p.0.list);
+                    a += x;
+                    b += y;
+                    c += z;
+                }
                 Simple::Pseudo(PseudoClass::Where(_)) => {}
                 Simple::Pseudo(PseudoClass::Not(l) | PseudoClass::Is(l) | PseudoClass::Has(l)) => {
                     let (x, y, z) = list_max(l);
@@ -937,9 +1166,9 @@ fn eq_maybe_ci(a: &str, b: &str, ci: bool) -> bool {
 
 fn match_compound<E: Element>(compound: &[Simple], el: E, depth: usize) -> bool {
     if el.is_featureless() {
-        // Only the :host pseudo-classes match a featureless host (CSS Scoping §3.1).
-        let host =
-            |s: &Simple| matches!(s, Simple::Pseudo(PseudoClass::Host(_) | PseudoClass::HostContext(_)));
+        // Only the :host pseudo-classes, or what stands for them, match a featureless host (CSS
+        // Scoping §3.1).
+        let host = |s: &Simple| host_part(std::slice::from_ref(s)) != HostPart::None;
         return compound.iter().any(host)
             && compound
                 .iter()
@@ -1053,6 +1282,9 @@ fn match_simple<E: Element>(s: &Simple, el: E, depth: usize) -> bool {
             }
         }
         Simple::Pseudo(pc) => match_pseudo(pc, el, depth),
+        Simple::Nesting(None) => el.match_state(&PseudoClass::Scope),
+        Simple::Nesting(Some(p)) => p.0.list.iter().any(|s| match_from(s, 0, el, depth + 1)),
+        Simple::Invalid(_) => false,
     }
 }
 

@@ -1,0 +1,49 @@
+<!doctype html>
+<title>rules nested in style rules: relative selectors, &amp;, group rules, declarations after rules, and errors</title>
+<link rel="match" href="css-nesting-ref.html">
+<style>
+  body { margin: 0 }
+  .part {
+    position: absolute; width: 90px; height: 90px; background: silver;
+    /* implied before a selector without it, and before a combinator */
+    i { display: block; width: 30px; height: 15px; background: red }
+    > i { background: green }
+    b { i { background: blue; } > i + i { background: yellow } }
+    /* what comes after a rule is after it in the cascade */
+    & { left: 500px }
+    left: 0;
+  }
+  .second { @media all { left: 100px; > i { width: 60px } } @media print { left: 300px } }
+  .third {
+    left: 200px;
+    /* a type first, the rule at the end, itself inside another, and in lists */
+    i& { background: red }
+    .turned & i { height: 30px }
+    &.none, > :is(i:last-child, &) { background: blue }
+    &::before { content: ""; display: block; width: 10px; height: 10px; background: black }
+    &::after { content: ""; display: block; height: 10px; background: red; @supports (color: red) { background: olive } }
+  }
+  .fourth {
+    left: 300px;
+    /* what is wrong is left out, and nothing else */
+    % { background: red }
+    { background: red }
+    &i { background: red }
+    @font-face { background: red }
+    unknown: x;
+    i:not(.none) { width: 45px }
+    @layer { @starting-style { background: red } i { margin-top: 5px } }
+  }
+  /* as specific as the most specific selector of the list */
+  #none, .fifth { i { background: blue } }
+  .fifth.part.part.part > i { background: red }
+  .fifth { left: 400px }
+  /* in nothing it is the root */
+  & > body > .last { position: absolute; top: 100px; width: 490px; height: 20px; background: green }
+</style>
+<div class="part"><i></i><b><i></i><i></i></b></div>
+<div class="part second"><i></i><b><i></i><i></i></b></div>
+<div class="turned"><div class="part third"><i></i><i></i></div></div>
+<div class="part fourth"><i></i><i></i></div>
+<div class="part fifth"><i></i></div>
+<div class="last"></div>

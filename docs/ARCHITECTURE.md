@@ -181,6 +181,14 @@ Colours that are `currentcolor` are marked (`ComputedStyle::current_colors`), si
 animated `color` and don't transition by themselves. A small Bloom filter of the ids and classes
 above an element (`NameSet`) rules out most descendant selectors without walking up the tree.
 
+Rules nested in style rules (CSS Nesting) stay nested in bb-css's rule tree. `parser::block_contents` tells
+declarations from rules in any block by their form alone. Each `&` holds the outer rule's selectors
+(`selectors::Parent`, shared, so that nesting doesn't multiply them), and matches as `:is()` of those does;
+a rule whose selector would come to more than 65,536 simple ones that way is dropped, and so are rules more
+than 32 deep. `cascade::flatten_rules` puts the rules in order, and looks each up by what its `&` stands for
+(`bucket_keys`, `NameSet::need`). The CSSOM's rules keep `&` as it is written, so that a new `selectorText`
+of an outer rule is what the inner ones go by. Blocks and functions deeper than 256 are read as empty.
+
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered

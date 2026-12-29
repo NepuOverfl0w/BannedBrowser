@@ -3,18 +3,23 @@
 //! Syntax §5.3.3, §5.3.5), and serializing identifiers, strings and selectors (CSSOM §2.1,
 //! §6.6.1). Hosts turn edited rules back into style sheet text for the cascade.
 
-use crate::parser::{parse_declarations_from, serialize_cvs, Cv, Declaration, RawRule};
+use crate::parser::{
+    block_contents, may_nest, parse_declarations_from, seems_custom_property, serialize_cvs, Cv, Declaration,
+    Item, RawRule, DEEPEST,
+};
 use crate::selectors::{
-    parse_selector_list_ns, AttrOp, Combinator, Namespaces, PseudoClass, PseudoElement, Selector,
-    SelectorList, Simple,
+    parse_nested_selector_list, parse_scoped_selector_list, parse_selector_list_ns, AttrOp, Combinator,
+    Namespaces, PseudoClass, PseudoElement, Selector, SelectorList, Simple,
 };
 use crate::tokenizer::Token;
 
 /// A rule as the CSSOM sees it.
 #[derive(Debug, Clone)]
 pub enum CssomRule {
-    /// CSSStyleRule.
-    Style { selectors: SelectorList, declarations: Vec<Declaration> },
+    /// CSSStyleRule, with the declarations before any rule in it, and those rules (CSS Nesting §4).
+    Style { selectors: SelectorList, declarations: Vec<Declaration>, rules: Vec<CssomRule> },
+    /// CSSNestedDeclarations: declarations in a style rule after a rule, or in a group rule in it.
+    NestedDeclarations { declarations: Vec<Declaration> },
     /// CSSMediaRule: the media query list as written, and the rules inside.
     Media { media: String, rules: Vec<CssomRule> },
     /// CSSSupportsRule.
@@ -60,7 +65,7 @@ impl CssomRule {
             CssomRule::Keyframes { .. } => 7,
             CssomRule::Page { .. } => 6,
             CssomRule::Keyframe { .. } => 8,
-            CssomRule::Group { .. } => 0,
+            CssomRule::Group { .. } | CssomRule::NestedDeclarations { .. } => 0,
             CssomRule::Other { name, .. } => match name.as_str() {
                 "page" => 6,
                 "keyframes" => 7,
@@ -77,6 +82,7 @@ impl CssomRule {
             CssomRule::Media { rules, .. }
             | CssomRule::Supports { rules, .. }
             | CssomRule::Group { rules, .. }
+            | CssomRule::Style { rules, .. }
             | CssomRule::Keyframes { rules, .. } => Some(rules),
             _ => None,
         }
@@ -87,15 +93,16 @@ impl CssomRule {
             CssomRule::Media { rules, .. }
             | CssomRule::Supports { rules, .. }
             | CssomRule::Group { rules, .. }
+            | CssomRule::Style { rules, .. }
             | CssomRule::Keyframes { rules, .. } => Some(rules),
             _ => None,
         }
     }
 
-    /// The at-rule's name ("" for a style rule).
+    /// The at-rule's name ("" for others).
     pub fn name(&self) -> &str {
         match self {
-            CssomRule::Style { .. } => "",
+            CssomRule::Style { .. } | CssomRule::NestedDeclarations { .. } => "",
             CssomRule::Media { .. } => "media",
             CssomRule::Supports { .. } => "supports",
             CssomRule::Import { .. } => "import",
@@ -113,22 +120,71 @@ fn prelude_text(cvs: &[Cv]) -> String {
     serialize_cvs(cvs).split_ascii_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
-    if depth > 32 {
+/// What a rule is in, for how it is parsed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Within {
+    /// No style rule or `@scope`.
+    Nothing,
+    /// A style rule, directly or in group rules.
+    Style,
+    /// `@scope`, or a group rule in it (CSS Cascade 6 §3.5).
+    Scope,
+}
+
+impl Within {
+    /// What the rules in `rule` are in, where it is in this.
+    pub fn and(self, rule: &CssomRule) -> Within {
+        match rule {
+            CssomRule::Style { .. } => Within::Style,
+            CssomRule::Group { name, .. } if name == "scope" => Within::Scope,
+            _ => self,
+        }
+    }
+
+    /// Whether `rule` may be there.
+    fn takes(self, rule: &CssomRule) -> bool {
+        self == Within::Nothing
+            || rule.name().is_empty()
+            || (may_nest(rule.name()) && rule.children().is_some())
+    }
+
+    fn selectors(self, cvs: &[Cv], ns: &Namespaces) -> Option<SelectorList> {
+        match self {
+            _ if seems_custom_property(cvs) => None,
+            Within::Nothing => parse_selector_list_ns(cvs, ns),
+            Within::Style => parse_nested_selector_list(cvs, ns),
+            Within::Scope => parse_scoped_selector_list(cvs, ns),
+        }
+    }
+}
+
+fn convert(raw: RawRule, depth: usize, within: Within, ns: &Namespaces) -> Option<CssomRule> {
+    if depth > DEEPEST {
         return None;
     }
+    let children = |block, within| children(block, depth, within, ns);
     Some(match raw {
         RawRule::Qualified { prelude, block } => {
-            let selectors = parse_selector_list_ns(&prelude, ns)?;
-            CssomRule::Style { selectors, declarations: parse_declarations_from(&block) }
+            let selectors = within.selectors(&prelude, ns)?;
+            let mut rules = children(block, Within::Style);
+            // The declarations before any rule are its own.
+            let declarations = match rules.first_mut() {
+                Some(CssomRule::NestedDeclarations { declarations }) => {
+                    let own = std::mem::take(declarations);
+                    rules.remove(0);
+                    own
+                }
+                _ => Vec::new(),
+            };
+            CssomRule::Style { selectors, declarations, rules }
         }
         RawRule::At { name, prelude, block } => match name.as_str() {
             "media" => CssomRule::Media {
                 media: serialize_media(&prelude_text(&prelude)),
-                rules: children(block?, depth, ns),
+                rules: children(block?, within),
             },
             "supports" => {
-                CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, depth, ns) }
+                CssomRule::Supports { condition: prelude_text(&prelude), rules: children(block?, within) }
             }
             "font-face" => CssomRule::FontFace {
                 declarations: crate::font_face::valid(parse_declarations_from(&block?)),
@@ -197,14 +253,16 @@ fn convert(raw: RawRule, depth: usize, ns: &Namespaces) -> Option<CssomRule> {
                 CssomRule::Namespace { prefix, uri }
             }
             "starting-style" if !prelude.iter().all(|c| c.is_ws()) => return None,
-            "layer" | "container" | "scope" | "starting-style" if block.is_some() => {
-                CssomRule::Group { prelude: prelude_text(&prelude), rules: children(block?, depth, ns), name }
-            }
+            "layer" | "container" | "scope" | "starting-style" if block.is_some() => CssomRule::Group {
+                prelude: prelude_text(&prelude),
+                rules: children(block?, if name == "scope" { Within::Scope } else { within }),
+                name,
+            },
             // CSS Animations §3: `@keyframes <keyframes-name> { <keyframe rules> }`.
             "keyframes" => {
                 let block = block?;
                 let name = keyframes_name(&prelude)?;
-                let rules = crate::parser::raw_block_rules(&block).into_iter().filter_map(keyframe).collect();
+                let rules = crate::parser::raw_block_rules(block).into_iter().filter_map(keyframe).collect();
                 CssomRule::Keyframes { name, rules }
             }
             "page" => CssomRule::Page {
@@ -441,15 +499,22 @@ pub fn parse_keyframe(text: &str) -> Option<CssomRule> {
     keyframe(crate::parser::raw_single_rule(text)?)
 }
 
-fn children(block: Vec<Cv>, depth: usize, ns: &Namespaces) -> Vec<CssomRule> {
-    crate::parser::raw_block_rules(&block).into_iter().filter_map(|r| convert(r, depth + 1, ns)).collect()
+fn children(block: Vec<Cv>, depth: usize, within: Within, ns: &Namespaces) -> Vec<CssomRule> {
+    let one = |item| match item {
+        Item::Declarations(declarations) if within != Within::Nothing => {
+            Some(CssomRule::NestedDeclarations { declarations })
+        }
+        Item::Declarations(_) => None,
+        Item::Rule(r) => convert(r, depth + 1, within, ns).filter(|r| within.takes(r)),
+    };
+    block_contents(block).into_iter().filter_map(one).collect()
 }
 
 /// CSS Syntax §5.3.3 "parse a stylesheet", as the CSSOM's rules (invalid rules dropped).
 pub fn parse_sheet(css: &str) -> Vec<CssomRule> {
     let raw = crate::parser::raw_rules(css, true);
     let ns = crate::parser::sheet_namespaces(&raw);
-    raw.into_iter().filter_map(|r| convert(r, 0, &ns)).collect()
+    raw.into_iter().filter_map(|r| convert(r, 0, Within::Nothing, &ns)).collect()
 }
 
 /// The namespaces a sheet's rules declare (its @namespace rules, which come first).
@@ -463,20 +528,27 @@ pub fn namespaces_of(rules: &[CssomRule]) -> Namespaces {
     ns
 }
 
-/// A selector list's text in a sheet that declares `ns`, or None when it's invalid.
-pub fn parse_selectors(text: &str, ns: &Namespaces) -> Option<SelectorList> {
-    parse_selector_list_ns(&crate::parser::parse_component_values(text), ns)
+/// The text of a selector list of a rule in `within`, in a sheet that declares `ns`, or None when it's
+/// invalid.
+pub fn parse_selectors(text: &str, within: Within, ns: &Namespaces) -> Option<SelectorList> {
+    within.selectors(&crate::parser::parse_component_values(text), ns)
 }
 
 /// CSSOM §6.3 "parse a CSS rule" (CSS Syntax §5.3.5 "parse a rule"): exactly one valid rule,
 /// with only whitespace around it.
 pub fn parse_rule(text: &str) -> Option<CssomRule> {
-    parse_rule_ns(text, &Namespaces::default())
+    parse_rule_in(text, Within::Nothing, &Namespaces::default())
 }
 
-/// `parse_rule` in a sheet that declares `ns`.
-pub fn parse_rule_ns(text: &str, ns: &Namespaces) -> Option<CssomRule> {
-    convert(crate::parser::raw_single_rule(text)?, 0, ns)
+/// `parse_rule` for a rule in `within`, in a sheet that declares `ns`. It can be one that may not be
+/// there ([`may_be_in`]).
+pub fn parse_rule_in(text: &str, within: Within, ns: &Namespaces) -> Option<CssomRule> {
+    convert(crate::parser::raw_single_rule(text)?, 0, within, ns)
+}
+
+/// Whether `rule` is of a kind that may be in `within` (CSS Nesting §3.2).
+pub fn may_be_in(rule: &CssomRule, within: Within) -> bool {
+    within.takes(rule)
 }
 
 /// CSSOM §6.6.1 "serialize a CSS declaration block".
@@ -497,14 +569,18 @@ pub fn serialize_declarations(ds: &[Declaration]) -> String {
 /// CSSOM §6.7 "serialize a CSS rule".
 pub fn serialize_rule(rule: &CssomRule) -> String {
     match rule {
-        CssomRule::Style { selectors, declarations } => {
+        CssomRule::Style { selectors, declarations, rules } => {
+            let head = serialize_selector_list(selectors);
             let block = serialize_declarations(declarations);
-            if block.is_empty() {
-                format!("{} {{ }}", serialize_selector_list(selectors))
-            } else {
-                format!("{} {{ {block} }}", serialize_selector_list(selectors))
+            let rules = serialize_rules(rules);
+            match (block.is_empty(), rules.is_empty()) {
+                (true, true) => format!("{head} {{ }}"),
+                (false, true) => format!("{head} {{ {block} }}"),
+                (true, false) => format!("{head} {{\n{rules}}}"),
+                (false, false) => format!("{head} {{\n  {block}\n{rules}}}"),
             }
         }
+        CssomRule::NestedDeclarations { declarations } => serialize_declarations(declarations),
         CssomRule::Media { media, rules } => grouping(&format!("@media {media}"), rules),
         CssomRule::Supports { condition, rules } => grouping(&format!("@supports {condition}"), rules),
         CssomRule::Page { selector, declarations } => {
@@ -568,13 +644,17 @@ pub fn serialize_rule(rule: &CssomRule) -> String {
 }
 
 fn grouping(head: &str, rules: &[CssomRule]) -> String {
-    let mut s = format!("{head} {{\n");
-    for r in rules {
+    format!("{head} {{\n{}}}", serialize_rules(rules))
+}
+
+/// The rules in one, each on a line of its own but for those that serialize as nothing.
+fn serialize_rules(rules: &[CssomRule]) -> String {
+    let mut s = String::new();
+    for text in rules.iter().map(serialize_rule).filter(|t| !t.is_empty()) {
         s.push_str("  ");
-        s.push_str(&serialize_rule(r));
+        s.push_str(&text);
         s.push('\n');
     }
-    s.push('}');
     s
 }
 
@@ -782,6 +862,8 @@ fn serialize_compound(c: &[Simple]) -> String {
                 out.push(']');
             }
             Simple::Pseudo(p) => out.push_str(&serialize_pseudo(p)),
+            Simple::Nesting(_) => out.push('&'),
+            Simple::Invalid(text) => out.push_str(text),
         }
     }
     out
@@ -879,6 +961,39 @@ mod tests {
 
     fn round(css: &str) -> String {
         serialize_sheet(&parse_sheet(css))
+    }
+
+    #[test]
+    fn nested_rules_serialize() {
+        // The declarations before any rule are the rule's own, later ones rules of their own.
+        let css =
+            "a { color: red; &.x { margin: 0 } left: 0; top: 0; > b, c { } @media print { color: blue } }";
+        let text = "a {\n  color: red;\n  &.x { margin: 0; }\n  left: 0; top: 0;\n  & > b, & c { }\n  \
+                    @media print {\n  color: blue;\n}\n}";
+        assert_eq!(round(css), text);
+        assert_eq!(round(text), text);
+        // `&` is implied where there is none in a selector, even in a list in it.
+        assert_eq!(
+            round("a { :is(&, b) {} :not(b) {} + & {} }"),
+            "a {\n  :is(&, b) { }\n  & :not(b) { }\n  & + & { }\n}"
+        );
+        // An invalid rule is dropped with what is in it only; `a:hover {}` is a rule, not a declaration.
+        assert_eq!(
+            round("a { b:hover { left: 0 } % { top: 0 } &b { top: 0 } color:red {} top: 0 }"),
+            "a {\n  & b:hover { left: 0; }\n  top: 0;\n}"
+        );
+        assert_eq!(
+            round("a { --x: b { left: 0 }; --y:c {}; @font-face { left: 0 } }"),
+            "a { --x: b { left: 0 }; --y: c {}; }"
+        );
+        assert_eq!(round("--x:hover { left: 0 } a { left: 0 }"), "a { left: 0; }");
+        // In @scope, only a combinator at the start implies something.
+        assert_eq!(
+            round("@scope (a) { left: 0; b { } > b { } }"),
+            "@scope (a) {\n  left: 0;\n  b { }\n  :scope > b { }\n}"
+        );
+        assert_eq!(round("@media print { left: 0; b { } }"), "@media print {\n  b { }\n}");
+        assert_eq!(round(":is(::before, a, &::after) { }"), ":is(a, &::after) { }");
     }
 
     #[test]

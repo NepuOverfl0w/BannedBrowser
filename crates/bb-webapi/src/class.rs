@@ -202,6 +202,7 @@ interfaces! {
     CSSRule: None;
     CSSGroupingRule: CSSRule;
     CSSStyleRule: CSSGroupingRule;
+    CSSNestedDeclarations: CSSRule;
     CSSConditionRule: CSSGroupingRule;
     CSSMediaRule: CSSConditionRule;
     CSSSupportsRule: CSSConditionRule;
@@ -1040,6 +1041,7 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         | C::MediaList
         | C::CSSRule
         | C::CSSStyleRule
+        | C::CSSNestedDeclarations
         | C::CSSGroupingRule
         | C::CSSConditionRule
         | C::CSSMediaRule

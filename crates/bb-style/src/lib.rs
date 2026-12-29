@@ -139,6 +139,127 @@ mod tests {
     }
 
     #[test]
+    fn nested_rules() {
+        // What is in a rule comes after it, whatever stands before it there.
+        let color = |css: &str| {
+            let html = "<div id=o class='p q'><b id=a class=x></b></div>";
+            let (d, m) = styled(html, css);
+            let c = by_id(&d, &m, "a").color;
+            (c.r, c.g, c.b)
+        };
+        let (red, lime) = ((255, 0, 0), (0, 255, 0));
+        assert_eq!(color("b { & { color: lime } color: red }"), red);
+        assert_eq!(color("b { color: red; @media all { color: lime } }"), lime);
+        assert_eq!(color(".p { .x { color: lime } } .p .x { color: red }"), red);
+        // `&` is as specific as the most specific selector it stands for, declarations as their own.
+        assert_eq!(color("#none, .p { .x { color: lime } } .p.q .x { color: red }"), lime);
+        assert_eq!(color("#none, b { @media all { color: red } } .x { color: lime }"), lime);
+        // It isn't what a pseudo-element's rule is about, nor as specific.
+        assert_eq!(color("b { color: lime } #a::before, .none { & { color: red } }"), lime);
+        // Not nested, it is the root, with no specificity.
+        assert_eq!(color("* { color: lime } & b { color: red }"), red);
+        assert_eq!(color("b { color: lime } & * { color: red }"), lime);
+        // Siblings' and their own needs above.
+        assert_eq!(color(".q { > b { &.x { &:not(:hover) { color: lime } } } }"), lime);
+        assert_eq!(color(".q { + b { &.x { color: red } } } b { color: lime }"), lime);
+    }
+
+    #[test]
+    fn nested_hover_rules_are_about_few_elements() {
+        let html = "<div id=o class=p><b id=a class=x></b><i id=i></i></div>";
+        let doc = bb_html::parse_document(html);
+        let minds = |css: &str| -> Vec<&str> {
+            let sheet = Sheet {
+                origin: Origin::Author,
+                stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
+                media: bb_css::MediaQueryList::default(),
+                scope: None,
+            };
+            let stylist = Stylist::new(&[sheet], Default::default());
+            let node = |id: &&str| doc.get_element_by_id(id).unwrap();
+            ["o", "a", "i"].into_iter().filter(|id| stylist.minds_pointer(&doc, node(id), false)).collect()
+        };
+        assert_eq!(minds(".x, .none { &:hover { color: red } }"), ["a"]);
+        assert_eq!(minds(".p:hover { .x { color: red } & > i { color: red } }"), ["o"]);
+        assert_eq!(minds(".p { &:hover .x { color: red } i:hover { color: red } }"), ["o", "i"]);
+        assert_eq!(minds(".x { :is(&, i):hover { } }"), [""; 0]);
+    }
+
+    /// A rule nested in others styles as one with `:is()` and the selectors of those written out.
+    #[test]
+    fn nesting_is_as_written_out() {
+        const PARTS: [&str; 12] = [
+            "&",
+            "& b",
+            "> b",
+            ".p &",
+            "&.q, i",
+            ".x",
+            "&:is(.p, #o)",
+            "+ i",
+            ":not(&)",
+            ".p, #o",
+            "div&",
+            "& &",
+        ];
+        let mut seed = 7u32;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (seed >> 16) as usize % n
+        };
+        fn grow(
+            depth: usize,
+            random: &mut dyn FnMut(usize) -> usize,
+            around: &str,
+            value: &mut u32,
+        ) -> (String, String) {
+            let (mut nested, mut flat) = (String::new(), String::new());
+            for _ in 0..1 + random(3) {
+                let selector = PARTS[random(PARTS.len())];
+                // The same selector, written out.
+                // (The comma in `:is()` isn't one between selectors.)
+                let lists = selector.replace("(.p, #o)", "(.p|#o)");
+                let full: Vec<String> = lists
+                    .split(", ")
+                    .map(|s| {
+                        let relative = s.starts_with(['>', '+']) || !s.contains('&');
+                        let s = if relative { format!("& {s}") } else { s.to_string() };
+                        s.replace('&', &format!(":is({around})")).replace('|', ", ")
+                    })
+                    .collect();
+                let full = full.join(", ");
+                *value += 1;
+                nested.push_str(&format!("{selector} {{ z-index: {value};"));
+                flat.push_str(&format!("{full} {{ z-index: {value} }}\n"));
+                if depth > 0 {
+                    let (n, f) = grow(depth - 1, random, &full, value);
+                    nested.push_str(&n);
+                    flat.push_str(&f);
+                }
+                nested.push('}');
+            }
+            (nested, flat)
+        }
+        let html =
+            "<div id=o class='p q'><b class=x><i></i><b class=q><i class=p></i></b></b><i class=q></i>\
+                    <div class=x><b></b><i></i></div></div>";
+        let mut set = 0;
+        for _ in 0..300 {
+            let around = ["div", ".p, b", "#o, .x", "*"][random(4)];
+            let mut value = 0;
+            let (nested, flat) = grow(2, &mut random, around, &mut value);
+            let (d, a) = styled(html, &format!("{around} {{ {nested} }}"));
+            let (_, b) = styled(html, &flat);
+            for n in d.descendants(bb_dom::Document::ROOT) {
+                let z = |m: &StyleMap| m.get(n).map(|s| s.z_index);
+                assert_eq!(z(&a), z(&b), "{around} {{ {nested} }}\n{flat}");
+                set += usize::from(z(&a).is_some_and(|z| z.is_some()));
+            }
+        }
+        assert!(set > 1000, "{set}");
+    }
+
+    #[test]
     fn inheritance_and_em() {
         let (d, m) = styled(
             "<div id=d><span id=s>x</span></div>",

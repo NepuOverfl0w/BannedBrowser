@@ -5,7 +5,7 @@ use crate::computed::{ComputedStyle, Display, Float, Position};
 use crate::properties::{self, contains_var, substitute_vars, Ctx};
 use bb_css::parser::Keyframes;
 use bb_css::selectors::{
-    matches, Combinator, Element, Pointed, PseudoClass, PseudoElement, Selector, Simple,
+    host_part, matches, Combinator, Element, HostPart, Pointed, PseudoClass, PseudoElement, Selector, Simple,
 };
 use bb_css::shorthands::{longhands, physical};
 use bb_css::{Declaration, MediaContext, MediaQueryList, Rule, Stylesheet};
@@ -67,22 +67,55 @@ impl NameSet {
     /// What `sel` needs above its subject.
     fn needed_by(sel: &Selector) -> NameSet {
         let mut set = NameSet::default();
-        for (compound, combinator) in sel.compounds.iter().skip(1).zip(&sel.combinators) {
-            match combinator {
-                Combinator::Child | Combinator::Descendant => {}
-                Combinator::NextSibling | Combinator::SubsequentSibling => continue,
-                // (What follows is above the slot, in another tree.)
-                Combinator::Slotted => break,
+        set.need(sel, false, &mut 256);
+        set
+    }
+
+    /// Add what `sel` needs above the elements that it matches, and with `itself` of them too, from no
+    /// more than `most` selectors in it.
+    fn need(&mut self, sel: &Selector, itself: bool, most: &mut usize) {
+        // Whether the next compound is about something above the subject (or it, with `itself`).
+        let mut counts = itself;
+        for (i, compound) in sel.compounds.iter().enumerate() {
+            if i > 0 {
+                counts = match sel.combinators[i - 1] {
+                    Combinator::Child | Combinator::Descendant => true,
+                    Combinator::NextSibling | Combinator::SubsequentSibling => false,
+                    // (What follows is above the slot, in another tree.)
+                    Combinator::Slotted => return,
+                };
             }
             for simple in compound {
                 match simple {
-                    Simple::Id(id) => set.add(0, id),
-                    Simple::Class(class) => set.add(1, class),
+                    Simple::Id(id) if counts => self.add(0, id),
+                    Simple::Class(class) if counts => self.add(1, class),
+                    // What is above a sibling is above the subject too.
+                    Simple::Nesting(Some(p)) => self.need_one_of(p.selectors(), counts, most),
+                    Simple::Pseudo(PseudoClass::Is(l) | PseudoClass::Where(l)) => {
+                        self.need_one_of(l, counts, most)
+                    }
                     _ => {}
                 }
             }
         }
-        set
+    }
+
+    /// Add what all of `list` need: one of them matches.
+    fn need_one_of(&mut self, list: &[Selector], itself: bool, most: &mut usize) {
+        let mut all = None;
+        for sel in list {
+            if *most == 0 {
+                return;
+            }
+            *most -= 1;
+            let mut one = NameSet::default();
+            one.need(sel, itself, most);
+            let of = all.get_or_insert(one).0;
+            all = Some(NameSet(std::array::from_fn(|i| of[i] & one.0[i])));
+        }
+        if let Some(all) = all {
+            self.0.iter_mut().zip(all.0).for_each(|(a, b)| *a |= b);
+        }
     }
 
     /// The ids and classes above `node` in its tree. (In quirks mode, where they match in any
@@ -154,25 +187,36 @@ struct Flat {
     keyframes: Vec<Rc<Keyframes>>,
 }
 
-fn flatten_rules(rules: &[Rule], media: &MediaContext, starting: bool, out: &mut Flat) {
+/// Add those of `rules` that apply to `out`; they are in a style rule with selectors `within`, if not in
+/// none.
+fn flatten_rules(rules: &[Rule], media: &MediaContext, within: &[Selector], starting: bool, out: &mut Flat) {
+    let style = |out: &mut Flat, declarations: &[Declaration], selectors: &[Selector]| {
+        // (A rule may only be there for those in it.)
+        if !declarations.is_empty() {
+            out.styles.push((Rc::new(declarations.to_vec()), selectors.to_vec(), starting));
+        }
+    };
     for r in rules {
         match r {
+            // CSS Nesting §3.4: what is in a rule comes after it.
             Rule::Style(sr) => {
-                out.styles.push((Rc::new(sr.declarations.clone()), sr.selectors.clone(), starting));
+                style(out, &sr.declarations, &sr.selectors);
+                flatten_rules(&sr.rules, media, &sr.selectors, starting, out);
             }
+            Rule::Declarations(d) => style(out, d, within),
             Rule::Keyframes(k) => out.keyframes.push(k.clone()),
-            Rule::StartingStyle(rules) => flatten_rules(rules, media, true, out),
+            Rule::StartingStyle(rules) => flatten_rules(rules, media, within, true, out),
             Rule::Media { query, rules } => {
                 if query.evaluate(media) {
-                    flatten_rules(rules, media, starting, out);
+                    flatten_rules(rules, media, within, starting, out);
                 }
             }
             Rule::Supports { supported, rules } => {
                 if *supported {
-                    flatten_rules(rules, media, starting, out);
+                    flatten_rules(rules, media, within, starting, out);
                 }
             }
-            Rule::Layer(rules) => flatten_rules(rules, media, starting, out),
+            Rule::Layer(rules) => flatten_rules(rules, media, within, starting, out),
             Rule::FontFace(decls) => {
                 out.faces.push(FontFaceRule { declarations: Rc::new(decls.clone()), hidden: false });
             }
@@ -181,25 +225,40 @@ fn flatten_rules(rules: &[Rule], media: &MediaContext, starting: bool, out: &mut
     }
 }
 
-/// The key used to bucket a selector by its rightmost compound.
-fn bucket_key(sel: &Selector) -> (u8, String) {
+/// What rules are looked up by.
+#[derive(Clone, Copy, PartialEq)]
+enum Bucket {
+    Id,
+    Class,
+    Tag,
+}
+
+/// The keys to look a selector up by, from its rightmost compound: an element that it matches has one of
+/// them. None if there are no such, or too many.
+fn bucket_keys(sel: &Selector) -> Option<Vec<(Bucket, String)>> {
+    const MOST: usize = 64;
     let subject = &sel.compounds[0];
-    for s in subject {
-        if let Simple::Id(id) = s {
-            return (0, id.clone());
+    let id = |s: &Simple| if let Simple::Id(id) = s { Some((Bucket::Id, id.clone())) } else { None };
+    let class = |s: &Simple| if let Simple::Class(c) = s { Some((Bucket::Class, c.clone())) } else { None };
+    let tag = |s: &Simple| if let Simple::Type(t) = s { Some((Bucket::Tag, t.clone())) } else { None };
+    let own = subject.iter().find_map(id).or_else(|| subject.iter().find_map(class));
+    if let Some(key) = own.or_else(|| subject.iter().find_map(tag)) {
+        return Some(vec![key]);
+    }
+    // One in the first list that it has to match one of.
+    let list = subject.iter().find_map(|s| match s {
+        Simple::Nesting(Some(p)) => Some(p.selectors()),
+        Simple::Pseudo(PseudoClass::Is(l) | PseudoClass::Where(l)) => Some(&l[..]),
+        _ => None,
+    })?;
+    let mut all = Vec::new();
+    for sel in list {
+        all.append(&mut bucket_keys(sel)?);
+        if all.len() > MOST {
+            return None;
         }
     }
-    for s in subject {
-        if let Simple::Class(c) = s {
-            return (1, c.clone());
-        }
-    }
-    for s in subject {
-        if let Simple::Type(t) = s {
-            return (2, t.clone());
-        }
-    }
-    (3, String::new())
+    Some(all)
 }
 
 impl Stylist {
@@ -225,7 +284,7 @@ impl Stylist {
                 continue;
             }
             let mut flat = Flat::default();
-            flatten_rules(&sheet.stylesheet.rules, &media, false, &mut flat);
+            flatten_rules(&sheet.stylesheet.rules, &media, &[], false, &mut flat);
             if sheet.scope.is_none() {
                 flat.faces.iter_mut().for_each(|f| f.hidden = sheet.stylesheet.hidden);
                 st.font_faces.append(&mut flat.faces);
@@ -240,15 +299,13 @@ impl Stylist {
                         }
                     }
                     sel.pointed(&mut st.pointed);
-                    let (kind, key) = bucket_key(&sel);
-                    let host = sel.compounds[0].iter().any(|s| {
-                        matches!(s, Simple::Pseudo(PseudoClass::Host(_) | PseudoClass::HostContext(_)))
-                    });
-                    let slotted = sel.combinators.contains(&Combinator::Slotted);
-                    if host || slotted {
+                    let keys = bucket_keys(&sel);
+                    let host = host_part(&sel.compounds[0]);
+                    let slotted = sel.is_slotted();
+                    if host != HostPart::None || slotted {
                         st.shadow_rules = true;
                     }
-                    if host {
+                    if host != HostPart::None {
                         st.host_rules.push(idx);
                     }
                     if slotted {
@@ -263,21 +320,26 @@ impl Stylist {
                         scope: sheet.scope,
                         starting,
                     });
-                    if host || slotted {
+                    if host == HostPart::Only || slotted {
                         continue;
                     }
-                    let map = match kind {
-                        0 => &mut st.by_id,
-                        1 => &mut st.by_class,
-                        2 => &mut st.by_tag,
-                        _ => {
-                            st.other.push(idx);
-                            continue;
-                        }
+                    let Some(keys) = keys else {
+                        st.other.push(idx);
+                        continue;
                     };
-                    // Case-insensitive buckets would be needed for quirks mode classes;
-                    // we store as-is and also check `other` there (see candidates()).
-                    map.entry(key).or_default().push(idx);
+                    for (kind, key) in keys {
+                        let map = match kind {
+                            Bucket::Id => &mut st.by_id,
+                            Bucket::Class => &mut st.by_class,
+                            Bucket::Tag => &mut st.by_tag,
+                        };
+                        // Case-insensitive buckets would be needed for quirks mode classes;
+                        // we store as-is and also check `other` there (see candidates()).
+                        let of = map.entry(key).or_default();
+                        if of.last() != Some(&idx) {
+                            of.push(idx);
+                        }
+                    }
                 }
                 order += 1;
             }

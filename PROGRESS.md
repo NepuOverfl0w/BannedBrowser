@@ -343,7 +343,7 @@ full. The main gaps behind the failures above:
   data is embedded IANA tzdata 2026e, and local-zone changes need a restart.
 * **Layout/style/text:** complete flex/table/inline behavior,
   full bidi (a line's words are put in order, so punctuation after a right-to-left word goes with
-  it), counters, layer/nesting ordering and
+  it), counters, the order of cascade layers, `@container`, `@scope`, `revert-rule` and
   modern color functions remain for F. Textareas do not wrap yet. Inline boxes that are positioned or translucent are painted with the text around them
   instead of above it.
 * **Transforms:** planes that go through each other in a 3D rendering context aren't taken apart

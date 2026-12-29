@@ -114,6 +114,7 @@ const DIRS: &[&str] = &[
     "css/css-font-loading",
     "css/css-fonts",
     "css/css-flexbox",
+    "css/css-nesting",
     "css/css-position",
     "css/css-sizing",
 ];

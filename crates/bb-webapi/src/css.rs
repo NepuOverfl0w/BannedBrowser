@@ -470,6 +470,20 @@ fn contracted(ds: &[(String, String, bool)]) -> Vec<(String, String, bool)> {
     out
 }
 
+/// The declarations in `text` of properties that there are, with values that they take where those are
+/// checked.
+pub(crate) fn supported_declarations(text: &str) -> Vec<bb_css::Declaration> {
+    let mut all = bb_css::parse_declaration_list(text);
+    all.retain(|d| {
+        let name = unalias(d.name.clone());
+        let checked = property(&name).is_some() && !bb_css::parser::contains_var(&d.value);
+        name.starts_with("--")
+            || (PROPERTIES.contains(&name.as_str())
+                && (!checked || bb_css::checked::specified(&name, &d.value).is_some()))
+    });
+    all
+}
+
 fn declared(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
     match kind {
         CollKind::InlineStyle(n) => {

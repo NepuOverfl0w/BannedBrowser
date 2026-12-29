@@ -98,6 +98,38 @@ fn edits_show_in_css_text_and_a_new_source_makes_a_new_sheet() {
 }
 
 #[test]
+fn style_rules_have_rules_in_them() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var s = document.getElementById('s'), text = 'a { color: red; & b { top: 0 } @media all { left: 0 } }';
+        s.textContent = text;
+        var sheet = s.sheet, a = sheet.cssRules[0], [b, media] = a.cssRules;
+        var thrown = (f) => { try { f(); return null } catch (e) { return e.name } };
+        var errors = [
+          thrown(() => a.insertRule('@font-face {}')), thrown(() => media.insertRule('@layer x;')),
+          thrown(() => a.insertRule('nothing: 1')), thrown(() => a.insertRule('')), thrown(() => a.insertRule('%{}')),
+          thrown(() => sheet.insertRule('left: 0')),
+        ].join();
+        b.selectorText = '> i';
+        a.insertRule('--x: 1; nothing: 1', 1);
+        media.cssRules[0].style.color = 'blue';
+        a.cssRules[1].style.top = '1px';
+        var out = a.cssText;
+        // A sheet is made again when the element gets new children, if of the same text.
+        s.textContent = text;
+        errors === 'HierarchyRequestError,HierarchyRequestError,SyntaxError,SyntaxError,SyntaxError,SyntaxError' &&
+          a instanceof CSSGroupingRule && b.parentRule === a && a.cssRules[1] instanceof CSSNestedDeclarations &&
+          a.cssRules[1].type === 0 && a.cssRules[1].cssRules === undefined &&
+          out === 'a {\n  color: red;\n  & > i { top: 0; }\n  --x: 1; top: 1px;\n' +
+            '  @media all {\n  left: 0; color: blue;\n}\n}' &&
+          s.sheet !== sheet && s.sheet.cssRules[0].cssRules.length === 2
+    "#,
+    );
+}
+
+#[test]
 fn constructed_sheets_replace_their_rules_without_imports() {
     let mut window = window();
     check(

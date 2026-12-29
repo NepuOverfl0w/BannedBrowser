@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use bb_css::cssom::{self as model, CssomRule};
+use bb_css::cssom::{self as model, CssomRule, Within};
 use bb_dom::{Document, NodeId};
 use bb_js::vm::heap::{NativeCall, ObjRef};
 use bb_js::{JsResult, Value, Vm};
@@ -27,8 +27,9 @@ struct Sheet {
     owner: Option<NodeRef>,
     /// The @import rule an imported sheet belongs to.
     owner_rule: Option<u64>,
-    /// What the sheet was made from (`Document::sheet_source`).
+    /// What the sheet was made from (`Document::sheet_source`), and the owner's children then.
     source: String,
+    nodes: Vec<NodeId>,
     /// A `<link>` whose resource didn't load has no sheet.
     loaded: bool,
     rules: Vec<u64>,
@@ -218,12 +219,13 @@ pub(crate) fn link_loaded(h: &Host, n: NodeRef, source: String, body: &[u8], cle
 
 /// The style sheet of owner element `n`, made (or made again) as its source requires.
 fn ensure(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<u64>> {
-    let src = with_doc(vm, h, n.doc, |d| owner_source(d, n.id))?;
+    let (src, nodes) =
+        with_doc(vm, h, n.doc, |d| (owner_source(d, n.id), d.children(n.id).collect::<Vec<_>>()))?;
     let existing = h.cssom.borrow().by_owner.get(&n).copied();
     if let Some(id) = existing {
         let st = h.cssom.borrow();
         let s = &st.sheets[id as usize];
-        if src.as_deref() == Some(s.source.as_str()) {
+        if src.as_deref() == Some(s.source.as_str()) && s.nodes == nodes {
             return Ok(s.loaded.then_some(id));
         }
     }
@@ -253,6 +255,7 @@ fn ensure(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<u64>> {
         owner: Some(n),
         owner_rule: None,
         source: src.clone(),
+        nodes,
         loaded: true,
         rules: Vec::new(),
         href: None,
@@ -384,6 +387,7 @@ fn imported_sheet(vm: &mut Vm, h: &Host, id: u64) -> JsResult<Option<u64>> {
                 owner: None,
                 owner_rule: Some(id),
                 source: String::new(),
+                nodes: Vec::new(),
                 loaded: true,
                 rules: Vec::new(),
                 href: Some(url.href().to_string()),
@@ -587,6 +591,7 @@ fn sheet_value(vm: &mut Vm, h: &Host, id: u64) -> Value {
 fn rule_class(r: &CssomRule) -> C {
     match r {
         CssomRule::Style { .. } => C::CSSStyleRule,
+        CssomRule::NestedDeclarations { .. } => C::CSSNestedDeclarations,
         CssomRule::Media { .. } => C::CSSMediaRule,
         CssomRule::Supports { .. } => C::CSSSupportsRule,
         CssomRule::Import { .. } => C::CSSImportRule,
@@ -746,6 +751,7 @@ fn set_media_text(vm: &mut Vm, h: &Host, l: List, text: &str) -> JsResult<()> {
 }
 
 fn setup_media_list(vm: &mut Vm, proto: ObjRef) {
+    crate::collections::array_iterable(vm, proto, false);
     fn media_text(vm: &mut Vm, c: NativeCall) -> R {
         let (h, _, l) = this_list(vm, &c, C::MediaList)?;
         let t = h.cssom.borrow().media_text(l);
@@ -829,6 +835,17 @@ fn is_layer_statement(st: &Store, id: u64) -> bool {
     matches!(&st.rules[id as usize].data, CssomRule::Other { name, .. } if name == "layer")
 }
 
+/// What the rules in rule `parent` are in.
+fn within(st: &Store, mut parent: Option<u64>) -> Within {
+    let mut around = Vec::new();
+    while let Some(id) = parent {
+        let r = &st.rules[id as usize];
+        around.push(&r.data);
+        parent = r.parent_rule;
+    }
+    around.into_iter().rev().fold(Within::Nothing, Within::and)
+}
+
 /// CSSOM §6.1 "insert a CSS rule" into the rule list of `parent`: a sheet (`Ok`) or a
 /// grouping rule (`Err`).
 fn insert_rule(vm: &mut Vm, h: &Host, parent: Result<u64, u64>, text: &str, index: u32) -> JsResult<u32> {
@@ -852,7 +869,15 @@ fn insert_rule(vm: &mut Vm, h: &Host, parent: Result<u64, u64>, text: &str, inde
         };
         sheet.map(|s| st.sheet_namespaces(s)).unwrap_or_default()
     };
-    let Some(rule) = model::parse_rule_ns(text, &ns) else {
+    let within = parent.map_or_else(|r| within(&h.cssom.borrow(), Some(r)), |_| Within::Nothing);
+    let rule = model::parse_rule_in(text, within, &ns).or_else(|| {
+        // CSS Nesting §4.3: declarations, where they may be.
+        let some = |d: &Vec<_>| within != Within::Nothing && !d.is_empty();
+        Some(crate::css::supported_declarations(text))
+            .filter(some)
+            .map(|declarations| CssomRule::NestedDeclarations { declarations })
+    });
+    let Some(rule) = rule else {
         return throw(vm, "SyntaxError", "the rule doesn't parse");
     };
     let mut st = h.cssom.borrow_mut();
@@ -862,7 +887,7 @@ fn insert_rule(vm: &mut Vm, h: &Host, parent: Result<u64, u64>, text: &str, inde
     };
     let new_import = matches!(rule, CssomRule::Import { .. });
     let new_namespace = rule.name() == "namespace";
-    if parent.is_err() && (new_import || new_namespace) {
+    if parent.is_err() && (new_import || new_namespace || !model::may_be_in(&rule, within)) {
         drop(st);
         return throw(vm, "HierarchyRequestError", "the rule can't be in a grouping rule");
     }
@@ -1006,6 +1031,7 @@ pub fn sheet_ctor(vm: &mut Vm, c: NativeCall) -> R {
         owner: None,
         owner_rule: None,
         source: String::new(),
+        nodes: Vec::new(),
         loaded: true,
         rules: Vec::new(),
         href: Some(href),
@@ -1227,6 +1253,7 @@ fn setup_css_style_sheet(vm: &mut Vm, proto: ObjRef) {
 }
 
 fn setup_sheet_list(vm: &mut Vm, proto: ObjRef) {
+    crate::collections::array_iterable(vm, proto, false);
     attr(
         vm,
         proto,
@@ -1246,6 +1273,7 @@ fn setup_sheet_list(vm: &mut Vm, proto: ObjRef) {
 }
 
 fn setup_rule_list(vm: &mut Vm, proto: ObjRef) {
+    crate::collections::array_iterable(vm, proto, false);
     attr(
         vm,
         proto,
@@ -1374,11 +1402,13 @@ fn setup_style_rule(vm: &mut Vm, proto: ObjRef) {
             let v = rstr(vm, &c.arg(0))?;
             let (h, id) = this_rule(vm, &c, C::CSSStyleRule)?;
             // CSSOM §6.4.3: an invalid selector list changes nothing.
-            let ns = {
+            let (ns, within) = {
                 let st = h.cssom.borrow();
-                st.rules[id as usize].sheet.map(|s| st.sheet_namespaces(s)).unwrap_or_default()
+                let r = &st.rules[id as usize];
+                let ns = r.sheet.map(|s| st.sheet_namespaces(s)).unwrap_or_default();
+                (ns, within(&st, r.parent_rule))
             };
-            let Some(list) = model::parse_selectors(&v, &ns) else {
+            let Some(list) = model::parse_selectors(&v, within, &ns) else {
                 return Ok(Value::Undefined);
             };
             let sheet = {
@@ -1731,6 +1761,7 @@ pub(crate) fn rule_declarations(h: &Host, id: u64) -> Vec<(String, String, bool)
         Some(CssomRule::Style { declarations, .. })
         | Some(CssomRule::Page { declarations, .. })
         | Some(CssomRule::FontFace { declarations })
+        | Some(CssomRule::NestedDeclarations { declarations })
         | Some(CssomRule::Keyframe { declarations, .. }) => declarations,
         _ => return Vec::new(),
     };
@@ -1761,6 +1792,7 @@ pub(crate) fn set_rule_declarations(
         match &mut r.data {
             CssomRule::Style { declarations, .. }
             | CssomRule::Page { declarations, .. }
+            | CssomRule::NestedDeclarations { declarations }
             | CssomRule::Keyframe { declarations, .. } => *declarations = parsed,
             CssomRule::FontFace { declarations } => *declarations = bb_css::font_face::valid(parsed),
             _ => {}
@@ -2050,7 +2082,9 @@ pub fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef) {
         C::CSSConditionRule => setup_condition_rule(vm, proto),
         C::CSSMediaRule => attr(vm, proto, "media", rule_media, Some(rule_media_set)),
         C::CSSImportRule => setup_import_rule(vm, proto),
-        C::CSSFontFaceRule => attr(vm, proto, "style", rule_style, Some(rule_style_set)),
+        C::CSSFontFaceRule | C::CSSNestedDeclarations => {
+            attr(vm, proto, "style", rule_style, Some(rule_style_set))
+        }
         C::CSSNamespaceRule => setup_namespace_rule(vm, proto),
         C::CSSKeyframesRule => setup_keyframes_rule(vm, proto),
         C::CSSPageRule => setup_page_rule(vm, proto),

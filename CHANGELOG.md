@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-nesting/`; `bb-css`'s, `bb-style`'s and `bb-webapi`'s own tests and a reftest cover
+  nested rules too: random ones style as the same rules written out, and brackets and rules nested 20,000
+  deep are read.
 - `bb-layout`'s own tests, with random trees of flex containers, and a reftest cover the alignment in flex
   containers.
 - WPT now covers `css/css-sizing/` and `css/css-flexbox/`, and the runner lays pages out with their
@@ -234,6 +237,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **CSS nesting**: style rules can be in style rules, with `&` for what the outer rule is about, or
+  starting with `>`, `+`, `~` or any other selector. `@media`, `@supports`, `@layer` and `@starting-style`
+  work in style rules, also with declarations directly in them, and declarations after a nested rule come
+  after it in the cascade.
+- Scripts see nested rules: CSSStyleRule has `cssRules`, `insertRule()` and `deleteRule()`, and
+  declarations between rules are CSSNestedDeclarations.
 - **Flexbox alignment**: `margin: auto` centers items or pushes them to an end, `align-content` places
   the lines of containers that wrap, and `align-items` and `align-self` line items up by their first or
   last baseline. Containers with `min-height` have their items centered or stretched in that height,
@@ -1440,6 +1449,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- A page could crash the browser with some thousands of brackets in each other in a style sheet or a
+  `style` attribute.
+- `for (const sheet of document.styleSheets)`, and the same with `cssRules` and media lists.
+- A wrong declaration in a style rule or in `@media` no longer takes the rule after it along, and one with
+  a `{}` block ends there, as in other browsers.
+- `:is()`, `:where()`, `:not()` and `:has()` don't take pseudo-elements: `:is(::before)` matched every
+  element.
+- A `<style>` element filled with the same text again gets a new sheet, without what scripts changed in the
+  old one.
 - Flex containers: `float` does nothing to items, `flex: -1` and other wrong values are ignored, a
   `flex-basis` in percent of a height that isn't known goes by the contents, an absolutely positioned
   child splits the text around it into items, and containers in floats, tables and the like are as wide

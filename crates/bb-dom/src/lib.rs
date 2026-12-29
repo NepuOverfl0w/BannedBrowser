@@ -322,8 +322,9 @@ pub struct Document {
     /// Style sheet text that script changed through the CSSOM, by owner element (a `<style>`
     /// or `<link>`): the cascade uses it in place of the element's own text or resource.
     /// Each is kept with the source it was made from (the `<style>` text or the `<link>`
-    /// href), and stops applying once that changes.
-    sheet_overrides: std::collections::HashMap<NodeId, (String, String)>,
+    /// href) and the children that the element had, and stops applying once those change (HTML
+    /// §4.2.6: another sheet is made then, if of the same text).
+    sheet_overrides: std::collections::HashMap<NodeId, (String, Vec<NodeId>, String)>,
     /// Owner elements whose style sheets script disabled (CSSOM `disabled`).
     disabled_sheets: std::collections::HashSet<NodeId>,
     refused: Refused,
@@ -436,15 +437,19 @@ impl Document {
     /// The style sheet text script gave owner element `n` through the CSSOM, while the
     /// element's source is still the one it was made from.
     pub fn sheet_override(&self, n: NodeId) -> Option<&str> {
-        let (source, text) = self.sheet_overrides.get(&n)?;
-        (*source == self.sheet_source(n)).then_some(text.as_str())
+        let (source, nodes, text) = self.sheet_overrides.get(&n)?;
+        (self.children(n).eq(nodes.iter().copied()) && *source == self.sheet_source(n))
+            .then_some(text.as_str())
     }
 
     /// Set (or, with None, drop) owner element `n`'s CSSOM text, made from `source`;
     /// restyles the document.
     pub fn set_sheet_override(&mut self, n: NodeId, text: Option<(String, String)>) {
         match text {
-            Some(t) => self.sheet_overrides.insert(n, t),
+            Some((source, text)) => {
+                let nodes = self.children(n).collect();
+                self.sheet_overrides.insert(n, (source, nodes, text))
+            }
             None => self.sheet_overrides.remove(&n),
         };
         self.mark_style_dirty(Self::ROOT);

@@ -43,6 +43,12 @@ const PIECES: &[&str] = &[
     "-->",
     "nth-child(",
     "2n+1",
+    "&",
+    "& .x{",
+    "@layer",
+    "@scope",
+    "color:red;",
+    ":is(",
 ];
 
 proptest! {
@@ -57,6 +63,8 @@ proptest! {
         let _ = bb_css::values::parse_color(&cvs);
         let _ = bb_css::MediaQueryList::parse(&cvs).evaluate(&Default::default());
         let _ = bb_css::selectors::parse_selector_list(&cvs);
+        let sheet = bb_css::cssom::serialize_sheet(&bb_css::cssom::parse_sheet(&css));
+        let _ = bb_css::Stylesheet::parse(&sheet);
     }
 
     #[test]

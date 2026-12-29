@@ -4,7 +4,9 @@
 use std::rc::Rc;
 
 use crate::media::MediaQueryList;
-use crate::selectors::{parse_selector_list_ns, Namespaces, SelectorList};
+use crate::selectors::{
+    parse_nested_selector_list, parse_selector_list_ns, Namespaces, Parent, SelectorList,
+};
 use crate::tokenizer::{Token, Tokenizer};
 
 /// A component value (CSS Syntax §5.?): a preserved token, a function or a block.
@@ -48,12 +50,18 @@ pub struct Declaration {
 #[derive(Debug, Clone)]
 pub struct StyleRule {
     pub selectors: SelectorList,
+    /// Those before any rule in it.
     pub declarations: Vec<Declaration>,
+    /// The rules in it (CSS Nesting §3), whose `&`s mean `selectors`.
+    pub rules: Vec<Rule>,
 }
 
 #[derive(Debug, Clone)]
 pub enum Rule {
     Style(StyleRule),
+    /// Declarations in a style rule after a rule, or in a group rule in it: for just what the style
+    /// rule is for (CSS Nesting §3.5 "nested declarations rules").
+    Declarations(Vec<Declaration>),
     Media {
         query: MediaQueryList,
         rules: Vec<Rule>,
@@ -110,10 +118,10 @@ impl Stylesheet {
     }
 
     fn from_tokens(tokens: Vec<Token>) -> Stylesheet {
-        let mut p = Parser { tokens, pos: 0 };
+        let mut p = Parser { tokens, pos: 0, depth: 0 };
         let rules = p.consume_rule_list(true);
         let ns = sheet_namespaces(&rules);
-        Stylesheet { rules: convert_rules(rules, 0, &ns), hidden: false }
+        Stylesheet { rules: convert_rules(rules, &Place { ns: &ns, parent: None, depth: 0 }), hidden: false }
     }
 
     /// Number of style rules (recursively), for diagnostics.
@@ -121,7 +129,7 @@ impl Stylesheet {
         fn count(r: &[Rule]) -> usize {
             r.iter()
                 .map(|r| match r {
-                    Rule::Style(_) => 1,
+                    Rule::Style(r) => 1 + count(&r.rules),
                     Rule::Media { rules, .. }
                     | Rule::Supports { rules, .. }
                     | Rule::Layer(rules)
@@ -134,7 +142,6 @@ impl Stylesheet {
     }
 }
 
-/// Parse a declaration list, e.g. a `style=""` attribute.
 /// Serialize component values back to CSS text (CSSOM §6.7.2 "serialize a CSS value",
 /// for declared values as written), trimmed.
 pub fn serialize_cvs(cvs: &[Cv]) -> String {
@@ -165,17 +172,37 @@ pub fn serialize_cvs(cvs: &[Cv]) -> String {
     s.trim().to_string()
 }
 
+/// Parse a declaration list, e.g. a `style=""` attribute. There are no rules in one: what isn't a
+/// declaration goes on to the semicolon, but for at-rules.
 pub fn parse_declaration_list(css: &str) -> Vec<Declaration> {
-    let tokens = Tokenizer::new(css).tokenize();
-    let mut p = Parser { tokens, pos: 0 };
-    let cvs = p.consume_all_component_values();
-    parse_declarations_from(&cvs)
+    let cvs = parse_component_values(css);
+    let block = |c: &Cv| matches!(c, Cv::Block('{', _));
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < cvs.len() {
+        let at = match cvs[i] {
+            Cv::Token(Token::Whitespace | Token::Semicolon) => {
+                i += 1;
+                continue;
+            }
+            Cv::Token(Token::AtKeyword(_)) => true,
+            _ => false,
+        };
+        let ends = |c: &Cv| matches!(c, Cv::Token(Token::Semicolon)) || at && block(c);
+        let end = cvs[i..].iter().position(ends).map_or(cvs.len(), |n| i + n);
+        let part = &cvs[i..end];
+        if seems_custom_property(part) || !part.iter().any(block) {
+            out.extend(declaration(part));
+        }
+        i = end + 1;
+    }
+    out
 }
 
 /// Parse a list of component values from a string (for property values).
 pub fn parse_component_values(css: &str) -> Vec<Cv> {
     let tokens = Tokenizer::new(css).tokenize();
-    let mut p = Parser { tokens, pos: 0 };
+    let mut p = Parser { tokens, pos: 0, depth: 0 };
     p.consume_all_component_values()
 }
 
@@ -184,9 +211,15 @@ pub(crate) enum RawRule {
     At { name: String, prelude: Vec<Cv>, block: Option<Vec<Cv>> },
 }
 
+/// How deep blocks and functions may be in each other: what is in deeper ones is left out, so that a
+/// page can't have the stack run out on them.
+const DEEPEST_BLOCK: usize = 256;
+
 struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    /// How many blocks and functions it is in.
+    depth: usize,
 }
 
 impl Parser {
@@ -275,17 +308,35 @@ impl Parser {
             _ => Token::RightParen,
         };
         let mut v = Vec::new();
-        loop {
-            match self.peek() {
-                None => return v,
-                Some(t) if *t == close => {
-                    self.pos += 1;
-                    return v;
+        if self.depth == DEEPEST_BLOCK {
+            self.skip_block(close);
+            return v;
+        }
+        self.depth += 1;
+        while let Some(t) = self.peek() {
+            if *t == close {
+                self.pos += 1;
+                break;
+            }
+            v.extend(self.consume_component_value());
+        }
+        self.depth -= 1;
+        v
+    }
+
+    /// Go past the block that `close` ends, and all those in it.
+    fn skip_block(&mut self, close: Token) {
+        let mut open = vec![close];
+        while let (Some(last), Some(t)) = (open.last(), self.tokens.get(self.pos)) {
+            self.pos += 1;
+            match t {
+                t if t == last => {
+                    open.pop();
                 }
-                _ => match self.consume_component_value() {
-                    Some(cv) => v.push(cv),
-                    None => return v,
-                },
+                Token::LeftCurly => open.push(Token::RightCurly),
+                Token::LeftSquare => open.push(Token::RightSquare),
+                Token::LeftParen | Token::Function(_) => open.push(Token::RightParen),
+                _ => {}
             }
         }
     }
@@ -313,43 +364,130 @@ impl Parser {
     }
 }
 
-/// CSS Syntax §5.4.5 "consume a list of declarations" over component values.
+/// What is in a block, in order (CSS Syntax §5.5.5 "consume a block's contents").
+pub(crate) enum Item {
+    /// Declarations with no rule between them; there are some.
+    Declarations(Vec<Declaration>),
+    Rule(RawRule),
+}
+
+fn take(cvs: &mut [Cv]) -> Vec<Cv> {
+    cvs.iter_mut().map(|c| std::mem::replace(c, Cv::Token(Token::Semicolon))).collect()
+}
+
+/// CSS Syntax §5.5.5 "consume a block's contents" over component values. A declaration is taken for
+/// one by its form, whether its property is known or not: where it isn't, nothing would come of it as
+/// a rule either.
+pub(crate) fn block_contents(mut cvs: Vec<Cv>) -> Vec<Item> {
+    let mut out = Vec::new();
+    let mut run = Vec::new();
+    fn flush(run: &mut Vec<Declaration>, out: &mut Vec<Item>) {
+        if !run.is_empty() {
+            out.push(Item::Declarations(std::mem::take(run)));
+        }
+    }
+    let is_block = |c: &Cv| matches!(c, Cv::Block('{', _));
+    let mut i = 0;
+    while i < cvs.len() {
+        let at = match &cvs[i] {
+            Cv::Token(Token::Whitespace | Token::Semicolon) => {
+                i += 1;
+                continue;
+            }
+            Cv::Token(Token::AtKeyword(name)) => Some(name.to_ascii_lowercase()),
+            _ => None,
+        };
+        let ends = |c: &Cv| matches!(c, Cv::Token(Token::Semicolon));
+        let to = |stop: &dyn Fn(&Cv) -> bool| cvs[i..].iter().position(stop).map_or(cvs.len(), |n| i + n);
+        // §5.5.2 "consume an at-rule", §5.5.3 "consume a qualified rule" that is nested: to its block, or to
+        // a semicolon, where the latter is none.
+        let mut end = to(&|c| ends(c) || is_block(c));
+        let block = cvs.get(end).is_some_and(is_block).then_some(end);
+        // (A block may only be in the value of a custom property: `a:hover {}` is a rule.)
+        let custom = seems_custom_property(&cvs[i..]);
+        if custom || (at.is_none() && block.is_none()) {
+            if custom {
+                end = to(&ends);
+            }
+            if let Some(d) = declaration(&cvs[i..end]) {
+                run.push(d);
+                i = end + 1;
+                continue;
+            }
+        }
+        let start = i;
+        let rule = match (at, block) {
+            (Some(name), Some(b)) => Some(RawRule::At {
+                name,
+                prelude: take(&mut cvs[start + 1..b]),
+                block: Some(inner(&mut cvs[b])),
+            }),
+            (Some(name), None) => {
+                Some(RawRule::At { name, prelude: take(&mut cvs[start + 1..end]), block: None })
+            }
+            (None, Some(b)) => {
+                Some(RawRule::Qualified { prelude: take(&mut cvs[start..b]), block: inner(&mut cvs[b]) })
+            }
+            (None, None) => None,
+        };
+        i = block.unwrap_or(end) + 1;
+        if let Some(rule) = rule {
+            flush(&mut run, &mut out);
+            out.push(Item::Rule(rule));
+        }
+    }
+    flush(&mut run, &mut out);
+    out
+}
+
+/// What is in block `c`.
+fn inner(c: &mut Cv) -> Vec<Cv> {
+    match c {
+        Cv::Block(_, inner) => std::mem::take(inner),
+        _ => Vec::new(),
+    }
+}
+
+/// CSS Syntax §5.5.4 "consume a declaration" from all of `part`, which starts with no whitespace.
+fn declaration(part: &[Cv]) -> Option<Declaration> {
+    let Some(Cv::Token(Token::Ident(name))) = part.first() else { return None };
+    let colon = 1 + part[1..].iter().position(|c| !c.is_ws())?;
+    if !matches!(part[colon], Cv::Token(Token::Colon)) {
+        return None;
+    }
+    fn trim(mut v: &[Cv]) -> &[Cv] {
+        while let [rest @ .., last] = v {
+            if !last.is_ws() {
+                break;
+            }
+            v = rest;
+        }
+        v
+    }
+    let mut value = trim(&part[colon + 1..]);
+    let mut important = false;
+    if let [rest @ .., last] = value {
+        if last.is_ident("important") {
+            if let [rest @ .., mark] = trim(rest) {
+                if mark.is_delim('!') {
+                    important = true;
+                    value = trim(rest);
+                }
+            }
+        }
+    }
+    let value = value.iter().skip_while(|c| c.is_ws()).cloned().collect();
+    let name = if name.starts_with("--") { name.clone() } else { name.to_ascii_lowercase() };
+    Some(Declaration { name, value, important })
+}
+
+/// The declarations in a block, without the rules that are there too.
 pub fn parse_declarations_from(cvs: &[Cv]) -> Vec<Declaration> {
     let mut out = Vec::new();
-    for part in cvs.split(|cv| matches!(cv, Cv::Token(Token::Semicolon))) {
-        let mut it = part.iter().skip_while(|c| c.is_ws());
-        let Some(Cv::Token(Token::Ident(name))) = it.next() else {
-            continue; // parse error: skip to the next ';'
-        };
-        let rest: Vec<&Cv> = it.skip_while(|c| c.is_ws()).collect();
-        if !matches!(rest.first(), Some(Cv::Token(Token::Colon))) {
-            continue;
+    for item in block_contents(cvs.to_vec()) {
+        if let Item::Declarations(mut run) = item {
+            out.append(&mut run);
         }
-        let mut value: Vec<Cv> = rest[1..].iter().map(|c| (*c).clone()).collect();
-        // Trim whitespace, detect !important.
-        while value.last().is_some_and(|c| c.is_ws()) {
-            value.pop();
-        }
-        let mut important = false;
-        let n = value.len();
-        if n >= 2 && value[n - 1].is_ident("important") {
-            let mut k = n - 2;
-            while k > 0 && value[k].is_ws() {
-                k -= 1;
-            }
-            if value[k].is_delim('!') {
-                important = true;
-                value.truncate(k);
-            }
-        }
-        while value.last().is_some_and(|c| c.is_ws()) {
-            value.pop();
-        }
-        while value.first().is_some_and(|c| c.is_ws()) {
-            value.remove(0);
-        }
-        let name = if name.starts_with("--") { name.clone() } else { name.to_ascii_lowercase() };
-        out.push(Declaration { name, value, important });
     }
     out
 }
@@ -384,18 +522,16 @@ pub fn flatten(cvs: &[Cv], out: &mut Vec<Token>) {
     }
 }
 
-/// Parse the contents of a `{}` block that may contain nested rules (for
-/// `@media` etc.): re-tokenize as a rule list.
 /// The raw rules of a style sheet (`top_level`) or of a block's contents.
 pub(crate) fn raw_rules(css: &str, top_level: bool) -> Vec<RawRule> {
     let tokens = Tokenizer::new(css).tokenize();
-    Parser { tokens, pos: 0 }.consume_rule_list(top_level)
+    Parser { tokens, pos: 0, depth: 0 }.consume_rule_list(top_level)
 }
 
 /// CSS Syntax §5.3.5 "parse a rule": exactly one rule, with only whitespace around it.
 pub(crate) fn raw_single_rule(css: &str) -> Option<RawRule> {
     let tokens = Tokenizer::new(css).tokenize();
-    let mut p = Parser { tokens, pos: 0 };
+    let mut p = Parser { tokens, pos: 0, depth: 0 };
     while matches!(p.peek(), Some(Token::Whitespace)) {
         p.pos += 1;
     }
@@ -409,11 +545,21 @@ pub(crate) fn raw_single_rule(css: &str) -> Option<RawRule> {
     p.peek().is_none().then_some(rule)
 }
 
-/// The raw rules inside a block.
-pub(crate) fn raw_block_rules(block: &[Cv]) -> Vec<RawRule> {
-    let mut toks = Vec::new();
-    flatten(block, &mut toks);
-    Parser { tokens: toks, pos: 0 }.consume_rule_list(false)
+/// The rules inside a block, without the declarations that are there too.
+pub(crate) fn raw_block_rules(block: Vec<Cv>) -> Vec<RawRule> {
+    let rule = |item| match item {
+        Item::Rule(r) => Some(r),
+        Item::Declarations(_) => None,
+    };
+    block_contents(block).into_iter().filter_map(rule).collect()
+}
+
+/// Whether a rule's prelude starts as a custom property's declaration does: it is no rule then (CSS
+/// Syntax §5.5.3).
+pub(crate) fn seems_custom_property(prelude: &[Cv]) -> bool {
+    let mut it = prelude.iter().filter(|c| !c.is_ws());
+    matches!(it.next(), Some(Cv::Token(Token::Ident(n))) if n.starts_with("--"))
+        && matches!(it.next(), Some(Cv::Token(Token::Colon)))
 }
 
 /// A `url()` or string: a URL as @import and @namespace take it.
@@ -461,47 +607,102 @@ pub(crate) fn sheet_namespaces(raw: &[RawRule]) -> Namespaces {
     ns
 }
 
-fn nested_rules(block: &[Cv], depth: usize, ns: &Namespaces) -> Vec<Rule> {
-    let mut toks = Vec::new();
-    flatten(block, &mut toks);
-    let mut p = Parser { tokens: toks, pos: 0 };
-    convert_rules(p.consume_rule_list(false), depth + 1, ns)
+/// How deep rules may be in others.
+pub(crate) const DEEPEST: usize = 32;
+
+/// Where rules are.
+struct Place<'a> {
+    ns: &'a Namespaces,
+    /// The selectors of the style rule that they are in, if any.
+    parent: Option<Parent>,
+    depth: usize,
 }
 
-fn convert_rules(raw: Vec<RawRule>, depth: usize, ns: &Namespaces) -> Vec<Rule> {
-    if depth > 32 {
+/// Whether at-rule `name` may be in a style rule: those that can have style rules in them (CSS Nesting
+/// §3.2).
+pub(crate) fn may_nest(name: &str) -> bool {
+    matches!(name, "media" | "supports" | "layer" | "container" | "scope" | "starting-style")
+}
+
+/// The rules in the block of a group rule at `at`; in a style rule, its declarations too.
+fn nested_rules(block: Vec<Cv>, at: &Place) -> Vec<Rule> {
+    let at = Place { ns: at.ns, parent: at.parent.clone(), depth: at.depth + 1 };
+    if at.parent.is_none() {
+        return convert_rules(raw_block_rules(block), &at);
+    }
+    if at.depth > DEEPEST {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for item in block_contents(block) {
+        match item {
+            Item::Declarations(d) => out.push(Rule::Declarations(d)),
+            Item::Rule(r) => out.append(&mut convert_rules(vec![r], &at)),
+        }
+    }
+    out
+}
+
+/// The style rule with selectors `selectors` and `block` at `at` (CSS Nesting §3).
+fn style_rule(selectors: SelectorList, block: Vec<Cv>, at: &Place) -> StyleRule {
+    let mut items = block_contents(block).into_iter().peekable();
+    // The declarations before any rule are its own.
+    let declarations = match items.next_if(|i| matches!(i, Item::Declarations(_))) {
+        Some(Item::Declarations(d)) => d,
+        _ => Vec::new(),
+    };
+    let mut rules = Vec::new();
+    if at.depth < DEEPEST && items.peek().is_some() {
+        let at = Place { ns: at.ns, parent: Some(Parent::new(&selectors)), depth: at.depth + 1 };
+        for item in items {
+            match item {
+                Item::Declarations(d) => rules.push(Rule::Declarations(d)),
+                Item::Rule(r) => rules.append(&mut convert_rules(vec![r], &at)),
+            }
+        }
+    }
+    StyleRule { selectors, declarations, rules }
+}
+
+fn convert_rules(raw: Vec<RawRule>, at: &Place) -> Vec<Rule> {
+    if at.depth > DEEPEST {
         return Vec::new();
     }
     let mut out = Vec::new();
     for r in raw {
         match r {
             RawRule::Qualified { prelude, block } => {
-                let Some(selectors) = parse_selector_list_ns(&prelude, ns) else {
+                let selectors = match &at.parent {
+                    _ if seems_custom_property(&prelude) => None,
+                    None => parse_selector_list_ns(&prelude, at.ns),
+                    Some(parent) => parse_nested_selector_list(&prelude, at.ns)
+                        .and_then(|mut l| l.iter_mut().all(|s| s.nest(parent)).then_some(l)),
+                };
+                let Some(selectors) = selectors else {
                     log::debug!("dropping rule with invalid selector {:?}", prelude_text(&prelude));
                     continue;
                 };
-                // Nested rules inside style blocks (CSS Nesting) are not supported yet:
-                // declarations are taken from the top-level of the block only.
-                out.push(Rule::Style(StyleRule { selectors, declarations: parse_declarations_from(&block) }));
+                out.push(Rule::Style(style_rule(selectors, block, at)));
             }
+            RawRule::At { name, .. } if at.parent.is_some() && !may_nest(&name) => {}
             RawRule::At { name, prelude, block } => match name.as_str() {
                 "media" => {
                     if let Some(block) = block {
                         out.push(Rule::Media {
                             query: MediaQueryList::parse(&prelude),
-                            rules: nested_rules(&block, depth, ns),
+                            rules: nested_rules(block, at),
                         });
                     }
                 }
                 "supports" => {
                     if let Some(block) = block {
                         let supported = crate::supports::evaluate(&prelude);
-                        out.push(Rule::Supports { supported, rules: nested_rules(&block, depth, ns) });
+                        out.push(Rule::Supports { supported, rules: nested_rules(block, at) });
                     }
                 }
                 "layer" => {
                     if let Some(block) = block {
-                        out.push(Rule::Layer(nested_rules(&block, depth, ns)));
+                        out.push(Rule::Layer(nested_rules(block, at)));
                     }
                 }
                 "import" => {
@@ -540,13 +741,13 @@ fn convert_rules(raw: Vec<RawRule>, depth: usize, ns: &Namespaces) -> Vec<Rule> 
                             }),
                             RawRule::At { .. } => None,
                         };
-                        let frames = raw_block_rules(&block).into_iter().filter_map(frame).collect();
+                        let frames = raw_block_rules(block).into_iter().filter_map(frame).collect();
                         out.push(Rule::Keyframes(Rc::new(Keyframes { name, frames })));
                     }
                 }
                 "starting-style" => {
                     if let Some(block) = block.filter(|_| prelude.iter().all(|c| c.is_ws())) {
-                        out.push(Rule::StartingStyle(nested_rules(&block, depth, ns)));
+                        out.push(Rule::StartingStyle(nested_rules(block, at)));
                     }
                 }
                 _ => {} // @charset, @namespace, @page…: ignored for now
@@ -588,6 +789,42 @@ mod tests {
         assert_eq!(d[0].name, "color");
         assert!(d[1].important);
         assert_eq!(d[2].name, "--Var");
+    }
+
+    #[test]
+    fn deep_and_wide_nesting() {
+        let start = std::time::Instant::now();
+        // `&` twice in every selector would double what they stand for each time.
+        for open in [
+            "& & {",
+            "&&{",
+            ":is(&, & &, &) {",
+            "a,b,c,d{",
+            "@media all{a{",
+            "{",
+            "a{b:",
+            "(",
+            "x: f([",
+            "@supports (",
+        ] {
+            let css = open.repeat(20_000) + "color: red";
+            Stylesheet::parse(&css);
+            parse_declaration_list(&css);
+            crate::cssom::serialize_sheet(&crate::cssom::parse_sheet(&css));
+        }
+        // A block of many rules and no semicolon.
+        let css = format!("@media all {{ {} }}", "a:hover { color: red } ".repeat(50_000));
+        assert_eq!(Stylesheet::parse(&css).style_rule_count(), 50_000);
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn declaration_lists_have_no_rules() {
+        let names =
+            |css: &str| -> Vec<String> { parse_declaration_list(css).into_iter().map(|d| d.name).collect() };
+        assert_eq!(names("color: red; a { left: 0 } top: 0; right: 0"), ["color", "right"]);
+        assert_eq!(names("{} top: 0; @x {} left: 0; @y z; right: 0"), ["left", "right"]);
+        assert_eq!(names("top: {}; --x: {}; } left: 0; right: 0"), ["--x", "right"]);
     }
 
     #[test]
