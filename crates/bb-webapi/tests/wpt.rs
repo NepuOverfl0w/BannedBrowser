@@ -113,7 +113,9 @@ const DIRS: &[&str] = &[
     "css/css-grid",
     "css/css-font-loading",
     "css/css-fonts",
+    "css/css-flexbox",
     "css/css-position",
+    "css/css-sizing",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -180,6 +182,8 @@ struct TestEmbedder {
     top: RefCell<Option<Url>>,
     /// The layout of what `styles` has, once a query needed it.
     layout: RefCell<Option<bb_layout::LayoutTree>>,
+    /// The images that it has.
+    images: RefCell<ImageSizes>,
     /// A frame's parent window and its container element there, which sizes its viewport.
     container: RefCell<Option<(std::rc::Weak<bb_webapi::Host>, bb_dom::NodeId)>>,
     /// Its window.
@@ -213,19 +217,34 @@ type FixtureCompletion = (u64, Result<bb_webapi::net::HttpResponse, String>);
 /// A top-level window's viewport, as WPT's reftests have it.
 const VIEWPORT: (f64, f64) = (800.0, 600.0);
 
-/// What layout asks for: the document's web fonts, but no images (they have the size their
-/// attributes and styles give them).
-struct Fonts(Option<std::sync::Arc<bb_text::FontScope>>);
+/// The sizes of a document's images, by URL (None: broken).
+type ImageSizes = std::collections::BTreeMap<String, Option<(u32, u32)>>;
 
-impl bb_layout::Resources for Fonts {
+/// What layout asks for: the document's web fonts, and its images as far as they have been loaded
+/// (blank ones, since nothing is painted).
+struct Loaded {
+    fonts: Option<std::sync::Arc<bb_text::FontScope>>,
+    images: ImageSizes,
+    base: Option<Url>,
+}
+
+impl bb_layout::Resources for Loaded {
     fn fonts(&self) -> Option<std::sync::Arc<bb_text::FontScope>> {
-        self.0.clone()
+        self.fonts.clone()
     }
-    fn image(&self, _url: &str) -> bb_layout::ImageState {
-        bb_layout::ImageState::Loading
+    fn image(&self, url: &str) -> bb_layout::ImageState {
+        let blank = |(w, h): (u32, u32)| {
+            bb_image::Image::from_rgba(w, h, vec![0; w as usize * h as usize * 4]).map(std::sync::Arc::new)
+        };
+        match self.images.get(url) {
+            None => bb_layout::ImageState::Loading,
+            Some(size) => {
+                size.and_then(blank).map_or(bb_layout::ImageState::Broken, bb_layout::ImageState::Ready)
+            }
+        }
     }
     fn resolve(&self, url: &str) -> String {
-        url.to_string()
+        Url::parse_with_base(url.trim(), self.base.as_ref()).map_or_else(|_| url.to_string(), |u| u.href())
     }
 }
 
@@ -260,6 +279,7 @@ impl TestEmbedder {
             url: RefCell::new(None),
             top: RefCell::new(None),
             layout: RefCell::new(None),
+            images: RefCell::default(),
             container: RefCell::new(None),
             host: RefCell::default(),
             size: Cell::new(VIEWPORT),
@@ -497,9 +517,14 @@ impl TestEmbedder {
     ) -> R {
         let (w, h) = self.viewport();
         let host = self.host.borrow().upgrade();
+        let images = host.as_ref().map(|h| h.images.borrow().sizes()).unwrap_or_default();
         let fonts = host.and_then(|h| bb_webapi::fonts::document_scope(&h));
         self.with_styles(doc, |styles, _| {
             let mut layout = self.layout.borrow_mut();
+            if *self.images.borrow() != images {
+                *self.images.borrow_mut() = images.clone();
+                *layout = None;
+            }
             if layout
                 .as_ref()
                 .is_some_and(|t| t.fonts.as_ref().map(|f| f.id()) != fonts.as_ref().map(|f| f.id()))
@@ -507,7 +532,8 @@ impl TestEmbedder {
                 *layout = None;
             }
             let tree = layout.get_or_insert_with(|| {
-                let mut tree = bb_layout::build_tree(doc, styles, &Fonts(fonts), (w as f32, h as f32));
+                let loaded = Loaded { fonts, images, base: self.url.borrow().clone() };
+                let mut tree = bb_layout::build_tree(doc, styles, &loaded, (w as f32, h as f32));
                 bb_layout::layout(&mut tree);
                 tree
             });

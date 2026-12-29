@@ -1,0 +1,34 @@
+<!doctype html>
+<title>boxes keep their aspect ratio: alone, floating, positioned, as items and images</title>
+<style>
+  body { margin: 0 }
+  div { position: absolute; background: green }
+  .part { width: 200px; height: 100px; background: silver }
+  .b { background: blue }
+</style>
+<div class="part" style="left: 0; top: 0"></div>
+<div class="part" style="left: 210px; top: 0"></div>
+<div class="part" style="left: 420px; top: 0"></div>
+<div class="part" style="left: 0; top: 110px"></div>
+<div class="part" style="left: 210px; top: 110px"></div>
+<div class="part" style="left: 420px; top: 110px"></div>
+<div class="part" style="left: 0; top: 220px"></div>
+<div class="part" style="left: 210px; top: 220px"></div>
+<div class="part" style="left: 420px; top: 220px"></div>
+<div class="part" style="left: 0; top: 330px"></div>
+<div class="part" style="left: 210px; top: 330px"></div>
+<div style="left: 0; top: 0; width: 100px; height: 50px"></div>
+<div class="b" style="left: 0; top: 0; width: 100px; height: 25px"></div>
+<div style="left: 330px; top: 0; width: 80px; height: 40px"></div>
+<div style="left: 420px; top: 0; width: 60px; height: 70px"></div>
+<div style="left: 150px; top: 110px; width: 50px; height: 100px"></div>
+<div style="left: 210px; top: 110px; width: 100px; height: 50px"></div>
+<div style="left: 420px; top: 110px; width: 100px; height: 100px"></div>
+<div style="left: 0; top: 290px; width: 150px; height: 30px"></div>
+<div class="b" style="left: 150px; top: 300px; width: 50px; height: 20px"></div>
+<div style="left: 270px; top: 220px; width: 80px; height: 80px"></div>
+<div class="b" style="left: 285px; top: 300px; width: 50px; height: 20px"></div>
+<div style="left: 420px; top: 220px; width: 100px; height: 50px"></div>
+<div class="b" style="left: 520px; top: 295px; width: 100px; height: 25px"></div>
+<div style="left: 0; top: 330px; width: 25px; height: 50px"></div>
+<div style="left: 210px; top: 330px; width: 60px; height: 60px"></div>

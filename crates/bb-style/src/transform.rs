@@ -169,6 +169,8 @@ pub struct Used {
     pub boxes: Option<UsedBoxes>,
     /// The inset properties of a positioned box: top, right, bottom, left (None for `auto`).
     pub insets: Option<[Option<f32>; 4]>,
+    /// Its `min-width: auto` and `min-height: auto` can be more than nothing.
+    pub automatic: bool,
 }
 
 impl UsedBoxes {

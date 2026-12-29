@@ -35,6 +35,8 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
             }
             _ => false,
         },
+        "min-height" | "max-height" | "order" | "flex" | "flex-basis" | "flex-grow" | "flex-shrink"
+        | "flex-direction" | "flex-wrap" | "flex-flow" => boxes(name, value),
         n if n.starts_with("--") => true,
         n if crate::checked::property(n).is_some() => {
             let n = crate::checked::property(n).unwrap_or(n);
@@ -53,6 +55,45 @@ fn insets(value: &[Cv], most: usize) -> bool {
     crate::parser::contains_var(value)
         || (1..=most).contains(&all.len()) && all.iter().all(is)
         || matches!(all[..], [one] if wide.iter().any(|w| one.is_ident(w)))
+}
+
+/// Whether `value` is one of these properties of boxes and flex containers and items (CSS Sizing 3 §3,
+/// CSS Flexbox 1 §5, §7) that is implemented.
+fn boxes(name: &str, value: &[Cv]) -> bool {
+    let all: Vec<&Cv> = value.iter().filter(|c| !c.is_ws()).collect();
+    let wide = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    if crate::parser::contains_var(value) || matches!(all[..], [one] if wide.iter().any(|w| one.is_ident(w)))
+    {
+        return true;
+    }
+    let is = |c: &Cv, words: &[&str]| words.iter().any(|w| c.is_ident(w));
+    let size = |c: &Cv| match c {
+        Cv::Token(Token::Dimension { value, .. } | Token::Percentage(value)) if *value < 0.0 => false,
+        c => crate::transform::length_percentage(c, &|_| Some(0.0)).is_some(),
+    };
+    let factor =
+        |c: &Cv| crate::easing::number(&[c]).is_some_and(|n| n >= 0.0 || matches!(c, Cv::Function(..)));
+    let basis = |c: &Cv| is(c, &["auto", "content"]) || size(c);
+    let direction = |c: &Cv| is(c, &["row", "row-reverse", "column", "column-reverse"]);
+    let wrap = |c: &Cv| is(c, &["nowrap", "wrap", "wrap-reverse"]);
+    match (name, &all[..]) {
+        ("min-height", [c]) => is(c, &["auto"]) || size(c),
+        ("max-height", [c]) => is(c, &["none"]) || size(c),
+        ("order", [c]) => match c {
+            Cv::Token(Token::Number { int, .. }) => *int,
+            c => crate::easing::number(&[c]).is_some(),
+        },
+        ("flex-basis", [c]) => basis(c),
+        ("flex-grow" | "flex-shrink", [c]) => factor(c),
+        ("flex-direction", [c]) => direction(c),
+        ("flex-wrap", [c]) => wrap(c),
+        ("flex-flow", [c]) => direction(c) || wrap(c),
+        ("flex-flow", [a, b]) => direction(a) && wrap(b) || wrap(a) && direction(b),
+        ("flex", [c]) => is(c, &["none"]) || factor(c) || basis(c),
+        ("flex", [a, b]) => factor(a) && (factor(b) || basis(b)) || basis(a) && factor(b),
+        ("flex", [a, b, c]) => factor(b) && (factor(a) && basis(c) || basis(a) && factor(c)),
+        _ => false,
+    }
 }
 
 /// CSS Conditional §8.1 `CSS.supports(property, value)`: whether the declaration is one
@@ -131,6 +172,34 @@ fn eval_one(cv: &Cv) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sizes_and_flex_items() {
+        for (text, supported) in [
+            ("min-height: auto", true),
+            ("min-height: 10%", true),
+            ("min-height: -1px", false),
+            ("min-height: none", false),
+            ("max-height: none", true),
+            ("max-height: calc(1px + 2%)", true),
+            ("order: -3", true),
+            ("order: 1.5", false),
+            ("flex: none", true),
+            ("flex: 1 1 0", true),
+            ("flex: 2 10em", true),
+            ("flex: 1 2 3 4", false),
+            ("flex: -1", false),
+            ("flex-basis: content", true),
+            ("flex-grow: 0.5", true),
+            ("flex-grow: 1px", false),
+            ("flex-flow: wrap column", true),
+            ("flex-flow: wrap nowrap", false),
+            ("aspect-ratio: 16 / 9 auto", true),
+            ("aspect-ratio: 16 9", false),
+        ] {
+            assert_eq!(supports_condition(text), supported, "{text}");
+        }
+    }
 
     #[test]
     fn sticky_positions_and_named_features() {

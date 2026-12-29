@@ -4,6 +4,7 @@ use bb_css::Rgba;
 pub use bb_css::LP;
 
 pub use bb_css::align::{Align, Alignment};
+pub use bb_css::ratio::AspectRatio;
 
 use crate::transform::{Used, UsedBoxes};
 use std::rc::Rc;
@@ -499,6 +500,9 @@ pub struct ComputedStyle {
     pub flex_grow: f32,
     pub flex_shrink: f32,
     pub flex_basis: LPA,
+    /// That is `content`.
+    pub basis_is_content: bool,
+    pub aspect_ratio: AspectRatio,
     pub justify_content: Alignment,
     pub justify_items: Alignment,
     pub justify_self: Alignment,
@@ -603,6 +607,8 @@ impl ComputedStyle {
             flex_grow: 0.0,
             flex_shrink: 1.0,
             flex_basis: LPA::Auto,
+            basis_is_content: false,
+            aspect_ratio: AspectRatio::default(),
             justify_content: Alignment::NORMAL,
             justify_items: Alignment::NORMAL,
             justify_self: Alignment::AUTO,
@@ -899,7 +905,7 @@ fn shadows(all: &[Shadow]) -> String {
 /// Resolved values (CSSOM §9 "resolved value") of the properties a computed style holds;
 /// `used` is what layout made of the element's box, for the ones that are used values.
 pub fn css_values(s: &ComputedStyle, used: &Used) -> Vec<(String, String)> {
-    let (insets, used) = (used.insets, used.boxes.as_ref());
+    let (insets, automatic, used) = (used.insets, used.automatic, used.boxes.as_ref());
     let mut v: Vec<(String, String)> = Vec::new();
     let mut put = |k: &str, val: String| v.push((k.to_string(), val));
     put("display", keyword(&s.display));
@@ -964,10 +970,10 @@ pub fn css_values(s: &ComputedStyle, used: &Used) -> Vec<(String, String)> {
     };
     put("width", w);
     put("height", h);
-    // (TODO(CSS Sizing 3 §5.1): `auto` is 0px, but in flex and grid items and with an `aspect-ratio`,
-    // which isn't kept yet.)
-    put("min-width", fitted(s.min_fit, lpa(&s.min_width)));
-    put("min-height", lpa(&s.min_height));
+    // (CSS Sizing 3 §3.1.2: `auto` is nothing where there is no automatic minimum.)
+    let least = |v: &LPA| if v.is_auto() && !automatic { px(0.0) } else { lpa(v) };
+    put("min-width", fitted(s.min_fit, least(&s.min_width)));
+    put("min-height", least(&s.min_height));
     put("max-width", fitted(s.max_fit, s.max_width.as_ref().map_or("none".into(), lp)));
     put("max-height", s.max_height.as_ref().map_or("none".into(), lp));
     for (i, side) in ["top", "right", "bottom", "left"].iter().enumerate() {
@@ -1004,7 +1010,8 @@ pub fn css_values(s: &ComputedStyle, used: &Used) -> Vec<(String, String)> {
     );
     put("flex-grow", format!("{}", s.flex_grow));
     put("flex-shrink", format!("{}", s.flex_shrink));
-    put("flex-basis", lpa(&s.flex_basis));
+    put("flex-basis", if s.basis_is_content { "content".into() } else { lpa(&s.flex_basis) });
+    put("aspect-ratio", s.aspect_ratio.to_string());
     for (name, items, own, content) in [
         ("align", s.align_items, s.align_self, s.align_content),
         ("justify", s.justify_items, s.justify_self, s.justify_content),

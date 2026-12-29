@@ -167,7 +167,8 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Block, inline, floats, margin collapsing | ✅ |
 | HTML tables (colspan/rowspan, auto + fixed) | ✅ |
 | Buttons with anything in them: icons, images, styled text, flex containers | ✅ |
-| Flexbox | 🚧 basic |
+| Flexbox | 🚧 lines, order, growing and shrinking with limits, gaps; no baselines, `align-content` or auto margins |
+| `aspect-ratio` | ✅ |
 | CSS grid | ✅ · subgrid 📋 |
 | Positioning (relative/absolute/fixed/sticky) | ✅ |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |

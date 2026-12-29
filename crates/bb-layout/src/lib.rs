@@ -14,6 +14,7 @@ pub mod intrinsic;
 pub mod map;
 pub mod paint;
 pub mod place;
+pub mod ratio;
 mod restyle;
 pub mod scroll;
 mod sticky;
@@ -448,7 +449,12 @@ pub fn used_boxes(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<bb_style::t
 /// What layout made of the properties of `node` whose resolved values are used ones.
 pub fn used_values(tree: &LayoutTree, node: bb_dom::NodeId) -> bb_style::transform::Used {
     let insets = tree.node_box.get(&node).and_then(|&id| tree.used_insets(id));
-    bb_style::transform::Used { boxes: used_boxes(tree, node), insets }
+    let automatic = tree.node_box.get(&node).is_some_and(|&id| {
+        let b = &tree.boxes[id];
+        let around = b.parent.map(|p| &tree.boxes[p].kind);
+        matches!(around, Some(BoxKind::Flex | BoxKind::Grid)) || b.style.aspect_ratio.ratio.is_some()
+    });
+    bb_style::transform::Used { boxes: used_boxes(tree, node), insets, automatic }
 }
 
 /// The size of the document's scrolling area (CSSOM View §2): its boxes' reach from its origin,

@@ -377,6 +377,7 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
         "right" => some!(lpa: right),
         "bottom" => some!(lpa: bottom),
         "left" => some!(lpa: left),
+        "flex-basis" if a.basis_is_content || b.basis_is_content => false,
         "flex-basis" => some!(lpa: flex_basis),
         "flex-grow" => each!(num: flex_grow),
         "flex-shrink" => each!(num: flex_shrink),
@@ -384,6 +385,14 @@ fn combine(name: &str, dst: &mut ComputedStyle, a: &ComputedStyle, b: &ComputedS
         "column-gap" => some!(lpa: column_gap),
         name if bb_css::grid::property(name).is_some() => crate::grid::combine(name, dst, a, b, op),
         "order" => each!(int: order),
+        "aspect-ratio" => {
+            let Some(v) = bb_css::ratio::AspectRatio::mix(&a.aspect_ratio, &b.aspect_ratio, op.weights())
+            else {
+                return false;
+            };
+            dst.aspect_ratio = v;
+            true
+        }
         "z-index" => {
             let (Some(x), Some(y)) = (a.z_index, b.z_index) else { return false };
             dst.z_index = Some(op.int(x, y));
@@ -519,7 +528,8 @@ pub fn with_declaration(style: &ComputedStyle, d: &Declaration, env: &StyleEnv) 
 /// The properties that can have transitions, with their values as CSS: the longhands that
 /// computed styles hold, and custom properties.
 pub fn transition_values(s: &ComputedStyle) -> Vec<(String, String)> {
-    let mut v = css_values(s, &Default::default());
+    // (`min-width: auto` stays what it is for them.)
+    let mut v = css_values(s, &crate::transform::Used { automatic: true, ..Default::default() });
     // (Shorthands, and what isn't animatable.)
     v.retain(|(n, _)| {
         !matches!(n.as_str(), "overflow" | "background-position" | "direction")

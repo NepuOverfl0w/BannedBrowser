@@ -221,6 +221,17 @@ A `<button>` is a block container like others (`LBox::button`), with three diffe
 of its own. One that is a flex container is laid out as that. The label of an `<input>` button is an
 anonymous text box in it.
 
+`ratio` has what `aspect-ratio` does (CSS Sizing 4 §5): `Layout::ratio` is the ratio of a box, its own
+or that of what is in it (`natural_ratio`), `auto_width` the width that comes of a definite height, and
+`layout_contents` finds the height that comes of the width. `LBox::content_min` keeps the width that the
+contents need whatever the ratio says, for automatic minimum sizes.
+
+Flex containers find each item's base size and automatic minimum, share the room out (`flex_line`, §9.7),
+and lay the items out with what came of it. In a column the base size often takes layout as well, so
+`Layout::flexed`, `contents` and `grown` remember how an item was laid out last and how high its contents
+were: as with grids below, nested containers would take exponentially long otherwise.
+`ratio::tests::random_trees` nests all kinds of them 30 deep.
+
 Grids (CSS Grid Layout 2) go through three modules. `bb_css::grid` parses the properties into a
 `Grid<L>`, where `L` is how lengths are kept: as text for what style sheets and scripts see, as
 computed values (`bb_style::grid::Grid`) for layout and animation; `bb_css::align` does the same for

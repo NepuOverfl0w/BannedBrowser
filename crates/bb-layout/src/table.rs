@@ -306,8 +306,8 @@ fn fixed_column_widths(l: &mut Layout, g: &Grid, avail: f32) -> Vec<f32> {
     out
 }
 
-/// Lay out table `id` (x, y, w already set). Returns its border-box height.
-pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
+/// Lay out table `id` (x, y, w already set), whose border box is `spec_h` high at least. Returns its border-box height.
+pub fn layout_table(l: &mut Layout, id: BoxId, spec_h: Option<f32>, cb_h: Option<f32>) -> f32 {
     let g = build_grid(l, id);
     let (hs, vs) = spacing(l, id);
     let (cx, cy, cw, _) = l.tree.boxes[id].content_rect_with_w();
@@ -406,7 +406,6 @@ pub fn layout_table(l: &mut Layout, id: BoxId, cb_h: Option<f32>) -> f32 {
         }
     }
     // Specified table height: distribute extra to rows.
-    let spec_h = l.specified_border_height(id, cb_h);
     let rows_total: f32 = row_h.iter().sum::<f32>() + vs * (nrows as f32 + 1.0);
     let caption_h = y - cy;
     if let Some(th) = spec_h {

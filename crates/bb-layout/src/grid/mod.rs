@@ -298,31 +298,48 @@ impl Layout<'_> {
             && margins.iter().all(|m| !m.is_auto())
     }
 
-    /// The width that item `k` has in an area `w` wide (§6.2). Sets its margins and the like.
-    fn item_width(&mut self, k: BoxId, container: BoxId, w: f32) -> f32 {
-        self.resolve_box_model(k, w);
-        if let Some(own) = self.specified_border_width(k, w) {
-            let own = self.clamp_width(k, own, w);
-            return if matches!(self.tree.boxes[k].kind, BoxKind::Table) {
-                own.max(crate::intrinsic::intrinsic_widths(self, k).0)
-            } else {
-                own
-            };
-        }
+    /// How high item `k` is stretched to be in an area `h` high, if it is. Its margins have been set.
+    fn stretched(&self, k: BoxId, container: BoxId, h: f32) -> Option<f32> {
+        // (§6.2: `normal` leaves the height to a ratio.)
+        let explicit =
+            self_alignment(self.style(k), &self.tree.boxes[container].style, 1).at != Align::Normal;
+        let stretches = self.style(k).height.is_auto()
+            && self.stretches(k, container, 1)
+            && (explicit || self.ratio(k).is_none());
         let m = &self.tree.boxes[k].margin;
-        let room = (w - m[1] - m[3]).max(0.0);
-        let own = if self.stretches(k, container, 0) {
-            room
-        } else if matches!(self.tree.boxes[k].kind, BoxKind::Replaced(_)) {
-            crate::intrinsic::replaced_size(self, k, None, w).0
+        stretches.then(|| self.clamp_height(k, (h - m[0] - m[2]).max(0.0), Some(h)))
+    }
+
+    /// The width that item `k` has in an area of that size (§6.2). Sets its margins and the like.
+    fn item_width(&mut self, k: BoxId, container: BoxId, (w, h): (f32, Option<f32>)) -> f32 {
+        self.resolve_box_model(k, w);
+        let table = matches!(self.tree.boxes[k].kind, BoxKind::Table);
+        let own = if let Some(own) = self.specified_border_width(k, w) {
+            self.clamp_width(k, own, w)
         } else {
-            self.shrink_to_fit(k, room)
+            let m = &self.tree.boxes[k].margin;
+            let room = (w - m[1] - m[3]).max(0.0);
+            let explicit =
+                self_alignment(self.style(k), &self.tree.boxes[container].style, 0).at != Align::Normal;
+            let stretches = self.stretches(k, container, 0);
+            if stretches && explicit {
+                self.clamp_width(k, room, w)
+            } else {
+                // (What it is stretched to is as good as a height that it has.)
+                let was = self.tree.boxes[k].given_h;
+                self.tree.boxes[k].given_h = h.and_then(|h| self.stretched(k, container, h));
+                let own = if !stretches && matches!(self.tree.boxes[k].kind, BoxKind::Replaced(_)) {
+                    crate::intrinsic::replaced_size(self, k, None, (w, h)).0
+                } else {
+                    self.auto_width(k, (w, h), |l| if stretches { room } else { l.shrink_to_fit(k, room) })
+                };
+                self.tree.boxes[k].given_h = was;
+                own
+            }
         };
-        let own = self.clamp_width(k, own, w);
-        if matches!(self.tree.boxes[k].kind, BoxKind::Table) {
-            own.max(crate::intrinsic::intrinsic_widths(self, k).0)
-        } else {
-            own
+        match table {
+            true => own.max(self.preferred_widths(k).0),
+            false => own,
         }
     }
 
@@ -348,13 +365,21 @@ impl Layout<'_> {
     }
 
     /// Whether what is in box `k` depends on how high that is.
-    fn minds_height(&self, k: BoxId) -> bool {
+    pub(crate) fn minds_height(&self, k: BoxId) -> bool {
         let b = &self.tree.boxes[k];
-        !matches!(b.kind, BoxKind::Block | BoxKind::InlineBlock)
-            || b.children.iter().any(|&c| {
-                let c = &self.tree.boxes[c];
-                !c.is_inline_level() && percent_high(&c.style)
-            })
+        !matches!(b.kind, BoxKind::Block | BoxKind::InlineBlock) || self.minds_height_within(k)
+    }
+
+    /// The same for its children, and what is in those that aren't containing blocks.
+    fn minds_height_within(&self, k: BoxId) -> bool {
+        self.tree.boxes[k].children.iter().any(|&c| {
+            let b = &self.tree.boxes[c];
+            match b.kind {
+                BoxKind::Text(_) | BoxKind::LineBreak => false,
+                BoxKind::Inline => self.minds_height_within(c),
+                _ => percent_high(&b.style) || b.anonymous && self.minds_height(c),
+            }
+        })
     }
 
     /// Where the baseline of a laid out item is, from its top; `last` for that of its last line.
@@ -464,7 +489,7 @@ struct Heights<'l, 't> {
 impl Heights<'_, '_> {
     fn of(&mut self, item: usize) -> f32 {
         let (k, area) = (self.items[item].id, self.areas[item]);
-        let w = self.l.item_width(k, self.container, area.0);
+        let w = self.l.item_width(k, self.container, area);
         let key = (k, [w.to_bits(), area.0.to_bits(), bits(area.1)]);
         let h = match self.l.heights.get(&key) {
             Some(h) => *h,
@@ -693,12 +718,11 @@ pub fn layout_grid(
         let (k, w) = (item.id, widths[i]);
         let (top, bottom) = (ys[spans[1][i].from].0, ys[spans[1][i].to - 1].1);
         let h = (bottom - top).max(0.0);
-        let own_w = l.item_width(k, id, w);
+        let own_w = l.item_width(k, id, (w, Some(h)));
         l.tree.boxes[k].area = Some((w, h));
         let s = l.tree.boxes[k].style.clone();
         let m = l.tree.boxes[k].margin;
-        let stretched = (s.height.is_auto() && l.stretches(k, id, 1))
-            .then(|| l.clamp_height(k, (h - m[0] - m[2]).max(0.0), Some(h)));
+        let stretched = l.stretched(k, id, h);
         // (A table is as high as its contents at least; laid out, it knows.)
         l.lay_item(k, own_w, (w, Some(h)), stretched);
         let (dx, dy) = {
@@ -781,7 +805,7 @@ fn baseline_shims(
         if s.margin[0].is_auto() || s.margin[2].is_auto() || percent_high(&s) && areas[i].1.is_none() {
             continue;
         }
-        let w = l.item_width(item.id, id, areas[i].0);
+        let w = l.item_width(item.id, id, areas[i]);
         l.lay_item(item.id, w, areas[i], None);
         let baseline = l.item_baseline(item.id, last);
         let b = &l.tree.boxes[item.id];

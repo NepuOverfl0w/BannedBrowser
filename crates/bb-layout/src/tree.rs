@@ -192,7 +192,10 @@ pub enum Replaced {
     Control(Control),
     /// Inline `<svg>`: space is reserved, nothing is drawn yet (TODO(SVG 2)).
     Svg {
-        default: (f32, f32),
+        /// Its `width` and `height`,
+        size: (Option<f32>, Option<f32>),
+        /// and the ratio of its `viewBox`.
+        ratio: Option<f32>,
     },
     /// `<iframe>`: a nested document painted by the engine (HTML §4.8.5).
     Frame {
@@ -332,6 +335,8 @@ pub struct LBox {
     pub fitting: (f32, f32),
     /// The padding and border that both have, where percentages are nothing.
     pub fitting_extra: f32,
+    /// The min-content width with that, for its contents alone.
+    pub content_min: f32,
     /// The size of the grid area that it is in, which its offsets are relative to.
     pub area: Option<(f32, f32)>,
     /// How high it would be for its contents: its border box without `height`, `min-height`, ….
@@ -383,6 +388,7 @@ impl LBox {
             intrinsic: None,
             fitting: (0.0, 0.0),
             fitting_extra: 0.0,
+            content_min: 0.0,
             area: None,
             natural_h: 0.0,
             content_bottom: 0.0,
@@ -748,6 +754,39 @@ fn attr_px(doc: &Document, n: NodeId, name: &str) -> Option<f32> {
     d.parse().ok()
 }
 
+/// How long a `width` or `height` attribute of an SVG image says it is, if that doesn't depend on
+/// anything else (SVG 2 §8.1).
+fn absolute_length(v: &str) -> Option<f32> {
+    use bb_css::{Cv, Token};
+    let v = bb_css::parse_component_values(v);
+    let mut items = v.iter().filter(|c| !c.is_ws());
+    let (Some(Cv::Token(t)), None) = (items.next(), items.next()) else { return None };
+    let px = match t {
+        Token::Number { value, .. } => *value,
+        Token::Dimension { value, unit } => match unit.to_ascii_lowercase().as_str() {
+            "px" => *value,
+            "cm" => value * 96.0 / 2.54,
+            "mm" => value * 96.0 / 25.4,
+            "q" => value * 96.0 / 101.6,
+            "in" => value * 96.0,
+            "pc" => value * 16.0,
+            "pt" => value * 4.0 / 3.0,
+            _ => return None,
+        },
+        _ => return None,
+    };
+    (px >= 0.0 && px.is_finite()).then_some(px)
+}
+
+/// The aspect ratio of a `viewBox` (SVG 2 §8.6).
+fn view_box_ratio(v: Option<&str>) -> Option<f32> {
+    let sep = |c: char| c == ',' || c.is_ascii_whitespace();
+    let n: Vec<f32> =
+        v?.split(sep).filter(|s| !s.is_empty()).map(|s| s.parse().ok()).collect::<Option<_>>()?;
+    let [_, _, w, h] = n.as_slice() else { return None };
+    Some(w / h).filter(|r| r.is_finite() && *r > 0.0)
+}
+
 fn anon_style(parent: &ComputedStyle, display: Display) -> Rc<ComputedStyle> {
     let mut s = ComputedStyle::inherit_from(parent);
     s.display = display;
@@ -792,12 +831,8 @@ impl<'a> Builder<'a> {
                 })
                 .unwrap_or(def)
         };
-        Replaced::Image {
-            image: None,
-            attr_size: (Some(dim("width", 300.0)), Some(dim("height", 150.0))),
-            alt: None,
-            broken: false,
-        }
+        // (Like an SVG, it has a size and nothing to show; an image would be one that is loading.)
+        Replaced::Svg { size: (Some(dim("width", 300.0)), Some(dim("height", 150.0))), ratio: None }
     }
 
     /// Build boxes for `node` (and descendants) into `parent`.
@@ -858,9 +893,9 @@ impl<'a> Builder<'a> {
                     }
                 } else if e.ns == Namespace::Svg && name == "svg" {
                     // TODO(SVG): render SVG; reserve its box for now.
-                    let w = attr_px(doc, node, "width").unwrap_or(300.0);
-                    let h = attr_px(doc, node, "height").unwrap_or(150.0);
-                    Some(Replaced::Svg { default: (w, h) })
+                    let size =
+                        ["width", "height"].map(|n| doc.attr(node, n).and_then(absolute_length)).into();
+                    Some(Replaced::Svg { size, ratio: view_box_ratio(doc.attr(node, "viewBox")) })
                 } else {
                     None
                 };

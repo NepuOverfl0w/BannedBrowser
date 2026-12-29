@@ -45,6 +45,11 @@ fn nonzero_dimension(v: &str) -> Option<String> {
     }
 }
 
+/// Whether this is an `<input>` that is an image.
+fn hinted_input(name: &str, kind: Option<&str>) -> bool {
+    name == "input" && kind.is_some_and(|t| t.eq_ignore_ascii_case("image"))
+}
+
 fn parse_uint(v: &str) -> Option<u32> {
     let s = v.trim();
     let d: String = s.chars().take_while(|c| c.is_ascii_digit()).collect();
@@ -311,13 +316,24 @@ pub fn presentational_hints_in(
             // (Those of a canvas are how big its bitmap is, those of a text field how much text it
             // shows; layout asks for them itself.)
             let hinted = !matches!(name, "input" | "canvas");
-            if hinted || a("type").is_some_and(|t| t.eq_ignore_ascii_case("image")) {
+            if hinted || hinted_input(name, a("type")) {
                 if let Some(w) = a("width").and_then(parse_dimension) {
                     add("width", &w);
                 }
                 if let Some(h) = a("height").and_then(parse_dimension) {
                     add("height", &h);
                 }
+            }
+            // HTML §15.4.3 "maps to the aspect-ratio property".
+            let ratio = matches!(name, "img" | "video" | "canvas") || hinted_input(name, a("type"));
+            let number = |v: &str| match name {
+                "canvas" => parse_uint(v).map(|n| n.to_string()),
+                _ => parse_dimension(v)?.strip_suffix("px").map(str::to_string),
+            };
+            if let (true, Some(w), Some(h)) =
+                (ratio, a("width").and_then(number), a("height").and_then(number))
+            {
+                add("aspect-ratio", &format!("auto {w} / {h}"));
             }
             if let Some(hs) = a("hspace").and_then(parse_dimension) {
                 add("margin-left", &hs);

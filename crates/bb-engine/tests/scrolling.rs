@@ -409,3 +409,27 @@ fn computed_insets_and_sides() {
          1px 3px; 4px; 10% auto auto";
     assert_eq!(text(&p, "out"), want);
 }
+
+/// CSS Sizing 4 §5.1: `aspect-ratio` for scripts, and what comes of it when it changes.
+#[test]
+fn aspect_ratio_and_scripts() {
+    let p = page(
+        "http://a.test/",
+        "<!doctype html><div id=k style='width:100px;aspect-ratio:16/8'></div><p id=out></p>\
+         <canvas id=c width=40 height=20 style='width:20px'></canvas><script>\
+         const c = getComputedStyle(k), all = [];\
+         const add = () => all.push(c.aspectRatio, c.height, k.offsetHeight);\
+         add();\
+         k.style.aspectRatio = 'auto 4'; add();\
+         k.style.setProperty('aspect-ratio', '1 / 0'); add();\
+         k.style.aspectRatio = '-1'; all.push(k.style.aspectRatio);\
+         k.style.aspectRatio = ''; add();\
+         all.push(CSS.supports('aspect-ratio', '1/2'), CSS.supports('aspect-ratio: 1px'));\
+         all.push(getComputedStyle(window.c).aspectRatio, window.c.offsetHeight);\
+         out.textContent = all.join('; ')</script>",
+        PageConfig::default(),
+    );
+    let want = "16 / 8; 50px; 50; auto 4 / 1; 25px; 25; 1 / 0; 0px; 0; 1 / 0; auto; 0px; 0; true; false; \
+         auto 40 / 20; 10";
+    assert_eq!(text(&p, "out"), want);
+}

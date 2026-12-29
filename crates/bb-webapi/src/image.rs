@@ -90,6 +90,17 @@ impl Images {
         self.requests.get(&n.pack())
     }
 
+    /// The sizes of the images that have arrived, by URL (None: broken), for an embedder that lays
+    /// the page out but leaves loading them to Fetch.
+    pub fn sizes(&self) -> std::collections::BTreeMap<String, Option<(u32, u32)>> {
+        let one = |r: &Request| match r.state {
+            State::Complete => Some((r.url.clone(), Some((r.width, r.height)))),
+            State::Broken => Some((r.url.clone(), None)),
+            State::Unavailable => None,
+        };
+        self.requests.values().filter_map(one).collect()
+    }
+
     /// How many img elements have a complete current request (Paint Timing's change check).
     pub fn completed(&self) -> usize {
         self.requests.values().filter(|r| r.state == State::Complete).count()

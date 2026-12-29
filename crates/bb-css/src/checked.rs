@@ -1,9 +1,9 @@
 //! The properties whose declarations are parsed and serialized as CSSOM §6.7 says ("serialize a CSS
-//! value"): those of animations and transitions, of grids and alignment, and those that transform
-//! boxes. Others are kept as they were written.
+//! value"): those of animations and transitions, of grids and alignment, those that transform
+//! boxes, and `aspect-ratio`. Others are kept as they were written.
 
 use crate::shorthands::longhands;
-use crate::{align, grid, motion, transform, Cv, Token};
+use crate::{align, grid, motion, ratio, transform, Cv, Token};
 
 /// The shorthands among them, which declaration blocks have as their longhands: one that has all the
 /// longhands of another, and more, comes before it.
@@ -27,7 +27,10 @@ pub fn property(name: &str) -> Option<&str> {
         .or_else(|| transform::property(name))
         .or_else(|| grid::property(name))
         .or_else(|| align::property(name))
+        .or_else(|| (name == RATIO).then_some(RATIO))
 }
+
+const RATIO: &str = "aspect-ratio";
 
 /// The CSS-wide keyword that `v` is.
 fn wide(v: &[Cv]) -> Option<&'static str> {
@@ -45,6 +48,9 @@ fn wide(v: &[Cv]) -> Option<&'static str> {
 pub fn specified(name: &str, v: &[Cv]) -> Option<Vec<(&'static str, String)>> {
     if let Some(name) = transform::property(name) {
         return Some(vec![(name, wide(v).map(str::to_string).or_else(|| transform::specified(name, v))?)]);
+    }
+    if name == RATIO {
+        return Some(vec![(RATIO, wide(v).map(str::to_string).or_else(|| ratio::specified(v))?)]);
     }
     let of = grid::property(name).or_else(|| align::property(name));
     let Some(name) = of else { return motion::specified(name, v) };

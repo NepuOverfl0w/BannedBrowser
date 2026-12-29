@@ -662,7 +662,7 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32, cb_h: Option<f32>) {
     let kind = l.tree.boxes[a].kind.clone();
     match kind {
         BoxKind::Replaced(_) => {
-            let (w, h) = crate::intrinsic::replaced_size(l, a, None, cw);
+            let (w, h) = crate::intrinsic::replaced_size(l, a, None, (cw, cb_h));
             let b = &mut l.tree.boxes[a];
             b.w = w;
             b.h = h;
@@ -673,10 +673,9 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32, cb_h: Option<f32>) {
         _ => {
             let (ml, mr) = (l.tree.boxes[a].margin[3], l.tree.boxes[a].margin[1]);
             let w = match l.specified_border_width(a, cw) {
-                Some(w) => w,
-                None => l.shrink_to_fit(a, (cw - ml - mr).max(0.0)),
+                Some(w) => l.clamp_width(a, w, cw),
+                None => l.auto_width(a, (cw, cb_h), |l| l.shrink_to_fit(a, (cw - ml - mr).max(0.0))),
             };
-            let w = l.clamp_width(a, w, cw);
             {
                 let b = &mut l.tree.boxes[a];
                 b.x = 0.0;

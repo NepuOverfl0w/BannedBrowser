@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-sizing/` and `css/css-flexbox/`, and the runner lays pages out with their
+  images, as the browser does; `bb-css`'s and `bb-layout`'s own tests, also with random and deeply
+  nested trees, `bb-engine`'s `scrolling` test and a reftest cover aspect ratios and flexible lengths.
 - `bb-layout`'s own tests, `bb-engine`'s `scrolling` test and a reftest cover what insets are relative to
   and their used values.
 - WPT now covers `css/css-position/`; `bb-layout`'s own tests, also with random trees, `bb-engine`'s
@@ -229,6 +232,13 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **`aspect-ratio`**: boxes keep the ratio that a page gives them: blocks, floats, positioned boxes,
+  items of flex containers and grids, tables, images and canvases. What is in a box can make it
+  higher, least and greatest sizes along one axis count for the other, and percentages in it are of
+  the height that comes of the ratio. An image with `width` and `height` attributes has room of that
+  ratio while it is loading, so the text below doesn't jump. Scripts can read, set and animate it.
+- `flex-basis: content`, and `CSS.supports()` and `@supports` know `aspect-ratio`, `min-height`,
+  `max-height`, `order`, `flex` and its relatives, with their values.
 - **Sticky positioning**: boxes with `position: sticky` stay in view while the page, a frame or an
   element is scrolled, as far as what they are in goes: headings and toolbars, the heads of tables,
   items of grids and flex containers, inline boxes, and sticky boxes in others. Clicks, find in page
@@ -1422,6 +1432,15 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Items of flex containers keep to `min-width`, `max-width` and the like while they grow and shrink, and
+  what one can't take goes to the others; none gets smaller than its contents unless it scrolls or
+  `min-width: 0` lets it (CSS Flexbox 1 §4.5, §9.7). Percentages in an item are of the height that it
+  has after that.
+- Images, canvases, videos and form controls can have heights in percent. Images and canvases keep their ratio when `min-width`,
+  `max-height` and the like limit them. One that is as wide as a percentage says doesn't keep what it
+  is in from getting narrower.
+- Tables keep padding in percent above and below; it was lost.
+- A canvas that nothing has been drawn on is transparent; it had the gray of an image that is loading.
 - `getComputedStyle()` gives the used `top`, `right`, `bottom` and `left` of positioned boxes, in px also
   for `auto` and percentages (CSSOM §9), and has values for `margin`, `padding`, `inset`, the sides of
   `border` and the flow-relative names such as `margin-inline-start`, which were empty.

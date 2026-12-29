@@ -773,10 +773,10 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "outline-color" => cp!(outline_color),
         "flex-direction" => cp!(flex_direction),
         "flex-wrap" => cp!(flex_wrap),
-        "flex" => cp!(flex_grow, flex_shrink, flex_basis),
+        "flex" => cp!(flex_grow, flex_shrink, flex_basis, basis_is_content),
         "flex-grow" => cp!(flex_grow),
         "flex-shrink" => cp!(flex_shrink),
-        "flex-basis" => cp!(flex_basis),
+        "flex-basis" => cp!(flex_basis, basis_is_content),
         "justify-content" => cp!(justify_content),
         "justify-items" => cp!(justify_items),
         "justify-self" => cp!(justify_self),
@@ -790,6 +790,7 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "row-gap" => cp!(row_gap),
         "column-gap" => cp!(column_gap),
         "order" => cp!(order),
+        "aspect-ratio" => cp!(aspect_ratio),
         "object-fit" => cp!(object_fit),
         "color-scheme" => cp!(color_scheme_dark, color_scheme_allows_dark),
         _ => {
@@ -1563,6 +1564,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             }
         }
         "flex" => {
+            s.basis_is_content = false;
             let it = items(v);
             if it.len() == 1 && it[0].is_ident("none") {
                 s.flex_grow = 0.0;
@@ -1581,19 +1583,25 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             for c in it {
                 if let Some(n) = number(c) {
                     nums.push(n);
+                } else if c.is_ident("content") {
+                    s.basis_is_content = true;
+                    basis = Some(LPA::Auto);
                 } else {
                     basis = Some(parse_lpa(c, fs, ctx, false)?);
                 }
             }
             s.flex_grow = *nums.first().unwrap_or(&1.0);
             s.flex_shrink = *nums.get(1).unwrap_or(&1.0);
-            s.flex_basis = basis.unwrap_or(LPA::LP(LP::Px(0.0)));
+            // (0px in the standard; browsers have the percentage, which is `content` where there is nothing
+            // that it can be of.)
+            s.flex_basis = basis.unwrap_or(LPA::LP(LP::Pct(0.0)));
         }
         "flex-grow" => s.flex_grow = number(single(v)?)?.max(0.0),
         "flex-shrink" => s.flex_shrink = number(single(v)?)?.max(0.0),
         "flex-basis" => {
             let c = single(v)?;
-            s.flex_basis = if c.is_ident("content") { LPA::Auto } else { parse_lpa(c, fs, ctx, false)? };
+            s.basis_is_content = c.is_ident("content");
+            s.flex_basis = if s.basis_is_content { LPA::Auto } else { parse_lpa(c, fs, ctx, false)? };
         }
         "gap" | "row-gap" | "column-gap" => {
             let one = |c: &&Cv| {
@@ -1617,6 +1625,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             }
         }
         "order" => s.order = number(single(v)?)? as i32,
+        "aspect-ratio" => s.aspect_ratio = bb_css::ratio::parse(v, &|l| Some(length_px(l, fs, ctx)))?,
         "object-fit" => {
             s.object_fit = match ident(v)?.as_str() {
                 "fill" => ObjectFit::Fill,

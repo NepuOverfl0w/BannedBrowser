@@ -14,11 +14,21 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
     let extra = l.horiz_extra(id);
     let kind = l.tree.boxes[id].kind.clone();
     let style = l.tree.boxes[id].style.clone();
+    // (Percentages of a height that is known count.)
+    let around = l.tree.boxes[id].parent.filter(|_| crate::block::percent_high(&style));
+    let around = around.and_then(|p| l.definite_height(p, 0));
     let (mut min, mut max) = match &kind {
         BoxKind::Replaced(_) => {
-            let (w, _) = replaced_size(l, id, None, 0.0);
-            let w = w - extra;
-            (w, w)
+            let (w, _) = replaced_size(l, id, None, (0.0, around));
+            // CSS Sizing 3 §5.2.2 "Compressible Replaced Elements".
+            let shrinks =
+                style.width.has_percent() || style.max_width.as_ref().is_some_and(|m| m.has_percent());
+            let least = match l.width_limits(id, 0.0).0 {
+                _ if !shrinks || style.min_fit.is_some() => w,
+                Some(least) if !style.min_width.has_percent() => least,
+                _ => extra,
+            };
+            (least.min(w) - extra, w - extra)
         }
         BoxKind::Table => crate::table::table_intrinsic(l, id),
         BoxKind::Text(_) | BoxKind::LineBreak => (0.0, 0.0),
@@ -79,8 +89,32 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
             }
         }
     };
-    l.tree.boxes[id].fitting = (min + extra, max.max(min) + extra);
     l.tree.boxes[id].fitting_extra = extra;
+    l.tree.boxes[id].content_min = min + extra;
+    // CSS Sizing 4 §5.2, §5.4: a height that is known says how wide it is, or at least the limits of
+    // the height do. (A `width` that is a percentage is as good as `auto` here.)
+    if (style.width.is_auto() || style.width.has_percent()) && !matches!(kind, BoxKind::Replaced(_)) {
+        if let Some(ratio) = l.ratio(id) {
+            let w = l.specified_border_height(id, around).map(|h| {
+                let w = ratio.width(l.clamp_height(id, h, around), l.extra(id));
+                let least = if l.has_automatic_minimum(id, 0) { min + extra } else { 0.0 };
+                w.max(least)
+            });
+            max = max.max(min);
+            (min, max) = match w {
+                Some(w) => (w, w),
+                None => (l.transferred(id, min + extra, around), l.transferred(id, max + extra, around)),
+            };
+            (min, max) = (min - extra, max - extra);
+        }
+    }
+    l.tree.boxes[id].fitting = (min + extra, max.max(min) + extra);
+    if matches!(kind, BoxKind::Replaced(_)) {
+        // (Its own sizes are in there already.)
+        let r = l.tree.boxes[id].fitting;
+        l.tree.boxes[id].intrinsic = Some(r);
+        return r;
+    }
     let fitting = (min, max.max(min));
     match style.fit_width {
         Some(bb_style::Fit::MinContent) => max = min,
@@ -133,114 +167,108 @@ fn text_width(l: &Layout, text: &str, style: &bb_style::ComputedStyle) -> f32 {
     crate::inline::shape(l.tree.fonts.as_deref(), text, style).width
 }
 
-/// Border-box size of a replaced element. `used_w` is a border-box width
-/// already chosen by the caller (e.g. block layout), `cb_w` resolves percentages.
-pub fn replaced_size(l: &mut Layout, id: BoxId, used_w: Option<f32>, cb_w: f32) -> (f32, f32) {
-    l.resolve_box_model(id, cb_w);
-    let hx = l.horiz_extra(id);
-    let vx = l.vert_extra(id);
-    let style = l.tree.boxes[id].style.clone();
-    let BoxKind::Replaced(r) = l.tree.boxes[id].kind.clone() else { return (hx, vx) };
-    let to_content =
-        |v: f32, extra: f32| if style.box_sizing == BoxSizing::BorderBox { (v - extra).max(0.0) } else { v };
-    let sw = if style.width.has_percent() && cb_w <= 0.0 {
-        None
-    } else {
-        lpa(&style.width, cb_w).map(|v| to_content(v, hx))
-    };
-    let sh =
-        if style.height.has_percent() { None } else { lpa(&style.height, 0.0).map(|v| to_content(v, vx)) };
-    let sw = used_w.map(|w| (w - hx).max(0.0)).or(sw);
-    let (iw, ih, ratio) = match &r {
-        Replaced::Image { image: Some(img), .. } => (
-            Some(img.width as f32),
-            Some(img.height as f32),
-            Some(img.width as f32 / img.height.max(1) as f32),
-        ),
+/// The natural width and height of a replaced element, and the least that its contents take up.
+pub fn natural_size(l: &Layout, id: BoxId) -> (Option<f32>, Option<f32>) {
+    let b = &l.tree.boxes[id];
+    let (BoxKind::Replaced(r), style) = (&b.kind, &b.style) else { return (None, None) };
+    match r {
+        Replaced::Image { image: Some(img), .. } => (Some(img.width as f32), Some(img.height as f32)),
         Replaced::Image { image: None, attr_size, alt, broken } => {
             let (aw, ah) = *attr_size;
             if *broken && aw.is_none() && ah.is_none() {
                 // Broken image without dimensions: render its alt text inline.
-                match alt.as_deref().filter(|a| !a.trim().is_empty()) {
+                return match alt.as_deref().filter(|a| !a.trim().is_empty()) {
                     Some(a) => {
-                        let (asc, desc) = crate::inline::inline_extents(l.tree.fonts.as_deref(), &style);
-                        (Some(text_width(l, a, &style) + 4.0), Some(asc + desc), None)
+                        let (asc, desc) = crate::inline::inline_extents(l.tree.fonts.as_deref(), style);
+                        (Some(text_width(l, a, style) + 4.0), Some(asc + desc))
                     }
-                    None => (Some(0.0), Some(0.0), None),
-                }
-            } else {
-                // Loading (or broken with size hints): a sized placeholder.
-                (
-                    aw.or(Some(0.0)),
-                    ah.or(Some(0.0)),
-                    match (aw, ah) {
-                        (Some(w), Some(h)) if h > 0.0 => Some(w / h),
-                        _ => None,
-                    },
-                )
+                    None => (Some(0.0), Some(0.0)),
+                };
             }
+            // Loading (or broken with size hints): a sized placeholder.
+            (aw.or(Some(0.0)), ah.or(Some(0.0)))
         }
         Replaced::Control(c) => {
-            let (asc, desc, normal, _) = crate::inline::metrics(l.tree.fonts.as_deref(), &style);
+            let (asc, desc, normal, _) = crate::inline::metrics(l.tree.fonts.as_deref(), style);
             let line = style.line_height_px(normal).max(asc + desc);
-            match c {
-                Control::TextField { size, .. } => {
-                    let ch = text_width(l, "0", &style);
-                    (Some(ch * *size as f32), Some(line), None)
-                }
-                Control::TextArea { cols, rows, .. } => {
-                    let ch = text_width(l, "0", &style);
-                    (Some(ch * *cols as f32), Some(line * *rows as f32), None)
-                }
-                Control::Checkbox { .. } => (Some(13.0), Some(13.0), Some(1.0)),
+            let zero = || text_width(l, "0", style);
+            let (w, h) = match c {
+                Control::TextField { size, .. } => (zero() * *size as f32, line),
+                Control::TextArea { cols, rows, .. } => (zero() * *cols as f32, line * *rows as f32),
+                Control::Checkbox { .. } => (13.0, 13.0),
                 Control::Select { label, options } => {
                     let widest = options
                         .iter()
-                        .map(|o| text_width(l, o, &style))
-                        .fold(text_width(l, label, &style), f32::max);
-                    (Some(widest + 18.0), Some(line), None)
+                        .map(|o| text_width(l, o, style))
+                        .fold(text_width(l, label, style), f32::max);
+                    (widest + 18.0, line)
                 }
-            }
+            };
+            (Some(w), Some(h))
         }
-        Replaced::Placeholder { default, .. } | Replaced::Svg { default } | Replaced::Frame { default } => {
-            (Some(default.0), Some(default.1), Some(default.0 / default.1.max(1.0)))
+        Replaced::Svg { size, .. } => *size,
+        Replaced::Placeholder { default, .. } | Replaced::Frame { default } => {
+            (Some(default.0), Some(default.1))
+        }
+    }
+}
+
+/// Border-box size of a replaced element (CSS 2 §10.3.2, §10.4, §10.6.2; CSS Sizing 4 §5). `used_w`
+/// is a border-box width already chosen by the caller (e.g. block layout), `cb` resolves
+/// percentages.
+pub fn replaced_size(
+    l: &mut Layout,
+    id: BoxId,
+    used_w: Option<f32>,
+    (cb_w, cb_h): (f32, Option<f32>),
+) -> (f32, f32) {
+    l.resolve_box_model(id, cb_w);
+    let extra = l.extra(id);
+    let style = l.tree.boxes[id].style.clone();
+    let known = |percent: bool| !percent || cb_w > 0.0;
+    let outer = |v: f32| match style.box_sizing {
+        BoxSizing::BorderBox => v.max(extra.0),
+        BoxSizing::ContentBox => v + extra.0,
+    };
+    let least_w = lpa(&style.min_width, cb_w).filter(|_| known(style.min_width.has_percent())).map(outer);
+    let most_w = style.max_width.as_ref().filter(|m| known(m.has_percent())).map(|m| outer(m.resolve(cb_w)));
+    let (least_h, most_h) = l.height_limits(id, cb_h);
+    // (The least wins.)
+    let within = |v: f32, least: Option<f32>, most: Option<f32>| {
+        v.min(most.unwrap_or(f32::INFINITY)).max(least.unwrap_or(0.0))
+    };
+    let sw = if known(style.width.has_percent()) { l.specified_border_width(id, cb_w) } else { None };
+    let sh = l.specified_border_height(id, cb_h).map(|h| within(h, least_h, most_h).max(extra.1));
+    let ratio = l.ratio(id);
+    let (iw, ih) = natural_size(l, id);
+    let (iw, ih) = (iw.map(|w| w + extra.0), ih.map(|h| h + extra.1));
+    // (Form controls aren't replaced elements for this: CSS Sizing 4 §5.3.)
+    let control = matches!(l.tree.boxes[id].kind, BoxKind::Replaced(Replaced::Control(_)));
+    let own = |l: &Layout, axis: usize| {
+        let size = if axis == 0 { iw } else { ih };
+        let counts = control && style.aspect_ratio.quotient().is_some() && l.has_automatic_minimum(id, axis);
+        size.filter(|_| counts).unwrap_or(0.0)
+    };
+    // Its width by the height, or that it has naturally.
+    let of = |h: f32| ratio.map(|r| r.width(h, extra));
+    let auto = match sh {
+        Some(h) => of(h).or(iw).unwrap_or(300.0 + extra.0),
+        None => {
+            // (One that has nothing but a ratio is as wide as there is room.)
+            let m = &l.tree.boxes[id].margin;
+            let room = ratio.map(|_| cb_w - m[1] - m[3]);
+            // What the limits of the height come to counts too, as far as those of the width let it.
+            let w = iw.or(ih.and_then(of)).or(room).unwrap_or(300.0 + extra.0);
+            within(w, least_h.and_then(of), most_h.and_then(of))
         }
     };
-    let (mut w, mut h) = match (sw, sh) {
-        (Some(w), Some(h)) => (w, h),
-        (Some(w), None) => (w, ratio.map(|r| w / r.max(1e-6)).or(ih).unwrap_or(150.0)),
-        (None, Some(h)) => (ratio.map(|r| h * r).or(iw).unwrap_or(300.0), h),
-        (None, None) => (iw.unwrap_or(300.0), ih.unwrap_or(150.0)),
-    };
-    // min/max constraints (simplified: applied independently).
-    if let Some(mx) = &style.max_width {
-        let m = mx.resolve(cb_w);
-        if !mx.has_percent() || cb_w > 0.0 {
-            if w > m {
-                if sh.is_none() {
-                    if let Some(r) = ratio {
-                        h = m / r.max(1e-6);
-                    }
-                }
-                w = m;
-            }
-        }
-    }
-    if let Some(mx) = &style.max_height {
-        if !mx.has_percent() {
-            let m = mx.resolve(0.0);
-            if h > m {
-                if sw.is_none() {
-                    if let Some(r) = ratio {
-                        w = m * r;
-                    }
-                }
-                h = m;
-            }
-        }
-    }
-    if let Some(m) = lpa(&style.min_width, cb_w) {
-        w = w.max(m);
-    }
-    (w + hx, h + vx)
+    let least_w = style.min_fit.map(|_| auto).or(least_w);
+    let most_w = style.max_fit.map(|_| auto).or(most_w);
+    let w = used_w.unwrap_or_else(|| within(sw.unwrap_or_else(|| auto.max(own(l, 0))), least_w, most_w));
+    let h = sh.unwrap_or_else(|| {
+        let of = ratio.map(|r| r.height(w, extra));
+        let h = of.or(ih).unwrap_or(150.0 + extra.1);
+        within(h.max(own(l, 1)), least_h, most_h)
+    });
+    (w.max(extra.0), h.max(extra.1))
 }
