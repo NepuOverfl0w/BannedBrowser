@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- `bb-layout`'s own tests, with random trees of flex containers, and a reftest cover the alignment in flex
+  containers.
 - WPT now covers `css/css-sizing/` and `css/css-flexbox/`, and the runner lays pages out with their
   images, as the browser does; `bb-css`'s and `bb-layout`'s own tests, also with random and deeply
   nested trees, `bb-engine`'s `scrolling` test and a reftest cover aspect ratios and flexible lengths.
@@ -232,6 +234,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Flexbox alignment**: `margin: auto` centers items or pushes them to an end, `align-content` places
+  the lines of containers that wrap, and `align-items` and `align-self` line items up by their first or
+  last baseline. Containers with `min-height` have their items centered or stretched in that height,
+  and those with `max-height` wrap at it. Absolutely positioned children without insets are where the
+  container's alignment puts them. Containers go by `writing-mode`, but text in them is still horizontal.
+- `width: stretch` and its older names `-webkit-fill-available` and `-moz-available`.
 - **`aspect-ratio`**: boxes keep the ratio that a page gives them: blocks, floats, positioned boxes,
   items of flex containers and grids, tables, images and canvases. What is in a box can make it
   higher, least and greatest sizes along one axis count for the other, and percentages in it are of
@@ -1432,6 +1440,12 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Flex containers: `float` does nothing to items, `flex: -1` and other wrong values are ignored, a
+  `flex-basis` in percent of a height that isn't known goes by the contents, an absolutely positioned
+  child splits the text around it into items, and containers in floats, tables and the like are as wide
+  as their items need when those grow, shrink or wrap in columns.
+- What is in a box with `aspect-ratio` no longer makes it higher when it is only that high because the
+  box is.
 - Items of flex containers keep to `min-width`, `max-width` and the like while they grow and shrink, and
   what one can't take goes to the others; none gets smaller than its contents unless it scrolls or
   `min-width: 0` lets it (CSS Flexbox 1 §4.5, §9.7). Percentages in an item are of the height that it

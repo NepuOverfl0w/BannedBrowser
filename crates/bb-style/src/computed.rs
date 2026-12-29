@@ -388,12 +388,25 @@ pub enum FlexWrap {
     WrapReverse,
 }
 
-/// The sizes that go by the contents of a box (CSS Sizing 3 §3.2).
+/// Which way text and blocks go (CSS Writing Modes 4 §3.2). TODO: only the axes of flex containers go by
+/// it, text is always horizontal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WritingMode {
+    HorizontalTb,
+    VerticalRl,
+    VerticalLr,
+    SidewaysRl,
+    SidewaysLr,
+}
+
+/// The sizes that go by the contents of a box (CSS Sizing 3 §3.2), or for a width by the room that
+/// there is (CSS Sizing 4 §6.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fit {
     MinContent,
     MaxContent,
     FitContent,
+    Stretch,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -432,6 +445,7 @@ pub struct ComputedStyle {
     pub empty_cells_show: bool,
     pub cursor: Cursor,
     pub direction_rtl: bool,
+    pub writing_mode: WritingMode,
     pub color_scheme_dark: bool,
     /// Whether `color-scheme` allows dark (used for light-dark()).
     pub color_scheme_allows_dark: bool,
@@ -553,6 +567,7 @@ impl ComputedStyle {
             empty_cells_show: true,
             cursor: Cursor::Auto,
             direction_rtl: false,
+            writing_mode: WritingMode::HorizontalTb,
             color_scheme_dark: false,
             color_scheme_allows_dark: false,
             custom: Rc::new(Vec::new()),
@@ -704,6 +719,7 @@ impl ComputedStyle {
             empty_cells_show: parent.empty_cells_show,
             cursor: parent.cursor,
             direction_rtl: parent.direction_rtl,
+            writing_mode: parent.writing_mode,
             color_scheme_dark: parent.color_scheme_dark,
             color_scheme_allows_dark: parent.color_scheme_allows_dark,
             custom: parent.custom.clone(),
@@ -961,6 +977,7 @@ pub fn css_values(s: &ComputedStyle, used: &Used) -> Vec<(String, String)> {
         Some(Fit::MinContent) => "min-content".into(),
         Some(Fit::MaxContent) => "max-content".into(),
         Some(Fit::FitContent) => "fit-content".into(),
+        Some(Fit::Stretch) => "stretch".into(),
         None => other,
     };
     let (w, h) = match used {

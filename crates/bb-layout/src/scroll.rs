@@ -6,7 +6,7 @@
 //! [`LayoutTree::scroll`], and [`LayoutTree::sync_scroll`] takes the elements' from the document.
 
 use bb_dom::Document;
-use bb_style::{FlexDirection, FlexWrap, Overflow, Position};
+use bb_style::{Overflow, Position};
 
 use crate::place::Place;
 use crate::tree::*;
@@ -160,16 +160,10 @@ impl LayoutTree {
     pub fn scrolls_back(&self, id: BoxId) -> (bool, bool) {
         let b = &self.boxes[id];
         let s = &b.style;
-        let rtl = s.direction_rtl;
-        if !matches!(b.kind, BoxKind::Flex) {
-            return (rtl, false);
-        }
-        let wraps_back = s.flex_wrap == FlexWrap::WrapReverse;
-        match s.flex_direction {
-            FlexDirection::Row => (rtl, wraps_back),
-            FlexDirection::RowReverse => (!rtl, wraps_back),
-            FlexDirection::Column => (rtl != wraps_back, false),
-            FlexDirection::ColumnReverse => (rtl != wraps_back, true),
+        if matches!(b.kind, BoxKind::Flex) {
+            crate::flex::flips(s)
+        } else {
+            (s.direction_rtl, false)
         }
     }
 

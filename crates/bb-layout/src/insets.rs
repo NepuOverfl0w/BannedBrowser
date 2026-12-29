@@ -227,7 +227,9 @@ mod tests {
                 |h: &str| format!("<div style='display:{display};{h}'><div style='flex:1'>K</div></div>");
             assert_eq!(top(&html("height:60px")), 30.0, "{display}");
         }
-        assert_eq!(top("<div style='display:flex'><div>K</div></div>"), 3.0);
+        // (A stretched item has a definite height: CSS Flexbox 1 §9.4 step 11.)
+        assert_eq!(top("<div style='display:flex'><div>K</div></div>"), 5.0);
+        assert_eq!(top("<div style='display:flex;align-items:start'><div>K</div></div>"), 3.0);
     }
 
     /// What `height: 100%` is of doesn't depend on whether there is text next to it.

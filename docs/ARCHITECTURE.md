@@ -230,7 +230,17 @@ Flex containers find each item's base size and automatic minimum, share the room
 and lay the items out with what came of it. In a column the base size often takes layout as well, so
 `Layout::flexed`, `contents` and `grown` remember how an item was laid out last and how high its contents
 were: as with grids below, nested containers would take exponentially long otherwise.
-`ratio::tests::random_trees` nests all kinds of them 30 deep.
+`ratio::tests::random_trees` nests all kinds of them 30 deep, and compares layouts with and without that
+memory.
+
+`flex::lay_out` works from the left and the top along a main and a cross axis (`Axes`, which go by
+`writing-mode` too), and mirrors the result where an axis goes the other way (`flips`; scroll containers
+ask that as well). Lines are as big across as `LineSize` says: the largest item, or what is above and
+below the baseline that items share. Then come `align-content` (`spread`, which `justify-content` shares),
+auto margins, and each item's own alignment. Absolutely positioned children are placed later, by
+`static_offset`. How wide a container wants to be (`flex_intrinsic`, §9.9) goes by how much each part of
+the room has to be for every item to get what it wants; a column that wraps for its height is laid out to
+see its lines, but not for more than three such columns in each other.
 
 Grids (CSS Grid Layout 2) go through three modules. `bb_css::grid` parses the properties into a
 `Grid<L>`, where `L` is how lengths are kept: as text for what style sheets and scripts see, as

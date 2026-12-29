@@ -344,19 +344,27 @@ mod tests {
         let displays = ["block", "inline-block", "flex", "flex", "grid", "table", "table-cell", "inline"];
         let ratios = ["auto", "1", "2/1", "auto 1/3", "0/1", "1/0", "1e30/1e-30", "0.00001"];
         let lengths = ["auto", "auto", "0", "10px", "50%", "100%", "1e9px", "calc(20% + 5px)", "min-content"];
-        let flows = ["row", "column", "column wrap", "row-reverse wrap", "column-reverse"];
-        let aligns = ["normal", "stretch", "start", "end", "center", "baseline"];
+        let flows =
+            ["row", "column", "column wrap", "row-reverse wrap", "column-reverse", "row wrap-reverse"];
+        let aligns = ["normal", "stretch", "start", "end", "center", "baseline", "last baseline", "safe end"];
+        let spreads = ["normal", "center", "flex-end", "space-between", "space-around", "space-evenly"];
+        let margins = ["0", "0", "auto", "0 auto", "auto 0 0", "5px -3px", "2%"];
+        let modes = ["horizontal-tb", "horizontal-tb", "horizontal-tb", "vertical-rl", "vertical-lr"];
         let flexes = ["none", "1", "1 1 auto", "0 1 50%", "1 0 content", "0.5"];
         let edges = ["0", "1px", "3%"];
         let tag = |next: &mut dyn FnMut(usize) -> usize| {
             let mut of = |list: &[&'static str]| list[next(list.len())];
             format!(
                 "<div style='display:{};aspect-ratio:{};width:{};height:{};min-width:{};min-height:{};flex-flow:{};\
-                 align-items:{};justify-items:{};flex:{};padding:{};position:{};float:{};overflow:{};box-sizing:{}'>",
+                 align-items:{};justify-items:{};flex:{};padding:{};position:{};float:{};overflow:{};box-sizing:{};\
+                 align-content:{};justify-content:{};align-self:{};margin:{};max-height:{};writing-mode:{};\
+                 direction:{};gap:{}'>",
                 of(&displays), of(&ratios), of(&lengths), of(&lengths), of(&lengths), of(&lengths), of(&flows),
                 of(&aligns), of(&aligns), of(&flexes), of(&edges), of(&["static", "static", "static", "absolute"]),
                 of(&["none", "none", "left"]), of(&["visible", "visible", "auto"]),
-                of(&["content-box", "border-box"]),
+                of(&["content-box", "border-box"]), of(&spreads), of(&spreads), of(&aligns), of(&margins),
+                of(&["none", "none", "none", "50px", "50%"]), of(&modes), of(&["ltr", "ltr", "rtl"]),
+                of(&["0", "0", "3px", "10%"]),
             )
         };
         let check = |html: &str| {

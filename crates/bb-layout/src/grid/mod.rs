@@ -451,7 +451,9 @@ impl Contributions for Widths<'_, '_> {
         let k = self.items[item].id;
         let s = self.l.tree.boxes[k].style.clone();
         let content = self.of(item).0;
-        if !s.width.is_auto() && !s.width.has_percent() || s.fit_width.is_some() {
+        if !s.width.is_auto() && !s.width.has_percent()
+            || s.fit_width.is_some_and(|f| f != bb_style::Fit::Stretch)
+        {
             return content;
         }
         let b = &self.l.tree.boxes[k];
@@ -584,7 +586,7 @@ fn gap(v: &LPA, size: f32) -> f32 {
 }
 
 /// The least and most that the content box of `id` may be along an axis.
-fn limits(l: &Layout, id: BoxId, axis: usize, size: Option<f32>) -> (Option<f32>, Option<f32>) {
+pub(crate) fn limits(l: &Layout, id: BoxId, axis: usize, size: Option<f32>) -> (Option<f32>, Option<f32>) {
     let s = &l.tree.boxes[id].style;
     let (least, most, extra) = match axis {
         0 => (&s.min_width, &s.max_width, l.horiz_extra(id)),

@@ -32,31 +32,7 @@ pub fn intrinsic_widths(l: &mut Layout, id: BoxId) -> (f32, f32) {
         }
         BoxKind::Table => crate::table::table_intrinsic(l, id),
         BoxKind::Text(_) | BoxKind::LineBreak => (0.0, 0.0),
-        BoxKind::Flex => {
-            let kids = l.tree.boxes[id].children.clone();
-            let row = matches!(
-                style.flex_direction,
-                bb_style::FlexDirection::Row | bb_style::FlexDirection::RowReverse
-            );
-            let mut mn: f32 = 0.0;
-            let mut mx: f32 = 0.0;
-            let gap = style.column_gap.resolve(0.0).unwrap_or(0.0);
-            for (i, c) in kids.iter().enumerate() {
-                if l.tree.boxes[*c].is_out_of_flow() {
-                    continue;
-                }
-                let (a, b) = intrinsic_widths(l, *c);
-                let m = l.tree.boxes[*c].margin[1] + l.tree.boxes[*c].margin[3];
-                if row {
-                    mn = mn.max(a + m);
-                    mx += b + m + if i > 0 { gap } else { 0.0 };
-                } else {
-                    mn = mn.max(a + m);
-                    mx = mx.max(b + m);
-                }
-            }
-            (mn, mx)
-        }
+        BoxKind::Flex => crate::flex::flex_intrinsic(l, id),
         BoxKind::Grid => crate::grid::grid_intrinsic(l, id),
         _ => {
             if l.has_inline_content(id) {
@@ -226,6 +202,7 @@ pub fn replaced_size(
     let extra = l.extra(id);
     let style = l.tree.boxes[id].style.clone();
     let known = |percent: bool| !percent || cb_w > 0.0;
+    let stretches = style.fit_width == Some(bb_style::Fit::Stretch);
     let outer = |v: f32| match style.box_sizing {
         BoxSizing::BorderBox => v.max(extra.0),
         BoxSizing::ContentBox => v + extra.0,
@@ -237,7 +214,8 @@ pub fn replaced_size(
     let within = |v: f32, least: Option<f32>, most: Option<f32>| {
         v.min(most.unwrap_or(f32::INFINITY)).max(least.unwrap_or(0.0))
     };
-    let sw = if known(style.width.has_percent()) { l.specified_border_width(id, cb_w) } else { None };
+    let sw =
+        if known(style.width.has_percent() || stretches) { l.specified_border_width(id, cb_w) } else { None };
     let sh = l.specified_border_height(id, cb_h).map(|h| within(h, least_h, most_h).max(extra.1));
     let ratio = l.ratio(id);
     let (iw, ih) = natural_size(l, id);

@@ -294,6 +294,8 @@ pub struct LBox {
     pub anonymous: bool,
     /// It has button layout (HTML §15.5.14).
     pub button: Option<ButtonBox>,
+    /// It is a `fieldset`: its contents are in an anonymous box (HTML §15.3.13).
+    pub fieldset: bool,
     // ---- layout results (absolute CSS px; x/y/w/h = border box) ----
     pub x: f32,
     pub y: f32,
@@ -331,6 +333,8 @@ pub struct LBox {
     pub inner_h: Option<f32>,
     /// Cached (min-content, max-content) border-box widths.
     pub intrinsic: Option<(f32, f32)>,
+    /// For which height of its own that is, if it is a flex item (as bits).
+    pub widths_for: Option<u32>,
     /// The same of its contents, whatever width it has itself.
     pub fitting: (f32, f32),
     /// The padding and border that both have, where percentages are nothing.
@@ -364,6 +368,7 @@ impl LBox {
             children: Vec::new(),
             anonymous: false,
             button: None,
+            fieldset: false,
             x: 0.0,
             y: 0.0,
             w: 0.0,
@@ -386,6 +391,7 @@ impl LBox {
             given_h: None,
             inner_h: None,
             intrinsic: None,
+            widths_for: None,
             fitting: (0.0, 0.0),
             fitting_extra: 0.0,
             content_min: 0.0,
@@ -851,7 +857,7 @@ impl<'a> Builder<'a> {
                 self.tree.add(b, Some(parent));
             }
             NodeData::Element(e) => {
-                let Some(style) = self.styles.get(node).cloned() else { return };
+                let Some(mut style) = self.styles.get(node).cloned() else { return };
                 if style.display == Display::None {
                     return;
                 }
@@ -860,6 +866,10 @@ impl<'a> Builder<'a> {
                 if style.display == Display::Contents {
                     self.build_children(node, parent, prev_space, word_start);
                     return;
+                }
+                if style.in_flex && style.float != Float::None {
+                    // (`float` has no effect on items: CSS Flexbox 1 §3, CSS Grid 2 §5.)
+                    Rc::make_mut(&mut style).float = Float::None;
                 }
                 // The text of an input that is a button. (One without any is as high as if it had some.)
                 let label = button_label(doc, node).map(|l| if l.is_empty() { "\u{200B}".into() } else { l });
@@ -989,6 +999,7 @@ impl<'a> Builder<'a> {
                 }
                 let mut b = LBox::new(kind.clone(), inner_style, Some(node));
                 b.button = button;
+                b.fieldset = html && name == "fieldset";
                 let id = self.tree.add(b, Some(target_parent));
                 self.tree.node_box.insert(node, id);
 
@@ -1325,8 +1336,16 @@ fn fixup(tree: &mut LayoutTree, id: BoxId) {
             anonymous_blocks(tree, id, items);
             let mut kids = std::mem::take(&mut tree.boxes[id].children);
             if items && kids.iter().any(|&k| tree.boxes[k].style.order != 0) {
-                // They are painted in that order, too (CSS Flexbox 1 §5.4, CSS Grid 2 §6.3).
-                kids.sort_by_key(|&k| if tree.boxes[k].anonymous { 0 } else { tree.boxes[k].style.order });
+                // They are painted in that order, too (CSS Flexbox 1 §5.4, CSS Grid 2 §6.3). What is
+                // absolutely positioned has none.
+                kids.sort_by_key(|&k| {
+                    let b = &tree.boxes[k];
+                    if b.anonymous || b.is_out_of_flow() {
+                        0
+                    } else {
+                        b.style.order
+                    }
+                });
             }
             tree.boxes[id].children = kids;
         }
@@ -1514,6 +1533,10 @@ fn anonymous_blocks(tree: &mut LayoutTree, id: BoxId, items: bool) {
     };
     for k in kids {
         if is_block_level(&tree.boxes[k]) {
+            flush(tree, &mut run, &mut out);
+            out.push(k);
+        } else if items && tree.boxes[k].is_out_of_flow() {
+            // (Text before and after it isn't in the same item.)
             flush(tree, &mut run, &mut out);
             out.push(k);
         } else {

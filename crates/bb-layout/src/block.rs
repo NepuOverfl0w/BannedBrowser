@@ -128,8 +128,8 @@ pub struct Layout<'a> {
     pub laid: rustc_hash::FxHashMap<BoxId, [u32; 4]>,
     /// How flex items have been laid out last.
     pub flexed: rustc_hash::FxHashMap<BoxId, crate::flex::Laid>,
-    /// How high the contents of flex items are.
-    pub contents: rustc_hash::FxHashMap<(BoxId, crate::flex::Key), f32>,
+    /// What they have come to so far.
+    pub contents: rustc_hash::FxHashMap<(BoxId, crate::flex::Key), crate::flex::Measured>,
     /// How high containers with an aspect ratio are for what is in them, where that is more: by the
     /// width and height inside, and the height around it if that matters.
     pub grown: rustc_hash::FxHashMap<(BoxId, [Option<u32>; 3]), f32>,
@@ -232,6 +232,11 @@ impl<'a> Layout<'a> {
     /// Specified width as border-box width, if definite.
     pub fn specified_border_width(&self, id: BoxId, cb_w: f32) -> Option<f32> {
         let s = self.style(id);
+        if s.fit_width == Some(bb_style::Fit::Stretch) {
+            // CSS Sizing 4 §6.1: its margin box fills the containing block.
+            let m = &self.tree.boxes[id].margin;
+            return Some((cb_w - m[1] - m[3]).max(self.horiz_extra(id)));
+        }
         let w = lpa(&s.width, cb_w)?;
         Some(match s.box_sizing {
             BoxSizing::BorderBox => w.max(self.horiz_extra(id)),
@@ -249,7 +254,9 @@ impl<'a> Layout<'a> {
             match f {
                 bb_style::Fit::MinContent => min,
                 bb_style::Fit::MaxContent => max,
-                bb_style::Fit::FitContent => max.min(cb_w - b.margin[1] - b.margin[3]).max(min),
+                bb_style::Fit::FitContent | bb_style::Fit::Stretch => {
+                    max.min(cb_w - b.margin[1] - b.margin[3]).max(min)
+                }
             }
         };
         let extra = if s.box_sizing == BoxSizing::ContentBox { self.horiz_extra(id) } else { 0.0 };
@@ -386,7 +393,12 @@ impl<'a> Layout<'a> {
         let ml = lpa(&s.margin[3], cb_w).unwrap_or(0.0);
         let mr = lpa(&s.margin[1], cb_w).unwrap_or(0.0);
         let is_table = matches!(self.tree.boxes[id].kind, BoxKind::Table);
-        let shrinks = is_table || s.fit_width.is_some() || self.tree.boxes[id].button.is_some();
+        // (CSS Writing Modes 4 §7.3: so do flex containers with vertical text in others.)
+        let vertical = |s: &ComputedStyle| s.writing_mode != bb_style::WritingMode::HorizontalTb;
+        let around = self.tree.boxes[id].parent.map(|p| vertical(&self.tree.boxes[p].style));
+        let orthogonal =
+            matches!(self.tree.boxes[id].kind, BoxKind::Flex) && vertical(&s) && around == Some(false);
+        let shrinks = is_table || s.fit_width.is_some() || self.tree.boxes[id].button.is_some() || orthogonal;
         let mut w = match self.specified_border_width(id, cb_w) {
             Some(w) => self.clamp_width(id, w, cb_w),
             None if matches!(self.tree.boxes[id].kind, BoxKind::Replaced(_)) => {
@@ -506,7 +518,7 @@ impl<'a> Layout<'a> {
                 BoxKind::Flex | BoxKind::Grid => {
                     let grid = matches!(kind, BoxKind::Grid);
                     let lay = |l: &mut Self, ch: Option<f32>| match grid {
-                        false => crate::flex::layout_flex(l, id, cx, cy, cw, ch),
+                        false => crate::flex::layout_flex(l, id, (cx, cy, cw), ch, cb_h),
                         true => crate::grid::layout_grid(l, id, (cx, cy, cw), ch, cb_h),
                     };
                     // (Known already? Twice at each level would be very often in nested ones.)
@@ -519,18 +531,32 @@ impl<'a> Layout<'a> {
                         .filter(|_| ratio_h.is_some() && crate::flex::remembers())
                     {
                         self.tree.boxes[id].inner_h = Some(h);
-                        break 'contents lay(self, Some(h));
+                        let all = lay(self, Some(h));
+                        break 'contents if grid { all } else { h };
                     }
                     let h = lay(self, content_h_for_children);
                     // (Where the contents make it higher than its ratio does, that is what they are in.)
-                    let own = self.clamp_height(id, h + self.vert_extra(id), cb_h) - self.vert_extra(id);
+                    let limited =
+                        |l: &Self, h: f32| l.clamp_height(id, h + l.vert_extra(id), cb_h) - l.vert_extra(id);
+                    let mut own = limited(self, h);
                     match content_h_for_children {
                         Some(ch)
                             if ratio_h.is_some() && self.has_automatic_minimum(id, 1) && own > ch + 0.01 =>
                         {
+                            if !grid {
+                                // (Not where they are only that high because it is that high.)
+                                self.tree.boxes[id].inner_h = None;
+                                let h = lay(self, None);
+                                own = own.min(limited(self, h)).max(ch);
+                            }
                             self.tree.boxes[id].inner_h = Some(own);
                             self.grown.insert(key, own);
-                            lay(self, Some(own))
+                            let all = lay(self, Some(own));
+                            if grid {
+                                all
+                            } else {
+                                own
+                            }
                         }
                         _ => h,
                     }
@@ -786,6 +812,13 @@ impl<'a> Layout<'a> {
             let b = &mut self.tree.boxes[id];
             (b.static_pos, b.static_size) = ((cbx, cby), Some((cbw, cbh)));
         }
+        if let Some(p) =
+            self.tree.boxes[id].parent.filter(|&p| matches!(self.tree.boxes[p].kind, BoxKind::Flex))
+        {
+            let (x, y, w, h) = self.tree.boxes[p].content_rect();
+            let b = &mut self.tree.boxes[id];
+            (b.static_pos, b.static_size) = ((x, y), Some((w, h)));
+        }
         let (sx, sy) = self.tree.boxes[id].static_pos;
         let left = lpa(&s.left, cbw);
         let right = lpa(&s.right, cbw);
@@ -816,7 +849,10 @@ impl<'a> Layout<'a> {
             .map(|(t, b)| (cbh - t - b - mt - mb).max(0.0));
         // (What is in it can be a percentage of that.)
         self.tree.boxes[id].given_h = stretch_h;
-        let w = match self.specified_border_width(id, cbw) {
+        // (`stretch` is as wide as there is room between the insets.)
+        let within = Some(bb_style::Fit::Stretch) == s.fit_width;
+        let base = if within { cbw - left.unwrap_or(0.0) - right.unwrap_or(0.0) } else { cbw };
+        let w = match self.specified_border_width(id, base) {
             Some(w) => self.clamp_width(id, w, cbw),
             None if replaced => crate::intrinsic::replaced_size(self, id, None, (cbw, Some(cbh))).0,
             None => {
@@ -887,12 +923,16 @@ impl<'a> Layout<'a> {
         }
     }
 
-    /// How far from its static position something in a grid is that is absolutely positioned: as if it
-    /// were alone in it (CSS Grid Layout 2 §9.2).
+    /// How far from its static position something in a grid or flex container is that is absolutely
+    /// positioned: as if it were alone in it (CSS Grid Layout 2 §9.2, CSS Flexbox 1 §4.1).
     fn static_offset(&self, id: BoxId, axis: usize, size: f32) -> f32 {
         let b = &self.tree.boxes[id];
         let (Some(room), Some(p)) = (b.static_size, b.parent) else { return 0.0 };
         let around = &self.tree.boxes[p].style;
+        if matches!(self.tree.boxes[p].kind, BoxKind::Flex) {
+            let room = if axis == 0 { room.0 } else { room.1 };
+            return crate::flex::static_offset(&b.style, around, axis, room - size);
+        }
         let how = crate::grid::self_alignment(&b.style, around, axis);
         if axis == 1 {
             return crate::grid::offset(room.1 - size, how, (false, false));

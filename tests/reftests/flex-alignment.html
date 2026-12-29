@@ -1,0 +1,27 @@
+<!doctype html>
+<title>flex containers: auto margins, lines, baselines, least heights and positioned children</title>
+<link rel="match" href="flex-alignment-ref.html">
+<style>
+  body { margin: 0 }
+  .part { position: absolute; width: 180px; height: 90px; background: silver; display: flex }
+  i { display: block; width: 30px; height: 15px; background: green }
+  i:nth-child(2n) { background: blue }
+</style>
+<!-- a box in the middle, and one pushed to the end -->
+<div class="part" style="left: 0; top: 0"><i style="margin: auto"></i></div>
+<div class="part" style="left: 190px; top: 0"><i></i><i></i><i style="margin-left: auto"></i></div>
+<div class="part" style="left: 380px; top: 0; flex-direction: column"><i></i><i style="margin: auto 0 0 auto"></i></div>
+<!-- lines: in the middle, apart, and from the bottom -->
+<div class="part" style="left: 0; top: 100px; flex-wrap: wrap; align-content: center"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="part" style="left: 190px; top: 100px; flex-wrap: wrap; align-content: space-between"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="part" style="left: 380px; top: 100px; flex-wrap: wrap-reverse; align-content: flex-start"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<!-- baselines: boxes without text stand on theirs -->
+<div class="part" style="left: 0; top: 200px; align-items: baseline"><i></i><i style="height: 40px"></i><i style="height: 25px; margin-bottom: 10px"></i></div>
+<div class="part" style="left: 190px; top: 200px; align-items: last baseline"><i></i><i style="height: 40px"></i></div>
+<!-- as high as they have to be, with something in the middle and at the bottom -->
+<div style="position: absolute; left: 380px; top: 200px; width: 180px"><div style="display: flex; flex-direction: column; min-height: 90px; background: silver"><div style="flex: 1; display: grid; place-items: center"><i></i></div><i style="width: auto"></i></div></div>
+<!-- positioned children, alone in the container -->
+<div class="part" style="left: 0; top: 300px; justify-content: center; align-items: center"><i></i><i style="position: absolute; height: 40px; opacity: 0.5"></i></div>
+<div class="part" style="left: 190px; top: 300px; justify-content: flex-end; align-items: flex-end"><i style="position: absolute"></i></div>
+<!-- as wide as its columns -->
+<div style="position: absolute; left: 380px; top: 300px; display: flex; flex-flow: column wrap; height: 30px; background: silver; gap: 0 10px; padding: 5px"><i></i><i></i><i></i><i></i><i></i></div>

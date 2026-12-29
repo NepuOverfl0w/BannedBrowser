@@ -88,6 +88,28 @@ fn number(cv: &Cv) -> Option<f32> {
     }
 }
 
+/// `flex-grow` or `flex-shrink`: not negative (CSS Flexbox 1 §7.2).
+fn flex_factor(cv: &Cv) -> Option<f32> {
+    let n = number(cv)?;
+    // (What is calculated is clamped instead: CSS Values 4 §10.12.)
+    (n >= 0.0 || matches!(cv, Cv::Function(..))).then_some(n.max(0.0))
+}
+
+/// `flex-basis` but for whether it is `content`, which is as good as `auto` here.
+fn flex_basis(cv: &Cv, font_px: f32, ctx: &Ctx) -> Option<LPA> {
+    if cv.is_ident("content") {
+        return Some(LPA::Auto);
+    }
+    let mut basis = parse_lpa(cv, font_px, ctx, false)?;
+    if let LPA::LP(LP::Px(x) | LP::Pct(x)) = &mut basis {
+        if *x < 0.0 && !matches!(cv, Cv::Function(..)) {
+            return None;
+        }
+        *x = x.max(0.0);
+    }
+    Some(basis)
+}
+
 fn color_of(cv: &Cv, style: &ComputedStyle) -> Option<Rgba> {
     parse_color_cv(cv).map(|c| c.resolve(style.color, style.color_scheme_dark))
 }
@@ -674,6 +696,7 @@ pub fn is_inherited(name: &str) -> bool {
             | "empty-cells"
             | "cursor"
             | "direction"
+            | "writing-mode"
             | "color-scheme"
             | "quotes"
             | "font"
@@ -712,6 +735,7 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "empty-cells" => cp!(empty_cells_show),
         "cursor" => cp!(cursor),
         "direction" => cp!(direction_rtl),
+        "writing-mode" => cp!(writing_mode),
         "display" => cp!(display),
         "position" => cp!(position),
         "float" => cp!(float),
@@ -1131,6 +1155,16 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             }
         }
         "direction" => s.direction_rtl = ident(v)? == "rtl",
+        "writing-mode" => {
+            s.writing_mode = match ident(v)?.as_str() {
+                "horizontal-tb" => WritingMode::HorizontalTb,
+                "vertical-rl" => WritingMode::VerticalRl,
+                "vertical-lr" => WritingMode::VerticalLr,
+                "sideways-rl" => WritingMode::SidewaysRl,
+                "sideways-lr" => WritingMode::SidewaysLr,
+                _ => return None,
+            }
+        }
         "display" => s.display = parse_display(v)?,
         "position" => {
             s.position = match ident(v)?.as_str() {
@@ -1187,7 +1221,11 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                         });
                         LPA::Auto
                     }
-                    "-webkit-fill-available" | "stretch" | "-moz-available" => LPA::Auto,
+                    // (The others: approximated as auto for now.)
+                    "-webkit-fill-available" | "stretch" | "-moz-available" => {
+                        fit = (name == "width").then_some(Fit::Stretch);
+                        LPA::Auto
+                    }
                     _ => return None,
                 }
             } else {
@@ -1564,44 +1602,56 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
             }
         }
         "flex" => {
-            s.basis_is_content = false;
             let it = items(v);
             if it.len() == 1 && it[0].is_ident("none") {
+                s.basis_is_content = false;
                 s.flex_grow = 0.0;
                 s.flex_shrink = 0.0;
                 s.flex_basis = LPA::Auto;
                 return Some(());
             }
             if it.len() == 1 && it[0].is_ident("auto") {
+                s.basis_is_content = false;
                 s.flex_grow = 1.0;
                 s.flex_shrink = 1.0;
                 s.flex_basis = LPA::Auto;
                 return Some(());
             }
+            // CSS Flexbox 1 §7.1.1: one or two factors next to each other, and a basis before or after.
             let mut nums = Vec::new();
             let mut basis = None;
+            let mut content = false;
+            let mut last = false;
             for c in it {
-                if let Some(n) = number(c) {
-                    nums.push(n);
-                } else if c.is_ident("content") {
-                    s.basis_is_content = true;
-                    basis = Some(LPA::Auto);
-                } else {
-                    basis = Some(parse_lpa(c, fs, ctx, false)?);
+                match number(c) {
+                    // (`0` after two factors is a length.)
+                    Some(n) if nums.len() == 2 && n == 0.0 && basis.is_none() => basis = Some(LPA::ZERO),
+                    Some(_) if nums.len() == 1 && !last => return None,
+                    Some(_) if nums.len() < 2 => nums.push(flex_factor(c)?),
+                    None if basis.is_none() => {
+                        content = c.is_ident("content");
+                        basis = Some(flex_basis(c, fs, ctx)?);
+                    }
+                    _ => return None,
                 }
+                last = number(c).is_some();
             }
+            if nums.is_empty() && basis.is_none() {
+                return None;
+            }
+            s.basis_is_content = content;
             s.flex_grow = *nums.first().unwrap_or(&1.0);
             s.flex_shrink = *nums.get(1).unwrap_or(&1.0);
             // (0px in the standard; browsers have the percentage, which is `content` where there is nothing
             // that it can be of.)
             s.flex_basis = basis.unwrap_or(LPA::LP(LP::Pct(0.0)));
         }
-        "flex-grow" => s.flex_grow = number(single(v)?)?.max(0.0),
-        "flex-shrink" => s.flex_shrink = number(single(v)?)?.max(0.0),
+        "flex-grow" => s.flex_grow = flex_factor(single(v)?)?,
+        "flex-shrink" => s.flex_shrink = flex_factor(single(v)?)?,
         "flex-basis" => {
             let c = single(v)?;
+            s.flex_basis = flex_basis(c, fs, ctx)?;
             s.basis_is_content = c.is_ident("content");
-            s.flex_basis = if s.basis_is_content { LPA::Auto } else { parse_lpa(c, fs, ctx, false)? };
         }
         "gap" | "row-gap" | "column-gap" => {
             let one = |c: &&Cv| {
