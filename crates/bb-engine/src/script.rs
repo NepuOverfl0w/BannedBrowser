@@ -787,7 +787,7 @@ impl bb_webapi::Embedder for PageEmbedder {
                 .unwrap_or_default(),
         )
     }
-    fn box_info(&self, doc: &Document, node: NodeId) -> Option<bb_webapi::BoxInfo> {
+    fn box_info(&self, doc: &Document, node: NodeId, scroll: (f64, f64)) -> Option<bb_webapi::BoxInfo> {
         self.sync_viewport();
         let Ok(mut ctx) = self.layout.try_borrow_mut() else { return None };
         if let Some(frames) = crate::frames::frameset_rects(doc, ctx.config.viewport) {
@@ -803,12 +803,14 @@ impl bb_webapi::Embedder for PageEmbedder {
             });
         }
         let (_, tree) = ctx.ensure(doc);
+        tree.stick((scroll.0 as f32, scroll.1 as f32));
         let b = bb_layout::element_box(tree, doc, node)?;
         Some(bb_webapi::BoxInfo {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
             plain: [b.plain.x, b.plain.y, b.plain.w, b.plain.h].map(f64::from),
             to_padding: b.to_padding,
             fixed: b.fixed,
+            stuck: (b.stuck.0.into(), b.stuck.1.into()),
             contains_fixed: b.contains_fixed,
             range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),
             scrolled: (b.scrolled.0.into(), b.scrolled.1.into()),
@@ -842,6 +844,7 @@ impl bb_webapi::Embedder for PageEmbedder {
         }
         let (_, tree) = ctx.ensure(doc);
         tree.scroll = (scroll.0 as f32, scroll.1 as f32);
+        tree.stick(tree.scroll);
         let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
         tree.scroll = (0.0, 0.0);
         hit

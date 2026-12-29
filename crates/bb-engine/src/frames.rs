@@ -405,10 +405,15 @@ impl Page {
         }
     }
 
-    /// The page has been scrolled: what is fixed to its viewport is at another place in it.
+    /// The page has been scrolled: what is fixed to its viewport, or keeps in view, is at another
+    /// place in it.
     pub(crate) fn place_fixed(&mut self) {
         self.layout.scroll = (0.0, self.scroll_y);
-        if !self.layout.has_fixed {
+        let moved = self.layout.stick(self.layout.scroll);
+        if moved {
+            self.rebuild_display();
+        }
+        if !moved && !self.layout.has_fixed {
             return;
         }
         self.place_contents();

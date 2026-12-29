@@ -377,7 +377,13 @@ fn finish_line(
 
 /// Lay out inline content of block container `id` in content box (cx, cy, cw).
 /// Returns content height.
-pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: &mut Bfc) -> f32 {
+pub fn layout_inline(
+    l: &mut Layout,
+    id: BoxId,
+    (cx, cy, cw): (f32, f32, f32),
+    cb_h: Option<f32>,
+    bfc: &mut Bfc,
+) -> f32 {
     let mut items = Vec::new();
     collect_items(l, id, &mut items);
     let fonts = l.tree.fonts.clone();
@@ -409,7 +415,7 @@ pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: 
     // Lay out atomic inlines up front (sizes are independent of line position).
     for it in &items {
         if let Item::Atomic(a) = it {
-            layout_atomic(l, *a, cw);
+            layout_atomic(l, *a, cw, cb_h);
         }
     }
     let avail = |st: &LineState| st.band.1 - st.band.0 - if st.first_line { ctx.indent } else { 0.0 };
@@ -551,7 +557,9 @@ pub fn layout_inline(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, bfc: 
             }
             Item::Block(bid) => {
                 if !lb.placed.is_empty() {
-                    finish_line(l, &mut lb, &mut st, &ctx, bfc, true, false, &span_stack, &pieces, &items);
+                    // (There may be nothing but the start of an inline box before it.)
+                    let forced = lb.has_content;
+                    finish_line(l, &mut lb, &mut st, &ctx, bfc, forced, false, &span_stack, &pieces, &items);
                 }
                 let mut tmp = Bfc::default();
                 l.resolve_box_model(bid, cw);
@@ -646,7 +654,7 @@ fn piece_at(pieces: &[Piece], idx: usize) -> &Piece {
 }
 
 /// Lay out an atomic inline (inline-block / replaced) so its size is known.
-fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32) {
+fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32, cb_h: Option<f32>) {
     l.resolve_box_model(a, cw);
     let kind = l.tree.boxes[a].kind.clone();
     match kind {
@@ -673,7 +681,7 @@ fn layout_atomic(l: &mut Layout, a: BoxId, cw: f32) {
                 b.w = w;
             }
             let mut bfc = Bfc::default();
-            l.layout_contents(a, None, &mut bfc, false);
+            l.layout_contents(a, cb_h, &mut bfc, false);
         }
     }
 }
@@ -812,10 +820,12 @@ fn build_line(
     }
     // Trailing collapsible whitespace hangs.
     let mut width = lb.width;
+    let mut last = None;
     if let Some(Placed::Text { piece, .. }) =
         lb.placed.iter().rev().find(|p| !matches!(p, Placed::SpanEdge { .. }))
     {
         width -= piece_at(pieces, *piece).trailing_space;
+        last = Some(*piece);
     }
     // Horizontal alignment.
     let align = block_style.text_align;
@@ -935,8 +945,15 @@ fn build_line(
     }
     let h = above + below;
     let baseline = y + above;
+    // (The space at its end is removed, so that isn't something to scroll to. TODO: nor is one at the
+    // left end of text that goes from right to left.)
+    let removed = |piece: usize| match last {
+        Some(p) if p == piece && visual_x.is_empty() => piece_at(pieces, piece).trailing_space,
+        _ => 0.0,
+    };
     let mut out = Vec::new();
     let mut extra_x = 0.0;
+    let mut cut = 0.0;
     let mut span_starts: Vec<(BoxId, f32)> = lb.open_spans.iter().map(|s| (*s, x0 + shift)).collect();
     let mut spans_done: Vec<(BoxId, f32, f32, bool, bool)> = Vec::new();
     for (p, v) in lb.placed.iter().zip(vinfo.iter()) {
@@ -949,7 +966,7 @@ fn build_line(
                 out.push(LineItem::Text {
                     x: px,
                     baseline: baseline + v.shift,
-                    width: *width,
+                    width: *width - removed(*piece),
                     glyphs: pc.glyphs.clone(),
                     style: style.clone(),
                     node: *node,
@@ -962,6 +979,8 @@ fn build_line(
                 if pc.trailing_space > 0.0 {
                     extra_x += per_space;
                 }
+                // (Only edges of inline boxes come after that.)
+                cut += removed(*piece);
             }
             Placed::Atomic { id, x, .. } => {
                 let b = &l.tree.boxes[*id];
@@ -978,7 +997,7 @@ fn build_line(
                 out.push(LineItem::Atomic { id: *id });
             }
             Placed::SpanEdge { id, start, x } => {
-                let px = x0 + shift + x + extra_x;
+                let px = x0 + shift + x + extra_x - cut;
                 if *start {
                     let ml = l.tree.boxes[*id].margin[3];
                     span_starts.push((*id, px + ml));

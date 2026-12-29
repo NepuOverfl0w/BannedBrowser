@@ -3,7 +3,7 @@
 
 use crate::tree::{BoxId, BoxKind, ButtonBox, LayoutTree, Replaced};
 use bb_style::{
-    Align, Alignment, BoxSizing, Clear, ComputedStyle, Display, Float, Overflow, Position, TextAlign, LP, LPA,
+    Align, Alignment, BoxSizing, Clear, ComputedStyle, Display, Float, Position, TextAlign, LP, LPA,
 };
 
 /// A placed float (margin box, absolute coordinates).
@@ -61,7 +61,8 @@ impl Bfc {
 
     /// Place a float of margin-box size `w × h` at or below `y` (CSS 2 §9.5.1 rules).
     pub fn place(&mut self, w: f32, h: f32, left: bool, y: f32, x0: f32, x1: f32) -> (f32, f32) {
-        let mut y = y;
+        // Rule 5: not above any float before it.
+        let mut y = self.floats.iter().fold(y, |y, f| y.max(f.y));
         for _ in 0..200 {
             let (l, r) = self.band(y, y + h.max(0.01), x0, x1);
             if r - l + 0.01 >= w || (l <= x0 + 0.01 && r >= x1 - 0.01) {
@@ -146,7 +147,7 @@ impl LayoutTree {
             || b.button.is_some()
             || s.float != Float::None
             || matches!(s.position, Position::Absolute | Position::Fixed)
-            || !matches!(s.overflow_x, Overflow::Visible | Overflow::Clip)
+            || (crate::scroll::scrolls(s.overflow_x) || crate::scroll::scrolls(s.overflow_y))
                 && self.viewport_overflow != Some(id)
             || matches!(
                 s.display,
@@ -482,7 +483,9 @@ impl<'a> Layout<'a> {
             BoxKind::Grid => crate::grid::layout_grid(self, id, (cx, cy, cw), content_h_for_children, cb_h),
             _ => {
                 if self.has_inline_content(id) {
-                    crate::inline::layout_inline(self, id, cx, cy, cw, bfc_ref)
+                    // (An anonymous box isn't the containing block of what is in it.)
+                    let height = if self.tree.boxes[id].anonymous { cb_h } else { content_h_for_children };
+                    crate::inline::layout_inline(self, id, (cx, cy, cw), height, bfc_ref)
                 } else {
                     let (h, out) = self.layout_block_children(
                         id,
@@ -874,7 +877,7 @@ impl<'a> Layout<'a> {
 
     fn compute_relative_offset(&mut self, i: BoxId) {
         let s = self.tree.boxes[i].style.clone();
-        if matches!(s.position, Position::Relative | Position::Sticky) {
+        if s.position == Position::Relative {
             let b = &self.tree.boxes[i];
             let around = b.parent.map(|p| self.tree.boxes[p].content_rect_with_w().2);
             let cb_w = b.area.map(|a| a.0).or(around).unwrap_or(self.tree.viewport.0);

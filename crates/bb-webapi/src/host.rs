@@ -207,8 +207,9 @@ pub trait Embedder {
     ) -> Option<Vec<(String, String)>> {
         None
     }
-    /// An element's boxes (CSSOM View §6), if it has a layout box.
-    fn box_info(&self, _doc: &Document, _node: NodeId) -> Option<BoxInfo> {
+    /// An element's boxes (CSSOM View §6), if it has a layout box, while the document is scrolled by
+    /// `scroll` (which moves sticky boxes).
+    fn box_info(&self, _doc: &Document, _node: NodeId, _scroll: (f64, f64)) -> Option<BoxInfo> {
         None
     }
     /// The size of the document's scrolling area: how far its boxes reach, in CSS px (CSSOM
@@ -294,6 +295,8 @@ pub struct BoxInfo {
     /// It doesn't scroll with the document (CSS `position: fixed`): it is as much further along
     /// in it as that is scrolled.
     pub fixed: bool,
+    /// How far `position: sticky` has moved it, or what it is in.
+    pub stuck: (f64, f64),
     /// It is the containing block of all positioned elements in it, fixed ones too (CSS
     /// `transform`).
     pub contains_fixed: bool,
@@ -310,6 +313,13 @@ pub struct BoxInfo {
 }
 
 impl BoxInfo {
+    /// Where its border box would be if nothing were sticky. That is what is scrolled to, as in other
+    /// browsers (although CSS Positioned Layout 3 §3.4.1 has it otherwise).
+    pub(crate) fn unstuck(&self) -> [f64; 4] {
+        let [x, y, w, h] = self.border;
+        [x - self.stuck.0, y - self.stuck.1, w, h]
+    }
+
     /// Where the point (x, y) of the document is from the corner of its padding box.
     pub fn in_padding(&self, x: f64, y: f64) -> Option<(f64, f64)> {
         let p = self.to_padding?.map(x as f32, y as f32)?;

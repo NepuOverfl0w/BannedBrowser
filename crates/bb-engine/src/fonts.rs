@@ -109,7 +109,7 @@ impl Page {
             let fetched = crate::fetch_all(&self.client, all, deadline, &page, &guard);
             waiting.clear();
             for (i, request) in requests {
-                let font = fetched.get(&request.key()).and_then(|r| WebFont::parse(r.as_ref().ok()?));
+                let font = fetched.get(&request.key()).and_then(|r| WebFont::parse(&r.as_ref().ok()?.0));
                 match font {
                     Some(font) => self.fonts.list[i].state = FaceState::Loaded(font),
                     None => waiting.push(i),

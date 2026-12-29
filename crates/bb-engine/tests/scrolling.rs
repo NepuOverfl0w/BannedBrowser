@@ -144,6 +144,65 @@ fn what_is_fixed_stays_in_view_and_can_be_used() {
     assert_eq!(p.scroll_y(), 1000.0);
 }
 
+/// A page with a sticky heading in each of two sections, and a frame that has one.
+const SECTIONS: &str = "<!doctype html><style>body,h2{margin:0} section{height:1000px} h2{position:sticky;top:10px;\
+     height:40px;background:rgb(0,0,255)} #two h2{background:rgb(0,255,0)} iframe{border:0;display:block}</style>\
+     <div style='height:100px'></div><section id=one><h2 id=a>A</h2></section><section id=two><h2 id=b>B</h2></section>\
+     <iframe id=f width=300 height=200 srcdoc=\"<!doctype html><body style='margin:0'><p style='position:sticky;top:0;\
+     margin:0;height:20px;background:rgb(255,0,0)'></p><div style='height:900px'></div>\"></iframe>\
+     <div style='height:2000px'></div><p id=out></p><script>\
+     a.onclick = e => { out.textContent += [e.clientY, a.getBoundingClientRect().top, a.offsetTop,\
+     document.elementFromPoint(400, 20).id, one.getBoundingClientRect().top] + ';'; };</script>";
+
+#[test]
+fn what_is_sticky_stays_in_view_and_can_be_used() {
+    const BLUE: [u8; 3] = [0, 0, 255];
+    const GREEN: [u8; 3] = [0, 255, 0];
+    const WHITE: [u8; 3] = [255; 3];
+    let mut p = page("https://example.test/", SECTIONS, PageConfig::default());
+    assert!(p.has_fixed(), "the shell mustn't shift an old picture of it");
+    let all = p.max_scroll();
+    // The first goes along with the end of its section, where the second takes its place.
+    for (y, want) in
+        [(0.0, [WHITE, WHITE]), (90.0, [BLUE, WHITE]), (500.0, [BLUE, WHITE]), (1070.0, [BLUE, GREEN])]
+    {
+        p.set_scroll_offset(0.0, y);
+        assert_eq!([pixel(&p, 400, 15), pixel(&p, 400, 60)], want, "scrolled by {y}");
+        assert_eq!(p.max_scroll(), all);
+    }
+    p.set_scroll_offset(0.0, 1090.0);
+    assert_eq!([pixel(&p, 400, 5), pixel(&p, 400, 15)], [BLUE, GREEN]);
+    p.set_scroll_offset(0.0, 500.0);
+    assert!(p.script_click(20.0, 520.0));
+    assert_eq!(text(&p, "out"), "20,10,510,a,-400;");
+    // Scrolling to where it would be without that, as other browsers do.
+    script(&mut p, "a.scrollIntoView()");
+    assert_eq!(p.take_scroll(), Some(100.0));
+    // A frame's are its own.
+    p.set_scroll_offset(0.0, 2100.0);
+    assert_eq!(pixel(&p, 10, 5), [255, 0, 0]);
+    p.scroll_at(10.0, 2110.0, 0.0, 300.0);
+    assert_eq!((p.frames[0].scroll_y, pixel(&p, 10, 5)), (300.0, [255, 0, 0]));
+}
+
+#[test]
+fn scripts_and_the_wheel_move_what_is_sticky_in_an_element() {
+    let html = "<!doctype html><style>body,p{margin:0} #s{overflow:auto;width:200px;height:100px}\
+         #k{position:sticky;top:0;height:20px;background:rgb(0,0,255)}</style><div id=s><p style='height:50px'></p>\
+         <p id=k></p><p style='height:500px'></p></div><p id=out></p>";
+    let mut p = page("https://example.test/", html, PageConfig::default());
+    assert_eq!([pixel(&p, 10, 10), pixel(&p, 10, 60)], [[255; 3], [0, 0, 255]]);
+    p.scroll_at(10.0, 10.0, 0.0, 200.0);
+    assert_eq!([pixel(&p, 10, 10), pixel(&p, 10, 60)], [[0, 0, 255], [255; 3]]);
+    script(
+        &mut p,
+        "s.scrollTop = 30; const at = () => k.getBoundingClientRect().top; const a = at();\
+         s.scrollTop = 300; const b = at(); k.style.top = '15%'; out.textContent = [a, b, at(),\
+         getComputedStyle(k).top, s.scrollHeight, CSS.supports('position', 'sticky')]",
+    );
+    assert_eq!(text(&p, "out"), "20,0,15,15px,570,true");
+}
+
 #[test]
 fn a_fragment_in_a_fixed_box_does_not_scroll_the_page() {
     let html = "<!doctype html><style>#f{position:fixed;top:300px}</style><div style='height:3000px'></div><p id=f>F</p>";

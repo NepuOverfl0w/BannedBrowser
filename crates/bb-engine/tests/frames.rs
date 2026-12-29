@@ -171,10 +171,25 @@ fn iframes_load_src_and_srcdoc_and_accept_targets() {
 
 #[test]
 fn self_framing_page_stops_at_depth_limit() {
-    let p = load("recursive.html", 800.0, 600.0);
     fn depth(p: &Page) -> u8 {
         p.frames.iter().map(|f| 1 + depth(&f.page)).max().unwrap_or(0)
     }
+    let config = PageConfig { viewport: (800.0, 600.0), scripting: false, ..Default::default() };
+    let client = new_client(Vec::new());
+    assert_eq!(depth(&Page::load(&client, &page_url("recursive.html"), config)), MAX_FRAME_DEPTH);
+    // With scripts, it is in itself once, where its frame stays blank.
+    let p = load("recursive.html", 800.0, 600.0);
+    assert_eq!(depth(&p), 2);
+    let inner = &p.frames[0].page;
+    assert_eq!(inner.url.href(), p.url.href());
+    assert_eq!(inner.frames[0].page.url.href(), "about:blank");
+    // Pages in one another.
+    let nested = |inner: String| {
+        format!("<iframe srcdoc=\"{}\"></iframe>", inner.replace('&', "&amp;").replace('"', "&quot;"))
+    };
+    let html = (0..MAX_FRAME_DEPTH + 3).fold("<p>".to_string(), |inner, _| nested(inner));
+    let config = PageConfig { viewport: (800.0, 600.0), ..Default::default() };
+    let p = Page::from_html(&client, &html, &page_url("index.html"), config, 200, false);
     assert_eq!(depth(&p), MAX_FRAME_DEPTH);
 }
 

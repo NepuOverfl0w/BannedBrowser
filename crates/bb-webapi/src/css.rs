@@ -986,7 +986,7 @@ pub(crate) fn box_info_of(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<
     Ok(info)
 }
 
-/// The same, if the document isn't scrolled.
+/// The same, but what is fixed is where it is if the document isn't scrolled.
 fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
     if n.doc != h.main() {
         return Ok(None);
@@ -996,7 +996,7 @@ fn box_info(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<BoxInfo>> {
         Ok(d) => d,
         Err(_) => return throw(vm, "InvalidStateError", "the document is busy"),
     };
-    Ok(h.embedder.box_info(&docs[h.main() as usize], n.id))
+    Ok(h.embedder.box_info(&docs[h.main() as usize], n.id, crate::scroll::position(h)))
 }
 
 fn el(vm: &mut Vm, c: &NativeCall) -> JsResult<(Rc<Host>, NodeRef)> {
@@ -1130,7 +1130,7 @@ fn offset_parent(vm: &mut Vm, h: &Host, n: NodeRef) -> JsResult<Option<bb_dom::N
         let is = |style: &[(String, String)], name: &str, value: &str| {
             style.iter().any(|(k, v)| k == name && v == value)
         };
-        let contains_fixed = |id| h.embedder.box_info(d, id).is_some_and(|b| b.contains_fixed);
+        let contains_fixed = |id| h.embedder.box_info(d, id, (0.0, 0.0)).is_some_and(|b| b.contains_fixed);
         let own = style(n.id);
         let fixed = is(&own, "position", "fixed");
         let in_flow = is(&own, "position", "static");

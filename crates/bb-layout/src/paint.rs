@@ -394,11 +394,13 @@ impl<'a> Painter<'a> {
             return false;
         }
         let b = &self.tree.boxes[id];
-        let (x, y, w, h) = b.padding_rect();
+        let Rect { x, y, w, h } = self.tree.clip_rect(id);
         let radii = radii_for(&b.style, b.w, b.h).shrink(b.border[0], b.border[1], b.border[2], b.border[3]);
+        // (CSS Overflow 3 §3.1.2: with one axis visible, there are no round corners.)
+        let square = [b.style.overflow_x, b.style.overflow_y].contains(&bb_style::Overflow::Visible);
         self.dl.push(Item::PushClip {
             rect: Rect::new(x + off.0, y + off.1, w, h),
-            radii: if radii.is_zero() { None } else { Some(radii) },
+            radii: if square || radii.is_zero() { None } else { Some(radii) },
         });
         true
     }
@@ -497,7 +499,8 @@ impl<'a> Painter<'a> {
                         if s.visibility != Visibility::Visible {
                             continue;
                         }
-                        let ro = (off.0 + sb.rel_offset.0, off.1 + sb.rel_offset.1);
+                        let by = self.tree.inline_offset(*sid);
+                        let ro = (off.0 + by.0, off.1 + by.1);
                         let (l, r) = (
                             if *first { sb.border[3] + sb.padding[3] } else { 0.0 },
                             if *last { sb.border[1] + sb.padding[1] } else { 0.0 },
@@ -526,12 +529,8 @@ impl<'a> Painter<'a> {
                         if style.visibility != Visibility::Visible || glyphs.glyphs.is_empty() {
                             continue;
                         }
-                        let ob = &self.tree.boxes[*owner];
-                        let ro = if matches!(ob.kind, BoxKind::Inline) {
-                            (off.0 + ob.rel_offset.0, off.1 + ob.rel_offset.1)
-                        } else {
-                            off
-                        };
+                        let by = self.tree.inline_offset(*owner);
+                        let ro = (off.0 + by.0, off.1 + by.1);
                         let mut gx = x + ro.0;
                         let by = baseline + ro.1;
                         let mut gl = Vec::with_capacity(glyphs.glyphs.len());
@@ -552,7 +551,8 @@ impl<'a> Painter<'a> {
                     LineItem::Atomic { id: aid } => {
                         let ab = &self.tree.boxes[*aid];
                         if !self.creates_stacking(*aid) && ab.style.float == Float::None {
-                            self.paint_atomically(*aid, off);
+                            let by = ab.parent.map_or((0.0, 0.0), |p| self.tree.inline_offset(p));
+                            self.paint_atomically(*aid, (off.0 + by.0, off.1 + by.1));
                         }
                     }
                 }

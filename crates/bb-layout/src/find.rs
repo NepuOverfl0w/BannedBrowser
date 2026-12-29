@@ -1,7 +1,7 @@
 //! Find in page: locate text matches in the fragment tree and map them to
 //! rectangles for highlighting and scrolling.
 
-use crate::{BoxId, LayoutTree, LineItem};
+use crate::{BoxId, BoxKind, LayoutTree, LineItem};
 use bb_paint::Rect;
 
 struct Run<'a> {
@@ -12,6 +12,8 @@ struct Run<'a> {
     bottom: f32,
     glyphs: &'a bb_text::ShapedText,
     line_key: (BoxId, usize),
+    /// The inline box it is directly in, or else the one with the line.
+    owner: BoxId,
 }
 
 /// x offset (from the run's start) of the glyph cluster at byte `b`.
@@ -26,7 +28,7 @@ fn fold(c: char) -> char {
 
 /// All matches of `query` (case-insensitive, whitespace runs match any
 /// whitespace), in document order: each as one rect per text run it covers, as it was laid out,
-/// with the box in whose lines that is.
+/// with the box that it moves along with.
 pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<(BoxId, Rect)>> {
     let q: Vec<char> = query.split_whitespace().collect::<Vec<_>>().join(" ").chars().map(fold).collect();
     if q.is_empty() || tree.boxes.is_empty() {
@@ -40,7 +42,10 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<(BoxId, Rect)>> {
         if b.style.visibility == bb_style::Visibility::Visible {
             for (li, line) in b.lines.iter().enumerate() {
                 for it in &line.items {
-                    if let LineItem::Text { x, baseline, glyphs, range, text, ascent, descent, .. } = it {
+                    if let LineItem::Text {
+                        x, baseline, glyphs, range, text, ascent, descent, owner, ..
+                    } = it
+                    {
                         let Some(t) = text.get(range.0..range.1) else { continue };
                         runs.push(Run {
                             text: t,
@@ -49,6 +54,11 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<(BoxId, Rect)>> {
                             bottom: baseline + descent,
                             glyphs,
                             line_key: (id, li),
+                            owner: if matches!(tree.boxes[*owner].kind, BoxKind::Inline) {
+                                *owner
+                            } else {
+                                id
+                            },
                         });
                     }
                 }
@@ -86,7 +96,7 @@ pub fn find_text(tree: &LayoutTree, query: &str) -> Vec<Vec<(BoxId, Rect)>> {
                     let (x0, x1) = (x_at(r.glyphs, s), x_at(r.glyphs, e));
                     let (a, b) = (x0.min(x1), x0.max(x1));
                     let at = Rect::new(r.x + a, r.top, (b - a).max(1.0), r.bottom - r.top);
-                    rects.push((r.line_key.0, at));
+                    rects.push((r.owner, at));
                 }
             };
             for f in &flat[i..i + q.len()] {

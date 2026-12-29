@@ -180,6 +180,41 @@ mod tests {
     }
 
     #[test]
+    fn what_is_in_the_top_layer_is_taken_out_of_flow() {
+        // CSS Positioned Layout 4 §3.1.
+        let mut doc = bb_html::parse_document(
+            "<dialog id=a style='position:sticky'></dialog><dialog id=b style='position:sticky;display:contents'></dialog>",
+        );
+        let b = doc.get_element_by_id("b").unwrap();
+        doc.set_flag(b, bb_dom::NodeFlags::MODAL, true);
+        let map = style_document(&doc, &[""], &StyleEnv::default());
+        assert_eq!(by_id(&doc, &map, "a").position, computed::Position::Sticky);
+        let s = by_id(&doc, &map, "b");
+        assert_eq!((s.position, s.display), (computed::Position::Absolute, Display::Block));
+        // The root element stays where it is.
+        let root = doc.document_element().unwrap();
+        doc.set_flag(root, bb_dom::NodeFlags::FULLSCREEN, true);
+        let map = style_document(&doc, &[""], &StyleEnv::default());
+        assert_eq!(map.get(root).unwrap().position, computed::Position::Static);
+    }
+
+    #[test]
+    fn overflow_can_scroll_along_one_axis_only() {
+        // CSS Overflow 3 §3.1: `visible` becomes `auto` beside something that scrolls; `clip` stays.
+        use computed::Overflow::{Auto, Clip, Hidden, Visible};
+        for (css, x, y) in [
+            ("visible hidden", Auto, Hidden),
+            ("clip hidden", Clip, Hidden),
+            ("auto clip", Auto, Clip),
+            ("clip visible", Clip, Visible),
+        ] {
+            let (d, m) = styled(&format!("<p id=p style='overflow:{css}'>"), "");
+            let s = by_id(&d, &m, "p");
+            assert_eq!((s.overflow_x, s.overflow_y), (x, y), "{css}");
+        }
+    }
+
+    #[test]
     fn custom_properties() {
         let (d, m) = styled(
             "<div id=p><p id=c>x</p></div>",

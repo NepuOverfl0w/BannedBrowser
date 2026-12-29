@@ -86,7 +86,7 @@ fn drive(vm: &mut Vm, h: &Rc<Host>, w: &Wheel) -> JsResult<(f64, f64)> {
         let docs = h.docs.borrow();
         let d = &docs[h.main() as usize];
         let hit = e.element_at(d, (w.at.0 + scroll.0, w.at.1 + scroll.1), scroll);
-        let target = d.wheel_target(hit, |d, n| e.box_info(d, n).is_some(), w.at, w.time);
+        let target = d.wheel_target(hit, |d, n| e.box_info(d, n, (0.0, 0.0)).is_some(), w.at, w.time);
         target.or_else(|| d.document_element())
     };
     let Some(target) = target else { return Ok(w.delta) };

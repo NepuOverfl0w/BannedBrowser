@@ -193,7 +193,7 @@ pub fn count(h: &Host) -> u64 {
 /// The box of element `n` of window `h`'s document.
 fn box_of(h: &Host, n: NodeId) -> Option<BoxInfo> {
     let docs = h.docs.try_borrow().ok()?;
-    h.embedder.box_info(docs.get(h.main() as usize)?, n)
+    h.embedder.box_info(docs.get(h.main() as usize)?, n, position(h))
 }
 
 /// How far `s` goes: the least and the greatest position.
@@ -342,7 +342,7 @@ pub(crate) fn scroll_from(h: &Host, n: NodeId, delta: (f64, f64)) -> (f64, f64) 
         let around = h.embedder.scroll_containers(d, n);
         std::iter::once(n)
             .chain(around)
-            .filter_map(|c| Some((c, h.embedder.box_info(d, c)?)))
+            .filter_map(|c| Some((c, h.embedder.box_info(d, c, position(h))?)))
             .collect::<Vec<_>>()
     });
     for (c, b) in around {
@@ -456,7 +456,7 @@ pub fn into_view(
     nearest_only: bool,
 ) -> JsResult<bool> {
     let Some(b) = crate::css::box_info_of(vm, h, NodeRef { doc: h.main(), id: n })? else { return Ok(false) };
-    let (mut rect, mut element, mut fixed) = (b.border, n, b.fixed);
+    let (mut rect, mut element, mut fixed) = (b.unstuck(), n, b.fixed);
     let mut window: Option<Rc<Host>> = None;
     h.scroll.landing.set(Landing::Done);
     loop {
@@ -470,7 +470,8 @@ pub fn into_view(
         for c in around {
             let Some(b) = crate::css::box_info_of(vm, w, NodeRef { doc: w.main(), id: c })? else { continue };
             // (Smooth scrolls take their time: this is where the element will be.)
-            let port = [b.border[0] + b.client[0], b.border[1] + b.client[1], b.client[2], b.client[3]];
+            let at = b.unstuck();
+            let port = [at[0] + b.client[0], at[1] + b.client[1], b.client[2], b.client[3]];
             let (dx, dy) = show(vm, w, Scroller::Element(c), port, rect, align, behavior);
             (rect[0], rect[1]) = (rect[0] - dx, rect[1] - dy);
             if nearest_only {
@@ -495,7 +496,8 @@ pub fn into_view(
         let at = NodeRef { doc: parent.main(), id: container };
         let Some(b) = crate::css::box_info_of(vm, &parent, at)? else { return Ok(true) };
         (fixed, element) = (b.fixed, container);
-        let (left, top) = (b.border[0] + b.client[0], b.border[1] + b.client[1]);
+        let at = b.unstuck();
+        let (left, top) = (at[0] + b.client[0], at[1] + b.client[1]);
         rect = [left + rect[0] - to.0, top + rect[1] - to.1, rect[2].min(view.0), rect[3].min(view.1)];
         window = Some(parent);
     }

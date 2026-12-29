@@ -1,0 +1,32 @@
+<!doctype html>
+<title>sticky boxes stay in view as far as their containing blocks go</title>
+<link rel="match" href="sticky-positioning-ref.html">
+<style>
+  body { margin: 0 }
+  .box { float: left; position: relative; overflow: hidden; width: 100px; height: 100px; margin: 0 10px 10px 0 }
+  .part { height: 120px; background: silver }
+  .long { height: 300px }
+  .k { position: sticky; top: 10px; height: 20px; background: green }
+  .over { height: 20px; margin-top: 30px; background: red }
+  table { border-spacing: 0 }
+  td, th { padding: 0; width: 40px; height: 30px; background: silver }
+  th { position: sticky; top: 0; background: green }
+</style>
+<!-- in view, at the end of its containing block, and from below -->
+<div class="box" id="a"><div class="part"><div class="k"></div><div class="over"></div></div><div class="long"></div></div>
+<div class="box" id="b"><div class="part"><div class="k"></div></div><div class="long"></div></div>
+<div class="box"><div class="part long"></div><div class="k" style="bottom: 5px; width: 50px"></div></div>
+<div class="box"><div class="long"></div><div class="part"><div class="k" style="bottom: 5px"></div></div></div>
+<!-- the head of a table, both axes, one in another, and what sticks to the page -->
+<div class="box" id="c" style="clear: left"><table><tr><th><th><tr><td><td><tr><td><td><tr><td><td><tr><td><td></table></div>
+<div class="box" id="d"><div class="part" style="width: 300px"><div class="k" style="left: 30px; width: 20px"></div></div></div>
+<div class="box" id="e"><div class="part long"><div class="k" style="height: 50px"><div class="k" style="top: 40px; background: blue"></div></div></div></div>
+<div style="clear: left; height: 3000px"></div>
+<div class="k" style="top: auto; bottom: 0"></div>
+<script>
+  a.scrollTop = 40;
+  b.scrollTop = 105;
+  c.scrollTop = 45;
+  d.scrollTo(80, 15);
+  e.scrollTop = 60;
+</script>

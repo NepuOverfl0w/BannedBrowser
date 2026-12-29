@@ -201,6 +201,15 @@ the `Plane` on which it is seen in the page. Painting, hit testing, find in page
 geometry that scripts ask for all go through it. `Place::local` is the way back, from a point of the
 page to one of the box.
 
+Sticky boxes (`sticky` module) work like that, too. Layout leaves them where they are in the flow, and
+`LayoutTree::find_sticky` notes what each is in and which scroll containers it keeps in view of, one
+for each axis. How far it is moved hangs on the scroll positions only and is kept in `rel_offset`, like
+a relative position: `sync_scroll` (elements) and `stick` (the document) work it out again when
+something was scrolled, without a new layout. Those that keep in view of the viewport move on the page
+when that is scrolled, so the display list is made again then (`Page::place_fixed`), and the shell
+doesn't shift an older picture of such a page (`Page::has_fixed`). What there is to scroll to doesn't
+hang on where they are.
+
 A `<button>` is a block container like others (`LBox::button`), with three differences (HTML
 §15.5.14): its width is what its contents need, they stand in the middle of its height
 (`Layout::shift_contents`, with what they need in `LBox::natural_h`), and it is a formatting context

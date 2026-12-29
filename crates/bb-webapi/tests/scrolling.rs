@@ -24,7 +24,7 @@ impl Embedder for Tall {
     fn scroll_size(&self, _: &Document) -> Option<(f64, f64)> {
         Some((1000.0, 3000.0))
     }
-    fn box_info(&self, doc: &Document, node: NodeId) -> Option<BoxInfo> {
+    fn box_info(&self, doc: &Document, node: NodeId, _: (f64, f64)) -> Option<BoxInfo> {
         let y: f64 = doc.attr(node, "id")?.strip_prefix('y')?.parse().ok()?;
         Some(BoxInfo {
             border: [0.0, y, 100.0, 50.0],
@@ -37,6 +37,7 @@ impl Embedder for Tall {
             scrolled: (0.0, 0.0),
             user_scrolls: (false, false),
             fixed: doc.attr(node, "class") == Some("fixed"),
+            stuck: (0.0, 0.0),
         })
     }
     fn fetch_script(&self, _: &Url) -> Result<String, String> {

@@ -60,6 +60,8 @@ pub struct Face {
     started: f64,
     /// It came too late to be shown (CSS Fonts 4 §4.9).
     late: bool,
+    /// Its rule is in a sheet that scripts may not look into.
+    hidden: bool,
 }
 
 impl Face {
@@ -73,6 +75,7 @@ impl Face {
             css: false,
             started: 0.0,
             late: false,
+            hidden: false,
         }
     }
 
@@ -428,7 +431,15 @@ fn fetch_source(
         };
         let Ok(url) = Url::parse_with_base(url, Some(&base)) else { continue };
         let request = crate::net::start_font(vm, h, url, (id, o, sources.clone(), j));
-        h.fonts.borrow_mut().fetching.push(request);
+        let hidden = {
+            let mut st = h.fonts.borrow_mut();
+            st.fetching.push(request);
+            st.faces.get(id as usize).is_some_and(|f| f.hidden)
+        };
+        // Resource Timing §3.3: what a cross-origin style sheet loads isn't told.
+        if hidden {
+            crate::perf::discard_resource(h, request);
+        }
         return Ok(());
     }
     set_status(vm, h, id, o, Status::Error, None)
@@ -452,8 +463,10 @@ pub(crate) fn fetched(
         let mut st = h.fonts.borrow_mut();
         st.fetching.is_empty() && std::mem::take(&mut st.load_waiting)
     };
+    // HTML §13.2.7 step 9: the load event has a task of its own, after what this one causes.
     if fire {
-        crate::loader::fire_load(vm, h);
+        h.loading.load_waiting.set(true);
+        crate::loader::wake(h);
     }
     r
 }
@@ -1090,9 +1103,19 @@ pub(crate) fn sync_css(vm: &mut Vm, h: &Rc<Host>, doc: u32) -> JsResult<()> {
         return Ok(()); // (A worker has no document.)
     }
     let Some(rules) = css_rules(vm, h, doc)? else { return Ok(()) };
-    let rules: Vec<FontFace> = rules.iter().filter_map(|r| FontFace::of(&r.declarations)).collect();
+    let (rules, hidden): (Vec<FontFace>, Vec<bool>) =
+        rules.iter().filter_map(|r| Some((FontFace::of(&r.declarations)?, r.hidden))).unzip();
+    let hide = |faces: &[(FontFace, u64, ObjRef)]| {
+        let mut st = h.fonts.borrow_mut();
+        for ((_, id, _), hidden) in faces.iter().zip(&hidden) {
+            if let Some(f) = st.faces.get_mut(*id as usize) {
+                f.hidden = *hidden;
+            }
+        }
+    };
     let mut old = h.fonts.borrow_mut().css.remove(&doc).unwrap_or_default();
     if rules.iter().eq(old.iter().map(|o| &o.0)) {
+        hide(&old);
         h.fonts.borrow_mut().css.insert(doc, old);
         return Ok(());
     }
@@ -1110,6 +1133,7 @@ pub(crate) fn sync_css(vm: &mut Vm, h: &Rc<Host>, doc: u32) -> JsResult<()> {
         let (id, o) = new_face(vm, h, proto, face);
         current.push((r, id, o));
     }
+    hide(&current);
     // The set's members: the CSS-connected faces first, then the script-added ones.
     {
         let mut st = h.fonts.borrow_mut();

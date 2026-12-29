@@ -1,0 +1,21 @@
+<!doctype html>
+<title>sticky boxes stay in view as far as their containing blocks go</title>
+<style>
+  body { margin: 0 }
+  div { position: absolute; background: silver }
+  .k { background: green }
+</style>
+<div style="left: 0; top: 0; width: 100px; height: 80px"></div>
+<div class="k" style="left: 0; top: 10px; width: 100px; height: 20px"></div>
+<div class="k" style="left: 110px; top: 0; width: 100px; height: 15px"></div>
+<div style="left: 220px; top: 0; width: 100px; height: 100px"></div>
+<div class="k" style="left: 220px; top: 75px; width: 50px; height: 20px"></div>
+<div style="left: 0; top: 110px; width: 80px; height: 100px"></div>
+<div class="k" style="left: 0; top: 110px; width: 80px; height: 30px"></div>
+<div style="left: 110px; top: 110px; width: 100px; height: 100px"></div>
+<div class="k" style="left: 140px; top: 120px; width: 20px; height: 20px"></div>
+<div style="left: 220px; top: 110px; width: 100px; height: 100px"></div>
+<div class="k" style="left: 220px; top: 120px; width: 100px; height: 50px"></div>
+<div style="left: 220px; top: 150px; width: 100px; height: 20px; background: blue"></div>
+<div style="top: 0; width: 1px; height: 3240px; background: none"></div>
+<div class="k" style="position: fixed; left: 0; right: 0; bottom: 0; height: 20px"></div>

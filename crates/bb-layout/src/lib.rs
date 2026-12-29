@@ -15,6 +15,7 @@ pub mod paint;
 pub mod place;
 mod restyle;
 pub mod scroll;
+mod sticky;
 pub mod table;
 pub mod tree;
 
@@ -120,6 +121,7 @@ pub fn layout(tree: &mut LayoutTree) {
     }
     l.tree.boxes[root].content_bottom = bottom;
     tree.find_scrollers();
+    tree.find_sticky();
 }
 
 /// The topmost box/DOM node at page point (x, y).
@@ -213,18 +215,17 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         } else {
             None
         };
-        let inside = |(bx, by, w, h): (f32, f32, f32, f32), at: &Place| {
-            at.local(x, y).is_some_and(|(x, y)| x >= bx && x < bx + w && y >= by && y < by + h)
+        let inside = |r: bb_paint::Rect, at: &Place| {
+            at.local(x, y).is_some_and(|(x, y)| x >= r.x && x < r.right() && y >= r.y && y < r.bottom())
         };
         if is_stacking {
             context = joined.map_or(&stacking, |(root, _)| root).clone();
             // Not all that is around it clips it.
-            clipped =
-                tree.clipped_by(id).iter().any(|&c| !inside(tree.boxes[c].padding_rect(), &tree.place(c)));
+            clipped = tree.clipped_by(id).iter().any(|&c| !inside(tree.clip_rect(c), &tree.place(c)));
         }
         let hidden = hidden && joined.is_none() || tree.hides_back(id, &own);
         let visible = s.visibility == Visibility::Visible && !hidden;
-        if !clipped && visible && inside((b.x, b.y, b.w, b.h), &own) {
+        if !clipped && visible && inside(b.border_rect(), &own) {
             if let Some(n) = b.node {
                 let at = place.unwrap_or((0, 0, BLOCKS, order));
                 if joined.is_none() && tree.preserves_3d(id) {
@@ -246,7 +247,7 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
             }
         }
         if tree.clips(id) {
-            clipped |= !inside(b.padding_rect(), &own);
+            clipped |= !inside(tree.clip_rect(id), &own);
         }
         // What is directly in it is in its 3D rendering context, or that of the element around it.
         let context_3d = if b.anonymous {
@@ -259,10 +260,12 @@ pub fn hit_test(tree: &LayoutTree, doc: &bb_dom::Document, x: f32, y: f32) -> Hi
         let contents = tree.contents(id, &own);
         let point = contents.local(x, y).filter(|_| !clipped && !hidden);
         for line in &b.lines {
-            let Some((x, _)) = point.filter(|&(_, y)| y >= line.y && y < line.y + line.h) else { continue };
+            let Some((x, y)) = point else { break };
             for it in &line.items {
-                if let LineItem::Text { x: tx, width, node: Some(n), style, .. } = it {
-                    if x >= *tx && x < tx + width {
+                if let LineItem::Text { x: tx, width, node: Some(n), style, owner, .. } = it {
+                    let by = tree.inline_offset(*owner);
+                    let (x, y) = (x - by.0 - tx, y - by.1 - line.y);
+                    if x >= 0.0 && x < *width && y >= 0.0 && y < line.h {
                         hit(*n, style.cursor, &context, (0, 0, INLINES, order));
                     }
                 }
@@ -360,6 +363,8 @@ pub struct ElementBox {
     pub user_scrolls: (bool, bool),
     /// It doesn't scroll with the document (see [`LayoutTree::scroll`]).
     pub fixed: bool,
+    /// How far `position: sticky` has moved it, or what it is in, in the page.
+    pub stuck: (f32, f32),
     /// It is the containing block of all positioned boxes in it, fixed ones too.
     pub contains_fixed: bool,
 }
@@ -384,6 +389,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
             to_padding: place.back(client.0, client.1),
             client: [left, top, client.2, client.3],
             fixed: tree.is_fixed(id),
+            stuck: tree.stuck(id),
             contains_fixed: tree.boxes[id].is_transformed(),
             scroll: (wide.max(client.2), high.max(client.3)),
             scrolled: b.scroll,
@@ -420,6 +426,7 @@ pub fn element_box(tree: &LayoutTree, doc: &bb_dom::Document, node: bb_dom::Node
         plain: laid_out.translate(dx, dy),
         to_padding: place.back(laid_out.x, laid_out.y),
         fixed: tree.is_fixed(id),
+        stuck: tree.stuck(id),
         ..ElementBox::default()
     })
 }
@@ -433,8 +440,16 @@ pub fn scroll_containers(tree: &LayoutTree, node: bb_dom::NodeId) -> Vec<bb_dom:
 /// The used boxes of `node`, if it has a box that `width` and `height` apply to: a non-replaced
 /// inline box doesn't (CSSOM §9 "resolved value").
 pub fn used_boxes(tree: &LayoutTree, node: bb_dom::NodeId) -> Option<bb_style::transform::UsedBoxes> {
-    let b = &tree.boxes[*tree.node_box.get(&node)?];
-    (!matches!(b.kind, BoxKind::Inline)).then(|| b.used())
+    let id = *tree.node_box.get(&node)?;
+    let b = &tree.boxes[id];
+    if matches!(b.kind, BoxKind::Inline) {
+        return None;
+    }
+    let mut used = b.used();
+    if b.is_sticky() {
+        used.insets = tree.sticky_insets(id);
+    }
+    Some(used)
 }
 
 /// The size of the document's scrolling area (CSSOM View §2): its boxes' reach from its origin,
@@ -481,14 +496,16 @@ pub fn node_areas(
                     LineItem::Span { id: sid, x0, x1, top, bottom, .. }
                         if tree.boxes[*sid].node == Some(node) =>
                     {
-                        out.push((inner.clone(), Rect::new(*x0, *top, x1 - x0, bottom - top)));
+                        let (dx, dy) = tree.inline_offset(*sid);
+                        out.push((inner.clone(), Rect::new(x0 + dx, top + dy, x1 - x0, bottom - top)));
                     }
-                    LineItem::Text { x, width, baseline, ascent, descent, node: Some(n), .. }
+                    LineItem::Text { x, width, baseline, ascent, descent, node: Some(n), owner, .. }
                         if within(*n) =>
                     {
+                        let (dx, dy) = tree.inline_offset(*owner);
                         text.push((
                             inner.clone(),
-                            Rect::new(*x, baseline - ascent, *width, ascent + descent),
+                            Rect::new(x + dx, baseline - ascent + dy, *width, ascent + descent),
                         ));
                     }
                     LineItem::Atomic { id: aid } => {
@@ -527,7 +544,7 @@ mod tests {
     }
 
     /// The document of `html`, laid out in a viewport of 800×600.
-    fn laid_out(html: &str) -> (bb_dom::Document, LayoutTree) {
+    pub(crate) fn laid_out(html: &str) -> (bb_dom::Document, LayoutTree) {
         let doc = bb_html::parse_document(html);
         let mut sheets = bb_style::ua_sheets(false);
         sheets.extend(doc.elements_by_tag("style").into_iter().map(|n| bb_style::Sheet {
@@ -554,6 +571,54 @@ mod tests {
     fn rect(b: Option<ElementBox>) -> [f32; 4] {
         let r = b.expect("a box").border;
         [r.x, r.y, r.w, r.h]
+    }
+
+    #[test]
+    fn floats_are_not_above_earlier_ones() {
+        let html = "<!doctype html><style>body{margin:0} div{float:left;width:100px;height:50px}</style>\
+             <div></div><div id=a style='clear:left'></div><div id=b></div><div id=c style='float:right'></div>";
+        boxes(html, |b, _| {
+            assert_eq!(rect(b("a")), [0.0, 50.0, 100.0, 50.0]);
+            assert_eq!(rect(b("b")), [100.0, 50.0, 100.0, 50.0]);
+            assert_eq!(rect(b("c")), [700.0, 50.0, 100.0, 50.0]);
+        });
+    }
+
+    #[test]
+    fn blocks_in_inline_boxes_have_no_empty_lines_around_them() {
+        let html = "<!doctype html><style>body{margin:0;font:16px/20px serif} b{display:block;height:30px}\
+             </style><div id=a><a>\n<b id=b></b>\n</a></div><div id=c><a>x<b></b></a></div>";
+        boxes(html, |b, _| {
+            assert_eq!((rect(b("a"))[3], rect(b("b"))[1]), (30.0, 0.0));
+            assert_eq!(rect(b("c"))[3], 50.0);
+        });
+    }
+
+    #[test]
+    fn inline_blocks_know_how_high_what_they_are_in_is() {
+        let html =
+            "<!doctype html><style>i{display:inline-block;width:10px}</style><div style='height:100px'>\
+             <i id=a style='height:50%'></i></div><div><i id=b style='height:50%'>x</i></div>\
+             <div style='height:80px'><i id=c style='height:25%'></i><p></p></div>";
+        boxes(html, |b, _| {
+            assert_eq!((rect(b("a"))[3], rect(b("c"))[3]), (50.0, 20.0));
+            assert!(rect(b("b"))[3] > 10.0);
+        });
+    }
+
+    #[test]
+    fn spaces_at_the_end_of_a_line_do_not_overflow() {
+        let html = "<!doctype html><style>body{margin:0}</style><div id=a style='width:100px;overflow:auto'>\
+             <i style='display:inline-block;width:100px;height:10px'></i> <i></i></div>";
+        boxes(html, |b, _| assert_eq!(b("a").unwrap().scroll.0, 100.0));
+    }
+
+    #[test]
+    fn items_of_a_column_have_their_least_width() {
+        let html = "<!doctype html><style>#f{display:flex;flex-direction:column;width:200px} #f div{height:10px}\
+             </style><div id=f><div id=a style='min-width:300px'></div><div id=b style='max-width:50px'></div>\
+             <div id=c style='min-width:20px;align-self:start'></div></div>";
+        boxes(html, |b, _| assert_eq!(["a", "b", "c"].map(|i| rect(b(i))[2]), [300.0, 50.0, 20.0]));
     }
 
     #[test]

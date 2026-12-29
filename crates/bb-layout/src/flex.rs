@@ -69,6 +69,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 None => {
                     // Column: lay out to measure height.
                     let w = l.specified_border_width(k, cw).unwrap_or((cw - ml - mr).max(0.0));
+                    let w = l.clamp_width(k, w, cw);
                     {
                         let b = &mut l.tree.boxes[k];
                         b.x = cx + ml;
@@ -171,6 +172,7 @@ pub fn layout_flex(l: &mut Layout, id: BoxId, cx: f32, cy: f32, cw: f32, ch: Opt
                 } else {
                     maxc.min(cw)
                 });
+                let ww = l.clamp_width(k, ww, cw);
                 // (Once is enough: twice at each level would be very often in nested ones.)
                 if items[i].measured != Some(ww) {
                     let b = &mut l.tree.boxes[k];

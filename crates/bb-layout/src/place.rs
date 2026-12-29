@@ -265,6 +265,15 @@ impl LayoutTree {
         (off.0 - s.0, off.1 - s.1)
     }
 
+    /// How far what is directly in inline box `id` is moved in the lines it is on, by its position and
+    /// those of the inline boxes around it. (Lines have their items where they were laid out.)
+    pub(crate) fn inline_offset(&self, id: BoxId) -> (f32, f32) {
+        std::iter::successors(Some(id), |&i| self.boxes[i].parent)
+            .map(|i| &self.boxes[i])
+            .take_while(|b| matches!(b.kind, BoxKind::Inline))
+            .fold((0.0, 0.0), |by, b| (by.0 + b.rel_offset.0, by.1 + b.rel_offset.1))
+    }
+
     /// Where box `id` is in the page.
     pub fn place(&self, id: BoxId) -> Place {
         self.place_scrolled(id, self.scroll)

@@ -37,6 +37,12 @@ pub(crate) struct Extent {
     pub bottom: f32,
 }
 
+/// Whether that makes a box scroll along its axis, by scripts at least (CSS Overflow 3 §3.1
+/// "scrollable values").
+pub(crate) fn scrolls(o: Overflow) -> bool {
+    matches!(o, Overflow::Hidden | Overflow::Scroll | Overflow::Auto)
+}
+
 impl LayoutTree {
     pub(crate) fn is_absolute(&self, id: BoxId) -> bool {
         let b = &self.boxes[id];
@@ -73,7 +79,6 @@ impl LayoutTree {
     /// clips. (A text control scrolls by itself.)
     pub fn is_scroll_container(&self, id: BoxId) -> bool {
         let b = &self.boxes[id];
-        let scrolls = |o| matches!(o, Overflow::Hidden | Overflow::Scroll | Overflow::Auto);
         (scrolls(b.style.overflow_x) || scrolls(b.style.overflow_y))
             && !matches!(b.kind, BoxKind::Replaced(_))
             && self.clips(id)
@@ -105,6 +110,21 @@ impl LayoutTree {
         out
     }
 
+    /// What box `id` clips its contents to: its padding box, but nothing along an axis that is
+    /// `visible` next to one that is `clip`.
+    pub(crate) fn clip_rect(&self, id: BoxId) -> bb_paint::Rect {
+        const FAR: f32 = 1e6;
+        let b = &self.boxes[id];
+        let (mut x, mut y, mut w, mut h) = b.padding_rect();
+        if b.style.overflow_x == Overflow::Visible {
+            (x, w) = (x - FAR, w + 2.0 * FAR);
+        }
+        if b.style.overflow_y == Overflow::Visible {
+            (y, h) = (y - FAR, h + 2.0 * FAR);
+        }
+        bb_paint::Rect::new(x, y, w, h)
+    }
+
     /// The part of box `id` that its contents show in, in the page.
     pub fn scrollport(&self, id: BoxId) -> bb_paint::Rect {
         let (x, y, w, h) = self.boxes[id].padding_rect();
@@ -126,8 +146,10 @@ impl LayoutTree {
                 true => (-beyond(before), 0.0),
                 false => (0.0, beyond(after)),
             };
-            let (left, right) = along(to_left, x - e.left, e.right - (x + w));
-            let (top, bottom) = along(to_top, y - e.top, e.bottom - (y + h));
+            let s = &self.boxes[id].style;
+            let only = |o, range| if scrolls(o) { range } else { (0.0, 0.0) };
+            let (left, right) = only(s.overflow_x, along(to_left, x - e.left, e.right - (x + w)));
+            let (top, bottom) = only(s.overflow_y, along(to_top, y - e.top, e.bottom - (y + h)));
             self.boxes[id].scroll_range = Some(ScrollRange { min: (left, top), max: (right, bottom) });
         }
     }
@@ -164,6 +186,9 @@ impl LayoutTree {
             let (x, y) = doc.element_scroll(n);
             let to = range.clamp((x as f32, y as f32));
             moved |= std::mem::replace(&mut b.scroll, to) != to;
+        }
+        if moved {
+            self.place_sticky();
         }
         moved
     }
@@ -238,7 +263,13 @@ impl LayoutTree {
                         None => continue,
                     }
                 }
-                let at = self.step(c, &place);
+                // (Being sticky doesn't change what there is to scroll to.)
+                let mut around = place.clone();
+                if c_box.is_sticky() {
+                    around.off.0 -= c_box.rel_offset.0;
+                    around.off.1 -= c_box.rel_offset.1;
+                }
+                let at = self.step(c, &around);
                 if hidden.is_none()
                     && c_box.laid_out
                     && !matches!(c_box.kind, BoxKind::Inline | BoxKind::Text(_) | BoxKind::LineBreak)

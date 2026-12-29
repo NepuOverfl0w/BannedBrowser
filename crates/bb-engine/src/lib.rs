@@ -588,16 +588,16 @@ pub(crate) fn collect_stylesheets(
         match s {
             Src::Inline(css, m) => {
                 let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, base, m, media, deadline, guard, 0, &mut out);
+                resolve_imports(client, ss, base, m, media, deadline, &page, guard, 0, &mut out);
             }
             Src::Edited(css, u, m) => {
-                let ss = parse_sheet(&css, &u);
-                resolve_imports(client, ss, &u, m, media, deadline, guard, 0, &mut out);
+                let ss = parse_sheet(&css, &u, false);
+                resolve_imports(client, ss, &u, m, media, deadline, &page, guard, 0, &mut out);
             }
             Src::External(r, m) => {
-                if let Some(Some(css)) = fetched.get(&r.key()) {
-                    let ss = parse_sheet(css, &r.url);
-                    resolve_imports(client, ss, &r.url, m, media, deadline, guard, 0, &mut out);
+                if let Some(Some((css, clean))) = fetched.get(&r.key()) {
+                    let ss = parse_sheet(css, &r.url, !clean);
+                    resolve_imports(client, ss, &r.url, m, media, deadline, &page, guard, 0, &mut out);
                 }
             }
         }
@@ -608,13 +608,15 @@ pub(crate) fn collect_stylesheets(
     out
 }
 
-/// The style sheet `css` from `url`, which what it refers to is relative to.
-fn parse_sheet(css: &str, url: &Url) -> Stylesheet {
+/// The style sheet `css` from `url`, which what it refers to is relative to. `hidden`: see
+/// `Stylesheet`.
+fn parse_sheet(css: &str, url: &Url, hidden: bool) -> Stylesheet {
     // (A mere fragment is of the document: CSS Values 4 §4.5.4.)
-    Stylesheet::parse_at(css, &|u| url.join(u.trim()).ok().filter(|_| !u.starts_with('#')).map(|u| u.href()))
+    let resolve = |u: &str| url.join(u.trim()).ok().filter(|_| !u.starts_with('#')).map(|u| u.href());
+    Stylesheet { hidden, ..Stylesheet::parse_at(css, &resolve) }
 }
 
-/// Inline `@import`ed sheets before the importing sheet (CSS Cascade 4 §2).
+/// Inline `@import`ed sheets before the importing sheet (CSS Cascade 4 §2) of the document at `page`.
 #[allow(clippy::too_many_arguments)]
 fn resolve_imports(
     client: &Client,
@@ -623,6 +625,7 @@ fn resolve_imports(
     media: MediaQueryList,
     ctx: &MediaContext,
     deadline: Instant,
+    page: &Url,
     guard: &Guard,
     depth: usize,
     out: &mut Vec<Sheet>,
@@ -642,13 +645,14 @@ fn resolve_imports(
         .collect();
     if depth < 4 && !imports.is_empty() && media.evaluate(ctx) {
         let requests = imports.iter().map(|(u, _)| SubRequest::plain(u.clone(), purpose.clone())).collect();
-        let texts = sheet_texts(fetch_all(client, requests, deadline, base, guard));
+        let texts = sheet_texts(fetch_all(client, requests, deadline, page, guard));
         for (u, m) in imports {
             if !m.evaluate(ctx) {
                 continue;
             }
-            if let Some(Some(css)) = texts.get(&u.href()) {
-                resolve_imports(client, parse_sheet(css, &u), &u, m, ctx, deadline, guard, depth + 1, out);
+            if let Some(Some((css, clean))) = texts.get(&u.href()) {
+                let sheet = parse_sheet(css, &u, ss.hidden || !clean);
+                resolve_imports(client, sheet, &u, m, ctx, deadline, page, guard, depth + 1, out);
             }
         }
     }
@@ -679,23 +683,28 @@ impl SubRequest {
     }
 
     /// Its response's body, if the document at `page` may use it: a CORS request's response
-    /// must be shared with it, and match the integrity metadata.
-    fn body(&self, page: &Url, resp: bb_net::Response, start: Instant) -> Result<Vec<u8>, String> {
+    /// must be shared with it, and match the integrity metadata. And whether scripts may know it.
+    fn body(&self, page: &Url, resp: bb_net::Response, start: Instant) -> Result<Loaded, String> {
         let asserts = ["unencoded-digest", "signature-input"].iter().any(|h| resp.headers.get(h).is_some());
-        if self.cors.is_none() && self.integrity.is_empty() && !asserts {
-            return Ok(resp.body);
-        }
         let url_list = resp.url_list.clone();
         let mut urls: Vec<&Url> = url_list.iter().collect();
         if urls.is_empty() {
             urls.push(&self.url);
         }
+        if self.cors.is_none() && self.integrity.is_empty() && !asserts {
+            let own = !urls.iter().any(|u| bb_webapi::integrity::cross_origin(page, u));
+            return Ok((resp.body, own));
+        }
         let resp = script::web_response(resp, start);
         // (A body that broke off can't be told from a changed one: the digest decides.)
-        bb_webapi::integrity::sheet_allowed(page, &urls, &resp, self.cors, &self.integrity)?;
-        Ok(resp.body)
+        let clean = bb_webapi::integrity::sheet_allowed(page, &urls, &resp, self.cors, &self.integrity)?;
+        Ok((resp.body, clean))
     }
 }
+
+/// The body of a subresource, and whether scripts may know it (it is same-origin with the document,
+/// or shared by CORS).
+type Loaded = (Vec<u8>, bool);
 
 /// Fetch subresources of the document at `page_url` in parallel; by `SubRequest::key`.
 fn fetch_all(
@@ -704,7 +713,7 @@ fn fetch_all(
     deadline: Instant,
     page_url: &Url,
     guard: &Guard,
-) -> HashMap<String, Result<Vec<u8>, String>> {
+) -> HashMap<String, Result<Loaded, String>> {
     let ctx = subresource_context(page_url);
     let mode = cache_mode();
     let mut out = HashMap::new();
@@ -777,16 +786,16 @@ fn fetch_images(
 ) -> HashMap<String, Result<Vec<u8>, String>> {
     let (allowed, refused): (Vec<_>, Vec<_>) =
         requests.into_iter().partition(|r| guard.allows(&r.url, &r.purpose));
-    let mut out = fetch_all(client, allowed, deadline, page_url, guard);
+    let loaded = fetch_all(client, allowed, deadline, page_url, guard);
+    let mut out: HashMap<_, _> = loaded.into_iter().map(|(k, r)| (k, r.map(|(body, _)| body))).collect();
     out.extend(refused.into_iter().map(|r| (r.key(), Err(bb_webapi::violation::BLOCKED.to_string()))));
     out
 }
 
-fn sheet_texts(fetched: HashMap<String, Result<Vec<u8>, String>>) -> HashMap<String, Option<String>> {
-    fetched
-        .into_iter()
-        .map(|(k, v)| (k, v.ok().map(|b| bb_net::encoding::decode_html(&b, Some("utf-8")).0)))
-        .collect()
+/// The texts of style sheets, and whether they are origin-clean (CSSOM §6.1).
+fn sheet_texts(fetched: HashMap<String, Result<Loaded, String>>) -> HashMap<String, Option<(String, bool)>> {
+    let text = |b: Vec<u8>| bb_net::encoding::decode_html(&b, Some("utf-8")).0;
+    fetched.into_iter().map(|(k, v)| (k, v.ok().map(|(b, clean)| (text(b), clean)))).collect()
 }
 
 /// `<base href>` (HTML §4.2.3), else the document URL.
@@ -1590,6 +1599,7 @@ impl Page {
         self.laid_out = Some(self.layout_key());
         self.moved_under_pointer();
         self.layout.scroll = (0.0, self.scroll_y);
+        self.layout.stick(self.layout.scroll);
         self.layout.sync_scroll(&self.doc);
         self.rebuild_display();
         self.sync_frames();
@@ -1680,9 +1690,10 @@ impl Page {
         moved.then_some(self.scroll_y)
     }
 
-    /// Whether some of the page stays in place when it is scrolled (`position: fixed`).
+    /// Whether some of the page can stay in place when it is scrolled (`position: fixed` and
+    /// `sticky`).
     pub fn has_fixed(&self) -> bool {
-        self.layout.has_fixed
+        self.layout.has_fixed || self.layout.sticks_to_viewport()
     }
 
     /// How far down the page can be scrolled.

@@ -1920,6 +1920,13 @@ pub fn process_attributes(vm: &mut Vm, h: &Rc<Host>, container: NodeId, initial:
     Ok(())
 }
 
+/// How many of window `h` and those around it have `url`, whatever its fragment, for their documents.
+fn showing(h: &Rc<Host>, url: &Url) -> usize {
+    let url = url.href_without_fragment();
+    let around = std::iter::successors(Some(h.clone()), |w| parent_of(w).map(|(parent, _)| parent));
+    around.filter(|w| w.url.borrow().href_without_fragment() == url).count()
+}
+
 /// HTML §4.8.5 "iframe load event steps": a load event at the container.
 pub(crate) fn load_event(vm: &mut Vm, h: &Host, container: NodeId) {
     crate::perf::frame_load_fallback(vm, h, container);
@@ -2066,7 +2073,14 @@ pub fn navigate_now(
         _ => None,
     };
     crate::perf::begin_frame_navigation(h, container, url.as_ref(), destination);
-    let Some((document, controller)) = load(vm, h, target, destination, sandbox) else {
+    // A page isn't put into itself again and again: as in other browsers, it is once. (HTML §4.8.5 has
+    // that a `src` attribute doesn't even do that, but pages count on it.)
+    // (A form's POST request may well get another one.)
+    let posts = matches!(&target, NavTarget::Request(r, _) if r.method == "POST");
+    let web = url.as_ref().filter(|u| matches!(u.scheme(), "http" | "https" | "file"));
+    let again = !posts && web.is_some_and(|u| showing(h, u) > 1);
+    let loaded = if again { None } else { load(vm, h, target, destination, sandbox) };
+    let Some((document, controller)) = loaded else {
         // No load event comes to report the fetch (Resource Timing §4.3).
         crate::perf::frame_load_fallback(vm, h, container);
         crate::loader::wake(h);

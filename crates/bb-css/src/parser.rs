@@ -92,6 +92,8 @@ pub struct KeyframeRule {
 #[derive(Debug, Clone, Default)]
 pub struct Stylesheet {
     pub rules: Vec<Rule>,
+    /// Scripts may not know what is in it: it isn't origin-clean (CSSOM §6.1).
+    pub hidden: bool,
 }
 
 impl Stylesheet {
@@ -111,7 +113,7 @@ impl Stylesheet {
         let mut p = Parser { tokens, pos: 0 };
         let rules = p.consume_rule_list(true);
         let ns = sheet_namespaces(&rules);
-        Stylesheet { rules: convert_rules(rules, 0, &ns) }
+        Stylesheet { rules: convert_rules(rules, 0, &ns), hidden: false }
     }
 
     /// Number of style rules (recursively), for diagnostics.

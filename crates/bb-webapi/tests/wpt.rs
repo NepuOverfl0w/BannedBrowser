@@ -113,6 +113,7 @@ const DIRS: &[&str] = &[
     "css/css-grid",
     "css/css-font-loading",
     "css/css-fonts",
+    "css/css-position",
 ];
 
 /// WPT_TIMEOUT_MULTIPLIER (default 1): scales the runner's real-time waits, and slows the
@@ -267,22 +268,29 @@ impl TestEmbedder {
 
     /// The text of the style sheet at `url`: from the page's own fetch of it, once that is
     /// done (a sheet doesn't apply before), or from the fixtures if the page didn't fetch it.
-    /// `link`: the page's URL and the link's crossorigin state and integrity, which decide
-    /// whether it may be used (as in bb-engine).
-    fn sheet_text(&self, url: &Url, link: Option<(&Url, Option<bool>, &str)>) -> Option<String> {
+    /// `link`: the link's crossorigin state and integrity, which decide whether the document at
+    /// `page` may use it (as in bb-engine).
+    /// And whether scripts may know it (without `link`: whether it is of the origin of `page`).
+    fn sheet_text(
+        &self,
+        url: &Url,
+        page: &Url,
+        link: Option<(Option<bool>, &str)>,
+    ) -> Option<(String, bool)> {
         let own = self.sheets.borrow().get(&url.href()).cloned();
         let r = match own {
             Some(r) => r?,
             None => serve(get_request(url.clone()), None).ok().filter(|r| (200..300).contains(&r.status))?,
         };
-        if let Some((page, cors, integrity)) = link {
+        let mut clean = !bb_webapi::integrity::cross_origin(page, &r.url);
+        if let Some((cors, integrity)) = link {
             let policies = self.policies.borrow();
             if policies.get(&page.href()).is_some_and(|p| p.blocks(url, "style", cors.is_some(), integrity)) {
                 return None;
             }
-            bb_webapi::integrity::sheet_allowed(page, &[url, &r.url], &r, cors, integrity).ok()?;
+            clean = bb_webapi::integrity::sheet_allowed(page, &[url, &r.url], &r, cors, integrity).ok()?;
         }
-        Some(bb_net::encoding::decode(&r.body, encoding_rs::UTF_8))
+        Some((bb_net::encoding::decode(&r.body, encoding_rs::UTF_8), clean))
     }
 
     /// Add the sheets `css` imports (CSS Cascade §4.1: they come before its own rules).
@@ -290,6 +298,7 @@ impl TestEmbedder {
         &self,
         css: &bb_css::Stylesheet,
         base: &Url,
+        page: &Url,
         scope: Option<bb_dom::NodeId>,
         depth: u32,
         out: &mut Vec<bb_style::Sheet>,
@@ -297,9 +306,11 @@ impl TestEmbedder {
         for rule in &css.rules {
             let bb_css::Rule::Import { url, media } = rule else { continue };
             let Ok(url) = Url::parse_with_base(url.trim(), Some(base)) else { continue };
-            let Some(text) = self.sheet_text(&url, None).filter(|_| depth < 5) else { continue };
-            let sheet = Rc::new(parse_sheet(&text, &url));
-            self.add_imports(&sheet, &url, scope, depth + 1, out);
+            let Some((text, clean)) = self.sheet_text(&url, page, None).filter(|_| depth < 5) else {
+                continue;
+            };
+            let sheet = Rc::new(parse_sheet(&text, &url, css.hidden || !clean));
+            self.add_imports(&sheet, &url, page, scope, depth + 1, out);
             out.push(bb_style::Sheet {
                 origin: bb_style::Origin::Author,
                 stylesheet: sheet,
@@ -324,6 +335,7 @@ impl TestEmbedder {
                 continue;
             }
             let mut own_base = base.clone();
+            let mut hidden = false;
             let css = if let Some(text) =
                 doc.sheet_override(n).filter(|_| e.name == "style" || e.name == "link")
             {
@@ -337,9 +349,13 @@ impl TestEmbedder {
                     Some(url) if doc.is_stylesheet_link(n) => {
                         let cors = e.attr("crossorigin").map(|v| v.eq_ignore_ascii_case("use-credentials"));
                         let integrity = e.attr("integrity").unwrap_or("");
-                        let text = self.sheet_text(&url, base.as_ref().map(|page| (page, cors, integrity)));
+                        let page = base.as_ref().unwrap_or(&url);
+                        let text = self.sheet_text(&url, page, Some((cors, integrity)));
                         own_base = Some(url);
-                        text
+                        text.map(|(text, clean)| {
+                            hidden = !clean;
+                            text
+                        })
                     }
                     _ => None,
                 }
@@ -350,11 +366,12 @@ impl TestEmbedder {
                 let media = e.attr("media").map(bb_css::MediaQueryList::parse_str).unwrap_or_default();
                 let scope = doc.containing_shadow_root(n);
                 let stylesheet = Rc::new(match &own_base {
-                    Some(url) if e.name == "link" => parse_sheet(&css, url),
+                    Some(url) if e.name == "link" => parse_sheet(&css, url, hidden),
                     _ => bb_css::Stylesheet::parse(&css),
                 });
-                if let Some(base) = own_base.filter(|_| media.evaluate(&self.media())) {
-                    self.add_imports(&stylesheet, &base, scope, 0, &mut out);
+                if let Some(own) = own_base.filter(|_| media.evaluate(&self.media())) {
+                    let page = base.as_ref().unwrap_or(&own);
+                    self.add_imports(&stylesheet, &own, page, scope, 0, &mut out);
                 }
                 out.push(bb_style::Sheet { origin: bb_style::Origin::Author, stylesheet, media, scope });
             }
@@ -506,9 +523,10 @@ impl TestEmbedder {
 }
 
 /// The style sheet `css` from `url`, which what it refers to is relative to.
-fn parse_sheet(css: &str, url: &Url) -> bb_css::Stylesheet {
+fn parse_sheet(css: &str, url: &Url, hidden: bool) -> bb_css::Stylesheet {
     let resolve = |u: &str| Url::parse_with_base(u.trim(), Some(url)).ok().map(|u| u.href());
-    bb_css::Stylesheet::parse_at(css, &|u| resolve(u).filter(|_| !u.starts_with('#')))
+    let sheet = bb_css::Stylesheet::parse_at(css, &|u| resolve(u).filter(|_| !u.starts_with('#')));
+    bb_css::Stylesheet { hidden, ..sheet }
 }
 
 /// The pseudo-elements bb-style computes, by getComputedStyle's name for them.
@@ -717,13 +735,22 @@ impl Embedder for TestEmbedder {
             styles.get(node).map(|st| bb_style::computed::css_values(st, used.as_ref())).unwrap_or_default()
         })
     }
-    fn box_info(&self, doc: &bb_dom::Document, node: bb_dom::NodeId) -> Option<bb_webapi::BoxInfo> {
-        let b = self.with_layout(doc, |tree| bb_layout::element_box(tree, doc, node))?;
+    fn box_info(
+        &self,
+        doc: &bb_dom::Document,
+        node: bb_dom::NodeId,
+        scroll: (f64, f64),
+    ) -> Option<bb_webapi::BoxInfo> {
+        let b = self.with_layout(doc, |tree| {
+            tree.stick((scroll.0 as f32, scroll.1 as f32));
+            bb_layout::element_box(tree, doc, node)
+        })?;
         Some(bb_webapi::BoxInfo {
             border: [b.border.x, b.border.y, b.border.w, b.border.h].map(f64::from),
             plain: [b.plain.x, b.plain.y, b.plain.w, b.plain.h].map(f64::from),
             to_padding: b.to_padding,
             fixed: b.fixed,
+            stuck: (b.stuck.0.into(), b.stuck.1.into()),
             contains_fixed: b.contains_fixed,
             range: b.range.map(|r| [r.min, r.max].map(|(x, y)| (x.into(), y.into()))),
             scrolled: (b.scrolled.0.into(), b.scrolled.1.into()),
@@ -750,6 +777,7 @@ impl Embedder for TestEmbedder {
     ) -> Option<bb_dom::NodeId> {
         self.with_layout(doc, |tree| {
             tree.scroll = (scroll.0 as f32, scroll.1 as f32);
+            tree.stick(tree.scroll);
             let hit = bb_layout::element_at(tree, doc, x as f32, y as f32);
             tree.scroll = (0.0, 0.0);
             hit

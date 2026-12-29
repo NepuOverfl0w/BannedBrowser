@@ -169,7 +169,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | Buttons with anything in them: icons, images, styled text, flex containers | ✅ |
 | Flexbox | 🚧 basic |
 | CSS grid | ✅ · subgrid 📋 |
-| Positioning (relative/absolute/fixed) | ✅ · sticky 🚧 |
+| Positioning (relative/absolute/fixed/sticky) | ✅ |
 | Images (PNG, JPEG, GIF, WebP, BMP, ICO), image maps | ✅ (GIF animation 📋) |
 | Fonts: system fonts, fallback (CJK, Thai, Arabic, emoji), web fonts (`@font-face`; TrueType, OpenType, WOFF, WOFF2, variable fonts) | ✅ |
 | Bidi text | 🚧 basic reordering |
@@ -365,7 +365,7 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 - [x] M2 HTML
 - [ ] M3 CSS & style (mostly done)
 - [ ] M4 Layout I (mostly done)
-- [ ] M5 Paint (mostly done; 76 reftests)
+- [ ] M5 Paint (mostly done; 77 reftests)
 - [ ] M6 GUI shell core (started)
 - [ ] M7 Layout II (vertical text, subgrid, …; web fonts, transforms and grid done)
 - [x] M8 Forms, cookies, profile storage, HTTP cache

@@ -301,8 +301,8 @@ pub struct LBox {
     pub padding: [f32; 4],
     pub lines: Vec<Line>,
     pub marker: Option<Marker>,
-    /// How far relative positioning and `transform` move the box, with what is in it, from where
-    /// it was laid out.
+    /// How far relative or sticky positioning moves the box, with what is in it, from where it was
+    /// laid out.
     pub rel_offset: (f32, f32),
     /// How far it is moved by a transform that only does that,
     pub shift: (f32, f32),
@@ -453,6 +453,7 @@ impl LBox {
             inset: (x - self.x, y - self.y),
             margin: self.margin,
             padding: self.padding,
+            insets: None,
             tracks: self.grid.as_ref().map(|g| g.tracks.clone()),
         }
     }
@@ -494,6 +495,8 @@ pub struct LayoutTree {
     pub has_transforms: bool,
     /// The scroll containers, in the tree's order (see `scroll.rs`).
     pub scrollers: Vec<BoxId>,
+    /// The boxes with `position: sticky` (see `sticky.rs`).
+    pub(crate) sticky: crate::sticky::StickyBoxes,
     /// The changes of elements' scroll positions that `sync_scroll` has seen.
     pub(crate) scrolls_seen: Option<u64>,
     /// The document's own fonts.
@@ -517,6 +520,7 @@ impl LayoutTree {
             has_absolute: false,
             has_transforms: false,
             scrollers: Vec::new(),
+            sticky: Default::default(),
             scrolls_seen: None,
             fonts: None,
             node_box: Default::default(),

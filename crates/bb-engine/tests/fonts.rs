@@ -197,6 +197,46 @@ fn fonts_of_others_must_be_shared_and_allowed() {
     }
 }
 
+/// Resource Timing §3.3: the fonts that style sheets of other origins ask for show, but scripts, which
+/// may not look into those sheets, don't get to know of them.
+#[test]
+fn scripts_are_not_told_what_sheets_of_others_load() {
+    let far = Server::new(|path| {
+        let shared = "Access-Control-Allow-Origin: *\r\n";
+        let face = |name: &str| format!("@font-face{{font-family:{name};src:url({name}.woff2)}}");
+        let sheet = |headers, text: String| Some(("text/css", headers, text.into_bytes(), 0));
+        match path {
+            "/a.css" => sheet("", format!("@import 'b.css';{}", face("A"))),
+            "/b.css" => sheet("", face("B")),
+            "/c.css" => sheet(shared, face("C")),
+            _ if path.ends_with(".woff2") => Some(("font/woff2", shared, BOXES.to_vec(), 0)),
+            _ => None,
+        }
+    });
+    let origin = far.origin.clone();
+    let server = Server::new(move |path| match path {
+        "/page" => html(&format!(
+            "<link rel=stylesheet href='{origin}/a.css'>
+             <link rel=stylesheet href='{origin}/c.css' crossorigin>
+             <link rel=stylesheet href='d.css'>
+             <style>p{{font:100px/1 monospace;position:absolute}}</style>
+             <p id=a style='font-family:A'>AA</p><p id=b style='font-family:B'>AA</p>
+             <p id=c style='font-family:C'>AA</p><p id=d style='font-family:D'>AA</p>
+             <script>onload = () => setTimeout(() => {{
+               const names = performance.getEntriesByType('resource').map(e => e.name.split('/').pop());
+               document.title = names.filter(n => n.endsWith('woff2')).sort();
+             }}, 1)</script>"
+        )),
+        "/d.css" => css("@font-face{font-family:D;src:url(D.woff2)}"),
+        "/D.woff2" => font(BOXES),
+        _ => None,
+    });
+    let mut page = server.load("/page", true);
+    run_until(&mut page, |p| p.title != "t");
+    assert_eq!(page.title, "C.woff2,D.woff2");
+    assert_eq!(["a", "b", "c", "d"].map(|id| width(&page, id)), [120.0; 4]);
+}
+
 #[test]
 fn a_late_font_takes_its_place_when_it_comes() {
     let server = Server::new(|path| {
@@ -208,8 +248,8 @@ fn a_late_font_takes_its_place_when_it_comes() {
              <p id=a>AAA</p><p id=b style='font-family:TooLate,monospace'>AAA</p>
              <p id=c style='font-family:monospace'>AAA</p>
              <script>var log = [document.fonts.status];
-             document.fonts.ready.then(() => { log.push('ready', a.offsetWidth); document.title = log; });
-             onload = () => { log.push('load', a.offsetWidth, [...document.fonts].map(f => f.status)); }</script>",
+             document.fonts.ready.then(() => log.push('ready', a.offsetWidth));
+             onload = () => { log.push('load', [...document.fonts].map(f => f.status)); document.title = log; }</script>",
         ),
         "/late.woff2" | "/too-late.woff2" => Some(("font/woff2", "", BOXES.to_vec(), 700)),
         _ => None,
@@ -218,11 +258,35 @@ fn a_late_font_takes_its_place_when_it_comes() {
     let mut page = server.load("/page", true);
     let plain = width(&page, "c");
     assert!(plain != 180.0 || width(&page, "a") == plain);
-    // The load event waits for fonts, and `ready` for the document (CSS Font Loading §3.4).
+    // The load event waits for fonts, and has a task of its own once they are there (HTML §13.2.7).
     assert_eq!(page.title, "t");
     run_until(&mut page, |p| p.title != "t");
-    assert_eq!(page.title, "loading,load,180,loaded,loaded,ready,180");
+    assert_eq!(page.title, "loading,ready,180,load,loaded,loaded");
     assert_eq!((width(&page, "a"), width(&page, "b")), (180.0, plain));
+}
+
+/// The load event of a page comes right after that of the last frame it waited for.
+#[test]
+fn a_page_loads_with_its_frames_fonts() {
+    let server = Server::new(|path| match path {
+        "/page" => {
+            html("<script>log = []; onload = () => log.push('page')</script><iframe src=/frame></iframe>")
+        }
+        "/frame" => html(
+            "<style>@font-face{font-family:Late;src:url(/late.woff2);font-display:swap}</style>
+             <p style='font-family:Late'>AAA</p><script>
+             document.fonts.ready.then(() => parent.log.push('ready'));
+             onload = () => {
+               parent.log.push('frame');
+               setTimeout(() => { parent.log.push('timer'); parent.document.title = parent.log; });
+             }</script>",
+        ),
+        "/late.woff2" => Some(("font/woff2", "", BOXES.to_vec(), 400)),
+        _ => None,
+    });
+    let mut page = server.load("/page", true);
+    run_until(&mut page, |p| p.title != "t");
+    assert_eq!(page.title, "ready,frame,page,timer");
 }
 
 #[test]

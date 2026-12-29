@@ -280,7 +280,7 @@ pub struct Loading {
     /// The script, link and style elements the document's parser made.
     pub parser_made: RefCell<HashSet<NodeId>>,
     /// `fire_load` was called and waits for the parser or for frames.
-    load_waiting: Cell<bool>,
+    pub(crate) load_waiting: Cell<bool>,
     /// A frame's window: its container's load event waits for the window's.
     pub container_waiting: Cell<bool>,
     /// The document is "completely loaded" (HTML §7.5.8): its load and pageshow events have

@@ -811,8 +811,8 @@ fn end_task(vm: &mut Vm, h: &Rc<Host>, r: Result<(), Value>) {
     }
 }
 
-/// One window's queued tasks, messages, finished requests and due timers (HTML §8.1.7.3).
-fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
+/// One window's queued tasks (HTML §8.1.7.3).
+fn run_queue(vm: &mut Vm, h: &Rc<Host>) -> bool {
     let mut ran = false;
     animation::new_task(h);
     // Tasks that queue tasks run on here. A navigation takes network time in a browser, so
@@ -910,6 +910,15 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
         };
         end_task(vm, h, r);
     }
+    ran
+}
+
+/// One window's queued tasks, messages, finished requests and due timers (HTML §8.1.7.3).
+fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
+    let mut ran = run_queue(vm, h);
+    if h.frames.borrow().destroyed {
+        return ran;
+    }
     // Messages and errors from this global's workers, and messages to its ports.
     if worker::poll(vm, h) {
         ran = true;
@@ -944,6 +953,24 @@ fn run_host_tasks(vm: &mut Vm, h: &Rc<Host>) -> bool {
     }
     if refresh::run(vm, h) {
         ran = true;
+    }
+    // When the load of the window's ancestors goes on after its own, their load events (and what they
+    // tell the window) come before the timers that its load event set.
+    let mut child = h.clone();
+    while let Some((parent, _)) = frames::parent_of(&child) {
+        if !parent.tasks.borrow().iter().any(|t| matches!(t, host::Task::Parser)) {
+            break;
+        }
+        let realm = parent.frames.borrow().realm;
+        ran |= vm.try_in_realm(realm, |vm| run_queue(vm, &parent)).unwrap_or(false);
+        child = parent;
+    }
+    if !Rc::ptr_eq(&child, h) {
+        run_queue(vm, h);
+    }
+    // A traversal that waits for its turn is older than the timers that were set since.
+    if h.frames.borrow().destroyed || matches!(h.tasks.borrow().front(), Some(host::Task::Traverse(..))) {
+        return ran;
     }
     // Timers in due order (HTML §8.6 step 12: by due time, then by when they were set).
     loop {

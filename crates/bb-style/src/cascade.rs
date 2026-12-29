@@ -118,6 +118,8 @@ struct Scratch {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FontFaceRule {
     pub declarations: Rc<Vec<Declaration>>,
+    /// It is in a sheet that scripts may not look into (`Stylesheet::hidden`).
+    pub hidden: bool,
 }
 
 /// A stylesheet set prepared for matching.
@@ -172,7 +174,7 @@ fn flatten_rules(rules: &[Rule], media: &MediaContext, starting: bool, out: &mut
             }
             Rule::Layer(rules) => flatten_rules(rules, media, starting, out),
             Rule::FontFace(decls) => {
-                out.faces.push(FontFaceRule { declarations: Rc::new(decls.clone()) });
+                out.faces.push(FontFaceRule { declarations: Rc::new(decls.clone()), hidden: false });
             }
             Rule::Import { .. } => {} // resolved by the engine before building the Stylist
         }
@@ -225,6 +227,7 @@ impl Stylist {
             let mut flat = Flat::default();
             flatten_rules(&sheet.stylesheet.rules, &media, false, &mut flat);
             if sheet.scope.is_none() {
+                flat.faces.iter_mut().for_each(|f| f.hidden = sheet.stylesheet.hidden);
                 st.font_faces.append(&mut flat.faces);
             }
             st.keyframes.extend(flat.keyframes.into_iter().map(|k| (sheet.scope, k)));
@@ -1143,6 +1146,17 @@ impl Stylist {
                 animate(&mut style, Stage::Rest);
             }
         }
+        // CSS Positioned Layout 4 §3.1: what is in the top layer has a box of its own. (Fullscreen
+        // §5.2 leaves the root element as it is.)
+        let top = NodeFlags::POPOVER_OPEN | NodeFlags::MODAL | NodeFlags::FULLSCREEN;
+        if pseudo.is_none() && !is_root && doc.node(node).flags.intersects(top) {
+            if style.display == Display::Contents {
+                style.display = Display::Block;
+            }
+            if !matches!(style.position, Position::Absolute | Position::Fixed) {
+                style.position = Position::Absolute;
+            }
+        }
         if style.display == Display::Contents && pseudo.is_none() && !can_unbox(doc, node) {
             style.display = Display::None;
         }
@@ -1177,11 +1191,10 @@ pub(crate) fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) 
 /// CSS 2 §9.7 relationships between display, position and float.
 fn fixup(style: &mut ComputedStyle, is_root: bool) {
     use crate::computed::Overflow;
-    // CSS Overflow 3 §3.1: a box that scrolls one way clips the other way too.
+    // CSS Overflow 3 §3.1: a box that scrolls one way scrolls the other way too, unless it clips.
     let scrolls = |o| matches!(o, Overflow::Hidden | Overflow::Scroll | Overflow::Auto);
     let with = |own, other| match own {
         Overflow::Visible if scrolls(other) => Overflow::Auto,
-        Overflow::Clip if scrolls(other) => Overflow::Hidden,
         _ => own,
     };
     (style.overflow_x, style.overflow_y) =

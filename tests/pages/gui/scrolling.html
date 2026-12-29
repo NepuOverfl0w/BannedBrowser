@@ -3,9 +3,10 @@
 <style>
   :target { background: yellow }
   #bar { position: fixed; right: 0; bottom: 0; width: 200px; padding: 10px; background: lightblue }
+  #tools { position: sticky; top: 0; background: lightyellow }
 </style>
 <div id="bar"><button id="fixed">Fixed</button></div>
-<p><a id="far" href="#there">There</a> <button id="lower">Lower</button>
+<p id="tools"><a id="far" href="#there">There</a> <button id="lower">Lower</button> <button id="stuck">Stuck</button>
 <a id="away" href="landing.html">Away</a></p>
 <div style="height: 3000px"></div>
 <h2 id="there">There</h2>
@@ -21,6 +22,8 @@
   let clicks = 0;
   document.getElementById("fixed").onclick = e =>
     document.title = `Fixed: ${++clicks} ${Math.round(scrollY)} ${e.clientY < innerHeight ? "seen" : "beyond"}`;
+  stuck.onclick = e =>
+    document.title = `Stuck: ${Math.round(scrollY)} ${tools.getBoundingClientRect().top} ${e.clientY < 40 ? "top" : "lower"}`;
   lower.onclick = () => scrollTo(0, 500);
   // It gets longer, and is scrolled to its new end at once.
   more.onclick = () => {

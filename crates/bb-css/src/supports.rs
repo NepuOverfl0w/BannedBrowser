@@ -9,12 +9,25 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
     let v: Vec<String> = value.iter().filter_map(|c| c.ident().map(|s| s.to_ascii_lowercase())).collect();
     match name {
         "display" => !v.iter().any(|x| matches!(x.as_str(), "subgrid" | "ruby")),
-        "position" => !v.iter().any(|x| x == "sticky"),
         "color" | "background" | "background-color" | "margin" | "padding" | "border" | "width"
         | "height" | "font" | "font-size" | "font-family" | "font-weight" | "text-align" | "float"
         | "clear" | "line-height" | "max-width" | "min-width" | "box-sizing" | "border-radius"
         | "opacity" | "overflow" | "white-space" | "text-decoration" | "visibility" | "vertical-align"
         | "list-style" | "color-scheme" => true,
+        "top" | "right" | "bottom" | "left" => insets(value, 1),
+        "inset" => insets(value, 4),
+        n if n.starts_with("inset-") => match crate::shorthands::longhands(n).len() {
+            0 => crate::shorthands::physical(n) != n && insets(value, 1),
+            of => insets(value, of),
+        },
+        "position" => match value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
+            [Cv::Token(Token::Ident(w))] => {
+                let known = ["static", "relative", "absolute", "fixed", "sticky", "-webkit-sticky"];
+                let wide = ["inherit", "initial", "unset", "revert"];
+                known.iter().chain(&wide).any(|k| w.eq_ignore_ascii_case(k))
+            }
+            _ => false,
+        },
         "z-index" => match value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
             [Cv::Token(Token::Number { int, .. })] => *int,
             [Cv::Token(Token::Ident(w))] => {
@@ -29,6 +42,17 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether `value` is one to `most` values of inset properties (CSS Positioned Layout 3 §3.1), or a
+/// keyword that all properties take.
+fn insets(value: &[Cv], most: usize) -> bool {
+    let all: Vec<&Cv> = value.iter().filter(|c| !c.is_ws()).collect();
+    let wide = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    let is = |c: &&Cv| c.is_ident("auto") || crate::transform::length_percentage(c, &|_| Some(0.0)).is_some();
+    crate::parser::contains_var(value)
+        || (1..=most).contains(&all.len()) && all.iter().all(is)
+        || matches!(all[..], [one] if wide.iter().any(|w| one.is_ident(w)))
 }
 
 /// CSS Conditional §8.1 `CSS.supports(property, value)`: whether the declaration is one
@@ -94,6 +118,52 @@ fn eval_one(cv: &Cv) -> bool {
             eval_items(&items)
         }
         Cv::Function(f, args) if f == "selector" => crate::selectors::parse_selector_list(args).is_some(),
+        // CSS Conditional 5 §2 `named-feature()`.
+        Cv::Function(f, args) if f == "named-feature" => {
+            let mut args = args.iter().filter(|c| !c.is_ws());
+            let known = args.next().is_some_and(|a| a.is_ident("single-axis-scroll-container"));
+            known && args.next().is_none()
+        }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sticky_positions_and_named_features() {
+        for (text, supported) in [
+            ("position: sticky", true),
+            ("position: -webkit-sticky", true),
+            ("position: fixed", true),
+            ("position: stuck", false),
+            ("position: sticky fixed", false),
+            ("position: 1px", false),
+            ("top: 10px", true),
+            ("left: calc(1em + 5%)", true),
+            ("bottom: auto", true),
+            ("right: inherit", true),
+            ("top: var(--x)", true),
+            ("top: 60", false),
+            ("top: 1px 2px", false),
+            ("top: min-content", false),
+            ("inset: 0", true),
+            ("inset: 1px auto 3% 4px", true),
+            ("inset: 1px 2px 3px 4px 5px", false),
+            ("inset: auto inherit", false),
+            ("inset-inline: 1px 2px", true),
+            ("inset-inline: 1px 2px 3px", false),
+            ("inset-block-start: 1px", true),
+            ("inset-block-start: 1px 2px", false),
+            ("inset-corner: 1px", false),
+            ("named-feature(single-axis-scroll-container)", true),
+            ("named-feature(single-axis-scroll-container x)", false),
+            ("named-feature(anything)", false),
+            ("named-feature()", false),
+        ] {
+            assert_eq!(supports_condition(text), supported, "{text}");
+        }
     }
 }

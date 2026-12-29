@@ -982,10 +982,14 @@ pub fn css_values(s: &ComputedStyle, used: Option<&UsedBoxes>) -> Vec<(String, S
         put(&format!("border-{side}-style"), keyword(&s.border_style[i]));
         put(&format!("border-{side}-color"), css_color(s.border_color[i]));
     }
-    put("top", lpa(&s.top));
-    put("right", lpa(&s.right));
-    put("bottom", lpa(&s.bottom));
-    put("left", lpa(&s.left));
+    // (TODO(CSSOM §9): those of other positioned boxes are used values, too.)
+    let insets = used.and_then(|u| u.insets).map(|i| i.map(|v| v.map_or("auto".into(), px)));
+    let [top, right, bottom, left] =
+        insets.unwrap_or_else(|| [&s.top, &s.right, &s.bottom, &s.left].map(lpa));
+    put("top", top);
+    put("right", right);
+    put("bottom", bottom);
+    put("left", left);
     put("box-sizing", keyword(&s.box_sizing));
     put("overflow-x", keyword(&s.overflow_x));
     put("overflow-y", keyword(&s.overflow_y));

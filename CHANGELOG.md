@@ -9,6 +9,8 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-position/`; `bb-layout`'s own tests, also with random trees, `bb-engine`'s
+  `scrolling` test, a reftest and `tests/gui/scrolling.sh` cover sticky positioning too.
 - WPT now covers `css/css-fonts/` and `css/css-font-loading/`, and the runner's pages load their fonts
   themselves; `bb-text`'s and `bb-css`'s own tests, `bb-engine`'s `fonts` test and a reftest cover web
   fonts too, also with damaged files.
@@ -225,6 +227,16 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Sticky positioning**: boxes with `position: sticky` stay in view while the page, a frame or an
+  element is scrolled, as far as what they are in goes: headings and toolbars, the heads of tables,
+  items of grids and flex containers, inline boxes, and sticky boxes in others. Clicks, find in page
+  and the geometry that scripts ask for go by where they are; `getComputedStyle()` gives their insets
+  in pixels, and `CSS.supports()` and `@supports` know `sticky`.
+- `CSS.supports()` and `@supports` know `top`, `right`, `bottom`, `left`, `inset` and its flow-relative
+  relatives, with their values.
+- `overflow: clip` stays as it is along one axis when the other one scrolls, so a box can scroll
+  sideways only and leave the rest to what is around it (`named-feature(single-axis-scroll-container)`
+  in `@supports`). Along an axis that is `visible` nothing is clipped.
 - **Web fonts**: text is in the fonts that pages bring with `@font-face`, with scripts on or off, in
   frames and form controls too. TrueType, OpenType, WOFF and WOFF2 files work, also variable ones,
   which take the weight and slant that the text has. Only the fonts that a page's text needs
@@ -1408,6 +1420,20 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- Fonts that a style sheet of another origin loads aren't in `performance.getEntries()`: scripts can't
+  read such a sheet.
+- A page's load event is a task of its own once its fonts are there, and comes before the timers that
+  the load event of a frame in it set.
+- A page that is in a frame of itself isn't loaded there again and again (it nested eight deep).
+- A block in an inline box, such as a `<div>` in a link, has no empty line above it any more if there
+  is only white space before it.
+- A float isn't placed above one that comes before it.
+- The height of an inline block can be a percentage.
+- `min-width` and `max-width` work for items of flex containers that are columns.
+- The space at the end of a line can't be scrolled to: it gave some boxes a horizontal scroll range
+  of a few pixels.
+- Popovers, modal dialogs and fullscreen elements are always out of flow, and `display: contents` makes
+  blocks of them.
 - Relative URLs in linked and imported style sheets are relative to the sheet, not to the page.
 - Invalid `@font-face` descriptors aren't in `CSSFontFaceRule`'s style, and URLs, `local()` names and
   strings with line breaks are serialized so that they can be parsed again.

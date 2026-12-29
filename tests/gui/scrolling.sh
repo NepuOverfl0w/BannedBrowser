@@ -16,6 +16,9 @@ wait_state '.scroll_y == 500 and .title == "Scrolling: 500 none"'
 click_target fixed
 wait_state '.scroll_y == 500 and .title == "Fixed: 1 500 seen"'
 shot scrolling-fixed
+# What is sticky is at the top of it now.
+click_target stuck
+wait_state '.scroll_y == 500 and .title == "Stuck: 500 0 top"'
 key_until Home '.scroll_y == 0 and .title == "Scrolling: 0 none"'
 click_target far
 wait_state '.scroll_y > 3000 and .title.endswith(" there") and .history_len == 3'

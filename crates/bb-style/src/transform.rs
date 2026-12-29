@@ -158,6 +158,8 @@ pub struct UsedBoxes {
     /// Its margins and paddings: top, right, bottom, left.
     pub margin: [f32; 4],
     pub padding: [f32; 4],
+    /// What the inset properties of a sticky box are: top, right, bottom, left (None for `auto`).
+    pub insets: Option<[Option<f32>; 4]>,
     /// The tracks of a grid container.
     pub tracks: Option<crate::grid::UsedTracks>,
 }
