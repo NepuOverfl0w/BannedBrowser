@@ -77,7 +77,10 @@ fn import_urls(body: &[u8], base: &bb_url::Url) -> Vec<bb_url::Url> {
         .rules
         .iter()
         .filter_map(|r| match r {
-            bb_css::Rule::Import { url, .. } => bb_url::Url::parse_with_base(url.trim(), Some(base)).ok(),
+            // (One whose `supports()` doesn't hold isn't fetched: §2.1.)
+            bb_css::Rule::Import { url, supported: true, .. } => {
+                bb_url::Url::parse_with_base(url.trim(), Some(base)).ok()
+            }
             _ => None,
         })
         .filter(|u| matches!(u.scheme(), "http" | "https"))

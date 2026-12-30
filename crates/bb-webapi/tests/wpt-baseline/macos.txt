@@ -1527,6 +1527,298 @@ css/css-animations/text-decoration-inset-auto.html	Web Animations: property <tex
 css/css-animations/text-decoration-inset-auto.html	Web Animations: property <text-decoration-inset> from [auto] to [auto] at (1) should be [auto]
 css/css-animations/text-decoration-inset-auto.html	Web Animations: property <text-decoration-inset> from [auto] to [auto] at (1.5) should be [auto]
 css/css-animations/text-decoration-inset-auto.html	`auto` computes to a length when interpolating with length values
+css/css-cascade/at-scope-parsing.html	@scope () is not valid
+css/css-cascade/at-scope-parsing.html	@scope () to () is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a <> .b, .c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) 1px (.c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) from (.c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) to (div::before) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) to unknown (.c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) to unknown(c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a) unknown (.c) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.a)to (.b) is valid
+css/css-cascade/at-scope-parsing.html	@scope (.a, .c <> .d) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (.c <> .d) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (> &) to (>>) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (div::after) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (div::before) is not valid
+css/css-cascade/at-scope-parsing.html	@scope (slotted(div)) is not valid
+css/css-cascade/at-scope-parsing.html	@scope ))) is not valid
+css/css-cascade/at-scope-parsing.html	@scope 1px is not valid
+css/css-cascade/at-scope-parsing.html	@scope creep is not valid
+css/css-cascade/at-scope-parsing.html	@scope div is not valid
+css/css-cascade/at-scope-parsing.html	@scope to () is not valid
+css/css-cascade/at-scope-parsing.html	@scope to is not valid
+css/css-cascade/at-scope-parsing.html	@scope unknown(.a) is not valid
+css/css-cascade/at-scope-parsing.html	@scope } is not valid
+css/css-cascade/at-scope-relative-syntax.html	> .foo in .nest,@scope created by insertRule valid
+css/css-cascade/at-scope-relative-syntax.html	> .foo in .nest,@scope created by string valid
+css/css-cascade/at-scope-relative-syntax.html	> .foo in .nest,@scope,@media screen created by insertRule valid
+css/css-cascade/at-scope-relative-syntax.html	> .foo in .nest,@scope,@media screen created by string valid
+css/css-cascade/declaration-context.html	@keyframes inside @scope vs. in the stylesheet accepts the same properties set
+css/css-cascade/declaration-context.html	@keyframes inside @scope vs. in the stylesheet parses the same declarations
+css/css-cascade/declaration-context.html	@page inside @scope accepts page declarations
+css/css-cascade/declaration-context.html	@page inside @scope vs. in the stylesheet accepts the same properties set
+css/css-cascade/declaration-context.html	@page inside @scope vs. in the stylesheet parses the same declarations
+css/css-cascade/declaration-context.html	@position-try cssText set in @media all / @scope (:root) / @supports (display: grid) / @layer inner
+css/css-cascade/declaration-context.html	@position-try cssText set in @scope (:root)
+css/css-cascade/declaration-context.html	@position-try cssText set in stylesheet
+css/css-cascade/declaration-context.html	@position-try declarations inserted into @media all / @scope (:root) / @supports (display: grid) / @layer inner
+css/css-cascade/declaration-context.html	@position-try declarations inserted into @scope (:root)
+css/css-cascade/declaration-context.html	@position-try declarations inserted into stylesheet
+css/css-cascade/declaration-context.html	@position-try declarations inserted with @media all / @scope (:root) / @supports (display: grid) / @layer inner
+css/css-cascade/declaration-context.html	@position-try declarations inserted with @scope (:root)
+css/css-cascade/declaration-context.html	@position-try declarations inserted with stylesheet
+css/css-cascade/declaration-context.html	@position-try declarations parsed in @media all / @scope (:root) / @supports (display: grid) / @layer inner
+css/css-cascade/declaration-context.html	@position-try declarations parsed in @scope (:root)
+css/css-cascade/declaration-context.html	@position-try declarations parsed in stylesheet
+css/css-cascade/declaration-context.html	@position-try inside @scope vs. in the stylesheet accepts the same properties set
+css/css-cascade/declaration-context.html	@position-try inside @scope vs. in the stylesheet parses the same declarations
+css/css-cascade/declaration-context.html	@position-try properties set in @media all / @scope (:root) / @supports (display: grid) / @layer inner
+css/css-cascade/declaration-context.html	@position-try properties set in @scope (:root)
+css/css-cascade/declaration-context.html	@position-try properties set in stylesheet
+css/css-cascade/declaration-context.html	@scope cannot relax keyframe declaration restrictions
+css/css-cascade/declaration-context.html	@scope cannot relax page declaration restrictions
+css/css-cascade/declaration-context.html	Declarations after a nested @page inside @scope are not restricted
+css/css-cascade/duplicate-stylesheets.html	A nested implicitly scoped rule keeps each sheet's own scope root
+css/css-cascade/duplicate-stylesheets.html	Identical implicitly scoped sheets keep their own scope roots
+css/css-cascade/idlharness.html	CSSScopeRule interface: attribute end
+css/css-cascade/idlharness.html	CSSScopeRule interface: attribute start
+css/css-cascade/idlharness.html	CSSScopeRule interface: scope must inherit property "end" with the proper type
+css/css-cascade/idlharness.html	CSSScopeRule interface: scope must inherit property "start" with the proper type
+css/css-cascade/import-conditions.html	supports(font-tech(color-COLRv1)) is a valid import condition
+css/css-cascade/import-mime-type-quirks.html	Cross-origin @import with wrong MIME type
+css/css-cascade/import-mime-type-quirks.html	Cross-origin @import with wrong MIME type, with CORS
+css/css-cascade/import-mime-type-quirks.html	Cross-origin redirect to same-origin @import with wrong MIME type
+css/css-cascade/import-mime-type-quirks.html	Same-origin redirect to cross-origin @import with wrong MIME type
+css/css-cascade/layer-counter-style-override.html	@counter-style override between layers
+css/css-cascade/layer-counter-style-override.html	@counter-style override update with appended sheet 1
+css/css-cascade/layer-counter-style-override.html	@counter-style override update with appended sheet 2
+css/css-cascade/layer-counter-style-override.html	@counter-style unlayered overrides layered
+css/css-cascade/layer-cssom-order-reverse-at-property.html	Delete layer invalidates @property
+css/css-cascade/layer-cssom-order-reverse-at-property.html	Insert layer invalidates @property
+css/css-cascade/layer-media-query.html	A1 Basic
+css/css-cascade/layer-media-query.html	A2 Basic
+css/css-cascade/layer-media-query.html	B1 Basic import
+css/css-cascade/layer-media-query.html	B2 Basic import
+css/css-cascade/layer-media-query.html	C1 Reordering
+css/css-cascade/layer-media-query.html	C2 Reordering
+css/css-cascade/layer-media-query.html	C3 Reordering
+css/css-cascade/layer-media-query.html	C4 Reordering
+css/css-cascade/layer-order-invalidation-shadow-dom.html	::part() styles update after a layer order change
+css/css-cascade/layer-property-override.html	@property override between layers
+css/css-cascade/layer-property-override.html	@property override update with appended sheet 1
+css/css-cascade/layer-property-override.html	@property override update with appended sheet 2
+css/css-cascade/layer-property-override.html	@property unlayered overrides layered
+css/css-cascade/revert-rule-cycle.tentative.html	Cycle between revert-rule !important and revert-layer resolves to unset instead of lower layers
+css/css-cascade/revert-rule-cycle.tentative.html	Multi-layer chain cycle with revert-rule !important resolves to unset instead of lower layers
+css/css-cascade/revert-rule-shadow.html	revert-rule in ::part() rule falls back to earlier ::part() rule
+css/css-cascade/revert-rule-shadow.html	revert-rule in higher-specificity ::part() rule falls back to lower-specificity ::part() rule
+css/css-cascade/revert-rule-shadow.html	revert-rule in shadow-internal rule has no effect when ::part() rule wins
+css/css-cascade/revert-rule-shadow.html	revert-rule in third ::part() rule falls back to second ::part() rule
+css/css-cascade/revert-rule-shadow.html	revert-rule on host and ::part() rule on part are independent
+css/css-cascade/scope-container.html	Style rules within @container are scoped
+css/css-cascade/scope-cssom.html	CSSScopeRule.end, implicit scope
+css/css-cascade/scope-cssom.html	CSSScopeRule.end, limit only
+css/css-cascade/scope-cssom.html	CSSScopeRule.end, root and limit
+css/css-cascade/scope-cssom.html	CSSScopeRule.end, root only
+css/css-cascade/scope-cssom.html	CSSScopeRule.start, implicit scope
+css/css-cascade/scope-cssom.html	CSSScopeRule.start, limit only
+css/css-cascade/scope-cssom.html	CSSScopeRule.start, root and limit
+css/css-cascade/scope-cssom.html	CSSScopeRule.start, root only
+css/css-cascade/scope-declarations.html	Scoped declarations apply to implicit scoping root
+css/css-cascade/scope-declarations.html	Scoped declarations apply to the scoping root
+css/css-cascade/scope-declarations.html	Scoped declarations apply with zero specificity
+css/css-cascade/scope-deep.html	Deep @scope nesting
+css/css-cascade/scope-evaluation.html	:scope selecting itself
+css/css-cascade/scope-evaluation.html	Any scope limit makes the element out of scope
+css/css-cascade/scope-evaluation.html	Inner @scope with :scope in from-selector
+css/css-cascade/scope-evaluation.html	Multiple scopes from same @scope-rule, only one limited
+css/css-cascade/scope-evaluation.html	Multiple scopes, :scope pseudo in to-selector
+css/css-cascade/scope-evaluation.html	Nested scopes
+css/css-cascade/scope-evaluation.html	Nested scopes, inner scoping root may be the outer scoping root
+css/css-cascade/scope-evaluation.html	Nested scopes, with to-selector
+css/css-cascade/scope-evaluation.html	Relative selector inside @scope
+css/css-cascade/scope-evaluation.html	Scope root with :has()
+css/css-cascade/scope-evaluation.html	Selecting self with :scope
+css/css-cascade/scope-evaluation.html	Simulated inclusive scoping limit
+css/css-cascade/scope-evaluation.html	Single scope
+css/css-cascade/scope-evaluation.html	Single scope with limit
+css/css-cascade/scope-evaluation.html	Single scope, :scope pseudo in main selector
+css/css-cascade/scope-evaluation.html	Single scope, :scope pseudo in to-selector
+css/css-cascade/scope-evaluation.html	The scoping limit is not in scope
+css/css-cascade/scope-focus.html	:focus in intermediate limit, :scope in subject
+css/css-cascade/scope-focus.html	:focus in limit, :scope in subject
+css/css-cascade/scope-focus.html	:focus via :scope in non-subject
+css/css-cascade/scope-focus.html	:focus via :scope in subject
+css/css-cascade/scope-hover.html	:hover in intermediate limit, :scope in subject
+css/css-cascade/scope-hover.html	:hover in limit, :scope in subject
+css/css-cascade/scope-hover.html	:hover via :scope in non-subject
+css/css-cascade/scope-hover.html	:hover via :scope in subject
+css/css-cascade/scope-implicit-constructed-document.html	& with a descendant combinator in implicit @scope in a constructed stylesheet adopted by a document
+css/css-cascade/scope-implicit-constructed-document.html	Child combinator in implicit @scope in a constructed stylesheet adopted by a document matches only the root element
+css/css-cascade/scope-implicit-constructed-document.html	Explicit :scope with a descendant combinator in implicit @scope in a constructed stylesheet adopted by a document
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by a document does not match in shadow trees
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by a document loses to a closer scoping root by proximity
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by a document matches descendants
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by a document matches the root element
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by a document wins over unscoped rules by proximity
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet adopted by both a document and a shadow root
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope in a constructed stylesheet stops matching once the document no longer adopts it
+css/css-cascade/scope-implicit-constructed-document.html	Implicit @scope with a scope end in a constructed stylesheet adopted by a document
+css/css-cascade/scope-implicit-constructed-document.html	Nested @scope inside implicit @scope in a constructed stylesheet adopted by a document
+css/css-cascade/scope-implicit-external.html	@scope with external stylesheet through @import
+css/css-cascade/scope-implicit-external.html	@scope with external stylesheet through link element
+css/css-cascade/scope-implicit-remove-sheet.html	Implicit @scope rule initially matches
+css/css-cascade/scope-implicit-sibling-mutations.html	Sibling implicit scopes update independently when sheets move or disappear
+css/css-cascade/scope-implicit.html	:scope can style implicit root
+css/css-cascade/scope-implicit.html	@scope without prelude implicitly scopes to parent of owner node
+css/css-cascade/scope-implicit.html	@scope works with two identical stylesheets
+css/css-cascade/scope-implicit.html	Implicit @scope sandwiched between non-implicit scopes
+css/css-cascade/scope-implicit.html	Implicit @scope sandwiched right under an explicit scope
+css/css-cascade/scope-implicit.html	Implicit @scope with inner nesting selector
+css/css-cascade/scope-implicit.html	Implicit @scope with inner relative selector
+css/css-cascade/scope-implicit.html	Implicit @scope with limit
+css/css-cascade/scope-implicit.html	Proximity calculation of multiple implicit @scope
+css/css-cascade/scope-import-implicit.html	Scope-imported rule applies within implicit scope
+css/css-cascade/scope-import-inner-scope.html	@scope within scope-imported stylesheet matches
+css/css-cascade/scope-import-multiple.html	A stylesheet may be imported multiple times, and scoped differently
+css/css-cascade/scope-import-parent-pseudo.html	The & selector behaves like :scope
+css/css-cascade/scope-import-parent-pseudo.html	The & selector matches the scoping root
+css/css-cascade/scope-import-scope-end.html	Scope-imported rule applies within scope, above limit
+css/css-cascade/scope-import-scope-pseudo.html	The :scope pseudo-class works in imported stylesheets
+css/css-cascade/scope-import-scope-start.html	Scope-imported rule applies within scope
+css/css-cascade/scope-insert-rule.html	Existing implicit @scope rule keeps working after the stylesheet is mutated
+css/css-cascade/scope-insert-rule.html	Inserted implicit @scope rule can use :scope and be removed
+css/css-cascade/scope-insert-rule.html	Inserting a @scope rule with a prelude
+css/css-cascade/scope-insert-rule.html	Inserting an implicit @scope rule applies to the parent of the owner node
+css/css-cascade/scope-insert-rule.html	Inserting an implicit @scope rule into a grouping rule
+css/css-cascade/scope-invalidation.html	:empty in scope root, invalidated by child insertion/removal
+css/css-cascade/scope-invalidation.html	:not(scope) in ancestor
+css/css-cascade/scope-invalidation.html	:not(scope) in limit ancestor
+css/css-cascade/scope-invalidation.html	:not(scope) in limit subject
+css/css-cascade/scope-invalidation.html	:not(scope) in subject
+css/css-cascade/scope-invalidation.html	:nth-child() in scope limit
+css/css-cascade/scope-invalidation.html	:nth-child() in scope root
+css/css-cascade/scope-invalidation.html	:nth-child() in scope root, invalidated by sibling insertion/removal
+css/css-cascade/scope-invalidation.html	Ancestor element affecting nested scope root (Through latter selector in list)
+css/css-cascade/scope-invalidation.html	Element becoming root via + combinator
+css/css-cascade/scope-invalidation.html	Element becoming root via ~ combinator
+css/css-cascade/scope-invalidation.html	Element becoming root, with :scope in subject
+css/css-cascade/scope-invalidation.html	Element becoming root, with :scope selected by ~ combinator
+css/css-cascade/scope-invalidation.html	Element becoming scope root
+css/css-cascade/scope-invalidation.html	Element becoming scope root (selector list)
+css/css-cascade/scope-invalidation.html	Element becoming scope root, with inner :scope rule
+css/css-cascade/scope-invalidation.html	Modifying selectorText invalidates affected elements
+css/css-cascade/scope-invalidation.html	Modifying selectorText invalidates affected elements (>)
+css/css-cascade/scope-invalidation.html	Parent element affecting scope limit
+css/css-cascade/scope-invalidation.html	Parent element becoming scope limit
+css/css-cascade/scope-invalidation.html	Parent element becoming scope limit (selector list)
+css/css-cascade/scope-invalidation.html	Parent element of subject affecting scope limit
+css/css-cascade/scope-invalidation.html	Sandwiched deep implicit scope root, :scope in subject
+css/css-cascade/scope-invalidation.html	Scope limit with :has()
+css/css-cascade/scope-invalidation.html	Scope root with :has()
+css/css-cascade/scope-invalidation.html	Scope root with :has(), :scope both subject and non-subject
+css/css-cascade/scope-invalidation.html	Scope root with :has(), :scope subject
+css/css-cascade/scope-invalidation.html	Sibling element affecting scope limit
+css/css-cascade/scope-invalidation.html	Subject element becoming scope limit
+css/css-cascade/scope-invalidation.html	Toggling inner/outer scope roots
+css/css-cascade/scope-layer.html	Style rules within @layer are scoped
+css/css-cascade/scope-media.html	Style rules within @media are scoped
+css/css-cascade/scope-name-defining-rules.html	@keyframes is unaffected by @scope
+css/css-cascade/scope-name-defining-rules.html	@keyframes is unaffected by non-matching @scope
+css/css-cascade/scope-name-defining-rules.html	@property is unaffected by @scope
+css/css-cascade/scope-name-defining-rules.html	@property is unaffected by non-matching @scope
+css/css-cascade/scope-nesting.html	:scope within nested and scoped rule
+css/css-cascade/scope-nesting.html	:scope within nested and scoped rule (implied &)
+css/css-cascade/scope-nesting.html	:scope within nested and scoped rule (relative)
+css/css-cascade/scope-nesting.html	@scope nested within style rule
+css/css-cascade/scope-nesting.html	Implicit (prelude-less) @scope as a nested group rule
+css/css-cascade/scope-nesting.html	Implicit :scope in <scope-end>
+css/css-cascade/scope-nesting.html	Implicit rule within nested @scope 
+css/css-cascade/scope-nesting.html	Implicit rule within nested @scope (proximity)
+css/css-cascade/scope-nesting.html	Insert a CSSNestedDeclarations rule directly in top-level @scope
+css/css-cascade/scope-nesting.html	Insert a nested style rule within @scope, &
+css/css-cascade/scope-nesting.html	Insert a nested style rule within @scope, :scope
+css/css-cascade/scope-nesting.html	Modifying selectorText invalidates inner scoped rules
+css/css-cascade/scope-nesting.html	Modifying selectorText invalidates inner scoped rules (nested declarations)
+css/css-cascade/scope-nesting.html	Mutating selectorText on outer style rule causes correct inner specificity
+css/css-cascade/scope-nesting.html	Nested :scope inside an :is
+css/css-cascade/scope-nesting.html	Nested nesting-selectors within scope's <stylesheet> select inclusive descendants of the scope root
+css/css-cascade/scope-nesting.html	Nesting-selector in <scope-end>
+css/css-cascade/scope-nesting.html	Nesting-selector within :scope rule
+css/css-cascade/scope-nesting.html	Nesting-selector within :scope rule (double nested)
+css/css-cascade/scope-nesting.html	Parent pseudo class within body of nested @scope
+css/css-cascade/scope-nesting.html	Parent pseudo class within scope-start
+css/css-cascade/scope-nesting.html	Relative selectors in <scope-end>
+css/css-cascade/scope-nesting.html	Scoped nested group rule
+css/css-cascade/scope-nesting.html	Scoped nested within another scope
+css/css-cascade/scope-overlapping-has.html	:has() with inner :scope works when scopes overlap
+css/css-cascade/scope-proximity.html	Alternating light/dark
+css/css-cascade/scope-proximity.html	Identical root with further proximity is not ignored
+css/css-cascade/scope-proximity.html	Most proximate match wins under multiple scoping roots
+css/css-cascade/scope-proximity.html	Proximity wins over order of appearance
+css/css-cascade/scope-proximity.html	Specificity wins over proximity
+css/css-cascade/scope-shadow.html	:scope matches host via the scoping root
+css/css-cascade/scope-shadow.html	:scope within :is() matches host via the scoping root
+css/css-cascade/scope-shadow.html	@scope can match :host
+css/css-cascade/scope-shadow.html	@scope can match :host(...)
+css/css-cascade/scope-shadow.html	Implicit @scope as direct child of shadow root
+css/css-cascade/scope-shadow.html	Implicit @scope in construted stylesheet
+css/css-cascade/scope-shadow.html	Matching :host via &, :scope (non-subject)
+css/css-cascade/scope-shadow.html	Matching :host via &, :scope (non-subject, >)
+css/css-cascade/scope-shadow.html	Matching :host via &, :scope (subject)
+css/css-cascade/scope-specificity.html	@scope (#main) to (.b) { .a {  } } and .a
+css/css-cascade/scope-specificity.html	@scope (#main) { & .b {  } } and :where(#main) .b
+css/css-cascade/scope-specificity.html	@scope (#main) { .b {  } } and .b
+css/css-cascade/scope-specificity.html	@scope (#main) { :scope .b {  } } and .a .b
+css/css-cascade/scope-specificity.html	@scope (#main) { :scope .b {  } } and :scope .b
+css/css-cascade/scope-specificity.html	@scope (#main) { > .a {  } } and :where(#main) > .a
+css/css-cascade/scope-specificity.html	@scope (#main) { @scope (.a) { .b {  } } } and .b
+css/css-cascade/scope-specificity.html	@scope (#main) { div .b {  } } and div .b
+css/css-cascade/scope-specificity.html	@scope (#main) { div.b {  } } and div.b
+css/css-cascade/scope-specificity.html	@scope (#main, .foo, .bar) { #a {  } } and #a
+css/css-cascade/scope-specificity.html	@scope { & .b {  } } and :where(:scope) .b
+css/css-cascade/scope-starting-style.html	Style rules within @starting-style are scoped
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling enters scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling enters scope with :has
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling enters scope with ID selector
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling exits implicit scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling has implicit scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, first sibling matches scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling enters scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling enters scope with :has
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling enters scope with ID selector
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling exits implicit scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling exits scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, second sibling has implicit scope
+css/css-cascade/scope-style-sharing-001.html	@scope with sibling style sharing, with child relative implicit scope selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling does not have implicit scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling enters scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling enters scope ID selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling enters scope attribute selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling enters scope trivial attribute selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling enters scope with :has
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling exits scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, first sibling parent does not have implicit scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling does not have implicit scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling enters scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling enters scope ID selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling enters scope attribute selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling enters scope trivial attribute selector
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling enters scope with :has
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling exits scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, second sibling parent does not have implicit scope
+css/css-cascade/scope-style-sharing-002.html	@scope with cousin style sharing, with child relative implicit scope selector
+css/css-cascade/scope-supports.html	Style rules within @supports are scoped
+css/css-cascade/scope-visited-cssom.html	:link as scoped selector
+css/css-cascade/scope-visited-cssom.html	:link as scoping root
+css/css-cascade/scope-visited-cssom.html	:link as scoping root, :scope
+css/css-cascade/scope-visited-cssom.html	:not(:link) as scoping limit
+css/css-cascade/scope-visited-cssom.html	:not(:visited) as scoped selector
+css/css-cascade/scope-visited-cssom.html	:not(:visited) as scoping root
+css/css-cascade/scope-visited-cssom.html	:not(:visited) as scoping root, :scope
+css/css-cascade/scope-visited-cssom.html	:visited as scoping limit
 css/css-flexbox/align-content-rounding.html	The last item should match the end edge.
 css/css-flexbox/align-content-stretch-rounding.html	The last item should match the end edge.
 css/css-flexbox/align-items-baseline-column-horz.html	#target > div 1
@@ -11803,10 +12095,6 @@ css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 5: colu
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 6: rows, parent align-content space-between
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 7: columns, nested subgrid inside a subgrid
 css/css-grid/subgrid/subgridded-axis-content-distribution-001.html	.grid 8: columns, subgrid's own justify-content is ignored
-css/css-nesting/nesting-layer.html	@layer can be nested
-css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert from a CSSNestedDeclarationsRule
-css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to a CSSNestedDeclarationsRule
-css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to a nested rule
 css/css-nesting/nesting-revert-rule.html	The revert-rule keyword can revert to scoped declarations
 css/css-nesting/set-selector-text.html	Outer selectorText text mutation with inner @container rule
 css/css-nesting/set-selector-text.html	Outer selectorText text mutation with inner @scope rule
@@ -15282,9 +15570,6 @@ css/css-transitions/properties-value-inherit-003.html	top length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	vertical-align length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	width length-em(em) / events
 css/css-transitions/properties-value-inherit-003.html	word-spacing length-em(em) / events
-css/css-transitions/starting-style-name-defining-rules.html	@keyframes and @layer in @starting-style apply
-css/css-transitions/starting-style-revert-layer-cascade.html	Chained revert-layer inside @starting-style rolls back through layers to an @starting-style declaration
-css/css-transitions/starting-style-revert-layer-cascade.html	revert-layer inside @starting-style rolls back to a lower layer's @starting-style declaration
 css/css-transitions/starting-style-size-container.html	Triggered transition from first style update based on up-to-date container query
 css/css-transitions/starting-style-size-container.html	Triggered transition from the display change inside the up-to-date container query
 css/css-transitions/transition-behavior.html	transition-behavior:allow-discrete should animate for values fallback to discrete animations.
@@ -16011,11 +16296,6 @@ css/cssom/css-style-attr-decl-block.html	Removing non-existing property or setti
 css/cssom/cssom-fontfacerule-constructors.html	The style attribute must return a CSSFontFaceDescriptors block
 css/cssom/cssom-fontfacerule.html	CSSStyleDeclaration values are represented within CSSFontFaceRule
 css/cssom/cssom-getPropertyValue-common-checks.html	Properties serialize their computed initial value when representable
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides prior property via insertRule
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides shorthand 'margin'
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides shorthand 'margin' via insertRule
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns css-wide keyword when 'all' overrides shorthand 'margin' via setProperty
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string when property overridden after 'all'
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string when property overridden after 'all' via insertRule
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string when property overridden after 'all' via setProperty
@@ -16025,16 +16305,9 @@ css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string with shorthand 'margin'
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string with shorthand 'margin' via insertRule
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns empty string with shorthand 'margin' via setProperty
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns later 'all' value when it overrides earlier 'all' and properties
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('all') returns later 'all' value when it overrides earlier 'all' and properties via insertRule
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('margin') returns all's value when 'all' after 'margin-top'
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('margin') returns all's value when 'all' is redeclared after margin longhands
-css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('margin') returns all's value when all of 'margin's longhands are overridden by 'all'
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('margin') returns empty string when some of 'margin's longhands are overridden by 'all'
 css/cssom/cssstyledeclaration-all-shorthand.html	getPropertyValue('margin') returns serialized string when longhands are after 'all'
 css/cssom/cssstyledeclaration-all-shorthand.html	removeProperty('all') removes all declarations affected by 'all'
-css/cssom/cssstyledeclaration-all-shorthand.html	setProperty('all') overrides existing properties and earlier 'all'
-css/cssom/cssstyledeclaration-all-shorthand.html	setProperty('all') sets all property values
 css/cssom/cssstyledeclaration-cssfontrule.tentative.html	a CSSStyleDeclaration for a CSSFontRule contains a unicode-range attribute
 css/cssom/cssstyledeclaration-csstext-all-shorthand.html	'all' shorthand with 'width' and 'height'
 css/cssom/cssstyledeclaration-csstext-all-shorthand.html	'all' shorthand with 'width', 'height' and custom properties
@@ -25465,8 +25738,6 @@ web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.ht
 web-animations/interfaces/Animation/scroll-timeline-overallProgress.tentative.html	overallProgress of a view-timeline is bounded between 0 and 1.
 web-animations/interfaces/Animation/style-change-events.html	All property keys are recognized
 web-animations/interfaces/Animation/style-change-events.html	Animation.commitStyles produces expected style change events
-web-animations/interfaces/KeyframeEffect/copy-constructor-revert-layer.html	revert-layer in a keyframe follows the author value as it changes
-web-animations/interfaces/KeyframeEffect/copy-constructor-revert-layer.html	revert-layer in a keyframe stays dynamic through the KeyframeEffect copy constructor
 web-animations/interfaces/KeyframeEffect/getKeyframes.html	getKeyframes() should serialize its css values with a on keyframe sequence which requires value serilaization of its values
 web-animations/interfaces/TimelineTrigger/constructor.html	Active range supplied; entry copied from active
 web-animations/interfaces/TimelineTrigger/constructor.html	All values supplied (scroll timeline).

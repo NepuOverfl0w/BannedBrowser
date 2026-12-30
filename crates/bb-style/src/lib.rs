@@ -7,12 +7,16 @@ pub mod computed;
 pub mod font_face;
 pub mod grid;
 pub mod hints;
+mod layers;
 pub mod motion;
 pub mod properties;
+mod rollback;
 pub mod transform;
 
 pub use animate::{computed_transform, interpolates, transition_values, with_declaration, with_effects};
-pub use cascade::{DomElement, FontFaceRule, Origin, PseudoKind, Sheet, StyleEnv, StyleMap, Stylist};
+pub use cascade::{
+    DomElement, FontFaceRule, Imported, Origin, PseudoKind, Sheet, StyleEnv, StyleMap, Stylist,
+};
 pub use computed::*;
 
 use std::rc::Rc;
@@ -34,6 +38,7 @@ pub fn ua_sheets(quirks: bool) -> Vec<Sheet> {
         stylesheet: UA_SHEET.with(|s| s.clone()),
         media: bb_css::MediaQueryList::default(),
         scope: None,
+        imports: Vec::new(),
     }];
     if quirks {
         v.push(Sheet {
@@ -41,6 +46,7 @@ pub fn ua_sheets(quirks: bool) -> Vec<Sheet> {
             stylesheet: QUIRKS_SHEET.with(|s| s.clone()),
             media: bb_css::MediaQueryList::default(),
             scope: None,
+            imports: Vec::new(),
         });
     }
     v
@@ -56,6 +62,7 @@ pub fn ua_scripting_sheet() -> Sheet {
         stylesheet: SHEET.with(|s| s.clone()),
         media: bb_css::MediaQueryList::default(),
         scope: None,
+        imports: Vec::new(),
     }
 }
 
@@ -95,6 +102,7 @@ pub fn style_document(doc: &bb_dom::Document, author_css: &[&str], env: &StyleEn
             stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
             media: bb_css::MediaQueryList::default(),
             scope: None,
+            imports: Vec::new(),
         });
     }
     let media = bb_css::MediaContext {
@@ -174,6 +182,7 @@ mod tests {
                 stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
                 media: bb_css::MediaQueryList::default(),
                 scope: None,
+                imports: Vec::new(),
             };
             let stylist = Stylist::new(&[sheet], Default::default());
             let node = |id: &&str| doc.get_element_by_id(id).unwrap();

@@ -73,7 +73,7 @@ pub struct Store {
     loaded_links: HashMap<NodeRef, (String, String, bool)>,
     lists: Vec<List>,
     list_ids: HashMap<List, u64>,
-    /// Wrappers: (0, sheet), (1, rule).
+    /// Wrappers: (0, sheet), (1, rule); also (3, rule): its `nameList`.
     wrappers: HashMap<(u8, u64), ObjRef>,
     /// Constructed sheets' constructor documents (CSSOM §6.1.2).
     constructor_doc: HashMap<u64, u32>,
@@ -906,9 +906,10 @@ fn insert_rule(vm: &mut Vm, h: &Host, parent: Result<u64, u64>, text: &str, inde
             before.iter().all(|&r| is_import(&st, r) || is_namespace(&st, r) || is_layer_statement(&st, r))
                 && !after.iter().any(|&r| is_import(&st, r))
         } else {
+            // (An @layer statement can be before them, with only others like it before that.)
             !after.iter().any(|&r| is_import(&st, r) || is_namespace(&st, r))
                 || (matches!(rule, CssomRule::Other { ref name, .. } if name == "layer")
-                    && after.iter().all(|&r| is_import(&st, r) || is_layer_statement(&st, r)))
+                    && before.iter().all(|&r| is_layer_statement(&st, r)))
         };
         if !ok {
             drop(st);
@@ -2086,6 +2087,35 @@ pub fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef) {
             attr(vm, proto, "style", rule_style, Some(rule_style_set))
         }
         C::CSSNamespaceRule => setup_namespace_rule(vm, proto),
+        // CSS Cascade 5 §8.
+        C::CSSLayerBlockRule => attr(
+            vm,
+            proto,
+            "name",
+            |vm, c| {
+                let (h, id) = this_rule(vm, &c, C::CSSLayerBlockRule)?;
+                Ok(js(&rule_data(&h, id, |r| r.data.layers().pop().unwrap_or_default())))
+            },
+            None,
+        ),
+        C::CSSLayerStatementRule => attr(
+            vm,
+            proto,
+            "nameList",
+            |vm, c| {
+                let (h, id) = this_rule(vm, &c, C::CSSLayerStatementRule)?;
+                // (The same FrozenArray each time.)
+                if let Some(&list) = h.cssom.borrow().wrappers.get(&(3, id)) {
+                    return Ok(Value::Object(list));
+                }
+                let names = rule_data(&h, id, |r| r.data.layers());
+                let list = vm.new_array(names.iter().map(|n| js(n)).collect());
+                vm.set_integrity(list, true)?;
+                h.cssom.borrow_mut().wrappers.insert((3, id), list);
+                Ok(Value::Object(list))
+            },
+            None,
+        ),
         C::CSSKeyframesRule => setup_keyframes_rule(vm, proto),
         C::CSSPageRule => setup_page_rule(vm, proto),
         C::CSSKeyframeRule => setup_keyframe_rule(vm, proto),

@@ -786,7 +786,8 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         | "background-attachment"
         | "background-size" => copy_layers(name, &mut dst.background, &src.background),
         "box-shadow" => cp!(box_shadow),
-        "text-decoration" | "text-decoration-line" => cp!(text_decoration_line, text_decoration_color),
+        "text-decoration" => cp!(text_decoration_line, text_decoration_color),
+        "text-decoration-line" => cp!(text_decoration_line),
         "text-decoration-color" => cp!(text_decoration_color),
         "vertical-align" => cp!(vertical_align),
         "table-layout" => cp!(table_layout),
@@ -814,6 +815,8 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
         "row-gap" => cp!(row_gap),
         "column-gap" => cp!(column_gap),
         "order" => cp!(order),
+        "counter-reset" => cp!(counter_reset),
+        "counter-increment" => cp!(counter_increment),
         "aspect-ratio" => cp!(aspect_ratio),
         "object-fit" => cp!(object_fit),
         "color-scheme" => cp!(color_scheme_dark, color_scheme_allows_dark),
@@ -830,21 +833,21 @@ pub(crate) fn copy_property(name: &str, dst: &mut ComputedStyle, src: &ComputedS
             if let Some(i) = crate::animate::corner(name) {
                 dst.border_radius[i] = src.border_radius[i].clone();
             }
-            for (i, s) in SIDES.iter().enumerate() {
-                if name == format!("margin-{s}") {
-                    dst.margin[i] = src.margin[i].clone();
-                } else if name == format!("padding-{s}") {
-                    dst.padding[i] = src.padding[i].clone();
-                } else if name == format!("border-{s}") {
+            let side = |s: &str| SIDES.iter().position(|x| *x == s);
+            if let Some(i) = name.strip_prefix("margin-").and_then(side) {
+                dst.margin[i] = src.margin[i].clone();
+            } else if let Some(i) = name.strip_prefix("padding-").and_then(side) {
+                dst.padding[i] = src.padding[i].clone();
+            } else if let Some(of) = name.strip_prefix("border-") {
+                let (s, part) = of.split_once('-').unwrap_or((of, ""));
+                let Some(i) = side(s) else { return };
+                if matches!(part, "" | "width") {
                     dst.border_width[i] = src.border_width[i];
+                }
+                if matches!(part, "" | "style") {
                     dst.border_style[i] = src.border_style[i];
-                    dst.border_color[i] = src.border_color[i];
-                    copy_current(dst, src, i);
-                } else if name == format!("border-{s}-width") {
-                    dst.border_width[i] = src.border_width[i];
-                } else if name == format!("border-{s}-style") {
-                    dst.border_style[i] = src.border_style[i];
-                } else if name == format!("border-{s}-color") {
+                }
+                if matches!(part, "" | "color") {
                     dst.border_color[i] = src.border_color[i];
                     copy_current(dst, src, i);
                 }
@@ -927,7 +930,8 @@ pub fn apply(style: &mut ComputedStyle, name: &str, value: &[Cv], ctx: &Ctx) -> 
                 copy_property(name, style, &ComputedStyle::initial());
                 return true;
             }
-            "unset" | "revert" | "revert-layer" => {
+            // (The cascade does what the others say, where there is something to go back to.)
+            "unset" | "revert" | "revert-layer" | "revert-rule" => {
                 if is_inherited(name) {
                     copy_property(name, style, ctx.parent);
                 } else {
@@ -1151,6 +1155,7 @@ fn apply_value(s: &mut ComputedStyle, name: &str, v: &[Cv], ctx: &Ctx) -> Option
                 "help" => Cursor::Help,
                 "crosshair" | "cell" => Cursor::Crosshair,
                 "grab" | "grabbing" => Cursor::Grab,
+                "none" => Cursor::None,
                 _ => Cursor::Auto,
             }
         }

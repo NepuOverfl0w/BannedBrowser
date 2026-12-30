@@ -557,6 +557,7 @@ mod tests {
             stylesheet: std::rc::Rc::new(bb_css::Stylesheet::parse(&doc.text_content(n))),
             media: Default::default(),
             scope: None,
+            imports: Vec::new(),
         }));
         let env = bb_style::StyleEnv { viewport: (800.0, 600.0), ..Default::default() };
         let media =

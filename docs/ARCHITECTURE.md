@@ -189,6 +189,15 @@ than 32 deep. `cascade::flatten_rules` puts the rules in order, and looks each u
 (`bucket_keys`, `NameSet::need`). The CSSOM's rules keep `&` as it is written, so that a new `selectorText`
 of an outer rule is what the inner ones go by. Blocks and functions deeper than 256 are read as empty.
 
+Each origin and tree has its own order of cascade layers (`layers::Layers`), taken from all its sheets
+together, with those that `@import` brings (`Sheet::imports`) in the place of their rule. A rule's place in
+it is part of the key that declarations are sorted by (`cascade::Key`). Declarations are then applied from
+the weakest to the strongest, so that the last one wins. A `revert`, `revert-layer` or `revert-rule` can't
+be applied that way: it opens a `rollback::Search` for each property that it sets, which a stronger
+declaration closes. What is still open in the end is looked up from the strongest declaration down, for all
+open properties in one pass, without what was rolled back. The properties that others depend on (the color
+scheme, the font, the color) settle before the rest, and custom properties before those.
+
 Focus is DOM state, including a separate focus-visible flag, mirrored by native
 editor state. Script focus requests carry preventScroll; reveal requests pass
 through frame viewports to the shell. Sequential focus expands tabindex-ordered

@@ -27,7 +27,7 @@ use bb_dom::{Document, NodeId};
 use bb_layout::{ImageState, LayoutTree, Resources};
 use bb_net::{Client, NetError, NetErrorKind, Request};
 use bb_paint::DisplayList;
-use bb_style::{Origin, Sheet, StyleEnv, StyleMap, Stylist};
+use bb_style::{Imported, Origin, Sheet, StyleEnv, StyleMap, Stylist};
 use bb_url::Url;
 use bb_webapi::frames::FrameOrigin;
 use bb_webapi::integrity_policy::Policies;
@@ -584,26 +584,25 @@ pub(crate) fn collect_stylesheets(
     let fetched = sheet_texts(fetch_all(client, requests, deadline, &page, guard));
     let mut out = Vec::new();
     for (s, scope) in srcs {
-        let start = out.len();
-        match s {
-            Src::Inline(css, m) => {
-                let ss = Stylesheet::parse(&css);
-                resolve_imports(client, ss, base, m, media, deadline, &page, guard, 0, &mut out);
-            }
-            Src::Edited(css, u, m) => {
-                let ss = parse_sheet(&css, &u, false);
-                resolve_imports(client, ss, &u, m, media, deadline, &page, guard, 0, &mut out);
-            }
+        let (ss, url, media_list) = match s {
+            Src::Inline(css, m) => (Stylesheet::parse(&css), base.clone(), m),
+            Src::Edited(css, u, m) => (parse_sheet(&css, &u, false), u, m),
             Src::External(r, m) => {
-                if let Some(Some((css, clean))) = fetched.get(&r.key()) {
-                    let ss = parse_sheet(css, &r.url, !clean);
-                    resolve_imports(client, ss, &r.url, m, media, deadline, &page, guard, 0, &mut out);
-                }
+                let Some(Some((css, clean))) = fetched.get(&r.key()) else { continue };
+                (parse_sheet(css, &r.url, !clean), r.url, m)
             }
+        };
+        let mut imports = Vec::new();
+        if media_list.evaluate(media) {
+            imports = resolve_imports(client, &ss, &url, media, deadline, &page, guard, 0);
         }
-        for sheet in &mut out[start..] {
-            sheet.scope = scope;
-        }
+        out.push(Sheet {
+            origin: Origin::Author,
+            stylesheet: Rc::new(ss),
+            media: media_list,
+            scope,
+            imports,
+        });
     }
     out
 }
@@ -616,47 +615,50 @@ fn parse_sheet(css: &str, url: &Url, hidden: bool) -> Stylesheet {
     Stylesheet { hidden, ..Stylesheet::parse_at(css, &resolve) }
 }
 
-/// Inline `@import`ed sheets before the importing sheet (CSS Cascade 4 §2) of the document at `page`.
+/// The sheets that `sheet` imports, for the document at `page` (CSS Cascade 5 §2).
 #[allow(clippy::too_many_arguments)]
 fn resolve_imports(
     client: &Client,
-    ss: Stylesheet,
+    sheet: &Stylesheet,
     base: &Url,
-    media: MediaQueryList,
     ctx: &MediaContext,
     deadline: Instant,
     page: &Url,
     guard: &Guard,
     depth: usize,
-    out: &mut Vec<Sheet>,
-) {
+) -> Vec<Option<Imported>> {
     let purpose = Purpose::new("style");
-    let imports: Vec<(Url, MediaQueryList)> = ss
+    // (§2.1: one whose `supports()` condition doesn't hold must not be fetched.)
+    let urls: Vec<Option<Url>> = sheet
         .rules
         .iter()
         .filter_map(|r| match r {
-            Rule::Import { url, media } => base
-                .join(url)
-                .ok()
-                .filter(|u| !guard.policies.blocks(u, "style", false, "") && guard.allows(u, &purpose))
-                .map(|u| (u, media.clone())),
+            Rule::Import { url, media, supported, .. } => {
+                let url = base.join(url).ok().filter(|u| {
+                    *supported
+                        && depth < 4
+                        && media.evaluate(ctx)
+                        && !guard.policies.blocks(u, "style", false, "")
+                        && guard.allows(u, &purpose)
+                });
+                Some(url)
+            }
             _ => None,
         })
         .collect();
-    if depth < 4 && !imports.is_empty() && media.evaluate(ctx) {
-        let requests = imports.iter().map(|(u, _)| SubRequest::plain(u.clone(), purpose.clone())).collect();
-        let texts = sheet_texts(fetch_all(client, requests, deadline, page, guard));
-        for (u, m) in imports {
-            if !m.evaluate(ctx) {
-                continue;
-            }
-            if let Some(Some((css, clean))) = texts.get(&u.href()) {
-                let sheet = parse_sheet(css, &u, ss.hidden || !clean);
-                resolve_imports(client, sheet, &u, m, ctx, deadline, page, guard, depth + 1, out);
-            }
-        }
+    if urls.iter().all(|u| u.is_none()) {
+        return Vec::new();
     }
-    out.push(Sheet { origin: Origin::Author, stylesheet: Rc::new(ss), media, scope: None });
+    let requests = urls.iter().flatten().map(|u| SubRequest::plain(u.clone(), purpose.clone())).collect();
+    let texts = sheet_texts(fetch_all(client, requests, deadline, page, guard));
+    let import = |url: Option<Url>| {
+        let url = url?;
+        let (css, clean) = texts.get(&url.href())?.as_ref()?;
+        let stylesheet = parse_sheet(css, &url, sheet.hidden || !clean);
+        let imports = resolve_imports(client, &stylesheet, &url, ctx, deadline, page, guard, depth + 1);
+        Some(Imported { stylesheet: Rc::new(stylesheet), imports })
+    };
+    urls.into_iter().map(import).collect()
 }
 
 /// A subresource's request: a no-cors one, or for a link with a crossorigin attribute a CORS

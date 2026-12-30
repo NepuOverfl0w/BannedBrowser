@@ -5,7 +5,7 @@
 //! boxes and hit tests come from the embedder (which owns style and layout).
 
 use bb_css::checked::{property, SHORTHANDS};
-use bb_css::shorthands::longhands;
+use bb_css::shorthands::{is_in_all, longhands};
 use std::rc::Rc;
 
 use bb_dom::Document;
@@ -383,6 +383,9 @@ fn decls(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
             continue;
         };
         for (name, value) in parts {
+            if name == "all" {
+                out.retain(|x| !is_in_all(&x.0) || x.2 && !important);
+            }
             out.retain(|x| x.0 != name);
             out.push((name.to_string(), value, important));
         }
@@ -401,11 +404,29 @@ fn find(ds: &[(String, String, bool)], name: &str) -> Option<(String, bool)> {
     if let Some(d) = ds.iter().find(|d| d.0 == name) {
         return Some((d.1.clone(), d.2));
     }
+    // One that has a CSS-wide keyword gives it to all that it sets (CSS Cascade 5 §7.3).
+    let own = longhands(name);
+    let sets = |d: &str| {
+        let parts = longhands(d);
+        d == "all" && is_in_all(name)
+            || parts.contains(&name)
+            || !own.is_empty() && own.iter().all(|n| parts.contains(n))
+    };
+    let all = || {
+        let wide = |v: &str| bb_css::motion::WIDE.contains(&v);
+        // (Unless something of it has another value.)
+        let is_of = |d: &str| own.contains(&d) || longhands(d).iter().any(|n| own.contains(n));
+        let last = ds.iter().rev().find(|d| sets(&d.0) || is_of(&d.0))?;
+        (sets(&last.0) && wide(&last.1)).then(|| (last.1.clone(), last.2))
+    };
     if !SHORTHANDS.contains(&name) {
-        return None;
+        return all();
     }
     let parts: Vec<_> = ds.iter().filter(|d| longhands(name).contains(&d.0.as_str())).collect();
-    let important = parts.first()?.2;
+    if parts.is_empty() {
+        return all();
+    }
+    let important = parts[0].2;
     if parts.len() != longhands(name).len() || parts.iter().any(|d| d.2 != important) {
         return None;
     }
@@ -476,12 +497,16 @@ pub(crate) fn supported_declarations(text: &str) -> Vec<bb_css::Declaration> {
     let mut all = bb_css::parse_declaration_list(text);
     all.retain(|d| {
         let name = unalias(d.name.clone());
-        let checked = property(&name).is_some() && !bb_css::parser::contains_var(&d.value);
-        name.starts_with("--")
-            || (PROPERTIES.contains(&name.as_str())
-                && (!checked || bb_css::checked::specified(&name, &d.value).is_some()))
+        name.starts_with("--") || PROPERTIES.contains(&name.as_str()) && is_supported(&name, &d.value)
     });
     all
+}
+
+/// Whether property `name` takes `value`, if it is one whose values are checked.
+fn is_supported(name: &str, value: &[bb_css::Cv]) -> bool {
+    property(name).is_none()
+        || bb_css::parser::contains_var(value)
+        || bb_css::checked::specified(name, value).is_some()
 }
 
 fn declared(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
@@ -493,6 +518,10 @@ fn declared(h: &Host, kind: &CollKind) -> Vec<(String, String, bool)> {
             };
             let mut out: Vec<(String, String, bool)> = Vec::new();
             for d in bb_css::parser::parse_declaration_list(&text) {
+                // (An invalid one doesn't take the place of one before it.)
+                if !is_supported(&unalias(d.name.clone()), &d.value) {
+                    continue;
+                }
                 let v = bb_css::parser::serialize_cvs(&d.value);
                 let name = unalias(d.name);
                 out.retain(|x| x.0 != name);
@@ -589,6 +618,9 @@ fn set_property(vm: &mut Vm, h: &Host, kind: &CollKind, p: &str, v: &str, priori
     if property(&p).is_some() && !bb_css::parser::contains_var(&d.value) {
         let Some(parts) = bb_css::checked::specified(&p, &d.value) else { return Ok(()) };
         for (name, value) in parts {
+            if name == "all" {
+                ds.retain(|x| !is_in_all(&x.0));
+            }
             match ds.iter_mut().find(|x| x.0 == name) {
                 Some(x) => (x.1, x.2) = (value, important),
                 None => ds.push((name.to_string(), value, important)),
@@ -651,6 +683,9 @@ pub fn setup_style_declaration(vm: &mut Vm, proto: ObjRef) {
             for d in bb_css::parser::parse_declaration_list(&v) {
                 let val = bb_css::parser::serialize_cvs(&d.value);
                 let name = if d.name.starts_with("--") { d.name } else { unalias(d.name) };
+                if !is_supported(&name, &d.value) {
+                    continue;
+                }
                 ds.retain(|x| x.0 != name);
                 ds.push((name, val, d.important));
             }

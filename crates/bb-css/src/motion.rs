@@ -199,7 +199,7 @@ pub fn composition(c: &Cv) -> Option<Composite> {
 
 /// Not a `<custom-ident>`.
 fn reserved(word: &str) -> bool {
-    ["initial", "inherit", "unset", "revert", "revert-layer", "default"]
+    ["initial", "inherit", "unset", "revert", "revert-layer", "revert-rule", "default"]
         .iter()
         .any(|w| w.eq_ignore_ascii_case(word))
 }
@@ -549,4 +549,4 @@ pub(crate) fn shorthand(name: &str, values: &[(&str, String)]) -> String {
 }
 
 /// The CSS-wide keywords.
-pub(crate) const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer"];
+pub const WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule"];

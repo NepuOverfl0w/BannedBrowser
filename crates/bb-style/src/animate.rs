@@ -17,6 +17,7 @@ use bb_dom::{ActiveEffect, Composite, Keyframe};
 use crate::cascade::{apply_decl, custom_keyword, StyleEnv};
 use crate::computed::*;
 use crate::properties::{contains_var, copy_property, is_early, substitute_vars, Ctx, SIDES};
+use crate::rollback::{back, Back};
 
 /// Which properties to apply.
 #[derive(Clone, Copy, PartialEq)]
@@ -42,6 +43,10 @@ impl Stage {
 /// by: not `font-size`, `color`, or what `display` and `overflow` compute by.
 pub(crate) fn is_separate(stack: &[ActiveEffect]) -> bool {
     let frames = stack.iter().flat_map(|e| e.keyframes.iter());
+    // (Nor what other declarations there are.)
+    if frames.clone().any(|k| k.values.iter().any(|(_, d)| back(&d.value).is_some())) {
+        return false;
+    }
     let mut names = frames.flat_map(|k| k.values.iter().map(|(n, _)| n).chain(&k.neutral));
     names.all(|n| {
         let linked = ["display", "position", "float", "overflow-x", "overflow-y"].contains(&n.as_str());
@@ -49,12 +54,16 @@ pub(crate) fn is_separate(stack: &[ActiveEffect]) -> bool {
     })
 }
 
+/// Sets a property of a style to what a keyword in a keyframe that rolls back the cascade makes it.
+pub(crate) type GoBack<'a> = &'a dyn Fn(&mut ComputedStyle, &str, Back);
+
 /// Apply what effects of the stack `stack` do to the properties that `wanted` picks to `style`.
 pub(crate) fn apply(
     style: &mut ComputedStyle,
     stack: &[ActiveEffect],
     stage: Stage,
     wanted: &dyn Fn(&ActiveEffect, &str) -> bool,
+    go_back: GoBack,
     ctx: &Ctx,
 ) {
     let mut done: BTreeSet<&str> = BTreeSet::new();
@@ -75,11 +84,11 @@ pub(crate) fn apply(
                 }
                 continue;
             }
-            let a = frames.value(from, name, style, e.accumulations, ctx);
+            let a = frames.value(from, name, style, e.accumulations, go_back, ctx);
             if from.offset == to.offset {
                 copy_property(name, style, &a);
             } else {
-                let b = frames.value(to, name, style, e.accumulations, ctx);
+                let b = frames.value(to, name, style, e.accumulations, go_back, ctx);
                 combine(name, style, &a, &b, Op::Mix(distance));
             }
             done.insert(name);
@@ -160,11 +169,24 @@ impl<'a> Frames<'a> {
     }
 
     /// The value of `name` at keyframe `f` over the value in `under`, in a style.
-    fn value(&self, f: Frame, name: &str, under: &ComputedStyle, repeats: f64, ctx: &Ctx) -> ComputedStyle {
+    fn value(
+        &self,
+        f: Frame,
+        name: &str,
+        under: &ComputedStyle,
+        repeats: f64,
+        go_back: GoBack,
+        ctx: &Ctx,
+    ) -> ComputedStyle {
         let (Some(k), Some(d)) = (f.keyframe, f.value) else { return under.clone() };
         let set = |d: &Declaration| {
             let mut s = under.clone();
-            apply_decl(&mut s, d, ctx);
+            match back(&d.value) {
+                Some(by) => go_back(&mut s, name, by),
+                None => {
+                    apply_decl(&mut s, d, ctx);
+                }
+            }
             s
         };
         let mut v = set(d);
@@ -506,7 +528,7 @@ pub fn with_effects(style: &ComputedStyle, effects: &[ActiveEffect], env: &Style
     let mut s = style.clone();
     alone(env, |ctx| {
         for stage in [Stage::Custom, Stage::Early, Stage::Rest] {
-            apply(&mut s, effects, stage, &|_, _| true, ctx);
+            apply(&mut s, effects, stage, &|_, _| true, &|_, _, _| {}, ctx);
         }
     });
     s.settle_colors();

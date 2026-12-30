@@ -4,8 +4,8 @@
 //! §6.6.1). Hosts turn edited rules back into style sheet text for the cascade.
 
 use crate::parser::{
-    block_contents, may_nest, parse_declarations_from, seems_custom_property, serialize_cvs, Cv, Declaration,
-    Item, RawRule, DEEPEST,
+    block_contents, import_rule, layer_names, may_nest, parse_declarations_from, seems_custom_property,
+    serialize_cvs, Cv, Declaration, Item, Part, RawRule, DEEPEST,
 };
 use crate::selectors::{
     parse_nested_selector_list, parse_scoped_selector_list, parse_selector_list_ns, AttrOp, Combinator,
@@ -74,6 +74,19 @@ impl CssomRule {
                 _ => 0,
             },
         }
+    }
+
+    /// The names of the layers that an `@layer` rule is about, serialized; "" of an anonymous one.
+    pub fn layers(&self) -> Vec<String> {
+        let names = match self {
+            CssomRule::Group { name, prelude, .. } if name == "layer" => prelude,
+            CssomRule::Other { name, text } if name == "layer" => {
+                text.trim_start_matches("@layer ").trim_end_matches(';')
+            }
+            _ => return Vec::new(),
+        };
+        // (What is in the names is escaped.)
+        names.split(", ").map(str::to_string).collect()
     }
 
     /// The child rules of a grouping rule.
@@ -193,54 +206,13 @@ fn convert(raw: RawRule, depth: usize, within: Within, ns: &Namespaces) -> Optio
                 if block.is_some() {
                     return None;
                 }
-                let mut it = prelude.iter().skip_while(|c| c.is_ws());
-                let href = match it.next()? {
-                    Cv::Token(Token::String(s)) | Cv::Token(Token::Url(s)) => s.clone(),
-                    Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => {
-                        args.iter().find_map(|a| match a {
-                            Cv::Token(Token::String(s)) => Some(s.clone()),
-                            _ => None,
-                        })?
-                    }
-                    _ => return None,
-                };
-                // CSS Cascade 5 §6.4.1: `[ layer | layer(<layer-name>) ]? supports(…)?
-                // <media-query-list>?`. An invalid layer() stays in the media query list
-                // (which makes that query "not all").
-                let rest: Vec<Cv> = it.cloned().collect();
-                let mut i = 0;
-                let skip_ws = |i: &mut usize| {
-                    while rest.get(*i).is_some_and(|c| c.is_ws()) {
-                        *i += 1;
-                    }
-                };
-                skip_ws(&mut i);
-                let mut layer = None;
-                match rest.get(i) {
-                    Some(c) if c.is_ident("layer") => {
-                        layer = Some(String::new());
-                        i += 1;
-                    }
-                    Some(Cv::Function(f, args)) if f.eq_ignore_ascii_case("layer") => {
-                        if let Some(name) = layer_name(args) {
-                            layer = Some(name);
-                            i += 1;
-                        }
-                    }
-                    _ => {}
+                let rule = import_rule(&prelude)?;
+                CssomRule::Import {
+                    href: rule.url.to_string(),
+                    media: serialize_media(&prelude_text(rule.media)),
+                    layer: rule.layer.as_deref().map(serialize_layer_name),
+                    supports: rule.supports.map(prelude_text),
                 }
-                skip_ws(&mut i);
-                let mut supports = None;
-                if layer.is_some() || i == 0 || rest[..i].iter().all(|c| c.is_ws()) {
-                    if let Some(Cv::Function(f, args)) = rest.get(i) {
-                        if f.eq_ignore_ascii_case("supports") {
-                            supports = Some(prelude_text(args));
-                            i += 1;
-                        }
-                    }
-                }
-                let media = serialize_media(&prelude_text(&rest[i.min(rest.len())..]));
-                CssomRule::Import { href, media, layer, supports }
             }
             // @charset is not a rule the CSSOM keeps (CSS Syntax §5.3.3).
             "charset" => return None,
@@ -253,7 +225,15 @@ fn convert(raw: RawRule, depth: usize, within: Within, ns: &Namespaces) -> Optio
                 CssomRule::Namespace { prefix, uri }
             }
             "starting-style" if !prelude.iter().all(|c| c.is_ws()) => return None,
-            "layer" | "container" | "scope" | "starting-style" if block.is_some() => CssomRule::Group {
+            "layer" => {
+                let names = layer_names(&prelude, block.is_some())?;
+                let prelude = names.iter().map(|n| serialize_layer_name(n)).collect::<Vec<_>>().join(", ");
+                match block {
+                    Some(block) => CssomRule::Group { prelude, rules: children(block, within), name },
+                    None => CssomRule::Other { text: format!("@layer {prelude};"), name },
+                }
+            }
+            "container" | "scope" | "starting-style" if block.is_some() => CssomRule::Group {
                 prelude: prelude_text(&prelude),
                 rules: children(block?, if name == "scope" { Within::Scope } else { within }),
                 name,
@@ -269,8 +249,7 @@ fn convert(raw: RawRule, depth: usize, within: Within, ns: &Namespaces) -> Optio
                 selector: page_selectors(&prelude)?,
                 declarations: parse_declarations_from(&block?),
             },
-            "layer"
-            | "counter-style"
+            "counter-style"
             | "property"
             | "font-feature-values"
             | "font-palette-values"
@@ -304,20 +283,8 @@ fn convert(raw: RawRule, depth: usize, within: Within, ns: &Namespaces) -> Optio
     })
 }
 
-/// CSS Cascade 5 §6.4.1 `<layer-name>`: identifiers joined by "." with no whitespace.
-fn layer_name(args: &[Cv]) -> Option<String> {
-    let items: Vec<&Cv> = args.iter().collect();
-    let start = items.iter().position(|c| !c.is_ws())?;
-    let end = items.iter().rposition(|c| !c.is_ws())? + 1;
-    let mut out = String::new();
-    for (k, c) in items[start..end].iter().enumerate() {
-        match c {
-            Cv::Token(Token::Ident(n)) if k % 2 == 0 => out.push_str(&serialize_ident(n)),
-            c if k % 2 == 1 && c.is_delim('.') => out.push('.'),
-            _ => return None,
-        }
-    }
-    (!out.is_empty() && !out.ends_with('.')).then_some(out)
+fn serialize_layer_name(name: &[String]) -> String {
+    name.iter().map(|n| serialize_ident(n)).collect::<Vec<_>>().join(".")
 }
 
 /// The queries of a media query list's text, each serialized (CSSOM §4.2 "serialize a
@@ -395,7 +362,14 @@ pub(crate) fn keyframes_name(prelude: &[Cv]) -> Option<String> {
         [Cv::Token(Token::Ident(n))]
             if !matches!(
                 n.to_ascii_lowercase().as_str(),
-                "none" | "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                "none"
+                    | "initial"
+                    | "inherit"
+                    | "unset"
+                    | "revert"
+                    | "revert-layer"
+                    | "revert-rule"
+                    | "default"
             ) =>
         {
             Some(n.clone())
@@ -514,7 +488,13 @@ fn children(block: Vec<Cv>, depth: usize, within: Within, ns: &Namespaces) -> Ve
 pub fn parse_sheet(css: &str) -> Vec<CssomRule> {
     let raw = crate::parser::raw_rules(css, true);
     let ns = crate::parser::sheet_namespaces(&raw);
-    raw.into_iter().filter_map(|r| convert(r, 0, Within::Nothing, &ns)).collect()
+    let mut part = Part::default();
+    raw.into_iter()
+        .filter_map(|r| {
+            let block = !matches!(r, RawRule::At { block: None, .. });
+            convert(r, 0, Within::Nothing, &ns).filter(|r| part.pass(r.name(), block))
+        })
+        .collect()
 }
 
 /// The namespaces a sheet's rules declare (its @namespace rules, which come first).

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<link rel="match" href="css-layers-ref.html">
+<title>Cascade layers, revert-layer and all</title>
+<style>
+  @layer reset, base, theme;
+  @import "data:text/css,.box%7Bbackground:red%7D" layer(reset);
+  @layer theme {
+    .box { background: #cde; border-color: #357; }
+    .round { border-radius: 12px; }
+  }
+  @layer base {
+    div.box#one, div.box.box { background: red; width: 120px; height: 40px; border: 4px solid red; margin: 8px; }
+    .box { width: 100px !important; }
+    .plain { background: #fda; border: 9px dotted red; }
+  }
+  @layer theme { .box { width: 300px !important; } }
+  #two { background: #edc; }
+  .round.square { border-radius: 30px; border-radius: revert-layer; }
+  .plain { all: revert-layer; }
+  h2 { all: unset; }
+  h2.back { all: revert; }
+  body { margin: 0; font: 16px/20px sans-serif; }
+</style>
+<div class="box" id="one"></div>
+<div class="box round" id="two"></div>
+<div class="box round square"></div>
+<div class="plain" style="background: red; background: revert-layer; border: none">Plain</div>
+<h2>Not a heading, </h2>text
+<h2 class="back">Heading</h2>

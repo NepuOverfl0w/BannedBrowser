@@ -73,14 +73,27 @@ pub enum Rule {
     Import {
         url: String,
         media: MediaQueryList,
+        /// The cascade layer that what it imports is in, if any: none of the names for an anonymous one.
+        layer: Option<LayerName>,
+        /// Its `supports()` condition holds, if it has one.
+        supported: bool,
     },
     FontFace(Vec<Declaration>),
-    /// `@layer` blocks are flattened (layer ordering: TODO(css-cascade-5 §6.4)).
-    Layer(Vec<Rule>),
+    /// An `@layer` block (CSS Cascade 5 §6.4.4.1): with none of the names, of an anonymous layer.
+    Layer {
+        name: LayerName,
+        rules: Vec<Rule>,
+    },
+    /// An `@layer` statement, which only declares layers (§6.4.4.2).
+    Layers(Vec<LayerName>),
     Keyframes(Rc<Keyframes>),
     /// `@starting-style` (CSS Transitions 2 §3.3).
     StartingStyle(Vec<Rule>),
 }
+
+/// The names of a cascade layer and those around it, as far as a rule names them, the outermost first
+/// (CSS Cascade 5 §6.4.2 `<layer-name>`).
+pub type LayerName = Vec<String>;
 
 /// An `@keyframes` rule (CSS Animations §3).
 #[derive(Debug, Clone, PartialEq)]
@@ -132,7 +145,7 @@ impl Stylesheet {
                     Rule::Style(r) => 1 + count(&r.rules),
                     Rule::Media { rules, .. }
                     | Rule::Supports { rules, .. }
-                    | Rule::Layer(rules)
+                    | Rule::Layer { rules, .. }
                     | Rule::StartingStyle(rules) => count(rules),
                     _ => 0,
                 })
@@ -607,6 +620,122 @@ pub(crate) fn sheet_namespaces(raw: &[RawRule]) -> Namespaces {
     ns
 }
 
+/// The `<layer-name>` that `prelude` is: identifiers with "." and nothing else between them
+/// (CSS Cascade 5 §6.4.2).
+pub(crate) fn layer_name(prelude: &[Cv]) -> Option<LayerName> {
+    let start = prelude.iter().position(|c| !c.is_ws())?;
+    let end = prelude.iter().rposition(|c| !c.is_ws())? + 1;
+    let mut parts = prelude[start..end].iter();
+    let mut names = Vec::new();
+    loop {
+        match parts.next() {
+            Some(c @ Cv::Token(Token::Ident(n))) if !is_wide_keyword(c) => names.push(n.clone()),
+            _ => return None,
+        }
+        match parts.next() {
+            None => return Some(names),
+            Some(c) if c.is_delim('.') => {}
+            Some(_) => return None,
+        }
+    }
+}
+
+/// The names in the prelude of an `@layer` rule, with a block or not; one without names is an
+/// anonymous block. None if the rule isn't valid.
+pub(crate) fn layer_names(prelude: &[Cv], block: bool) -> Option<Vec<LayerName>> {
+    if block && prelude.iter().all(|c| c.is_ws()) {
+        return Some(vec![Vec::new()]);
+    }
+    let names: Option<Vec<LayerName>> = prelude.split(|c| c.is_comma()).map(layer_name).collect();
+    names.filter(|n| !block || n.len() == 1)
+}
+
+/// Whether `c` is a CSS-wide keyword (CSS Cascade 5 §7.3).
+pub fn is_wide_keyword(c: &Cv) -> bool {
+    crate::motion::WIDE.iter().any(|w| c.is_ident(w))
+}
+
+/// The parts of an `@import` rule (CSS Cascade 5 §2).
+pub(crate) struct ImportRule<'a> {
+    pub url: &'a str,
+    pub layer: Option<LayerName>,
+    /// What is in `supports()`.
+    pub supports: Option<&'a [Cv]>,
+    /// The rest, a media query list. A `layer()` that isn't valid is in it, which makes that never match.
+    pub media: &'a [Cv],
+}
+
+pub(crate) fn import_rule(prelude: &[Cv]) -> Option<ImportRule<'_>> {
+    let skip_ws = |v: &mut &[Cv]| {
+        while let [c, rest @ ..] = v {
+            if !c.is_ws() {
+                break;
+            }
+            *v = rest;
+        }
+    };
+    let mut rest = prelude;
+    skip_ws(&mut rest);
+    let (first, after) = rest.split_first()?;
+    let url = match first {
+        Cv::Token(Token::String(s) | Token::Url(s)) => s,
+        Cv::Function(f, args) if f.eq_ignore_ascii_case("url") => args.iter().find_map(|a| match a {
+            Cv::Token(Token::String(s)) => Some(s),
+            _ => None,
+        })?,
+        _ => return None,
+    };
+    rest = after;
+    skip_ws(&mut rest);
+    let layer = match rest.first() {
+        Some(c) if c.is_ident("layer") => Some(Vec::new()),
+        Some(Cv::Function(f, args)) if f.eq_ignore_ascii_case("layer") => layer_name(args),
+        _ => None,
+    };
+    if layer.is_some() {
+        rest = &rest[1..];
+        skip_ws(&mut rest);
+    }
+    let supports = match rest.first() {
+        Some(Cv::Function(f, args)) if f.eq_ignore_ascii_case("supports") => Some(&args[..]),
+        _ => None,
+    };
+    if supports.is_some() {
+        rest = &rest[1..];
+    }
+    Some(ImportRule { url, layer, supports, media: rest })
+}
+
+/// Which rules may still come at a place in a sheet: first `@import` rules, then `@namespace` ones, then
+/// the rest (CSS Cascade 5 §2, CSS Namespaces §3). `@layer` statements may be before them all, but not
+/// between them.
+#[derive(Default, Clone, Copy, PartialEq, PartialOrd)]
+pub(crate) enum Part {
+    #[default]
+    Start,
+    Imports,
+    Namespaces,
+    Rest,
+}
+
+impl Part {
+    /// Go on past valid at-rule `name` (or "" for another rule), with a block or not. False if it may
+    /// not be here.
+    pub fn pass(&mut self, name: &str, block: bool) -> bool {
+        let (part, ok) = match name {
+            "charset" => (*self, true),
+            "layer" if !block && *self == Part::Start => (*self, true),
+            "import" => (Part::Imports, *self <= Part::Imports),
+            "namespace" => (Part::Namespaces, *self <= Part::Namespaces),
+            _ => (Part::Rest, true),
+        };
+        if ok {
+            *self = part;
+        }
+        ok
+    }
+}
+
 /// How deep rules may be in others.
 pub(crate) const DEEPEST: usize = 32;
 
@@ -669,6 +798,8 @@ fn convert_rules(raw: Vec<RawRule>, at: &Place) -> Vec<Rule> {
         return Vec::new();
     }
     let mut out = Vec::new();
+    // Where `@import` rules may be: not in others.
+    let mut part = if at.depth == 0 { Part::Start } else { Part::Rest };
     for r in raw {
         match r {
             RawRule::Qualified { prelude, block } => {
@@ -682,12 +813,15 @@ fn convert_rules(raw: Vec<RawRule>, at: &Place) -> Vec<Rule> {
                     log::debug!("dropping rule with invalid selector {:?}", prelude_text(&prelude));
                     continue;
                 };
+                part.pass("", true);
                 out.push(Rule::Style(style_rule(selectors, block, at)));
             }
-            RawRule::At { name, .. } if at.parent.is_some() && !may_nest(&name) => {}
+            RawRule::At { name, block, .. }
+                if at.parent.is_some() && (block.is_none() || !may_nest(&name)) => {}
             RawRule::At { name, prelude, block } => match name.as_str() {
                 "media" => {
                     if let Some(block) = block {
+                        part.pass(&name, true);
                         out.push(Rule::Media {
                             query: MediaQueryList::parse(&prelude),
                             rules: nested_rules(block, at),
@@ -696,39 +830,33 @@ fn convert_rules(raw: Vec<RawRule>, at: &Place) -> Vec<Rule> {
                 }
                 "supports" => {
                     if let Some(block) = block {
+                        part.pass(&name, true);
                         let supported = crate::supports::evaluate(&prelude);
                         out.push(Rule::Supports { supported, rules: nested_rules(block, at) });
                     }
                 }
                 "layer" => {
-                    if let Some(block) = block {
-                        out.push(Rule::Layer(nested_rules(block, at)));
-                    }
+                    let Some(mut names) = layer_names(&prelude, block.is_some()) else { continue };
+                    part.pass(&name, block.is_some());
+                    out.push(match block {
+                        Some(block) => Rule::Layer { name: names.remove(0), rules: nested_rules(block, at) },
+                        None => Rule::Layers(names),
+                    });
                 }
                 "import" => {
-                    let mut it = prelude.iter().filter(|c| !c.is_ws());
-                    let url = match it.next() {
-                        Some(Cv::Token(Token::String(s))) | Some(Cv::Token(Token::Url(s))) => Some(s.clone()),
-                        Some(Cv::Function(f, args)) if f == "url" => args.iter().find_map(|a| match a {
-                            Cv::Token(Token::String(s)) => Some(s.clone()),
-                            _ => None,
-                        }),
-                        _ => None,
-                    };
-                    if let Some(url) = url {
-                        let rest: Vec<Cv> = prelude
-                            .iter()
-                            .skip_while(|c| c.is_ws())
-                            .skip(1)
-                            .filter(|c| !matches!(c, Cv::Function(f, _) if f == "layer" || f == "supports"))
-                            .filter(|c| !c.is_ident("layer"))
-                            .cloned()
-                            .collect();
-                        out.push(Rule::Import { url, media: MediaQueryList::parse(&rest) });
+                    let Some(rule) = import_rule(&prelude).filter(|_| block.is_none()) else { continue };
+                    if part.pass(&name, false) {
+                        out.push(Rule::Import {
+                            url: rule.url.to_string(),
+                            media: MediaQueryList::parse(rule.media),
+                            layer: rule.layer,
+                            supported: rule.supports.is_none_or(crate::supports::import_condition),
+                        });
                     }
                 }
                 "font-face" => {
                     if let Some(block) = block {
+                        part.pass(&name, true);
                         out.push(Rule::FontFace(parse_declarations_from(&block)));
                     }
                 }
@@ -741,16 +869,37 @@ fn convert_rules(raw: Vec<RawRule>, at: &Place) -> Vec<Rule> {
                             }),
                             RawRule::At { .. } => None,
                         };
+                        part.pass("keyframes", true);
                         let frames = raw_block_rules(block).into_iter().filter_map(frame).collect();
                         out.push(Rule::Keyframes(Rc::new(Keyframes { name, frames })));
                     }
                 }
                 "starting-style" => {
                     if let Some(block) = block.filter(|_| prelude.iter().all(|c| c.is_ws())) {
+                        part.pass(&name, true);
                         out.push(Rule::StartingStyle(nested_rules(block, at)));
                     }
                 }
-                _ => {} // @charset, @namespace, @page…: ignored for now
+                "namespace" => {
+                    if block.is_none() && namespace_rule(&prelude).is_some() {
+                        part.pass(&name, false);
+                    }
+                }
+                // Not done here, but valid.
+                "page"
+                | "container"
+                | "scope"
+                | "counter-style"
+                | "property"
+                | "font-feature-values"
+                | "font-palette-values"
+                | "view-transition"
+                | "position-try"
+                    if block.is_some() =>
+                {
+                    part.pass(&name, true);
+                }
+                _ => {}
             },
         }
     }

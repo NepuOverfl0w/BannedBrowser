@@ -146,6 +146,7 @@ fn stylist(css: &str) -> bb_style::Stylist {
         stylesheet: Rc::new(bb_css::Stylesheet::parse(css)),
         media: Default::default(),
         scope: None,
+        imports: Vec::new(),
     });
     bb_style::Stylist::new(&sheets, Default::default())
 }

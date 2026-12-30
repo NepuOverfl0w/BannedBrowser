@@ -162,7 +162,7 @@ Legend: ✅ working · 🚧 partial · 📋 planned
 | HTTP cache (RFC 9111: freshness, revalidation, Vary, partitioned by site) | ✅ |
 | HTML parsing | ✅ 100 % html5lib tokenizer, 100 % WPT tree construction |
 | Legacy presentational attributes, quirks mode | ✅ |
-| CSS selectors, cascade, nested rules, custom properties, `calc()`, media queries | ✅ |
+| CSS selectors, cascade, cascade layers, nested rules, custom properties, `calc()`, media queries | ✅ |
 | Colors incl. `light-dark()`, `hsl()`, `hwb()`, legacy color parsing | ✅ |
 | Block, inline, floats, margin collapsing | ✅ |
 | HTML tables (colspan/rowspan, auto + fixed) | ✅ |

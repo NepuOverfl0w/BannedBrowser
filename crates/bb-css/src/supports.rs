@@ -23,15 +23,15 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
         "position" => match value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
             [Cv::Token(Token::Ident(w))] => {
                 let known = ["static", "relative", "absolute", "fixed", "sticky", "-webkit-sticky"];
-                let wide = ["inherit", "initial", "unset", "revert"];
-                known.iter().chain(&wide).any(|k| w.eq_ignore_ascii_case(k))
+                let wide = crate::motion::WIDE;
+                known.iter().chain(wide).any(|k| w.eq_ignore_ascii_case(k))
             }
             _ => false,
         },
         "z-index" => match value.iter().filter(|c| !c.is_ws()).collect::<Vec<_>>()[..] {
             [Cv::Token(Token::Number { int, .. })] => *int,
             [Cv::Token(Token::Ident(w))] => {
-                ["auto", "inherit", "initial", "unset", "revert"].iter().any(|k| w.eq_ignore_ascii_case(k))
+                ["auto"].iter().chain(crate::motion::WIDE).any(|k| w.eq_ignore_ascii_case(k))
             }
             _ => false,
         },
@@ -50,7 +50,7 @@ fn supports_declaration(name: &str, value: &[Cv]) -> bool {
 /// keyword that all properties take.
 fn insets(value: &[Cv], most: usize) -> bool {
     let all: Vec<&Cv> = value.iter().filter(|c| !c.is_ws()).collect();
-    let wide = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    let wide = crate::motion::WIDE;
     let is = |c: &&Cv| c.is_ident("auto") || crate::transform::length_percentage(c, &|_| Some(0.0)).is_some();
     crate::parser::contains_var(value)
         || (1..=most).contains(&all.len()) && all.iter().all(is)
@@ -61,7 +61,7 @@ fn insets(value: &[Cv], most: usize) -> bool {
 /// CSS Flexbox 1 §5, §7) that is implemented.
 fn boxes(name: &str, value: &[Cv]) -> bool {
     let all: Vec<&Cv> = value.iter().filter(|c| !c.is_ws()).collect();
-    let wide = ["inherit", "initial", "unset", "revert", "revert-layer"];
+    let wide = crate::motion::WIDE;
     if crate::parser::contains_var(value) || matches!(all[..], [one] if wide.iter().any(|w| one.is_ident(w)))
     {
         return true;
@@ -117,6 +117,12 @@ pub fn supports_condition(text: &str) -> bool {
         || evaluate(&crate::parser::parse_component_values(&format!("({text})")))
 }
 
+/// Whether what is in the `supports()` of an `@import` rule holds: a condition, or a declaration without
+/// parentheses (CSS Cascade 5 §2.1).
+pub(crate) fn import_condition(inside: &[Cv]) -> bool {
+    evaluate(inside) || evaluate(&[Cv::Block('(', inside.to_vec())])
+}
+
 pub(crate) fn evaluate(prelude: &[Cv]) -> bool {
     let items: Vec<&Cv> = prelude.iter().filter(|c| !c.is_ws()).collect();
     eval_items(&items)
@@ -159,6 +165,26 @@ fn eval_one(cv: &Cv) -> bool {
             eval_items(&items)
         }
         Cv::Function(f, args) if f == "selector" => crate::selectors::parse_selector_list(args).is_some(),
+        Cv::Function(f, args) if f == "font-format" || f == "font-tech" => {
+            crate::font_face::supports(f, args)
+        }
+        // CSS Conditional 5 §2 `at-rule()`.
+        Cv::Function(f, args) if f == "at-rule" => {
+            let mut args = args.iter().filter(|c| !c.is_ws());
+            let known = [
+                "import",
+                "media",
+                "supports",
+                "layer",
+                "font-face",
+                "keyframes",
+                "-webkit-keyframes",
+                "namespace",
+                "starting-style",
+            ];
+            let is = |a: &Cv| matches!(a, Cv::Token(Token::AtKeyword(n)) if known.iter().any(|k| n.eq_ignore_ascii_case(k)));
+            args.next().is_some_and(is) && args.next().is_none()
+        }
         // CSS Conditional 5 §2 `named-feature()`.
         Cv::Function(f, args) if f == "named-feature" => {
             let mut args = args.iter().filter(|c| !c.is_ws());

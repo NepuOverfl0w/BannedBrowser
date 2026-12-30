@@ -27,10 +27,12 @@ pub fn property(name: &str) -> Option<&str> {
         .or_else(|| transform::property(name))
         .or_else(|| grid::property(name))
         .or_else(|| align::property(name))
-        .or_else(|| (name == RATIO).then_some(RATIO))
+        .or_else(|| [RATIO, ALL].into_iter().find(|n| *n == name))
 }
 
 const RATIO: &str = "aspect-ratio";
+/// It is kept as it is, not as all its longhands, and takes nothing but a CSS-wide keyword (CSS Cascade 5 §3.2).
+const ALL: &str = "all";
 
 /// The CSS-wide keyword that `v` is.
 fn wide(v: &[Cv]) -> Option<&'static str> {
@@ -48,6 +50,9 @@ fn wide(v: &[Cv]) -> Option<&'static str> {
 pub fn specified(name: &str, v: &[Cv]) -> Option<Vec<(&'static str, String)>> {
     if let Some(name) = transform::property(name) {
         return Some(vec![(name, wide(v).map(str::to_string).or_else(|| transform::specified(name, v))?)]);
+    }
+    if name == ALL {
+        return Some(vec![(ALL, wide(v)?.to_string())]);
     }
     if name == RATIO {
         return Some(vec![(RATIO, wide(v).map(str::to_string).or_else(|| ratio::specified(v))?)]);

@@ -1089,6 +1089,7 @@ fn css_rules(vm: &mut Vm, h: &Host, doc: u32) -> JsResult<Option<Vec<bb_style::F
                 stylesheet: Rc::new(bb_css::Stylesheet::parse(&d.text_content(n))),
                 media: Default::default(),
                 scope: None,
+                imports: Vec::new(),
             })
             .collect()
     })?;

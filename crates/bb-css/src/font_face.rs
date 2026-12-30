@@ -287,6 +287,7 @@ pub fn parse_family(value: &[Cv]) -> Option<String> {
         "default",
         "revert",
         "revert-layer",
+        "revert-rule",
         "serif",
         "sans-serif",
         "monospace",
@@ -344,22 +345,32 @@ fn source(item: &[Cv]) -> Option<Source> {
             _ => return None,
         };
         // TODO(css-fonts-4 §4.3.2): the font of a collection that a fragment names.
-        if !matches!(format.as_str(), "woff2" | "woff" | "truetype" | "opentype" | "collection") {
+        if !FORMATS.contains(&format.as_str()) {
             return None;
         }
     }
     if let Some(args) = function(parts.peek(), "tech") {
         parts.next();
-        let supported = |tech: &[Cv]| {
-            let words: Vec<&Cv> = tech.iter().filter(|c| !c.is_ws()).collect();
-            let known = ["variations", "features-opentype", "features-aat", "color-sbix", "color-cbdt"];
-            words.len() == 1 && known.iter().any(|k| words[0].is_ident(k))
-        };
-        if !args.split(|c| c.is_comma()).all(supported) {
+        if !args.split(|c| c.is_comma()).all(|tech| is_one_of(tech, TECHS)) {
             return None;
         }
     }
     parts.next().is_none().then_some(Source::Url(url))
+}
+
+/// The font formats and technologies that there is support for.
+const FORMATS: &[&str] = &["woff2", "woff", "truetype", "opentype", "collection"];
+const TECHS: &[&str] = &["variations", "features-opentype", "features-aat", "color-sbix", "color-cbdt"];
+
+/// Whether `v` is one of these identifiers.
+pub(crate) fn is_one_of(v: &[Cv], known: &[&str]) -> bool {
+    let mut words = v.iter().filter(|c| !c.is_ws());
+    words.next().is_some_and(|w| known.iter().any(|k| w.is_ident(k))) && words.next().is_none()
+}
+
+/// `font-format()` and `font-tech()` in `@supports` (CSS Conditional 4 §2).
+pub(crate) fn supports(function: &str, args: &[Cv]) -> bool {
+    is_one_of(args, if function == "font-format" { FORMATS } else { TECHS })
 }
 
 #[cfg(test)]

@@ -98,6 +98,49 @@ fn edits_show_in_css_text_and_a_new_source_makes_a_new_sheet() {
 }
 
 #[test]
+fn layer_rules_and_all() {
+    let mut window = window();
+    check(
+        &mut window,
+        r#"
+        var s = document.getElementById('s');
+        s.textContent = '@layer a, b.c ; @import "x" layer(p.q); @layer  d . e {} @layer d.e { @layer { } } @layer x, y {}';
+        var sheet = s.sheet, [names, imported, d] = sheet.cssRules;
+        var thrown = (f) => { try { f(); return null } catch (e) { return e.name } };
+        var before = sheet.cssRules.length;
+        // A statement may be before imports, but not between them, and nothing else before those.
+        var errors = [
+          thrown(() => sheet.insertRule('@layer z;', 1)), thrown(() => sheet.insertRule('@layer z {}', 0)),
+          thrown(() => sheet.insertRule('@import "y";', 2)), thrown(() => sheet.insertRule('@layer {}', 2)),
+          thrown(() => sheet.insertRule('@layer inherit;', 3)),
+        ].join();
+        before === 3 && errors === ',HierarchyRequestError,,HierarchyRequestError,SyntaxError' &&
+          names.nameList.join('|') === 'a|b.c' && names.nameList === names.nameList &&
+          Object.isFrozen(names.nameList) && names.cssText === '@layer a, b.c;' &&
+          imported.layerName === 'p.q' && d.name === 'd.e' && d.cssRules[0].name === '' &&
+          d instanceof CSSLayerBlockRule && names instanceof CSSLayerStatementRule
+        "#,
+    );
+    check(
+        &mut window,
+        r#"
+        var style = document.createElement('p').style;
+        style.cssText = 'color: red; direction: rtl; --x: 1; all: unset; top: 1px; all: none';
+        var first = [style.color, style.direction, style.top, style.all, style.length].join();
+        style.all = 'none';
+        style.all = 'initial';
+        var sides = document.createElement('p').style;
+        sides.cssText = 'border: unset; border-top: 1px solid; border-left-color: red';
+        var wide = ['border-right', 'border-bottom-style', 'border-color', 'border-left-color', 'top'];
+        wide.map((n) => sides.getPropertyValue(n)).join('|') === 'unset|unset||red|' &&
+          first === 'unset,rtl,1px,unset,4' && [style.top, style.left, style.all].join() === 'initial,initial,initial' &&
+          style.cssText === 'direction: rtl; --x: 1; all: initial;' && CSS.supports('all', 'revert-layer') &&
+          !CSS.supports('all', '1px') && CSS.supports('at-rule(@layer)') && !CSS.supports('at-rule(@nothing)')
+        "#,
+    );
+}
+
+#[test]
 fn style_rules_have_rules_in_them() {
     let mut window = window();
     check(

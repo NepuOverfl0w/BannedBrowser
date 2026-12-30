@@ -1048,6 +1048,8 @@ fn setup(vm: &mut Vm, c: C, proto: ObjRef, ctor: ObjRef, worker: bool) {
         | C::CSSImportRule
         | C::CSSFontFaceRule
         | C::CSSNamespaceRule
+        | C::CSSLayerBlockRule
+        | C::CSSLayerStatementRule
         | C::CSSKeyframesRule
         | C::CSSKeyframeRule
         | C::CSSPageRule => crate::cssom::setup(vm, c, proto, ctor),

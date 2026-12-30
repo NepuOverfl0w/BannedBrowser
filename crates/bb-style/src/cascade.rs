@@ -1,20 +1,21 @@
-//! CSS Cascade 4: collecting, ordering and applying declarations.
+//! CSS Cascade 5: collecting, ordering and applying declarations.
 
 use crate::animate::{self, Stage};
 use crate::computed::{ComputedStyle, Display, Float, Position};
+use crate::layers::{Layers, ATTACHED, UNLAYERED};
 use crate::properties::{self, contains_var, substitute_vars, Ctx};
+use crate::rollback::{apply_all, close, may_go_back, Back, Cascade, Search, Sets};
 use bb_css::parser::Keyframes;
 use bb_css::selectors::{
     host_part, matches, Combinator, Element, HostPart, Pointed, PseudoClass, PseudoElement, Selector, Simple,
 };
-use bb_css::shorthands::{longhands, physical};
 use bb_css::{Declaration, MediaContext, MediaQueryList, Rule, Stylesheet};
 use bb_dom::{Document, Namespace, NodeData, NodeFlags, NodeId, QuirksMode};
 use rustc_hash::FxHashMap;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Origin {
     UserAgent,
     User,
@@ -31,6 +32,15 @@ pub struct Sheet {
     /// The shadow root whose tree the sheet is in (CSS Scoping §3: it styles that tree
     /// only); None for the document's sheets and the UA's.
     pub scope: Option<NodeId>,
+    /// What each `@import` rule of the sheet stands for, in order: None where it imports nothing.
+    pub imports: Vec<Option<Imported>>,
+}
+
+/// An imported stylesheet, with what it imports itself.
+#[derive(Clone)]
+pub struct Imported {
+    pub stylesheet: Rc<Stylesheet>,
+    pub imports: Vec<Option<Imported>>,
 }
 
 struct IndexedRule {
@@ -41,6 +51,10 @@ struct IndexedRule {
     origin: Origin,
     order: u32,
     scope: Option<NodeId>,
+    /// The place of its cascade layer in the order of those.
+    layer: u32,
+    /// Some of its declarations may have a keyword that rolls back the cascade.
+    goes_back: bool,
     /// It is in `@starting-style`.
     starting: bool,
 }
@@ -178,49 +192,99 @@ pub struct Stylist {
     pointed: Vec<Pointed>,
 }
 
-/// The rules of a sheet that apply.
-#[derive(Default)]
-struct Flat {
-    /// Declarations, selectors, and whether they are in `@starting-style`.
-    styles: Vec<(Rc<Vec<Declaration>>, Vec<Selector>, bool)>,
-    faces: Vec<FontFaceRule>,
-    keyframes: Vec<Rc<Keyframes>>,
+/// A style rule that applies.
+struct FlatRule {
+    declarations: Rc<Vec<Declaration>>,
+    selectors: Vec<Selector>,
+    /// It is in `@starting-style`.
+    starting: bool,
+    /// Its layer, by its number in `Layers`.
+    layer: u32,
 }
 
-/// Add those of `rules` that apply to `out`; they are in a style rule with selectors `within`, if not in
-/// none.
-fn flatten_rules(rules: &[Rule], media: &MediaContext, within: &[Selector], starting: bool, out: &mut Flat) {
-    let style = |out: &mut Flat, declarations: &[Declaration], selectors: &[Selector]| {
+/// The rules of a sheet that apply, with those of the sheets that it imports.
+struct Flat<'a> {
+    media: &'a MediaContext,
+    /// The layers of its origin and tree.
+    layers: &'a mut Layers,
+    styles: Vec<FlatRule>,
+    /// With their layers.
+    faces: Vec<(u32, FontFaceRule)>,
+    keyframes: Vec<(u32, Rc<Keyframes>)>,
+}
+
+/// Where rules are.
+#[derive(Clone, Copy)]
+struct Within<'a> {
+    /// The selectors of the style rule around them, if any.
+    selectors: &'a [Selector],
+    starting: bool,
+    layer: u32,
+    /// `Stylesheet::hidden` of their sheet.
+    hidden: bool,
+}
+
+impl Flat<'_> {
+    fn style(&mut self, declarations: &[Declaration], selectors: &[Selector], at: Within) {
         // (A rule may only be there for those in it.)
         if !declarations.is_empty() {
-            out.styles.push((Rc::new(declarations.to_vec()), selectors.to_vec(), starting));
+            self.styles.push(FlatRule {
+                declarations: Rc::new(declarations.to_vec()),
+                selectors: selectors.to_vec(),
+                starting: at.starting,
+                layer: at.layer,
+            });
         }
-    };
-    for r in rules {
-        match r {
-            // CSS Nesting §3.4: what is in a rule comes after it.
-            Rule::Style(sr) => {
-                style(out, &sr.declarations, &sr.selectors);
-                flatten_rules(&sr.rules, media, &sr.selectors, starting, out);
-            }
-            Rule::Declarations(d) => style(out, d, within),
-            Rule::Keyframes(k) => out.keyframes.push(k.clone()),
-            Rule::StartingStyle(rules) => flatten_rules(rules, media, within, true, out),
-            Rule::Media { query, rules } => {
-                if query.evaluate(media) {
-                    flatten_rules(rules, media, within, starting, out);
+    }
+
+    /// Add those of `rules` that apply. `imports` has what the `@import` rules in them import.
+    fn add(&mut self, rules: &[Rule], imports: &[Option<Imported>], at: Within) {
+        let mut imports = imports.iter();
+        for r in rules {
+            match r {
+                // CSS Nesting §3.4: what is in a rule comes after it.
+                Rule::Style(sr) => {
+                    self.style(&sr.declarations, &sr.selectors, at);
+                    self.add(&sr.rules, &[], Within { selectors: &sr.selectors, ..at });
+                }
+                Rule::Declarations(d) => self.style(d, at.selectors, at),
+                Rule::Keyframes(k) => self.keyframes.push((at.layer, k.clone())),
+                Rule::StartingStyle(rules) => self.add(rules, &[], Within { starting: true, ..at }),
+                // CSS Cascade 5 §6.4.3: layers in what doesn't apply don't count.
+                Rule::Media { query, rules } => {
+                    if query.evaluate(self.media) {
+                        self.add(rules, &[], at);
+                    }
+                }
+                Rule::Supports { supported, rules } => {
+                    if *supported {
+                        self.add(rules, &[], at);
+                    }
+                }
+                Rule::Layer { name, rules } => {
+                    let layer = self.layers.declare(at.layer, name);
+                    self.add(rules, &[], Within { layer, ..at });
+                }
+                Rule::Layers(names) => names.iter().for_each(|n| {
+                    self.layers.declare(at.layer, n);
+                }),
+                Rule::FontFace(decls) => {
+                    let declarations = Rc::new(decls.clone());
+                    self.faces.push((at.layer, FontFaceRule { declarations, hidden: at.hidden }));
+                }
+                // §2: as if the rules were in its place. The layer is there even if they aren't.
+                Rule::Import { media, layer, supported, .. } => {
+                    let import = imports.next();
+                    if !supported || !media.evaluate(self.media) {
+                        continue;
+                    }
+                    let layer = layer.as_ref().map_or(at.layer, |name| self.layers.declare(at.layer, name));
+                    if let Some(Some(i)) = import {
+                        let hidden = i.stylesheet.hidden;
+                        self.add(&i.stylesheet.rules, &i.imports, Within { layer, hidden, ..at });
+                    }
                 }
             }
-            Rule::Supports { supported, rules } => {
-                if *supported {
-                    flatten_rules(rules, media, within, starting, out);
-                }
-            }
-            Rule::Layer(rules) => flatten_rules(rules, media, within, starting, out),
-            Rule::FontFace(decls) => {
-                out.faces.push(FontFaceRule { declarations: Rc::new(decls.clone()), hidden: false });
-            }
-            Rule::Import { .. } => {} // resolved by the engine before building the Stylist
         }
     }
 }
@@ -279,18 +343,31 @@ impl Stylist {
             pointed: Vec::new(),
         };
         let mut order = 1u32;
+        // CSS Cascade 5 §6.4.3: layers are of an origin and a tree.
+        let mut layers: FxHashMap<(Origin, Option<NodeId>), Layers> = FxHashMap::default();
+        let mut faces = Vec::new();
+        let mut keyframes = Vec::new();
         for sheet in sheets {
             if !sheet.media.evaluate(&media) {
                 continue;
             }
-            let mut flat = Flat::default();
-            flatten_rules(&sheet.stylesheet.rules, &media, &[], false, &mut flat);
+            let mut flat = Flat {
+                media: &media,
+                layers: layers.entry((sheet.origin, sheet.scope)).or_default(),
+                styles: Vec::new(),
+                faces: Vec::new(),
+                keyframes: Vec::new(),
+            };
+            let hidden = sheet.stylesheet.hidden;
+            let at = Within { selectors: &[], starting: false, layer: 0, hidden };
+            flat.add(&sheet.stylesheet.rules, &sheet.imports, at);
             if sheet.scope.is_none() {
-                flat.faces.iter_mut().for_each(|f| f.hidden = sheet.stylesheet.hidden);
-                st.font_faces.append(&mut flat.faces);
+                faces.extend(flat.faces.into_iter().map(|(layer, f)| (sheet.origin, layer, f)));
             }
-            st.keyframes.extend(flat.keyframes.into_iter().map(|k| (sheet.scope, k)));
-            for (decls, selectors, starting) in flat.styles {
+            keyframes
+                .extend(flat.keyframes.into_iter().map(|(layer, k)| (sheet.origin, layer, sheet.scope, k)));
+            for FlatRule { declarations: decls, selectors, starting, layer } in flat.styles {
+                let goes_back = decls.iter().any(|d| may_go_back(&d.value));
                 for sel in selectors {
                     let idx = st.rules.len();
                     if let Some(pe) = sel.pseudo_element {
@@ -318,6 +395,8 @@ impl Stylist {
                         origin: sheet.origin,
                         order,
                         scope: sheet.scope,
+                        layer,
+                        goes_back,
                         starting,
                     });
                     if host == HostPart::Only || slotted {
@@ -344,6 +423,17 @@ impl Stylist {
                 order += 1;
             }
         }
+        // Now that all layers are known, their order is.
+        let orders: FxHashMap<_, Vec<u32>> = layers.iter().map(|(of, l)| (*of, l.order())).collect();
+        let place = |origin, scope, layer: u32| orders[&(origin, scope)][layer as usize];
+        for r in &mut st.rules {
+            r.layer = place(r.origin, r.scope, r.layer);
+        }
+        // Of `@font-face` and `@keyframes` rules that are for the same, too, the last layer's counts.
+        faces.sort_by_key(|(origin, layer, _)| (*origin, place(*origin, None, *layer)));
+        st.font_faces = faces.into_iter().map(|f| f.2).collect();
+        keyframes.sort_by_key(|(origin, layer, scope, _)| (*origin, place(*origin, *scope, *layer)));
+        st.keyframes = keyframes.into_iter().map(|(_, _, scope, k)| (scope, k)).collect();
         st
     }
 
@@ -734,12 +824,70 @@ impl Default for StyleEnv {
     }
 }
 
-struct Matched<'a> {
-    /// (origin and importance, encapsulation context, specificity, order).
-    key: (u8, u8, u32, u32),
-    decl: &'a Declaration,
+/// The place of a declaration in the cascade (CSS Cascade 5 §6.1), the weakest first: origin and
+/// importance, encapsulation context, layer, specificity, order.
+pub(crate) type Key = (u8, u8, u32, u32, u32);
+
+pub(crate) struct Matched<'a> {
+    pub key: Key,
+    pub decl: &'a Declaration,
     /// The tree of its rule.
-    scope: Option<NodeId>,
+    pub scope: Option<NodeId>,
+    /// The place of its layer, for normal declarations.
+    pub layer: u32,
+    /// It may have a keyword that rolls back the cascade.
+    pub goes_back: bool,
+}
+
+impl<'a> Matched<'a> {
+    fn new(
+        decl: &'a Declaration,
+        (origin, depth, scope): (Origin, u8, Option<NodeId>),
+        layer: u32,
+        (specificity, order): (u32, u32),
+        goes_back: bool,
+    ) -> Matched<'a> {
+        let important = decl.important;
+        // Of important declarations, those of the first layer win; those attached to the element are
+        // over the other ones anyway.
+        let place = if important && layer != ATTACHED { UNLAYERED - layer } else { layer };
+        let key = (rank(origin, important), context_key(depth, important), place, specificity, order);
+        Matched { key, decl, scope, layer, goes_back: goes_back && may_go_back(&decl.value) }
+    }
+
+    /// Have the names in an `animation` declaration that was applied to `style` mean the `@keyframes` rules
+    /// of the tree that it is in.
+    pub fn name_animations(&self, style: &mut ComputedStyle) {
+        if self.scope.is_some() && self.decl.name.contains("animation") {
+            if let Some(a) = &mut style.animation {
+                Rc::make_mut(a).scope = self.scope.map(|s| s.0);
+            }
+        }
+    }
+
+    /// Which rule it is in; all that are in the style attribute are in one.
+    pub fn rule(&self) -> u32 {
+        self.key.4
+    }
+
+    /// Where the normal declarations of its origin start in the cascade; presentational hints are of
+    /// the author's (§7.3.4).
+    pub fn origin_start(&self) -> Key {
+        (
+            if self.decl.important { rank(Origin::UserAgent, true) - self.key.0 } else { self.key.0 },
+            0,
+            0,
+            0,
+            0,
+        )
+    }
+
+    /// Where the normal declarations of its layer start.
+    pub fn layer_start(&self) -> Key {
+        let context = if self.decl.important { context_key(self.key.1, false) } else { self.key.1 };
+        // (After the presentational hints, which are at the start of the origin.)
+        (self.origin_start().0, context, self.layer, 0, 1)
+    }
 }
 
 /// What animations count.
@@ -762,16 +910,8 @@ struct Pass<'a> {
 
 fn push_rule<'r>(matched: &mut Vec<Matched<'r>>, r: &'r IndexedRule, depth: u8) {
     for d in r.decls.iter() {
-        matched.push(Matched {
-            key: (
-                rank(r.origin, d.important),
-                context_key(depth, d.important),
-                r.selector.specificity,
-                r.order,
-            ),
-            decl: d,
-            scope: r.scope,
-        });
+        let of = (r.origin, depth, r.scope);
+        matched.push(Matched::new(d, of, r.layer, (r.selector.specificity, r.order), r.goes_back));
     }
 }
 
@@ -785,7 +925,7 @@ fn tree_depth(doc: &Document, mut scope: Option<NodeId>) -> u8 {
     depth
 }
 
-/// CSS Cascade 4 §6.2 context: for normal declarations the outer (shallower) tree's win,
+/// CSS Cascade 5 §6.1 "Context": for normal declarations the outer (shallower) tree's win,
 /// for important ones the inner tree's.
 fn context_key(depth: u8, important: bool) -> u8 {
     if important {
@@ -964,7 +1104,7 @@ impl Stylist {
             prefers_dark: pass.env.prefers_dark,
             quirks: doc.quirks_mode == QuirksMode::Quirks,
         };
-        animate::apply(&mut style, stack, Stage::Rest, &|_, _| true, &ctx);
+        animate::apply(&mut style, stack, Stage::Rest, &|_, _| true, &|_, _, _| {}, &ctx);
         style.settle_colors();
         Some(style)
     }
@@ -1061,20 +1201,14 @@ impl Stylist {
         if pseudo.is_none() && !env.no_author_styles {
             hints = crate::hints::presentational_hints_in(doc, node, env.container_margins);
             for d in &hints {
-                matched.push(Matched { key: (2, context_key(depth, false), 0, 0), decl: d, scope });
+                // (Under all of the author's rules: CSS Cascade 5 §6.5.)
+                let key = (rank(Origin::Author, false), 0, 0, 0, 0);
+                matched.push(Matched { key, decl: d, scope, layer: 0, goes_back: false });
             }
             inline = doc.style_attribute(node).map(bb_css::parse_declaration_list).unwrap_or_default();
             for d in &inline {
-                matched.push(Matched {
-                    key: (
-                        rank(Origin::Author, d.important),
-                        context_key(depth, d.important),
-                        u32::MAX,
-                        u32::MAX,
-                    ),
-                    decl: d,
-                    scope,
-                });
+                let of = (Origin::Author, depth, scope);
+                matched.push(Matched::new(d, of, ATTACHED, (u32::MAX, u32::MAX), true));
             }
         }
         matched.sort_by_key(|m| m.key);
@@ -1102,6 +1236,8 @@ impl Stylist {
         // Root element: initial `color` is CanvasText for the used color scheme.
         let is_root = doc.parent(node) == Some(Document::ROOT) && pseudo.is_none();
 
+        let cascade = Cascade { matched: &matched, ctx: &ctx };
+
         // What animates it, over all but its important declarations.
         let stack: &[bb_dom::ActiveEffect] = match pseudo {
             _ if env.no_author_styles || pass.effects == Effects::None => &[],
@@ -1113,21 +1249,35 @@ impl Stylist {
         let mut fixed: Vec<&str> = Vec::new();
         if !stack.is_empty() {
             for m in matched.iter().filter(|m| m.decl.important) {
-                let one = [physical(&m.decl.name)];
-                let names = if longhands(&m.decl.name).is_empty() { &one } else { longhands(&m.decl.name) };
-                important.extend(names);
+                let sets = Sets::of(&m.decl.name);
+                important.extend(sets.names());
                 if m.key.0 == rank(Origin::UserAgent, true) {
-                    fixed.extend(names);
+                    fixed.extend(sets.names());
                 }
             }
+            if matched.iter().any(|m| m.goes_back && m.decl.important) {
+                important.sort_unstable();
+                important.dedup();
+                important.retain(|name| cascade.is_over_animations(name, &style));
+            }
         }
-        let animate = |style: &mut ComputedStyle, stage| {
-            if !stack.is_empty() {
+        // What properties are without any declaration, where that is asked for.
+        let special = matched.iter().any(|m| m.goes_back || m.decl.name == "all");
+        let mut unset = (special || !stack.is_empty()).then(|| style.clone());
+        let animate = |style: &mut ComputedStyle, unset: &Option<ComputedStyle>, stage| {
+            if let Some(unset) = unset.as_ref().filter(|_| !stack.is_empty()) {
                 let wanted = |e: &bb_dom::ActiveEffect, name: &str| {
                     !(if e.transition { &fixed } else { &important }).contains(&name)
                         && (pass.effects == Effects::All || name == "display")
                 };
-                animate::apply(style, stack, stage, &wanted, &ctx);
+                // CSS Cascade 5 §7.3.4, §7.3.5: animations are of the author's origin for `revert`, and
+                // like a layer of their own for the others.
+                let go_back = |style: &mut ComputedStyle, name: &str, by| {
+                    let below = rank(Origin::Author, by != Back::Origin);
+                    let search = Search::new(name, (below, 0, 0, 0, 0));
+                    cascade.settle(style, vec![search], unset);
+                };
+                animate::apply(style, stack, stage, &wanted, &go_back, &ctx);
             }
         };
 
@@ -1135,12 +1285,21 @@ impl Stylist {
         // 1. Custom properties.
         if matched.iter().any(|m| m.decl.name.starts_with("--")) {
             let mut custom: Vec<(String, Rc<Vec<bb_css::Cv>>)> = (*parent.custom).clone();
-            for m in matched.iter().filter(|m| m.decl.name.starts_with("--")) {
+            for (i, m) in matched.iter().enumerate().filter(|(_, m)| m.decl.name.starts_with("--")) {
                 let tmp = ComputedStyle { custom: Rc::new(custom.clone()), ..ComputedStyle::initial() };
                 let val = if contains_var(&m.decl.value) {
                     substitute_vars(&m.decl.value, &tmp, 0)
                 } else {
                     Some(m.decl.value.clone())
+                };
+                // (Not where another declaration goes over it.)
+                let last = || !matched[i + 1..].iter().any(|o| o.decl.name == m.decl.name);
+                let val = match Cascade::back(m, &tmp).filter(|_| last()) {
+                    Some(by) => {
+                        let left = cascade.custom(i, by, &tmp).map(|v| v.into_owned());
+                        left.or_else(|| Some(bb_css::parse_component_values("unset")))
+                    }
+                    None => val,
                 };
                 custom.retain(|(k, _)| *k != m.decl.name);
                 let (keyword, inherited) = (val.as_deref().and_then(custom_keyword), &parent.custom);
@@ -1155,57 +1314,108 @@ impl Stylist {
             }
             style.custom = Rc::new(custom);
         }
-        animate(&mut style, Stage::Custom);
+        if let Some(unset) = &mut unset {
+            unset.custom = style.custom.clone();
+        }
+        animate(&mut style, &unset, Stage::Custom);
+        // Apply declaration `i` for the properties that `wanted` picks. Those that it rolls back are in
+        // `open` until another declaration sets them.
+        let step = |style: &mut ComputedStyle,
+                    unset: &Option<ComputedStyle>,
+                    open: &mut Vec<_>,
+                    i: usize,
+                    wanted: &dyn Fn(&str) -> bool| {
+            let m: &Matched = &matched[i];
+            let all = m.decl.name == "all";
+            let rest = wanted("display");
+            let sets = Sets::of(&m.decl.name);
+            if let Some(by) = Cascade::back(m, style) {
+                close(open, sets);
+                let names = sets.names().iter().filter(|n| wanted(n));
+                open.extend(names.map(|n| Search::from(n, i, m, by)));
+                return;
+            }
+            let valid = match unset {
+                Some(unset) if all => {
+                    let set = |style: &mut ComputedStyle, v: &[bb_css::Cv]| {
+                        apply_all(style, v, &ctx, unset, wanted, rest)
+                    };
+                    let value = Cascade::value(m, style).map(|v| v.into_owned());
+                    value.is_some_and(|v| set(style, &v))
+                        || contains_var(&m.decl.value) && set(style, &bb_css::parse_component_values("unset"))
+                }
+                // (It takes its turn among these properties, too, for those that it sets.)
+                _ if rest && m.decl.name == "font" => {
+                    let mut with = style.clone();
+                    let valid = apply_decl(&mut with, m.decl, &ctx);
+                    style.line_height = with.line_height;
+                    style.font_weight = with.font_weight;
+                    style.font_style = with.font_style;
+                    style.small_caps = with.small_caps;
+                    valid
+                }
+                _ => {
+                    let valid = apply_decl(style, m.decl, &ctx);
+                    m.name_animations(style);
+                    valid
+                }
+            };
+            if valid {
+                close(open, sets);
+            }
+        };
+        let settle = |style: &mut ComputedStyle, unset: &Option<ComputedStyle>, open| {
+            if let Some(unset) = unset {
+                cascade.settle(style, open, unset);
+            }
+        };
         // 2. Early properties (color-scheme, font, color), then the rest.
         for early in [true, false] {
             if early {
-                // color-scheme first so light-dark() in `color` resolves correctly.
-                for m in matched.iter().filter(|m| m.decl.name == "color-scheme") {
-                    apply_decl(&mut style, m.decl, &ctx);
+                // color-scheme first so light-dark() in `color` resolves correctly, `color` last.
+                for turn in 0..3 {
+                    let wanted = |name: &str| match name {
+                        "color-scheme" => turn == 0,
+                        "color" => turn == 2,
+                        _ => turn == 1 && properties::is_early(name),
+                    };
+                    let mut open = Vec::new();
+                    for (i, m) in matched.iter().enumerate() {
+                        if wanted(&m.decl.name) || m.decl.name == "all" {
+                            step(&mut style, &unset, &mut open, i, &wanted);
+                        }
+                    }
+                    settle(&mut style, &unset, open);
+                    if turn == 0 && is_root {
+                        style.color = bb_css::values::system_color("canvastext", style.color_scheme_dark);
+                        if let Some(unset) = &mut unset {
+                            unset.color = style.color;
+                        }
+                    }
                 }
-                if is_root {
-                    style.color = bb_css::values::system_color("canvastext", style.color_scheme_dark);
-                }
-                for m in matched.iter().filter(|m| {
-                    properties::is_early(&m.decl.name)
-                        && m.decl.name != "color-scheme"
-                        && m.decl.name != "color"
-                }) {
-                    apply_decl(&mut style, m.decl, &ctx);
-                }
-                for m in matched.iter().filter(|m| m.decl.name == "color") {
-                    apply_decl(&mut style, m.decl, &ctx);
-                }
-                animate(&mut style, Stage::Early);
+                animate(&mut style, &unset, Stage::Early);
                 if env.min_font_size > 0.0 && style.font_size < env.min_font_size {
                     style.font_size = env.min_font_size;
                 }
             } else {
                 // `font` sets some of these properties too: it takes its turn among them for those.
                 let font_parts = ["line-height", "font-weight", "font-style", "font-variant"];
-                let parts = matched.iter().any(|m| font_parts.iter().any(|p| m.decl.name.starts_with(p)));
-                for m in matched.iter().filter(|m| {
-                    (!properties::is_early(&m.decl.name) || parts && m.decl.name == "font")
-                        && !m.decl.name.starts_with("--")
-                }) {
-                    if m.decl.name == "font" {
-                        let mut with = style.clone();
-                        apply_decl(&mut with, m.decl, &ctx);
-                        style.line_height = with.line_height;
-                        style.font_weight = with.font_weight;
-                        style.font_style = with.font_style;
-                        style.small_caps = with.small_caps;
-                        continue;
-                    }
-                    apply_decl(&mut style, m.decl, &ctx);
-                    if m.scope.is_some() && m.decl.name.contains("animation") {
-                        if let Some(a) = &mut style.animation {
-                            Rc::make_mut(a).scope = m.scope.map(|s| s.0);
-                        }
+                let parts = matched.iter().any(|m| {
+                    m.goes_back
+                        || m.decl.name == "all"
+                        || font_parts.iter().any(|p| m.decl.name.starts_with(p))
+                });
+                let wanted = |name: &str| !properties::is_early(name);
+                let mut open = Vec::new();
+                for (i, m) in matched.iter().enumerate() {
+                    let name = m.decl.name.as_str();
+                    if wanted(name) && !name.starts_with("--") || parts && name == "font" {
+                        step(&mut style, &unset, &mut open, i, &wanted);
                     }
                 }
+                settle(&mut style, &unset, open);
                 unanimated = (!stack.is_empty()).then_some(style.display);
-                animate(&mut style, Stage::Rest);
+                animate(&mut style, &unset, Stage::Rest);
             }
         }
         // CSS Positioned Layout 4 §3.1: what is in the top layer has a box of its own. (Fullscreen
@@ -1230,24 +1440,22 @@ impl Stylist {
     }
 }
 
-pub(crate) fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) {
+/// Apply declaration `d`. False if it isn't valid, which is only known here.
+pub(crate) fn apply_decl(style: &mut ComputedStyle, d: &Declaration, ctx: &Ctx) -> bool {
     if contains_var(&d.value) {
-        match substitute_vars(&d.value, style, 0) {
-            Some(v) => {
-                if !properties::apply(style, &d.name, &v, ctx) {
-                    // Invalid at computed-value time: behaves as `unset`.
-                    let unset = bb_css::parse_component_values("unset");
-                    properties::apply(style, &d.name, &unset, ctx);
-                }
-            }
-            None => {
-                let unset = bb_css::parse_component_values("unset");
-                properties::apply(style, &d.name, &unset, ctx);
-            }
+        let value = substitute_vars(&d.value, style, 0);
+        if !value.is_some_and(|v| properties::apply(style, &d.name, &v, ctx)) {
+            // Invalid at computed-value time: behaves as `unset`.
+            let unset = bb_css::parse_component_values("unset");
+            properties::apply(style, &d.name, &unset, ctx);
         }
-    } else if !properties::apply(style, &d.name, &d.value, ctx) {
+        return true;
+    }
+    let valid = properties::apply(style, &d.name, &d.value, ctx);
+    if !valid {
         log::trace!("ignored invalid declaration {}: {:?}", d.name, d.value);
     }
+    valid
 }
 
 /// CSS 2 §9.7 relationships between display, position and float.
@@ -1274,7 +1482,9 @@ fn fixup(style: &mut ComputedStyle, is_root: bool) {
 pub(crate) fn custom_keyword(v: &[bb_css::Cv]) -> Option<&'static str> {
     let mut v = v.iter().filter(|c| !c.is_ws());
     let word = v.next().filter(|_| v.next().is_none())?;
-    ["initial", "inherit", "unset", "revert", "revert-layer"].into_iter().find(|k| word.is_ident(k))
+    ["initial", "inherit", "unset", "revert", "revert-layer", "revert-rule"]
+        .into_iter()
+        .find(|k| word.is_ident(k))
 }
 
 /// Whether an element can do without its box and show only what is in it: those that aren't drawn
@@ -1315,11 +1525,12 @@ fn native_radius(doc: &Document, node: NodeId, matched: &[Matched]) -> u8 {
     };
     let styled = |m: &Matched| {
         let (name, author) = (m.decl.name.as_str(), rank(Origin::Author, m.decl.important));
-        let own = name.starts_with("background")
+        let own = name == "all"
+            || name.starts_with("background")
             || name.starts_with("border") && !matches!(name, "border-collapse" | "border-spacing")
             || matches!(name, "appearance" | "-webkit-appearance")
                 && m.decl.value.iter().any(|v| v.is_ident("none"));
-        own && m.key.0 == author
+        own && m.key.0 == author && !m.goes_back
     };
     if matched.iter().any(styled) {
         0

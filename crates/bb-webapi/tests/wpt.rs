@@ -114,6 +114,7 @@ const DIRS: &[&str] = &[
     "css/css-font-loading",
     "css/css-fonts",
     "css/css-flexbox",
+    "css/css-cascade",
     "css/css-nesting",
     "css/css-position",
     "css/css-sizing",
@@ -314,31 +315,29 @@ impl TestEmbedder {
         Some((bb_net::encoding::decode(&r.body, encoding_rs::UTF_8), clean))
     }
 
-    /// Add the sheets `css` imports (CSS Cascade §4.1: they come before its own rules).
-    fn add_imports(
+    /// The sheets that `css` imports (CSS Cascade 5 §2).
+    fn imports(
         &self,
         css: &bb_css::Stylesheet,
         base: &Url,
         page: &Url,
-        scope: Option<bb_dom::NodeId>,
         depth: u32,
-        out: &mut Vec<bb_style::Sheet>,
-    ) {
-        for rule in &css.rules {
-            let bb_css::Rule::Import { url, media } = rule else { continue };
-            let Ok(url) = Url::parse_with_base(url.trim(), Some(base)) else { continue };
-            let Some((text, clean)) = self.sheet_text(&url, page, None).filter(|_| depth < 5) else {
-                continue;
+    ) -> Vec<Option<bb_style::Imported>> {
+        let import = |rule: &bb_css::Rule| {
+            let bb_css::Rule::Import { url, media, supported, .. } = rule else { return None };
+            let import = || {
+                if !supported || depth >= 5 || !media.evaluate(&self.media()) {
+                    return None;
+                }
+                let url = Url::parse_with_base(url.trim(), Some(base)).ok()?;
+                let (text, clean) = self.sheet_text(&url, page, None)?;
+                let stylesheet = Rc::new(parse_sheet(&text, &url, css.hidden || !clean));
+                let imports = self.imports(&stylesheet, &url, page, depth + 1);
+                Some(bb_style::Imported { stylesheet, imports })
             };
-            let sheet = Rc::new(parse_sheet(&text, &url, css.hidden || !clean));
-            self.add_imports(&sheet, &url, page, scope, depth + 1, out);
-            out.push(bb_style::Sheet {
-                origin: bb_style::Origin::Author,
-                stylesheet: sheet,
-                media: media.clone(),
-                scope,
-            });
-        }
+            Some(import())
+        };
+        css.rules.iter().filter_map(import).collect()
     }
 
     /// The document's style sheets: `<style>` elements and stylesheet links with their
@@ -390,11 +389,12 @@ impl TestEmbedder {
                     Some(url) if e.name == "link" => parse_sheet(&css, url, hidden),
                     _ => bb_css::Stylesheet::parse(&css),
                 });
+                let mut imports = Vec::new();
                 if let Some(own) = own_base.filter(|_| media.evaluate(&self.media())) {
-                    let page = base.as_ref().unwrap_or(&own);
-                    self.add_imports(&stylesheet, &own, page, scope, 0, &mut out);
+                    imports = self.imports(&stylesheet, &own, base.as_ref().unwrap_or(&own), 0);
                 }
-                out.push(bb_style::Sheet { origin: bb_style::Origin::Author, stylesheet, media, scope });
+                let origin = bb_style::Origin::Author;
+                out.push(bb_style::Sheet { origin, stylesheet, media, scope, imports });
             }
         }
         // CSSOM §6.2.2: each tree's adopted style sheets follow its own.
@@ -405,6 +405,7 @@ impl TestEmbedder {
                     stylesheet: Rc::new(bb_css::Stylesheet::parse(text)),
                     media: bb_css::MediaQueryList::parse_str(media),
                     scope: (root != bb_dom::Document::ROOT).then_some(root),
+                    imports: Vec::new(),
                 });
             }
         }

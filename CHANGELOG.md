@@ -9,6 +9,9 @@ Everything on `main` after the 0.1.0 release commit counts toward v0.2.
 The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
 
 ### Testing
+- WPT now covers `css/css-cascade/`; `bb-style`'s `layers` tests, `bb-webapi`'s own and a reftest cover
+  cascade layers and the keywords that roll the cascade back too: random rules come out as sorting them
+  declaration by declaration does, and thousands that roll back stay fast.
 - WPT now covers `css/css-nesting/`; `bb-css`'s, `bb-style`'s and `bb-webapi`'s own tests and a reftest cover
   nested rules too: random ones style as the same rules written out, and brackets and rules nested 20,000
   deep are read.
@@ -237,6 +240,14 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   timeouts in the pinned length-getter tampering tests.
 
 ### Added
+- **Cascade layers**: `@layer` puts rules in layers, named, nested or anonymous, and
+  `@import … layer(name)` a whole sheet. Later layers win over earlier ones and rules in no layer over
+  all of them, whatever the selectors, and the other way around for `!important`; `@keyframes` and
+  `@font-face` rules go by layers too.
+- The `all` property, and `revert`, `revert-layer` and `revert-rule`, which go back to what the browser's
+  own style, the layers before or the rules before say. They did what `unset` does until now.
+- `@import` with `supports()`, and `font-format()`, `font-tech()` and `at-rule()` in `@supports`.
+- Scripts see layers: CSSLayerBlockRule's `name` and CSSLayerStatementRule's `nameList`.
 - **CSS nesting**: style rules can be in style rules, with `&` for what the outer rule is about, or
   starting with `>`, `+`, `~` or any other selector. `@media`, `@supports`, `@layer` and `@starting-style`
   work in style rules, also with declarations directly in them, and declarations after a nested rule come
@@ -1449,6 +1460,9 @@ The v0.2 scope is in [PROGRESS.md](PROGRESS.md).
   "Details"), the summary comes first, and clicking it toggles `open`.
 
 ### Fixed
+- `@import` and `@namespace` rules that come after other rules are ignored, as they should be.
+- An invalid value in a `style` attribute no longer hides a valid one before it from scripts, for the
+  properties whose values are checked.
 - A page could crash the browser with some thousands of brackets in each other in a style sheet or a
   `style` attribute.
 - `for (const sheet of document.styleSheets)`, and the same with `cssRules` and media lists.

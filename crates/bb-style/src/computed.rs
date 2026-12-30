@@ -290,6 +290,8 @@ pub enum Cursor {
     Crosshair,
     Progress,
     Grab,
+    /// `none`: no cursor.
+    None,
 }
 
 #[derive(Debug, Clone, PartialEq)]
